@@ -3,6 +3,8 @@ package de.faserf.desktop.wellbeing
 
 import de.faserf.desktop.windows.LauncherWindowsSupport
 import de.faserf.notify.NotificationEnvelope
+import de.faserf.notify.NotificationSurfacePlatform
+import de.faserf.notify.NotificationSurfacePolicy
 import de.faserf.notify.wellbeing.PresenceSuppression
 import de.faserf.notify.wellbeing.WellbeingKind
 import de.faserf.notify.wellbeing.WellbeingReminderEngine
@@ -113,11 +115,12 @@ class DesktopWellbeingCoordinator(
     }
 
     private fun dispatchReminder(env: NotificationEnvelope) {
-        if (env.escalation?.requireAck == true || (env.escalation?.holdToDismissMs ?: 0L) > 0L) {
+        val nativeDelivered = LauncherWindowsSupport.showNotificationEnvelope(env)
+        val isCritical = env.escalation?.requireAck == true || (env.escalation?.holdToDismissMs ?: 0L) > 0L
+        if (shouldShowDesktopOverlay(nativeDelivered = nativeDelivered, isCritical = isCritical)) {
             _activePrompt.value = env
             onEscalationOverlay(env)
         }
-        LauncherWindowsSupport.showNotificationEnvelope(env)
     }
 
     private fun postJson(path: String, body: JSONObject): JSONObject? {
@@ -138,5 +141,13 @@ class DesktopWellbeingCoordinator(
 
     companion object {
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+
+        /** Uses native Windows Toast first; custom overlay is only a fallback when native delivery fails on critical prompts. */
+        fun shouldShowDesktopOverlay(nativeDelivered: Boolean, isCritical: Boolean): Boolean =
+            NotificationSurfacePolicy.shouldUseCustomOverlay(
+                platform = NotificationSurfacePlatform.WINDOWS_DESKTOP,
+                nativeDelivered = nativeDelivered,
+                isCriticalEscalation = isCritical,
+            )
     }
 }

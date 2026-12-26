@@ -8,6 +8,8 @@ import android.provider.Settings
 import android.view.View
 import android.view.WindowManager
 import de.faserf.notify.NotificationEnvelope
+import de.faserf.notify.NotificationSurfacePlatform
+import de.faserf.notify.NotificationSurfacePolicy
 import de.faserf.notify.android.GoogleTv16OverlayViews
 import de.faserf.notify.android.OverlayCallbacks
 import de.faserf.notify.android.RichNotificationDispatcher
@@ -145,6 +147,9 @@ internal class EyeCareBreakOverlayPresenter(
         const val HOLD_DISMISS_MIN_COOLDOWN_MIN = 30
 
         /** Mobile relies strictly on native Android notifications; custom overlay is TV-only. */
-        fun shouldUseCustomOverlay(isTv: Boolean): Boolean = isTv
+        fun shouldUseCustomOverlay(isTv: Boolean): Boolean =
+            NotificationSurfacePolicy.shouldUseCustomOverlay(
+                platform = if (isTv) NotificationSurfacePlatform.ANDROID_TV else NotificationSurfacePlatform.ANDROID_MOBILE,
+            )
     }
 }
