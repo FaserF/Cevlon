@@ -456,34 +456,19 @@ internal fun FaserfOverlayHost(
                 }
                 EcosystemOverlay.None -> Unit
                 else -> FaserfUtilityOverlayRoute(
-                    context = context,
-                    target = target,
-                    ecosystem = ecosystem,
-                    ecoCfg = ecoCfg,
-                    isTv = isTv,
-                    updateController = updateController,
-                    updateState = updateState,
-                    scope = scope,
-                    dismissOverlay = dismissOverlay,
-                    openAndroid = openAndroid,
-                    openDocsUrl = openDocsUrl,
-                    onMessage = onMessage,
+                    context = context, target = target, ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv,
+                    updateController = updateController, updateState = updateState, scope = scope,
+                    dismissOverlay = dismissOverlay, openAndroid = openAndroid, openDocsUrl = openDocsUrl, onMessage = onMessage,
                 )
             }
         }
         FaserfOverlayMiniPlayerAndPip(
-            isTv = isTv,
-            ecoCfg = ecoCfg,
-            ecoOverlay = ecoOverlay,
-            ecosystem = ecosystem,
-            tvTier = tvTier,
-            dockedVideoPip = null,
-            dockedVideoId = null,
+            isTv = isTv, ecoCfg = ecoCfg, ecoOverlay = ecoOverlay, ecosystem = ecosystem, tvTier = tvTier,
+            dockedVideoPip = null, dockedVideoId = null,
             onUpdatePip = { TvRemoteSessionCoordinator.updateDockedPip(it) },
             onDismissPip = { TvRemoteSessionCoordinator.dismissDockedPip() },
             modifier = androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter),
         ) } } } } }
-
     pendingPairing?.let { req ->
         AlertDialog(
             onDismissRequest = { ecosystem.answerCastPairing(false) },
@@ -498,9 +483,7 @@ internal fun FaserfOverlayHost(
     }
     val isPlayingHud by isPlayingHudFlow.collectAsStateWithLifecycle(initialValue = false)
     DebugHudOverlay(
-        versionName = BuildConfig.VERSION_NAME,
-        isTv = isTv,
-        serverUrl = ecoCfg.mediaHubUrl,
-        playbackLabel = if (isPlayingHud) "PLAY" else "IDLE",
+        versionName = BuildConfig.VERSION_NAME, isTv = isTv,
+        serverUrl = ecoCfg.mediaHubUrl, playbackLabel = if (isPlayingHud) "PLAY" else "IDLE",
     )
 }

@@ -350,8 +350,8 @@ def validate_changelog_cache(plugins_dir: Path, known_slugs: set[str], errors: l
     except (json.JSONDecodeError, OSError) as exc:
         errors.append(f"changelog-cache.json: invalid JSON ({exc})")
         return
-    if not isinstance(cache, dict) or cache.get("schema_version") != "1.0":
-        errors.append("changelog-cache.json: schema_version must be '1.0'")
+    if not isinstance(cache, dict) or cache.get("schema_version") != "2.0":
+        errors.append("changelog-cache.json: schema_version must be '2.0'")
         return
     cached_plugins = cache.get("plugins")
     if not isinstance(cached_plugins, dict):

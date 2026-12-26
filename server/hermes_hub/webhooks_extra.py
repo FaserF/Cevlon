@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import hmac
 import html
 import json
@@ -403,42 +404,34 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
         or (pr_obj.get("head") or {}).get("sha")
         or action
     )
-    dedup_key = f"{repo}#{pr_num}:{gh_event}:{trigger_kind or slash_cmd or action}:{dedup_token}"
-    if _should_dedup_gh_event(dedup_key):
+    if _should_dedup_gh_event(f"{repo}#{pr_num}:{gh_event}:{trigger_kind or slash_cmd or action}:{dedup_token}"):
         return web.json_response({"ok": True, "triggered": False, "deduplicated": True, "repo": repo, "pr": pr_num})
-
     dispatch_action = trigger_kind or slash_cmd or action or gh_event
     asyncio.create_task(_run_on_demand_pr_review(repo, pr_num, pr_url, action or gh_event, dispatch_action))
-    return web.json_response(
-        {
-            "ok": True,
-            "triggered": True,
-            "mode": "on_demand_ephemeral",
-            "repo": repo,
-            "pr": pr_num,
-            "event": gh_event or "manual",
-            "action": dispatch_action,
-        }
-    )
+    return web.json_response({
+        "ok": True, "triggered": True, "mode": "on_demand_ephemeral",
+        "repo": repo, "pr": pr_num, "event": gh_event or "manual", "action": dispatch_action,
+    })
 
 
 @extra_webhook_routes.post("/api/webhook/openwrt")
 async def openwrt_webhook(request: web.Request) -> web.Response:
-    """Handle native OpenWrt hotplug and DHCP events (WAN failover, client connect, VPN status)."""
+    """Handle native OpenWrt hotplug and DHCP events."""
     if err := _check_webhook_guard(request, "openwrt"):
         return err
-    auth_header = request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-    token_hdr = request.headers.get("X-Webhook-Token", "").strip() or request.headers.get("X-OpenWrt-Token", "").strip()
-    candidate_token = auth_header or token_hdr or request.query.get("token", "").strip()
+    candidate_token = (
+        request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+        or request.headers.get("X-Webhook-Token", "").strip()
+        or request.headers.get("X-OpenWrt-Token", "").strip()
+        or request.query.get("token", "").strip()
+    )
     expected_secret = os.getenv("OPENWRT_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")
     if expected_secret and (not candidate_token or not hmac.compare_digest(candidate_token, expected_secret)):
         return web.json_response({"error": "unauthorized"}, status=401)
-
     try:
         data = _read_json_dict(await request.text())
     except Exception:
         return web.Response(text="Invalid JSON", status=400)
-
     event, text, notify = persist_and_format_openwrt_event(data)
     if notify:
         _send_telegram(text, thread_id=TOPIC_INFRA)
@@ -448,43 +441,36 @@ async def openwrt_webhook(request: web.Request) -> web.Response:
 @extra_webhook_routes.get("/api/webhook/youtube")
 @extra_webhook_routes.post("/api/webhook/youtube")
 async def youtube_webhook(request: web.Request) -> web.Response:
-    """Handle YouTube Data API v3 WebSub (PubSubHubbub) verification and push notifications."""
+    """Handle YouTube Data API v3 WebSub verification and push notifications."""
     if request.method == "GET":
         challenge = request.query.get("hub.challenge")
         if challenge:
             log.info("YouTube WebSub challenge confirmed for topic=%s", request.query.get("hub.topic"))
             return web.Response(text=challenge, content_type="text/plain", status=200)
         return web.json_response({"ok": True, "service": "youtube-websub"})
-
     raw_body = await request.text()
     yt_secret = (os.getenv("YOUTUBE_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
     if yt_secret:
-        sig_hdr = request.headers.get("X-Hub-Signature", "").strip()
-        if not sig_hdr:
-            sig_hdr = request.headers.get("X-Hub-Signature-256", "").strip()
+        sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
         algo, _, provided_hex = sig_hdr.partition("=")
         digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
         expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), digest_fn).hexdigest()
         if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
             return web.json_response({"error": "invalid signature"}, status=401)
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
-    if err_kind == "invalid_json":
-        return web.Response(text="Invalid JSON", status=400)
-    if err_kind == "invalid_xml":
-        return web.Response(text="Invalid XML", status=400)
+    if err_kind in {"invalid_json", "invalid_xml"}:
+        return web.Response(text="Invalid JSON" if err_kind == "invalid_json" else "Invalid XML", status=400)
     if err_kind == "empty" or not parsed:
         return web.Response(status=204)
-
     video_id, title = parsed["video_id"], parsed["title"]
     channel_name, channel_id, link = parsed["channel_name"], parsed["channel_id"], parsed["link"]
     if video_id or title:
         url_line = f'\n🔗 <a href="{html.escape(link)}">Auf YouTube ansehen</a>' if link else ""
-        text = (
-            f"▶️ <b>YouTube Upload: {html.escape(channel_name)}</b>\n\n<b>{html.escape(title)}</b>"
-            + (f"\nID: <code>{html.escape(video_id)}</code>" if video_id else "")
-            + url_line
+        id_line = f"\nID: <code>{html.escape(video_id)}</code>" if video_id else ""
+        _send_telegram(
+            f"▶️ <b>YouTube Upload: {html.escape(channel_name)}</b>\n\n<b>{html.escape(title)}</b>{id_line}{url_line}",
+            thread_id=TOPIC_MEDIA,
         )
-        _send_telegram(text, thread_id=TOPIC_MEDIA)
     return web.json_response({"ok": True, "videoId": video_id, "channelId": channel_id})
 
 

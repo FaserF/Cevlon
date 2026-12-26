@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "repo_url": "https://github.com/FaserF/smarthome-launcher",
   "site_url": "https://faserf.github.io/smarthome-launcher",
   "app_scheme": "faserf-app",
@@ -106,8 +106,16 @@
       "path": "antigravity",
       "updated_at": "2026-12-26",
       "created_at": "2026-12-24",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-26",
+          "sha": "ce4a0db05e636468c1ce0964bc608b13e14ff81a",
+          "short_sha": "ce4a0db0",
+          "subject": "feat(ui): apply multi-platform UI/UX overhaul across TV, phone, desktop & web",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce4a0db05e636468c1ce0964bc608b13e14ff81a"
+        },
         {
           "date": "2026-12-26",
           "sha": "901320e01213668c4b405ec6f954e33b688b0889",

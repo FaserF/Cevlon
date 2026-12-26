@@ -163,7 +163,7 @@ def test_changelog_cache_generator_and_validation(tmp_path: Path) -> None:
     cache = json.loads(cache_path.read_text(encoding="utf-8"))
     repo = json.loads((REPO_ROOT / "plugins" / "repository.json").read_text(encoding="utf-8"))
     repo_slugs = {e["slug"] for e in repo["plugins"]}
-    assert cache["schema_version"] == "1.0"
+    assert cache["schema_version"] == "2.0"
     assert repo_slugs.issubset(set(cache["plugins"].keys()))
     assert "spotify-bridge" in cache["audio_extensions"]
     assert "hello-virtual-app" in cache["examples"]
@@ -172,7 +172,7 @@ def test_changelog_cache_generator_and_validation(tmp_path: Path) -> None:
     bad = tmp_path / "bad"
     _make_fixture(bad, "2.0", removable=True, core_protected=False)
     (bad / "changelog-cache.json").write_text(
-        json.dumps({"schema_version": "1.0", "plugins": {}}),
+        json.dumps({"schema_version": "2.0", "plugins": {}}),
         encoding="utf-8",
     )
     errs = vp.validate_plugins_dir(bad, require_official=False, validate_examples=False)

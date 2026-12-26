@@ -15,7 +15,7 @@ from urllib.parse import quote
 DEFAULT_SITE_URL = "https://faserf.github.io/smarthome-launcher"
 DEFAULT_REPO_URL = "https://github.com/FaserF/smarthome-launcher"
 DEFAULT_APP_SCHEME = "faserf-app"
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 MAX_COMMITS = 15
 
 CONV_TYPE_RE = re.compile(
