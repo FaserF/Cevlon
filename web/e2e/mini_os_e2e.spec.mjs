@@ -165,7 +165,6 @@ async function verifyHubApis() {
 async function verifyHubUi(browser) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    extraHTTPHeaders: authHeaders(),
   });
   const page = await context.newPage();
   const errors = trackErrors(page, "hub");
@@ -227,7 +226,6 @@ async function verifyAstroSite(browser) {
   }
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
-    extraHTTPHeaders: authHeaders(),
   });
   const page = await context.newPage();
   const errors = trackErrors(page, "astro");
