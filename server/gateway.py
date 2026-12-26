@@ -363,7 +363,11 @@ def create_gateway_app(
                 data=body,
                 allow_redirects=False,
             ) as upstream_resp:
-                resp_headers = {k: v for k, v in upstream_resp.headers.items() if k.lower() not in HOP_BY_HOP_HEADERS and k.lower() != "set-cookie"}
+                skip_resp = set(HOP_BY_HOP_HEADERS) | {"set-cookie"}
+                if "content-encoding" in {k.lower() for k in upstream_resp.headers}:
+                    # aiohttp auto-decompresses upstream responses when reading chunks.
+                    skip_resp |= {"content-encoding", "content-length"}
+                resp_headers = {k: v for k, v in upstream_resp.headers.items() if k.lower() not in skip_resp}
                 if request.path.startswith("/api/v1/stream/"):
                     resp_headers.setdefault("Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length")
                 stream = web.StreamResponse(status=upstream_resp.status, headers=resp_headers)
