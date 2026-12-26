@@ -172,6 +172,17 @@ async function verifyHubUi(browser) {
 
   await page.goto(HUB_URL, { waitUntil: "domcontentloaded", timeout: 20000 });
   await page.waitForTimeout(800);
+  // Dismiss first-boot Setup Wizard modal if it blocks sidebar navigation
+  const wizardDialog = page.locator('[role="dialog"][aria-labelledby="setup-wizard-title"]');
+  if (await wizardDialog.isVisible().catch(() => false)) {
+    const dismissBtn = wizardDialog.getByRole("button", { name: /skip|überspringen|close|schließen/i }).first();
+    if (await dismissBtn.isVisible().catch(() => false)) {
+      await dismissBtn.click({ timeout: 3000 });
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await page.waitForTimeout(300);
+  }
   const bodyText = await page.evaluate(() => document.body.innerText);
   assert.ok(bodyText.trim().length > 20, "Hub Web UI rendered empty body");
 
