@@ -45,7 +45,7 @@ def _read_json(path: str, default: Any) -> Any:
 
 
 def _write_json(path: str, data: Any) -> None:
-    os.makedirs(DATA_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     tmp = f"{path}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(data, fh, ensure_ascii=False, indent=2)

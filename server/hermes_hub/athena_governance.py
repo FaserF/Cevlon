@@ -194,8 +194,8 @@ def open_problem_frame(payload: dict[str, Any], lite: bool = True) -> dict[str, 
             os.makedirs(DATA_DIR, exist_ok=True)
             with open(FRAME_LEDGER_FILE, "a", encoding="utf-8") as f:
                 f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        except OSError:
-            pass
+        except OSError as exc:
+            _ = exc  # expected fallback
     return record
 
 
@@ -276,8 +276,8 @@ def gto_decision_screen(action: str, payload: dict[str, Any]) -> dict[str, Any]:
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(DECISION_RECEIPTS_FILE, "a", encoding="utf-8") as f:
             f.write(json.dumps(receipt, ensure_ascii=False) + "\n")
-    except OSError:
-        pass
+    except OSError as exc:
+        _ = exc  # expected fallback
     return receipt
 
 

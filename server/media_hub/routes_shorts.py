@@ -72,8 +72,8 @@ def _is_allowed_short_cdn_url(raw_url: str) -> bool:
     try:
         ipaddress.ip_address(host)
         return False
-    except ValueError:
-        pass
+    except ValueError as exc:
+        logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
     return any(host.endswith(suffix) for suffix in _ALLOWED_MEDIA_CDN_SUFFIXES)
 
 

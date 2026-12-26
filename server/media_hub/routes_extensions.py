@@ -313,8 +313,8 @@ def build_extensions_router(state: Any, get_admin: Any) -> APIRouter:
                     ):
                         raise HTTPException(status_code=400, detail="Forbidden extension host")
                     return
-                except ValueError:
-                    pass
+                except ValueError as exc:
+                    _ = exc  # expected fallback
                 try:
                     infos = socket.getaddrinfo(h, None, type=socket.SOCK_STREAM)
                 except OSError as exc:

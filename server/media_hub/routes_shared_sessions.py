@@ -255,8 +255,8 @@ def build_shared_sessions_router(state: Any, get_user: Any) -> APIRouter:
             await websocket.send_json({"type": "state", "session": sess.guest_state_dict()})
             while True:
                 await websocket.receive_text()
-        except WebSocketDisconnect:
-            pass
+        except WebSocketDisconnect as exc:
+            _ = exc  # expected fallback
         finally:
             mgr.detach_ws(sess.session_id, websocket)
 

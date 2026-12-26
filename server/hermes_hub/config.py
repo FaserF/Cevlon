@@ -66,16 +66,16 @@ def _resolve_session_secret() -> bytes:
             existing = open(secret_path, encoding="utf-8").read().strip()
             if existing:
                 return existing.encode("utf-8")
-    except OSError:
-        pass
+    except OSError as exc:
+        _ = exc  # expected fallback
     generated = secrets.token_hex(32)
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
         fd = os.open(secret_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(generated)
-    except OSError:
-        pass
+    except OSError as exc:
+        _ = exc  # expected fallback
     return generated.encode("utf-8")
 
 

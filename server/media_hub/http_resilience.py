@@ -39,8 +39,8 @@ def _parse_retry_after(raw: str | None, *, now: float | None = None) -> float | 
     text = raw.strip()
     try:
         return max(0.0, float(text))
-    except ValueError:
-        pass
+    except ValueError as exc:
+        logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
     try:
         ref = time.time() if now is None else now
         return max(0.0, parsedate_to_datetime(text).timestamp() - ref)

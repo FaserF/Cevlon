@@ -21,7 +21,7 @@ describe("Sub-App PWA mode", () => {
     expect(resolved.isSubApp).toBe(true);
     expect(resolved.mode).toBe("standalone-subapp");
     expect(resolved.subApp?.id).toBe("coding_fleet");
-    expect(resolved.subApp?.webRoute).toBe("hermes");
+    expect(resolved.subApp?.webRoute).toBe("antigravity");
   });
 
   it("renders locked SubAppShellChrome with optional App Switcher popover", () => {

@@ -157,8 +157,8 @@ def update_assistant_context(user_id: str | None, patch: dict[str, Any]) -> dict
     try:
         loop = asyncio.get_running_loop()
         loop.create_task(publish_sync_event(uid, "assistant.context_updated", updated))
-    except RuntimeError:
-        pass
+    except RuntimeError as exc:
+        log.debug("Ignored expected fallback error: %s", exc)
     except Exception as exc:
         log.debug("assistant.context_updated sync publish skipped: %s", exc)
     return updated

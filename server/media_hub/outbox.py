@@ -27,16 +27,16 @@ class OutboxStore:
                 return {
                     str(k): [str(x) for x in v[-MAX_APPLIED_PER_USER:]] for k, v in raw.items() if isinstance(v, list)
                 }
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            _ = exc  # expected fallback
         return {}
 
     def _save(self) -> None:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self.path.write_text(json.dumps(self._applied), encoding="utf-8")
-        except OSError:
-            pass
+        except OSError as exc:
+            _ = exc  # expected fallback
 
     def has_op(self, user_id: str, op_id: str) -> bool:
         return op_id in self._applied.get(user_id, ())

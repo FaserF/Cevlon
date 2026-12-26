@@ -442,8 +442,8 @@ async def api_wellbeing_stream(request: web.Request) -> web.StreamResponse:
                 await resp.write(f"event: {msg['event']}\ndata: {json.dumps(msg['data'], ensure_ascii=False)}\n\n".encode())
             except TimeoutError:
                 await resp.write(b": keepalive\n\n")
-    except (ConnectionResetError, asyncio.CancelledError, RuntimeError):
-        pass
+    except (ConnectionResetError, asyncio.CancelledError, RuntimeError) as exc:
+        log.debug("Ignored expected fallback error: %s", exc)
     finally:
         subs = _SSE_SUBSCRIBERS.get(uid) or []
         if queue in subs:

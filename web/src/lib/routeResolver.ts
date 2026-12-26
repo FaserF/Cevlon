@@ -165,6 +165,17 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
 
   const initialMediaTab: MediaSuiteTab = explicitMediaTab ?? parsedHash.mediaTab ?? "discover";
 
+  const deepLink = parseProtocolOrHashDeepLink(source.hash ?? "", params);
+  if (deepLink?.route) {
+    return {
+      initialRoute: deepLink.route,
+      initialMediaTab,
+      mode: deepLink.route === "media" ? "music" : "hub",
+      initialPluginSlug: deepLink.pluginSlug ?? null,
+      initialStoreTab: deepLink.storeTab ?? null,
+    };
+  }
+
   if (parsedHash.route) {
     return {
       initialRoute: parsedHash.route,
@@ -230,17 +241,6 @@ function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): 
   }
   return null;
 }
-
-  const deepLink = parseProtocolOrHashDeepLink(source.hash ?? "", params);
-  if (deepLink?.route) {
-    return {
-      initialRoute: deepLink.route,
-      initialMediaTab,
-      mode: deepLink.route === "media" ? "music" : "hub",
-      initialPluginSlug: deepLink.pluginSlug ?? null,
-      initialStoreTab: deepLink.storeTab ?? null,
-    };
-  }
 
   const isAboutPath = /^\/about(\/|$)/.test(pathname) || pathname.endsWith("/about");
   if (isAboutPath || viewParam === "about") {

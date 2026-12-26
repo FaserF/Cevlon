@@ -40,8 +40,8 @@ def _is_credit_cutoff_active() -> bool:
                 data = json.loads(Path(p).read_text(encoding="utf-8"))
                 if data.get("cutoff_active"):
                     return True
-            except (OSError, ValueError):
-                pass
+            except (OSError, ValueError) as exc:
+                log.debug("Ignored expected fallback error: %s", exc)
     return False
 
 

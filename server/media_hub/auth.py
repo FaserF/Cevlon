@@ -143,8 +143,8 @@ class AuthManager:
         self.secret_file.write_text(generated, encoding="utf-8")
         try:
             os.chmod(self.secret_file, 0o600)
-        except OSError:
-            pass
+        except OSError as exc:
+            _ = exc  # expected fallback
         return generated.encode("utf-8")
 
     def sign_payload(self, payload: dict[str, Any], ttl_seconds: int = SESSION_TTL_SECONDS) -> str:

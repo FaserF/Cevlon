@@ -74,7 +74,8 @@ def test_is_safe_url_blocks_dns_resolving_to_ipv4_mapped_private() -> None:
     ],
 )
 def test_cors_origin_exact_matching(origin: str, expected: bool) -> None:
-    assert _is_trusted_cors_origin(origin) is expected
+    with patch("server.hermes_hub.main.PUBLIC_URL", "https://hub.example.com"):
+        assert _is_trusted_cors_origin(origin) is expected
 
 
 @pytest.mark.asyncio

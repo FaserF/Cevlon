@@ -52,8 +52,8 @@ def _pick_best_icon(base_url: str, icons: list[dict[str, Any]], fallback_href: s
             if "x" in part:
                 try:
                     score = max(score, int(part.split("x", 1)[0]))
-                except ValueError:
-                    pass
+                except ValueError as exc:
+                    log.debug("Ignored expected fallback error: %s", exc)
         if "any" in str(icon.get("purpose") or "any"):
             score += 50
         if score >= best_score:

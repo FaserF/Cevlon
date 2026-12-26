@@ -154,8 +154,8 @@ def load_subapp_config(yaml_subapps: dict[str, Any] | None = None) -> SubAppConf
                 for k, v in parsed.items():
                     if k and v:
                         domains[str(k).strip().lower()] = _normalize_host(str(v))
-        except json.JSONDecodeError:
-            pass
+        except json.JSONDecodeError as exc:
+            _ = exc  # expected fallback
     sso_raw = (os.environ.get("SUBAPP_SSO_COOKIE_DOMAIN") or str(block.get("sso_cookie_domain") or "")).strip().lower()
     if sso_raw and not sso_raw.startswith("."):
         sso_raw = f".{sso_raw}"

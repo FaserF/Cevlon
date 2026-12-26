@@ -255,7 +255,7 @@ describe("notifications mesh & Wave 3 web integration", () => {
 
     render(<WebPhoneLinkPanel />);
     await waitFor(() => expect(screen.getByRole("option", { name: /Test Phone/ })).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "Notifications" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Notifications" }));
     expect(screen.getByText("REDROID")).toBeTruthy();
     expect(screen.getByText("HA")).toBeTruthy();
     expect(screen.getByText("Yes at 19:00")).toBeTruthy();

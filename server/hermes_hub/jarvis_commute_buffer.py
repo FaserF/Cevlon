@@ -103,8 +103,8 @@ async def get_rain_probability(token: str | None = None) -> int:
         if prob is not None:
             try:
                 return int(prob)
-            except (ValueError, TypeError):
-                pass
+            except (ValueError, TypeError) as exc:
+                log.debug("Ignored expected fallback error: %s", exc)
     # Try global attributes if forecast doesn't have it
     prob = attrs.get("precipitation_probability", 0)
     try:
@@ -126,8 +126,8 @@ async def get_upcoming_calendar_entry(token: str | None = None) -> datetime | No
             try:
                 # Ensure we handle different possible formats
                 return datetime.fromisoformat(start_time.replace("Z", "+00:00"))
-            except ValueError:
-                pass
+            except ValueError as exc:
+                log.debug("Ignored expected fallback error: %s", exc)
     return None
 
 

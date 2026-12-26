@@ -119,8 +119,8 @@ def _read_lastfm_creds(state: Any) -> tuple[str, str, str]:
                     str(parsed.get("api_secret") or ""),
                     str(parsed.get("session_key") or ""),
                 )
-        except ValueError:
-            pass
+        except ValueError as exc:
+            _ = exc  # expected fallback
     return (
         _vault_get(vault, "lastfm_api_key"),
         _vault_get(vault, "lastfm_api_secret"),

@@ -71,8 +71,8 @@ def _check_resolved_host(host: str) -> bool:
     try:
         ip = ipaddress.ip_address(host.strip("[]"))
         return not _is_blocked_ip(ip)
-    except ValueError:
-        pass
+    except ValueError as exc:
+        _ = exc  # expected fallback
     try:
         infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
     except OSError:

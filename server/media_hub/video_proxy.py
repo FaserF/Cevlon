@@ -106,8 +106,8 @@ def is_allowed_video_proxy_url(raw_url: str, *, extra_hosts: Iterable[str] | Non
             return False
         # Require explicit registration or allowlist entry for any literal IP.
         return _is_registered_url(clean) or host in _extra_allowed_hosts(extra_hosts)
-    except ValueError:
-        pass
+    except ValueError as exc:
+        _ = exc  # expected fallback
 
     if _is_registered_url(clean):
         return True
@@ -132,8 +132,8 @@ def _resolves_to_public_ip(host: str) -> bool:
     try:
         ip = ipaddress.ip_address(host.strip("[]"))
         return not _is_blocked_ip(ip)
-    except ValueError:
-        pass
+    except ValueError as exc:
+        _ = exc  # expected fallback
     try:
         infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
     except OSError:

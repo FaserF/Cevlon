@@ -283,5 +283,5 @@ async def stop_update_scheduler() -> None:
     task.cancel()
     try:
         await task
-    except asyncio.CancelledError:
-        pass
+    except asyncio.CancelledError as exc:
+        log.debug("Ignored expected fallback error: %s", exc)

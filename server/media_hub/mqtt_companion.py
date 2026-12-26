@@ -159,8 +159,8 @@ class MediaHubMqttCompanion:
             try:
                 self._client.loop_stop()
                 self._client.disconnect()
-            except OSError:
-                pass
+            except OSError as exc:
+                logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
             self._client = None
         self._connected = False
 

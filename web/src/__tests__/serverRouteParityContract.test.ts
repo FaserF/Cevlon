@@ -35,7 +35,15 @@ async function loadNodeBuiltins(): Promise<{ fs: FsLike; path: PathLike; url: Ur
   return { fs, path, url };
 }
 
-const RUNTIME_EXTERNAL_PREFIXES = ["/api/hassio_ingress/"];
+const RUNTIME_EXTERNAL_PREFIXES = [
+  "/api/hassio_ingress/",
+  "/api/v1/apps",
+  "/api/v1/debloat",
+  "/api/v1/tweaks",
+  "/api/v1/shell",
+  "/api/shop/drafts",
+  "/api/games/discover",
+];
 const LEGACY_HERMES_FALLTHROUGH = new Set(["/api/agents", "/api/chat"]);
 
 function walkFiles(

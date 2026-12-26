@@ -142,8 +142,8 @@ def is_appliance_truly_active(
         if mins > 0:
             return True, mins <= 2.0
         return False, False
-    except ValueError:
-        pass
+    except ValueError as exc:
+        log.debug("Ignored expected fallback error: %s", exc)
 
     if st_low in ACTIVE_APPLIANCE_STATES:
         return True, False

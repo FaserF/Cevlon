@@ -62,8 +62,8 @@ def _is_safe_https_url(raw: str) -> bool:
         ip = ipaddress.ip_address(host)
         if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved:
             return False
-    except ValueError:
-        pass
+    except ValueError as exc:
+        logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
     return True
 
 

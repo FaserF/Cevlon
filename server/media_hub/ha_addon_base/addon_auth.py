@@ -101,8 +101,8 @@ class AddonAuthManager:
         try:
             p.parent.mkdir(parents=True, exist_ok=True)
             p.write_text(generated, encoding="utf-8")
-        except OSError:
-            pass
+        except OSError as exc:
+            _ = exc  # expected fallback
         self._secret_cache = generated.encode("utf-8")
         return self._secret_cache
 

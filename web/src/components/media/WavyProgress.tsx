@@ -44,10 +44,27 @@ export function WavyProgress({
 
   return (
     <div
-      role="progressbar"
+      role={onSeek ? "slider" : "progressbar"}
+      aria-label={onSeek ? "Playback progress" : undefined}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
+      tabIndex={onSeek ? 0 : undefined}
+      onKeyDown={onSeek ? (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+          e.preventDefault();
+          onSeek(Math.min(1, clamped + 0.05));
+        } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+          e.preventDefault();
+          onSeek(Math.max(0, clamped - 0.05));
+        } else if (e.key === "Home") {
+          e.preventDefault();
+          onSeek(0);
+        } else if (e.key === "End") {
+          e.preventDefault();
+          onSeek(1);
+        }
+      } : undefined}
       onClick={(e) => {
         if (!onSeek) return;
         const rect = e.currentTarget.getBoundingClientRect();

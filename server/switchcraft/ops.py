@@ -308,8 +308,8 @@ def _parse_ai_fields(suggestion: str) -> dict[str, str]:
                     if raw.get(key):
                         parsed[key] = str(raw[key]).strip()
                 return parsed
-        except ValueError:
-            pass
+        except ValueError as exc:
+            logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
     for line in suggestion.splitlines():
         low = line.strip().lower()
         if low.startswith("install:") or low.startswith("silent install:"):

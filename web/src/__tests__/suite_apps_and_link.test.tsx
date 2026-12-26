@@ -28,19 +28,19 @@ describe("Jarvis parity Web surfaces", () => {
   it("renders unified 3-tab Antigravity view", () => {
     render(<AntigravityView />);
     expect(screen.getByText("Antigravity")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Sessions/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Fleet/i })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Node" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Sessions/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Fleet/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Node" })).toBeTruthy();
   });
 
   it("renders Phone Link panel with SMS, Notifications, Photos, Files and Live Screen tabs", () => {
     render(<WebPhoneLinkPanel />);
     expect(screen.getByText("Phone Link & Remote Screen")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "SMS & Calls" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Notifications" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Photos" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Files" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Live Screen" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "SMS & Calls" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Notifications" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Photos" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Files" })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Live Screen" })).toBeTruthy();
   });
 
   it("renders Live TV 2D EPG panel", () => {

@@ -22,8 +22,8 @@ from server.subapps import (
 )
 
 
-def test_catalog_contains_25_virtual_apps_plus_3_plugins() -> None:
-    assert len(SUBAPP_CATALOG) == 28
+def test_catalog_contains_23_virtual_apps_plus_3_plugins() -> None:
+    assert len(SUBAPP_CATALOG) == 26
     core = [s for s in SUBAPP_CATALOG if s.has_system_alias]
     assert len(core) == 13
     assert find_subapp("music") is not None

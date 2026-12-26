@@ -92,13 +92,13 @@ async def _fetch_dwd_weather() -> dict[str, Any]:
     if ha_parsed.get("temp") and ha_parsed["temp"] not in ("None", "unknown", "unavailable", ""):
         try:
             dwd_temp = round(float(ha_parsed["temp"]), 1)
-        except ValueError:
-            pass
+        except ValueError as exc:
+            log.debug("Ignored expected fallback error: %s", exc)
     if ha_parsed.get("rain") and ha_parsed["rain"] not in ("None", "unknown", "unavailable", ""):
         try:
             dwd_rain_prob = int(float(ha_parsed["rain"]))
-        except ValueError:
-            pass
+        except ValueError as exc:
+            log.debug("Ignored expected fallback error: %s", exc)
 
     lat = os.getenv("WEATHER_LAT", "").strip()
     lon = os.getenv("WEATHER_LON", "").strip()

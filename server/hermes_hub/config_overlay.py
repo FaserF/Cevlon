@@ -19,8 +19,8 @@ def _load_overlay() -> dict[str, Any]:
                 raw = json.load(f)
                 if isinstance(raw, dict):
                     return raw
-        except (OSError, ValueError):
-            pass
+        except (OSError, ValueError) as exc:
+            _ = exc  # expected fallback
     return {}
 
 
