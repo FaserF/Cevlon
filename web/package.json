@@ -1,6 +1,6 @@
 {
-  "name": "smarthome-launcher-web",
-  "version": "1.0.0",
+  "name": "cevlon-web",
+  "version": "0.8.9-dev0",
   "private": true,
   "type": "module",
   "scripts": {

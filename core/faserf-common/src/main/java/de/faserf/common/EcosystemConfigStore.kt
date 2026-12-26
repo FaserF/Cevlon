@@ -105,7 +105,7 @@ class EcosystemConfigStore(context: Context) {
         forwardedAppAllowlist = prefs.getString("forwarded_app_allowlist", "") ?: "",
         phoneRemoteHaptics = prefs.getBoolean("phone_remote_haptics", true),
         smartTubePackage = prefs.getString("smarttube_pkg", "com.teamsmarttube.videomanager.tv") ?: "com.teamsmarttube.videomanager.tv",
-        launcherRepo = prefs.getString("launcher_repo", "FaserF/smarthome-launcher") ?: "FaserF/smarthome-launcher",
+        launcherRepo = prefs.getString("launcher_repo", ProjectIdentityDefaults.REPO_SLUG) ?: ProjectIdentityDefaults.REPO_SLUG,
         crossfadeSeconds = prefs.getInt("crossfade_s", 4).coerceIn(0, 12),
         djMixEnabled = prefs.getBoolean("dj_mix_enabled", false),
         gaplessPreload = prefs.getBoolean("gapless_preload", true),

@@ -118,7 +118,7 @@ jobs:
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
     uses: ./.github/workflows/e2e.yml
     with:
-      installer_artifact_name: "smarthome-launcher-windows-x64"
+      installer_artifact_name: "cevlon-windows-x64" # @identity:windowsArtifactName
       apk_phone_artifact_name: "apk-shard-arm64"
       apk_tv_artifact_name: "apk-shard-armv7-tv"
       profile: "mock"
@@ -193,7 +193,7 @@ jobs:
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
-          name: smarthome-launcher-windows-x64
+          name: cevlon-windows-x64 # @identity:windowsArtifactName
           path: release-apks
 
       - name: Generate SHA256SUMS.txt
@@ -219,14 +219,14 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
-          APK_PACKAGE_MAP_JSON: '{"SmartHomeLauncher":"de.fabiseitz.launcher","Smart-Home-Launcher":"de.fabiseitz.launcher","smarthome-launcher":"de.fabiseitz.launcher"}'
+          APK_PACKAGE_MAP_JSON: '{"Cevlon":"de.fabiseitz.launcher","cevlon":"de.fabiseitz.launcher","SmartHomeLauncher":"de.fabiseitz.launcher","Smart-Home-Launcher":"de.fabiseitz.launcher","smarthome-launcher":"de.fabiseitz.launcher"}'
         run: |
           if [ -z "$MCPHUB_URL" ] || [ -z "$MCPHUB_TOKEN" ]; then
             echo "::notice::MCPHUB_URL/MCPHUB_TOKEN not configured; skipping CI ADB push."
             exit 0
           fi
           mkdir -p ./deploy-pixel ./deploy-tv
-          cp SmartHomeLauncher-*-arm64-fullfleet.apk ./deploy-pixel/
-          cp SmartHomeLauncher-*-tv-armv7.apk ./deploy-tv/
+          cp *-arm64-fullfleet.apk ./deploy-pixel/
+          cp *-tv-armv7.apk ./deploy-tv/
           APKS_DIR=./deploy-pixel ADB_DEVICE="pixel" python3 ../repo-template/scripts/mcphub_adb_deploy.py
           APKS_DIR=./deploy-tv ADB_DEVICE="tv" TELEGRAM_NOTIFY_ENABLED="false" python3 ../repo-template/scripts/mcphub_adb_deploy.py

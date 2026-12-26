@@ -8,6 +8,12 @@ export interface AppIdentity {
   imageRepo: string;
   repoSlug: string;
   packageId: string;
+  repoUrl?: string;
+  pagesUrl?: string;
+  releasesUrl?: string;
+  changelogUrl?: string;
+  version?: string;
+  uriScheme?: string;
 }
 
 declare global {
@@ -16,15 +22,21 @@ declare global {
 }
 
 const DEFAULT_IDENTITY: AppIdentity = {
-  displayName: "Smart Home Launcher Hub",
-  shortName: "Launcher Hub",
+  displayName: "Cevlon",
+  shortName: "Cevlon",
   subtitle: "Unified Smart Home, Media & AI Hub",
   description: "Unified Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and AI.",
-  slug: "smarthome-hub",
-  serviceId: "smarthome-launcher-hub",
-  imageRepo: "ghcr.io/faserf/smarthome-launcher-hub",
-  repoSlug: "FaserF/smarthome-launcher",
+  slug: "cevlon",
+  serviceId: "cevlon-hub",
+  imageRepo: "ghcr.io/faserf/cevlon-hub",
+  repoSlug: "FaserF/cevlon",
   packageId: "de.fabiseitz.launcher",
+  repoUrl: "https://github.com/FaserF/cevlon",
+  pagesUrl: "https://faserf.github.io/cevlon/",
+  releasesUrl: "https://github.com/FaserF/cevlon/releases",
+  changelogUrl: "https://github.com/FaserF/cevlon/blob/main/CHANGELOG.md",
+  version: "0.8.9-dev0",
+  uriScheme: "cevlon",
 };
 
 export const APP_IDENTITY: AppIdentity =

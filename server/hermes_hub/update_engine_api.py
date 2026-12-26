@@ -10,6 +10,8 @@ from typing import Any
 
 from aiohttp import ClientError, web
 
+from server.config import get_app_identity
+
 from . import __version__
 from .auth import request_user
 from .upstream import upstream
@@ -36,9 +38,10 @@ def _create_default_engine() -> Any:
     from .updates import load_local_plugin_manifests
 
     engine = UpdateEngine()
-    repo = os.getenv("GITHUB_REPOSITORY", "FaserF/smarthome-launcher").strip()
+    ident = get_app_identity()
+    repo = os.getenv("GITHUB_REPOSITORY", ident.repo_slug).strip()
     transport = AiohttpTransport(upstream.http)
-    checker = UpdateChecker(transport, app_name="smarthome-hub", app_version=__version__)
+    checker = UpdateChecker(transport, app_name=ident.slug, app_version=__version__)
 
     engine.register_provider(OsUpdateProvider())
     engine.register_provider(

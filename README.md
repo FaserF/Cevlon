@@ -1,19 +1,19 @@
 <p align="center">
-  <img src="https://opengraph.githubassets.com/1/FaserF/smarthome-launcher" alt="Smart Home Launcher Banner" width="100%">
+  <img src="assets/logo.png" alt="Cevlon Logo" width="128" height="128">
 </p>
 
-# Smart Home Launcher
+# Cevlon
 
 > **Mini-OS Control Center for everything at home — built modularly with 58 official plugins.**
 
 One open-source (`GPL-3.0-only`) **Mini-OS Super-App** uniting **Android TV**, **Android Phones & Tablets**, **Windows Desktop (`.exe`)**, **Web PWA / Telegram Mini App**, and a **Docker / Home Assistant Hub**. Everything except the core shell runs as one of **58 official modular plugins** (`schema_version: "2.0"`) — **`1` core OS** (`app-store`), **`47` default-on**, and **`10` opt-in** (across `10` hybrid, `10` virtual_app, `10` interface, `8` system_feature, `10` notification_source, `6` update_source, and `4` autonomous_assistant plugins, including the **Generic PWA App Host (`pwa-apps`)**).
 
-[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/smarthome-launcher/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/smarthome-launcher/actions/workflows/ci.yml)
-[![Build](https://img.shields.io/github/actions/workflow/status/FaserF/smarthome-launcher/build.yml?label=Android%20%26%20Desktop&style=flat-square)](https://github.com/FaserF/smarthome-launcher/actions/workflows/build.yml)
-[![GitHub Release](https://img.shields.io/github/v/release/FaserF/smarthome-launcher?style=flat-square)](https://github.com/FaserF/smarthome-launcher/releases)
-[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](https://github.com/FaserF/smarthome-launcher/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/FaserF/cevlon/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/cevlon/actions/workflows/ci.yml)
+[![Build](https://img.shields.io/github/actions/workflow/status/FaserF/cevlon/build.yml?label=Android%20%26%20Desktop&style=flat-square)](https://github.com/FaserF/cevlon/actions/workflows/build.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/cevlon/releases)
+[![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](https://github.com/FaserF/cevlon/blob/main/LICENSE)
 
-[Website & Docs](https://faserf.github.io/smarthome-launcher/) · [Live Demo](https://faserf.github.io/smarthome-launcher/demo/) · [Showcase](#-showcase) · [Why It's More Than a Launcher](#-everything-in-one-hub) · [25 Virtual Apps](#-25-virtual-apps) · [Interfaces](#-interfaces--connectors) · [Native Android](#-native-android-capabilities) · [Quickstart](#-quickstart) · [Downloads](#-downloads)
+[Website & Docs](https://faserf.github.io/cevlon/) · [Plugin Store](https://faserf.github.io/cevlon/store/) · [Open in App (/my/)](https://faserf.github.io/cevlon/my/?redirect=store) · [Live Demo](https://faserf.github.io/cevlon/demo/) · [Showcase](#-showcase) · [Why It's More Than a Launcher](#-everything-in-one-hub) · [25 Virtual Apps](#-25-virtual-apps) · [Interfaces](#-interfaces--connectors) · [Native Android](#-native-android-capabilities) · [Quickstart](#-quickstart) · [Downloads](#-downloads)
 
 > [!NOTE]
 > **Configurable & Standalone-Ready (`GPL-3.0-only`):** Runs completely standalone out of the box with zero hardcoded personal hosts or entities, or connects to your own Home Assistant, Media Hub, and AI stack via first-run Setup Wizards, 3 built-in presets, and a one-time bootstrap config. Clean, universal Pull Requests are welcome.

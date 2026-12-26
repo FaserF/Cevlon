@@ -1,16 +1,55 @@
 {
-  "displayName": "Smart Home Launcher Hub",
-  "shortName": "Launcher Hub",
+  "displayName": "Cevlon",
+  "shortName": "Cevlon",
   "subtitle": "Unified Smart Home, Media & AI Hub",
   "description": "Unified Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and AI.",
-  "slug": "smarthome-hub",
-  "serviceId": "smarthome-launcher-hub",
-  "imageRepo": "ghcr.io/faserf/smarthome-launcher-hub",
-  "repoSlug": "FaserF/smarthome-launcher",
+  "slug": "cevlon",
+  "serviceId": "cevlon-hub",
+  "exeName": "Cevlon",
+  "artifactPrefix": "Cevlon",
+  "uriScheme": "cevlon",
+  "repoSlug": "FaserF/cevlon",
+  "branch": "main",
+  "pagesUrl": "",
+  "customDomain": "",
+  "imageRepo": "ghcr.io/faserf/cevlon-hub",
   "packageId": "de.fabiseitz.launcher",
-  "mdnsService": "_mediahub-hub._tcp.local.",
+  "mdnsService": "_cevlon-hub._tcp.local.",
+  "version": "0.8.9-dev0",
+  "versionCode": 8009,
   "defaultHost": "0.0.0.0",
   "defaultPort": 8198,
   "mediaInternalPort": 8199,
-  "hermesInternalPort": 8091
+  "hermesInternalPort": 8091,
+  "logo": {
+    "source": "assets/logo.png",
+    "backgroundColor": "#0B1220",
+    "themeColor": "#0EA5E9",
+    "targets": {
+      "web": "web/public",
+      "desktop": "desktop/app/icons",
+      "android": "app/src/main/res",
+      "docs": "docs/assets/logo.png"
+    }
+  },
+  "sync": {
+    "webManifest": "web/public/manifest.webmanifest",
+    "webIndexHtml": "web/index.html",
+    "webPackageJson": "web/package.json",
+    "serverPyproject": "server/pyproject.toml",
+    "pythonVersionFiles": [
+      "server/hermes_hub/__init__.py"
+    ],
+    "androidStringsFile": "app/src/main/res/values/strings.xml",
+    "websiteConfig": ".website.yml",
+    "repoConfig": ".github/repo-config.yml",
+    "kotlinDefaultsFile": "core/faserf-common/src/main/java/de/faserf/common/ProjectIdentityDefaults.kt",
+    "workflowFiles": [
+      ".github/workflows/pages.yml",
+      ".github/workflows/docker.yml",
+      ".github/workflows/maintenance.yml",
+      ".github/workflows/e2e.yml",
+      ".github/workflows/release.yml"
+    ]
+  }
 }

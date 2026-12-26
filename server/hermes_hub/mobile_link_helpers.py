@@ -125,10 +125,13 @@ async def check_github_apk_update_fallback(target_id: str, params: dict[str, Any
     is_tv = "tv" in str(target_id).lower()
     owns_session = upstream.http is None
     client: aiohttp.ClientSession | None = None
+    from server.config import get_app_identity
+
+    repo_slug = os.getenv("GITHUB_REPOSITORY", get_app_identity().repo_slug).strip()
     try:
         client = aiohttp.ClientSession() if owns_session else upstream.http
         async with client.get(
-            "https://api.github.com/repos/FaserF/smarthome-launcher/releases",
+            f"https://api.github.com/repos/{repo_slug}/releases",
             headers={"User-Agent": "Hub-Updater", "Accept": "application/vnd.github.v3+json"},
             timeout=aiohttp.ClientTimeout(total=8),
         ) as r:

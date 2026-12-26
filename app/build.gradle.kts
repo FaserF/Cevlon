@@ -1,3 +1,4 @@
+import groovy.json.JsonSlurper
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -31,17 +32,43 @@ val appLinkPrivateHost = providers.gradleProperty("flick.appLinkPrivateHost")
     .orNull?.trim()?.lowercase()?.removePrefix("https://")?.removePrefix("http://")?.trimEnd('/')
     .orEmpty()
 
+@Suppress("UNCHECKED_CAST")
+val appIdentityMap: Map<String, Any?> = rootProject.file("app-identity.json").let { f ->
+    if (f.isFile) JsonSlurper().parse(f) as Map<String, Any?> else emptyMap()
+}
+val idDisplayName = (appIdentityMap["displayName"] as? String)?.takeIf { it.isNotBlank() } ?: "Cevlon"
+val idSlug = (appIdentityMap["slug"] as? String)?.takeIf { it.isNotBlank() } ?: "cevlon"
+val idRepoSlug = (appIdentityMap["repoSlug"] as? String)?.takeIf { it.isNotBlank() } ?: "FaserF/cevlon"
+val idRepoUrl = ((appIdentityMap["repoUrl"] as? String)?.takeIf { it.isNotBlank() } ?: "https://github.com/$idRepoSlug").trimEnd('/')
+val idPagesUrl = run {
+    val custom = (appIdentityMap["customDomain"] as? String).orEmpty().trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
+    val manual = (appIdentityMap["pagesUrl"] as? String).orEmpty().trim()
+    when {
+        custom.isNotBlank() -> "https://$custom/"
+        manual.isNotBlank() -> if (manual.endsWith("/")) manual else "$manual/"
+        idRepoSlug.contains("/") -> {
+            val (owner, repo) = idRepoSlug.split("/", limit = 2)
+            "https://${owner.lowercase()}.github.io/$repo/"
+        }
+        else -> ""
+    }
+}
+val idPackageId = (appIdentityMap["packageId"] as? String)?.takeIf { it.isNotBlank() } ?: "de.fabiseitz.launcher"
+val idVersionName = (appIdentityMap["version"] as? String)?.takeIf { it.isNotBlank() } ?: "0.8.9-dev0"
+val idVersionCode = (appIdentityMap["versionCode"] as? Number)?.toInt() ?: 8009
+val idArtifactPrefix = (appIdentityMap["artifactPrefix"] as? String)?.takeIf { it.isNotBlank() } ?: idDisplayName
+
 android {
     namespace = "app.flick.tv"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
-        applicationId = "de.fabiseitz.launcher"
+        applicationId = idPackageId
         minSdk = 26
         targetSdk = 37
-        versionCode = overrideVersionCode ?: 8002
-        versionName = overrideVersionName ?: "0.8.2"
+        versionCode = overrideVersionCode ?: idVersionCode
+        versionName = overrideVersionName ?: idVersionName
         androidResources {
             localeFilters += listOf("en", "de")
         }
@@ -49,6 +76,12 @@ android {
         buildConfigField("String", "TARGET_ABI", "\"${targetAbi ?: "universal"}\"")
         buildConfigField("String", "APP_LINK_PRIVATE_HOST", "\"$appLinkPrivateHost\"")
         buildConfigField("String", "BUILD_DATE", "\"$appBuildDate\"")
+        buildConfigField("String", "APP_DISPLAY_NAME", "\"$idDisplayName\"")
+        buildConfigField("String", "APP_SLUG", "\"$idSlug\"")
+        buildConfigField("String", "APP_REPO_SLUG", "\"$idRepoSlug\"")
+        buildConfigField("String", "APP_REPO_URL", "\"$idRepoUrl\"")
+        buildConfigField("String", "APP_PAGES_URL", "\"$idPagesUrl\"")
+        buildConfigField("String", "APP_ARTIFACT_PREFIX", "\"$idArtifactPrefix\"")
         manifestPlaceholders["appLinkPrivateHost"] = appLinkPrivateHost.ifBlank { "smarthome-launcher.invalid" }
         manifestPlaceholders["appLinkPrivateWildcardHost"] = if (appLinkPrivateHost.isNotBlank()) "*.$appLinkPrivateHost" else "*.smarthome-launcher.invalid"
         if (targetAbi != null) {

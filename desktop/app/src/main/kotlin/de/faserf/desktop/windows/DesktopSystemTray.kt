@@ -3,6 +3,7 @@ package de.faserf.desktop.windows
 
 import de.faserf.desktop.AppWindow
 import de.faserf.desktop.DesktopLog
+import de.faserf.desktop.DesktopProjectIdentity
 import de.faserf.desktop.shell.TrayMenuItem
 import de.faserf.desktop.shell.Win32SystemTray
 import java.io.Closeable
@@ -48,7 +49,7 @@ class DesktopSystemTray(
         return runCatching {
             val items = buildMenuItems()
             val tray = Win32SystemTray.create(
-                tooltip = "Smart Home Launcher",
+                tooltip = DesktopProjectIdentity.displayName,
                 icoPath = icoPath,
                 menuItems = items,
                 onActivate = {
@@ -71,7 +72,7 @@ class DesktopSystemTray(
         add(
             TrayMenuItem(
                 id = 101,
-                label = "Show / Hide Smart Home Launcher",
+                label = "Show / Hide ${DesktopProjectIdentity.displayName}",
                 onClick = { if (isWindowVisible()) onHideWindow() else onShowWindow() },
             ),
         )

@@ -192,6 +192,12 @@ update_routes = web.RouteTableDef()
 _RELEASES_CACHE: dict[str, Any] = {"ts": 0.0, "data": []}
 
 
+def _default_repo_slug() -> str:
+    from server.config import get_app_identity
+
+    return os.getenv("GITHUB_REPOSITORY", get_app_identity().repo_slug).strip()
+
+
 @update_routes.get("/api/updates/check")
 @update_routes.get("/api/v1/mobile/updates")
 async def updates_check_proxy(request: web.Request) -> web.Response:
@@ -218,7 +224,7 @@ async def updates_check_proxy(request: web.Request) -> web.Response:
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(
-                "https://api.github.com/repos/FaserF/smarthome-launcher/releases?per_page=20",
+                f"https://api.github.com/repos/{_default_repo_slug()}/releases?per_page=20",
                 headers=headers,
                 timeout=aiohttp.ClientTimeout(total=15),
             ) as resp:
@@ -272,7 +278,7 @@ async def updates_asset_proxy(request: web.Request) -> web.StreamResponse:
     if gh_token:
         headers["Authorization"] = f"Bearer {gh_token}"
 
-    url = f"https://api.github.com/repos/FaserF/smarthome-launcher/releases/assets/{asset_id}"
+    url = f"https://api.github.com/repos/{_default_repo_slug()}/releases/assets/{asset_id}"
     async with aiohttp.ClientSession() as session:
         async with session.get(
             url, headers=headers, allow_redirects=True, timeout=aiohttp.ClientTimeout(total=300)

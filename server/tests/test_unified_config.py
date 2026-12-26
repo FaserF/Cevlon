@@ -114,3 +114,13 @@ def test_manifest_and_identity_stay_in_sync() -> None:
     manifest = json.loads((ROOT / "web" / "public" / "manifest.webmanifest").read_text(encoding="utf-8"))
     assert manifest["name"] == ident["displayName"]
     assert manifest["short_name"] == ident["shortName"]
+
+
+def test_identity_derived_links_and_logo_master() -> None:
+    ident = get_app_identity()
+    assert ident.repo_url == f"https://github.com/{ident.repo_slug}"
+    assert ident.releases_url == f"{ident.repo_url}/releases"
+    assert ident.pages_url.startswith("https://") and ident.pages_url.endswith("/")
+    raw = json.loads((ROOT / "app-identity.json").read_text(encoding="utf-8"))
+    logo_src = ROOT / raw["logo"]["source"]
+    assert logo_src.is_file(), f"Missing master logo: {logo_src}"

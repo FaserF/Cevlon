@@ -55,7 +55,7 @@ data class FaserfRuntimeConfig(
     val forwardedAppAllowlist: String = "",
     val phoneRemoteHaptics: Boolean = true,
     val smartTubePackage: String = "com.teamsmarttube.videomanager.tv",
-    val launcherRepo: String = "FaserF/smarthome-launcher",
+    val launcherRepo: String = ProjectIdentityDefaults.REPO_SLUG,
     val crossfadeSeconds: Int = 4,
     val djMixEnabled: Boolean = false,
     val gaplessPreload: Boolean = true,

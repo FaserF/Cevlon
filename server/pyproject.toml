@@ -1,6 +1,6 @@
 [project]
-name = "smarthome-launcher-server"
-version = "1.0.0"
+name = "cevlon-server"
+version = "0.8.9-dev0"
 description = "Unified Smart Home Launcher Super-App Hub backend"
 requires-python = ">=3.14"
 

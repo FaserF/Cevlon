@@ -2,6 +2,7 @@
 package de.faserf.desktop.windows
 
 import de.faserf.desktop.DesktopLog
+import de.faserf.desktop.DesktopProjectIdentity
 import de.faserf.desktop.omnidesk.OmniDeskWinRtClient
 import de.faserf.desktop.shell.ShortcutEntry
 import de.faserf.desktop.shell.WindowsSystemVisualState
@@ -68,8 +69,8 @@ class WindowsNativeCoordinator(
     fun registerJumpListAndProtocols(executablePath: String) {
         WindowsFileAndProtocolRegistrar.registerProtocol(
             ProtocolSchemeSpec(
-                scheme = "smarthome-launcher",
-                displayName = LauncherWindowsSupport.APP_LABEL,
+                scheme = DesktopProjectIdentity.uriScheme,
+                displayName = DesktopProjectIdentity.displayName,
                 executablePath = executablePath,
             ),
         )
@@ -77,11 +78,11 @@ class WindowsNativeCoordinator(
             appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
             executablePath = executablePath,
             tasks = listOf(
-                JumpListTask("Media Hub", "smarthome-launcher://media", "Open Media Hub"),
-                JumpListTask("Smart Home", "smarthome-launcher://smarthome", "Control Home Assistant"),
-                JumpListTask("Hermes AI", "smarthome-launcher://hermes", "Open Hermes AI Assistant"),
-                JumpListTask("SwitchCraft", "smarthome-launcher://switchcraft", "Open SwitchCraft"),
-                JumpListTask("Settings", "smarthome-launcher://settings", "Open Settings"),
+                JumpListTask("Media Hub", "${DesktopProjectIdentity.uriScheme}://media", "Open Media Hub"),
+                JumpListTask("Smart Home", "${DesktopProjectIdentity.uriScheme}://smarthome", "Control Home Assistant"),
+                JumpListTask("Hermes AI", "${DesktopProjectIdentity.uriScheme}://hermes", "Open Hermes AI Assistant"),
+                JumpListTask("SwitchCraft", "${DesktopProjectIdentity.uriScheme}://switchcraft", "Open SwitchCraft"),
+                JumpListTask("Settings", "${DesktopProjectIdentity.uriScheme}://settings", "Open Settings"),
             ),
         )
     }

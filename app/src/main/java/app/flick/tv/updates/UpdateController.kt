@@ -10,6 +10,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import app.flick.tv.BuildConfig
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.common.ProjectIdentityDefaults
 import de.faserf.updater.ApkSafetyChecker
 import de.faserf.updater.AppUpdateCheck
 import de.faserf.updater.ChangelogEntry
@@ -173,7 +174,7 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
                 )
             }
             val deviceAbi = BuildConfig.TARGET_ABI.takeIf { it != "universal" } ?: ApkSafetyChecker.preferredDeviceAbi()
-            val ownerRepo = EcosystemConfigStore.get(app).current.launcherRepo.trim().ifBlank { "FaserF/smarthome-launcher" }
+            val ownerRepo = EcosystemConfigStore.get(app).current.launcherRepo.trim().ifBlank { ProjectIdentityDefaults.REPO_SLUG }
             val channel = if (UpdatePreferencesStore.isPrereleaseVersion(installedVersionName)) UpdateChannel.DEV else otaSettings.channel
             val checked = withTimeout(30_000) {
                 repository.check(

@@ -20,9 +20,17 @@ plugins {
 val isIsolatedDesktopBuild = rootProject.name == "SmartHomeLauncherDesktop"
 val repoRoot: File = if (isIsolatedDesktopBuild) rootProject.projectDir.parentFile else rootProject.projectDir
 
+@Suppress("UNCHECKED_CAST")
+val appIdentityMap: Map<String, Any?> = File(repoRoot, "app-identity.json").let { f ->
+    if (f.isFile) JsonSlurper().parse(f) as Map<String, Any?> else emptyMap()
+}
+val idDisplayName = (appIdentityMap["displayName"] as? String)?.takeIf { it.isNotBlank() } ?: "Cevlon"
+val idExeName = (appIdentityMap["exeName"] as? String)?.takeIf { it.isNotBlank() } ?: idDisplayName
+val idVersion = (appIdentityMap["version"] as? String)?.takeIf { it.isNotBlank() } ?: "0.8.9-dev0"
+
 val appVersion = providers.gradleProperty("smarthomelauncher.version")
     .orElse(providers.environmentVariable("APP_VERSION"))
-    .getOrElse("0.5.0")
+    .getOrElse(idVersion)
 val appBuild = providers.gradleProperty("smarthomelauncher.build")
     .orElse(providers.environmentVariable("APP_BUILD"))
     .getOrElse("1")
@@ -274,9 +282,10 @@ val packagedResources = tasks.register<Sync>("packagedResources") {
         }
     }
     from(layout.projectDirectory.dir("icons")) {
-        include("SmartHomeLauncher.ico", "SmartHomeLauncher.png", "tray.ico")
+        include("$idExeName.ico", "$idExeName.png", "tray.ico")
         into("icons")
     }
+    from(File(repoRoot, "app-identity.json"))
     for (group in listOf("common", "compose", "desktop", "windows", "subtitle-font")) {
         from(layout.projectDirectory.dir("licenses/$group")) {
             into("licenses")
@@ -301,9 +310,10 @@ val packagedResources = tasks.register<Sync>("packagedResources") {
 
 tasks.processResources {
     from(layout.projectDirectory.dir("icons")) {
-        include("SmartHomeLauncher.ico", "SmartHomeLauncher.png", "tray.ico")
+        include("$idExeName.ico", "$idExeName.png", "tray.ico")
         into("icons")
     }
+    from(File(repoRoot, "app-identity.json"))
 }
 
 compose.desktop {
@@ -322,18 +332,18 @@ compose.desktop {
         }
         jvmArgs += listOf("-Xms16m", "-XX:+UseG1GC", "-Djava.net.useSystemProxies=true")
         nativeDistributions {
-            packageName = "SmartHomeLauncher"
+            packageName = idExeName
             packageVersion = appVersion
             vendor = "FaserF"
-            description = "Smart Home Launcher Desktop"
+            description = "$idDisplayName Desktop"
             modules("java.desktop", "java.management", "java.instrument", "jdk.unsupported", "jdk.httpserver")
             if (isWindows) modules("jdk.crypto.mscapi")
             appResourcesRootDir.set(layout.buildDirectory.dir("app-resources"))
             windows {
-                iconFile.set(project.file("icons/SmartHomeLauncher.ico"))
+                iconFile.set(project.file("icons/$idExeName.ico"))
             }
             linux {
-                iconFile.set(project.file("icons/SmartHomeLauncher.png"))
+                iconFile.set(project.file("icons/$idExeName.png"))
             }
         }
     }
@@ -347,7 +357,7 @@ tasks.withType<AbstractJPackageTask>().configureEach {
 tasks.named<Jar>("jar") {
     manifest {
         attributes(
-            "Implementation-Title" to "SmartHomeLauncher Desktop",
+            "Implementation-Title" to "$idDisplayName Desktop",
             "Implementation-Version" to appVersion,
             "SmartHomeLauncher-Build" to appBuild,
             "SmartHomeLauncher-Flavor" to appFlavor,

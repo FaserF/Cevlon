@@ -1,17 +1,26 @@
 {
-  "name": "Smart Home Launcher Hub",
-  "short_name": "Launcher Hub",
-  "description": "Unified Smart Home Launcher Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and Hermes AI.",
+  "name": "Cevlon",
+  "short_name": "Cevlon",
+  "description": "Unified Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and AI.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone"],
-  "launch_handler": { "client_mode": "focus-existing" },
-  "categories": ["utilities", "entertainment", "productivity"],
+  "display_override": [
+    "window-controls-overlay",
+    "standalone"
+  ],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
+  "categories": [
+    "utilities",
+    "entertainment",
+    "productivity"
+  ],
   "orientation": "any",
-  "theme_color": "#07070b",
-  "background_color": "#07070b",
+  "theme_color": "#0EA5E9",
+  "background_color": "#0B1220",
   "share_target": {
     "action": "./#hermes",
     "method": "GET",
@@ -22,15 +31,31 @@
     }
   },
   "protocol_handlers": [
-    { "protocol": "web+smarthome", "url": "./#link=%s" }
+    {
+      "protocol": "web+cevlon",
+      "url": "./#link=%s"
+    }
   ],
   "file_handlers": [
     {
       "action": "./#media",
       "accept": {
-        "audio/*": [".mp3", ".flac", ".wav", ".ogg", ".m4a"],
-        "video/*": [".mp4", ".webm", ".mkv"],
-        "audio/x-mpegurl": [".m3u", ".m3u8"]
+        "audio/*": [
+          ".mp3",
+          ".flac",
+          ".wav",
+          ".ogg",
+          ".m4a"
+        ],
+        "video/*": [
+          ".mp4",
+          ".webm",
+          ".mkv"
+        ],
+        "audio/x-mpegurl": [
+          ".m3u",
+          ".m3u8"
+        ]
       }
     }
   ],
@@ -53,13 +78,37 @@
     }
   ],
   "shortcuts": [
-    { "name": "Media Hub", "url": "./#media" },
-    { "name": "Cinema", "url": "./#cinema" },
-    { "name": "Live Radio", "url": "./#radio" },
-    { "name": "Smart Home", "url": "./#smarthome" },
-    { "name": "Hermes AI", "url": "./#hermes" },
-    { "name": "SwitchCraft", "url": "./#switchcraft" },
-    { "name": "NexScore", "url": "./#nexscore" },
-    { "name": "Settings", "url": "./#settings" }
+    {
+      "name": "Media Hub",
+      "url": "./#media"
+    },
+    {
+      "name": "Cinema",
+      "url": "./#cinema"
+    },
+    {
+      "name": "Live Radio",
+      "url": "./#radio"
+    },
+    {
+      "name": "Smart Home",
+      "url": "./#smarthome"
+    },
+    {
+      "name": "Hermes AI",
+      "url": "./#hermes"
+    },
+    {
+      "name": "SwitchCraft",
+      "url": "./#switchcraft"
+    },
+    {
+      "name": "NexScore",
+      "url": "./#nexscore"
+    },
+    {
+      "name": "Settings",
+      "url": "./#settings"
+    }
   ]
 }

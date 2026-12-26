@@ -6,7 +6,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { statsAssetsVitePlugin } from "./scripts/ensureStatsAssets.mjs";
 
 const identityPath = resolve(__dirname, "../app-identity.json");
-const appIdentity = JSON.parse(readFileSync(identityPath, "utf-8")) as {
+const appIdentityRaw = JSON.parse(readFileSync(identityPath, "utf-8")) as {
   displayName: string;
   shortName: string;
   subtitle: string;
@@ -15,8 +15,34 @@ const appIdentity = JSON.parse(readFileSync(identityPath, "utf-8")) as {
   serviceId: string;
   imageRepo: string;
   repoSlug: string;
+  repoUrl?: string;
+  pagesUrl?: string;
+  customDomain?: string;
+  branch?: string;
   packageId: string;
+  version?: string;
+  uriScheme?: string;
   defaultPort: number;
+};
+
+const [repoOwner = "", repoName = ""] = appIdentityRaw.repoSlug.split("/");
+const repoUrl = (appIdentityRaw.repoUrl || `https://github.com/${appIdentityRaw.repoSlug}`).replace(/\/+$/, "");
+const customDomain = (appIdentityRaw.customDomain || "").replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+const pagesUrl = customDomain
+  ? `https://${customDomain}/`
+  : appIdentityRaw.pagesUrl
+    ? `${appIdentityRaw.pagesUrl.replace(/\/+$/, "")}/`
+    : repoOwner && repoName
+      ? `https://${repoOwner.toLowerCase()}.github.io/${repoName}/`
+      : "";
+const appIdentity = {
+  ...appIdentityRaw,
+  repoUrl,
+  pagesUrl,
+  releasesUrl: `${repoUrl}/releases`,
+  changelogUrl: `${repoUrl}/blob/${appIdentityRaw.branch || "main"}/CHANGELOG.md`,
+  uriScheme: appIdentityRaw.uriScheme || appIdentityRaw.slug,
+  version: appIdentityRaw.version || "",
 };
 
 const faserfNotificationsEntry = resolve(__dirname, "src/lib/faserf-notifications/index.ts");
@@ -37,7 +63,7 @@ export default defineConfig({
     statsAssetsVitePlugin({
       repoRoot: resolve(__dirname, ".."),
       assetsDir: resolve(__dirname, "src/assets"),
-      repoName: appIdentity.slug || "smarthome-launcher",
+      repoName: appIdentity.slug || "cevlon",
     }),
     {
       name: "app-identity-html-and-manifest",

@@ -203,9 +203,9 @@ jobs:
     if: always() && (needs.build-windows-e2e.result == 'success' || needs.build-windows-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-desktop-e2e.yml@v11
     with:
-      installer_artifact_name: ${{ inputs.installer_artifact_name || 'smarthome-launcher-windows-x64' }}
+      installer_artifact_name: ${{ inputs.installer_artifact_name || 'cevlon-windows-x64' }}
       installer_glob: "*.exe"
-      app_exe_relpath: "SmartHomeLauncher.exe"
+      app_exe_relpath: "Cevlon.exe" # @identity:exeFile
       flows_dir: "e2e/flows/desktop"
       common_flows_dir: "e2e/flows/common"
       mock_server_cmd: "python -m e2e.fixtures.mock_servers.run_mocks"

@@ -19,7 +19,7 @@ jobs:
     uses: FaserF/repo-template/.github/workflows/reusable-maintenance.yml@v11
     with:
       enable_ghcr_cleanup: true
-      ghcr_package_name: smarthome-launcher-hub
+      ghcr_package_name: cevlon-hub # @identity:imagePackageName
       refresh_stats: true
       template_ref: v11
     secrets: inherit

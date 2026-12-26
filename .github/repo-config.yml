@@ -3,7 +3,7 @@ readme:
   managed: true
   mode: auto
   owner: FaserF
-  repo_name: smarthome-launcher
+  repo_name: cevlon
   banner:
     mode: github
 keep_local_workflows:

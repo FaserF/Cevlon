@@ -12,6 +12,8 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from server.config import get_app_identity
+
 from . import __version__
 from .auth import request_user
 from .pwa_registry import get_third_party_catalog_items, load_user_pwas
@@ -210,7 +212,7 @@ async def api_check_updates(request: web.Request) -> web.Response:
     platform = str(request.query.get("platform") or "web").strip().lower()
     channel = str(request.query.get("channel") or "beta").strip().lower()
     current_ver = str(request.query.get("current") or __version__).strip().lstrip("vV")
-    repo = os.getenv("GITHUB_REPOSITORY", "FaserF/smarthome-launcher").strip()
+    repo = os.getenv("GITHUB_REPOSITORY", get_app_identity().repo_slug).strip()
     releases = await _fetch_releases(repo)
 
     if not releases:
@@ -308,7 +310,7 @@ def _resolve_plugin_entry(
 async def api_plugins_catalog(request: web.Request) -> web.Response:
     """List official optional plugins with platform eligibility and GitHub Release ZIP download URLs."""
     platform = str(request.query.get("platform") or "all").strip().lower().replace("-", "")
-    repo = os.getenv("GITHUB_REPOSITORY", "FaserF/smarthome-launcher").strip()
+    repo = os.getenv("GITHUB_REPOSITORY", get_app_identity().repo_slug).strip()
     manifests = load_local_plugin_manifests()
     releases = await _fetch_releases(repo)
     catalog = [_resolve_plugin_entry(item, releases, repo, platform) for item in manifests]
@@ -330,7 +332,7 @@ async def api_plugin_latest_redirect(request: web.Request) -> web.Response:
     plugin_id = str(request.match_info["plugin_id"]).strip().lower()
     platform = str(request.query.get("platform") or "all").strip().lower().replace("-", "")
     fmt = str(request.query.get("format") or "zip").strip().lower()
-    repo = os.getenv("GITHUB_REPOSITORY", "FaserF/smarthome-launcher").strip()
+    repo = os.getenv("GITHUB_REPOSITORY", get_app_identity().repo_slug).strip()
 
     manifests = load_local_plugin_manifests()
     manifest = next((m for m in manifests if str(m.get("id") or "").strip().lower() == plugin_id), None)

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Smart Home Launcher</string>
+    <string name="app_name" translatable="false">Cevlon</string>
     <string name="vapp_settings_short">Settings</string>
     <string name="vapp_settings_long">Launcher Settings</string>
     <string name="vapp_remote_short">Remote</string>

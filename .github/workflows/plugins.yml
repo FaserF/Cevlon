@@ -1,0 +1,35 @@
+name: Validate Plugin Standard v2.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "plugins/**"
+      - "scripts/validate-plugins.py"
+      - "scripts/generate-plugin-changelog.py"
+      - ".github/workflows/plugins.yml"
+  pull_request:
+    paths:
+      - "plugins/**"
+      - "scripts/validate-plugins.py"
+      - "scripts/generate-plugin-changelog.py"
+      - ".github/workflows/plugins.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugins-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plugins:
+    uses: FaserF/repo-template/.github/workflows/reusable-plugins.yml@v12.0.0
+    with:
+      plugins_dir: "plugins"
+      site_url: "https://faserf.github.io/smarthome-launcher"
+      app_scheme: "faserf-app"
+      check_changelog_cache: true
+      validate_examples: true
+      required_slugs_file: "plugins/required-slugs.json"
+      template_ref: "v12.0.0"

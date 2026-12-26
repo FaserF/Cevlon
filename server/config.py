@@ -17,16 +17,22 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 IDENTITY_FILE = ROOT_DIR / "app-identity.json"
 
 _FALLBACK_IDENTITY: dict[str, Any] = {
-    "displayName": "Smart Home Launcher Hub",
-    "shortName": "Launcher Hub",
+    "displayName": "Cevlon",
+    "shortName": "Cevlon",
     "subtitle": "Unified Smart Home, Media & AI Hub",
     "description": "Unified Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and AI.",
-    "slug": "smarthome-hub",
-    "serviceId": "smarthome-launcher-hub",
-    "imageRepo": "ghcr.io/faserf/smarthome-launcher-hub",
-    "repoSlug": "FaserF/smarthome-launcher",
+    "slug": "cevlon",
+    "serviceId": "cevlon-hub",
+    "exeName": "Cevlon",
+    "uriScheme": "cevlon",
+    "imageRepo": "ghcr.io/faserf/cevlon-hub",
+    "repoSlug": "FaserF/cevlon",
+    "branch": "main",
+    "pagesUrl": "",
+    "customDomain": "",
     "packageId": "de.fabiseitz.launcher",
-    "mdnsService": "_mediahub-hub._tcp.local.",
+    "mdnsService": "_cevlon-hub._tcp.local.",
+    "version": "0.8.9-dev0",
     "defaultHost": "0.0.0.0",
     "defaultPort": 8198,
     "mediaInternalPort": 8199,
@@ -71,21 +77,62 @@ class AppIdentity:
     repo_slug: str
     package_id: str
     mdns_service: str
+    version: str = ""
+    repo_url: str = ""
+    pages_url: str = ""
+    releases_url: str = ""
+    changelog_url: str = ""
+    exe_name: str = ""
+    uri_scheme: str = ""
+
+
+def _derive_pages_url(repo_slug: str, raw_pages: str, custom_domain: str) -> str:
+    dom = custom_domain.strip().removeprefix("https://").removeprefix("http://").strip("/")
+    if dom:
+        return f"https://{dom}/"
+    manual = raw_pages.strip()
+    if manual:
+        return manual if manual.endswith("/") else f"{manual}/"
+    if "/" in repo_slug:
+        owner, repo = repo_slug.split("/", 1)
+        if repo.lower() == f"{owner.lower()}.github.io":
+            return f"https://{owner.lower()}.github.io/"
+        return f"https://{owner.lower()}.github.io/{repo}/"
+    return ""
 
 
 def get_app_identity() -> AppIdentity:
     """Return active project identity with optional ``APP_*`` env overrides."""
+    repo_slug = os.environ.get("APP_REPO_SLUG") or str(IDENTITY["repoSlug"])
+    branch = str(IDENTITY.get("branch") or "main")
+    repo_url = (
+        os.environ.get("APP_REPO_URL")
+        or str(IDENTITY.get("repoUrl") or f"https://github.com/{repo_slug}")
+    ).rstrip("/")
+    pages_url = os.environ.get("APP_PAGES_URL") or _derive_pages_url(
+        repo_slug,
+        str(IDENTITY.get("pagesUrl") or ""),
+        str(IDENTITY.get("customDomain") or ""),
+    )
+    slug = os.environ.get("APP_SLUG") or str(IDENTITY["slug"])
     return AppIdentity(
         display_name=os.environ.get("APP_DISPLAY_NAME") or str(IDENTITY["displayName"]),
         short_name=os.environ.get("APP_SHORT_NAME") or str(IDENTITY["shortName"]),
         subtitle=os.environ.get("APP_SUBTITLE") or str(IDENTITY["subtitle"]),
         description=os.environ.get("APP_DESCRIPTION") or str(IDENTITY["description"]),
-        slug=os.environ.get("APP_SLUG") or str(IDENTITY["slug"]),
+        slug=slug,
         service_id=os.environ.get("APP_SERVICE_ID") or str(IDENTITY["serviceId"]),
         image_repo=os.environ.get("APP_IMAGE_REPO") or str(IDENTITY["imageRepo"]),
-        repo_slug=os.environ.get("APP_REPO_SLUG") or str(IDENTITY["repoSlug"]),
+        repo_slug=repo_slug,
         package_id=os.environ.get("APP_PACKAGE_ID") or str(IDENTITY["packageId"]),
         mdns_service=os.environ.get("APP_MDNS_SERVICE") or str(IDENTITY["mdnsService"]),
+        version=str(IDENTITY.get("version") or ""),
+        repo_url=repo_url,
+        pages_url=pages_url,
+        releases_url=f"{repo_url}/releases",
+        changelog_url=f"{repo_url}/blob/{branch}/CHANGELOG.md",
+        exe_name=str(IDENTITY.get("exeName") or IDENTITY.get("shortName") or IDENTITY["displayName"]),
+        uri_scheme=str(IDENTITY.get("uriScheme") or slug),
     )
 
 

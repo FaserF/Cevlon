@@ -86,16 +86,16 @@ fun main(args: Array<String>) {
     val identity = desktopDeviceIdentity()
 
     DesktopLog.i("Main") {
-        "Starting SmartHomeLauncher Desktop on ${identity.platformVersion} " +
+        "Starting ${DesktopProjectIdentity.displayName} Desktop on ${identity.platformVersion} " +
             "(mpv=${mpvPaths?.libraryFile ?: "not-found"}, fonts=${fontsDir != null}, link=${cli.link != null})"
     }
 
     val controller = DesktopAppController()
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    val appWindow = AppWindow(initialTitle = "Smart Home Launcher")
+    val appWindow = AppWindow(initialTitle = DesktopProjectIdentity.displayName)
     val singleInstanceIpc = WindowsSingleInstanceIpc(
         dataDir = DesktopCache.dataDirectory(),
-        appKey = "smarthome-launcher",
+        appKey = DesktopProjectIdentity.slug,
         onForwardArgs = { forwarded ->
             appWindow.show()
             val link = forwarded.firstOrNull { it.contains("://") }

@@ -26,7 +26,17 @@ function New-InnoSetupScript {
         [string]$SetupIconFile = ""
     )
 
-    # Unique stable GUID for Smart Home Launcher Desktop uninstall/elevation tracking.
+    # Load canonical branding from repo-root app-identity.json when available.
+    $IdentityPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path "app-identity.json"
+    $DisplayName = "Cevlon"
+    $ExePrefix = "Cevlon"
+    if (Test-Path -LiteralPath $IdentityPath -PathType Leaf) {
+        $Ident = Get-Content -LiteralPath $IdentityPath -Raw | ConvertFrom-Json
+        if ($Ident.displayName) { $DisplayName = [string]$Ident.displayName }
+        if ($Ident.exeName) { $ExePrefix = [string]$Ident.exeName }
+    }
+
+    # Unique stable GUID for uninstall/elevation tracking.
     $AppGuid = '8f3c6b21-4a92-4d17-b84e-29d7f51c04ab'
     $SetupIconLine = if ($SetupIconFile -and (Test-Path -LiteralPath $SetupIconFile -PathType Leaf)) {
         "SetupIconFile=$SetupIconFile"
@@ -36,27 +46,27 @@ function New-InnoSetupScript {
 
     if ($AppDirs.Count -eq 2) {
         $ArchAllowed = 'x64compatible arm64'
-        $OutputBase = 'SmartHomeLauncher-windows-installer'
+        $OutputBase = "$ExePrefix-windows-installer"
         $FilesSection = @"
 Source: "$($AppDirs['x64'])\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Check: IsX64
 Source: "$($AppDirs['arm64'])\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs solidbreak; Check: IsArm64
 "@
     } elseif ($AppDirs.Contains('x64')) {
         $ArchAllowed = 'x64compatible'
-        $OutputBase = 'SmartHomeLauncher-windows-x64'
+        $OutputBase = "$ExePrefix-windows-x64"
         $FilesSection = "Source: ""$($AppDirs['x64'])\*""; DestDir: ""{app}""; Flags: ignoreversion recursesubdirs createallsubdirs"
     } else {
         $ArchAllowed = 'arm64'
-        $OutputBase = 'SmartHomeLauncher-windows-arm64'
+        $OutputBase = "$ExePrefix-windows-arm64"
         $FilesSection = "Source: ""$($AppDirs['arm64'])\*""; DestDir: ""{app}""; Flags: ignoreversion recursesubdirs createallsubdirs"
     }
 
     return @"
-#define Name "Smart Home Launcher"
+#define Name "$DisplayName"
 #define Version "$Version"
 #define Publisher "FaserF"
-#define ExeName "SmartHomeLauncher.exe"
-#define CtlExeName "SmartHomeLauncherCtl.exe"
+#define ExeName "$ExePrefix.exe"
+#define CtlExeName "${ExePrefix}Ctl.exe"
 
 [Setup]
 AppId={{$AppGuid}
@@ -85,7 +95,7 @@ ArchitecturesInstallIn64BitMode=$ArchAllowed
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-ElevationRequired=Smart Home Launcher is installed in %1, which requires administrator privileges to update.%n%nRe-run this installer as administrator.
+ElevationRequired=$DisplayName is installed in %1, which requires administrator privileges to update.%n%nRe-run this installer as administrator.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
