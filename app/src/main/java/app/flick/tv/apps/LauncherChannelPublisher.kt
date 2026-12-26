@@ -138,7 +138,7 @@ object LauncherChannelPublisher {
                     putExtra("seerr_type", item.mediaType)
                 }
                 val meta = listOfNotNull(
-                    item.voteAverage.takeIf { it > 0.0 }?.let { "★ ${"%.1f".format(it)}" },
+                    item.rating.takeIf { it.isNotBlank() && it != "0" && it != "0.0" }?.let { "★ $it" },
                     item.year.takeIf { it.isNotBlank() },
                     item.mediaType.uppercase().takeIf { it.isNotBlank() },
                 ).joinToString(" · ")

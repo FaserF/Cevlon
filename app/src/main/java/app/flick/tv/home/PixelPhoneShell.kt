@@ -400,11 +400,6 @@ fun PixelPhoneShell(
                                                     }
                                                 },
                                                 onDragStateChanged = { draggingTile = it },
-                                                smartWidgetContext = PhoneSmartWidgetContext(
-                                                    haEntities = haEntities, weather = weather, playbackController = playbackController, onToggleHaEntity = { e -> scope.launch { ecosystem?.haLiveRepo?.toggle(e.entityId) } },
-                                                    onOpenSmartHome = { oneHandPulledDown = false; showSmartHomeSheet = true }, onOpenMediaPlayer = { oneHandPulledDown = false; playerExpanded = true }, onOpenMediaHub = onOpenMediaHub,
-                                                    onOpenCinemaItem = onOpenCinemaItem, onOpenHermes = onOpenHermes, onOpenSettings = onOpenSettings, onOpenDiscover = { scope.launch { pagerState.animateScrollToPage(0) } }, onOpenAtAGlance = { oneHandPulledDown = false; showSmartHomeSheet = true }, onOpenOverlay = { ov -> ecosystem?.openOverlay(ov) },
-                                                ),
                                             )
                                         }
                                         if (!isBubble) PhonePageIndicatorRow(

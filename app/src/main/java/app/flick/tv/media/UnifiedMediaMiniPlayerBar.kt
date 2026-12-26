@@ -23,7 +23,7 @@ import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
 import de.faserf.designsystem.media.resolveNowPlayingEnvelope
 import de.faserf.hamqtt.LauncherNotificationListenerService
-import de.faserf.hamqtt.SystemMediaState
+import de.faserf.hamqtt.ActiveMediaSnapshot
 import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.videohub.VideoHubUiState
 
@@ -35,7 +35,7 @@ internal fun buildUnifiedNowPlayingEnvelope(
     musicUi: NativePlayerUiState?,
     videoUi: VideoHubUiState?,
     cinema: CinemaPlaybackSnapshot,
-    systemMedia: SystemMediaState,
+    systemMedia: ActiveMediaSnapshot,
 ): NowPlayingEnvelope {
     val musicEnv = musicUi?.track?.let { track ->
         NowPlayingEnvelope(

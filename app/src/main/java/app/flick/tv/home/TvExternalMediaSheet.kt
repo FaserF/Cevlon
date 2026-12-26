@@ -69,7 +69,7 @@ import androidx.tv.material3.Text
 import coil.compose.AsyncImage
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.hamqtt.LauncherNotificationListenerService
-import de.faserf.hamqtt.SystemMediaState
+import de.faserf.hamqtt.ActiveMediaSnapshot
 import kotlinx.coroutines.delay
 
 /**
@@ -83,7 +83,7 @@ internal fun TvExternalMediaSheet(
     subtitle: String,
     sourceLabel: String,
     artworkUri: String,
-    sysMedia: SystemMediaState,
+    sysMedia: ActiveMediaSnapshot,
     isPlaying: Boolean,
     basePositionMs: Long,
     durationMs: Long,

@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SettingsRemote
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.runtime.Composable
@@ -424,7 +425,7 @@ fun GoogleTvTopTabs(
                     )
                 } else if (onOpenQuickRemote != null) {
                     MinimalIconButton(
-                        icon = androidx.compose.material.icons.Icons.Default.SettingsRemote,
+                        icon = Icons.Default.SettingsRemote,
                         desc = "Quick Remote",
                         onClick = onOpenQuickRemote,
                     )
