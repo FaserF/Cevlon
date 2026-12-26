@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.material3.MaterialTheme as M3Theme
 import androidx.tv.material3.Text
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.JellyfinRecItem
@@ -252,7 +253,7 @@ fun TvHeroBrowseZone(
                     .align(Alignment.BottomEnd)
                     .padding(end = 10.dp, bottom = 6.dp)
                     .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0x99020617))
+                    .background(M3Theme.colorScheme.surfaceContainerLowest.copy(alpha = 0.60f))
                     .padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
@@ -421,7 +422,7 @@ class HeroWallpaperController(
                 count = count,
                 activeIndex = browse.index,
                 highlighted = steppedRecently,
-                visible = enabled && count > 1,
+                visible = enabled && count > 1 && steppedRecently,
                 onStep = ::step,
                 modifier = Modifier.padding(start = 10.dp),
             )

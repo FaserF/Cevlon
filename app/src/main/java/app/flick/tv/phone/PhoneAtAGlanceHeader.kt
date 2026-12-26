@@ -206,8 +206,11 @@ fun PhoneAtAGlanceHeader(
     val digestCoord = remember(context) { NotificationDigestCoordinator.get(context) }
     val digestClusters by digestCoord.clusters.collectAsStateWithLifecycle()
     val digestCfg by digestCoord.config.collectAsStateWithLifecycle()
-    val topDigest = if (digestCfg.masterEnabled) digestClusters.firstOrNull { it.clusterKey == "snapchat:direct" } ?: digestClusters.firstOrNull() else null
-    val digestExtra = if (digestClusters.size > 1) digestClusters.sumOf { it.itemCount } - (topDigest?.itemCount ?: 0) else 0
+    val meaningfulDigests = remember(digestClusters) {
+        digestClusters.filterNot { it.itemCount > 50 || AtAGlanceIntelligenceEngine.isNoisyDigestText(it.clusterKey, it.packageName, it.headline, it.summaryText) }
+    }
+    val topDigest = if (digestCfg.masterEnabled) meaningfulDigests.firstOrNull { it.clusterKey == "snapchat:direct" } ?: meaningfulDigests.firstOrNull() else null
+    val digestExtra = (meaningfulDigests.size - 1).coerceIn(0, 9)
 
     val playerState = playbackController?.uiState?.collectAsStateWithLifecycle()?.value
     val topPkg = signals.packageDeliveries.firstOrNull()
@@ -373,7 +376,7 @@ fun PhoneAtAGlanceHeader(
             ) {
                 repeat(cards.size) { idx ->
                     val active = pagerState.currentPage == idx
-                    Box(Modifier.height(3.dp).width(if (active) 12.dp else 3.dp).clip(CircleShape).background(palette.primaryText.copy(alpha = if (active) 0.78f else 0.28f)))
+                    Box(Modifier.height(3.dp).width(if (active) 10.dp else 3.dp).clip(CircleShape).background(palette.primaryText.copy(alpha = if (active) 0.56f else 0.22f)))
                 }
             }
         }
@@ -417,7 +420,7 @@ private fun SmartSpaceCardSurface(
         surfaceStyle == SmartSpaceSurfaceStyle.ULTRA_COMPACT -> 16.5f
         clockStyle == PhoneClockStyle.COMPACT -> 19f
         clockStyle == PhoneClockStyle.PIXEL_LARGE -> 20f
-        else -> 24f
+        else -> 22f
     }
     val headlineText = if (clockStyle == PhoneClockStyle.COMPACT && card.kind == AtAGlanceCardKind.DATE_WEATHER) {
         "${card.headline} · $timeLabel"
@@ -456,19 +459,16 @@ private fun SmartSpaceCardSurface(
                 }
             }
             if (card.chips.isNotEmpty() && surfaceStyle != SmartSpaceSurfaceStyle.ULTRA_COMPACT) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
+                val chipBg = if (palette.useDarkText) Color(0xFF0F172A).copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.65f)
+                val chipBorder = if (palette.useDarkText) Color(0xFF0F172A).copy(alpha = 0.16f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                Row(modifier = Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     card.chips.take(3).forEach { chip ->
                         Text(
-                            text = chip.label, color = palette.primaryText.copy(alpha = 0.92f),
+                            text = chip.label,
+                            color = if (palette.useDarkText) palette.primaryText.copy(alpha = 0.92f) else MaterialTheme.colorScheme.onSurface,
                             fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clip(LauncherShapeTokens.Pill)
-                                .background(if (palette.useDarkText) Color(0xFF0F172A).copy(alpha = 0.12f) else Color(0xFF0B1120).copy(alpha = 0.42f))
-                                .border(0.75.dp, if (palette.useDarkText) Color(0xFF0F172A).copy(alpha = 0.16f) else Color.White.copy(alpha = 0.16f), LauncherShapeTokens.Pill)
-                                .clickable { onChipClick(chip) }.padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.clip(LauncherShapeTokens.Pill).background(chipBg).border(0.75.dp, chipBorder, LauncherShapeTokens.Pill)
+                                .clickable { onChipClick(chip) }.padding(horizontal = 9.dp, vertical = 3.dp),
                         )
                     }
                 }

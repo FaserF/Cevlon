@@ -60,8 +60,10 @@ object SmartSpaceCopy {
     fun packageTitle(german: Boolean): String =
         if (german) "Lieferung" else "Delivery"
 
-    fun moreDigest(count: Int, german: Boolean): String =
-        if (german) "+$count weitere" else "+$count more"
+    fun moreDigest(count: Int, german: Boolean): String {
+        val label = if (count > 9) "9+" else count.toString()
+        return if (german) "+$label weitere" else "+$label more"
+    }
 
     fun smartHomeSubtitle(german: Boolean): String =
         if (german) "Smart Home" else "Home Assistant"

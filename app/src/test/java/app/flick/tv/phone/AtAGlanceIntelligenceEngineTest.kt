@@ -96,4 +96,35 @@ class AtAGlanceIntelligenceEngineTest {
         )
         assertTrue(cards.any { it.id == "catch_up_new_ep" && it.headline.contains("Neue Folge") && it.headline.contains("Severance") })
     }
+
+    @Test
+    fun anchorRanksAboveDigestAndFiltersNoisyOngoingCallSpam() {
+        val noisyCards = AtAGlanceIntelligenceEngine.buildCards(
+            AtAGlanceInput(
+                dateLabel = "Fr., 25.12.2026",
+                weatherTempLabel = "5°C",
+                aiDigestHeadline = "x4 · Ongoing Wi-Fi call",
+                aiDigestDetail = "Phone",
+                aiDigestExtraCount = 381,
+                tapBoosts = mapOf(SmartSpaceProviderId.MEDIA_CONTINUITY_AI to 12),
+            ),
+        )
+        assertEquals("anchor_date", noisyCards.first().id)
+        assertTrue(noisyCards.none { it.id == "ai_digest" })
+
+        val cleanDigestCards = AtAGlanceIntelligenceEngine.buildCards(
+            AtAGlanceInput(
+                dateLabel = "Fr., 25.12.2026",
+                weatherTempLabel = "5°C",
+                aiDigestHeadline = "3 messages",
+                aiDigestDetail = "Alex",
+                aiDigestExtraCount = 381,
+                tapBoosts = mapOf(SmartSpaceProviderId.MEDIA_CONTINUITY_AI to 12),
+            ),
+        )
+        assertEquals("anchor_date", cleanDigestCards.first().id)
+        val digest = cleanDigestCards.first { it.id == "ai_digest" }
+        assertTrue(digest.subtitle.contains("+9+ more"))
+        assertTrue(!digest.subtitle.contains("381"))
+    }
 }

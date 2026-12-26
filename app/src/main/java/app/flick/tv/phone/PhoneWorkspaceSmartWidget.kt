@@ -9,61 +9,43 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.Dns
-import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material.icons.rounded.Router
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import de.faserf.common.EcosystemConfigStore
-import de.faserf.common.M3ExpressiveTokens
-import de.faserf.common.NowPlayingDreamBus
-import de.faserf.common.OsDateTimeFormat
-import java.util.Date
 
 /**
  * Renders a declarative native [PhoneGridItem.SmartWidgetTile] directly inside the Phone grid
- * with zero OS permission requirements, plus silent/tap-to-bind helpers for OS AppWidgets.
+ * with live data, interactive inline controls, and OS AppWidget bind helpers.
  */
 @Composable
 fun SmartWidgetGridCard(
@@ -71,52 +53,18 @@ fun SmartWidgetGridCard(
     isResizing: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    widgetContext: PhoneSmartWidgetContext = PhoneSmartWidgetContext(),
+    onLongClick: () -> Unit = onClick,
+    onExitResize: () -> Unit = {},
 ) {
-    val context = LocalContext.current
-    val eco = EcosystemConfigStore.get(context).current
-    val nowPlaying by NowPlayingDreamBus.state.collectAsState()
-    val meta = resolveSmartWidgetMeta(tile.widgetId, eco, nowPlaying?.title.orEmpty(), nowPlaying?.artist.orEmpty())
-    val title = tile.titleOverride.ifBlank { meta.title }
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(5.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .background(Color(0x990F172A))
-            .border(
-                width = if (isResizing) 2.dp else 1.dp,
-                color = if (isResizing) MaterialTheme.colorScheme.primary else M3ExpressiveTokens.GlassHairline,
-                shape = RoundedCornerShape(22.dp),
-            )
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(
-                imageVector = meta.icon,
-                contentDescription = null,
-                tint = meta.accent,
-                modifier = Modifier.size(18.dp),
-            )
-            Text(
-                text = title,
-                color = Color.White,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Text(
-            text = if (tile.widgetId == "AT_A_GLANCE") OsDateTimeFormat.formatFullDate(context, Date()) else meta.subtitle,
-            color = Color(0xCCFFFFFF),
-            fontSize = 11.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    SmartWidgetM3Card(
+        tile = tile,
+        widgetContext = widgetContext,
+        isResizing = isResizing,
+        onLongClick = onLongClick,
+        onExitResize = onExitResize,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -137,7 +85,7 @@ fun UnboundOsWidgetPlaceholder(
         Icon(Icons.Rounded.Widgets, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
         Text(
             text = "Tap to bind $label",
-            color = Color.White,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -168,101 +116,154 @@ fun launchInteractiveWidgetBind(context: Context, host: AppWidgetHost, providerF
     runCatching { context.startActivity(intent) }
 }
 
-private data class SmartWidgetMeta(
-    val title: String,
-    val subtitle: String,
-    val icon: ImageVector,
-    val accent: Color,
-)
-
-private fun resolveSmartWidgetMeta(
-    widgetId: String,
-    eco: de.faserf.common.FaserfRuntimeConfig,
-    npTitle: String,
-    npArtist: String,
-): SmartWidgetMeta = when (widgetId.uppercase()) {
-    "AT_A_GLANCE" -> SmartWidgetMeta("At a Glance", "Calendar, weather & smart alerts", Icons.Rounded.AutoAwesome, Color(0xFF93C5FD))
-    "WEATHER" -> SmartWidgetMeta("Weather", "Live local forecast & alerts", Icons.Rounded.Cloud, Color(0xFF38BDF8))
-    "DBF_DEPARTURES" -> SmartWidgetMeta(
-        "Commute",
-        eco.dbfFavoriteStations.ifBlank { "Live departures" },
-        Icons.Rounded.Train,
-        Color(0xFFF59E0B),
-    )
-    "HOME_CONTROLS" -> SmartWidgetMeta(
-        "Home Controls",
-        if (eco.haConfigured) "Home Assistant live controls" else "Connect Home Assistant",
-        Icons.Rounded.Home,
-        Color(0xFF34D399),
-    )
-    "MEDIA_NOW_PLAYING" -> SmartWidgetMeta(
-        "Now Playing",
-        if (npTitle.isNotBlank()) listOf(npTitle, npArtist).filter { it.isNotBlank() }.joinToString(" · ") else "Ready to play",
-        Icons.Rounded.MusicNote,
-        Color(0xFFA78BFA),
-    )
-    "JELLYFIN_PICKS" -> SmartWidgetMeta("Jellyfin Picks", "Continue watching & trending", Icons.Rounded.Movie, Color(0xFF60A5FA))
-    "HERMES_AI" -> SmartWidgetMeta("Hermes AI", "Ask Jarvis or run routines", Icons.Rounded.AutoAwesome, Color(0xFFC084FC))
-    "CALENDAR" -> SmartWidgetMeta("Calendar", "Upcoming schedule & timers", Icons.Rounded.CalendarMonth, Color(0xFFFB7185))
-    "FINANCE_HUB" -> SmartWidgetMeta("Finance Hub", "Portfolio & watchlist summary", Icons.Rounded.Savings, Color(0xFF4ADE80))
-    "PAPERLESS_NGX" -> SmartWidgetMeta("Paperless", "Recent inbox documents", Icons.Rounded.Description, Color(0xFF2DD4BF))
-    "SHIELD_DNS", "PRIVATE_DNS" -> SmartWidgetMeta(
-        "ShieldDNS",
-        eco.shieldDnsDotHost.ifBlank { "Private DNS protection" },
-        Icons.Rounded.Security,
-        Color(0xFF22D3EE),
-    )
-    "OPENWRT" -> SmartWidgetMeta("OpenWrt", "Router telemetry & WoL", Icons.Rounded.Router, Color(0xFFFBBF24))
-    "TAILSCALE" -> SmartWidgetMeta("Tailscale", "Encrypted mesh status", Icons.Rounded.Dns, Color(0xFF818CF8))
-    "LIVE_UPDATES" -> SmartWidgetMeta("Live Updates", "Alerts, packages & timers", Icons.Rounded.NotificationsActive, Color(0xFFFB923C))
-    "FLEET_STATUS" -> SmartWidgetMeta("Fleet Status", "TV, Desktop & Virtual Android", Icons.Rounded.Hub, Color(0xFF94A3B8))
-    else -> SmartWidgetMeta(widgetId.replace('_', ' '), "Launcher Smart Widget", Icons.Rounded.Widgets, Color(0xFF93C5FD))
-}
-
+/**
+ * Clean M3 Expressive resize frame with 4 interactive edge handles (drag or tap to resize)
+ * and a compact floating top-end toolbar (`Remove` + `Done`) so widget body text stays legible.
+ */
 @Composable
-internal fun WidgetResizeOverlay(
-    spanX: Int,
-    spanY: Int,
+internal fun WidgetResizeFrame(
     onGrowX: () -> Unit,
     onShrinkX: () -> Unit,
     onGrowY: () -> Unit,
     onShrinkY: () -> Unit,
     onRemove: () -> Unit,
+    onDone: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    val cs = MaterialTheme.colorScheme
+    val stepPx = with(LocalDensity.current) { 52.dp.toPx() }
+    val shape = RoundedCornerShape(24.dp)
+
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(Color(0xE60F172A))
-            .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.7f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .fillMaxSize()
+            .padding(5.dp)
+            .border(2.dp, cs.primary, shape),
     ) {
-        ResizeChip(Icons.Rounded.Remove, onShrinkX)
-        Text("W$spanX", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) // i18n-ignore
-        ResizeChip(Icons.Rounded.Add, onGrowX)
-        ResizeChip(Icons.Rounded.Remove, onShrinkY)
-        Text("H$spanY", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold) // i18n-ignore
-        ResizeChip(Icons.Rounded.Add, onGrowY)
-        ResizeChip(Icons.Rounded.Close, onRemove, tint = M3ExpressiveTokens.AccentDanger)
+        EdgeResizeHandle(
+            horizontal = false,
+            onStepPositive = onGrowX,
+            onStepNegative = onShrinkX,
+            stepPx = stepPx,
+            onTap = onGrowX,
+            modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp),
+        )
+        EdgeResizeHandle(
+            horizontal = false,
+            onStepPositive = onShrinkX,
+            onStepNegative = onGrowX,
+            stepPx = stepPx,
+            onTap = onShrinkX,
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 2.dp),
+        )
+        EdgeResizeHandle(
+            horizontal = true,
+            onStepPositive = onGrowY,
+            onStepNegative = onShrinkY,
+            stepPx = stepPx,
+            onTap = onGrowY,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 2.dp),
+        )
+        EdgeResizeHandle(
+            horizontal = true,
+            onStepPositive = onShrinkY,
+            onStepNegative = onGrowY,
+            stepPx = stepPx,
+            onTap = onShrinkY,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
+        )
+        WidgetResizeToolbar(
+            onRemove = onRemove,
+            onDone = onDone,
+            modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
+        )
     }
 }
 
 @Composable
-private fun ResizeChip(
-    icon: ImageVector,
-    onClick: () -> Unit,
-    tint: Color = Color.White,
+private fun EdgeResizeHandle(
+    horizontal: Boolean,
+    onStepPositive: () -> Unit,
+    onStepNegative: () -> Unit,
+    stepPx: Float,
+    onTap: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
+    var accum by remember { mutableFloatStateOf(0f) }
+    val pillW = if (horizontal) 36.dp else 6.dp
+    val pillH = if (horizontal) 6.dp else 36.dp
     Box(
-        modifier = Modifier
-            .size(26.dp)
-            .clip(CircleShape)
-            .background(Color(0x33FFFFFF))
-            .pointerInput(Unit) { detectTapGestures { onClick() } },
+        modifier = modifier
+            .size(width = if (horizontal) 52.dp else 20.dp, height = if (horizontal) 20.dp else 52.dp)
+            .clickable(onClick = onTap)
+            .pointerInput(stepPx) {
+                detectDragGestures(
+                    onDragStart = { accum = 0f },
+                    onDragEnd = { accum = 0f },
+                    onDragCancel = { accum = 0f },
+                ) { change, dragAmount ->
+                    change.consume()
+                    accum += if (horizontal) dragAmount.y else dragAmount.x
+                    if (accum >= stepPx) {
+                        accum -= stepPx
+                        onStepPositive()
+                    } else if (accum <= -stepPx) {
+                        accum += stepPx
+                        onStepNegative()
+                    }
+                }
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(16.dp))
+        Box(
+            modifier = Modifier
+                .width(pillW)
+                .height(pillH)
+                .clip(RoundedCornerShape(999.dp))
+                .background(MaterialTheme.colorScheme.primary)
+                .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(999.dp)),
+        )
+    }
+}
+
+@Composable
+private fun WidgetResizeToolbar(
+    onRemove: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(cs.surfaceContainerHighest.copy(alpha = 0.96f))
+            .border(1.dp, cs.outlineVariant.copy(alpha = 0.45f), RoundedCornerShape(999.dp))
+            .padding(horizontal = 4.dp, vertical = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .background(cs.errorContainer)
+                .clickable(onClick = onRemove),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove", tint = cs.onErrorContainer, modifier = Modifier.size(16.dp))
+        }
+        Box(
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(cs.primary)
+                .clickable(onClick = onDone)
+                .padding(horizontal = 10.dp, vertical = 5.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                Icon(Icons.Rounded.Check, contentDescription = "Done", tint = cs.onPrimary, modifier = Modifier.size(14.dp))
+                Text("Done", color = cs.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold) // i18n-ignore
+            }
+        }
     }
 }

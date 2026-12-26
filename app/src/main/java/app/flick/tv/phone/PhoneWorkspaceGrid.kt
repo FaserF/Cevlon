@@ -90,6 +90,7 @@ fun PhoneWorkspaceGrid(
     onDropToDock: ((String, Offset) -> Boolean)? = null,
     appsByRef: Map<PhoneAppRef, AppEntry> = emptyMap(),
     onRequestPageShift: ((delta: Int, itemId: String) -> Unit)? = null,
+    smartWidgetContext: PhoneSmartWidgetContext = PhoneSmartWidgetContext(),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -109,8 +110,9 @@ fun PhoneWorkspaceGrid(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .pointerInput(pageIndex) {
+            .pointerInput(pageIndex, resizingWidgetId) {
                 detectTapGestures(
+                    onTap = { if (resizingWidgetId != null) onSetResizingWidget(null) },
                     onDoubleTap = { onEmptyDoubleTap() },
                     onLongPress = {
                         PhoneHaptics.longPress(view)
@@ -344,21 +346,24 @@ fun PhoneWorkspaceGrid(
                             SmartWidgetGridCard(
                                 tile = item,
                                 isResizing = isResizing,
-                                onClick = {
-                                    if (isResizing) onSetResizingWidget(null)
-                                    else onSetResizingWidget(item.id)
+                                onClick = { if (isResizing) onSetResizingWidget(null) },
+                                widgetContext = smartWidgetContext,
+                                onLongClick = {
+                                    if (!config.lockLayout) {
+                                        PhoneHaptics.longPress(view)
+                                        onSetResizingWidget(item.id)
+                                    }
                                 },
+                                onExitResize = { onSetResizingWidget(null) },
                             )
                             if (isResizing) {
-                                WidgetResizeOverlay(
-                                    spanX = item.spanX,
-                                    spanY = item.spanY,
+                                WidgetResizeFrame(
                                     onGrowX = { onResizeWidget(item.id, item.spanX + 1, item.spanY) },
                                     onShrinkX = { onResizeWidget(item.id, item.spanX - 1, item.spanY) },
                                     onGrowY = { onResizeWidget(item.id, item.spanX, item.spanY + 1) },
                                     onShrinkY = { onResizeWidget(item.id, item.spanX, item.spanY - 1) },
                                     onRemove = { onRemoveItem(item.id); onSetResizingWidget(null) },
-                                    modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
+                                    onDone = { onSetResizingWidget(null) },
                                 )
                             }
                         }
@@ -438,15 +443,13 @@ fun PhoneWorkspaceGrid(
                                 )
                             }
                             if (isResizing) {
-                                WidgetResizeOverlay(
-                                    spanX = item.spanX,
-                                    spanY = item.spanY,
+                                WidgetResizeFrame(
                                     onGrowX = { onResizeWidget(item.id, item.spanX + 1, item.spanY) },
                                     onShrinkX = { onResizeWidget(item.id, item.spanX - 1, item.spanY) },
                                     onGrowY = { onResizeWidget(item.id, item.spanX, item.spanY + 1) },
                                     onShrinkY = { onResizeWidget(item.id, item.spanX, item.spanY - 1) },
                                     onRemove = { onRemoveItem(item.id); onSetResizingWidget(null) },
-                                    modifier = Modifier.align(Alignment.BottomCenter).padding(6.dp),
+                                    onDone = { onSetResizingWidget(null) },
                                 )
                             }
                         }

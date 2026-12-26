@@ -20,6 +20,30 @@ object AtAGlanceIntelligenceEngine {
     @Volatile
     var closedLoopBoostedProviders: Set<String> = emptySet()
 
+    private val NOISY_DIGEST_MARKERS = listOf(
+        "ongoing call",
+        "ongoing wi-fi call",
+        "wi-fi call",
+        "wifi call",
+        "wlan-anruf",
+        "laufender anruf",
+        "android system",
+        "com.android.phone",
+        "com.android.dialer",
+        "com.google.android.dialer",
+        "com.android.systemui",
+        "com.android.incallui",
+        "call_ongoing",
+        "phone:ongoing",
+    )
+
+    /** Returns true when a notification digest headline/detail represents noisy ongoing call/system spam. */
+    fun isNoisyDigestText(vararg parts: String): Boolean {
+        val combined = parts.joinToString(" ").lowercase()
+        if (combined.isBlank()) return true
+        return NOISY_DIGEST_MARKERS.any { combined.contains(it) }
+    }
+
     /** Maps a prioritized SmartSpace card to a Magic Cue / Pixel Screenshots `LocusId` tag. */
     fun locusTagForCard(card: AtAGlanceCard?): String = when (card?.kind) {
         AtAGlanceCardKind.URGENT_WARNING, AtAGlanceCardKind.DATE_WEATHER -> "locus:weather"
@@ -354,7 +378,7 @@ object AtAGlanceIntelligenceEngine {
                     kind = AtAGlanceCardKind.AI_DIGEST,
                     headline = SmartSpaceCopy.unreadHeadline(input.unreadNotificationCount, input.unreadAppLabels, de),
                     subtitle = if (de) "Tippen zum Öffnen" else "Tap to review",
-                    priority = PRIORITY_CONTEXT - 1 + boost(SmartSpaceProviderId.MEDIA_CONTINUITY_AI),
+                    priority = PRIORITY_CONTEXT - 13 + boost(SmartSpaceProviderId.MEDIA_CONTINUITY_AI),
                     iconKey = "notifications",
                     actionKind = AtAGlanceActionKind.OPEN_AI_DIGEST,
                     providerId = SmartSpaceProviderId.MEDIA_CONTINUITY_AI,
@@ -365,15 +389,16 @@ object AtAGlanceIntelligenceEngine {
         // 10. Media / AI Digest / Hermes Tasks
         if (enabled(SmartSpaceProviderId.MEDIA_CONTINUITY_AI)) {
             val mb = boost(SmartSpaceProviderId.MEDIA_CONTINUITY_AI)
-            if (input.aiDigestHeadline.isNotBlank()) {
-                val extra = if (input.aiDigestExtraCount > 0) " · ${SmartSpaceCopy.moreDigest(input.aiDigestExtraCount, de)}" else ""
+            if (input.aiDigestHeadline.isNotBlank() && !isNoisyDigestText(input.aiDigestHeadline, input.aiDigestDetail)) {
+                val safeExtra = input.aiDigestExtraCount.coerceIn(0, 10)
+                val extra = if (safeExtra > 0) " · ${SmartSpaceCopy.moreDigest(safeExtra, de)}" else ""
                 addUnique(
                     AtAGlanceCard(
                         id = "ai_digest",
                         kind = AtAGlanceCardKind.AI_DIGEST,
                         headline = input.aiDigestHeadline.trim(),
                         subtitle = (input.aiDigestDetail.trim() + extra).trim(),
-                        priority = PRIORITY_CONTEXT - 3 + mb,
+                        priority = PRIORITY_CONTEXT - 15 + mb,
                         iconKey = "digest",
                         actionKind = AtAGlanceActionKind.OPEN_AI_DIGEST,
                         providerId = SmartSpaceProviderId.MEDIA_CONTINUITY_AI,
