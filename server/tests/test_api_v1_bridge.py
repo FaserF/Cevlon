@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-
 from server.hermes_hub import api_v1_bridge, openwiki_routes, sync_commands_routes
 from server.hermes_hub.hmas.integrations.jules_adapter import JulesAdapter
 

@@ -153,8 +153,8 @@ export function NotificationCenterHost() {
     shownNativeIds.current.add(overlayCandidate.id);
     const actions = (overlayCandidate.actions ?? []).slice(0, 3).map((a) => ({ action: a.id, title: a.label }));
     void NativePushBridge.showNativeNotification({
-      title: overlayCandidate.title,
-      body: overlayCandidate.body,
+      title: overlayCandidate.title ?? overlayCandidate.topic,
+      body: overlayCandidate.message,
       tag: overlayCandidate.id,
       requireInteraction: overlayCandidate.escalation?.tier === "critical_overlay",
       actions,

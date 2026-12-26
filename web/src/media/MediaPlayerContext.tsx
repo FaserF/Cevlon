@@ -446,7 +446,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   };
 
   const value = useMemo<MediaPlayerContextValue>(() => ({
-    currentTrack, queue, queueIndex, isPlaying, isLoading, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
+    currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
     showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
     artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
     sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,
@@ -455,7 +455,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
     switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo,
   }), [
-    currentTrack, queue, queueIndex, isPlaying, isLoading, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
+    currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
     showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
     artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
     sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,

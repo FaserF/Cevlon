@@ -77,7 +77,7 @@ export function AppRouteContent(p: AppRouteContentProps) {
         {p.route === "apps" && <SuiteAppsView onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
         {p.route === "antigravity" && <AntigravityView onHandoff={p.openHandoffPicker} />}
         {p.route === "plugins" && (
-          <PluginsSyncView initialPluginSlug={initialPluginSlug}
+          <PluginsSyncView initialPluginSlug={p.initialPluginSlug}
             onHandoff={p.openHandoffPicker}
             onOpenSwitchCraft={() => p.setRoute("switchcraft")}
             onOpenNexScore={() => p.setRoute("nexscore")}

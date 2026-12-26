@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   plugins:
-    uses: FaserF/repo-template/.github/workflows/reusable-plugins.yml@v12.0.0
+    uses: FaserF/repo-template/.github/workflows/reusable-plugins.yml@v12
     with:
       plugins_dir: "plugins"
       site_url: "https://faserf.github.io/smarthome-launcher"
@@ -32,4 +32,4 @@ jobs:
       check_changelog_cache: true
       validate_examples: true
       required_slugs_file: "plugins/required-slugs.json"
-      template_ref: "v12.0.0"
+      template_ref: "v12"

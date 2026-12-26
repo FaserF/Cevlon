@@ -30,7 +30,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/action-loop-assistant/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/action-loop-assistant/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/action-loop-assistant/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/action-loop-assistant",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20action-loop-assistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=action-loop-assistant",
@@ -62,7 +62,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/aegisbot/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/aegisbot/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/aegisbot/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/aegisbot",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20aegisbot%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=aegisbot",
@@ -94,7 +94,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/ambilight-spatial/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/ambilight-spatial/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/ambilight-spatial/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ambilight-spatial",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ambilight-spatial%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=ambilight-spatial",
@@ -150,7 +150,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/antigravity/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/antigravity/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/antigravity/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/antigravity",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20antigravity%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=antigravity",
@@ -190,7 +190,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/app-store/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/app-store/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/app-store/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/app-store",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20app-store%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=app-store",
@@ -222,7 +222,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/cast-handoff/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/cast-handoff/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/cast-handoff/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/cast-handoff",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20cast-handoff%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=cast-handoff",
@@ -254,7 +254,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/dbf-transit/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/dbf-transit/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/dbf-transit/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/dbf-transit",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20dbf-transit%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=dbf-transit",
@@ -286,7 +286,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/eye-care-wellbeing/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/eye-care-wellbeing/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/eye-care-wellbeing/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/eye-care-wellbeing",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20eye-care-wellbeing%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=eye-care-wellbeing",
@@ -318,7 +318,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/finance-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/finance-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/finance-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/finance-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20finance-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=finance-hub",
@@ -358,7 +358,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/google-home/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/google-home/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/google-home/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/google-home",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20google-home%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=google-home",
@@ -382,7 +382,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/ha-foodsharing-alerts/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/ha-foodsharing-alerts/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/ha-foodsharing-alerts/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-foodsharing-alerts",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-foodsharing-alerts%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=ha-foodsharing-alerts",
@@ -414,7 +414,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/ha-kadermanager-events/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/ha-kadermanager-events/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/ha-kadermanager-events/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-kadermanager-events",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-kadermanager-events%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=ha-kadermanager-events",
@@ -438,7 +438,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/ha-mail-hub-notify/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/ha-mail-hub-notify/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/ha-mail-hub-notify/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-mail-hub-notify",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-mail-hub-notify%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=ha-mail-hub-notify",
@@ -462,7 +462,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/ha-mydealz-deals/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/ha-mydealz-deals/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/ha-mydealz-deals/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-mydealz-deals",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-mydealz-deals%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=ha-mydealz-deals",
@@ -494,7 +494,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/hermes-ai/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/hermes-ai/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/hermes-ai/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/hermes-ai",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20hermes-ai%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=hermes-ai",
@@ -534,7 +534,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/homeassistant/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/homeassistant/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/homeassistant/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/homeassistant",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20homeassistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=homeassistant",
@@ -566,7 +566,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/integrations-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/integrations-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/integrations-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/integrations-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20integrations-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=integrations-hub",
@@ -606,7 +606,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/jellyfin/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/jellyfin/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/jellyfin/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/jellyfin",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20jellyfin%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=jellyfin",
@@ -638,7 +638,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/kids-profiles/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/kids-profiles/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/kids-profiles/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/kids-profiles",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20kids-profiles%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=kids-profiles",
@@ -678,7 +678,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/media-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/media-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/media-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/media-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20media-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=media-hub",
@@ -718,7 +718,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/messaging-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/messaging-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/messaging-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/messaging-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20messaging-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=messaging-hub",
@@ -750,7 +750,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/morphe/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/morphe/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/morphe/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/morphe",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20morphe%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=morphe",
@@ -782,7 +782,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/mqtt-bridge/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/mqtt-bridge/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/mqtt-bridge/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/mqtt-bridge",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20mqtt-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=mqtt-bridge",
@@ -814,7 +814,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/nexscore/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/nexscore/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/nexscore/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/nexscore",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20nexscore%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=nexscore",
@@ -846,7 +846,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/noise-janitor-digest/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/noise-janitor-digest/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/noise-janitor-digest/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/noise-janitor-digest",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20noise-janitor-digest%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=noise-janitor-digest",
@@ -878,7 +878,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/notification-blocker/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/notification-blocker/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/notification-blocker/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/notification-blocker",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20notification-blocker%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=notification-blocker",
@@ -910,7 +910,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/omnidesk-peripherals/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/omnidesk-peripherals/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/omnidesk-peripherals/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omnidesk-peripherals",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20omnidesk-peripherals%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=omnidesk-peripherals",
@@ -942,7 +942,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/omniroute/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/omniroute/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/omniroute/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omniroute",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20omniroute%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=omniroute",
@@ -974,7 +974,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/openwrt/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/openwrt/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/openwrt/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/openwrt",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20openwrt%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=openwrt",
@@ -1006,7 +1006,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/otp-parcel-extractor/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/otp-parcel-extractor/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/otp-parcel-extractor/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/otp-parcel-extractor",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20otp-parcel-extractor%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=otp-parcel-extractor",
@@ -1038,7 +1038,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/paperless/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/paperless/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/paperless/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/paperless",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20paperless%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=paperless",
@@ -1070,7 +1070,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/private-dns/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/private-dns/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/private-dns/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/private-dns",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20private-dns%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=private-dns",
@@ -1102,7 +1102,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/pwa-apps/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/pwa-apps/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/pwa-apps/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/pwa-apps",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20pwa-apps%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=pwa-apps",
@@ -1134,7 +1134,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/routines/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/routines/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/routines/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/routines",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20routines%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=routines",
@@ -1174,7 +1174,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/seerr/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/seerr/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/seerr/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/seerr",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20seerr%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=seerr",
@@ -1206,7 +1206,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/shielddns/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/shielddns/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/shielddns/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/shielddns",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20shielddns%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=shielddns",
@@ -1238,7 +1238,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/shorts-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/shorts-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/shorts-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/shorts-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20shorts-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=shorts-hub",
@@ -1270,7 +1270,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/smart-reply-drafter/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/smart-reply-drafter/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/smart-reply-drafter/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/smart-reply-drafter",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20smart-reply-drafter%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=smart-reply-drafter",
@@ -1302,7 +1302,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/soundscapes/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/soundscapes/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/soundscapes/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/soundscapes",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20soundscapes%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=soundscapes",
@@ -1326,7 +1326,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-android-os/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-android-os/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-android-os/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-android-os",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-android-os%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-android-os",
@@ -1350,7 +1350,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-ha-notifications/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-ha-notifications/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-ha-notifications/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-ha-notifications",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-ha-notifications%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-ha-notifications",
@@ -1374,7 +1374,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-redroid/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-redroid/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-redroid/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-redroid",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-redroid%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-redroid",
@@ -1398,7 +1398,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-system-live/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-system-live/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-system-live/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-system-live",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-system-live%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-system-live",
@@ -1422,7 +1422,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-wellbeing/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-wellbeing/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-wellbeing/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-wellbeing",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-wellbeing%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-wellbeing",
@@ -1446,7 +1446,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/source-windows-os/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/source-windows-os/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/source-windows-os/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-windows-os",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-windows-os%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=source-windows-os",
@@ -1486,7 +1486,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/streaming-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/streaming-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/streaming-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/streaming-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20streaming-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=streaming-hub",
@@ -1510,7 +1510,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/switchcraft/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/switchcraft/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/switchcraft/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/switchcraft",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20switchcraft%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=switchcraft",
@@ -1542,7 +1542,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/tailscale/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/tailscale/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/tailscale/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tailscale",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20tailscale%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=tailscale",
@@ -1574,7 +1574,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/tv-remote/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/tv-remote/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/tv-remote/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tv-remote",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20tv-remote%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=tv-remote",
@@ -1598,7 +1598,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-android-system/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-android-system/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-android-system/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-android-system",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-android-system%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-android-system",
@@ -1622,7 +1622,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-apps/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-apps/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-apps/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-apps",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-apps%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-apps",
@@ -1654,7 +1654,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-homeassistant/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-homeassistant/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-homeassistant/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-homeassistant",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-homeassistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-homeassistant",
@@ -1686,7 +1686,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-launcher-ota/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-launcher-ota/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-launcher-ota/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-launcher-ota",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-launcher-ota%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-launcher-ota",
@@ -1710,7 +1710,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-launcher-plugins/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-launcher-plugins/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-launcher-plugins/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-launcher-plugins",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-launcher-plugins%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-launcher-plugins",
@@ -1734,7 +1734,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/update-source-morphe/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/update-source-morphe/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/update-source-morphe/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-morphe",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-morphe%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=update-source-morphe",
@@ -1766,7 +1766,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/updates-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/updates-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/updates-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/updates-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20updates-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=updates-hub",
@@ -1798,7 +1798,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/video-hub/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/video-hub/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/video-hub/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/video-hub",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20video-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=video-hub",
@@ -1830,7 +1830,7 @@
         }
       ],
       "store_url": "https://faserf.github.io/smarthome-launcher/store/virtual-android/",
-      "docs_url": "https://faserf.github.io/smarthome-launcher/docs/plugins/virtual-android/",
+      "docs_url": "https://faserf.github.io/smarthome-launcher/store/virtual-android/",
       "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/virtual-android",
       "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/smarthome-launcher/my/?redirect=plugin&slug=virtual-android",

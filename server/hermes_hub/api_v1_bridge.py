@@ -17,6 +17,7 @@ from .beleg_ocr_bridge import run_beleg_ocr_for_document
 from .config import DATA_DIR, HASS_URL, PUBLIC_URL
 from .hmas.integrations.jules_adapter import jules_adapter
 from .jarvis_commute_buffer import calculate_commute_buffer, get_db_delay, get_rain_probability
+
 try:
     from . import tax_classifier as _tax_classifier
     classify_transaction: Any = getattr(_tax_classifier, "classify_transaction", None)
