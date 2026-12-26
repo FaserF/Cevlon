@@ -178,11 +178,12 @@
         <service android:name=".notifications.NotificationService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled Home Assistant connection for TV notifications over other apps." />
         </service>
-        <service android:name="de.faserf.feature.pixelai.FaserfLauncherAppFunctionService" android:exported="true" android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
+        <service android:name="de.faserf.feature.pixelai.FaserfSystemAppFunctionService" android:exported="true" android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
             <intent-filter>
                 <action android:name="android.app.appfunctions.AppFunctionService" />
             </intent-filter>
         </service>
+        <service android:name="de.faserf.feature.pixelai.FaserfLauncherAppFunctionService" android:exported="false" />
         <activity android:name=".MainActivity" android:label="@string/app_name" android:exported="true" android:launchMode="singleTask" android:stateNotNeeded="true" android:windowSoftInputMode="adjustNothing" android:enableOnBackInvokedCallback="true" android:colorMode="hdr" android:supportsPictureInPicture="true" android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation|uiMode|density|fontScale|locale|layoutDirection|colorMode|mcc|mnc|touchscreen" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

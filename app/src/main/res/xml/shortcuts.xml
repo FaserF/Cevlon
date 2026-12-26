@@ -71,4 +71,42 @@
             android:targetPackage="de.fabiseitz.launcher"
             android:targetClass="app.flick.tv.MainActivity" />
     </shortcut>
+
+    <!-- Android App Tasks / App Actions Capabilities (Android 16–18 Assistant integration) -->
+    <capability android:name="actions.intent.OPEN_APP_FEATURE">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.fabiseitz.launcher"
+            android:targetClass="app.flick.tv.MainActivity">
+            <url-template android:value="faserf-app://{feature}" />
+            <parameter android:name="feature" android:key="feature" />
+        </intent>
+    </capability>
+    <capability android:name="actions.intent.PLAY_MEDIA">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.fabiseitz.launcher"
+            android:targetClass="app.flick.tv.MainActivity">
+            <url-template android:value="faserf-app://music?q={query}" />
+            <parameter android:name="query" android:key="query" />
+        </intent>
+    </capability>
+    <capability android:name="actions.intent.GET_THING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.fabiseitz.launcher"
+            android:targetClass="app.flick.tv.MainActivity">
+            <url-template android:value="faserf-app://settings?q={query}" />
+            <parameter android:name="query" android:key="query" />
+        </intent>
+    </capability>
+    <capability android:name="actions.intent.SET_SETTING">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="de.fabiseitz.launcher"
+            android:targetClass="app.flick.tv.MainActivity">
+            <url-template android:value="faserf-app://private_dns?mode={mode}" />
+            <parameter android:name="mode" android:key="mode" />
+        </intent>
+    </capability>
 </shortcuts>

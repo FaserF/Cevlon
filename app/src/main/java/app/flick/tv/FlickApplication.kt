@@ -171,6 +171,33 @@ class FlickApplication : Application(), ImageLoaderFactory {
                 ecosystem.openOverlay(EcosystemOverlay.TvRemote)
                 "tv_remote:$action"
             }
+
+            override suspend fun haGetStatus(): Result<String> = runCatching {
+                val entities = ecosystem.haLiveRepo.state.value.entities
+                val lightsOn = entities.count { it.domain == "light" && it.state.equals("on", true) }
+                """{"total":${entities.size},"lights_on":$lightsOn}"""
+            }
+
+            override suspend fun askHermes(prompt: String): Result<String> = runCatching {
+                ecosystem.openOverlay(EcosystemOverlay.Agents())
+                "hermes:$prompt"
+            }
+
+            override suspend fun openSurface(surface: String): Result<String> = runCatching {
+                when (surface.lowercase()) {
+                    "music" -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "music"))
+                    "cinema", "video" -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = surface.lowercase()))
+                    "tv_remote" -> ecosystem.openOverlay(EcosystemOverlay.TvRemote)
+                    "hermes" -> ecosystem.openOverlay(EcosystemOverlay.Agents())
+                    else -> ecosystem.openOverlay(EcosystemOverlay.LauncherThreeWay)
+                }
+                "surface:$surface"
+            }
+
+            override suspend fun searchApps(query: String): Result<String> = runCatching {
+                ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "search"))
+                "search:$query"
+            }
         })
     }
 
