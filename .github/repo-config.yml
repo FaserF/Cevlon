@@ -32,7 +32,13 @@ preflight:
   profile: fullstack
   autofix: true
   checks:
-    ruff: false
+    ruff: true
+    python_hygiene: true
+    kotlin_safety: true
+    compose_hygiene: true
+    dockerfile_hygiene: true
+    ci_invariants: true
+    actionlint: true
     mypy: false
     markdownlint: true
     line_limit: true
