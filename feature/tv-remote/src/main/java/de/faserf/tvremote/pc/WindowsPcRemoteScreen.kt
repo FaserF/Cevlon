@@ -16,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 
 /**
@@ -48,7 +48,7 @@ fun WindowsPcRemoteScreen(
     val ownedController = remember(context, controller) {
         controller ?: WindowsPcRemoteController(store = SharedPrefsPcEndpointStore(context))
     }
-    val state by ownedController.state.collectAsState()
+    val state by ownedController.state.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     var showPairingDialog by remember { mutableStateOf(false) }
 
@@ -91,16 +91,19 @@ fun WindowsPcRemoteScreen(
         }
     }
 
+    val hPad = if (isTv) 28.dp else 16.dp
+    val vPad = if (isTv) 20.dp else 0.dp
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PcRemotePalette.Background),
+            .background(PcRemotePalette.Background)
+            .padding(vertical = vPad),
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(PcRemotePalette.Surface)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = hPad, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
@@ -139,7 +142,7 @@ fun WindowsPcRemoteScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(PcRemotePalette.Background),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = hPad, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.endpoints, key = { it.id }) { ep ->
@@ -158,7 +161,7 @@ fun WindowsPcRemoteScreen(
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
+                .padding(horizontal = hPad, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             items(PcRemoteTab.entries) { tab ->

@@ -3,6 +3,8 @@ package de.faserf.desktop.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -29,6 +31,7 @@ import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginOptionType
 
 /** Dynamic schema-driven options & DPAPI secret editor for Official and Installed plugins. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PluginOptionsForm(
     manifest: PluginManifest,
@@ -75,7 +78,10 @@ fun PluginOptionsForm(
                         if (spec.choices.isNotEmpty()) {
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(key, color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
                                     spec.choices.forEach { choice ->
                                         ProviderPill(choice, selected = drafts[key] == choice) { drafts[key] = choice }
                                     }
@@ -115,7 +121,7 @@ fun PluginOptionsForm(
                         PluginOptionType.BOOL -> raw.toBooleanStrictOrNull() ?: false
                         PluginOptionType.INT -> raw.toIntOrNull() ?: spec.defaultValue ?: 0
                         PluginOptionType.FLOAT -> raw.toDoubleOrNull() ?: spec.defaultValue ?: 0.0
-                        PluginOptionType.LIST -> raw.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                        PluginOptionType.LIST -> raw.trim()
                         else -> raw
                     }
                 }

@@ -11,12 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -129,8 +135,13 @@ internal fun openSettingsUri(uri: String): String {
     }.getOrElse { err -> "Failed to open link: ${err.message}" }
 }
 
+internal suspend fun openSettingsUriAsync(uri: String): String = withContext(Dispatchers.IO) {
+    openSettingsUri(uri)
+}
+
 @Composable
 internal fun WindowsSettingsDeepLinksCard() {
+    val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("") }
     GlassCard(modifier = Modifier.fillMaxWidth().testTag("settings/windows_deeplinks")) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -156,14 +167,14 @@ internal fun WindowsSettingsDeepLinksCard() {
                                 copyLabel = "Copy URI",
                                 copyText = link.uri,
                                 openLabel = "Open",
-                                onOpen = { status = openSettingsUri(link.uri) },
+                                onOpen = { scope.launch { status = openSettingsUriAsync(link.uri) } },
                             )
                         },
                     ) {
                         FaserfTooltipBox(text = "Open ${link.uri}") {
                             OutlinedButton(
                                 modifier = Modifier.testTag("deeplink/${link.id}").faserfPointerHand(),
-                                onClick = { status = openSettingsUri(link.uri) },
+                                onClick = { scope.launch { status = openSettingsUriAsync(link.uri) } },
                             ) {
                                 Text("Open")
                             }
@@ -194,7 +205,17 @@ internal fun InAppModulesSummaryCard() {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 for (moduleId in SettingsTopPillarSpec.inAppModuleIds) {
-                    ProviderPill(label = moduleId.replace('_', ' ').replaceFirstChar { it.uppercase() }, selected = true) {}
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = DesktopColors.Accent.copy(alpha = 0.16f),
+                    ) {
+                        Text(
+                            text = moduleId.replace('_', ' ').replaceFirstChar { it.uppercase() },
+                            color = DesktopColors.Accent,
+                            style = MaterialTheme.typography.labelMedium,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        )
+                    }
                 }
             }
         }

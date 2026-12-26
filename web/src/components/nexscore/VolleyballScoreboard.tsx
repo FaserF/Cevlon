@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { AlertTriangle, FileDown, Hand, Redo2, RotateCcw, Undo2, X } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { exportVolleyballPdf } from "../../lib/nexscore/api";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   VOLLEYBALL_HAND_SIGNALS,
   VOLLEYBALL_RULES,
@@ -106,6 +107,7 @@ export function VolleyballScoreboard({
   const [undoStack, setUndoStack] = useState<VolleyballMatchState[]>([]);
   const [redoStack, setRedoStack] = useState<VolleyballMatchState[]>([]);
   const [signalsOpen, setSignalsOpen] = useState(false);
+  const signalsDialogRef = useDialogA11y({ open: signalsOpen, onClose: () => setSignalsOpen(false) });
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
 
@@ -292,7 +294,7 @@ export function VolleyballScoreboard({
       </div>
 
       {signalsOpen && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label={t("nexscore.hand_signals")} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+        <div ref={signalsDialogRef} role="dialog" aria-modal="true" aria-label={t("nexscore.hand_signals")} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-bg p-5 shadow-2xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-text">{t("nexscore.hand_signals")} (14)</h3>

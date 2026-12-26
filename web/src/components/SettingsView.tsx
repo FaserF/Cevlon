@@ -170,7 +170,11 @@ export function SettingsView({
   const jumpToPillar = (id: SettingsTopPillarId) => {
     setActivePillar(id);
     const el = document.getElementById(`settings-pillar-${id}`);
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    const reduceMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   };
 
   useEffect(() => {
@@ -203,11 +207,20 @@ export function SettingsView({
     applySpatialDepth(next);
   };
 
+  const [featureError, setFeatureError] = useState<string | null>(null);
+
   const handleToggleFeature = async (id: string) => {
-    const nextVal = !Boolean(features[id]);
+    const prevVal = Boolean(features[id]);
+    const nextVal = !prevVal;
+    setFeatureError(null);
     setLocalFeatures((prev) => ({ ...prev, [id]: nextVal }));
     onFeatureChange?.(id, nextVal);
-    await saveRuntimeFeatureFlag(id, nextVal);
+    const ok = await saveRuntimeFeatureFlag(id, nextVal);
+    if (!ok) {
+      setLocalFeatures((prev) => ({ ...prev, [id]: prevVal }));
+      onFeatureChange?.(id, prevVal);
+      setFeatureError(`${t("common.error")} (${id})`);
+    }
   };
 
   const handleSyncNow = async () => {
@@ -224,6 +237,11 @@ export function SettingsView({
 
   return (
     <div className="space-y-6">
+      {featureError && (
+        <div role="alert" className="rounded-xl border border-err/30 bg-err-soft px-3.5 py-2 text-xs text-err">
+          {featureError}
+        </div>
+      )}
       {fleetDevices.length > 1 && (
         <FleetDeviceSwitcherBar
           devices={fleetDevices}
@@ -249,7 +267,7 @@ export function SettingsView({
       {/* Canonical 4-Pillar Web/PWA Navigation (omits OS Settings) */}
       <nav
         aria-label="Settings pillars"
-        className="flex flex-wrap gap-2 rounded-full bg-[var(--faserf-settings-card)] p-1.5"
+        className="flex flex-wrap gap-2 rounded-full bg-[var(--faserf-surface-2)] p-1.5"
       >
         {WEB_PWA_SETTINGS_PILLARS.map((pillar) => {
           const active = activePillar === pillar.id;
@@ -279,7 +297,7 @@ export function SettingsView({
           Launcher Settings
         </h2>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-[24px] bg-[var(--faserf-settings-card)] p-5">
+          <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
             <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.language")}</h3>
             <div className="flex flex-wrap gap-2">
               {langs.map((l) => (
@@ -302,7 +320,7 @@ export function SettingsView({
             </div>
           </div>
 
-          <div className="rounded-[24px] bg-[var(--faserf-settings-card)] p-5">
+          <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
             <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.theme")}</h3>
             <div className="flex flex-wrap gap-2">
               {themes.map((th) => (
@@ -323,7 +341,7 @@ export function SettingsView({
               ))}
             </div>
           </div>
-          <div className="space-y-3 rounded-[24px] bg-[var(--faserf-settings-card)] p-5 lg:col-span-2">
+          <div className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5 lg:col-span-2">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--faserf-text)]">{t("settings.preset_title")}</h3>

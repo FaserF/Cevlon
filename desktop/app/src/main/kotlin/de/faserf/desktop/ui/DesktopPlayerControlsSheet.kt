@@ -30,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.awt.SwingPanel
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -236,6 +238,157 @@ fun DesktopPlayerControlsSheet(
 
 /** `true` when hosted by native `compose-dcomp-host`, where Skiko's AWT `LocalInteropContainer` is absent. */
 internal val LocalDirectCompositionHost = staticCompositionLocalOf { false }
+
+/** Native parent Win32 `HWND` supplied by `compose-dcomp-host` (`0L` off Windows or headless). */
+internal val LocalDirectCompositionNativeHandle = staticCompositionLocalOf { 0L }
+
+/**
+ * Pure JDK 25 FFM Win32 child `HWND` host for embedding `libmpv` inside a `compose-dcomp` window.
+ * Creates a `WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS` static child window parented to [parentHwnd],
+ * syncs bounds from Compose layout coordinates, and destroys it on dispose. Safe no-op off Windows.
+ */
+@Composable
+internal fun DirectCompositionMpvChildHost(
+    parentHwnd: Long,
+    modifier: Modifier = Modifier,
+    onHwndReady: (Long) -> Unit,
+) {
+    val isWindows = remember { System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true) }
+    var childHwnd by remember(parentHwnd) { mutableStateOf(0L) }
+    androidx.compose.runtime.DisposableEffect(parentHwnd, isWindows) {
+        val created = if (isWindows && parentHwnd != 0L) Win32ChildSurface.create(parentHwnd) else 0L
+        childHwnd = created
+        if (created != 0L) {
+            DesktopLog.i("DirectCompositionMpvChildHost") { "Created child Win32 HWND=$created (parent=$parentHwnd)" }
+            onHwndReady(created)
+        }
+        onDispose {
+            if (created != 0L) {
+                Win32ChildSurface.destroy(created)
+                childHwnd = 0L
+            }
+        }
+    }
+    androidx.compose.foundation.layout.Box(
+        modifier = if (isWindows && childHwnd != 0L) {
+            modifier.onGloballyPositioned { coords ->
+                val pos = coords.positionInWindow()
+                val sz = coords.size
+                if (sz.width > 0 && sz.height > 0) {
+                    Win32ChildSurface.move(childHwnd, pos.x.toInt(), pos.y.toInt(), sz.width, sz.height)
+                }
+            }
+        } else {
+            modifier
+        },
+    )
+}
+
+private object Win32ChildSurface {
+    private const val WS_CHILD = 0x40000000
+    private const val WS_VISIBLE = 0x10000000
+    private const val WS_CLIPSIBLINGS = 0x04000000
+    private const val SWP_NOZORDER = 0x0004
+    private const val SWP_NOACTIVATE = 0x0010
+
+    private val linker = java.lang.foreign.Linker.nativeLinker()
+    private val user32 by lazy { runCatching { java.lang.foreign.SymbolLookup.libraryLookup("user32", java.lang.foreign.Arena.global()) }.getOrNull() }
+    private val kernel32 by lazy { runCatching { java.lang.foreign.SymbolLookup.libraryLookup("kernel32", java.lang.foreign.Arena.global()) }.getOrNull() }
+    private val createWindowExW by lazy {
+        user32?.find("CreateWindowExW")?.orElse(null)?.let {
+            linker.downcallHandle(
+                it,
+                java.lang.foreign.FunctionDescriptor.of(
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                ),
+            )
+        }
+    }
+    private val setWindowPos by lazy {
+        user32?.find("SetWindowPos")?.orElse(null)?.let {
+            linker.downcallHandle(
+                it,
+                java.lang.foreign.FunctionDescriptor.of(
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.ADDRESS,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                    java.lang.foreign.ValueLayout.JAVA_INT,
+                ),
+            )
+        }
+    }
+    private val destroyWindow by lazy {
+        user32?.find("DestroyWindow")?.orElse(null)?.let {
+            linker.downcallHandle(
+                it,
+                java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.JAVA_INT, java.lang.foreign.ValueLayout.ADDRESS),
+            )
+        }
+    }
+    private val getModuleHandleW by lazy {
+        kernel32?.find("GetModuleHandleW")?.orElse(null)?.let {
+            linker.downcallHandle(
+                it,
+                java.lang.foreign.FunctionDescriptor.of(java.lang.foreign.ValueLayout.ADDRESS, java.lang.foreign.ValueLayout.ADDRESS),
+            )
+        }
+    }
+
+    fun create(parentHwnd: Long): Long = runCatching {
+        val create = createWindowExW ?: return 0L
+        val getMod = getModuleHandleW ?: return 0L
+        java.lang.foreign.Arena.ofConfined().use { arena ->
+            val clsBytes = "STATIC\u0000".toByteArray(Charsets.UTF_16LE)
+            val clsSeg = arena.allocate(clsBytes.size.toLong(), 2L).apply { copyFrom(java.lang.foreign.MemorySegment.ofArray(clsBytes)) }
+            val hInst = getMod.invokeExact(java.lang.foreign.MemorySegment.NULL) as java.lang.foreign.MemorySegment
+            val hwnd = create.invokeExact(
+                0,
+                clsSeg,
+                java.lang.foreign.MemorySegment.NULL,
+                WS_CHILD or WS_VISIBLE or WS_CLIPSIBLINGS,
+                0, 0, 1, 1,
+                java.lang.foreign.MemorySegment.ofAddress(parentHwnd),
+                java.lang.foreign.MemorySegment.NULL,
+                hInst,
+                java.lang.foreign.MemorySegment.NULL,
+            ) as java.lang.foreign.MemorySegment
+            hwnd.address()
+        }
+    }.getOrDefault(0L)
+
+    fun move(hwnd: Long, x: Int, y: Int, w: Int, h: Int) {
+        val fn = setWindowPos ?: return
+        runCatching {
+            fn.invokeExact(
+                java.lang.foreign.MemorySegment.ofAddress(hwnd),
+                java.lang.foreign.MemorySegment.NULL,
+                x, y, w.coerceAtLeast(1), h.coerceAtLeast(1),
+                SWP_NOZORDER or SWP_NOACTIVATE,
+            ) as Int
+        }
+    }
+
+    fun destroy(hwnd: Long) {
+        val fn = destroyWindow ?: return
+        runCatching { fn.invokeExact(java.lang.foreign.MemorySegment.ofAddress(hwnd)) as Int }
+    }
+}
 
 internal fun resolveNativeCanvasHwnd(canvas: Canvas): Long = runCatching {
     if (!canvas.isDisplayable) 0L else Native.getComponentID(canvas)

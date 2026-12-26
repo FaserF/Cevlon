@@ -48,8 +48,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -124,7 +124,7 @@ fun MusicPhoneScreen(
     onConfigureSection: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    val ui by controller.uiState.collectAsState()
+    val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(MusicPhoneTab.DISCOVER) }
     var searchQuery by remember { mutableStateOf("") }

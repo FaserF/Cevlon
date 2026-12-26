@@ -99,11 +99,14 @@ export function SubAppShellChrome({
           {switcherOpen && (
             <div
               role="menu"
+              onKeyDown={(e) => { if (e.key === "Escape") setSwitcherOpen(false); }}
               className="absolute right-0 top-11 z-40 w-64 rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] p-2 shadow-2xl backdrop-blur-2xl"
             >
-              {launcherOrigin && (
+              {launcherOrigin && /^https?:\/\//i.test(launcherOrigin) && (
                 <a
+                  role="menuitem"
                   href={launcherOrigin}
+                  rel="noopener noreferrer"
                   onClick={() => setSwitcherOpen(false)}
                   className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium hover:bg-[var(--faserf-glass-surface-3)]"
                 >
@@ -114,16 +117,20 @@ export function SubAppShellChrome({
               )}
               {siblingLinks.length > 0 && (
                 <div className="mt-1 max-h-64 space-y-0.5 overflow-y-auto border-t border-[var(--faserf-glass-border)] pt-1">
-                  {siblingLinks.map(([id, url]) => (
-                    <a
-                      key={id}
-                      href={url}
-                      className="flex items-center justify-between rounded-xl px-3 py-1.5 text-xs hover:bg-[var(--faserf-glass-surface-3)]"
-                    >
-                      <span className="truncate capitalize">{id.replace(/_/g, " ")}</span>
-                      <ExternalLink className="h-3 w-3 opacity-50" aria-hidden="true" />
-                    </a>
-                  ))}
+                  {siblingLinks
+                    .filter(([, url]) => /^https?:\/\//i.test(url))
+                    .map(([id, url]) => (
+                      <a
+                        key={id}
+                        role="menuitem"
+                        href={url}
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-between rounded-xl px-3 py-1.5 text-xs hover:bg-[var(--faserf-glass-surface-3)]"
+                      >
+                        <span className="truncate capitalize">{id.replace(/_/g, " ")}</span>
+                        <ExternalLink className="h-3 w-3 opacity-50" aria-hidden="true" />
+                      </a>
+                    ))}
                 </div>
               )}
               {!launcherOrigin && siblingLinks.length === 0 && (

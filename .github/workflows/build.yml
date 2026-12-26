@@ -54,7 +54,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FaserF/repo-template
-          ref: main
+          ref: v11
           path: repo-template
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -99,6 +99,8 @@ jobs:
           python3 scripts/check-branding.py
           python3 scripts/check-ci-invariants.py --self-test
           python3 scripts/check-ci-invariants.py
+          python3 scripts/check-i18n-parity.py --self-test
+          python3 scripts/check-i18n-parity.py
           python3 ../repo-template/scripts/check_kotlin_safety.py --self-test
           python3 ../repo-template/scripts/check_kotlin_safety.py app core feature desktop
           python3 scripts/validate-plugins.py
@@ -117,32 +119,9 @@ jobs:
         run: |
           set -euo pipefail
           TASKS=(
-            testStandardDebugUnitTest
-            testFullFleetDebugUnitTest
-            :core:ambilight-core:test
-            :core:faserf-common:testDebugUnitTest
-            :core:cinema-engine:testDebugUnitTest
-            :core:video-engine:testDebugUnitTest
-            :feature:cinema:testDebugUnitTest
-            :feature:video-hub:testDebugUnitTest
-            :feature:shorts-hub:testDebugUnitTest
-            :feature:media-hub-ecosystem:testDebugUnitTest
-            :feature:ha-mqtt-bridge:testDebugUnitTest
-            :feature:hermes-jarvis:testStandardDebugUnitTest
-            :feature:hermes-jarvis:testFullFleetDebugUnitTest
-            :feature:plugin-store:testDebugUnitTest
-            :feature:antigravity:testDebugUnitTest
-            :feature:launcher-ux:testDebugUnitTest
-            :feature:privatedns:testDebugUnitTest
-            :feature:pixel-ai:testDebugUnitTest
-            :feature:integrations:testDebugUnitTest
-            :feature:streaming-hub:testDebugUnitTest
-            :feature:messaging-hub:testDebugUnitTest
-            :feature:app-store:testStandardDebugUnitTest
-            :feature:app-store:testFullFleetDebugUnitTest
-            :feature:google-home:testDebugUnitTest
-            :feature:nexscore:testDebugUnitTest
-            :feature:tv-remote:testDebugUnitTest
+            testStandardDebugUnitTest testFullFleetDebugUnitTest :core:ambilight-core:test :core:faserf-common:testDebugUnitTest :core:cinema-engine:testDebugUnitTest :core:video-engine:testDebugUnitTest
+            :feature:cinema:testDebugUnitTest :feature:video-hub:testDebugUnitTest :feature:shorts-hub:testDebugUnitTest :feature:media-hub-ecosystem:testDebugUnitTest :feature:ha-mqtt-bridge:testDebugUnitTest :feature:hermes-jarvis:testStandardDebugUnitTest :feature:hermes-jarvis:testFullFleetDebugUnitTest :feature:plugin-store:testDebugUnitTest
+            :feature:antigravity:testDebugUnitTest :feature:launcher-ux:testDebugUnitTest :feature:privatedns:testDebugUnitTest :feature:pixel-ai:testDebugUnitTest :feature:integrations:testDebugUnitTest :feature:streaming-hub:testDebugUnitTest :feature:messaging-hub:testDebugUnitTest :feature:app-store:testStandardDebugUnitTest :feature:app-store:testFullFleetDebugUnitTest :feature:google-home:testDebugUnitTest :feature:nexscore:testDebugUnitTest :feature:tv-remote:testDebugUnitTest
           )
           if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$RUN_LINT" = "true" ]; then
             TASKS+=(lintStandardRelease)
@@ -165,7 +144,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FaserF/repo-template
-          ref: main
+          ref: v11
           path: repo-template
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -301,7 +280,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FaserF/repo-template
-          ref: main
+          ref: v11
           path: repo-template
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
@@ -375,7 +354,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FaserF/repo-template
-          ref: main
+          ref: v11
           path: repo-template
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
@@ -446,6 +425,57 @@ jobs:
             smarthome-launcher/desktop/app/build/dist/*.msi
           if-no-files-found: warn
           retention-days: 5
+
+  desktop-unit-tests:
+    name: Desktop Unit Tests (Linux xvfb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2
+
+      - name: Detect Desktop or Plugin Changes
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BASE_SHA="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git diff --name-only "$BASE_SHA" HEAD | grep -qE '^(desktop|plugins)/'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        if: steps.changes.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        if: steps.changes.outputs.run == 'true'
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+
+      - name: Install xvfb
+        if: steps.changes.outputs.run == 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends xvfb
+
+      - name: Run Desktop :app:test
+        if: steps.changes.outputs.run == 'true'
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          chmod +x ./desktop/gradlew
+          xvfb-run --auto-servernum ./desktop/gradlew -p desktop :app:test
 
   virtual-android-e2e:
     needs: build-apk

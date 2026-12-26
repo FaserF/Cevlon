@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, Globe, Laptop, Smartphone, Tv } from "lucide-react";
 import { sortDevicesForSwitcher } from "../lib/remoteSettingsApi";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import type {
   RemoteDeviceDescriptor,
   RemoteDevicePlatform,
@@ -106,6 +107,10 @@ export function RemoteDeviceSettingsPanel({
 }) {
   const [activePillar, setActivePillar] = useState<RemoteSettingsPillar>("os_settings");
   const [confirmEntry, setConfirmEntry] = useState<RemoteSettingsEntry | null>(null);
+  const confirmDialogRef = useDialogA11y({
+    open: Boolean(confirmEntry),
+    onClose: () => setConfirmEntry(null),
+  });
 
   if (loading) {
     return <div className="rounded-2xl border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)]/40 p-6 text-sm text-[var(--faserf-text-muted)]">Loading remote device settings…</div>;
@@ -187,9 +192,11 @@ export function RemoteDeviceSettingsPanel({
 
       {confirmEntry && typeof document !== "undefined" && createPortal(
         <div
+          ref={confirmDialogRef}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
           role="dialog"
           aria-modal="true"
+          aria-label={`Confirm ${confirmEntry.title}`}
         >
           <div className="w-full max-w-sm space-y-4 rounded-2xl border border-[var(--faserf-border-strong)] bg-[var(--faserf-surface)] p-5 shadow-2xl">
             <div className="flex items-center gap-2 text-rose-300">

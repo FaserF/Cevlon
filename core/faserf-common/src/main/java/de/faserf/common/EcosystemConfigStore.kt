@@ -199,6 +199,8 @@ class EcosystemConfigStore(context: Context) {
         agyCompanionAiQuipsEnabled = prefs.getBoolean("agy_companion_ai_quips_enabled", true),
         agyProactiveAlertsEnabled = prefs.getBoolean("agy_proactive_alerts_enabled", true),
         agyLocalAndroidNodeEnabled = prefs.getBoolean("agy_local_android_node_enabled", true),
+        agyDefaultMode = prefs.getString("agy_default_mode", "standard").orEmpty().trim().lowercase().ifBlank { "standard" },
+        agyRelayFallback = prefs.getString("agy_relay_fallback", "off").orEmpty().trim().lowercase().ifBlank { "off" },
         streamingHubEnabled = prefs.getBoolean("streaming_hub_enabled", true),
         messagingHubEnabled = prefs.getBoolean("messaging_hub_enabled", false),
         messagingTvPrivacyMode = prefs.getBoolean("messaging_tv_privacy_mode", true),

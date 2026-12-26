@@ -187,18 +187,10 @@ fun rememberPhonePostureViewport(
     val cfg = LocalConfiguration.current
     val density = LocalDensity.current
     return remember(cfg.screenWidthDp, cfg.screenHeightDp, cfg.densityDpi, density.fontScale, isTvHardware, formFactorOverride) {
-        val w = cfg.screenWidthDp
-        val h = cfg.screenHeightDp
-        val sw = minOf(w, h)
-        val posture = when {
-            sw >= 600 && w > h && (w.toFloat() / h.coerceAtLeast(1)) in 1.02f..1.42f -> FoldableHingePosture.BOOK_HALF_OPENED
-            sw >= 600 && h >= w && (h.toFloat() / w.coerceAtLeast(1)) in 1.02f..1.42f -> FoldableHingePosture.TABLETOP_HALF_OPENED
-            else -> FoldableHingePosture.FLAT
-        }
         AdaptiveViewportCalculator.computeWithPosture(
-            widthDp = w, heightDp = h, densityDpi = cfg.densityDpi,
+            widthDp = cfg.screenWidthDp, heightDp = cfg.screenHeightDp, densityDpi = cfg.densityDpi,
             fontScale = density.fontScale, isTvHardware = isTvHardware,
-            formFactorOverride = formFactorOverride, foldPosture = posture,
+            formFactorOverride = formFactorOverride, foldPosture = FoldableHingePosture.FLAT,
         )
     }
 }

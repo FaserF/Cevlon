@@ -1,4 +1,5 @@
 import { AlertTriangle, CheckCircle2, ExternalLink, Sparkles, Wrench } from "lucide-react";
+import { safeExternalLinkProps } from "../lib/urlSafety";
 import type { AggregatedChangelogResponse } from "../lib/ecosystemApi";
 
 interface UpdateChangelogSheetProps {
@@ -10,10 +11,10 @@ interface UpdateChangelogSheetProps {
 }
 
 const CATEGORY_META: Record<string, { label: string; className: string; Icon: typeof Sparkles }> = {
-  breaking: { label: "Breaking", className: "bg-red-500/15 text-red-300 border-red-500/30", Icon: AlertTriangle },
-  highlights: { label: "Highlights", className: "bg-amber-500/15 text-amber-300 border-amber-500/30", Icon: Sparkles },
-  features: { label: "Features", className: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", Icon: CheckCircle2 },
-  fixes: { label: "Fixes", className: "bg-sky-500/15 text-sky-300 border-sky-500/30", Icon: Wrench },
+  breaking: { label: "Breaking", className: "bg-err-soft text-err border-err/30", Icon: AlertTriangle },
+  highlights: { label: "Highlights", className: "bg-warn-soft text-warn border-warn/30", Icon: Sparkles },
+  features: { label: "Features", className: "bg-ok-soft text-ok border-ok/30", Icon: CheckCircle2 },
+  fixes: { label: "Fixes", className: "bg-accent-soft text-accent-text border-accent/30", Icon: Wrench },
 };
 
 function renderSimpleMarkdown(md: string) {
@@ -57,11 +58,14 @@ export function UpdateChangelogSheet({
         <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
           {releaseDate && <span className="rounded bg-bg px-1.5 py-0.5 text-text-muted">{releaseDate}</span>}
           {sha256 && <span className="rounded bg-bg px-1.5 py-0.5 font-mono text-text-muted">SHA-256 {sha256.slice(0, 12)}…</span>}
-          {releaseUrl && (
-            <a href={releaseUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-accent-text hover:underline">
-              Release <ExternalLink className="h-2.5 w-2.5" />
-            </a>
-          )}
+          {(() => {
+            const linkProps = safeExternalLinkProps(releaseUrl);
+            return linkProps ? (
+              <a {...linkProps} className="inline-flex items-center gap-1 text-accent-text hover:underline">
+                Release <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
+              </a>
+            ) : null;
+          })()}
         </div>
       )}
 

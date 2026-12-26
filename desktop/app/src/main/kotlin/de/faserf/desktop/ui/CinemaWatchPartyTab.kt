@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.cinemaproto.sync.WatchPartyPlaybackState
 import de.faserf.cinemaproto.sync.WatchPartyRelayConfig
 import de.faserf.cinemaproto.sync.WatchPartyRelayV2Client
+import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
 import java.util.UUID
@@ -131,19 +132,23 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Room ${roomState.roomCode} · ${roomState.peers.size}/${roomState.maxPeers} peers", color = DesktopColors.Accent, fontWeight = FontWeight.SemiBold)
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(roomState.peers, key = { it.peerId }) { peer ->
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                                Text(
-                                    "${peer.displayName}${if (peer.isHost) " (Host)" else ""}",
-                                    color = DesktopColors.TextPrimary,
-                                    style = MaterialTheme.typography.bodySmall,
-                                )
-                                Text(
-                                    "${peer.positionMs / 1000}s${peer.latencyMs?.let { " · ${it}ms" }.orEmpty()}",
-                                    color = DesktopColors.TextMuted,
-                                    style = MaterialTheme.typography.labelSmall,
-                                )
+                    if (roomState.peers.isEmpty()) {
+                        Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(roomState.peers, key = { it.peerId }) { peer ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(
+                                        "${peer.displayName}${if (peer.isHost) " (Host)" else ""}",
+                                        color = DesktopColors.TextPrimary,
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                    Text(
+                                        "${peer.positionMs / 1000}s${peer.latencyMs?.let { " · ${it}ms" }.orEmpty()}",
+                                        color = DesktopColors.TextMuted,
+                                        style = MaterialTheme.typography.labelSmall,
+                                    )
+                                }
                             }
                         }
                     }

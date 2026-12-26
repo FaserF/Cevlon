@@ -1,7 +1,22 @@
-import { useEffect } from "react";
-import { LayoutGrid, Monitor, Moon, PhoneCall, Puzzle, Settings, Share2, Sparkles, Sun } from "lucide-react";
+import {
+  Contrast,
+  Gamepad2,
+  Info,
+  LayoutGrid,
+  Monitor,
+  Moon,
+  PhoneCall,
+  Puzzle,
+  Settings,
+  Share2,
+  Sparkles,
+  Sun,
+  Workflow,
+  Wrench,
+} from "lucide-react";
 import { ModalSheet } from "@faserf/addon-ui";
 import { useI18n } from "../i18n";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import type { AppRouteId } from "../lib/routeResolver";
 import type { ThemeMode } from "../lib/theme";
 
@@ -32,21 +47,18 @@ export function MoreNavigationSheet({
   onToggleMesh,
 }: MoreNavigationSheetProps) {
   const { t } = useI18n();
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   const items: Array<{ id: AppRouteId; label: string; icon: typeof LayoutGrid }> = [
     { id: "apps", label: t("nav.apps"), icon: LayoutGrid },
+    { id: "antigravity", label: t("nav.antigravity"), icon: Sparkles },
+    { id: "routines", label: t("nav.routines"), icon: Workflow },
     { id: "plugins", label: t("nav.plugins"), icon: Puzzle },
     { id: "comms", label: t("nav.comms"), icon: PhoneCall },
+    { id: "switchcraft", label: t("nav.switchcraft"), icon: Wrench },
+    { id: "nexscore", label: t("nav.nexscore"), icon: Gamepad2 },
     { id: "settings", label: t("nav.settings"), icon: Settings },
+    { id: "about", label: t("nav.about"), icon: Info },
   ];
 
   const handleGo = (route: AppRouteId) => {
@@ -56,7 +68,7 @@ export function MoreNavigationSheet({
 
   return (
     <ModalSheet open={open} onClose={onClose} title={t("app.title")} maxWidthClass="max-w-md">
-      <div className="space-y-4">
+      <div ref={dialogRef} className="space-y-4 pb-[env(safe-area-inset-bottom)]">
         <div className="grid grid-cols-2 gap-2.5">
           {items.map(({ id, label, icon: Icon }) => {
             const active = activeRoute === id;
@@ -98,6 +110,7 @@ export function MoreNavigationSheet({
                 ["system", Monitor, t("settings.theme_system")],
                 ["dark", Moon, t("settings.theme_dark")],
                 ["light", Sun, t("settings.theme_light")],
+                ["oled", Contrast, "OLED"],
               ] as const).map(([id, Icon, label]) => (
                 <button
                   key={id}
@@ -107,11 +120,11 @@ export function MoreNavigationSheet({
                   onClick={() => onThemeChange(id)}
                   className={`grid min-h-[36px] min-w-[36px] place-items-center rounded-full transition ${
                     theme === id
-                      ? "bg-[var(--faserf-accent)] text-white"
+                      ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
                       : "text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
                   }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-4 w-4" aria-hidden="true" />
                 </button>
               ))}
             </div>
@@ -123,8 +136,8 @@ export function MoreNavigationSheet({
             className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] px-3.5 text-xs font-medium text-[var(--faserf-text)]"
           >
             <span className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[var(--faserf-accent)]" />
-              Dynamic Mesh Backdrop
+              <Sparkles className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
+              {t("settings.dynamic_mesh")}
             </span>
             <span className={meshEnabled ? "font-semibold text-[var(--faserf-text)]" : "text-[var(--faserf-text-muted)]"}>
               {meshEnabled ? t("common.enabled") : t("common.disabled")}

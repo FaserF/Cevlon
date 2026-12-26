@@ -20,6 +20,10 @@ import de.faserf.common.FaserfLogger
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.hermesjarvis.R
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 @SuppressLint("StartActivityAndCollapseDeprecated")
 private fun TileService.launchAndCollapseCompat(intent: Intent) {
@@ -111,18 +115,26 @@ class MusicRecognitionTileService : TileService() {
 }
 
 class AodModeTileService : TileService() {
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     override fun onStartListening() {
         syncTile(AodTileHelper.readEnabled(this))
     }
 
     override fun onClick() {
-        AodTileHelper.toggle(this)
-            .onSuccess { enabled -> syncTile(enabled) }
-            .onFailure { err ->
-                FaserfLogger.w("AodTile", "Failed to toggle doze_always_on", err)
-                Toast.makeText(this, getString(R.string.qs_aod_permission_toast), Toast.LENGTH_LONG).show()
-                launchAndCollapseCompat(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+        ioScope.launch {
+            val result = AodTileHelper.toggle(applicationContext)
+            mainHandler.post {
+                result
+                    .onSuccess { enabled -> syncTile(enabled) }
+                    .onFailure { err ->
+                        FaserfLogger.w("AodTile", "Failed to toggle doze_always_on", err)
+                        Toast.makeText(this@AodModeTileService, getString(R.string.qs_aod_permission_toast), Toast.LENGTH_LONG).show()
+                        launchAndCollapseCompat(Intent(Settings.ACTION_DISPLAY_SETTINGS))
+                    }
             }
+        }
     }
 
     private fun syncTile(enabled: Boolean) {

@@ -16,13 +16,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.NearMe
 import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.VolumeDown
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +32,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -39,11 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.faserf.common.DeviceModeHelper
 import de.faserf.common.M3ExpressiveTokens
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.tokens.FaserfDarkColors
 
 /**
@@ -56,9 +60,11 @@ fun ActiveHandoffRemoteBar(
     onOpenVirtualApp: (VirtualAppSyncBanner) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val session by coordinator.activeRemoteSession.collectAsState()
-    val banner by coordinator.virtualAppSyncBanner.collectAsState()
-    val proximity by coordinator.proximitySuggestion.collectAsState()
+    val context = LocalContext.current
+    val isTv = remember(context) { DeviceModeHelper.isTvHardware(context) }
+    val session by coordinator.activeRemoteSession.collectAsStateWithLifecycle()
+    val banner by coordinator.virtualAppSyncBanner.collectAsStateWithLifecycle()
+    val proximity by coordinator.proximitySuggestion.collectAsStateWithLifecycle()
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         AnimatedVisibility(visible = banner != null) {
@@ -80,9 +86,9 @@ fun ActiveHandoffRemoteBar(
                         Icon(Icons.Rounded.OpenInNew, contentDescription = null, tint = FaserfDarkColors.Info, modifier = Modifier.size(18.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Continue ${b.title}", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("From ${b.sourceDeviceName.ifBlank { "paired device" }}", color = Color(0xB3CBD5E1), fontSize = 10.5.sp)
+                            Text("From ${b.sourceDeviceName.ifBlank { "paired device" }}", color = Color(0xB3CBD5E1), fontSize = if (isTv) 12.sp else 11.sp)
                         }
-                        IconButton(onClick = { coordinator.dismissVirtualAppBanner() }, modifier = Modifier.size(28.dp)) {
+                        IconButton(onClick = { coordinator.dismissVirtualAppBanner() }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                             Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(16.dp))
                         }
                     }
@@ -106,13 +112,13 @@ fun ActiveHandoffRemoteBar(
                         Icon(Icons.Rounded.NearMe, contentDescription = null, tint = FaserfDarkColors.Ok, modifier = Modifier.size(18.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Move to ${p.targetName}?", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                            Text("${p.room} · ${p.reason}", color = Color(0xB3CBD5E1), fontSize = 10.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${p.room} · ${p.reason}", color = Color(0xB3CBD5E1), fontSize = if (isTv) 12.sp else 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         Switch(
                             checked = p.autoSwitchEnabled,
                             onCheckedChange = { coordinator.setRoomAutoSwitch(p.room, it) },
                         )
-                        IconButton(onClick = { coordinator.dismissProximitySuggestion() }, modifier = Modifier.size(28.dp)) {
+                        IconButton(onClick = { coordinator.dismissProximitySuggestion() }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                             Icon(Icons.Rounded.Close, contentDescription = "Dismiss", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(16.dp))
                         }
                     }
@@ -134,12 +140,12 @@ fun ActiveHandoffRemoteBar(
                             Icon(Icons.Rounded.CastConnected, contentDescription = null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(18.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(s.title, color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${s.targetName} · ${s.protocol.badgeLabel}", color = Color(0xB3CBD5E1), fontSize = 10.5.sp, maxLines = 1)
+                                Text("${s.targetName} · ${s.protocol.badgeLabel}", color = Color(0xB3CBD5E1), fontSize = if (isTv) 12.sp else 11.sp, maxLines = 1)
                             }
-                            IconButton(onClick = { coordinator.requestPull(s.targetId) }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { coordinator.requestPull(s.targetId) }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                                 Icon(Icons.Rounded.Download, contentDescription = "Pull here", tint = FaserfDarkColors.Info, modifier = Modifier.size(18.dp))
                             }
-                            IconButton(onClick = { coordinator.sendRemoteControl("disconnect") }, modifier = Modifier.size(30.dp)) {
+                            IconButton(onClick = { coordinator.sendRemoteControl("disconnect") }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                                 Icon(Icons.Rounded.Close, contentDescription = "Disconnect", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(18.dp))
                             }
                         }
@@ -148,31 +154,55 @@ fun ActiveHandoffRemoteBar(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            IconButton(onClick = { coordinator.sendRemoteControl("prev") }, modifier = Modifier.size(32.dp)) {
+                            IconButton(onClick = { coordinator.sendRemoteControl("prev") }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                                 Icon(Icons.Rounded.SkipPrevious, contentDescription = "Previous", tint = Color.White, modifier = Modifier.size(19.dp))
                             }
                             IconButton(
                                 onClick = { coordinator.sendRemoteControl("seek", (s.positionMs - 15_000L).coerceAtLeast(0L)) },
-                                modifier = Modifier.size(32.dp),
+                                modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp)),
                             ) {
-                                Icon(Icons.Rounded.VolumeDown, contentDescription = "Back 15s", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(17.dp))
+                                Icon(Icons.Rounded.FastRewind, contentDescription = "Back 15s", tint = M3ExpressiveTokens.OnSurfaceMuted, modifier = Modifier.size(17.dp))
                             }
                             IconButton(
                                 onClick = { coordinator.sendRemoteControl("toggle_play") },
-                                modifier = Modifier.size(34.dp).background(Color(0x3338BDF8), RoundedCornerShape(999.dp)),
+                                modifier = Modifier.size(48.dp).background(Color(0x3338BDF8), RoundedCornerShape(999.dp)).faserfFocus(RoundedCornerShape(999.dp)),
                             ) {
                                 Icon(if (s.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = "Play/Pause", tint = Color.White, modifier = Modifier.size(20.dp))
                             }
-                            IconButton(onClick = { coordinator.sendRemoteControl("next") }, modifier = Modifier.size(32.dp)) {
+                            IconButton(onClick = { coordinator.sendRemoteControl("next") }, modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp))) {
                                 Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = Color.White, modifier = Modifier.size(19.dp))
                             }
-                            Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = M3ExpressiveTokens.OnSurfaceSubtle, modifier = Modifier.size(15.dp))
-                            Slider(
-                                value = vol,
-                                onValueChange = { vol = it },
-                                onValueChangeFinished = { coordinator.sendRemoteControl("volume", vol) },
-                                modifier = Modifier.weight(1f),
-                            )
+                            if (isTv) {
+                                IconButton(
+                                    onClick = {
+                                        val next = (vol - 0.1f).coerceIn(0f, 1f)
+                                        vol = next
+                                        coordinator.sendRemoteControl("volume", next)
+                                    },
+                                    modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp)),
+                                ) {
+                                    Icon(Icons.Rounded.Remove, contentDescription = "Volume down", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                                Text("${(vol * 100).toInt()}%", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                IconButton(
+                                    onClick = {
+                                        val next = (vol + 0.1f).coerceIn(0f, 1f)
+                                        vol = next
+                                        coordinator.sendRemoteControl("volume", next)
+                                    },
+                                    modifier = Modifier.size(48.dp).faserfFocus(RoundedCornerShape(999.dp)),
+                                ) {
+                                    Icon(Icons.Rounded.VolumeUp, contentDescription = "Volume up", tint = Color.White, modifier = Modifier.size(18.dp))
+                                }
+                            } else {
+                                Icon(Icons.Rounded.VolumeUp, contentDescription = null, tint = M3ExpressiveTokens.OnSurfaceSubtle, modifier = Modifier.size(15.dp))
+                                Slider(
+                                    value = vol,
+                                    onValueChange = { vol = it },
+                                    onValueChangeFinished = { coordinator.sendRemoteControl("volume", vol) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }

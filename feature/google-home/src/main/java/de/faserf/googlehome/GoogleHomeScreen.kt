@@ -47,9 +47,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.UniversalHandoffPayload
 import de.faserf.common.M3ExpressiveTokens
@@ -85,13 +89,15 @@ fun GoogleHomeScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val structures by driver.structuresFlow.collectAsState()
-    val automations by driver.automationsFlow.collectAsState()
-    val events by driver.cameraEventsFlow.collectAsState()
-    val caps by driver.capabilities.collectAsState()
-    val geminiState by controller.state.collectAsState()
+    val structures by driver.structuresFlow.collectAsStateWithLifecycle()
+    val automations by driver.automationsFlow.collectAsStateWithLifecycle()
+    val events by driver.cameraEventsFlow.collectAsStateWithLifecycle()
+    val caps by driver.capabilities.collectAsStateWithLifecycle()
+    val geminiState by controller.state.collectAsStateWithLifecycle()
     val relayDriver = driver as? GoogleHomeRelayDriver
-    val sourceMode by (relayDriver?.sourceModeFlow ?: remember { kotlinx.coroutines.flow.MutableStateFlow(GoogleHomeSourceMode.MERGED) }).collectAsState()
+    val sourceMode by (relayDriver?.sourceModeFlow ?: remember { kotlinx.coroutines.flow.MutableStateFlow(GoogleHomeSourceMode.MERGED) }).collectAsStateWithLifecycle()
+    val entryFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
 
     var selectedRoomId by remember { mutableStateOf<String?>(null) }
     var focusedDeviceId by remember { mutableStateOf<String?>(initialFocusId) }
@@ -178,7 +184,10 @@ fun GoogleHomeScreen(
                         statusText = stringResource(R.string.google_home_subtitle, driverLabel, allDevices.size),
                         leadingDotColor = if (allDevices.isNotEmpty()) Color(0xFF34D399) else M3ExpressiveTokens.OnSurfaceSubtle,
                         actions = {
-                            FilledTonalButton(onClick = { showCreateDialog = true }) {
+                            FilledTonalButton(
+                                onClick = { showCreateDialog = true },
+                                modifier = Modifier.focusRequester(entryFocus).faserfFocus(RoundedCornerShape(999.dp)),
+                            ) {
                                 Text(stringResource(R.string.google_home_help_create), maxLines = 1)
                             }
                             if (allDevices.isNotEmpty()) {

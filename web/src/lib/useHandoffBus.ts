@@ -121,16 +121,20 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
 
   const refreshContext = useCallback(async () => {
     if (await isPreviewMode()) return;
-    const [tRes, proxRes, actRes] = await Promise.all([
+    const [tRes, proxRes, actRes] = await Promise.allSettled([
       fetchHandoffTargets(),
       fetchProximityState(),
       fetchLiveActivities(),
     ]);
-    setTargets(tRes.targets);
-    setGroups(tRes.groups);
-    setProximityRules(proxRes.rules);
-    if (proxRes.suggestion) setProximitySuggestion(proxRes.suggestion);
-    setLiveActivities(actRes);
+    if (tRes.status === "fulfilled") {
+      setTargets(tRes.value.targets);
+      setGroups(tRes.value.groups);
+    }
+    if (proxRes.status === "fulfilled") {
+      setProximityRules(proxRes.value.rules);
+      if (proxRes.value.suggestion) setProximitySuggestion(proxRes.value.suggestion);
+    }
+    if (actRes.status === "fulfilled") setLiveActivities(actRes.value);
   }, []);
 
   useEffect(() => {

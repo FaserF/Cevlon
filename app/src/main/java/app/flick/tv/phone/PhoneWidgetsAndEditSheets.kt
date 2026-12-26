@@ -37,8 +37,11 @@ import androidx.compose.ui.res.stringResource
 import app.flick.tv.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -116,10 +119,12 @@ fun PhoneWidgetPickerSheet(
 ) {
     val context = LocalContext.current
     var query by remember(initialFilterPackage) { mutableStateOf(initialFilterPackage.orEmpty()) }
-    val providers = remember {
-        runCatching { AppWidgetManager.getInstance(context).installedProviders.orEmpty() }
-            .getOrDefault(emptyList())
-            .sortedBy { it.loadLabel(context.packageManager).lowercase() }
+    val providers by produceState(initialValue = emptyList<AppWidgetProviderInfo>(), context) {
+        value = withContext(Dispatchers.IO) {
+            runCatching { AppWidgetManager.getInstance(context).installedProviders.orEmpty() }
+                .getOrDefault(emptyList())
+                .sortedBy { it.loadLabel(context.packageManager).lowercase() }
+        }
     }
     val filtered = remember(providers, query) {
         val q = query.trim()
@@ -182,11 +187,13 @@ fun PhoneWidgetPickerSheet(
                     val spanY = remember(info, gridRows) {
                         ceil((info.minHeight / 86f)).toInt().coerceIn(1, gridRows)
                     }
-                    val previewBmp = remember(info) {
-                        runCatching {
-                            info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
-                                ?.toBitmap(120, 72)?.asImageBitmap()
-                        }.getOrNull()
+                    val previewBmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, info) {
+                        value = withContext(Dispatchers.IO) {
+                            runCatching {
+                                info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
+                                    ?.toBitmap(120, 72)?.asImageBitmap()
+                            }.getOrNull()
+                        }
                     }
                     Row(
                         modifier = Modifier

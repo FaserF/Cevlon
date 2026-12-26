@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -117,6 +118,10 @@ fun HaAuthenticatedPwaView(
     val injectJs = remember(origin, token) { HaPwaAuthInjector.buildHassTokensJs(origin, token) }
     var progress by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
+    BackHandler(enabled = onClose != null || webViewRef?.canGoBack() == true) {
+        val wv = webViewRef
+        if (wv != null && wv.canGoBack()) wv.goBack() else onClose?.invoke()
+    }
 
     Column(modifier = modifier.fillMaxSize().background(Color(0xFF0E1117))) {
         Row(

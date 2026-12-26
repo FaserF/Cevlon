@@ -45,10 +45,12 @@ export function PluginsSyncView({
   onHandoff,
   onOpenSwitchCraft,
   onOpenNexScore,
+  onNavigate,
 }: {
   onHandoff?: (payload: UniversalHandoffPayload) => void;
   onOpenSwitchCraft?: () => void;
   onOpenNexScore?: () => void;
+  onNavigate?: (route: "antigravity" | "switchcraft" | "nexscore") => void;
 } = {}) {
   const { t } = useI18n();
   const [plugins, setPlugins] = useState<SyncedPluginItem[]>([]);
@@ -379,17 +381,36 @@ export function PluginsSyncView({
             <p className="text-xs text-text-muted">{t("plugins.options_empty")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {editing.schema!.map((field) => (
-                <label key={field.key} className="space-y-1 text-xs text-text-muted">
-                  <span>{field.label}</span>
-                  <input
-                    value={draftOptions[field.key] ?? ""}
-                    placeholder={field.placeholder}
-                    onChange={(e) => setDraftOptions((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text"
-                  />
-                </label>
-              ))}
+              {editing.schema!.map((field) => {
+                const choices = Array.isArray((field as { choices?: string[] }).choices)
+                  ? (field as { choices?: string[] }).choices!
+                  : [];
+                return (
+                  <label key={field.key} className="space-y-1 text-xs text-text-muted">
+                    <span>{field.label}</span>
+                    {choices.length > 0 ? (
+                      <select
+                        value={draftOptions[field.key] ?? ""}
+                        onChange={(e) => setDraftOptions((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text"
+                      >
+                        {choices.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        value={draftOptions[field.key] ?? ""}
+                        placeholder={field.placeholder}
+                        onChange={(e) => setDraftOptions((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                        className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-xs text-text"
+                      />
+                    )}
+                  </label>
+                );
+              })}
             </div>
           )}
           <div className="flex gap-2">
@@ -399,7 +420,7 @@ export function PluginsSyncView({
         </form>
       )}
 
-      <AgyShowcaseCard />
+      <AgyShowcaseCard onOpen={onNavigate ? () => onNavigate("antigravity") : undefined} />
     </div>
   );
 }

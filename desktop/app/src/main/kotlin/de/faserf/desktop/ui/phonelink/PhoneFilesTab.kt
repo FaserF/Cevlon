@@ -109,6 +109,13 @@ fun PhoneFilesTab(state: PhoneLinkState, client: DesktopPhoneLinkClient) {
         if (feedback.isNotBlank()) Text(feedback, color = DesktopColors.AccentSecondary)
 
         FaserfScrollableLazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (state.files.isEmpty()) {
+                item(key = "files-empty") {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
+                    }
+                }
+            }
             items(state.files, key = { "${it.folder}:${it.name}" }) { f ->
                 FaserfContextMenuArea(
                     items = {

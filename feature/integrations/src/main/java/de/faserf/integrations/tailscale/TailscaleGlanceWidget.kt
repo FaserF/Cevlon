@@ -25,11 +25,22 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import de.faserf.common.EcosystemConfigStore
 import de.faserf.feature.integrations.R
+import kotlinx.coroutines.delay
 
 class TailscaleGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val connected = TailscaleMonitor(context).checkVpnNow()
+        val cfg = EcosystemConfigStore.get(context).current
+        val sysLang = context.resources.configuration.locales[0]?.language.orEmpty()
+        val effectiveLang = cfg.appLanguage.takeIf { it.isNotBlank() && !it.equals("system", ignoreCase = true) } ?: sysLang
+        val isDe = effectiveLang.startsWith("de", ignoreCase = true)
+        val statusLabel = if (connected) {
+            if (isDe) "Verbunden" else "Connected"
+        } else {
+            if (isDe) "Getrennt" else "Disconnected"
+        }
         val accent = if (connected) Color(0xFF34D399) else Color(0xFF94A3B8)
         provideContent {
             Row(
@@ -48,7 +59,7 @@ class TailscaleGlanceWidget : GlanceAppWidget() {
                         maxLines = 1,
                     )
                     Text(
-                        text = if (connected) "Connected" else "Disconnected",
+                        text = statusLabel,
                         style = TextStyle(color = ColorProvider(Color(0xFFF8FAFC)), fontSize = 14.sp, fontWeight = FontWeight.Bold),
                         maxLines = 1,
                     )
@@ -61,6 +72,8 @@ class TailscaleGlanceWidget : GlanceAppWidget() {
 class ToggleTailscaleAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         TailscaleMonitor(context).toggle()
+        TailscaleGlanceWidget().update(context, glanceId)
+        delay(1200L)
         TailscaleGlanceWidget().update(context, glanceId)
     }
 }

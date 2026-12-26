@@ -17,8 +17,11 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,6 +54,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -137,9 +143,26 @@ fun ShortsVerticalFeedScreen(
         } else {
             VerticalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
                 val item = state.feed[page]
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxSize().background(Color.Black),
+                    contentAlignment = Alignment.Center,
+                ) {
+                val isWide = maxWidth > maxHeight * 0.8f
                 Box(
-                    modifier = Modifier
-                        .fillMaxSize()
+                    modifier = (if (isWide) Modifier.fillMaxHeight().aspectRatio(9f / 16f) else Modifier.fillMaxSize())
+                        .semantics {
+                            customActions = listOf(
+                                CustomAccessibilityAction(if (isPaused) "Play" else "Pause") {
+                                    isPaused = !playerPool.togglePlayPause()
+                                    true
+                                },
+                                CustomAccessibilityAction("Like") {
+                                    controller.toggleLike(item)
+                                    showHeart = true
+                                    true
+                                },
+                            )
+                        }
                         .pointerInput(item.itemKey) {
                             detectTapGestures(
                                 onTap = { isPaused = !playerPool.togglePlayPause() },
@@ -194,6 +217,7 @@ fun ShortsVerticalFeedScreen(
                             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 24.dp),
                         )
                     }
+                }
                 }
             }
         }

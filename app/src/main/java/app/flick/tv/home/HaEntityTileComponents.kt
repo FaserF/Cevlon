@@ -109,12 +109,16 @@ internal fun HaEntityTile(
                     Text(entity.domain.replaceFirstChar { it.uppercase() }, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 10.sp)
                 }
                 if (isLight && isOn) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0x40000000)).clickable { onAdjustBrightness(-10) }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Remove, "Dim light", tint = Color.White, modifier = Modifier.size(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { onAdjustBrightness(-10) }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0x40000000)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Remove, "Dim light", tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
                         }
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(Color(0x40000000)).clickable { onAdjustBrightness(10) }, contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Add, "Brighten light", tint = Color.White, modifier = Modifier.size(14.dp))
+                        Box(Modifier.size(48.dp).clip(CircleShape).clickable { onAdjustBrightness(10) }, contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(28.dp).clip(CircleShape).background(Color(0x40000000)), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Default.Add, "Brighten light", tint = Color.White, modifier = Modifier.size(16.dp))
+                            }
                         }
                     }
                 }

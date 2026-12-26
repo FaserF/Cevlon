@@ -51,33 +51,123 @@ export function applyOptimisticEntryMutation(
 
 export async function fetchFleetDevices(): Promise<RemoteDeviceDescriptor[]> {
   try {
-    const res = await apiJson<{ devices?: RemoteDeviceDescriptor[] }>("/api/v1/remote-settings/devices");
-    return res.devices ?? [];
+    const res = await apiJson<{ devices?: Array<Record<string, unknown>> }>("/api/v1/devices");
+    return (res.devices ?? []).map((d) => ({
+      deviceId: String(d.deviceId ?? d.device_id ?? ""),
+      name: String(d.name ?? d.device_name ?? d.device_id ?? "Device"),
+      platform: (String(d.platform ?? "web_pwa") as RemoteDeviceDescriptor["platform"]),
+      online: Boolean(d.online),
+      isLocal: Boolean(d.isLocal ?? d.is_local),
+      lastSeenIso:
+        typeof d.last_active_ts === "number" && d.last_active_ts > 0
+          ? new Date(d.last_active_ts * 1000).toISOString()
+          : undefined,
+    }));
   } catch {
     return [];
   }
 }
 
+interface RawShadowField {
+  key: string;
+  type: string;
+  options?: string[];
+  default?: unknown;
+  title?: string;
+}
+
+interface RawShadowGroup {
+  id: string;
+  title?: string;
+  fields?: RawShadowField[];
+}
+
+function normalizeShadowToSchema(
+  deviceId: string,
+  res: {
+    schema?: Partial<RemoteSettingsSchema> & { groups?: RawShadowGroup[] };
+    reported?: Record<string, unknown>;
+    desired?: Record<string, unknown>;
+  },
+): RemoteSettingsSchema {
+  if (res.schema && Array.isArray(res.schema.sections)) {
+    return res.schema as RemoteSettingsSchema;
+  }
+  const values: Record<string, unknown> = { ...(res.reported ?? {}), ...(res.desired ?? {}) };
+  const rawGroups = Array.isArray(res.schema?.groups) ? res.schema.groups : [];
+  const groups: RemoteSettingsGroup[] = rawGroups.map((g) => ({
+    id: g.id,
+    title: g.title ?? g.id,
+    entries: (g.fields ?? []).map((f): RemoteSettingsEntry => {
+      const val = values[f.key] ?? f.default;
+      const title = f.title ?? f.key.replace(/_/g, " ");
+      if (f.type === "bool" || f.type === "boolean" || f.type === "toggle") {
+        return { id: f.key, kind: "toggle", title, checked: Boolean(val) };
+      }
+      if (f.type === "select" || Array.isArray(f.options)) {
+        return {
+          id: f.key,
+          kind: "single_choice",
+          title,
+          selectedId: String(val ?? f.default ?? ""),
+          options: (f.options ?? []).map((opt) => ({ id: opt, label: opt })),
+        };
+      }
+      if (f.type === "number" || f.type === "slider") {
+        return { id: f.key, kind: "slider", title, value: Number(val ?? 0), min: 0, max: 100 };
+      }
+      return { id: f.key, kind: "text_input", title, textValue: String(val ?? "") };
+    }),
+  }));
+  return {
+    deviceId,
+    deviceName: deviceId,
+    platform: "web_pwa",
+    revision: 1,
+    updatedAtEpochMs: Date.now(),
+    schemaVersion: 1,
+    sections: groups.length > 0 ? [{ id: "settings", title: "Device Settings", pillar: "launcher_settings", groups }] : [],
+  };
+}
+
 export async function fetchRemoteSettingsSchema(deviceId: string): Promise<RemoteSettingsSchema> {
-  const res = await apiJson<{ ok?: boolean; schema?: RemoteSettingsSchema; error?: string }>(
-    `/api/v1/remote-settings/${encodeURIComponent(deviceId)}/schema`,
-  );
+  const res = await apiJson<{
+    ok?: boolean;
+    schema?: Partial<RemoteSettingsSchema> & { groups?: RawShadowGroup[] };
+    reported?: Record<string, unknown>;
+    desired?: Record<string, unknown>;
+    error?: string;
+  }>(`/api/v1/devices/${encodeURIComponent(deviceId)}/settings`);
   if (!res.schema) {
     throw new Error(res.error ?? "Remote settings schema unavailable");
   }
-  return res.schema;
+  return normalizeShadowToSchema(deviceId, res);
 }
 
 export async function mutateRemoteSetting(
   req: RemoteSettingsMutationRequest,
 ): Promise<RemoteSettingsMutationResponse> {
-  return apiJson<RemoteSettingsMutationResponse>(
-    `/api/v1/remote-settings/${encodeURIComponent(req.targetDeviceId)}/mutate`,
+  const value =
+    req.kind === "toggle"
+      ? req.boolValue
+      : req.kind === "slider"
+        ? req.floatValue
+        : req.stringValue;
+  const res = await apiJson<{ ok?: boolean; error?: string }>(
+    `/api/v1/devices/${encodeURIComponent(req.targetDeviceId)}/settings`,
     {
-      method: "POST",
-      body: JSON.stringify(req),
+      method: "PATCH",
+      body: JSON.stringify({ desired: { [req.entryId]: value } }),
     },
   );
+  return {
+    ok: Boolean(res.ok),
+    requestId: req.requestId,
+    targetDeviceId: req.targetDeviceId,
+    entryId: req.entryId,
+    revision: 1,
+    error: res.error,
+  };
 }
 
 export function findRemoteEntry(

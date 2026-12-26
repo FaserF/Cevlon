@@ -238,14 +238,23 @@ export function SmartHomeView({
           </h2>
 
           <div className="space-y-2">
-            {dynamicEntities.length === 0 && !loading ? (
+            {loading && dynamicEntities.length === 0 ? (
+              <div aria-busy="true" aria-label={t("common.loading")} className="space-y-2">
+                {[0, 1, 2, 3].map((row) => (
+                  <div
+                    key={row}
+                    className="h-10 rounded-xl border border-border bg-surface-2/60 animate-pulse"
+                  />
+                ))}
+              </div>
+            ) : dynamicEntities.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border bg-bg/40 p-4 text-xs text-text-muted space-y-3">
                 <p>{t("smarthome.standalone_hint")}</p>
                 {onOpenSettings && (
                   <button
                     type="button"
                     onClick={onOpenSettings}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3 py-1.5 font-semibold text-on-accent hover:bg-sky-400"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-3 py-1.5 font-semibold text-on-accent hover:opacity-90"
                   >
                     <Settings className="h-3.5 w-3.5" aria-hidden="true" />
                     {t("smarthome.configure_ha")}
@@ -268,7 +277,7 @@ export function SmartHomeView({
                         onClick={() => void handleToggle(item.key, item.entityId)}
                         aria-label={`${t("smarthome.toggle")} ${item.label}`}
                         className={`rounded-lg px-3 py-1 font-semibold transition ${
-                          isOn ? "bg-emerald-500 text-on-accent" : "border border-border bg-surface text-text-muted"
+                          isOn ? "bg-accent text-on-accent hover:opacity-90" : "border border-border bg-surface text-text-muted"
                         }`}
                       >
                         {isOn ? t("smarthome.state_on") : t("smarthome.state_off")}
@@ -338,7 +347,7 @@ export function SmartHomeView({
               type="button"
               onClick={() => void handleCreateBackup()}
               aria-label={t("smarthome.backup_create")}
-              className="inline-flex items-center gap-1 rounded-xl bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-on-accent hover:bg-emerald-400"
+              className="inline-flex items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent hover:opacity-90"
             >
               <UploadCloud className="h-3.5 w-3.5" aria-hidden="true" />
               {t("smarthome.backup_create")}
@@ -409,7 +418,7 @@ export function SmartHomeView({
               <button
                 type="button"
                 onClick={() => void handleResolveUpdate()}
-                className="mt-2 rounded-xl bg-amber-500 px-3 py-1.5 font-semibold text-on-accent hover:bg-amber-400"
+                className="mt-2 rounded-xl bg-accent px-3 py-1.5 font-semibold text-on-accent hover:opacity-90"
               >
                 {t("smarthome.updates_apply")}
               </button>

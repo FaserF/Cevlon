@@ -25,7 +25,7 @@ import de.faserf.desktop.relay.DesktopRelayClient
 import de.faserf.desktop.secrets.launcherSecretStore
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.runBlocking
+import java.util.concurrent.ConcurrentHashMap
 import org.json.JSONObject
 import de.faserf.cinemaproto.settings.ShaderPreset
 import de.faserf.desktop.windows.DisplayRecovery
@@ -83,6 +83,10 @@ class DesktopAppController(
         onSwitchCraftRelay = { action, payload -> switchCraft.handleRelayAction(action, payload) },
     )
     internal val secretStore = launcherSecretStore()
+    internal val secretCache = ConcurrentHashMap<String, String>()
+    private val _secretsVersion = MutableStateFlow(0)
+    val secretsVersion: StateFlow<Int> = _secretsVersion.asStateFlow()
+    internal fun bumpSecretsVersion() { _secretsVersion.value++ }
     val okHttpClient: OkHttpClient get() = http
     @Volatile var onTrayNotification: ((String, String) -> Unit)? = null
     val phoneLink = DesktopPhoneLinkClient(
@@ -119,7 +123,7 @@ class DesktopAppController(
     val haLightClient = SpatialHaLightClient(
         authProvider = {
             val url = _state.value.preferences.haUrl
-            val tok = runCatching { runBlocking { secretStore.get("ha_access_token")?.toString(Charsets.UTF_8) } }.getOrNull().orEmpty()
+            val tok = getSecret("ha_access_token")
             if (url.isNotBlank() && tok.isNotBlank()) url to tok else null
         },
         http = http,
@@ -128,7 +132,7 @@ class DesktopAppController(
     val omnideskSidecar = OmniDeskSidecarManager(port = initialPrefs.omnideskPort)
     val omnideskClient = OmniDeskClient(
         baseUrlProvider = { "http://127.0.0.1:${_state.value.preferences.omnideskPort}" },
-        tokenProvider = { runCatching { runBlocking { secretStore.get("omnidesk_api_token")?.toString(Charsets.UTF_8) } }.getOrNull().orEmpty() },
+        tokenProvider = { getSecret("omnidesk_api_token") },
         http = http,
     )
     val roomAmbilight = DesktopAmbilightController(
@@ -193,6 +197,7 @@ class DesktopAppController(
     fun openHandoff(payload: UniversalHandoffPayload? = null) = universalHandoff.openModal(payload)
 
     fun start(initialDeepLink: String? = null) {
+        warmKnownSecretsAsync()
         pluginHost.initialize(initialPrefs, ::updatePreferences)
         cast.start()
         universalHandoff.start()
@@ -226,11 +231,13 @@ class DesktopAppController(
         scope.launch { reconnectRelay() }
         scope.launch { pollPlaybackLoopImpl() }
         if (initialPrefs.companionEnabled) startCompanionServer(initialPrefs)
-        val haSecret = getSecret("ha_device_secret")
-        val haTok = getSecret("ha_access_token")
-        if (initialPrefs.haUrl.isNotBlank() && haTok.isNotBlank() && haSecret.isNotBlank()) {
-            val devId = "windows-${initialPrefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
-            haSyncClient.connect(initialPrefs.haUrl, haTok, devId, haSecret)
+        scope.launch(Dispatchers.IO) {
+            val haSecret = getSecretAsync("ha_device_secret")
+            val haTok = getSecretAsync("ha_access_token")
+            if (initialPrefs.haUrl.isNotBlank() && haTok.isNotBlank() && haSecret.isNotBlank()) {
+                val devId = "windows-${initialPrefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+                haSyncClient.connect(initialPrefs.haUrl, haTok, devId, haSecret)
+            }
         }
         if (!initialDeepLink.isNullOrBlank()) handleDeepLink(initialDeepLink)
         refreshActiveServer()
@@ -260,16 +267,14 @@ class DesktopAppController(
         )
     }
 
-    fun getSecret(key: String): String =
-        runCatching { runBlocking { secretStore.get(key)?.toString(Charsets.UTF_8) } }.getOrNull().orEmpty()
-
-    fun saveSecret(key: String, value: String) {
-        scope.launch {
-            runCatching {
-                if (value.isBlank()) secretStore.delete(key) else secretStore.put(key, value.trim().toByteArray(Charsets.UTF_8))
-            }.onFailure { err -> DesktopLog.w(TAG, err) { "Failed to persist secret '$key'" } }
-        }
+    fun getSecret(key: String): String {
+        val cached = secretCache[key]
+        if (cached != null) return cached
+        requestSecretWarm(key)
+        return ""
     }
+
+    fun saveSecret(key: String, value: String) = persistSecretAsync(key, value)
 
     fun saveHaToken(token: String) = saveSecret("ha_access_token", token)
 

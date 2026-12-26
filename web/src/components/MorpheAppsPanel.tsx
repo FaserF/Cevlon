@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
+import { safeExternalLinkProps } from "../lib/urlSafety";
 import { Download, HardDrive, PackageCheck, Play, RefreshCw, Rocket, SearchCheck } from "lucide-react";
 import { useI18n } from "../i18n";
 import {
@@ -276,16 +277,19 @@ export function MorpheAppsPanel({
                   >
                     {t("morphe.deploy_app")}
                   </button>
-                  {dl && (
-                    <a
-                      href={dl}
-                      download
-                      className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2.5 py-1 text-[11px] text-text hover:bg-surface-2"
-                    >
-                      <Download className="h-3 w-3" aria-hidden="true" />
-                      APK
-                    </a>
-                  )}
+                  {(() => {
+                    const linkProps = safeExternalLinkProps(dl);
+                    return linkProps ? (
+                      <a
+                        {...linkProps}
+                        download
+                        className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2.5 py-1 text-[11px] text-text hover:bg-surface-2"
+                      >
+                        <Download className="h-3 w-3" aria-hidden="true" />
+                        APK
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               </div>
             );

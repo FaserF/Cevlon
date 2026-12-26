@@ -121,7 +121,12 @@ internal fun TvShellCoordinator(
     var isSoftIdle by remember { mutableStateOf(false) }
     var isDeepIdle by remember { mutableStateOf(false) }
     var showGoogleTvSearch by remember { mutableStateOf(false) }
-    val modalBlockingHome = isTvHomeFocusBlocked(showGoogleTvSearch, showNowPlaying, showNotificationsDrawer, showTvInputsDialog, qrCard != null, selectedMediaDetail != null)
+    val handoffActiveReq by ecosystem.universalHandoff.activeRequest.collectAsStateWithLifecycle()
+    val handoffPairing by ecosystem.universalHandoff.pairingPrompt.collectAsStateWithLifecycle()
+    val handoffWan by ecosystem.universalHandoff.pendingWanApproval.collectAsStateWithLifecycle()
+    val handoffNfc by ecosystem.universalHandoff.nfcWriterTarget.collectAsStateWithLifecycle()
+    val handoffModalOpen = handoffActiveReq != null || handoffPairing != null || handoffWan != null || handoffNfc != null
+    val modalBlockingHome = isTvHomeFocusBlocked(showGoogleTvSearch, showNowPlaying, showNotificationsDrawer, showTvInputsDialog, qrCard != null, selectedMediaDetail != null, configurePromptTarget != null, handoffModalOpen)
     LaunchedEffect(searchShortcutVersion) { if (searchShortcutVersion > 0) { markUserActivity(); showGoogleTvSearch = true } }
     LaunchedEffect(showGoogleTvSearch) { if (!showGoogleTvSearch && !modalBlockingHome) focusTabAction?.invoke() }
     LaunchedEffect(isDeepIdle) { app.flick.tv.platform.TvIdlePowerController.setIdle(isDeepIdle) }

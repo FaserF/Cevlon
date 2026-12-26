@@ -8,6 +8,8 @@
     "media": "Medien-Hub",
     "apps": "Mini-Apps",
     "plugins": "Plugins & Sync",
+    "routines": "Routinen",
+    "antigravity": "Antigravity",
     "switchcraft": "SwitchCraft",
     "nexscore": "NexScore",
     "smarthome": "Smart Home",
@@ -32,7 +34,20 @@
     "open_hermes": "Hermes KI öffnen",
     "open_smarthome": "Smart Home öffnen",
     "open_settings": "Einstellungen öffnen",
-    "services": "Verbundene Dienste"
+    "services": "Verbundene Dienste",
+    "ask_hermes_label": "Hermes KI fragen",
+    "ask_hermes_placeholder": "Hermes KI fragen oder Smart Home steuern…",
+    "ask_button": "Fragen"
+  },
+  "antigravity": {
+    "tab_sessions": "Sitzungen",
+    "tab_fleet": "Flotte",
+    "tab_node": "Node",
+    "execution_mode": "Ausführungsmodus",
+    "relay_fallback": "Relay-Fallback",
+    "prompt_label": "Antigravity-Aufgabe",
+    "prompt_placeholder": "Antigravity fragen oder Code-Agent-Aufgabe starten…",
+    "send": "Senden"
   },
   "media": {
     "title": "Medien-Hub",
@@ -187,6 +202,10 @@
   "hermes": {
     "title": "Hermes KI & Flotte",
     "subtitle": "Chat, Agenten, Conductor, Gremium, Aufgaben, Topologie & Telemetrie",
+    "role_user": "Du",
+    "confirm_action": "Aktion bestätigen?",
+    "confirm_yes": "Ja",
+    "confirm_no": "Nein",
     "chat_placeholder": "Frag Hermes etwas…",
     "send": "Senden",
     "agents": "Agenten & Flotte",
@@ -234,6 +253,7 @@
     "theme_system": "System",
     "theme_dark": "Dunkel",
     "theme_light": "Hell",
+    "dynamic_mesh": "Dynamischer Mesh-Hintergrund",
     "spatial_depth": "3D-Raumtiefe",
     "spatial_off": "Aus (Flach)",
     "spatial_subtle": "Dezent",

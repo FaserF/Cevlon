@@ -322,30 +322,47 @@ export function VideoPlayerPanel({
           aria-valuemax={Math.round(durationSec)}
           aria-valuenow={Math.round(currentSec)}
           tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              seekTo(Math.max(0, currentSec - 5));
+            } else if (e.key === "ArrowRight") {
+              e.preventDefault();
+              seekTo(Math.min(durationSec, currentSec + 5));
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              seekTo(0);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              seekTo(durationSec);
+            }
+          }}
           onClick={(e) => {
             const rect = e.currentTarget.getBoundingClientRect();
             seekTo(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * durationSec);
           }}
-          className="relative h-2.5 cursor-pointer overflow-hidden rounded-full bg-surface-2"
+          className="group relative flex min-h-[24px] cursor-pointer items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded-full"
         >
-          <div className="h-full bg-emerald-500/80" style={{ width: `${Math.min(100, (currentSec / durationSec) * 100)}%` }} />
-          {settings.sponsorBlockEnabled &&
-            segments.map((seg) => {
-              const action = seg.action ?? settings.sponsorActions[seg.category];
-              if (action === "off") return null;
-              return (
-                <span
-                  key={seg.uuid || `${seg.category}-${seg.start_sec}`}
-                  title={`${SPONSOR_CATEGORY_META[seg.category].label} (${action})`}
-                  className="pointer-events-none absolute top-0 h-full opacity-85"
-                  style={{
-                    left: `${Math.max(0, (seg.start_sec / durationSec) * 100)}%`,
-                    width: `${Math.max(0.8, ((seg.end_sec - seg.start_sec) / durationSec) * 100)}%`,
-                    backgroundColor: SPONSOR_CATEGORY_META[seg.category].color,
-                  }}
-                />
-              );
-            })}
+          <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-surface-2">
+            <div className="h-full bg-emerald-500/80" style={{ width: `${Math.min(100, (currentSec / durationSec) * 100)}%` }} />
+            {settings.sponsorBlockEnabled &&
+              segments.map((seg) => {
+                const action = seg.action ?? settings.sponsorActions[seg.category];
+                if (action === "off") return null;
+                return (
+                  <span
+                    key={seg.uuid || `${seg.category}-${seg.start_sec}`}
+                    title={`${SPONSOR_CATEGORY_META[seg.category].label} (${action})`}
+                    className="pointer-events-none absolute top-0 h-full opacity-85"
+                    style={{
+                      left: `${Math.max(0, (seg.start_sec / durationSec) * 100)}%`,
+                      width: `${Math.max(0.8, ((seg.end_sec - seg.start_sec) / durationSec) * 100)}%`,
+                      backgroundColor: SPONSOR_CATEGORY_META[seg.category].color,
+                    }}
+                  />
+                );
+              })}
+          </div>
         </div>
       )}
 

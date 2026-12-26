@@ -156,6 +156,8 @@ internal object EcosystemConfigPatch {
             agyCompanionAiQuipsEnabled = obj.optBoolean("agy_companion_ai_quips_enabled", cur.agyCompanionAiQuipsEnabled),
             agyProactiveAlertsEnabled = obj.optBoolean("agy_proactive_alerts_enabled", cur.agyProactiveAlertsEnabled),
             agyLocalAndroidNodeEnabled = obj.optBoolean("agy_local_android_node_enabled", cur.agyLocalAndroidNodeEnabled),
+            agyDefaultMode = obj.optString("agy_default_mode", cur.agyDefaultMode).trim().lowercase().ifBlank { cur.agyDefaultMode.ifBlank { "standard" } },
+            agyRelayFallback = obj.optString("agy_relay_fallback", cur.agyRelayFallback).trim().lowercase().ifBlank { cur.agyRelayFallback.ifBlank { "off" } },
             shieldDnsDotHost = obj.optString("shielddns_dot_host", cur.shieldDnsDotHost),
             aegisBotUrl = obj.optString("aegisbot_url", cur.aegisBotUrl),
             aegisBotToken = obj.optString("aegisbot_token", cur.aegisBotToken),

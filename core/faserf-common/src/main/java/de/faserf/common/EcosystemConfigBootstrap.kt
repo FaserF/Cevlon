@@ -274,6 +274,8 @@ internal object EcosystemConfigBootstrap {
             b("agy_companion_ai_quips_enabled", prev.agyCompanionAiQuipsEnabled, next.agyCompanionAiQuipsEnabled)
             b("agy_proactive_alerts_enabled", prev.agyProactiveAlertsEnabled, next.agyProactiveAlertsEnabled)
             b("agy_local_android_node_enabled", prev.agyLocalAndroidNodeEnabled, next.agyLocalAndroidNodeEnabled)
+            s("agy_default_mode", prev.agyDefaultMode, next.agyDefaultMode.trim().lowercase().ifBlank { "standard" })
+            s("agy_relay_fallback", prev.agyRelayFallback, next.agyRelayFallback.trim().lowercase().ifBlank { "off" })
             b("streaming_hub_enabled", prev.streamingHubEnabled, next.streamingHubEnabled)
             b("messaging_hub_enabled", prev.messagingHubEnabled, next.messagingHubEnabled)
             b("messaging_tv_privacy_mode", prev.messagingTvPrivacyMode, next.messagingTvPrivacyMode)

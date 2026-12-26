@@ -10,6 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
+import { verifyRoutesThemesAndMotion } from "./routes_a11y_motion.spec.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -29,10 +30,10 @@ function trackErrors(page, label) {
   page.on("console", (msg) => {
     if (msg.type() === "error") {
       const txt = msg.text();
-      // Ignore benign external font/CDN blocks or absent optional hermes_hub 502/503 in single-process E2E
+      // Only ignore external font CDN blocks; never blanket-ignore /api/* 404/5xx errors.
       if (
         txt.includes("Failed to load resource") &&
-        (txt.includes("404") || txt.includes("502") || txt.includes("503") || txt.includes("fonts."))
+        (txt.includes("fonts.googleapis.com") || txt.includes("fonts.gstatic.com"))
       ) {
         return;
       }
@@ -40,6 +41,11 @@ function trackErrors(page, label) {
         return;
       }
       errors.push(`[${label}] console.error: ${txt}`);
+    }
+  });
+  page.on("response", (res) => {
+    if (label === "hub" && res.url().includes("/api/") && res.status() === 404) {
+      errors.push(`[${label}] API 404: ${res.url()}`);
     }
   });
   return errors;
@@ -142,6 +148,14 @@ async function verifyHubApis() {
     body: JSON.stringify({ player_name: "E2E Guest" }),
   });
   assert.equal(joined.status, 200, `NexScore join room -> ${joined.status}`);
+
+  // Verify Hermes/Antigravity/Paseo routes when Hermes Hub is enabled
+  if (health.json.features.hermes === true) {
+    const agyQuotas = await fetchJson(`${HUB_URL}/api/agy/quotas`);
+    assert.equal(agyQuotas.status, 200, `GET /api/agy/quotas -> ${agyQuotas.status}`);
+    const paseoAgents = await fetchJson(`${HUB_URL}/api/paseo/agents`);
+    assert.equal(paseoAgents.status, 200, `GET /api/paseo/agents -> ${paseoAgents.status}`);
+  }
 
   console.log(
     `[api] OK (flags=${flagKeys.length}, switches=${scItems.length}, pdf=${pdfHead.trim()}, room=${roomCode})`,
@@ -277,6 +291,7 @@ async function main() {
   });
   try {
     await verifyHubUi(browser);
+    await verifyRoutesThemesAndMotion(browser, HUB_URL, authHeaders());
     await verifyAstroSite(browser);
   } finally {
     await browser.close();

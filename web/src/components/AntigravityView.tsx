@@ -1,42 +1,21 @@
 import { useCallback, useEffect, useState } from "react";
 import { Cpu, Play, RefreshCw, RotateCcw, Send, Sparkles, Square, Terminal } from "lucide-react";
 import { apiJson } from "../lib/api";
+import {
+  AGY_EXECUTION_MODES,
+  AGY_RELAY_FALLBACKS,
+  applyExecutionModePrefix,
+  normalizeAgyMode,
+  normalizeAgyRelayFallback,
+  type AgyExecutionMode,
+  type AgyRelayFallback,
+} from "../lib/agyModes";
+import { handleTablistKeyDown } from "../lib/useDialogA11y";
+import { useOptionalI18n } from "../i18n";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 
 type AntigravityTab = "sessions" | "fleet" | "node";
-
-type AgyExecutionMode =
-  | "standard"
-  | "plan"
-  | "fswarm"
-  | "swarm_review"
-  | "deep_review"
-  | "goal"
-  | "relay_omniroute"
-  | "relay_agx"
-  | "relay_paseo";
-
-const EXECUTION_MODES: ReadonlyArray<{ id: AgyExecutionMode; label: string; prefix: string }> = [
-  { id: "standard", label: "Standard", prefix: "" },
-  { id: "plan", label: "Plan", prefix: "/plan" },
-  { id: "fswarm", label: "FSwarm", prefix: "/fswarm" },
-  { id: "swarm_review", label: "Swarm Review", prefix: "/swarm-review" },
-  { id: "deep_review", label: "Deep Sharded", prefix: "/deep-review" },
-  { id: "goal", label: "Goal", prefix: "/goal" },
-  { id: "relay_omniroute", label: "Relay: OmniRoute", prefix: "/relay-omniroute" },
-  { id: "relay_agx", label: "Relay: AGX", prefix: "/relay-agx" },
-  { id: "relay_paseo", label: "Relay: Paseo", prefix: "/relay-paseo" },
-];
-
-function applyExecutionModePrefix(rawPrompt: string, mode: AgyExecutionMode): string {
-  const trimmed = rawPrompt.trim();
-  if (!trimmed) return "";
-  const spec = EXECUTION_MODES.find((m) => m.id === mode);
-  if (!spec || !spec.prefix) return trimmed;
-  if (trimmed === spec.prefix || trimmed.startsWith(`${spec.prefix} `)) return trimmed;
-  return `${spec.prefix} ${trimmed}`;
-}
 
 function formatErr(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err || "Unknown error");
@@ -142,6 +121,7 @@ export function AntigravityView({
 }: {
   onHandoff?: (payload: UniversalHandoffPayload) => void;
 }) {
+  const { lang, t } = useOptionalI18n();
   const [tab, setTab] = useState<AntigravityTab>("sessions");
   const [nodes, setNodes] = useState<AgyNode[]>([]);
   const [accounts, setAccounts] = useState<AgyAccount[]>([]);
@@ -150,16 +130,18 @@ export function AntigravityView({
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [execMode, setExecMode] = useState<AgyExecutionMode>("standard");
+  const [relayFallback, setRelayFallback] = useState<AgyRelayFallback>("off");
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [qRes, pRes, sRes] = await Promise.allSettled([
+      const [qRes, pRes, sRes, mRes] = await Promise.allSettled([
         apiJson<unknown>("/api/agy/quotas"),
         apiJson<unknown>("/api/paseo/agents"),
         apiJson<unknown>("/api/agents"),
+        apiJson<{ default_mode?: string; relay_fallback?: string }>("/api/agy/modes"),
       ]);
       if (qRes.status === "fulfilled") {
         const parsed = normalizeQuotas(qRes.value);
@@ -168,10 +150,30 @@ export function AntigravityView({
       }
       if (pRes.status === "fulfilled") setWorkers(normalizeWorkers(pRes.value));
       if (sRes.status === "fulfilled") setSessions(normalizeSessions(sRes.value));
+      if (mRes.status === "fulfilled") {
+        if (mRes.value.default_mode) setExecMode(normalizeAgyMode(mRes.value.default_mode));
+        if (mRes.value.relay_fallback) setRelayFallback(normalizeAgyRelayFallback(mRes.value.relay_fallback));
+      }
     } finally {
       setLoading(false);
     }
   }, []);
+
+  const persistModes = useCallback(
+    async (next: { default_mode?: AgyExecutionMode; relay_fallback?: AgyRelayFallback }) => {
+      try {
+        const res = await apiJson<{ ok?: boolean; default_mode?: string; relay_fallback?: string }>("/api/agy/modes", {
+          method: "POST",
+          body: JSON.stringify(next),
+        });
+        if (res.default_mode) setExecMode(normalizeAgyMode(res.default_mode));
+        if (res.relay_fallback) setRelayFallback(normalizeAgyRelayFallback(res.relay_fallback));
+      } catch (err) {
+        setStatusMsg(`Failed to save mode preferences: ${formatErr(err)}`);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     void refresh();
@@ -252,19 +254,24 @@ export function AntigravityView({
         </div>
       </div>
 
-      <div className="flex gap-2 border-b border-border pb-2">
+      <div role="tablist" aria-label={t("nav.antigravity")} onKeyDown={handleTablistKeyDown} className="flex gap-2 border-b border-border pb-2">
         {(
           [
-            ["sessions", `Sessions (${sessions.length + workers.length})`],
-            ["fleet", `Fleet (${nodes.length})`],
-            ["node", "Node"],
+            ["sessions", `${t("antigravity.tab_sessions")} (${sessions.length + workers.length})`],
+            ["fleet", `${t("antigravity.tab_fleet")} (${nodes.length})`],
+            ["node", t("antigravity.tab_node")],
           ] as const
         ).map(([id, label]) => (
           <button
             key={id}
+            id={`agy-tab-${id}`}
             type="button"
+            role="tab"
+            aria-selected={tab === id}
+            aria-controls={`agy-panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
             onClick={() => setTab(id)}
-            className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+            className={`min-h-[36px] rounded-full px-4 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
               tab === id ? "bg-accent-soft text-accent-text ring-1 ring-accent/45" : "text-text-muted hover:bg-surface hover:text-text"
             }`}
           >
@@ -274,13 +281,13 @@ export function AntigravityView({
       </div>
 
       {statusMsg && (
-        <div className="rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-xs text-accent-text">
+        <div role="status" className="rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-xs text-accent-text">
           {statusMsg}
         </div>
       )}
 
       {tab === "sessions" && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div id="agy-panel-sessions" role="tabpanel" aria-labelledby="agy-tab-sessions" className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="space-y-2 rounded-2xl border border-border bg-surface p-4 lg:col-span-1">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-text-muted">Sessions &amp; Workers</h2>
             {workers.map((w) => (
@@ -289,7 +296,7 @@ export function AntigravityView({
                   <p className="truncate text-xs font-semibold text-text">{w.title}</p>
                   <p className="text-[11px] text-text-muted">{w.status.toUpperCase()} {w.node ? `· ${w.node}` : ""}</p>
                 </div>
-                <button type="button" onClick={() => void stopWorker(w.id)} className="rounded-lg p-1.5 text-[var(--faserf-err)] hover:bg-rose-500/20" aria-label="Stop worker">
+                <button type="button" onClick={() => void stopWorker(w.id)} className="min-h-[32px] min-w-[32px] grid place-items-center rounded-lg p-1.5 text-err hover:bg-rose-500/20" aria-label="Stop worker">
                   <Square className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
@@ -321,40 +328,65 @@ export function AntigravityView({
               </p>
             </div>
             <div className="space-y-2.5">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Execution mode">
-                {EXECUTION_MODES.map((mode) => (
-                  <button
-                    key={mode.id}
-                    type="button"
-                    aria-pressed={execMode === mode.id}
-                    onClick={() => setExecMode(mode.id)}
-                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition ${
-                      execMode === mode.id
-                        ? "border-accent bg-accent-soft text-accent-text"
-                        : "border-border bg-bg/50 text-text-muted hover:border-accent/40 hover:text-text"
-                    }`}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("antigravity.execution_mode")}>
+                  {AGY_EXECUTION_MODES.map((mode) => (
+                    <button
+                      key={mode.id}
+                      type="button"
+                      aria-pressed={execMode === mode.id}
+                      onClick={() => {
+                        setExecMode(mode.id);
+                        void persistModes({ default_mode: mode.id });
+                      }}
+                      className={`min-h-[28px] rounded-full border px-2.5 py-1 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
+                        execMode === mode.id
+                          ? "border-accent bg-accent-soft text-accent-text"
+                          : "border-border bg-bg/50 text-text-muted hover:border-accent/40 hover:text-text"
+                      }`}
+                    >
+                      {lang === "de" ? mode.labelDe : mode.labelEn}
+                    </button>
+                  ))}
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <span>{t("antigravity.relay_fallback")}</span>
+                  <select
+                    aria-label={t("antigravity.relay_fallback")}
+                    value={relayFallback}
+                    onChange={(e) => {
+                      const next = normalizeAgyRelayFallback(e.target.value);
+                      setRelayFallback(next);
+                      void persistModes({ relay_fallback: next });
+                    }}
+                    className="min-h-[28px] rounded-lg border border-border bg-bg/60 px-2 text-[11px] text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                   >
-                    {mode.label}
-                  </button>
-                ))}
+                    {AGY_RELAY_FALLBACKS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {lang === "de" ? opt.labelDe : opt.labelEn}
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
               <div className="flex gap-2">
                 <input
                   type="text"
+                  aria-label={t("antigravity.prompt_label")}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter") void dispatchTask(); }}
-                  placeholder="Ask Antigravity or dispatch a Code Agent task…"
-                  className="flex-1 rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs text-text placeholder:text-text-muted focus:border-accent focus:outline-none"
+                  placeholder={t("antigravity.prompt_placeholder")}
+                  className="min-h-[40px] flex-1 rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs text-text placeholder:text-text-muted focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 />
                 <button
                   type="button"
                   onClick={() => void dispatchTask()}
                   disabled={!draft.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40"
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-on-accent hover:opacity-90 disabled:opacity-40"
                 >
                   <Send className="h-3.5 w-3.5" aria-hidden="true" />
-                  Send
+                  {t("antigravity.send")}
                 </button>
               </div>
             </div>
@@ -363,7 +395,7 @@ export function AntigravityView({
       )}
 
       {tab === "fleet" && (
-        <div className="space-y-4">
+        <div id="agy-panel-fleet" role="tabpanel" aria-labelledby="agy-tab-fleet" className="space-y-4">
           {accounts.length > 0 && (
             <div className="rounded-2xl border border-accent/25 bg-accent-soft p-4">
               <h2 className="mb-2 text-xs font-semibold uppercase tracking-wider text-accent-text">Quota Accounts</h2>
@@ -420,7 +452,7 @@ export function AntigravityView({
       )}
 
       {tab === "node" && (
-        <div className="rounded-2xl border border-border bg-surface p-5 space-y-3">
+        <div id="agy-panel-node" role="tabpanel" aria-labelledby="agy-tab-node" className="rounded-2xl border border-border bg-surface p-5 space-y-3">
           <div className="flex items-center gap-2 text-text">
             <Cpu className="h-4 w-4 text-accent-text" aria-hidden="true" />
             <h2 className="text-sm font-semibold">Runtime &amp; Local Nodes</h2>

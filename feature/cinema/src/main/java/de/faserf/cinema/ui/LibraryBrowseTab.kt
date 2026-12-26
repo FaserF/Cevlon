@@ -79,12 +79,20 @@ fun LibraryBrowseTab(
     coordinator: CinemaSessionCoordinator,
     onOpenItem: (MediaItem) -> Unit,
     onShufflePlay: (MediaItem) -> Unit,
+    initialFilter: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     val vault by coordinator.vaultManager.vault.collectAsState()
     var libraries by remember { mutableStateOf<List<LibraryView>>(emptyList()) }
     var selectedLibrary by remember { mutableStateOf<LibraryView?>(null) }
-    var mode by remember { mutableStateOf(LibraryMode.LIBRARY) }
+    var mode by remember(initialFilter) {
+        mutableStateOf(
+            when (initialFilter?.trim()?.lowercase()) {
+                "collections" -> LibraryMode.COLLECTIONS
+                else -> LibraryMode.LIBRARY
+            },
+        )
+    }
     var sortBy by remember { mutableStateOf(MediaSortBy.SORT_NAME) }
     var sortOrder by remember { mutableStateOf(MediaSortOrder.ASCENDING) }
     var unplayedOnly by remember { mutableStateOf(false) }
@@ -96,12 +104,17 @@ fun LibraryBrowseTab(
     var isLoading by remember { mutableStateOf(true) }
     var contextItem by remember { mutableStateOf<MediaItem?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size) {
+    LaunchedEffect(vault.activeServerId, vault.servers.size, initialFilter) {
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         try {
             libraries = client.browse.getLibraries()
-            selectedLibrary = libraries.firstOrNull()
+            val filt = initialFilter?.trim()?.lowercase()
+            selectedLibrary = when (filt) {
+                "movies" -> libraries.firstOrNull { it.collectionType.equals("movies", true) || it.name.contains("movie", true) || it.name.contains("film", true) } ?: libraries.firstOrNull()
+                "series" -> libraries.firstOrNull { it.collectionType.equals("tvshows", true) || it.name.contains("series", true) || it.name.contains("show", true) || it.name.contains("serien", true) } ?: libraries.firstOrNull()
+                else -> libraries.firstOrNull()
+            }
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {

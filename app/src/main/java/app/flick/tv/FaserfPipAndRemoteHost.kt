@@ -43,9 +43,15 @@ internal fun FaserfOverlayMiniPlayerAndPip(
                 onDismissPip()
                 ecosystem.openOverlay(EcosystemOverlay.Video(initialVideoId = dockedVideoId))
             },
-            onTogglePlayPause = { onUpdatePip(dockedVideoPip.copy(isPlaying = !dockedVideoPip.isPlaying)) },
+            onTogglePlayPause = {
+                ecosystem.videoHubController.togglePlayPause()
+                onUpdatePip(dockedVideoPip.copy(isPlaying = !dockedVideoPip.isPlaying))
+            },
             onCycleCorner = { onUpdatePip(dockedVideoPip.copy(corner = dockedVideoPip.corner.next())) },
-            onDismiss = onDismissPip,
+            onDismiss = {
+                ecosystem.videoHubController.dismissPlayer()
+                onDismissPip()
+            },
             tvTier = tvTier,
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -28,8 +28,6 @@ export interface MediaPlayerContextValue {
   queueIndex: number;
   isPlaying: boolean;
   isLoading: boolean;
-  positionSec: number;
-  durationSec: number;
   volume: number;
   muted: boolean;
   shuffle: boolean;

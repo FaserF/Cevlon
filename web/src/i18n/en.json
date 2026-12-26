@@ -8,6 +8,8 @@
     "media": "Media Hub",
     "apps": "Mini-Apps",
     "plugins": "Plugins & Sync",
+    "routines": "Routines",
+    "antigravity": "Antigravity",
     "switchcraft": "SwitchCraft",
     "nexscore": "NexScore",
     "smarthome": "Smart Home",
@@ -32,7 +34,20 @@
     "open_hermes": "Open Hermes AI",
     "open_smarthome": "Open Smart Home",
     "open_settings": "Open Settings",
-    "services": "Connected Engines"
+    "services": "Connected Engines",
+    "ask_hermes_label": "Ask Hermes AI",
+    "ask_hermes_placeholder": "Ask Hermes AI or control your smart home…",
+    "ask_button": "Ask"
+  },
+  "antigravity": {
+    "tab_sessions": "Sessions",
+    "tab_fleet": "Fleet",
+    "tab_node": "Node",
+    "execution_mode": "Execution mode",
+    "relay_fallback": "Relay fallback",
+    "prompt_label": "Antigravity task prompt",
+    "prompt_placeholder": "Ask Antigravity or dispatch a Code Agent task…",
+    "send": "Send"
   },
   "media": {
     "title": "Media Hub",
@@ -187,6 +202,10 @@
   "hermes": {
     "title": "Hermes AI & Fleet",
     "subtitle": "Chat, Agents, Conductor, Council, Jobs, Topology & Telemetry",
+    "role_user": "You",
+    "confirm_action": "Confirm action?",
+    "confirm_yes": "Yes",
+    "confirm_no": "No",
     "chat_placeholder": "Ask Hermes anything…",
     "send": "Send",
     "agents": "Agents & Fleet",
@@ -234,6 +253,7 @@
     "theme_system": "System",
     "theme_dark": "Dark",
     "theme_light": "Light",
+    "dynamic_mesh": "Dynamic Mesh Backdrop",
     "spatial_depth": "3D Spatial Depth",
     "spatial_off": "Off (Flat)",
     "spatial_subtle": "Subtle",

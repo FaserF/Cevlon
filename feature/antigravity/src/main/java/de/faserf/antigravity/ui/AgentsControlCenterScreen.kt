@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -79,6 +81,7 @@ fun AgentsControlCenterScreen(
     val scope = rememberCoroutineScope()
     val lifecycleOwner = LocalLifecycleOwner.current
     var activeTab by remember { mutableStateOf(AgentsTab.SESSIONS) }
+    val entryFocusRequester = remember { FocusRequester() }
     val configured = controller.anyBackendConfigured(ecoCfg)
 
     DisposableEffect(lifecycleOwner, controller) {
@@ -90,7 +93,7 @@ fun AgentsControlCenterScreen(
     }
 
     LaunchedEffect(onBindFocusAction, isTabActive) {
-        if (isTabActive) onBindFocusAction?.invoke { activeTab = AgentsTab.SESSIONS }
+        if (isTabActive) onBindFocusAction?.invoke { runCatching { entryFocusRequester.requestFocus() } }
     }
     LaunchedEffect(isTabActive, ecoCfg.haUrl, ecoCfg.haToken, ecoCfg.hermesHubUrl, ecoCfg.hermesUrl) {
         if (isTabActive && configured && state.snapshot.instances.isEmpty()) controller.refreshSnapshot()
@@ -140,7 +143,7 @@ fun AgentsControlCenterScreen(
             if (configured) {
                 IconButton(
                     onClick = { scope.launch { controller.refreshSnapshot() } },
-                    modifier = Modifier.faserfFocus(CircleShape),
+                    modifier = Modifier.focusRequester(entryFocusRequester).faserfFocus(CircleShape),
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.agy_refresh), tint = MaterialTheme.colorScheme.onSurface)
                 }
@@ -220,6 +223,7 @@ fun AgentsControlCenterScreen(
                     selectedProject = state.selectedProject,
                     autoRouteNewTasks = state.autoRouteNewTasks,
                     executionMode = state.executionMode,
+                    relayFallback = state.relayFallback,
                     activeSessionId = state.activeSessionId,
                     activeNodeName = activeNode?.remoteName ?: "Fleet",
                     isNodeWorking = activeNode?.running == true || state.isSending,
@@ -233,7 +237,8 @@ fun AgentsControlCenterScreen(
                     onNewSession = { controller.startNewSession() },
                     onSelectProject = { controller.selectProject(it) },
                     onToggleAutoRoute = { controller.setAutoRouteNewTasks(!state.autoRouteNewTasks) },
-                    onSelectExecutionMode = { controller.setExecutionMode(it) },
+                    onSelectExecutionMode = { controller.setDefaultMode(it) },
+                    onSelectRelayFallback = { controller.setRelayFallback(it) },
                     onSmartAction = { act -> scope.launch { controller.executeSmartAction(act, lang) } },
                     onSendPrompt = { txt -> scope.launch { controller.dispatchSmartTask(txt, lang) } },
                     onStopPaseoWorker = { id -> scope.launch { controller.stopPaseoWorker(id) } },

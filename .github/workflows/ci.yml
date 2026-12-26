@@ -41,12 +41,14 @@ concurrency:
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 permissions:
-  contents: write
-  packages: read
-  pull-requests: write
+  contents: read
 
 jobs:
   ci:
+    permissions:
+      contents: write
+      packages: read
+      pull-requests: write
     uses: FaserF/repo-template/.github/workflows/reusable-ci.yml@v11
     with:
       project_type: "generic"

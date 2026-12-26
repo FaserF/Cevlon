@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import en from "./en.json";
 import de from "./de.json";
 
@@ -59,19 +59,35 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.lang = lang;
   }, [lang]);
 
-  const setMode = (next: LangMode) => {
+  const setMode = useCallback((next: LangMode) => {
     setModeState(next);
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
       // Storage unavailable
     }
-  };
+  }, []);
 
-  const t = (key: string, vars?: Record<string, string | number>) =>
-    interpolate(lookup(DICTS[lang], key) ?? lookup(DICTS.en, key) ?? key, vars);
+  const t = useCallback(
+    (key: string, vars?: Record<string, string | number>) =>
+      interpolate(lookup(DICTS[lang], key) ?? lookup(DICTS.en, key) ?? key, vars),
+    [lang],
+  );
 
-  return <Context.Provider value={{ mode, lang, setMode, t }}>{children}</Context.Provider>;
+  const value = useMemo<I18nCtx>(() => ({ mode, lang, setMode, t }), [mode, lang, setMode, t]);
+
+  return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+const FALLBACK_I18N: I18nCtx = {
+  mode: "en",
+  lang: "en",
+  setMode: () => undefined,
+  t: (key: string, vars?: Record<string, string | number>) => interpolate(lookup(DICTS.en, key) ?? key, vars),
+};
+
+export function useOptionalI18n(): I18nCtx {
+  return useContext(Context) ?? FALLBACK_I18N;
 }
 
 export function useI18n(): I18nCtx {

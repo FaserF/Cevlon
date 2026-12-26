@@ -21,12 +21,16 @@ import androidx.compose.ui.unit.dp
 import de.faserf.desktop.shell.FaserfDesktopPalette
 import de.faserf.desktop.shell.FaserfDesktopTheme
 import de.faserf.desktop.shell.FaserfGlassCard
+import de.faserf.desktop.shell.LocalFaserfDesktopReducedMotion
+import de.faserf.desktop.shell.LocalFaserfDesktopSpatialDepthMode
 import de.faserf.desktop.shell.LocalFaserfPalette
+import de.faserf.desktop.shell.WindowsThemeAndA11ySync
 import de.faserf.desktop.shell.faserfPointerHand
 import de.faserf.desktop.style.DesktopWallpaperStyleStore
 import de.faserf.tokens.FaserfDarkColors
 import de.faserf.tokens.FaserfEcoAccents
 import de.faserf.tokens.FaserfLightColors
+import de.faserf.tokens.SpatialDepthMode
 import de.faserf.wallpaperstyle.MaterialYouThemeMode
 import de.faserf.wallpaperstyle.MaterialYouTonalEngine
 
@@ -85,7 +89,11 @@ object DesktopColors {
     val OnSuccess: Color = FaserfV10Tokens.OnOk
     val TextPrimary: Color @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.onSurface
     val TextMuted: Color @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-    val TextSubtle: Color @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f)
+    val TextSubtle: Color @Composable get() = if (LocalFaserfPalette.current.isDark) {
+        Color(FaserfDarkColors.TextSubtle)
+    } else {
+        Color(FaserfLightColors.TextSubtle)
+    }
     val Warning: Color = FaserfV10Tokens.Warn
     val Danger: Color @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.error
     val Overlay: Color @Composable get() = androidx.compose.material3.MaterialTheme.colorScheme.scrim.copy(alpha = 0.72f)
@@ -97,14 +105,16 @@ fun DesktopSuperAppTheme(
     content: @Composable () -> Unit,
 ) {
     val styleState by DesktopWallpaperStyleStore.state.collectAsState()
+    val a11yState by WindowsThemeAndA11ySync.state.collectAsState()
     val systemDark = isSystemInDarkTheme()
     val isDark = when (styleState.style.themeMode) {
         MaterialYouThemeMode.SYSTEM -> systemDark
         MaterialYouThemeMode.DARK -> true
         MaterialYouThemeMode.LIGHT -> false
     }
-    val palette = remember(styleState, isDark) {
-        if (!styleState.dynamicEnabled) {
+    val glassAlpha = if (!a11yState.transparencyEnabled || a11yState.highContrastEnabled) 1f else if (isDark) 0.86f else 0.92f
+    val palette = remember(styleState, isDark, a11yState) {
+        val base = if (!styleState.dynamicEnabled) {
             if (isDark) FaserfDesktopPalette.MidnightDark else FaserfDesktopPalette.Daylight
         } else {
             val seed = MaterialYouTonalEngine.resolveSeedArgb(styleState.style)
@@ -118,8 +128,8 @@ fun DesktopSuperAppTheme(
                 background = Color(p.background),
                 surface = Color(p.surfaceContainerLow),
                 surfaceElevated = Color(p.surfaceContainerHigh),
-                glassSurface = Color(p.surfaceContainer).copy(alpha = if (isDark) 0.86f else 0.92f),
-                hairline = Color(p.outlineVariant).copy(alpha = 0.55f),
+                glassSurface = Color(p.surfaceContainer).copy(alpha = glassAlpha),
+                hairline = Color(p.outlineVariant).copy(alpha = if (a11yState.highContrastEnabled) 1f else 0.55f),
                 text = Color(p.onBackground),
                 textMuted = Color(p.onSurfaceVariant),
                 accent = Color(p.primary),
@@ -127,10 +137,32 @@ fun DesktopSuperAppTheme(
                 error = FaserfV10Tokens.Err,
                 success = FaserfV10Tokens.Ok,
                 isDark = isDark,
+                surfaceContainerHigh = Color(p.surfaceContainerHigh),
+                surfaceContainerHighest = Color(p.surfaceContainerHighest),
+                outlineStrong = Color(p.outline),
             )
         }
+        if (a11yState.highContrastEnabled) {
+            base.copy(
+                glassSurface = base.surfaceElevated,
+                hairline = base.text.copy(alpha = 0.72f),
+                outlineStrong = base.text,
+                focusRing = base.text,
+            )
+        } else if (!a11yState.transparencyEnabled) {
+            base.copy(glassSurface = base.surfaceElevated)
+        } else {
+            base
+        }
     }
-    FaserfDesktopTheme(palette = palette, tvMode = tvMode, content = content)
+    val depthMode = SpatialDepthMode.fromWire(styleState.spatialDepthMode)
+    FaserfDesktopTheme(palette = palette, tvMode = tvMode) {
+        CompositionLocalProvider(
+            LocalFaserfDesktopReducedMotion provides a11yState.reducedMotionEnabled,
+            LocalFaserfDesktopSpatialDepthMode provides depthMode,
+            content = content,
+        )
+    }
 }
 
 @Composable

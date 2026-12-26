@@ -62,7 +62,7 @@ fun TvVitalsPanel(client: DesktopPhoneLinkClient) {
             Text("Model: ${stats?.optString("model").orEmpty().ifBlank { "—" }} · CPU: ${stats?.optDouble("cpu_percent", 0.0)?.toInt()}%", color = DesktopColors.TextPrimary)
         }
         FaserfScrollableLazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(procs.take(25)) { proc ->
+            items(procs.take(25), key = { proc -> proc.optString("pid").ifBlank { proc.optString("pkg", proc.optString("name")) } }) { proc ->
                 val procName = proc.optString("name", proc.optString("pkg"))
                 FaserfContextMenuArea(
                     items = { desktopContextMenuItems(copyLabel = "Copy Process Name", copyText = procName) },

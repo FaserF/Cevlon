@@ -34,7 +34,9 @@ import de.faserf.desktop.state.DesktopConfigBackupAdapter
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.state.backupNow
 import de.faserf.desktop.state.restoreLatestFromServer
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
@@ -91,31 +93,41 @@ fun DesktopBackupRestoreCard(
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = {
-                    val (doc, bytes) = DesktopConfigBackupAdapter.exportBytes(
-                        state.preferences,
-                        asZip = false,
-                        passphrase = passphrase.ifBlank { null },
-                    )
-                    status = saveBytesDialog(bytes, "launcher-config-${doc.meta.deviceId}.json", "Export JSON Config")
+                    scope.launch {
+                        val (doc, bytes) = withContext(Dispatchers.IO) {
+                            DesktopConfigBackupAdapter.exportBytes(
+                                state.preferences,
+                                asZip = false,
+                                passphrase = passphrase.ifBlank { null },
+                            )
+                        }
+                        status = saveBytesDialogAsync(bytes, "launcher-config-${doc.meta.deviceId}.json", "Export JSON Config")
+                    }
                 }) { Text("Export JSON") }
 
                 OutlinedButton(onClick = {
-                    val (doc, bytes) = DesktopConfigBackupAdapter.exportBytes(
-                        state.preferences,
-                        asZip = true,
-                        passphrase = passphrase.ifBlank { null },
-                    )
-                    status = saveBytesDialog(bytes, "launcher-config-${doc.meta.deviceId}.zip", "Export ZIP Backup")
+                    scope.launch {
+                        val (doc, bytes) = withContext(Dispatchers.IO) {
+                            DesktopConfigBackupAdapter.exportBytes(
+                                state.preferences,
+                                asZip = true,
+                                passphrase = passphrase.ifBlank { null },
+                            )
+                        }
+                        status = saveBytesDialogAsync(bytes, "launcher-config-${doc.meta.deviceId}.zip", "Export ZIP Backup")
+                    }
                 }) { Text("Export ZIP") }
 
                 OutlinedButton(onClick = {
-                    val raw = loadBytesDialog("Import Config JSON / ZIP") ?: return@OutlinedButton
-                    runCatching { DesktopConfigBackupAdapter.parseBytes(raw) }
-                        .onSuccess { doc ->
-                            pendingDoc = doc
-                            status = "Loaded ${doc.meta.platform.wire} backup (${doc.meta.contentSha256.take(8)})"
-                        }
-                        .onFailure { err -> status = "Import parse failed: ${err.message}" }
+                    scope.launch {
+                        val raw = loadBytesDialogAsync("Import Config JSON / ZIP") ?: return@launch
+                        runCatching { withContext(Dispatchers.IO) { DesktopConfigBackupAdapter.parseBytes(raw) } }
+                            .onSuccess { doc ->
+                                pendingDoc = doc
+                                status = "Loaded ${doc.meta.platform.wire} backup (${doc.meta.contentSha256.take(8)})"
+                            }
+                            .onFailure { err -> status = "Import parse failed: ${err.message}" }
+                    }
                 }) { Text("Import File") }
 
                 OutlinedButton(onClick = {
@@ -184,23 +196,29 @@ fun DesktopBackupRestoreCard(
     }
 }
 
-private fun saveBytesDialog(bytes: ByteArray, defaultFile: String, title: String): String = runCatching {
-    val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
-        file = defaultFile
-        isVisible = true
+private suspend fun saveBytesDialogAsync(bytes: ByteArray, defaultFile: String, title: String): String =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val dialog = FileDialog(null as Frame?, title, FileDialog.SAVE).apply {
+                file = defaultFile
+                isVisible = true
+            }
+            val dir = dialog.directory ?: return@runCatching "Cancelled"
+            val name = dialog.file ?: return@runCatching "Cancelled"
+            val target = File(dir, name)
+            target.writeBytes(bytes)
+            "Saved ${target.name} (${bytes.size} bytes)"
+        }.getOrElse { "Save failed: ${it.message}" }
     }
-    val dir = dialog.directory ?: return "Cancelled"
-    val name = dialog.file ?: return "Cancelled"
-    val target = File(dir, name)
-    target.writeBytes(bytes)
-    "Saved ${target.name} (${bytes.size} bytes)"
-}.getOrElse { "Save failed: ${it.message}" }
 
-private fun loadBytesDialog(title: String): ByteArray? = runCatching {
-    val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
-        isVisible = true
+private suspend fun loadBytesDialogAsync(title: String): ByteArray? =
+    withContext(Dispatchers.IO) {
+        runCatching {
+            val dialog = FileDialog(null as Frame?, title, FileDialog.LOAD).apply {
+                isVisible = true
+            }
+            val dir = dialog.directory ?: return@runCatching null
+            val name = dialog.file ?: return@runCatching null
+            File(dir, name).readBytes()
+        }.getOrNull()
     }
-    val dir = dialog.directory ?: return null
-    val name = dialog.file ?: return null
-    File(dir, name).readBytes()
-}.getOrNull()

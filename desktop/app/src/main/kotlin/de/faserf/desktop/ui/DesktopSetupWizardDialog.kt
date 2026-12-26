@@ -14,12 +14,15 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,6 +50,8 @@ fun DesktopSetupWizardDialog(
     }
     var haUrl by remember(prefs.haUrl) { mutableStateOf(prefs.haUrl) }
     var hideUnavailable by remember(prefs.hideUnavailableFeatures) { mutableStateOf(prefs.hideUnavailableFeatures) }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -95,7 +100,7 @@ fun DesktopSetupWizardDialog(
                     label = { Text("Hub / Media Server URL (optional)") },
                     placeholder = { Text("https://YOUR_HUB_HOST:8198") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
                 OutlinedTextField(
                     value = haUrl,

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, FileCode2, Info, Search, X } from "lucide-react";
 import { useI18n } from "../../i18n";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   downloadTextFile,
   fetchWingetPackageDetail,
@@ -20,6 +21,7 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<WingetPackage[]>([]);
   const [detail, setDetail] = useState<WingetPackageDetail | null>(null);
+  const detailDialogRef = useDialogA11y({ open: Boolean(detail), onClose: () => setDetail(null) });
   const [pkgId, setPkgId] = useState("");
   const [name, setName] = useState("");
   const [version, setVersion] = useState("1.0.0");
@@ -151,7 +153,7 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
       )}
 
       {detail && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label={detail.name} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+        <div ref={detailDialogRef} role="dialog" aria-modal="true" aria-label={detail.name} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-5 space-y-3 shadow-xl">
             <div className="flex items-start justify-between gap-2">
               <div>

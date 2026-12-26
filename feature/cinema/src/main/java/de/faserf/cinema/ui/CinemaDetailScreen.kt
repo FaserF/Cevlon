@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import de.faserf.cinema.R
 import androidx.compose.ui.res.stringResource
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,14 +51,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import de.faserf.common.DeviceModeHelper
 import de.faserf.cast.model.CastItem
 import de.faserf.cinema.player.CinemaDeepLinkDispatcher
 import de.faserf.cinema.player.CinemaPlayerIntentBuilder
@@ -112,6 +118,12 @@ fun CinemaDetailScreen(
     var showWatchParty by remember { mutableStateOf(false) }
     var selectedPersonId by remember { mutableStateOf<String?>(null) }
     var statusNotice by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = showFileInfo || showShareDialog || showSeerrModal || showEditMetadata || showWatchParty || selectedPersonId != null) {
+        when {
+            showFileInfo -> showFileInfo = false; showShareDialog -> showShareDialog = false; showSeerrModal -> showSeerrModal = false
+            showEditMetadata -> showEditMetadata = false; showWatchParty -> showWatchParty = false; selectedPersonId != null -> selectedPersonId = null
+        }
+    }
 
     LaunchedEffect(item.id, item.serverId) {
         val srv = coordinator.vaultManager.ensureUserIdResolved(item.serverId)
@@ -146,7 +158,12 @@ fun CinemaDetailScreen(
         accentSecondary = Color(0xFF6366F1),
     ) {
         val bottomInset = LocalBottomBarInsetDp.current
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset + 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        val isTv = remember(context) { DeviceModeHelper.isTvHardware(context) }
+        val hMargin = if (isTv) 28.dp else 20.dp
+        val vTop = if (isTv) 20.dp else 12.dp
+        val playFocus = remember { FocusRequester() }
+        LaunchedEffect(isTv, detail.id) { if (isTv) runCatching { playFocus.requestFocus() } }
+        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomInset + if (isTv) 40.dp else 36.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
                 Box(modifier = Modifier.fillMaxWidth().height(280.dp)) {
                     AsyncImage(
@@ -161,7 +178,7 @@ fun CinemaDetailScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                     Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(FaserfDarkColors.Overlay.copy(alpha = 0.45f), Color(0xFF070B14)))))
-                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
+                    IconButton(onClick = onBack, modifier = Modifier.align(Alignment.TopStart).padding(start = if (isTv) 28.dp else 12.dp, top = vTop)) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = FaserfDarkColors.Text)
                     }
                     Column(modifier = Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -188,12 +205,15 @@ fun CinemaDetailScreen(
 
             item {
                 LazyRow(
-                    contentPadding = PaddingValues(horizontal = 20.dp),
+                    contentPadding = PaddingValues(horizontal = hMargin),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     item {
-                        Button(onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) }) {
+                        Button(
+                            onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) },
+                            modifier = Modifier.focusRequester(playFocus),
+                        ) {
                             Icon(Icons.Rounded.PlayArrow, null)
                             Text(if (detail.playbackPositionMs > 0L) "Resume" else "Play")
                         }
@@ -349,14 +369,14 @@ fun CinemaDetailScreen(
                         if (!audioSummary.isNullOrBlank()) {
                             item {
                                 Surface(shape = RoundedCornerShape(999.dp), color = CinemaColors.SurfaceElevated) {
-                                    Text("Audio: $audioSummary", color = CinemaColors.TextPrimary, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                    Text("Audio: $audioSummary", color = CinemaColors.TextPrimary, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                 }
                             }
                         }
                         if (!subSummary.isNullOrBlank()) {
                             item {
                                 Surface(shape = RoundedCornerShape(999.dp), color = CinemaColors.SurfaceElevated) {
-                                    Text("Sub: $subSummary", color = CinemaColors.TextMuted, fontSize = 11.5.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
+                                    Text("Sub: $subSummary", color = CinemaColors.TextMuted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp))
                                 }
                             }
                         }
@@ -387,9 +407,9 @@ fun CinemaDetailScreen(
             if (detail.people.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.cinema_cast_crew), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(detail.people.take(20)) { p ->
+                        Text(stringResource(R.string.cinema_cast_crew), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = hMargin).semantics { heading() })
+                        LazyRow(contentPadding = PaddingValues(horizontal = hMargin), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(detail.people.take(20), key = { it.id?.takeIf { id -> id.isNotBlank() } ?: "${it.name}_${it.role.orEmpty()}" }) { p ->
                                 Surface(
                                     shape = RoundedCornerShape(10.dp),
                                     color = CinemaColors.SurfaceElevated,
@@ -397,7 +417,7 @@ fun CinemaDetailScreen(
                                 ) {
                                     Column(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) {
                                         Text(p.name, color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                                        Text(p.role ?: p.type.orEmpty(), color = CinemaColors.TextMuted, fontSize = 11.sp)
+                                        Text(p.role ?: p.type.orEmpty(), color = CinemaColors.TextMuted, fontSize = if (isTv) 12.sp else 11.sp)
                                     }
                                 }
                             }
@@ -409,8 +429,8 @@ fun CinemaDetailScreen(
             if (extras.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(stringResource(R.string.cinema_extras_trailers), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 20.dp))
-                        LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.cinema_extras_trailers), color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = hMargin).semantics { heading() })
+                        LazyRow(contentPadding = PaddingValues(horizontal = hMargin), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             items(extras, key = { it.id }) { extra ->
                                 CinemaPosterCard(item = extra, onClick = { onPlay(extra, null, 0L) })
                             }

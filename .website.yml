@@ -1,6 +1,6 @@
 site:
   title: Smart Home Launcher
-  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 38 modular plugins (1 core OS, 33 default-on, 4 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
+  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 58 modular plugins (1 core OS, 47 default-on, 10 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
   url: https://faserf.github.io/smarthome-launcher/
   base_path: /smarthome-launcher
   repo_url: https://github.com/FaserF/smarthome-launcher
@@ -133,7 +133,7 @@ showcase_tabs:
       subtitle: 13 Core apps plus 12 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, GameSeerr, Shop Studio, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 38 modular plugins & AI Studio
+        - Unified Store with 58 modular plugins & AI Studio
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
       light_image: docs/assets/screenshots/phone-hermes-apps.png
       dark_image: docs/assets/screenshots/phone-hermes-apps.png
@@ -215,7 +215,7 @@ bento:
       dark_image: docs/assets/screenshots/web-hermes-dark.webp
       image_alt: Smart Home Launcher Web Hub Hermes view
     - eyebrow: Plugin Platform
-      title: 38 Modular Plugins & Generic PWA Host
+      title: 58 Modular Plugins & Generic PWA Host
       body: 1 core OS (app-store), 33 default-on, and 4 opt-in plugins (omnidesk-peripherals, switchcraft, morphe, nexscore), Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
       icon: sliders
       col_span: 4
@@ -304,7 +304,7 @@ i18n:
       status_pill: Mini-OS Control Center · GPL-3.0-only
       title: Your Unified Mini-OS Hub for
       highlight: TV, Phone, Desktop & Web
-      subtitle: "One open-source Mini-OS uniting 38 modular plugins (1 core OS + 33 default-on + 4 opt-in: OmniDesk, SwitchCraft, Morphe, NexScore), 25 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+      subtitle: "One open-source Mini-OS uniting 58 modular plugins (1 core OS + 47 default-on + 10 opt-in, incl. Antigravity, OmniDesk, SwitchCraft, Morphe, NexScore), 25 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
       action:
         "0": Download Releases
         "1": Read Docs
@@ -375,8 +375,8 @@ i18n:
         body: MQTT Auto-Discovery, REST drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin Platform
-        title: 38 Modular Plugins & Generic PWA Host
-        body: 1 core OS, 33 default-on, 4 opt-in (OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 sandboxes, and E2EE Fleet Sync.
+        title: 58 Modular Plugins & Generic PWA Host
+        body: 1 core OS, 47 default-on, 10 opt-in (incl. Antigravity, OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 sandboxes, and E2EE Fleet Sync.
         link_label: Plugin docs
       "7":
         eyebrow: Cross-Device Security
@@ -398,7 +398,7 @@ i18n:
       status_pill: Mini-OS-Steuerzentrale · GPL-3.0-only
       title: Dein zentraler Mini-OS-Hub für
       highlight: TV, Smartphone, Desktop & Web
-      subtitle: "Ein modulares Mini-OS mit 38 Plugins (1 Core-OS + 33 Standard + 4 Opt-in: OmniDesk, SwitchCraft, Morphe, NexScore), 25 virtuellen Apps, Generic PWA Host, 3 Presets, Single-Docker-Quickstart, Home Assistant MQTT, Cinema (libmpv), Musik, 4-Stufen-Video & KI-Agenten."
+      subtitle: "Ein modulares Mini-OS mit 58 Plugins (1 Core-OS + 47 Standard + 10 Opt-in, inkl. Antigravity, OmniDesk, SwitchCraft, Morphe, NexScore), 25 virtuellen Apps, Generic PWA Host, 3 Presets, Single-Docker-Quickstart, Home Assistant MQTT, Cinema (libmpv), Musik, 4-Stufen-Video & KI-Agenten."
       action:
         "0": Releases herunterladen
         "1": Doku lesen
@@ -469,8 +469,8 @@ i18n:
         body: MQTT Auto-Discovery, REST-Drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin-Plattform
-        title: 38 modulare Plugins & Generic PWA Host
-        body: 1 Core-OS, 33 Standard, 4 Opt-in (OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
+        title: 58 modulare Plugins & Generic PWA Host
+        body: 1 Core-OS, 47 Standard, 10 Opt-in (inkl. Antigravity, OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
         link_label: Plugin-Doku
       "7":
         eyebrow: Geräteübergreifend

@@ -6,6 +6,7 @@ import { fetchLiveTvChannels, searchCinemaCatalog } from "../media/cinemaApi";
 import { searchMediaCatalog } from "../media/mediaHubApi";
 import { searchVideos } from "../media/videoApi";
 import type { MediaTrack } from "../media/mediaTypes";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import type { MediaSuiteTab } from "../lib/routeResolver";
 
 export interface PaletteNavCommand {
@@ -52,6 +53,7 @@ export function GlobalCommandPalette({
   const [loading, setLoading] = useState(false);
   const [remoteItems, setRemoteItems] = useState<PaletteResultItem[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useDialogA11y({ open, onClose, initialFocusRef: inputRef });
 
   useEffect(() => {
     if (!open) return;
@@ -184,7 +186,10 @@ export function GlobalCommandPalette({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] shadow-2xl">
+      <div
+        ref={dialogRef}
+        className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] shadow-2xl"
+      >
         <div className="flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3">
           <Search className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
           <input
@@ -211,7 +216,7 @@ export function GlobalCommandPalette({
               }
             }}
             placeholder="Search Cinema, Video, Music, Live TV, or navigate…"
-            className="w-full bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus:outline-none"
+            className="w-full rounded-md bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           />
           <button
             type="button"

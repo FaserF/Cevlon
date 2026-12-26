@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.DesktopLog
@@ -48,7 +55,7 @@ private data class HermesChatMessage(
 /** First-class Hermes Chat view dispatching prompts to Hermes Hub or Home Assistant Assist. */
 @Composable
 fun DesktopHermesChatView(controller: DesktopAppController) {
-    val state = controller.state.value
+    val state by controller.state.collectAsState()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val messages = remember { mutableStateListOf<HermesChatMessage>() }
@@ -142,7 +149,19 @@ fun DesktopHermesChatView(controller: DesktopAppController) {
                 onValueChange = { draft = it },
                 placeholder = { Text(tr("desk_hermes_prompt_hint")) },
                 singleLine = true,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .onPreviewKeyEvent { event ->
+                        if (event.type == KeyEventType.KeyDown &&
+                            (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
+                            !event.isShiftPressed
+                        ) {
+                            sendMessage(draft)
+                            true
+                        } else {
+                            false
+                        }
+                    },
             )
             Button(enabled = !busy && draft.isNotBlank(), onClick = { sendMessage(draft) }) {
                 Text(if (busy) tr("desk_loading") else tr("desk_send"))

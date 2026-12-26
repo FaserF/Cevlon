@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,6 +31,7 @@ import de.faserf.cinemaproto.api.MediaServerApiClient
 import de.faserf.cinemaproto.api.SearchApi
 import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.shell.FaserfDesktopSkeleton
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.state.buildAuthenticatedStreamUrl
@@ -48,15 +50,19 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
     var forYouPicks by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var selectedDetail by remember { mutableStateOf<MediaItem?>(null) }
     var searchStatus by remember { mutableStateOf("") }
+    var discoverError by remember { mutableStateOf<String?>(null) }
+    var reloadTick by remember { mutableStateOf(0) }
 
     val server = state.vault.activeServer
-    LaunchedEffect(server?.id, server?.token) {
+    LaunchedEffect(server?.id, server?.token, reloadTick) {
         if (server != null && server.isAuthenticated) {
+            discoverError = null
             runCatching {
                 val client = MediaServerApiClient(server, controller.okHttpClient)
                 nextUp = client.browse.getNextUp(limit = 12)
                 forYouPicks = client.browse.getMovies(options = BrowseQueryOptions(limit = 12)).items
             }.onFailure { err ->
+                discoverError = err.message ?: "Failed to load recommendations"
                 DesktopLog.d("CinemaDiscoverTab") { "NextUp/ForYou load skipped: ${err.message}" }
             }
         }
@@ -109,6 +115,14 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
         if (searchStatus.isNotBlank()) {
             Text(searchStatus, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
         }
+        discoverError?.let { err ->
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(err, color = DesktopColors.Danger, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { reloadTick++ }) { Text(tr("desk_retry")) }
+                }
+            }
+        }
 
         LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (searchResults.isNotEmpty()) {
@@ -126,7 +140,11 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
                     OutlinedButton(onClick = controller::refreshActiveServer) { Text(tr("desk_refresh")) }
                 }
             }
-            if (state.cinemaItems.isEmpty()) {
+            if (state.isLoading && state.cinemaItems.isEmpty()) {
+                items(3, key = { "cw-skel-$it" }) {
+                    FaserfDesktopSkeleton(modifier = Modifier.fillMaxWidth().height(72.dp))
+                }
+            } else if (state.cinemaItems.isEmpty()) {
                 item {
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

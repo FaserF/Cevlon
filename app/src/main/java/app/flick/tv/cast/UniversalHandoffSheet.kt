@@ -150,7 +150,7 @@ fun UniversalHandoffSheetHost(
                             Text(
                                 text = if (active.payload.kind.requiresVideo) "Video-capable receivers (deduplicated)" else "All audio, TV & peer targets",
                                 color = Color(0xB8CBD5E1),
-                                fontSize = 11.5.sp,
+                                fontSize = 12.sp,
                             )
                         }
                         IconButton(onClick = { coordinator.dismissPicker() }) {
@@ -196,7 +196,7 @@ fun UniversalHandoffSheetHost(
                             ) {
                                 Icon(Icons.Rounded.Download, contentDescription = null, tint = FaserfDarkColors.Info, modifier = Modifier.size(18.dp))
                                 Text("Pull \"${pullable.first().title}\" from ${pullable.first().deviceName}", color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                                Text("PULL", color = FaserfDarkColors.Info, fontSize = 10.5.sp, fontWeight = FontWeight.Bold)
+                                Text("PULL", color = FaserfDarkColors.Info, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
-import { useMediaPlayer } from "../../media/MediaPlayerContext";
+import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
+import { handleTablistKeyDown, useDialogA11y } from "../../lib/useDialogA11y";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
@@ -15,31 +15,29 @@ const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
 
 export function MediaRightDrawer() {
   const mp = useMediaPlayer();
-  useEffect(() => {
-    if (!mp.drawerOpen) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") mp.setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mp.drawerOpen, mp.setDrawerOpen]);
+  const { positionSec } = useMediaPlaybackTime();
+  const dialogRef = useDialogA11y({ open: mp.drawerOpen, onClose: () => mp.setDrawerOpen(false) });
   if (!mp.drawerOpen) return null;
 
   return (
     <aside
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Media drawer"
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)]/95 text-[var(--faserf-text)] shadow-2xl backdrop-blur-xl"
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)]/95 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-[var(--faserf-text)] shadow-2xl backdrop-blur-xl"
     >
       <div className="flex items-center justify-between border-b border-border px-3 py-2.5">
-        <div className="flex gap-1">
+        <div role="tablist" aria-label="Media drawer sections" onKeyDown={handleTablistKeyDown} className="flex gap-1">
           {TABS.map((tab) => (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={mp.drawerTab === tab.id}
+              tabIndex={mp.drawerTab === tab.id ? 0 : -1}
               onClick={() => mp.openDrawer(tab.id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-medium ${mp.drawerTab === tab.id ? "bg-emerald-500 text-on-accent" : "text-text-muted hover:bg-surface-2"}`}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium ${mp.drawerTab === tab.id ? "bg-emerald-700 text-white" : "text-text-muted hover:bg-surface-2"}`}
             >
               {tab.label}
             </button>
@@ -75,7 +73,7 @@ export function MediaRightDrawer() {
         {mp.drawerTab === "lyrics" && (
           <KaraokeLyricsView
             lines={mp.lyrics.synced}
-            positionMs={mp.positionSec * 1000}
+            positionMs={positionSec * 1000}
             offsetMs={mp.lyricsOffsetMs}
             showRomanization={mp.showRomanization}
             showTranslation={mp.showTranslation}
@@ -87,7 +85,7 @@ export function MediaRightDrawer() {
           <AudioLabPanel
             config={mp.audioLab}
             signalPath={mp.signalPath}
-            positionSec={mp.positionSec}
+            positionSec={positionSec}
             sleepRemainingSec={mp.sleepRemainingSec}
             onChange={(next) => mp.setAudioLab(next)}
           />

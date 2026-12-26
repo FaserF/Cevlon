@@ -24,8 +24,11 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -101,19 +104,24 @@ fun PixelAppSuggestionsRow(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             items.forEach { pred ->
-                val label = remember(pred.packageName) {
-                    runCatching {
-                        val info = context.packageManager.getApplicationInfo(pred.packageName, 0)
-                        context.packageManager.getApplicationLabel(info).toString()
-                    }.getOrDefault(pred.packageName.substringAfterLast('.'))
+                val label by produceState(initialValue = pred.packageName.substringAfterLast('.'), pred.packageName) {
+                    value = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val info = context.packageManager.getApplicationInfo(pred.packageName, 0)
+                            context.packageManager.getApplicationLabel(info).toString()
+                        }.getOrDefault(pred.packageName.substringAfterLast('.'))
+                    }
                 }
-                val appIcon = remember(pred.packageName, iconPx) {
-                    AppIconCache.get(pred.packageName) ?: runCatching {
-                        val drawable = context.packageManager.getApplicationIcon(pred.packageName)
-                        drawable.toBitmap(width = iconPx, height = iconPx).asImageBitmap().also { bmp ->
-                            AppIconCache.put(pred.packageName, bmp)
-                        }
-                    }.getOrNull()
+                val appIcon by produceState<ImageBitmap?>(initialValue = AppIconCache.get(pred.packageName), pred.packageName, iconPx) {
+                    if (value != null) return@produceState
+                    value = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val drawable = context.packageManager.getApplicationIcon(pred.packageName)
+                            drawable.toBitmap(width = iconPx, height = iconPx).asImageBitmap().also { bmp ->
+                                AppIconCache.put(pred.packageName, bmp)
+                            }
+                        }.getOrNull()
+                    }
                 }
                 Column(
                     modifier = Modifier
@@ -132,9 +140,10 @@ fun PixelAppSuggestionsRow(
                         .padding(vertical = 4.dp, horizontal = 2.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    if (appIcon != null) {
+                    val iconBitmap = appIcon
+                    if (iconBitmap != null) {
                         Image(
-                            bitmap = appIcon,
+                            bitmap = iconBitmap,
                             contentDescription = label,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier

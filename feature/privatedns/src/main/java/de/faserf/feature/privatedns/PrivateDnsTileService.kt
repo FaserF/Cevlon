@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Icon
+import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.service.quicksettings.Tile
@@ -93,7 +94,11 @@ class PrivateDnsTileService : TileService() {
     }
 
     private fun launchElevationTarget() {
-        val launchIntent = packageManager.getLaunchIntentForPackage(packageName)
+        val deepLinkIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://privatedns")).apply {
+            setPackage(packageName)
+        }
+        val launchIntent = deepLinkIntent.takeIf { it.resolveActivity(packageManager) != null }
+            ?: packageManager.getLaunchIntentForPackage(packageName)
             ?: Intent(Settings.ACTION_WIRELESS_SETTINGS)
         launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         runCatching {

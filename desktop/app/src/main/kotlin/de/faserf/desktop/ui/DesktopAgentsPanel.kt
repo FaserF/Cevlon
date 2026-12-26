@@ -27,10 +27,14 @@ import de.faserf.agy.client.HaAgyServiceClient
 import de.faserf.agy.client.HaAgyWsClient
 import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
+import de.faserf.agy.model.AgyExecutionMode
 import de.faserf.agy.model.AgyPaseoWorker
+import de.faserf.agy.model.AgyRelayFallback
 import de.faserf.agy.model.AgySnapshot
 import de.faserf.agy.quota.AgyQuotaSmartRanker
 import de.faserf.desktop.state.DesktopHubApiClient
+import de.faserf.desktop.state.DesktopPluginHost
+import de.faserf.desktop.state.DesktopPreferences
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,6 +49,8 @@ fun DesktopAgentsPanel(
     haUrl: String,
     haToken: String,
     hubApi: DesktopHubApiClient? = null,
+    pluginHost: DesktopPluginHost? = null,
+    onUpdatePreferences: (((DesktopPreferences) -> DesktopPreferences) -> Unit)? = null,
     onHandoff: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -60,6 +66,36 @@ fun DesktopAgentsPanel(
     var backendSource by remember { mutableStateOf("offline") }
     var isSending by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    var execMode by remember {
+        val saved = pluginHost?.state?.value?.configs?.get("antigravity")?.options?.get("default_mode")?.toString()
+        mutableStateOf(AgyExecutionMode.fromId(saved))
+    }
+    var relayFallback by remember {
+        val saved = pluginHost?.state?.value?.configs?.get("antigravity")?.options?.get("relay_fallback")?.toString()
+        mutableStateOf(AgyRelayFallback.fromId(saved))
+    }
+
+    fun persistModes(nextMode: AgyExecutionMode, nextRelay: AgyRelayFallback) {
+        execMode = nextMode
+        relayFallback = nextRelay
+        if (pluginHost != null && onUpdatePreferences != null) {
+            pluginHost.updatePluginOptions(
+                "antigravity",
+                mapOf("default_mode" to nextMode.id, "relay_fallback" to nextRelay.id),
+                onUpdatePreferences,
+            )
+        }
+        if (hubApi != null) {
+            scope.launch {
+                runCatching {
+                    hubApi.postJson(
+                        "/api/agy/modes",
+                        JSONObject().put("default_mode", nextMode.id).put("relay_fallback", nextRelay.id),
+                    )
+                }
+            }
+        }
+    }
 
     val haConfigured = haUrl.isNotBlank() && haToken.isNotBlank()
     val hubConfigured = hubApi != null
@@ -81,6 +117,15 @@ fun DesktopAgentsPanel(
                 val res = hubApi.getJson("/api/paseo/agents")
                 paseoWorkers = AgyHubBridgeClient.parsePaseoWorkers(res.toString())
                 hubOk = true
+            }
+            if (hubApi != null) {
+                runCatching {
+                    val modes = hubApi.getJson("/api/agy/modes")
+                    val modeRaw = modes.optString("default_mode", "").ifBlank { execMode.id }
+                    val relayRaw = modes.optString("relay_fallback", "").ifBlank { relayFallback.id }
+                    execMode = AgyExecutionMode.fromId(modeRaw)
+                    relayFallback = AgyRelayFallback.fromId(relayRaw)
+                }
             }
             if (!haOk) {
                 runCatching {
@@ -129,6 +174,10 @@ fun DesktopAgentsPanel(
                 messages = messages,
                 activeNodeName = activeNode?.remoteName ?: "Fleet",
                 isSending = isSending,
+                execMode = execMode,
+                relayFallback = relayFallback,
+                onExecModeChange = { persistModes(it, relayFallback) },
+                onRelayFallbackChange = { persistModes(execMode, it) },
                 onSelectSession = { sid ->
                     activeSessionId = sid
                     if (haConfigured) scope.launch { wsClient.fetchSessionHistory(haUrl, haToken, sid, activeNode?.entryId).onSuccess { messages = it } }

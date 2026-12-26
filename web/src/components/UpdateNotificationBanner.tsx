@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Sparkles, X } from "lucide-react";
+import { apiUrl, isPreviewMode } from "../lib/api";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import {
   fetchAggregatedChangelog,
   saveUpdateSettings,
@@ -28,6 +30,7 @@ export function UpdateNotificationBanner({
   const [showNotes, setShowNotes] = useState(false);
   const [changelog, setChangelog] = useState<AggregatedChangelogResponse | null>(null);
   const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
+  const whatsNewRef = useDialogA11y({ open: Boolean(whatsNewVersion), onClose: () => setWhatsNewVersion(null) });
 
   useEffect(() => {
     if (!currentVersion) return;
@@ -46,29 +49,44 @@ export function UpdateNotificationBanner({
   }, [currentVersion, channel]);
 
   useEffect(() => {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/ws/updates`);
-    ws.onmessage = (ev) => {
+    let cancelled = false;
+    let ws: WebSocket | null = null;
+    void isPreviewMode().then((preview) => {
+      if (cancelled || preview) return;
       try {
-        const msg = JSON.parse(String(ev.data)) as {
-          type?: string;
-          item?: ManagedUpdateItem;
-          items?: ManagedUpdateItem[];
-          channel?: string;
+        const httpUrl = apiUrl("/api/ws/updates");
+        const wsUrl = httpUrl.startsWith("http")
+          ? httpUrl.replace(/^http/i, "ws")
+          : `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}${httpUrl.startsWith("/") ? "" : "/"}${httpUrl}`;
+        ws = new WebSocket(wsUrl);
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(String(ev.data)) as {
+              type?: string;
+              item?: ManagedUpdateItem;
+              items?: ManagedUpdateItem[];
+              channel?: string;
+            };
+            if (msg.channel) setChannel(msg.channel);
+            if (msg.type === "update_available" && msg.item?.has_update) {
+              setAvailable(msg.item);
+              setDismissed(false);
+            } else if (msg.type === "snapshot" && Array.isArray(msg.items)) {
+              const hit = msg.items.find((i) => i.has_update && i.provider_id === "update-source-launcher-ota");
+              if (hit) setAvailable(hit);
+            }
+          } catch {
+            // Ignore malformed WS payloads.
+          }
         };
-        if (msg.channel) setChannel(msg.channel);
-        if (msg.type === "update_available" && msg.item?.has_update) {
-          setAvailable(msg.item);
-          setDismissed(false);
-        } else if (msg.type === "snapshot" && Array.isArray(msg.items)) {
-          const hit = msg.items.find((i) => i.has_update && i.provider_id === "update-source-launcher-ota");
-          if (hit) setAvailable(hit);
-        }
       } catch {
-        // Ignore malformed WS payloads.
+        // Ignore invalid WebSocket URL in isolated test environments.
       }
+    });
+    return () => {
+      cancelled = true;
+      ws?.close();
     };
-    return () => ws.close();
   }, []);
 
   const handleSnooze = async () => {
@@ -98,7 +116,7 @@ export function UpdateNotificationBanner({
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 top-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] p-3.5 shadow-2xl backdrop-blur-xl space-y-2 text-xs"
+          className="fixed right-4 top-[calc(1rem+env(safe-area-inset-top))] z-50 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] p-3.5 shadow-2xl backdrop-blur-xl space-y-2 text-xs"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
@@ -136,7 +154,7 @@ export function UpdateNotificationBanner({
 
       {whatsNewVersion && typeof document !== "undefined" && createPortal(
         <div role="dialog" aria-modal="true" aria-label="What's New" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-4 space-y-3 text-xs shadow-2xl">
+          <div ref={whatsNewRef} className="w-full max-w-md rounded-2xl border border-border bg-surface p-4 space-y-3 text-xs shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-semibold text-sm text-text">
                 <Sparkles className="h-4 w-4 text-accent" />

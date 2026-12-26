@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.nexscoreui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,17 +23,20 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.nexscore.core.GameCatalogEntry
 import de.faserf.nexscore.core.GameCategory
 import de.faserf.nexscore.core.Player
@@ -48,9 +52,21 @@ fun NexScoreScreen(
     onBack: () -> Unit,
     onOpenPluginSettings: (() -> Unit)? = null,
 ) {
-    val state by controller.state.collectAsState()
+    val state by controller.state.collectAsStateWithLifecycle()
     var showRules by remember { mutableStateOf(false) }
     var showBackup by remember { mutableStateOf(false) }
+    val entryFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(isTv, state.pluginEnabled, state.activeGameId) {
+        if (isTv) runCatching { entryFocusRequester.requestFocus() }
+    }
+    BackHandler(enabled = showRules || showBackup || state.pendingXpAward != null || state.activeGameId != null) {
+        when {
+            showRules -> showRules = false
+            showBackup -> showBackup = false
+            state.pendingXpAward != null -> controller.dismissXpAward()
+            state.activeGameId != null -> controller.openGame(null)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(NexScorePalette.Background)) {
     Column(
@@ -81,10 +97,10 @@ fun NexScoreScreen(
                     trailing = {
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (state.statusMessage.isNotBlank()) NexScoreBadge(state.statusMessage, NexScorePalette.Emerald)
-                            NexScoreFocusButton(if (state.sfxEnabled) "SFX ON" else "SFX", { controller.setSfxEnabled(!state.sfxEnabled) }, isTv = false, outlined = !state.sfxEnabled)
-                            NexScoreFocusButton(if (state.hapticsEnabled) "Hapt" else "Hapt Off", { controller.setHapticsEnabled(!state.hapticsEnabled) }, isTv = false, outlined = !state.hapticsEnabled)
-                            NexScoreFocusButton("Rules", { showRules = true }, isTv = false, outlined = true)
-                            NexScoreFocusButton("Backup", { showBackup = true }, isTv = false, outlined = true)
+                            NexScoreFocusButton(if (state.sfxEnabled) "SFX ON" else "SFX", { controller.setSfxEnabled(!state.sfxEnabled) }, isTv = isTv, outlined = !state.sfxEnabled)
+                            NexScoreFocusButton(if (state.hapticsEnabled) "Hapt" else "Hapt Off", { controller.setHapticsEnabled(!state.hapticsEnabled) }, isTv = isTv, outlined = !state.hapticsEnabled)
+                            NexScoreFocusButton("Rules", { showRules = true }, isTv = isTv, outlined = true)
+                            NexScoreFocusButton("Backup", { showBackup = true }, isTv = isTv, outlined = true)
                         }
                     },
                 )
@@ -96,12 +112,12 @@ fun NexScoreScreen(
                     ) {
                         NexScoreBadge("Resume: ${save.title} · ${save.summary}", NexScorePalette.Amber)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            NexScoreFocusButton("Resume", controller::resumeActiveGame, isTv = false, containerColor = NexScorePalette.Emerald)
-                            NexScoreFocusButton("Dismiss", controller::clearActiveSave, isTv = false, outlined = true)
+                            NexScoreFocusButton("Resume", controller::resumeActiveGame, isTv = isTv, containerColor = NexScorePalette.Emerald)
+                            NexScoreFocusButton("Dismiss", controller::clearActiveSave, isTv = isTv, outlined = true)
                         }
                     }
                 }
-                HubTabBar(active = state.activeTab, isTv = isTv, onSelect = controller::selectTab)
+                HubTabBar(active = state.activeTab, isTv = isTv, onSelect = controller::selectTab, entryFocusRequester = entryFocusRequester)
                 when (state.activeTab) {
                     NexScoreHubTab.HUB -> HubCatalogGrid(controller, state, isTv)
                     NexScoreHubTab.PLAYERS -> PlayersPanel(controller, state, isTv)
@@ -140,7 +156,12 @@ fun NexScoreScreen(
 }
 
 @Composable
-private fun HubTabBar(active: NexScoreHubTab, isTv: Boolean, onSelect: (NexScoreHubTab) -> Unit) {
+private fun HubTabBar(
+    active: NexScoreHubTab,
+    isTv: Boolean,
+    onSelect: (NexScoreHubTab) -> Unit,
+    entryFocusRequester: FocusRequester? = null,
+) {
     val tabs = listOf(
         NexScoreHubTab.HUB to stringResource(R.string.nexscore_tab_hub),
         NexScoreHubTab.PLAYERS to stringResource(R.string.nexscore_tab_players),
@@ -153,13 +174,14 @@ private fun HubTabBar(active: NexScoreHubTab, isTv: Boolean, onSelect: (NexScore
         modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        items(tabs) { (tab, label) ->
+        items(tabs, key = { it.first.name }) { (tab, label) ->
             NexScoreFocusButton(
                 text = label,
                 onClick = { onSelect(tab) },
                 isTv = isTv,
                 outlined = tab != active,
                 containerColor = if (tab == active) NexScorePalette.AccentStrong else NexScorePalette.SurfaceCard,
+                modifier = if (tab == NexScoreHubTab.HUB && entryFocusRequester != null) Modifier.focusRequester(entryFocusRequester) else Modifier,
             )
         }
     }
@@ -222,7 +244,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
                             NexScoreBadge(entry.category.name.replace('_', ' '), accent)
                             if (entry.isAdult) NexScoreBadge("18+", NexScorePalette.Amber)
                         }
-                        NexScoreFocusButton(if (isFav) "★" else "☆", { controller.toggleFavorite(entry.id) }, isTv = false, outlined = !isFav)
+                        NexScoreFocusButton(if (isFav) "★" else "☆", { controller.toggleFavorite(entry.id) }, isTv = isTv, outlined = !isFav)
                     }
                     Text(entry.displayName, color = NexScorePalette.TextPrimary, fontSize = if (isTv) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
                     Text(entry.description, color = NexScorePalette.TextSecondary, fontSize = if (isTv) 13.sp else 11.sp, maxLines = 2)

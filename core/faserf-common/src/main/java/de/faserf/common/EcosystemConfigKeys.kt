@@ -115,6 +115,8 @@ object EcosystemConfigKeys {
         SettingSpec("agy_companion_ai_quips_enabled", SettingType.Bool, "true", description = "Allow short AI quips when interacting with the companion", store = "ecosystem"),
         SettingSpec("agy_proactive_alerts_enabled", SettingType.Bool, "true", description = "Show proactive agent alerts (auto-muted during Cinema/Video)", store = "ecosystem"),
         SettingSpec("agy_local_android_node_enabled", SettingType.Bool, "true", description = "Enable local Android 17 AVF node control & onboarding", store = "ecosystem"),
+        SettingSpec("agy_default_mode", SettingType.Enum, "standard", enumValues = listOf("standard", "plan", "suite-plan", "grill-me", "fswarm", "swarm-review", "ui-review", "deep-sharded", "bug-fix", "investigate", "boost", "teamwork", "goal", "relay-omniroute", "relay-agx", "relay-paseo"), description = "Default Antigravity execution mode", store = "ecosystem"),
+        SettingSpec("agy_relay_fallback", SettingType.Enum, "off", enumValues = listOf("off", "omniroute", "agx", "paseo"), description = "Emergency Antigravity relay fallback target", store = "ecosystem"),
         SettingSpec("omniroute_fallback_enabled", SettingType.Bool, "false", description = "Allow OmniRoute cloud fallback when local AI is unavailable", store = "ecosystem"),
         SettingSpec("streaming_hub_enabled", SettingType.Bool, "true", description = "Enable unified Streaming Hub plugin", store = "ecosystem"),
         SettingSpec("messaging_hub_enabled", SettingType.Bool, "true", description = "Enable unified Messaging Hub plugin", store = "ecosystem"),
@@ -253,6 +255,8 @@ object EcosystemConfigKeys {
         "agy_companion_ai_quips_enabled" -> c.agyCompanionAiQuipsEnabled
         "agy_proactive_alerts_enabled" -> c.agyProactiveAlertsEnabled
         "agy_local_android_node_enabled" -> c.agyLocalAndroidNodeEnabled
+        "agy_default_mode" -> c.agyDefaultMode
+        "agy_relay_fallback" -> c.agyRelayFallback
         "streaming_hub_enabled" -> c.streamingHubEnabled
         "messaging_hub_enabled" -> c.messagingHubEnabled
         "messaging_tv_privacy_mode" -> c.messagingTvPrivacyMode

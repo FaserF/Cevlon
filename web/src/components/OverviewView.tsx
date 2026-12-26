@@ -32,10 +32,12 @@ export function OverviewView({
   health,
   onNavigate,
   onHandoff,
+  onAskHermes,
 }: {
   health: HubHealth | null;
   onNavigate: (r: RouteId) => void;
   onHandoff?: (payload: UniversalHandoffPayload) => void;
+  onAskHermes?: (prompt: string) => void;
 }) {
   const { t } = useI18n();
   const mp = useOptionalMediaPlayer();
@@ -104,7 +106,7 @@ export function OverviewView({
               className="flex items-center justify-between rounded-2xl bg-[var(--faserf-glass-surface-2)] px-3.5 py-2.5"
             >
               <span className="truncate font-mono text-xs text-[var(--faserf-text)]">{name}</span>
-              <span className={`text-xs font-semibold ${status.ok ? "text-[var(--faserf-ok)]" : "text-[var(--faserf-err)]"}`}>
+              <span className={`text-xs font-semibold ${status.ok ? "text-[var(--faserf-ok)]" : "text-err"}`}>
                 {status.ok ? t("common.online") : t("common.offline")}
               </span>
             </div>
@@ -195,23 +197,29 @@ export function OverviewView({
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          const trimmed = askPrompt.trim();
+          if (trimmed && onAskHermes) {
+            onAskHermes(trimmed);
+            setAskPrompt("");
+          }
           onNavigate("hermes");
         }}
         className="flex items-center gap-2.5 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] py-1.5 pl-4 pr-1.5 backdrop-blur-2xl"
       >
-        <Bot className="h-5 w-5 shrink-0 text-[var(--faserf-accent)]" />
+        <Bot className="h-5 w-5 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
         <input
           value={askPrompt}
+          aria-label={t("home.ask_hermes_label")}
           onChange={(e) => setAskPrompt(e.target.value)}
-          placeholder="Ask Hermes AI or control your smart home…"
-          className="min-h-[40px] flex-1 bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+          placeholder={t("home.ask_hermes_placeholder")}
+          className="min-h-[40px] flex-1 bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)] rounded-full px-1"
         />
         <button
           type="submit"
           className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[var(--faserf-accent)] px-4 text-xs font-semibold text-[var(--faserf-on-accent)] transition hover:opacity-90"
         >
-          <span>Ask</span>
-          <ArrowRight className="h-3.5 w-3.5" />
+          <span>{t("home.ask_button")}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </form>
     </div>

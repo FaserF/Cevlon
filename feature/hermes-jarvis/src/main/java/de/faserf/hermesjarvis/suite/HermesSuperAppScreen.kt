@@ -6,9 +6,7 @@ import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import de.faserf.common.DeviceModeHelper
@@ -90,9 +90,10 @@ fun HermesSuperAppScreen(
     var isSyncing by remember { mutableStateOf(false) }
     var isOnline by remember { mutableStateOf(cfg.hermesConfigured || cfg.hermesHubUrl.isNotBlank()) }
     var pendingOutbox by remember { mutableIntStateOf(domainClient.hub.pendingOfflineCount()) }
+    val entryFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(onBindFocusAction) {
-        onBindFocusAction?.invoke { activeAppId = null }
+        onBindFocusAction?.invoke { runCatching { entryFocusRequester.requestFocus() } }
     }
 
     LaunchedEffect(domainClient) {
@@ -103,25 +104,12 @@ fun HermesSuperAppScreen(
         isSyncing = false
     }
 
-    MaterialTheme(
-        colorScheme = darkColorScheme(
-            background = Color(0xFF0B101D),
-            surface = Color(0xFF131B2E),
-            surfaceVariant = Color(0xFF1A243B),
-            secondaryContainer = M3ExpressiveTokens.SurfaceContainerHigh,
-            onSecondaryContainer = Color(0xFFBAE6FD),
-            primary = FaserfDarkColors.Info,
-            onBackground = Color(0xFFEEF2F9),
-            onSurface = Color(0xFFEEF2F9),
-            onSurfaceVariant = M3ExpressiveTokens.OnSurfaceSubtle,
-        ),
-    ) {
-        Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
-            FaserfGlassAmbientStage(
-                modifier = Modifier.fillMaxSize(),
-                accentPrimary = FaserfEcoAccents.App.accent,
-                accentSecondary = Color(0xFF38BDF8),
-            ) {
+    Surface(color = Color.Transparent, modifier = Modifier.fillMaxSize()) {
+        FaserfGlassAmbientStage(
+            modifier = Modifier.fillMaxSize(),
+            accentPrimary = FaserfEcoAccents.App.accent,
+            accentSecondary = Color(0xFF38BDF8),
+        ) {
             val currentApp = activeAppId
             if (currentApp != null) {
                 PredictiveBackHandler(enabled = true) { progressFlow ->
@@ -216,9 +204,8 @@ fun HermesSuperAppScreen(
                     },
                     onPinShortcut = { manifest -> shortcutBridge.requestPinShortcut(manifest) },
                     onToggleAlias = { manifest, enabled -> shortcutBridge.setAliasEnabled(manifest, enabled) },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().focusRequester(entryFocusRequester),
                 )
-            }
             }
         }
     }

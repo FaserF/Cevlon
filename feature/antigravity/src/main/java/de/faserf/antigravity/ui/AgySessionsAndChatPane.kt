@@ -12,6 +12,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +63,7 @@ import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
 import de.faserf.agy.model.AgyExecutionMode
 import de.faserf.agy.model.AgyPaseoWorker
+import de.faserf.agy.model.AgyRelayFallback
 import de.faserf.agy.smart.AgySmartAction
 import de.faserf.antigravity.R
 import de.faserf.cast.handoff.HandoffContentKind
@@ -83,6 +86,7 @@ fun AgySessionsAndChatPane(
     selectedProject: String,
     autoRouteNewTasks: Boolean,
     executionMode: AgyExecutionMode = AgyExecutionMode.STANDARD,
+    relayFallback: AgyRelayFallback = AgyRelayFallback.OFF,
     activeSessionId: String?,
     activeNodeName: String,
     isNodeWorking: Boolean,
@@ -97,6 +101,7 @@ fun AgySessionsAndChatPane(
     onSelectProject: (String) -> Unit,
     onToggleAutoRoute: () -> Unit,
     onSelectExecutionMode: (AgyExecutionMode) -> Unit = {},
+    onSelectRelayFallback: (AgyRelayFallback) -> Unit = {},
     onSmartAction: (AgySmartAction) -> Unit,
     onSendPrompt: (String) -> Unit,
     onStopPaseoWorker: (String) -> Unit = {},
@@ -139,6 +144,7 @@ fun AgySessionsAndChatPane(
             activeSessionId = activeSessionId,
             isNodeWorking = isNodeWorking,
             executionMode = executionMode,
+            relayFallback = relayFallback,
             smartActions = smartActions,
             messages = messages,
             entryId = entryId,
@@ -149,6 +155,7 @@ fun AgySessionsAndChatPane(
             showBackToList = !isTv,
             onBackToList = { phoneChatOpen = false },
             onSelectExecutionMode = onSelectExecutionMode,
+            onSelectRelayFallback = onSelectRelayFallback,
             onSmartAction = onSmartAction,
             onSendPrompt = onSendPrompt,
             onSessionAction = onSessionAction,
@@ -179,6 +186,7 @@ private fun AgyFocusedChatPane(
     activeSessionId: String?,
     isNodeWorking: Boolean,
     executionMode: AgyExecutionMode,
+    relayFallback: AgyRelayFallback,
     smartActions: List<AgySmartAction>,
     messages: List<AgyChatMessage>,
     entryId: String?,
@@ -189,6 +197,7 @@ private fun AgyFocusedChatPane(
     showBackToList: Boolean,
     onBackToList: () -> Unit,
     onSelectExecutionMode: (AgyExecutionMode) -> Unit,
+    onSelectRelayFallback: (AgyRelayFallback) -> Unit,
     onSmartAction: (AgySmartAction) -> Unit,
     onSendPrompt: (String) -> Unit,
     onSessionAction: (String, String) -> Unit,
@@ -264,6 +273,27 @@ private fun AgyFocusedChatPane(
                     selected = executionMode == mode,
                     onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelectExecutionMode(mode) },
                     label = { Text(mode.label(lang), maxLines = 1, style = MaterialTheme.typography.labelSmall) },
+                    modifier = Modifier.faserfFocus(RoundedCornerShape(10.dp)),
+                )
+            }
+        }
+        @OptIn(ExperimentalLayoutApi::class)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(
+                text = if (de) "Relay:" else "Relay:",
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterVertically).padding(end = 2.dp),
+            )
+            AgyRelayFallback.entries.forEach { target ->
+                FilterChip(
+                    selected = relayFallback == target,
+                    onClick = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelectRelayFallback(target) },
+                    label = { Text(target.id.replaceFirstChar { it.uppercase() }, maxLines = 1, style = MaterialTheme.typography.labelSmall) },
                     modifier = Modifier.faserfFocus(RoundedCornerShape(10.dp)),
                 )
             }

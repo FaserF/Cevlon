@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, Calendar, HelpCircle, Lightbulb, Pencil, PlusSquare, Redo2, Share2, Sparkles, Undo2, X } from "lucide-react";
 import { useI18n } from "../../i18n";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   SUDOKU_VARIANT_META,
   createCustomSudokuPuzzle,
@@ -86,6 +87,8 @@ export function SudokuPanel({
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [creatorGrid, setCreatorGrid] = useState<number[]>([]);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const tutorialDialogRef = useDialogA11y({ open: tutorialOpen, onClose: () => setTutorialOpen(false) });
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [showStats, setShowStats] = useState(false);
   const [stats, setStats] = useState<SudokuStats>(() => loadSudokuStats());
   const [recordedKey, setRecordedKey] = useState<string | null>(null);
@@ -164,39 +167,69 @@ export function SudokuPanel({
     return () => window.clearInterval(id);
   }, [mpMode, solved, gameOver, creatorOpen]);
 
-  const setCellValue = (val: number) => {
-    if (selected === null) return;
+  const setCellValue = (val: number, targetIdx?: number) => {
+    const idx = targetIdx ?? selected;
+    if (idx === null) return;
     if (creatorOpen) {
-      setCreatorGrid((prev) => prev.map((c, idx) => (idx === selected ? val : c)));
+      setCreatorGrid((prev) => prev.map((c, i) => (i === idx ? val : c)));
       return;
     }
-    if (gameOver || solved || puzzle.givens[selected] !== 0) return;
+    if (gameOver || solved || puzzle.givens[idx] !== 0) return;
     if (notesMode && val > 0) {
       setNotes((prev) => {
-        const cur = prev[selected] ?? [];
+        const cur = prev[idx] ?? [];
         const next = cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val].sort((a, b) => a - b);
-        return { ...prev, [selected]: next };
+        return { ...prev, [idx]: next };
       });
       return;
     }
     setUndoStack((u) => [...u, board]);
     setRedoStack([]);
-    setBoard((prev) => prev.map((c, idx) => (idx === selected ? val : c)));
+    setBoard((prev) => prev.map((c, i) => (i === idx ? val : c)));
     if (mpMode === "coop" && val > 0) {
-      onSendClaim?.({ cell: selected, row: Math.floor(selected / puzzle.size), col: selected % puzzle.size, value: val });
+      onSendClaim?.({ cell: idx, row: Math.floor(idx / puzzle.size), col: idx % puzzle.size, value: val });
     }
-    if (val > 0 && puzzle.solution[selected] === val && mpMode === "vs_bots") {
+    if (val > 0 && puzzle.solution[idx] === val && mpMode === "vs_bots") {
       setHumanScore((h) => h + 1);
     }
-    if (val > 0 && puzzle.solution[selected] !== val && mode === "classic") {
+    if (val > 0 && puzzle.solution[idx] !== val && mode === "classic") {
       setMistakes((m) => m + 1);
     }
     if (val > 0) {
       setNotes((prev) => {
         const copy = { ...prev };
-        delete copy[selected];
+        delete copy[idx];
         return copy;
       });
+    }
+  };
+
+  const handleCellKeyDown = (e: KeyboardEvent<HTMLButtonElement>, row: number, col: number, idx: number) => {
+    const size = puzzle.size;
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = row * size + Math.min(size - 1, col + 1);
+    else if (e.key === "ArrowLeft") nextIdx = row * size + Math.max(0, col - 1);
+    else if (e.key === "ArrowDown") nextIdx = Math.min(size - 1, row + 1) * size + col;
+    else if (e.key === "ArrowUp") nextIdx = Math.max(0, row - 1) * size + col;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setSelected(nextIdx);
+      cellRefs.current[nextIdx]?.focus();
+      return;
+    }
+    if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+      e.preventDefault();
+      setSelected(idx);
+      setCellValue(0, idx);
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) {
+      const digit = Number(e.key);
+      if (digit <= size) {
+        e.preventDefault();
+        setSelected(idx);
+        setCellValue(digit, idx);
+      }
     }
   };
 
@@ -392,25 +425,42 @@ export function SudokuPanel({
       )}
 
       <div className={`mx-auto max-w-md rounded-2xl border p-3 ${THEME_STYLES[theme]}`}>
-        <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }} role="grid" aria-label={`Sudoku ${variant} board`}>
-          {activeGrid.map((val, idx) => {
-            const row = Math.floor(idx / puzzle.size);
-            const col = idx % puzzle.size;
-            const given = !creatorOpen && puzzle.givens[idx] !== 0;
-            const isSel = selected === idx;
-            const hasConflict = !creatorOpen && conflicts.has(idx);
-            const diagTint = variant === "diagonal" && isDiagonalCell(row, col, puzzle.size);
-            const hyperTint = variant === "hyper" && isHyperCell(row, col);
-            const thickRight = (col + 1) % puzzle.boxCols === 0 && col !== puzzle.size - 1;
-            const thickBottom = (row + 1) % puzzle.boxRows === 0 && row !== puzzle.size - 1;
-            const cellNotes = notes[idx] ?? [];
-            return (
-              <button key={idx} type="button" onClick={() => setSelected(idx)}
-                className={`aspect-square rounded font-mono text-sm transition ${thickRight ? "mr-1" : ""} ${thickBottom ? "mb-1" : ""} ${hasConflict ? "bg-rose-500/30 font-bold text-rose-200 ring-1 ring-rose-400" : isSel ? "bg-sky-500/35 font-bold ring-2 ring-sky-400" : diagTint || hyperTint ? "bg-sky-500/15" : "bg-black/15 hover:bg-black/25"} ${given ? "font-bold opacity-100" : "opacity-90"}`}>
-                {val > 0 ? val : cellNotes.length > 0 ? <span className="block text-[8px] leading-tight text-accent-text">{cellNotes.join("")}</span> : ""}
-              </button>
-            );
-          })}
+        <div className="overflow-hidden rounded-lg border border-current/40" role="grid" aria-label={`Sudoku ${variant} board`}>
+          {Array.from({ length: puzzle.size }, (_, row) => (
+            <div key={row} role="row" className="grid" style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}>
+              {Array.from({ length: puzzle.size }, (_, col) => {
+                const idx = row * puzzle.size + col;
+                const val = activeGrid[idx] ?? 0;
+                const given = !creatorOpen && puzzle.givens[idx] !== 0;
+                const isSel = selected === idx;
+                const hasConflict = !creatorOpen && conflicts.has(idx);
+                const diagTint = variant === "diagonal" && isDiagonalCell(row, col, puzzle.size);
+                const hyperTint = variant === "hyper" && isHyperCell(row, col);
+                const isLastCol = col === puzzle.size - 1;
+                const isLastRow = row === puzzle.size - 1;
+                const thickRight = (col + 1) % puzzle.boxCols === 0 && !isLastCol;
+                const thickBottom = (row + 1) % puzzle.boxRows === 0 && !isLastRow;
+                const cellNotes = notes[idx] ?? [];
+                const cellLabel = `Row ${row + 1}, Column ${col + 1}, ${val > 0 ? `${given ? "given " : ""}${val}` : "empty"}`;
+                const borderCls = `${isLastCol ? "" : thickRight ? "border-r-2 border-r-current/55" : "border-r border-r-current/15"} ${isLastRow ? "" : thickBottom ? "border-b-2 border-b-current/55" : "border-b border-b-current/15"}`;
+                return (
+                  <button
+                    key={idx}
+                    ref={(el) => { cellRefs.current[idx] = el; }}
+                    role="gridcell"
+                    type="button"
+                    aria-label={cellLabel}
+                    aria-selected={isSel}
+                    onClick={() => setSelected(idx)}
+                    onKeyDown={(e) => handleCellKeyDown(e, row, col, idx)}
+                    className={`aspect-square font-mono text-sm transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400 ${borderCls} ${hasConflict ? "bg-rose-500/30 font-bold text-rose-200 ring-1 ring-inset ring-rose-400" : isSel ? "bg-sky-500/35 font-bold ring-2 ring-inset ring-sky-400" : diagTint || hyperTint ? "bg-sky-500/15" : "bg-black/15 hover:bg-black/25"} ${given ? "font-bold opacity-100" : "opacity-90"}`}
+                  >
+                    {val > 0 ? val : cellNotes.length > 0 ? <span className="block text-[8px] leading-tight text-accent-text">{cellNotes.join("")}</span> : ""}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {Array.from({ length: puzzle.size }, (_, i) => i + 1).map((n) => (
@@ -421,7 +471,7 @@ export function SudokuPanel({
       </div>
 
       {tutorialOpen && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Sudoku Tutorial" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+        <div ref={tutorialDialogRef} role="dialog" aria-modal="true" aria-label="Sudoku Tutorial" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-bg p-5 text-xs shadow-2xl">
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-text">Sudoku Rules & Modes</h3><button type="button" aria-label="Close" onClick={() => setTutorialOpen(false)}><X className="h-4 w-4" /></button></div>
             <p className="text-text-muted">Fill every row, column, and region with unique digits (1–9, or 1–6 in Mini).</p>

@@ -77,6 +77,7 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
         eco: "app",
         persist: true,
       });
+      document.documentElement.classList.toggle("dark", resolved !== "light");
       document.documentElement.dataset.theme = resolved;
       if (resolved === "oled") {
         document.documentElement.dataset.faserfOled = "";
@@ -88,6 +89,13 @@ export function applyTheme(mode: ThemeMode): ResolvedTheme {
         document.documentElement.style.removeProperty("--faserf-glass-blur-heavy");
       }
       document.documentElement.style.colorScheme = resolved === "light" ? "light" : "dark";
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) {
+        metaTheme.setAttribute(
+          "content",
+          resolved === "light" ? "#f4f6fa" : resolved === "oled" ? "#000000" : "#07070b",
+        );
+      }
     });
   }
   try {

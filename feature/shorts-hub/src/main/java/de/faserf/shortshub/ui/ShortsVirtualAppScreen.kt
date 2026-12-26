@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.shortshub.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +36,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -76,8 +79,10 @@ fun ShortsVirtualAppScreen(
     onOpenInMusic: ((String, String, String) -> Unit)? = null,
 ) {
     if (isTv) {
+        val backFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { backFocus.requestFocus() } }
         Column(
-            modifier = Modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(32.dp),
+            modifier = Modifier.fillMaxSize().background(Color(0xFF0A0C12)).padding(horizontal = 32.dp, vertical = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -85,7 +90,7 @@ fun ShortsVirtualAppScreen(
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.shorts_phone_only_desc), color = Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onBack) { Text("Back") }
+            Button(onClick = onBack, modifier = Modifier.focusRequester(backFocus)) { Text("Back") }
         }
         return
     }
@@ -94,6 +99,7 @@ fun ShortsVirtualAppScreen(
     val scope = rememberCoroutineScope()
     var activeTab by remember(initialTab) { mutableStateOf(ShortsTab.fromRaw(initialTab)) }
     var loginProvider by remember { mutableStateOf<ShortProvider?>(null) }
+    BackHandler(enabled = activeTab != ShortsTab.FEED) { activeTab = ShortsTab.FEED }
 
     LaunchedEffect(Unit) {
         controller.evaluateEntryGate()

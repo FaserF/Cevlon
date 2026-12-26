@@ -37,6 +37,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -53,6 +55,7 @@ import java.util.Locale
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.common.handoff.UniversalHandoffBridgeHost
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.shell.FaserfVirtualAppShell
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
 import de.faserf.designsystem.tokens.FaserfEcoAccents
@@ -96,6 +99,8 @@ fun IntegrationsHubScreen(
     }
     var snapshots by remember { mutableStateOf<Map<IntegrationId, IntegrationWidgetSnapshot>>(emptyMap()) }
     var activePwa by remember { mutableStateOf<PwaLaunchSpec?>(null) }
+    val entryFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
 
     val paperlessPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -160,28 +165,31 @@ fun IntegrationsHubScreen(
             onBack = { onBack?.invoke() },
             transparentBackground = true,
             actions = {
-                IconButton(onClick = {
-                    val stateJson = JSONObject()
-                        .put("activePwa", activePwa?.title.orEmpty())
-                        .put("connectorCount", connectors.size)
-                        .toString()
-                    UniversalHandoffBridgeHost.instance?.requestHandoff(
-                        UniversalHandoffPayload(
-                            kind = HandoffContentKind.VIRTUAL_APP,
-                            title = "Integrations",
-                            virtualAppId = "integrations",
-                            virtualAppRoute = "faserf-app://integrations",
-                            virtualAppStateJson = stateJson,
-                        ),
-                        "Integrations",
-                    )
-                }) {
+                IconButton(
+                    onClick = {
+                        val stateJson = JSONObject()
+                            .put("activePwa", activePwa?.title.orEmpty())
+                            .put("connectorCount", connectors.size)
+                            .toString()
+                        UniversalHandoffBridgeHost.instance?.requestHandoff(
+                            UniversalHandoffPayload(
+                                kind = HandoffContentKind.VIRTUAL_APP,
+                                title = "Integrations",
+                                virtualAppId = "integrations",
+                                virtualAppRoute = "faserf-app://integrations",
+                                virtualAppStateJson = stateJson,
+                            ),
+                            "Integrations",
+                        )
+                    },
+                    modifier = Modifier.focusRequester(entryFocus).faserfFocus(androidx.compose.foundation.shape.CircleShape),
+                ) {
                     Icon(Icons.Rounded.Cast, contentDescription = "Handoff Integrations", tint = Color(0xFF7DD3FC))
                 }
             },
         ) {
             LazyColumn(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = if (isTv) 28.dp else 16.dp, vertical = if (isTv) 20.dp else 10.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 items(connectors, key = { it.id.slug }) { conn: IntegrationConnector ->

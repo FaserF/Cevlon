@@ -270,7 +270,7 @@ fun RoutineEditorScreen(
             if (triggers.isEmpty()) {
                 item { EmptyStepNote(stringResource(R.string.routine_v10_empty_triggers)) }
             }
-            itemsIndexed(triggers) { idx, t ->
+            itemsIndexed(triggers, key = { idx, t -> "tr_${idx}_${t.javaClass.simpleName}" }) { idx, t ->
                 val desc = remember(t, localeTag) { AutomationStepDescriptors.describe(t, localeTag) }
                 FaserfRoutineStepCard(
                     title = desc.title,
@@ -288,7 +288,7 @@ fun RoutineEditorScreen(
 
             if (conditions.isNotEmpty() || proMode) {
                 item { SectionHeading(stringResource(R.string.routine_v10_conditions_section)) }
-                itemsIndexed(conditions) { idx, c ->
+                itemsIndexed(conditions, key = { idx, c -> "co_${idx}_${c.javaClass.simpleName}" }) { idx, c ->
                     val desc = remember(c, localeTag) { AutomationStepDescriptors.describe(c, localeTag) }
                     FaserfRoutineStepCard(
                         title = desc.title,
@@ -309,7 +309,7 @@ fun RoutineEditorScreen(
             if (actions.isEmpty()) {
                 item { EmptyStepNote(stringResource(R.string.routine_v10_empty_actions)) }
             }
-            itemsIndexed(actions) { idx, a ->
+            itemsIndexed(actions, key = { idx, a -> "ac_${idx}_${a.javaClass.simpleName}" }) { idx, a ->
                 val desc = remember(a, localeTag) { AutomationStepDescriptors.describe(a, localeTag) }
                 FaserfRoutineStepCard(
                     title = desc.title,
@@ -327,7 +327,7 @@ fun RoutineEditorScreen(
 
             if (exitActions.isNotEmpty() || proMode) {
                 item { SectionHeading(stringResource(R.string.routine_exit_section)) }
-                itemsIndexed(exitActions) { idx, a ->
+                itemsIndexed(exitActions, key = { idx, a -> "ex_${idx}_${a.javaClass.simpleName}" }) { idx, a ->
                     val desc = remember(a, localeTag) { AutomationStepDescriptors.describe(a, localeTag) }
                     FaserfRoutineStepCard(
                         title = desc.title,

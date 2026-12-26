@@ -117,11 +117,11 @@ internal fun DiscoverMediaContinuitySection(
                             Text(deck.artist.ifBlank { "Music Hub" }, color = cs.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (playbackController != null) {
-                            IconButton(onClick = { playbackController.togglePlayPause() }, modifier = Modifier.size(36.dp).clip(CircleShape).background(cs.surfaceContainerHighest)) {
-                                Icon(if (deck.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = cs.onSurface)
+                            IconButton(onClick = { playbackController.togglePlayPause() }, modifier = Modifier.size(48.dp).clip(CircleShape).background(cs.surfaceContainerHighest)) {
+                                Icon(if (deck.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, contentDescription = if (deck.isPlaying) "Pause" else "Play", tint = cs.onSurface)
                             }
-                            IconButton(onClick = { playbackController.skipNext() }, modifier = Modifier.size(34.dp).clip(CircleShape).background(cs.surfaceContainer)) {
-                                Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface)
+                            IconButton(onClick = { playbackController.skipNext() }, modifier = Modifier.size(48.dp).clip(CircleShape).background(cs.surfaceContainer)) {
+                                Icon(Icons.Rounded.SkipNext, contentDescription = "Next", tint = cs.onSurface)
                             }
                         }
                         IconButton(
@@ -129,7 +129,7 @@ internal fun DiscoverMediaContinuitySection(
                                 val ids = deck.queueIds.ifEmpty { listOf(deck.trackId.ifBlank { "current" }) }
                                 onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.MUSIC_AUDIO, deck.title, deck.artist, deck.artworkUrl, streamUrl = deck.uri, contentType = "audio/mpeg", durationMs = deck.durationMs, isPlaying = deck.isPlaying, trackIds = ids, startIndex = ids.indexOf(deck.trackId).coerceAtLeast(0), shuffle = deck.shuffle))
                             },
-                            modifier = Modifier.size(36.dp).clip(CircleShape).background(cs.primaryContainer.copy(alpha = 0.7f)),
+                            modifier = Modifier.size(48.dp).clip(CircleShape).background(cs.primaryContainer.copy(alpha = 0.7f)),
                         ) { Icon(Icons.Rounded.Cast, contentDescription = "Cast music", tint = cs.onPrimaryContainer, modifier = Modifier.size(18.dp)) }
                     }
                 }
@@ -203,9 +203,14 @@ private fun DiscoverMediaCard(
                     InlineVideoFocusPreview(focused = previewArmed, videoUrlOrId = videoIdForPreview, thumbnailUrl = thumbUrl)
                 }
                 Box(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp).size(30.dp).clip(CircleShape).background(cs.surface.copy(alpha = 0.82f)).clickable { previewArmed = !previewArmed; onCast() },
+                    modifier = Modifier.align(Alignment.BottomEnd).size(48.dp).clip(CircleShape).clickable { previewArmed = !previewArmed; onCast() },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Cast, contentDescription = "Cast to TV", tint = cs.primary, modifier = Modifier.size(15.dp)) }
+                ) {
+                    Box(
+                        modifier = Modifier.size(32.dp).clip(CircleShape).background(cs.surface.copy(alpha = 0.82f)),
+                        contentAlignment = Alignment.Center,
+                    ) { Icon(Icons.Rounded.Cast, contentDescription = "Cast to TV", tint = cs.primary, modifier = Modifier.size(16.dp)) }
+                }
             }
             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Text(title, color = cs.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)

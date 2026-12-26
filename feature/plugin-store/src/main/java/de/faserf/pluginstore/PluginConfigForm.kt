@@ -2,6 +2,8 @@ package de.faserf.pluginstore
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.plugin.PluginOptionSpec
 import de.faserf.plugin.PluginOptionType
 import de.faserf.plugin.PluginValidationError
@@ -168,12 +171,17 @@ private fun SchemaOptionRow(
         PluginOptionType.LIST -> {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(label, color = androidx.compose.ui.graphics.Color.White)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                @OptIn(ExperimentalLayoutApi::class)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     spec.choices.forEach { choice ->
                         FilterChip(
                             selected = value?.toString() == choice,
                             onClick = { onChange(choice) },
                             label = { Text(choice) },
+                            modifier = Modifier.faserfFocus(RoundedCornerShape(10.dp)),
                         )
                     }
                 }

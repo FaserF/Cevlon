@@ -39,8 +39,11 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
+import de.faserf.designsystem.tv.TvGraphicsCapabilityTier
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -93,13 +96,16 @@ fun HeroCarouselRow(
     onStep: (Int) -> Unit,
     onOpenDetail: (SeerrWallpaperItem) -> Unit,
     onHeroFocusChanged: (Boolean) -> Unit = {},
+    isIdle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
     val safeIndex = ((activeIndex % items.size) + items.size) % items.size
     val activeItem = items[safeIndex]
     val context = LocalContext.current
-    val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsState()
+    val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsStateWithLifecycle()
+    val reducedMotion = rememberIsReducedMotion()
+    val tvTier = LocalFaserfTvGraphicsTier.current
     val badgeSpec = ecoCfg.jellyfinLibraryBadgeMappings
     var isFocused by remember { mutableStateOf(false) }
 
@@ -127,13 +133,18 @@ fun HeroCarouselRow(
         animationSpec = tween(180),
         label = "heroStageScale",
     )
-    val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
-    val ambientZoom by kenBurns.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.045f,
-        animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
-        label = "heroAmbientZoom",
-    )
+    val allowAmbientZoom = !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.MINIMAL
+    val ambientZoom = if (allowAmbientZoom) {
+        val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
+        kenBurns.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.045f,
+            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
+            label = "heroAmbientZoom",
+        ).value
+    } else {
+        1.0f
+    }
     val accent = remember(activeItem.source) { heroSourceAccent(activeItem.source) }
     val horizontalScrim = remember {
         Brush.horizontalGradient(

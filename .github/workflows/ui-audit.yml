@@ -28,6 +28,9 @@ jobs:
       dist_dir: web/dist
       mode: web-spa
       check_pwa: true
+      check_offline: true
+      strict_ux: true
+      run_playwright: "true"
       build_cmd: npm run build
       template_ref: v11
     secrets: inherit

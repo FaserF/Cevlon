@@ -8,18 +8,18 @@
     <style>
       :root {
         color-scheme: dark;
-        --rx-bg: oklch(13.08% 0.0095 285);
-        --rx-frame-bg: oklch(14.08% 0.0044 285.82);
+        --rx-bg: var(--faserf-bg, oklch(13.08% 0.0095 285));
+        --rx-frame-bg: var(--faserf-surface, oklch(14.08% 0.0044 285.82));
         --rx-video-bg: oklch(0% 0 0);
-        --rx-header-bg: oklch(14.08% 0.0044 285.82 / 0.72);
-        --rx-card-bg: oklch(21.03% 0.0059 285.89 / 0.62);
-        --rx-border: rgb(255 255 255 / 0.1);
-        --rx-border-strong: rgb(255 255 255 / 0.12);
-        --rx-text: oklch(96.74% 0.0013 286.38);
-        --rx-text-soft: oklch(91.97% 0.004 286.32);
-        --rx-muted: oklch(71.18% 0.0129 286.07);
-        --rx-accent: oklch(82.76% 0.1013 230.32);
-        --rx-accent-bg: oklch(75.35% 0.139 232.66 / 0.14);
+        --rx-header-bg: var(--faserf-glass-surface-1, oklch(14.08% 0.0044 285.82 / 0.72));
+        --rx-card-bg: var(--faserf-glass-surface-2, oklch(21.03% 0.0059 285.89 / 0.62));
+        --rx-border: var(--faserf-glass-border, rgb(255 255 255 / 0.1));
+        --rx-border-strong: var(--faserf-border-strong, rgb(255 255 255 / 0.12));
+        --rx-text: var(--faserf-text, oklch(96.74% 0.0013 286.38));
+        --rx-text-soft: var(--faserf-text, oklch(91.97% 0.004 286.32));
+        --rx-muted: var(--faserf-text-muted, oklch(71.18% 0.0129 286.07));
+        --rx-accent: var(--faserf-accent-text, oklch(82.76% 0.1013 230.32));
+        --rx-accent-bg: var(--faserf-accent-soft, oklch(75.35% 0.139 232.66 / 0.14));
         --rx-accent-border: oklch(75.35% 0.139 232.66 / 0.35);
         --rx-glow-a: oklch(75.35% 0.139 232.66 / 0.16);
         --rx-glow-b: oklch(62.68% 0.2325 303.9 / 0.12);
@@ -35,7 +35,7 @@
           radial-gradient(circle at bottom right, var(--rx-glow-b), transparent 45%),
           var(--rx-bg);
       }
-      .receiver-shell { display: flex; flex-direction: column; min-height: 100vh; padding: 32px 48px; gap: 24px; }
+      .receiver-shell { display: flex; flex-direction: column; min-height: 100vh; padding: max(5vh, 32px) max(5vw, 48px); gap: 24px; }
       .receiver-header {
         display: flex; align-items: center; justify-content: space-between;
         padding: 18px 24px; border-radius: 20px;
@@ -57,7 +57,7 @@
       .entry-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
       .entry-label { font-size: 1.15rem; font-weight: 600; color: var(--rx-text); }
       .entry-right { text-align: right; }
-      .entry-value { display: block; font-size: 1.15rem; font-family: ui-monospace, monospace; color: var(--rx-accent); }
+      .entry-value { display: block; font-size: 1.15rem; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; color: var(--rx-accent); }
       .entry-meta { display: block; font-size: 0.85rem; color: var(--rx-muted); }
       .music-card { display: flex; gap: 32px; align-items: flex-start; }
       .music-art { width: 280px; height: 280px; object-fit: cover; border-radius: 18px; border: 1px solid var(--rx-border-strong); }
@@ -68,8 +68,11 @@
       .web-frame { width: 100%; min-height: 70vh; border: 1px solid var(--rx-border); border-radius: 20px; background: var(--rx-frame-bg); }
       .idle-heading { margin: 0 0 8px; font-size: 1.4rem; }
       .empty-text { margin: 0; color: var(--rx-muted); font-size: 1rem; }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+      }
     </style>
-    <script src="//www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js" async></script>
+    <script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js" async></script>
   </head>
   <body>
     <div id="receiver-root"></div>

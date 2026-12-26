@@ -6,6 +6,7 @@ import de.faserf.desktop.DesktopLog
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -98,10 +99,12 @@ class DesktopSpotifyConnectReceiver(
         val oldServer = server
         player = null
         server = null
+        _state.value = _state.value.copy(running = false, connectedUser = "")
         scope.launch {
             runCatching { oldPlayer?.close() }
             runCatching { oldServer?.close() }
-            _state.value = _state.value.copy(running = false, connectedUser = "")
+        }.invokeOnCompletion {
+            scope.cancel()
         }
     }
 

@@ -2,13 +2,17 @@
 package de.faserf.integrations.dbf
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
@@ -39,7 +43,14 @@ import de.faserf.integration.transit.TransitWalkAdvice
 class DbfGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val cfg = EcosystemConfigStore.get(context).current
-        val german = context.resources.configuration.locales[0]?.language == "de"
+        val sysLang = context.resources.configuration.locales[0]?.language.orEmpty()
+        val effectiveLang = cfg.appLanguage.takeIf { it.isNotBlank() && !it.equals("system", ignoreCase = true) } ?: sysLang
+        val german = effectiveLang.startsWith("de", ignoreCase = true)
+        val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://integrations")).apply {
+            setPackage(context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }.takeIf { it.resolveActivity(context.packageManager) != null }
+            ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
         val entries = TransitLocationResolver.parseStationConfigs(cfg.dbfFavoriteStations, cfg.dbfWalkTimeMinutes)
         val activeEntry = entries.firstOrNull()
         val station = activeEntry?.name.orEmpty()
@@ -56,7 +67,8 @@ class DbfGlanceWidget : GlanceAppWidget() {
                     .fillMaxSize()
                     .background(Color(0xEB0B1221))
                     .cornerRadius(22.dp)
-                    .padding(14.dp),
+                    .padding(14.dp)
+                    .let { mod -> if (launchIntent != null) mod.clickable(actionStartActivity(launchIntent)) else mod },
             ) {
                 Row(
                     modifier = GlanceModifier.fillMaxWidth(),

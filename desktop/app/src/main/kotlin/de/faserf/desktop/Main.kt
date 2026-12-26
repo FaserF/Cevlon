@@ -18,6 +18,7 @@ import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.style.DesktopWallpaperStyleStore
 import de.faserf.desktop.ui.DesktopShell
 import de.faserf.desktop.ui.LocalDirectCompositionHost
+import de.faserf.desktop.ui.LocalDirectCompositionNativeHandle
 import de.faserf.desktop.ui.toPanelCallbacks
 import de.faserf.desktop.ui.toPanelState
 import de.faserf.desktop.windows.DesktopSystemTray
@@ -184,6 +185,7 @@ fun main(args: Array<String>) {
             }
         },
         onHideWindow = { appWindow.hide() },
+        isWindowVisible = { appWindow.isWindowVisible },
         onToggleRemoteAgent = { remoteAgent.toggleEnabled() },
         onOpenSwitchCraft = {
             controller.navigate(DesktopRoute.SWITCHCRAFT)
@@ -200,6 +202,17 @@ fun main(args: Array<String>) {
     )
 
     var exitCode = 0
+    val closedOnce = java.util.concurrent.atomic.AtomicBoolean(false)
+    fun shutdownOnce() {
+        if (!closedOnce.compareAndSet(false, true)) return
+        runCatching { nativeCoordinator.close() }
+        runCatching { singleInstanceIpc.close() }
+        runCatching { spotifyConnect.stop() }
+        runCatching { controlServer?.close() }
+        runCatching { remoteAgent.close() }
+        runCatching { tray.close() }
+        runCatching { controller.close() }
+    }
     appWindow.onClose = { reason ->
         if (reason is DirectCompositionCloseReason.Failure) {
             exitCode = 1
@@ -255,20 +268,15 @@ fun main(args: Array<String>) {
                 }
             }
             DisposableEffect(Unit) {
-                onDispose {
-                    nativeCoordinator.close()
-                    singleInstanceIpc.close()
-                    spotifyConnect.stop()
-                    controlServer?.close()
-                    remoteAgent.close()
-                    tray.close()
-                    controller.close()
-                }
+                onDispose { shutdownOnce() }
             }
 
             val remoteSnap by remoteAgent.state.collectAsState()
             val remoteCallbacks = remember(remoteAgent) { remoteAgent.toPanelCallbacks() }
-            CompositionLocalProvider(LocalDirectCompositionHost provides true) {
+            CompositionLocalProvider(
+                LocalDirectCompositionHost provides true,
+                LocalDirectCompositionNativeHandle provides appWindow.nativeWindowHandle,
+            ) {
                 DesktopShell(
                     controller = controller,
                     onToggleFullscreen = { appWindow.toggleFullscreen() },
@@ -279,13 +287,7 @@ fun main(args: Array<String>) {
         }
     } finally {
         runCatching { appScope.cancel() }
-        runCatching { nativeCoordinator.close() }
-        runCatching { singleInstanceIpc.close() }
-        runCatching { spotifyConnect.stop() }
-        runCatching { controlServer?.close() }
-        runCatching { remoteAgent.close() }
-        runCatching { tray.close() }
-        runCatching { controller.close() }
+        shutdownOnce()
     }
     if (exitCode != 0) exitProcess(exitCode)
 }

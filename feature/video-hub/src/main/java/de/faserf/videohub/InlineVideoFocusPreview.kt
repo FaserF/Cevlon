@@ -48,9 +48,12 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import coil.compose.AsyncImage
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.glass.LocalFaserfGlassTier
 import de.faserf.designsystem.motion.FaserfMotion
+import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
+import de.faserf.designsystem.tv.TvGraphicsCapabilityTier
 import de.faserf.videobridge.VideoInlinePreviewResolver
 import de.faserf.videobridge.VideoInlinePreviewSpec
 import de.faserf.videobridge.VideoPreviewKind
@@ -71,8 +74,11 @@ fun InlineVideoFocusPreview(
     modifier: Modifier = Modifier,
     proxyPreviewBaseUrl: String? = null,
     debounceMs: Long = VideoInlinePreviewSpec.DEFAULT_FOCUS_DEBOUNCE_MS,
+    isIdle: Boolean = false,
 ) {
     val tier = LocalFaserfGlassTier.current
+    val tvTier = LocalFaserfTvGraphicsTier.current
+    val reducedMotion = rememberIsReducedMotion()
     val ctx = LocalContext.current
     val powerSaveMode = remember(ctx) {
         (ctx.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
@@ -149,13 +155,18 @@ fun InlineVideoFocusPreview(
         }
     }
 
-    val motion = rememberInfiniteTransition(label = "inline_preview_kb")
-    val zoom by motion.animateFloat(
-        initialValue = 1.0f,
-        targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Reverse),
-        label = "inline_preview_zoom",
-    )
+    val allowKenBurns = previewActive && !videoReady && !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.MINIMAL
+    val zoom = if (allowKenBurns) {
+        val motion = rememberInfiniteTransition(label = "inline_preview_kb")
+        motion.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.08f,
+            animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Reverse),
+            label = "inline_preview_zoom",
+        ).value
+    } else {
+        1.0f
+    }
 
     Box(modifier = modifier.fillMaxSize()) {
         if (previewActive && spec != null) {

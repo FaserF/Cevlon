@@ -338,26 +338,26 @@ private fun NewsActionRow(
     val cs = MaterialTheme.colorScheme
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         if (onToggleLike != null) {
-            IconButton(onClick = onToggleLike, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onToggleLike, modifier = Modifier.size(48.dp)) {
                 Icon(
                     if (isLiked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt,
                     contentDescription = if (german) "Mehr davon" else "More like this",
                     tint = if (isLiked) cs.primary else cs.onSurfaceVariant,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
         if (onToggleDislike != null) {
-            IconButton(onClick = onToggleDislike, modifier = Modifier.size(34.dp)) {
+            IconButton(onClick = onToggleDislike, modifier = Modifier.size(48.dp)) {
                 Icon(
                     if (isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
                     contentDescription = if (german) "Weniger davon" else "Less like this",
                     tint = if (isDisliked) cs.error else cs.onSurfaceVariant,
-                    modifier = Modifier.size(17.dp),
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
-        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(48.dp)) {
             Icon(
                 if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                 contentDescription = if (german) "Merken" else "Bookmark",
@@ -365,10 +365,10 @@ private fun NewsActionRow(
                 modifier = Modifier.size(18.dp),
             )
         }
-        IconButton(onClick = onShare, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Share, contentDescription = if (german) "Teilen" else "Share", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
-        IconButton(onClick = onMute, modifier = Modifier.size(34.dp)) {
+        IconButton(onClick = onMute, modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.VisibilityOff, contentDescription = if (german) "Quelle ausblenden" else "Hide source", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
         }
     }

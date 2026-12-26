@@ -254,4 +254,11 @@
     <string name="desk_vid_pull_server">Vom Server laden</string>
     <string name="desk_vid_clear_queue">Warteschlange leeren</string>
     <string name="desk_vid_no_bookmarks">Noch keine Lesezeichen.</string>
+    <string name="desk_shortcuts_subtitle">Globale, Navigations- und Mediensteuerung</string>
+    <string name="desk_agy_mode_label">Ausführungsmodus</string>
+    <string name="desk_agy_relay_label">Notfall-Kontingent-Relay</string>
+    <string name="desk_agy_relay_off">Aus</string>
+    <string name="desk_agy_prompt_hint">Nachricht an %1$s oder Aufgabe senden…</string>
+    <string name="desk_retry">Erneut versuchen</string>
+    <string name="desk_empty_items">Noch keine Einträge vorhanden.</string>
 </resources>

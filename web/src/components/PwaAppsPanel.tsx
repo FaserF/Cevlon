@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { createPortal } from "react-dom";
 import { ExternalLink, Globe, Plus, Trash2, X } from "lucide-react";
 import { useI18n } from "../i18n";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import {
   PWA_STARTER_TEMPLATES,
   isValidPwaUrl,
@@ -33,6 +34,7 @@ export function PwaAppsPanel({
   const [selectedTemplate, setSelectedTemplate] = useState<PwaStarterTemplate | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [launched, setLaunched] = useState<PwaAppEntry | null>(null);
+  const dialogRef = useDialogA11y({ open: Boolean(launched), onClose: () => setLaunched(null) });
 
   if (!active || !installed) {
     return (
@@ -200,6 +202,7 @@ export function PwaAppsPanel({
 
       {launched && typeof document !== "undefined" && createPortal(
         <div
+          ref={dialogRef}
           role="dialog"
           aria-modal="true"
           aria-label={launched.name}
