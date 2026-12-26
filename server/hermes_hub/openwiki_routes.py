@@ -34,7 +34,7 @@ def _load_wiki_store() -> dict[str, dict[str, Any]]:
 
 
 def _save_wiki_store(store: dict[str, dict[str, Any]]) -> None:
-    os.makedirs(DATA_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(WIKI_FILE) or ".", exist_ok=True)
     tmp = f"{WIKI_FILE}.tmp"
     with open(tmp, "w", encoding="utf-8") as fh:
         json.dump(store, fh, ensure_ascii=False, indent=2)

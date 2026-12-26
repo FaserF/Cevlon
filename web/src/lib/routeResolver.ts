@@ -194,11 +194,6 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
     };
   }
 
-const DIRECT_ROUTES: ReadonlySet<AppRouteId> = new Set([
-  "home", "media", "apps", "antigravity", "plugins", "smarthome",
-  "routines", "notifications", "hermes", "comms", "switchcraft", "nexscore", "settings", "about",
-]);
-
 function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): {
   route?: AppRouteId;
   pluginSlug?: string | null;
@@ -219,7 +214,7 @@ function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): 
       const tab = innerParams.get("tab") || (segs[1] === "audio" ? "audio" : null);
       return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
     }
-    if (DIRECT_ROUTES.has(host as AppRouteId)) {
+    if (ALL_ROUTES.has(host)) {
       return { route: host as AppRouteId };
     }
   }
@@ -233,7 +228,7 @@ function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): 
     const tab = hashParams.get("tab") || params.get("tab");
     return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
   }
-  if (DIRECT_ROUTES.has(normPath as AppRouteId)) {
+  if (ALL_ROUTES.has(normPath)) {
     return { route: normPath as AppRouteId, pluginSlug: pluginQuery ?? null };
   }
   if (pluginQuery) {
