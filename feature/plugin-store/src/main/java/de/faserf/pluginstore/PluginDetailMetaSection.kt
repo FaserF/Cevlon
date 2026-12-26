@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.faserf.plugin.PluginChangelogCache
 
 /**
  * Home Assistant-style metadata bar, interactive links (Web Store, Docs, Source, Issue, Share /my/),

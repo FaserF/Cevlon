@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TPL_REF = "v12.0.0"
+TPL_REF = "v12"
 
 
 def _load_central() -> Any:

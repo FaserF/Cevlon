@@ -134,7 +134,7 @@ showcase_tabs:
       icon: bot
       badge: Hermes Super-App
       title: 25 Virtual Apps & Unified Store Hub
-      subtitle: 13 Core apps plus 12 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, GameSeerr, Shop Studio, OmniDesk & Web Apps.
+      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
         - Unified Store with 58 modular plugins & AI Studio
@@ -297,8 +297,6 @@ store:
   title: Smart Home Launcher Store
   subtitle: Home Assistant-style Marketplace for all 58 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
   app_scheme: faserf-app
-  alt_schemes:
-    - smarthome-launcher
   android_package: de.fabiseitz.launcher
   pwa_protocol: web+smarthome
   releases_url: https://github.com/FaserF/smarthome-launcher/releases
@@ -351,7 +349,7 @@ i18n:
       phone-apps:
         label: 25 Virtual Apps
         title: 25 Virtual Apps & Unified Store Hub
-        subtitle: 13 Core apps plus 12 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, GameSeerr, Shop Studio, OmniDesk & Web Apps.
+        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
       phone-remote:
         label: TV Remote & ADB
         title: Dual-Transport TV Remote & Phone Link

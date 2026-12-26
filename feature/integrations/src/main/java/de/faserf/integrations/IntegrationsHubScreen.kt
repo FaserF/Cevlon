@@ -89,9 +89,9 @@ fun IntegrationsHubScreen(
     val isDe = remember(activeLocale) { activeLocale.language.equals("de", ignoreCase = true) }
     val connectors = remember(registry, cfg) {
         registry.all().filter { conn ->
-            if (!MiniOsProviderBridge.isPluginActive(pluginSlugForIntegration(conn.id.slug))) return@filter false
+            if (!MiniOsProviderBridge.isPluginActive(conn.id.pluginSlug)) return@filter false
             if (!cfg.hideUnavailableFeatures) true
-            else FeatureAvailabilityResolver.forFeature(cfg, integrationFeatureIdForSlug(conn.id.slug)).available
+            else FeatureAvailabilityResolver.forFeature(cfg, conn.id.featureId).available
         }
     }
     var snapshots by remember { mutableStateOf<Map<IntegrationId, IntegrationWidgetSnapshot>>(emptyMap()) }
@@ -283,41 +283,5 @@ fun IntegrationsHubScreen(
         }
             }
         }
-    }
-}
-
-private fun pluginSlugForIntegration(slug: String): String {
-    val s = slug.lowercase()
-    return when {
-        "paperless" in s -> "paperless"
-        "shield" in s -> "shielddns"
-        "aegis" in s -> "aegisbot"
-        "tailscale" in s -> "tailscale"
-        "dbf" in s || "transit" in s -> "dbf-transit"
-        "virtual" in s -> "virtual-android"
-        "openwrt" in s -> "openwrt"
-        "finance" in s -> "finance-hub"
-        "morphe" in s -> "morphe"
-        "mqtt" in s -> "mqtt-bridge"
-        "omni" in s -> "omniroute"
-        else -> s
-    }
-}
-
-private fun integrationFeatureIdForSlug(slug: String): String {
-    val s = slug.lowercase()
-    return when {
-        "paperless" in s -> "paperless"
-        "shield" in s -> "shielddns"
-        "aegis" in s -> "aegisbot"
-        "tailscale" in s -> "tailscale"
-        "dbf" in s || "transit" in s -> "dbf"
-        "virtual" in s -> "virtual_android"
-        "openwrt" in s -> "openwrt"
-        "finance" in s -> "finance"
-        "morphe" in s -> "morphe"
-        "mqtt" in s -> "mqtt"
-        "omni" in s -> "omniroute"
-        else -> s
     }
 }

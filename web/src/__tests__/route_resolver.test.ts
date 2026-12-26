@@ -55,5 +55,23 @@ describe("routeResolver", () => {
       hash: "#link=web%2Bsmarthome%3A%2F%2Fsmarthome",
     });
     expect(surfaceProto.initialRoute).toBe("smarthome");
+
+    const installHash = resolveInitialShellContext({
+      hostname: "hub.example.test",
+      pathname: "/",
+      search: "",
+      hash: "#plugins?install_repo=https%3A%2F%2Fgithub.com%2Fexample%2Fmy-plugin",
+    });
+    expect(installHash.initialRoute).toBe("plugins");
+    expect(installHash.initialInstallRepoUrl).toBe("https://github.com/example/my-plugin");
+
+    const installProto = resolveInitialShellContext({
+      hostname: "hub.example.test",
+      pathname: "/",
+      search: "",
+      hash: "#link=web%2Bsmarthome%3A%2F%2Fstore%2Finstall-repo%3Furl%3Dhttps%253A%252F%252Fgithub.com%252Fexample%252Fmy-plugin",
+    });
+    expect(installProto.initialRoute).toBe("plugins");
+    expect(installProto.initialInstallRepoUrl).toBe("https://github.com/example/my-plugin");
   });
 });

@@ -9,6 +9,7 @@ import de.faserf.plugin.AiPluginStudioClient
 import de.faserf.plugin.AiStudioConfig
 import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.GitHubPluginRepositoryClient
+import de.faserf.plugin.PluginCatalogMeta
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginHealthReport
 import de.faserf.plugin.PluginManifest

@@ -309,6 +309,7 @@ internal fun FaserfOverlayHost(
                         isTv = isTv,
                         tvOnly = BuildConfig.TV_ONLY,
                         initialPluginSlug = target.initialPluginSlug,
+                        initialInstallRepoUrl = target.initialInstallRepoUrl,
                         onBackHome = dismissOverlay,
                         onSyncNow = { scope.launch { ecosystem.pluginStoreController.syncWithMediaHub() } },
                         onExportedJson = { slug, jsonPayload ->

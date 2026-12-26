@@ -75,10 +75,10 @@ if (isIsolatedDesktopBuild) {
 dependencies {
     // Pure Kotlin/JVM shared protocol, Ambilight & Cast modules.
     implementation(project(":core:ambilight-core"))
-    implementation("de.faserf:cinema-protocol-core:11.2.0")
+    implementation("de.faserf:cinema-protocol-core:12.0.4")
     implementation("de.faserf:app-control-core:11.2.0")
     implementation("de.faserf:cast-core:11.2.0")
-    implementation("de.faserf:plugin-core:11.2.0")
+    implementation("de.faserf:plugin-core:12.0.4")
     implementation("de.faserf:mini-os-kernel:11.2.0")
     implementation("de.faserf:agy-core:11.2.0")
     implementation("de.faserf:streaming-hub-core:11.2.0")

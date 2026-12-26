@@ -37,6 +37,7 @@ export interface AppRouteContentProps {
   setMediaTab: (t: MediaSuiteTab) => void;
   setRoute: (r: AppRouteId) => void;
   initialPluginSlug?: string | null;
+  initialInstallRepoUrl?: string | null;
   mergedHealth: HubHealth | null;
   featureOverrides: Record<string, boolean>;
   setFeatureOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
@@ -77,7 +78,7 @@ export function AppRouteContent(p: AppRouteContentProps) {
         {p.route === "apps" && <SuiteAppsView onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
         {p.route === "antigravity" && <AntigravityView onHandoff={p.openHandoffPicker} />}
         {p.route === "plugins" && (
-          <PluginsSyncView initialPluginSlug={p.initialPluginSlug}
+          <PluginsSyncView initialPluginSlug={p.initialPluginSlug} initialInstallRepoUrl={p.initialInstallRepoUrl}
             onHandoff={p.openHandoffPicker}
             onOpenSwitchCraft={() => p.setRoute("switchcraft")}
             onOpenNexScore={() => p.setRoute("nexscore")}

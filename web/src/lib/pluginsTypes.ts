@@ -79,7 +79,7 @@ export function buildPluginStoreUrl(slug: string): string {
   return `${PUBLIC_STORE_BASE}/store/${encodeURIComponent(slug)}/`;
 }
 export function buildPluginDocsUrl(slug: string): string {
-  return `${PUBLIC_STORE_BASE}/docs/plugins/${encodeURIComponent(slug)}/`;
+  return buildPluginStoreUrl(slug);
 }
 export function buildPluginSourceUrl(slug: string): string {
   return `${PUBLIC_REPO_BASE}/tree/main/plugins/${encodeURIComponent(slug)}`;

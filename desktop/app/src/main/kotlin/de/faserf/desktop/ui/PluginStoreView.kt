@@ -66,6 +66,9 @@ fun PluginStoreView(controller: DesktopAppController) {
     LaunchedEffect(store.selectedPluginSlug) {
         if (!store.selectedPluginSlug.isNullOrBlank()) expandedSlug = store.selectedPluginSlug
     }
+    LaunchedEffect(store.pendingInstallRepoUrl) {
+        if (!store.pendingInstallRepoUrl.isNullOrBlank()) repoUrl = store.pendingInstallRepoUrl.orEmpty()
+    }
 
     val tabs = listOf(
         "official" to tr("desk_plugin_tab_official"),

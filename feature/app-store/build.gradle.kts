@@ -62,7 +62,7 @@ dependencies {
     api(project(":core:faserf-common"))
     implementation(project(":feature:ha-mqtt-bridge"))
     api("de.faserf:app-store-core:11.2.0")
-    implementation("de.faserf:plugin-core:11.2.0")
+    implementation("de.faserf:plugin-core:12.0.4")
     implementation("de.faserf:updater-core:11.2.0")
     implementation("de.faserf:updater-shizuku:11.2.0")
     implementation("de.faserf:updater-root:11.2.0")

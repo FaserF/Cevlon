@@ -13,7 +13,7 @@ One open-source (`GPL-3.0-only`) **Mini-OS Super-App** uniting **Android TV**, *
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/cevlon/releases)
 [![License](https://img.shields.io/badge/license-GPL--3.0--only-blue?style=flat-square)](https://github.com/FaserF/cevlon/blob/main/LICENSE)
 
-[Website & Docs](https://faserf.github.io/cevlon/) · [Plugin Store](https://faserf.github.io/cevlon/store/) · [Open in App (/my/)](https://faserf.github.io/cevlon/my/?redirect=store) · [Live Demo](https://faserf.github.io/cevlon/demo/) · [Showcase](#-showcase) · [Why It's More Than a Launcher](#-everything-in-one-hub) · [25 Virtual Apps](#-25-virtual-apps) · [Interfaces](#-interfaces--connectors) · [Native Android](#-native-android-capabilities) · [Quickstart](#-quickstart) · [Downloads](#-downloads)
+[Website](https://faserf.github.io/cevlon/) · [Plugin Store & Docs](https://faserf.github.io/cevlon/store/) · [Custom Repos](https://faserf.github.io/cevlon/store/?tab=custom) · [Open in App (/my/)](https://faserf.github.io/cevlon/my/?redirect=store) · [Live Demo](https://faserf.github.io/cevlon/demo/) · [Showcase](#-showcase) · [Why It's More Than a Launcher](#-everything-in-one-hub) · [25 Virtual Apps](#-25-virtual-apps) · [Interfaces](#-interfaces--connectors) · [Native Android](#-native-android-capabilities) · [Quickstart](#-quickstart) · [Downloads](#-downloads)
 
 > [!NOTE]
 > **Configurable & Standalone-Ready (`GPL-3.0-only`):** Runs completely standalone out of the box with zero hardcoded personal hosts or entities, or connects to your own Home Assistant, Media Hub, and AI stack via first-run Setup Wizards, 3 built-in presets, and a one-time bootstrap config. Clean, universal Pull Requests are welcome.
@@ -112,7 +112,8 @@ Start building plugins: [Plugin Architecture](docs/plugin-architecture.md) · [D
 All 25 Virtual Apps (`13 Core` + `12 Hermes Domain`) work as native drawer icons, TV 16:9 banners, Android shortcuts, and deep links (`faserf-app://`). Full reference: [docs/features-and-virtual-apps.md](docs/features-and-virtual-apps.md).
 
 - **Core (13):** `Settings` · `Remote` · `Media` (Cinema + Video + Streaming + Live TV) · `Music` · `Shorts` · `Hermes` · `Agents` · `Plugins` · `Updates` · `Store` · `Messages` · `Google Home` · `Cloud Phone`
-- **Hermes Domain (12):** `Chats` · `Monitor` · `Routines` · `News` · `Coding` · `Agora` · `Memory` · `Finance` · `GameSeerr` · `Shop Studio` · `OmniDesk` · `Web Apps`
+- **Hermes Domain (11):** `Chats` · `Monitor` · `Routines` · `News` · `Coding` · `Agora` · `Memory` · `Finance` · `Shop Studio` · `OmniDesk` · `Web Apps`
+- **Built-In Gaming Super-App:** `NexScore` (29 games & couch boards, Jackbox QR phone controller, discovery/deals/wishlist & ecosystem career)
 
 ---
 

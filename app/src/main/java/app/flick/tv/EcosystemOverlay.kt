@@ -44,6 +44,7 @@ sealed interface EcosystemOverlay {
         val initialTab: String? = null,
         val initialAppId: String? = null,
         val initialPluginSlug: String? = null,
+        val initialInstallRepoUrl: String? = null,
     ) : EcosystemOverlay
     data object StreamingHub : EcosystemOverlay
     data class MessagingHub(val initialThreadId: String? = null) : EcosystemOverlay

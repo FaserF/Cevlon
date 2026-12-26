@@ -19,8 +19,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import de.faserf.desktop.state.DesktopPluginCatalogMeta
-import de.faserf.desktop.state.DesktopPluginCatalogMetaParser
+import de.faserf.plugin.PluginCatalogMeta
+import de.faserf.plugin.PluginChangelogCache
 import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
@@ -52,9 +52,9 @@ private fun copyToClipboard(text: String) {
 @Composable
 internal fun DesktopPluginMetaBar(
     slug: String,
-    meta: DesktopPluginCatalogMeta?,
+    meta: PluginCatalogMeta?,
 ) {
-    val resolved = remember(slug, meta) { meta ?: DesktopPluginCatalogMetaParser.fallbackFor(slug) }
+    val resolved = remember(slug, meta) { meta ?: PluginChangelogCache.fallbackFor(slug) }
     var showChangelog by remember(slug) { mutableStateOf(false) }
     var copied by remember(slug) { mutableStateOf(false) }
 

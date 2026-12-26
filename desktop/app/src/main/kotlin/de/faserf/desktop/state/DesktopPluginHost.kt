@@ -12,6 +12,8 @@ import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.GitHubPluginRepositoryClient
 import de.faserf.plugin.LauncherPlugin
 import de.faserf.plugin.NormalizedGitHubRepo
+import de.faserf.plugin.PluginCatalogMeta
+import de.faserf.plugin.PluginChangelogCache
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginHealthReport
 import de.faserf.plugin.PluginHealthStatus
@@ -52,7 +54,8 @@ data class DesktopPluginStoreState(
     val fetchedRepo: NormalizedGitHubRepo? = null,
     val activeTab: String = "official",
     val selectedPluginSlug: String? = null,
-    val catalogMeta: Map<String, DesktopPluginCatalogMeta> = emptyMap(),
+    val pendingInstallRepoUrl: String? = null,
+    val catalogMeta: Map<String, PluginCatalogMeta> = emptyMap(),
     val generatedBundle: GeneratedPluginBundle? = null,
     val previewDoc: PluginUiDocument? = null,
     val lastHookOutput: String? = null,
@@ -147,7 +150,7 @@ class DesktopPluginHost(
         }.orEmpty()
         val loadedMeta = root?.resolve("changelog-cache.json")?.let { cacheFile ->
             if (Files.isRegularFile(cacheFile)) {
-                runCatching { DesktopPluginCatalogMetaParser.parse(Files.readString(cacheFile)) }.getOrDefault(emptyMap())
+                runCatching { PluginChangelogCache.parse(Files.readString(cacheFile)) }.getOrDefault(emptyMap())
             } else {
                 emptyMap()
             }
@@ -208,6 +211,10 @@ class DesktopPluginHost(
             activeTab = if (slug != null) "official" else _state.value.activeTab,
             selectedPluginSlug = slug,
         )
+    }
+
+    fun queueInstallRepo(repoUrl: String) {
+        _state.value = _state.value.copy(activeTab = "github", pendingInstallRepoUrl = repoUrl)
     }
 
     fun setPluginEnabled(

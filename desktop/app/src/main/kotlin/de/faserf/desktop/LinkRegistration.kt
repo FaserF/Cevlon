@@ -16,7 +16,7 @@ import kotlin.io.path.invariantSeparatorsPathString
 object LinkRegistration {
     private const val TAG = "LinkRegistration"
     const val SCHEME = "faserf-app"
-    val SCHEMES = listOf("faserf-app", "smarthome-launcher")
+    val SCHEMES = listOf("faserf-app")
 
     fun register() {
         val launcher = System.getProperty("jpackage.app-path")?.let(Path::of) ?: return

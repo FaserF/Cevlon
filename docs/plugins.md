@@ -2,8 +2,9 @@
 
 [![Open Store in SmartHome Launcher](https://img.shields.io/badge/Open%20Store-Smart%20Home%20Launcher-0284c7?style=for-the-badge)](https://faserf.github.io/smarthome-launcher/my/?redirect=store)
 
-> **Live Marketplace:** Browse all **58 plugins**, audio extensions, SDK examples, changelogs, and configuration schemas at **[faserf.github.io/smarthome-launcher/store/](https://faserf.github.io/smarthome-launcher/store/)**.
-> **Universal App Links (`/my/`):** Share deep links that open in Android, Windows Desktop, or your self-hosted Web PWA via **[faserf.github.io/smarthome-launcher/my/](https://faserf.github.io/smarthome-launcher/my/)**.
+> **Live Marketplace & Docs (Single SSoT):** Browse all **58 plugins**, audio extensions, SDK examples, **Custom GitHub Repos**, changelogs, and formatted docs at **[faserf.github.io/smarthome-launcher/store/](https://faserf.github.io/smarthome-launcher/store/)**.
+> **Universal App Links (`/my/`):** Share plugin & custom-repo install links via **[faserf.github.io/smarthome-launcher/my/](https://faserf.github.io/smarthome-launcher/my/)** (canonical scheme: `faserf-app://`).
+> **Centralized Tooling (`v12.0.0`):** Validation, git-log changelog generation, scaffolding, and starter templates live in `FaserF/repo-template` (`reusable-plugins.yml@v12.0.0`, `templates/launcher-plugin/`). Schema `v1.0` is no longer supported.
 
 SmartHome Launcher (`GPL-3.0-only`) is built on a **Mini-OS Kernel + Modular Plugin** architecture
 (`schema_version: "2.0"`) spanning **Android TV**, **Android Phones & Tablets**, **Windows Desktop**,

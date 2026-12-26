@@ -2,6 +2,8 @@
 package de.faserf.pluginstore
 
 import de.faserf.minios.MiniOsKernel
+import de.faserf.plugin.PluginCatalogMeta
+import de.faserf.plugin.PluginChangelogCache
 import de.faserf.plugin.PluginConfigStore
 import de.faserf.plugin.PluginHealthReport
 import de.faserf.plugin.PluginHealthStatus

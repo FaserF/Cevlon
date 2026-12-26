@@ -3,6 +3,8 @@ package de.faserf.pluginstore
 import android.content.res.AssetManager
 import de.faserf.common.FaserfLogger
 import de.faserf.plugin.AudioExtensionCatalogEntry
+import de.faserf.plugin.PluginCatalogMeta
+import de.faserf.plugin.PluginChangelogCache
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginRepositoryIndex
 import de.faserf.plugin.PluginTranslations

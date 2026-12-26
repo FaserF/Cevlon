@@ -50,12 +50,14 @@ export function PluginsSyncView({
   onOpenSwitchCraft,
   onOpenNexScore,
   initialPluginSlug,
+  initialInstallRepoUrl,
   onNavigate,
 }: {
   onHandoff?: (payload: UniversalHandoffPayload) => void;
   onOpenSwitchCraft?: () => void;
   onOpenNexScore?: () => void;
   initialPluginSlug?: string | null;
+  initialInstallRepoUrl?: string | null;
   onNavigate?: (route: "antigravity" | "switchcraft" | "nexscore") => void;
 } = {}) {
   const { t } = useI18n();
@@ -66,9 +68,16 @@ export function PluginsSyncView({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [tombstones, setTombstones] = useState<string[]>([]);
   const [filter, setFilter] = useState<PluginStoreFilter>("all");
-  const [repoUrl, setRepoUrl] = useState("");
+  const [repoUrl, setRepoUrl] = useState(initialInstallRepoUrl ?? "");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialInstallRepoUrl) {
+      setRepoUrl(initialInstallRepoUrl);
+      setNotice(`Ready to install custom repository: ${initialInstallRepoUrl}`);
+    }
+  }, [initialInstallRepoUrl]);
   const [editing, setEditing] = useState<SyncedPluginItem | null>(null);
   const [draftOptions, setDraftOptions] = useState<Record<string, string>>({});
 

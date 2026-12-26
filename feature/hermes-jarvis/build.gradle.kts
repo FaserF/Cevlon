@@ -36,7 +36,7 @@ dependencies {
     api(project(":core:faserf-common"))
     implementation(project(":feature:ha-mqtt-bridge"))
     implementation("de.faserf:automation-core:11.2.0")
-    implementation("de.faserf:integration-core:11.2.0")
+    implementation("de.faserf:integration-core:12.0.4")
     implementation("de.faserf:privatedns-core:11.2.0")
     implementation("de.faserf:virtual-apps-core:11.2.0")
     implementation("de.faserf:hermes-virtual-apps:11.2.0")

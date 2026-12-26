@@ -188,28 +188,19 @@ internal object EcosystemDeepLinkRouter {
         ecosystem: FaserfEcosystemHost,
         standalone: Boolean,
     ): Boolean {
-        val segs = uri.pathSegments
-        val firstSeg = segs.firstOrNull()?.lowercase().orEmpty()
-        val pluginSlug = uri.getQueryParameter("plugin")?.takeIf { it.isNotBlank() }
-            ?: uri.getQueryParameter("slug")?.takeIf { it.isNotBlank() }
-            ?: when {
-                firstSeg == "plugin" || firstSeg == "plugins" -> segs.getOrNull(1)?.takeIf { it.isNotBlank() }
-                host == "plugins" && firstSeg.isNotBlank() && firstSeg !in setOf("official", "audio", "audio_extensions", "github", "studio", "ai_studio", "apps") -> firstSeg
-                else -> null
-            }
-        val appId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
-            ?: if (firstSeg == "app") segs.getOrNull(1)?.takeIf { it.isNotBlank() } else null
-        val tab = when {
-            pluginSlug != null -> "official"
-            firstSeg == "audio" || firstSeg == "audio_extensions" -> "audio_extensions"
-            appId != null || firstSeg == "app" || firstSeg == "apps" -> "apps"
-            firstSeg.isNotBlank() -> firstSeg
-            else -> uri.getQueryParameter("tab")?.takeIf { it.isNotBlank() }
+        val parsed = de.faserf.plugin.PluginStoreDeepLink.parse(uri.toString())
+        val overlay = when (parsed) {
+            is de.faserf.plugin.PluginStoreTarget.InstallRepo ->
+                EcosystemOverlay.StoreAndPlugins(initialTab = "github_plugins", initialInstallRepoUrl = parsed.repoUrl)
+            is de.faserf.plugin.PluginStoreTarget.PluginDetail ->
+                EcosystemOverlay.StoreAndPlugins(initialTab = "official", initialPluginSlug = parsed.slug)
+            is de.faserf.plugin.PluginStoreTarget.AudioExtension ->
+                EcosystemOverlay.StoreAndPlugins(initialTab = "audio_extensions")
+            is de.faserf.plugin.PluginStoreTarget.Overview ->
+                EcosystemOverlay.StoreAndPlugins(initialTab = parsed.tab, initialAppId = parsed.appId)
+            null -> EcosystemOverlay.StoreAndPlugins(initialTab = if (host == "plugins") "official" else null)
         }
-        ecosystem.openOverlay(
-            EcosystemOverlay.StoreAndPlugins(initialTab = tab, initialAppId = appId, initialPluginSlug = pluginSlug),
-            standalone,
-        )
+        ecosystem.openOverlay(overlay, standalone)
         return true
     }
 

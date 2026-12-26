@@ -66,7 +66,9 @@ def empty_ledger() -> dict[str, Any]:
 
 def _normalize_schema_version(raw: Any) -> str:
     ver = str(raw or "").strip()
-    return ver if ver in {"1.0", "2.0"} else "2.0"
+    if ver and ver != "2.0":
+        _LOGGER.warning("Upgrading unsupported schema_version=%r to 2.0", ver)
+    return "2.0"
 
 
 def _normalize_platform_overrides(raw: Any) -> dict[str, bool]:
@@ -83,9 +85,7 @@ def _normalize_platform_overrides(raw: Any) -> dict[str, bool]:
 def _normalize_entry(slug: str, raw: dict[str, Any]) -> dict[str, Any]:
     raw_platforms = raw.get("platforms")
     platforms = (
-        [str(p).strip().lower() for p in raw_platforms if str(p).strip()]
-        if isinstance(raw_platforms, list)
-        else []
+        [str(p).strip().lower() for p in raw_platforms if str(p).strip()] if isinstance(raw_platforms, list) else []
     )
     return {
         "slug": str(raw.get("slug") or slug).strip(),
@@ -140,8 +140,7 @@ def _merge_entry(server_e: dict[str, Any], incoming_e: dict[str, Any]) -> dict[s
     merged_overrides = dict(_normalize_platform_overrides(loser.get("platform_overrides")))
     merged_overrides.update(_normalize_platform_overrides(winner.get("platform_overrides")))
     winner["platform_overrides"] = merged_overrides
-    if winner.get("schema_version") == "1.0" and loser.get("schema_version") == "2.0":
-        winner["schema_version"] = "2.0"
+    winner["schema_version"] = "2.0"
     winner["installed"] = bool(winner.get("installed", True))
     winner["updated_at_ms"] = max(s_ts, i_ts)
     return winner
@@ -175,8 +174,12 @@ def merge_ledgers(server: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
     s_repos = {str(r).strip() for r in (server.get("custom_repos") or []) if str(r).strip()}
     i_repos = {str(r).strip() for r in (incoming.get("custom_repos") or []) if str(r).strip()}
 
-    s_entries = {str(k): _normalize_entry(str(k), v) for k, v in (server.get("entries") or {}).items() if isinstance(v, dict)}
-    i_entries = {str(k): _normalize_entry(str(k), v) for k, v in (incoming.get("entries") or {}).items() if isinstance(v, dict)}
+    s_entries = {
+        str(k): _normalize_entry(str(k), v) for k, v in (server.get("entries") or {}).items() if isinstance(v, dict)
+    }
+    i_entries = {
+        str(k): _normalize_entry(str(k), v) for k, v in (incoming.get("entries") or {}).items() if isinstance(v, dict)
+    }
     s_tombs = {str(k): int(v or 0) for k, v in (server.get("tombstones") or {}).items()}
     i_tombs = {str(k): int(v or 0) for k, v in (incoming.get("tombstones") or {}).items()}
 

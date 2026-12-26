@@ -36,10 +36,10 @@ kotlin {
 dependencies {
     api(project(":core:faserf-common"))
     api(project(":core:cinema-engine"))
-    api("de.faserf:cinema-protocol-core:11.2.0")
+    api("de.faserf:cinema-protocol-core:12.0.4")
     api("de.faserf:cast-core:11.2.0")
     api("de.faserf:video-bridge-core:11.2.0")
-    api("de.faserf:integration-core:11.2.0")
+    api("de.faserf:integration-core:12.0.4")
     implementation("de.faserf:compose-designsystem:11.2.0")
     implementation("de.faserf:media-core:11.2.0")
     implementation("de.faserf:notify-android:11.2.0")

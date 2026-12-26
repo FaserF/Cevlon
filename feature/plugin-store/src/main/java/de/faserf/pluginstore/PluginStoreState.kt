@@ -4,6 +4,7 @@ import de.faserf.plugin.AudioExtensionCatalogEntry
 import de.faserf.plugin.GeneratedPluginBundle
 import de.faserf.plugin.PermissionEscalationDiff
 import de.faserf.plugin.PluginAvailability
+import de.faserf.plugin.PluginCatalogMeta
 import de.faserf.plugin.PluginHealthReport
 import de.faserf.plugin.PluginHealthStatus
 import de.faserf.plugin.PluginManifest

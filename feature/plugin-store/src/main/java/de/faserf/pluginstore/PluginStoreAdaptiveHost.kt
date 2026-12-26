@@ -27,6 +27,7 @@ fun PluginStoreAdaptiveHost(
     topContentInset: Dp = 0.dp,
     initialTab: PluginStoreTab? = null,
     initialPluginSlug: String? = null,
+    initialInstallRepoUrl: String? = null,
     appsTabContent: (@Composable () -> Unit)? = null,
     onSyncNow: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
@@ -34,8 +35,12 @@ fun PluginStoreAdaptiveHost(
     val state by controller.uiState.collectAsState()
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(initialTab, initialPluginSlug, appsTabContent != null) {
+    LaunchedEffect(initialTab, initialPluginSlug, initialInstallRepoUrl, appsTabContent != null) {
         when {
+            !initialInstallRepoUrl.isNullOrBlank() -> {
+                controller.selectTab(if (appsTabContent != null) PluginStoreTab.OFFICIAL else PluginStoreTab.GITHUB_PLUGINS)
+                controller.addGitHubRepository(initialInstallRepoUrl)
+            }
             !initialPluginSlug.isNullOrBlank() -> {
                 controller.selectTab(PluginStoreTab.OFFICIAL)
                 controller.selectPlugin(initialPluginSlug)

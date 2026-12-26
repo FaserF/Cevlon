@@ -36,11 +36,11 @@ kotlin {
 
 dependencies {
     api(project(":core:faserf-common"))
-    api("de.faserf:plugin-core:11.2.0")
+    api("de.faserf:plugin-core:12.0.4")
     api("de.faserf:mini-os-kernel:11.2.0")
     api("de.faserf:pwa-engine-core:11.2.0")
     implementation("de.faserf:media-core:11.2.0")
-    implementation("de.faserf:cinema-protocol-core:11.2.0")
+    implementation("de.faserf:cinema-protocol-core:12.0.4")
     implementation("de.faserf:compose-designsystem:11.2.0")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.foundation:foundation")

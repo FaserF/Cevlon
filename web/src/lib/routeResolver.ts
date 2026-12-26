@@ -41,6 +41,7 @@ export interface InitialShellContext {
   subAppContext?: ResolvedSubAppContext;
   initialPluginSlug?: string | null;
   initialStoreTab?: string | null;
+  initialInstallRepoUrl?: string | null;
   shareTarget?: { title?: string; text?: string; url?: string } | null;
   linkToken?: string | null;
 }
@@ -117,6 +118,63 @@ export function formatRouteHash(route: AppRouteId, mediaTab?: MediaSuiteTab): st
   return `#${route}`;
 }
 
+const DIRECT_ROUTES: ReadonlySet<AppRouteId> = new Set([
+  "home", "media", "apps", "antigravity", "plugins", "smarthome",
+  "routines", "notifications", "hermes", "comms", "switchcraft", "nexscore", "settings", "about",
+]);
+
+function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): {
+  route?: AppRouteId;
+  pluginSlug?: string | null;
+  storeTab?: string | null;
+  installRepoUrl?: string | null;
+} | null {
+  const h = rawHash.replace(/^#/, "");
+  const pluginQuery = params.get("plugin") || params.get("slug");
+  const installQuery = params.get("install_repo");
+  if (h.startsWith("link=")) {
+    const decoded = decodeURIComponent(h.slice(5)).trim();
+    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app):\/\//i, "");
+    const [pathPart, qsPart = ""] = cleaned.split("?");
+    const segs = pathPart.split("/").filter(Boolean).map((s) => s.toLowerCase());
+    const innerParams = new URLSearchParams(qsPart);
+    const host = segs[0] ?? "";
+    if (host === "store" || host === "plugins" || host === "plugin_store") {
+      const installRepo =
+        innerParams.get("install_repo") ||
+        (segs[1] === "install-repo" ? innerParams.get("url") || innerParams.get("repo") : null);
+      if (installRepo) return { route: "plugins", installRepoUrl: installRepo, storeTab: "github" };
+      const slug = innerParams.get("plugin") || innerParams.get("slug")
+        || ((segs[1] === "plugin" || segs[1] === "plugins") ? segs[2] : null);
+      const tab = innerParams.get("tab") || (segs[1] === "audio" ? "audio" : null);
+      return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
+    }
+    if (DIRECT_ROUTES.has(host as AppRouteId)) {
+      return { route: host as AppRouteId };
+    }
+  }
+  const [hashPath, hashQs = ""] = h.split("?");
+  const hashParams = new URLSearchParams(hashQs);
+  const normPath = hashPath.replace(/^\/+/, "").toLowerCase();
+  if (normPath === "plugins" || normPath === "store" || normPath.startsWith("store/plugin/") || normPath.startsWith("plugins/")) {
+    const installRepo = hashParams.get("install_repo") || installQuery;
+    if (installRepo) return { route: "plugins", installRepoUrl: installRepo, storeTab: "github" };
+    const segs = normPath.split("/").filter(Boolean);
+    const slug = hashParams.get("plugin") || hashParams.get("slug") || pluginQuery
+      || ((segs[1] === "plugin" || segs[1] === "plugins") ? segs[2] : (segs[0] === "plugins" && segs[1] ? segs[1] : null));
+    const tab = hashParams.get("tab") || params.get("tab");
+    return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
+  }
+  if (DIRECT_ROUTES.has(normPath as AppRouteId)) {
+    return { route: normPath as AppRouteId, pluginSlug: pluginQuery ?? null };
+  }
+  if (installQuery) return { route: "plugins", installRepoUrl: installQuery, storeTab: "github" };
+  if (pluginQuery) {
+    return { route: "plugins", pluginSlug: pluginQuery };
+  }
+  return null;
+}
+
 /**
  * Resolves the initial shell route and mode from Sub-App context (`window.__FASERF_SUBAPP__`,
  * `?subapp=`, configured wildcard/explicit domains) plus generic hostname/path/query/hash heuristics.
@@ -173,6 +231,8 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
       mode: deepLink.route === "media" ? "music" : "hub",
       initialPluginSlug: deepLink.pluginSlug ?? null,
       initialStoreTab: deepLink.storeTab ?? null,
+      initialInstallRepoUrl: deepLink.installRepoUrl ?? null,
+      ...extras,
     };
   }
 
@@ -193,49 +253,6 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
       shareTarget,
     };
   }
-
-function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): {
-  route?: AppRouteId;
-  pluginSlug?: string | null;
-  storeTab?: string | null;
-} | null {
-  const h = rawHash.replace(/^#/, "");
-  const pluginQuery = params.get("plugin") || params.get("slug");
-  if (h.startsWith("link=")) {
-    const decoded = decodeURIComponent(h.slice(5)).trim();
-    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app|smarthome-launcher):\/\//i, "");
-    const [pathPart, qsPart = ""] = cleaned.split("?");
-    const segs = pathPart.split("/").filter(Boolean).map((s) => s.toLowerCase());
-    const innerParams = new URLSearchParams(qsPart);
-    const host = segs[0] ?? "";
-    if (host === "store" || host === "plugins" || host === "plugin_store") {
-      const slug = innerParams.get("plugin") || innerParams.get("slug")
-        || ((segs[1] === "plugin" || segs[1] === "plugins") ? segs[2] : null);
-      const tab = innerParams.get("tab") || (segs[1] === "audio" ? "audio" : null);
-      return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
-    }
-    if (ALL_ROUTES.has(host)) {
-      return { route: host as AppRouteId };
-    }
-  }
-  const [hashPath, hashQs = ""] = h.split("?");
-  const hashParams = new URLSearchParams(hashQs);
-  const normPath = hashPath.replace(/^\/+/, "").toLowerCase();
-  if (normPath === "plugins" || normPath === "store" || normPath.startsWith("store/plugin/") || normPath.startsWith("plugins/")) {
-    const segs = normPath.split("/").filter(Boolean);
-    const slug = hashParams.get("plugin") || hashParams.get("slug") || pluginQuery
-      || ((segs[1] === "plugin" || segs[1] === "plugins") ? segs[2] : (segs[0] === "plugins" && segs[1] ? segs[1] : null));
-    const tab = hashParams.get("tab") || params.get("tab");
-    return { route: "plugins", pluginSlug: slug ?? null, storeTab: tab };
-  }
-  if (ALL_ROUTES.has(normPath)) {
-    return { route: normPath as AppRouteId, pluginSlug: pluginQuery ?? null };
-  }
-  if (pluginQuery) {
-    return { route: "plugins", pluginSlug: pluginQuery };
-  }
-  return null;
-}
 
   const isAboutPath = /^\/about(\/|$)/.test(pathname) || pathname.endsWith("/about");
   if (isAboutPath || viewParam === "about") {
