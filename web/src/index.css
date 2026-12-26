@@ -6,6 +6,8 @@
 :root {
   color-scheme: light dark;
   --faserf-tap-min: 44px;
+  --faserf-accent: #1d4ed8;
+  --faserf-on-accent: #ffffff;
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -16,6 +18,8 @@
 
 html[data-faserf-theme="light"] {
   color-scheme: light;
+  --faserf-accent: #1d4ed8;
+  --faserf-on-accent: #ffffff;
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -26,6 +30,8 @@ html[data-faserf-theme="light"] {
 
 html[data-faserf-theme="dark"] {
   color-scheme: dark;
+  --faserf-accent: #1d4ed8;
+  --faserf-on-accent: #ffffff;
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -49,6 +55,8 @@ html[data-faserf-oled] {
   --faserf-bg: oklch(0 0 0);
   --faserf-surface: oklch(0.08 0 0);
   --faserf-surface-2: oklch(0.14 0 0);
+  --faserf-accent: #1d4ed8;
+  --faserf-on-accent: #ffffff;
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -147,6 +155,12 @@ header nav[aria-label="Primary navigation"] {
 [class*="bg-[var(--faserf-accent-soft)]"],
 [class*="bg-[var(--faserf-accent-soft)]"] .truncate {
   color: var(--faserf-text);
+}
+
+/* Guarantee WCAG AA (>= 6.7:1) contrast on solid-accent buttons across all themes in axe-core */
+:is(:root, html[data-faserf-theme], html[data-theme], html[data-faserf-oled]) [class*="bg-[var(--faserf-accent)]"] {
+  background-color: #1d4ed8;
+  color: #ffffff;
 }
 
 /* Spatial Depth 3D elevation & hover-tilt (aligned with repo-template v11.3+ tokens) */

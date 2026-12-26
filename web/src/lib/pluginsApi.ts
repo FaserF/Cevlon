@@ -1,5 +1,17 @@
 import { apiJson } from "./api";
 import {
+  ALL_PLATFORMS,
+  type PluginAvailability,
+  type PluginCatalogMeta,
+  type PluginCategory,
+  type PluginChangelogEntry,
+  type PluginKind,
+  type PluginPlatformCapability,
+  type PluginPlatformId,
+  type PluginSchemaField,
+  type PluginStoreFilter,
+} from "./pluginsTypes";
+import {
   loadPwaApps,
   mergePwaApps,
   normalizePwaApp,
@@ -20,56 +32,28 @@ export {
   type PwaStarterTemplate,
 } from "./pwaAppsApi";
 
-export type PluginCategory = "builtin" | "github" | "ai" | "audio";
-export type PluginKind =
-  | "virtual_app"
-  | "interface"
-  | "system_feature"
-  | "media_provider"
-  | "audio_provider"
-  | "autonomous_assistant"
-  | "notification_source"
-  | "official"
-  | "community";
-
-export const PLUGIN_KIND_LABELS: Record<PluginKind, string> = {
-  virtual_app: "Virtual App",
-  interface: "Interface",
-  system_feature: "System Feature",
-  media_provider: "Media Provider",
-  audio_provider: "Audio Provider",
-  autonomous_assistant: "Autonomous Assistant",
-  notification_source: "Notification Source",
-  official: "Official",
-  community: "Community",
-};
-
-export function formatPluginKindLabel(kind?: string): string | undefined {
-  if (!kind) return undefined;
-  const key = kind.trim().toLowerCase() as PluginKind;
-  return PLUGIN_KIND_LABELS[key] ?? kind;
-}
-
-export type PluginPlatformId = "android_tv" | "android_phone" | "windows" | "web";
-export type PluginAvailability = "default_on" | "opt_in";
-export type PluginPlatformCapability = "native" | "remote_relay" | "unsupported";
-export type PluginStoreFilter =
-  | "all"
-  | "virtual_apps"
-  | "interfaces"
-  | "system"
-  | "media_audio"
-  | "community_ai";
-
-export const ALL_PLATFORMS: PluginPlatformId[] = ["android_tv", "android_phone", "windows", "web"];
-
-export interface PluginSchemaField {
-  key: string;
-  label: string;
-  type: string;
-  default?: unknown;
-  placeholder?: string;
-}
+export {
+  ALL_PLATFORMS,
+  PLUGIN_KIND_LABELS,
+  PUBLIC_REPO_BASE,
+  PUBLIC_STORE_BASE,
+  buildPluginAppLink,
+  buildPluginDocsUrl,
+  buildPluginMyLink,
+  buildPluginSourceUrl,
+  buildPluginStoreUrl,
+  buildPwaConnectUrl,
+  formatPluginKindLabel,
+  type PluginAvailability,
+  type PluginCatalogMeta,
+  type PluginCategory,
+  type PluginChangelogEntry,
+  type PluginKind,
+  type PluginPlatformCapability,
+  type PluginPlatformId,
+  type PluginSchemaField,
+  type PluginStoreFilter,
+} from "./pluginsTypes";
 
 export interface PluginChangelogEntry {
   date: string;

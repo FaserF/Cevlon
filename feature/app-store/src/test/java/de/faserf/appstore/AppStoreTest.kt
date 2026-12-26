@@ -96,7 +96,8 @@ class AppStoreTest {
                 zos.closeEntry()
             }
             val extracted = StorePackageInstallerBridge.safeExtractBundle(goodZip, java.io.File(dir, "out_ok"))
-            assertEquals(listOf("base.apk", "split_config.arm64_v8a.apk"), extracted.map { it.name })
+            assertEquals(listOf("0_split.apk", "1_split.apk"), extracted.map { it.name })
+            assertEquals(listOf("base", "arm64"), extracted.map { it.readText() })
         } finally {
             dir.deleteRecursively()
         }

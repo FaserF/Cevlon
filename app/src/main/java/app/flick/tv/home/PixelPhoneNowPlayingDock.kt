@@ -21,7 +21,7 @@ import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.designsystem.media.MiniPlayerPresentation
 import de.faserf.designsystem.motion.SharedContainerMorphHost
-import de.faserf.hamqtt.HaEntityItem
+import de.faserf.ecosystem.ha.HaLiveEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -47,7 +47,7 @@ internal fun PixelPhoneSmartHomeAndCompanionOverlays(
     scope: CoroutineScope,
     ecosystem: FaserfEcosystemHost?,
     cfg: FaserfRuntimeConfig,
-    haEntities: List<HaEntityItem>,
+    haEntities: List<HaLiveEntity>,
     weather: WeatherReading?,
     dockRootHeightPx: Float,
     showSmartHomeSheet: Boolean,
@@ -69,9 +69,9 @@ internal fun PixelPhoneSmartHomeAndCompanionOverlays(
             cfg = cfg,
             entities = haEntities,
             onToggleEntity = { e -> scope.launch { ecosystem?.haLiveRepo?.toggle(e.entityId) } },
-            onOpenThreeWay = { ecosystem?.openOverlay(EcosystemOverlay.LauncherThreeWay) },
+            onOpenFullHa = { ecosystem?.openOverlay(EcosystemOverlay.LauncherThreeWay) },
             onOpenHermes = onOpenHermes,
-            onOpenMediaHub = onOpenMediaHub,
+            onOpenMedia = onOpenMediaHub,
             onDismiss = onDismissSmartHome,
         )
     }

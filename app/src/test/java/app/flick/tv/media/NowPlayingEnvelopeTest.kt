@@ -4,7 +4,7 @@ package app.flick.tv.media
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
 import de.faserf.designsystem.media.resolveNowPlayingEnvelope
-import de.faserf.hamqtt.SystemMediaState
+import de.faserf.hamqtt.ActiveMediaSnapshot
 import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.videohub.VideoHubItem
 import de.faserf.videohub.VideoHubNowPlaying
@@ -38,7 +38,7 @@ class NowPlayingEnvelopeTest {
             musicUi = NativePlayerUiState(),
             videoUi = pausedVideoUi,
             cinema = CinemaPlaybackSnapshot(active = false),
-            systemMedia = SystemMediaState(),
+            systemMedia = ActiveMediaSnapshot(),
         )
         assertEquals(NowPlayingSource.VIDEO, env.source)
         assertEquals("Demo Video", env.title)
@@ -61,7 +61,7 @@ class NowPlayingEnvelopeTest {
                 positionMs = 5_000L,
                 durationMs = 10_000L,
             ),
-            systemMedia = SystemMediaState(),
+            systemMedia = ActiveMediaSnapshot(),
         )
         assertEquals(NowPlayingSource.CINEMA, env.source)
         assertTrue(env.isPlaying)
@@ -75,7 +75,7 @@ class NowPlayingEnvelopeTest {
             musicUi = NativePlayerUiState(),
             videoUi = VideoHubUiState(),
             cinema = CinemaPlaybackSnapshot(),
-            systemMedia = SystemMediaState(),
+            systemMedia = ActiveMediaSnapshot(),
         )
         assertFalse(env.isActive)
         assertEquals(NowPlayingSource.NONE, env.source)

@@ -132,7 +132,7 @@ jobs:
       always() &&
       ((needs.build-artifacts.result == 'success' && needs.docker-gate.result == 'success' && needs.e2e-gate.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.skip_gates == true))
-    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@v11
+    uses: FaserF/repo-template/.github/workflows/reusable-release.yml@v12
     with:
       tag_name: ${{ github.event_name == 'push' && github.ref_name || '' }}
       channel: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
@@ -146,7 +146,7 @@ jobs:
       post_dev_bump: ${{ github.event_name == 'workflow_dispatch' && inputs.post_dev_bump || 'auto' }}
       verify_mode: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_mode || 'auto' }}
       skip_gates: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_gates || false }}
-      template_ref: "v11"
+      template_ref: "v12"
     secrets: inherit
 
   publish-docker:
@@ -181,7 +181,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           repository: FaserF/repo-template
-          ref: v11
+          ref: v12
           path: repo-template
           sparse-checkout: scripts/mcphub_adb_deploy.py
 

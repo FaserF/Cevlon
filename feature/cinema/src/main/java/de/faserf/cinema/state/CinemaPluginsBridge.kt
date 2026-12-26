@@ -10,6 +10,7 @@ import de.faserf.cinemaproto.api.EmbyJellyfinBridgeStatus
 import de.faserf.cinemaproto.api.FaserfPluginsApi
 import de.faserf.cinemaproto.api.MediaItem
 import de.faserf.cinemaproto.api.MediaServerApiClient
+import de.faserf.cinemaproto.api.StreamHubPlaybackEvent
 import de.faserf.cinemaproto.api.StreamHubStatus
 import de.faserf.cinemaproto.api.SuggestarrFeedItem
 import de.faserf.cinemaproto.api.YoutubePluginStatus
@@ -30,11 +31,13 @@ data class FaserfPluginCapabilities(
     val aiSearch: AiSearchHealth? = null,
     val streamHub: StreamHubStatus? = null,
     val embyBridge: EmbyJellyfinBridgeStatus? = null,
+    val issueReporter: Boolean = false,
 ) {
     val hasAiSearch: Boolean get() = aiSearch?.healthy == true
     val hasStreamHub: Boolean get() = streamHub?.healthy == true
     val hasYoutubePlugin: Boolean get() = youtubePlugin?.enabled == true
     val hasEmbyBridge: Boolean get() = embyBridge?.healthy == true
+    val hasIssueReporter: Boolean get() = issueReporter
 }
 
 /** Resolved trailer stream returned by `youtube-jellyfin` `/api/youtubePlugin/trailers/{itemId}`. */
@@ -45,7 +48,7 @@ data class NativeTrailerStream(
 
 /**
  * Clean facade bridging `FaserfPluginsApi` (`youtube-jellyfin`, `jellyfin-streamhub`,
- * `emby-jellyfin` Seerr duplicate guard) and cross-app Music soundtrack deep links into Cinema screens.
+ * `emby-jellyfin` Seerr duplicate guard, and `jellyfin-plugin-issue-reporter`) into Cinema screens.
  */
 object CinemaPluginsBridge {
     private const val TAG = "CinemaPluginsBridge"
@@ -55,6 +58,7 @@ object CinemaPluginsBridge {
         aiSearch = safeCall("aiSearch") { api.getAiSearchHealth() },
         streamHub = safeCall("streamHub") { api.getStreamHubStatus() },
         embyBridge = safeCall("embyBridge") { api.getEmbyJellyfinStatus() },
+        issueReporter = safeCall("issueReporter") { api.getIssueReporterStatus() } != null,
     )
 
     suspend fun fetchAiRecommendations(api: FaserfPluginsApi, query: String, limit: Int = 12): List<AiRecommendationItem> =
@@ -75,6 +79,39 @@ object CinemaPluginsBridge {
 
     suspend fun fetchSuggestarrFeed(api: FaserfPluginsApi, limit: Int = 20): List<SuggestarrFeedItem> =
         safeCall("suggestarr") { api.getSuggestarrFeed(limit = limit) }.orEmpty()
+
+    suspend fun fetchStreamHubPlaybackEvents(api: FaserfPluginsApi, sinceSeq: Long = 0L): List<StreamHubPlaybackEvent> =
+        safeCall("streamHubEvents") { api.getStreamHubPlaybackEvents(sinceSeq) }.orEmpty()
+
+    /** Sends a redacted 1-tap playback failure report to `IssueReporter` with playback context. */
+    suspend fun reportPlaybackFailure(
+        api: FaserfPluginsApi,
+        itemId: String,
+        title: String,
+        positionMs: Long,
+        streamMode: String,
+        errorMessage: String,
+    ): Boolean = safeCall("reportPlaybackFailure") {
+        val posSec = (positionMs / 1000L).coerceAtLeast(0L)
+        val details = "title=$title | mode=$streamMode | pos=${posSec}s | error=$errorMessage"
+        api.reportIssue(itemId = itemId, category = "playback_failure", message = details, source = "smarthome-launcher")
+        true
+    } ?: false
+
+    /** Prefers `youtube-jellyfin` native trailer streams, falling back cleanly to [fallbackUrl]. */
+    suspend fun resolveBestTrailer(
+        client: MediaServerApiClient,
+        itemId: String,
+        fallbackUrl: String? = null,
+    ): NativeTrailerStream? {
+        fetchNativeTrailerStream(client, itemId)?.let { return it }
+        val clean = fallbackUrl?.trim().orEmpty()
+        return if (clean.startsWith("http://", true) || clean.startsWith("https://", true)) {
+            NativeTrailerStream(streamUrl = clean, title = "Trailer")
+        } else {
+            null
+        }
+    }
 
     /**
      * Queries `youtube-jellyfin` (`/api/youtubePlugin/trailers/{itemId}`) for a natively playable

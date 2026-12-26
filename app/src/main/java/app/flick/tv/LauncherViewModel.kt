@@ -123,7 +123,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     prev.showContinue != settings.showContinue ||
                     prev.removedContinue != settings.removedContinue ||
                     prev.favorites != settings.favorites ||
-                    prev.hiddenPackages != settings.hiddenPackages ||
                     prev.compactTiles != settings.compactTiles ||
                     HomePolicy.canManage(prev) != HomePolicy.canManage(settings)
                 if (catalogueRelevant) updateCatalogue()

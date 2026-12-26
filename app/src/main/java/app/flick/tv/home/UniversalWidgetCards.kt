@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,7 +72,8 @@ fun UniversalWidgetsGrid(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val german = remember(context) { context.resources.configuration.locales[0]?.language == "de" }
+    val configuration = LocalConfiguration.current
+    val german = remember(configuration) { configuration.locales[0]?.language == "de" }
     val nowPlaying by NowPlayingDreamBus.state.collectAsState()
     var prefs by remember(context) { mutableStateOf(SmartWidgetPrefsStore.load(context)) }
     var customizing by remember { mutableStateOf(false) }

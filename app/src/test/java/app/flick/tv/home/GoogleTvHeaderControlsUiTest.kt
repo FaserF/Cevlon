@@ -2,20 +2,22 @@ package app.flick.tv.home
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import android.app.Application
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], application = Application::class)
 class GoogleTvHeaderControlsUiTest {
     @get:Rule
     val composeRule = createComposeRule()
@@ -33,8 +35,9 @@ class GoogleTvHeaderControlsUiTest {
             )
         }
 
-        composeRule.onNodeWithText("Evening Jazz").assertIsDisplayed().performClick()
-        composeRule.onNodeWithContentDescription("Cast to device").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Evening Jazz").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithContentDescription("Cast to device").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
 
         assertEquals(1, pillClicks)
         assertEquals(1, castClicks)
@@ -51,7 +54,8 @@ class GoogleTvHeaderControlsUiTest {
             )
         }
 
-        composeRule.onNodeWithContentDescription("Search Launcher").assertIsDisplayed().performClick()
+        composeRule.onNodeWithContentDescription("Search Launcher").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         assertEquals(1, clicks)
     }
 }
