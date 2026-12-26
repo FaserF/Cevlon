@@ -93,4 +93,10 @@ class WellbeingReminderSyncTest {
         assertEquals(0L, byKind.getValue("eye_care_20_20_20").getLong("last_prompt_ms"))
         assertEquals(0L, byKind.getValue("hydration_stretch").getLong("last_prompt_ms"))
     }
+
+    @Test
+    fun mobileUsesNativeNotificationOnlyNeverCustomOverlay() {
+        assertEquals(false, EyeCareBreakOverlayPresenter.shouldUseCustomOverlay(isTv = false))
+        assertEquals(true, EyeCareBreakOverlayPresenter.shouldUseCustomOverlay(isTv = true))
+    }
 }

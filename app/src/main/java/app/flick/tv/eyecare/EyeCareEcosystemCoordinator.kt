@@ -301,7 +301,7 @@ class EyeCareEcosystemCoordinator(
         if (res.acceptedOutcomeEvent && tuning.pgvectorEnrichmentEnabled) {
             distiller.recordWellnessFeedback("break_accepted", res.sessionMinutes, zdt.dayOfWeek.value - 1, zdt.hour)
         }
-        if (res.pulse202020Dot) edgeDot.pulse()
+        if (isTv && res.pulse202020Dot) edgeDot.pulse()
         if (canPromptNow(nowMs, res.sessionMinutes, graceElapsed) && res.reminder != null) {
             lastAnyBreakPromptMs = nowMs; showBreakOverlay(res.reminder!!)
         }

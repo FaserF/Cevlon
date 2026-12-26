@@ -59,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,7 +96,9 @@ import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.hamqtt.digest.NotificationDigestCoordinator
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -140,15 +143,19 @@ fun PhoneAtAGlanceHeader(
     var resumeTick by remember { mutableIntStateOf(0) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    val scope = rememberCoroutineScope()
     DisposableEffect(lifecycleOwner) {
+        var resumeJob: Job? = null
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                resumeTick += 1
-                personalizationStore.refreshPruned()
+                resumeJob?.cancel()
+                resumeJob = scope.launch { delay(400L); resumeTick += 1; personalizationStore.refreshPruned() }
+            } else if (event == Lifecycle.Event.ON_STOP) {
+                resumeJob?.cancel()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose { resumeJob?.cancel(); lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     var dateLabel by remember { mutableStateOf(OsDateTimeFormat.formatShortDate(context, Date())) }

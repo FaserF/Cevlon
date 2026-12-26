@@ -40,17 +40,20 @@ internal class EyeCareBreakOverlayPresenter(
     fun show(envelope: NotificationEnvelope) {
         val isTv = isTvProvider()
         val envId = envelope.effectiveId
-        if (!isTv) {
+        if (!shouldUseCustomOverlay(isTv)) {
             runCatching {
-                RichNotificationDispatcher.publish(
-                    appContext,
-                    RichNotificationDispatcher.toRequest(
-                        envelope,
-                        actionReceiverPackage = appContext.packageName,
-                    ),
+                val baseReq = RichNotificationDispatcher.toRequest(
+                    envelope,
+                    actionReceiverPackage = appContext.packageName,
                 )
+                val isGerman = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+                val isEyeOrWellbeing = envelope.id.contains("eye", ignoreCase = true) || envelope.id.startsWith("wellbeing_")
+                val enriched = if (isEyeOrWellbeing && baseReq.promotedShortText.isBlank()) {
+                    baseReq.copy(promotedShortText = if (isGerman) "Augenpause" else "Eye break")
+                } else baseReq
+                RichNotificationDispatcher.publish(appContext, enriched)
             }
-            if (!RichNotificationDispatcher.shouldEscalateToPhoneOverlay(envelope)) return
+            return
         }
         if (!Settings.canDrawOverlays(appContext)) return
         mainHandler.post {
@@ -140,5 +143,8 @@ internal class EyeCareBreakOverlayPresenter(
 
     companion object {
         const val HOLD_DISMISS_MIN_COOLDOWN_MIN = 30
+
+        /** Mobile relies strictly on native Android notifications; custom overlay is TV-only. */
+        fun shouldUseCustomOverlay(isTv: Boolean): Boolean = isTv
     }
 }

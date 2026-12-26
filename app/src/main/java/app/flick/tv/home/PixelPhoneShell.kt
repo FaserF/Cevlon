@@ -218,10 +218,10 @@ fun PixelPhoneShell(
     val openInstantSearch: () -> Unit = { oneHandPulledDown = false; searchQuery = ""; drawerMotion.open(); focusSearchTrigger++ }
     LaunchedEffect(homeShortcutVersion) {
         if (homeShortcutVersion > 0) {
-            popupTarget = null; openFolder = null; showWidgetPicker = false; showSmartHomeSheet = false
-            showLockOptIn = false; editMode = false
-            resizingWidgetId = null; playerExpanded = false; oneHandPulledDown = false; searchQuery = ""
-            keyboard?.hide(); focusManager.clearFocus(); drawerMotion.close()
+            if (popupTarget != null || openFolder != null || showWidgetPicker || showSmartHomeSheet || showLockOptIn || editMode || resizingWidgetId != null || playerExpanded || oneHandPulledDown || searchQuery.isNotEmpty() || drawerMotion.currentFraction() > 0.01f) {
+                popupTarget = null; openFolder = null; showWidgetPicker = false; showSmartHomeSheet = false; showLockOptIn = false; editMode = false; resizingWidgetId = null; playerExpanded = false; oneHandPulledDown = false
+                if (searchQuery.isNotEmpty()) searchQuery = ""; keyboard?.hide(); focusManager.clearFocus(); drawerMotion.close()
+            }
             if (pagerState.currentPage != homePagerIndex) pagerState.animateScrollToPage(homePagerIndex)
         }
     }

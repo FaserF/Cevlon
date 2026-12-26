@@ -43,7 +43,8 @@ class MainActivity : ComponentActivity() {
     private var choosingProfileWallpaper = false
     private val homeShortcutVersion = MutableStateFlow(0)
     private val searchShortcutVersion = MutableStateFlow(0)
-    private var lastTvAliasSyncKey: String? = null
+    private var lastAliasSyncKey: String? = null
+    private var lastWindowPhoneMode: Boolean? = null
     private val runtime get() = (application as FlickApplication).runtime
     private val ecosystem get() = (application as FlickApplication).ecosystem
     private var exportingTheme: ThemeDefinition? = null
@@ -152,19 +153,23 @@ class MainActivity : ComponentActivity() {
         LauncherAppFunctionsBridge.setLocusContext(this, if (isPhone) "locus:phone_home" else "locus:tv_home")
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (isPhoneMode) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-            window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            controller.isAppearanceLightStatusBars = false
-            controller.isAppearanceLightNavigationBars = false
-            ViewCompat.setSystemGestureExclusionRects(window.decorView, emptyList())
-        } else {
+            if (lastWindowPhoneMode != true) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
+                window.setBackgroundDrawable(ColorDrawable(android.graphics.Color.TRANSPARENT))
+                controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_DEFAULT
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                controller.isAppearanceLightStatusBars = false
+                controller.isAppearanceLightNavigationBars = false
+                ViewCompat.setSystemGestureExclusionRects(window.decorView, emptyList())
+            }
+            if (Build.VERSION.SDK_INT >= 35) runCatching { window.setFrameRateBoostOnTouchEnabled(true) }
+        } else if (lastWindowPhoneMode != false) {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
             window.setBackgroundDrawable(ColorDrawable(0xFF10141A.toInt()))
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
         }
+        lastWindowPhoneMode = isPhoneMode
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             // Always clear overrides so SystemUI owns native Home <-> App <-> Recents Shell Transitions.
             runCatching {
@@ -209,12 +214,12 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             setIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
-            if (ecosystem.overlay.value != EcosystemOverlay.None) {
-                ecosystem.closeOverlay()
-            }
+            val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
+            if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+            if (ecosystem.overlay.value != EcosystemOverlay.None) ecosystem.closeOverlay()
             homeShortcutVersion.value += 1
             runtime.notifications.closeLauncherCamera()
-            model.requestHome()
+            if (!isPhone) model.requestHome()
             return
         }
         setIntent(intent)
@@ -232,14 +237,15 @@ class MainActivity : ComponentActivity() {
     private fun scheduleAliasSync() {
         val cfg = runCatching { ecosystem.configStore.current }.getOrNull() ?: return
         val isTv = BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(this, cfg.formFactorOverride)
-        val key = if (isTv) "${cfg.agyPluginEnabled}|${cfg.mediaHubNativeEnabled}|${cfg.tvHomeTabEnabled}|${cfg.tvHermesTabEnabled}" else null
-        if (isTv && lastTvAliasSyncKey == key) return
+        val key = if (isTv) "tv|${cfg.agyPluginEnabled}|${cfg.mediaHubNativeEnabled}|${cfg.tvHomeTabEnabled}|${cfg.tvHermesTabEnabled}"
+        else "phone|${cfg.agyPluginEnabled}|${cfg.mediaHubNativeEnabled}"
+        if (lastAliasSyncKey == key) return
         aliasSyncJob?.cancel()
         aliasSyncJob = lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             delay(250L)
             runCatching {
                 AliasIconManager.sync(this@MainActivity, cfg)
-                if (isTv) lastTvAliasSyncKey = key
+                lastAliasSyncKey = key
             }
         }
     }
@@ -253,8 +259,9 @@ class MainActivity : ComponentActivity() {
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
             resumeRefreshJob = lifecycleScope.launch {
-                // Allow Frame 1 of cached Home to paint with zero binder/IPC stall.
-                kotlinx.coroutines.delay(90L)
+                val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this@MainActivity, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
+                // Keep Frame 1 and the ~300ms Pixel Home/Recents shell transition free of binder/IPC stalls.
+                kotlinx.coroutines.delay(if (isPhone) 380L else 90L)
                 model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
                 runtime.resume()
                 runtime.homeAssistant.resume()
@@ -271,7 +278,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onResume() { super.onResume(); scheduleAliasSync() }
+    override fun onResume() {
+        super.onResume()
+        val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
+        if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+        scheduleAliasSync()
+    }
     override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); super.onPause() }
     override fun onStop() {
         resumeRefreshJob?.cancel()
