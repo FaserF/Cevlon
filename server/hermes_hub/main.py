@@ -15,6 +15,7 @@ from .action_receipts import receipt_routes
 from .agents_unified import get_unified_agents_snapshot  # noqa: F401
 from .agora_routes import agora_routes
 from .agy_routes import agy_routes
+from .api_v1_bridge import api_v1_routes
 from .assistant_context import assistant_context_routes
 from .athena_governance import governance_routes
 from .automation_engine import automation_routes
@@ -33,7 +34,6 @@ from .devices import update_routes
 from .endpoints import endpoints_routes
 from .finance_engine import finance_routes, init_finance_db
 from .finance_market import finance_market_routes, init_finance_market_db
-from .gameseerr import gameseerr_routes
 from .ha_exec import ha_exec_routes
 from .hermes_mcp_api import hermes_mcp_routes
 from .hmas.routes import get_hmas_instances, hmas_routes
@@ -64,6 +64,7 @@ from .on_demand import (
     handle_list_ondemand,
     start_on_demand_watchdog,
 )
+from .openwiki_routes import openwiki_routes
 from .pages_routes import pages_routes
 from .pairing import pairing_routes
 from .paseo_bridge import start_paseo_bridge, stop_paseo_bridge
@@ -85,6 +86,7 @@ from .shorts_vector_routes import shorts_vector_routes
 from .smart_home import sync_ha_entities_from_mcp
 from .smarthome_routes import smarthome_routes
 from .surface_deliver import surface_deliver_routes
+from .sync_commands_routes import sync_commands_routes
 from .teams import teams_routes
 from .telegram_sync import telegram_sync_routes
 from .telegram_sync_actions import telegram_sync_action_routes
@@ -112,11 +114,6 @@ from .wellbeing_routes import wellbeing_routes
 
 setup_logging()
 log = logging.getLogger("hub")
-try:
-    from .shop_studio import shop_studio_routes
-except ImportError as err:
-    log.warning("Shop studio routes unavailable: %s", err)
-    shop_studio_routes = None
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 BOT = {"username": ""}
 
@@ -233,7 +230,11 @@ def _is_trusted_cors_origin(origin: str) -> bool:
         return False
     if host in ("localhost", "127.0.0.1"):
         return True
-    return scheme == "https" and (host == "hub.example.com" or host.endswith(".hub.example.com"))
+    allowed = {o.strip().lower() for o in os.getenv("CORS_ALLOWED_ORIGINS", "").split(",") if o.strip()}
+    if origin.lower() in allowed or host in allowed:
+        return True
+    pub_host = (urlparse(PUBLIC_URL).hostname or "").lower() if PUBLIC_URL else ""
+    return bool(pub_host and scheme == "https" and (host == pub_host or host.endswith(f".{pub_host}")))
 
 
 def _apply_cors_headers(request: web.Request, response: web.StreamResponse) -> None:
@@ -282,7 +283,7 @@ async def _on_response_prepare(request: web.Request, response: web.StreamRespons
 
 
 async def _assetlinks_json(request: web.Request) -> web.Response:
-    """Serve Android App Links Digital Asset Links for de.fabiseitz.hermeslink."""
+    """Serve Android App Links Digital Asset Links for de.fabiseitz.launcher."""
     raw = os.getenv("ANDROID_APP_SHA256_FINGERPRINTS", "").strip()
     fps = [fp.strip() for fp in raw.split(",") if fp.strip()]
     payload = (
@@ -291,7 +292,7 @@ async def _assetlinks_json(request: web.Request) -> web.Response:
                 "relation": ["delegate_permission/common.handle_all_urls"],
                 "target": {
                     "namespace": "android_app",
-                    "package_name": "de.fabiseitz.hermeslink",
+                    "package_name": "de.fabiseitz.launcher",
                     "sha256_cert_fingerprints": fps,
                 },
             }
@@ -449,7 +450,9 @@ def create_app() -> web.Application:
     app.router.add_routes(template_routes)
     app.router.add_routes(routine_routes)
     app.router.add_routes(routine_studio_routes)
-    app.router.add_routes(gameseerr_routes)
+    app.router.add_routes(api_v1_routes)
+    app.router.add_routes(openwiki_routes)
+    app.router.add_routes(sync_commands_routes)
     app.router.add_routes(ha_exec_routes)
     app.router.add_routes(hermes_mcp_routes)
     app.router.add_routes(finance_routes)
@@ -459,8 +462,6 @@ def create_app() -> web.Application:
     app.router.add_routes(media_gateway_routes)
     register_media_music_routes(app)
     app.router.add_routes(account_routes)
-    if shop_studio_routes is not None:
-        app.router.add_routes(shop_studio_routes)
     for prefix, sub in (
         ("/assets/", "assets"),
         ("/canvaskit/", "canvaskit"),

@@ -76,6 +76,10 @@ async def cloudplow_webhook(request: web.Request) -> web.Response:
     """Trigger immediate Cloudplow evacuation (local NVMe -> Google Drive)."""
     if err := _check_webhook_guard(request, "cloudplow"):
         return err
+    expected_secret = (os.getenv("CLOUDPLOW_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
+    provided_secret = (request.headers.get("X-Webhook-Token") or request.headers.get("Authorization", "").removeprefix("Bearer ")).strip()
+    if expected_secret and not hmac.compare_digest(provided_secret, expected_secret):
+        return web.json_response({"error": "unauthorized"}, status=401)
     trigger_file = "/data/cloudplow.trigger"
     try:
         def _append_cloudplow() -> None:
@@ -453,6 +457,16 @@ async def youtube_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "service": "youtube-websub"})
 
     raw_body = await request.text()
+    yt_secret = (os.getenv("YOUTUBE_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
+    if yt_secret:
+        sig_hdr = request.headers.get("X-Hub-Signature", "").strip()
+        if not sig_hdr:
+            sig_hdr = request.headers.get("X-Hub-Signature-256", "").strip()
+        algo, _, provided_hex = sig_hdr.partition("=")
+        digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
+        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), digest_fn).hexdigest()
+        if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
+            return web.json_response({"error": "invalid signature"}, status=401)
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
     if err_kind == "invalid_json":
         return web.Response(text="Invalid JSON", status=400)
