@@ -17,7 +17,8 @@ import {
   Users,
 } from "lucide-react";
 import { ImmersivePlayerSheet } from "@faserf/addon-ui";
-import { useMediaPlayer } from "../../media/MediaPlayerContext";
+import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
+import { safeExternalLinkProps } from "../../lib/urlSafety";
 import { askMusicAssistant, requestAiDjCommentary } from "../../media/mediaProApi";
 import type { MediaTrack } from "../../media/mediaTypes";
 import { apiJson } from "../../lib/api";
@@ -30,6 +31,7 @@ type VisualMode = "audio" | "video" | "canvas";
 
 export function ImmersivePlayerOverlay() {
   const mp = useMediaPlayer();
+  const { positionSec, durationSec } = useMediaPlaybackTime();
   const [rightTab, setRightTab] = useState<"lyrics" | "related" | "meaning" | "ai">("lyrics");
   const [visualMode, setVisualMode] = useState<VisualMode>("audio");
   const [togetherOpen, setTogetherOpen] = useState(false);
@@ -120,8 +122,8 @@ export function ImmersivePlayerOverlay() {
       artwork={mp.currentTrack.artwork}
       isPlaying={mp.isPlaying}
       isLive={mp.currentTrack.type === "radio"}
-      positionSec={mp.positionSec}
-      durationSec={mp.durationSec}
+      positionSec={positionSec}
+      durationSec={durationSec}
       onSeek={mp.seekTo}
       onTogglePlayPause={mp.togglePlayPause}
       onPrevious={mp.prevTrack}
@@ -162,7 +164,7 @@ export function ImmersivePlayerOverlay() {
           </div>
           <button
             type="button"
-            onClick={() => mp.switchToVideoAt(mp.positionSec)}
+            onClick={() => mp.switchToVideoAt(positionSec)}
             className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--faserf-accent)]/40 bg-[color-mix(in_oklch,var(--faserf-accent)_16%,transparent)] px-3 text-xs font-semibold text-[var(--faserf-text)] backdrop-blur-xl transition hover:brightness-110"
           >
             <PlaySquare className="h-3.5 w-3.5 text-[var(--faserf-accent)]" aria-hidden="true" />
@@ -344,7 +346,7 @@ export function ImmersivePlayerOverlay() {
             {rightTab === "lyrics" ? (
               <KaraokeLyricsView
                 lines={mp.lyrics.synced}
-                positionMs={mp.positionSec * 1000}
+                positionMs={positionSec * 1000}
                 offsetMs={mp.lyricsOffsetMs}
                 showRomanization={mp.showRomanization}
                 showTranslation={mp.showTranslation}
@@ -364,11 +366,14 @@ export function ImmersivePlayerOverlay() {
                         <div className="mt-1 text-xs leading-relaxed text-[var(--faserf-text)]">{ann.text}</div>
                       </div>
                     ))}
-                    {mp.meaning.url && (
-                      <a href={mp.meaning.url} target="_blank" rel="noreferrer" className="inline-block text-xs text-[var(--faserf-accent)] underline">
-                        Open on Genius
-                      </a>
-                    )}
+                    {(() => {
+                      const linkProps = safeExternalLinkProps(mp.meaning?.url);
+                      return linkProps ? (
+                        <a {...linkProps} className="inline-block text-xs text-[var(--faserf-accent)] underline">
+                          Open on Genius
+                        </a>
+                      ) : null;
+                    })()}
                   </>
                 ) : (
                   <div className="py-10 text-center text-xs text-[var(--faserf-text-muted)]">

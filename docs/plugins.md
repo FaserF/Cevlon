@@ -92,9 +92,9 @@ python3 scripts/scaffold-plugin.py --self-test
 
 ## Developer & Architecture Documentation
 
-- [Plugin Architecture](plugin-architecture.md) — Mini-OS kernel, 38 plugins, tombstones & E2EE secrets
+- [Plugin Architecture](plugin-architecture.md) — Mini-OS kernel, 58 plugins, tombstones & E2EE secrets
 - [Plugin Developer Guide](plugin-developer-guide.md) — Scaffolding, sandbox rules, testing & publishing
 - [Plugin SPI v2.0 Reference](plugin-spi-reference.md) — Schema fields, `availability`, `preset_defaults`, `platform_capabilities`, `companion_requirements` & 6 facets
-- [Built-In Plugins Catalog](reference/plugins-catalog.md) — Full listing of all 38 official plugins & 4 examples
+- [Built-In Plugins Catalog](reference/plugins-catalog.md) — Full listing of all 58 official plugins & 4 examples
 - [Integrations & Interfaces](integrations-and-interfaces.md) — Connector APIs & transport security
 - [Web PWA & Unified Server Hub](web-and-server-hub.md) — Server-side Node.js 24 sandbox & sync endpoints

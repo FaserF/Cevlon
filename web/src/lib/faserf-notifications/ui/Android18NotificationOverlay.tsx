@@ -78,7 +78,7 @@ export function Android18NotificationOverlay({ envelope, onAction, onDismiss, on
           padding: '8px 16px', borderRadius: 999,
           background: 'color-mix(in oklch, var(--faserf-surface) 92%, transparent)',
           border: `1px solid color-mix(in oklch, ${accent} 55%, transparent)`, color: 'var(--faserf-text)', fontSize: 13,
-          boxShadow: 'var(--faserf-shadow-spatial-card)',
+          boxShadow: '0 8px 24px rgb(0 0 0 / 0.25)',
         }}
       >
         {envelope.badge ? <span style={{ color: accent, fontWeight: 700, fontSize: 11 }}>{envelope.badge}</span> : null}
@@ -97,7 +97,7 @@ export function Android18NotificationOverlay({ envelope, onAction, onDismiss, on
         borderRadius: 24, padding: 18,
         background: 'color-mix(in oklch, var(--faserf-surface) 95%, transparent)',
         border: `1.5px solid color-mix(in oklch, ${accent} ${isNagging || isCritical ? '92%' : '55%'}, transparent)`,
-        color: 'var(--faserf-text)', boxShadow: 'var(--faserf-shadow-spatial-hero)',
+        color: 'var(--faserf-text)', boxShadow: '0 18px 48px rgb(0 0 0 / 0.35)',
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 6 }}>

@@ -30,7 +30,7 @@ export function SettingsPluginCards({
 }) {
   return (
     <>
-      <section className="space-y-3 rounded-[24px] bg-[var(--faserf-settings-card)] p-5">
+      <section className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-semibold text-text">
             <Puzzle className="h-4 w-4 text-accent-text" aria-hidden="true" />
@@ -73,7 +73,7 @@ export function SettingsPluginCards({
         </div>
       </section>
 
-      <section className="space-y-3 rounded-[24px] bg-[var(--faserf-settings-card)] p-5">
+      <section className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
         <div>
           <h2 className="text-base font-normal text-text">{t("settings.plugins")}</h2>
           <p className="text-[0.8125rem] text-text-muted">{t("settings.plugins_note")}</p>
@@ -84,7 +84,7 @@ export function SettingsPluginCards({
             return (
               <div
                 key={id}
-                className="flex items-center justify-between rounded-[4px] bg-[var(--faserf-settings-card-high)] px-4 py-3 text-base font-normal first:rounded-t-[24px] last:rounded-b-[24px]"
+                className="flex items-center justify-between rounded-[4px] bg-[var(--faserf-surface-3)] px-4 py-3 text-base font-normal first:rounded-t-[24px] last:rounded-b-[24px]"
               >
                 <span className="text-text">{t(labelKey)}</span>
                 <button
@@ -128,7 +128,7 @@ export function SettingsUpdatesAboutSections({
       {/* Pillar 3: Updates */}
       <section
         id="settings-pillar-updates"
-        className="space-y-3 rounded-[24px] bg-[var(--faserf-settings-card)] p-5 scroll-mt-4"
+        className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5 scroll-mt-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-base font-bold text-[var(--faserf-text)]">
@@ -156,7 +156,7 @@ export function SettingsUpdatesAboutSections({
       {/* Pillar 4: Focused App About */}
       <section
         id="settings-pillar-about"
-        className="space-y-3 rounded-[24px] bg-[var(--faserf-settings-card)] p-5 scroll-mt-4"
+        className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5 scroll-mt-4"
       >
         <h2 className="flex items-center gap-2 text-base font-bold text-[var(--faserf-text)]">
           <Info className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />

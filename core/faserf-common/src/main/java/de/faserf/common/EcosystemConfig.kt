@@ -147,6 +147,8 @@ data class FaserfRuntimeConfig(
     val agyCompanionAiQuipsEnabled: Boolean = true,
     val agyProactiveAlertsEnabled: Boolean = true,
     val agyLocalAndroidNodeEnabled: Boolean = true,
+    val agyDefaultMode: String = "standard",
+    val agyRelayFallback: String = "off",
     val streamingHubEnabled: Boolean = true,
     val messagingHubEnabled: Boolean = false,
     val messagingTvPrivacyMode: Boolean = true,

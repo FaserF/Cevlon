@@ -146,7 +146,7 @@ internal fun VideoHubItemCard(
                     }
                 }
                 if (!isTv) {
-                    IconButton(onClick = onToggleWatchLater, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = onToggleWatchLater, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = if (isSavedWatchLater) Icons.Default.Bookmark else Icons.Default.WatchLater,
                             contentDescription = stringResource(if (isSavedWatchLater) R.string.video_watch_later_saved else R.string.video_watch_later_add),
@@ -154,7 +154,7 @@ internal fun VideoHubItemCard(
                             modifier = Modifier.size(18.dp),
                         )
                     }
-                    IconButton(onClick = onDownload, modifier = Modifier.size(30.dp)) {
+                    IconButton(onClick = onDownload, modifier = Modifier.size(48.dp)) {
                         Icon(
                             imageVector = Icons.Default.Download,
                             contentDescription = stringResource(R.string.video_download_video),
@@ -225,13 +225,13 @@ internal fun VideoHubMiniPlayerBar(
                         Text(snapshot.channelName, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(48.dp)) {
                     Icon(if (snapshot.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(if (snapshot.isPlaying) R.string.video_pause else R.string.video_play), tint = Color.White)
                 }
-                IconButton(onClick = onNext, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.SkipNext, stringResource(R.string.video_next), tint = Color.White)
                 }
-                IconButton(onClick = onClose, modifier = Modifier.size(34.dp)) {
+                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
                     Icon(Icons.Default.Close, stringResource(R.string.video_close), tint = Color.White.copy(alpha = 0.75f))
                 }
             }

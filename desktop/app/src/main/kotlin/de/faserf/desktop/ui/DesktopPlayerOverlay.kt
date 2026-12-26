@@ -54,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,11 +122,27 @@ fun DesktopPlayerOverlay(
                 .focusable()
                 .onPreviewKeyEvent { event ->
                     val combo = formatKeyCombo(event) ?: return@onPreviewKeyEvent false
+                    if (!isPreviewPhaseHotkey(combo)) return@onPreviewKeyEvent false
                     val action = resolvePlayerOverlayAction(combo, appState.preferences.hotkeys) ?: return@onPreviewKeyEvent false
+                    dispatchPlayerKeyAction(action, playback, controller, onToggleFullscreen)
+                }
+                .onKeyEvent { event ->
+                    val combo = formatKeyCombo(event) ?: return@onKeyEvent false
+                    if (isPreviewPhaseHotkey(combo)) return@onKeyEvent false
+                    val action = resolvePlayerOverlayAction(combo, appState.preferences.hotkeys) ?: return@onKeyEvent false
                     dispatchPlayerKeyAction(action, playback, controller, onToggleFullscreen)
                 },
         ) {
-            if (!playback.isAudioOnly && !GraphicsEnvironment.isHeadless()) {
+            val dcompHost = LocalDirectCompositionHost.current
+            val parentHwnd = LocalDirectCompositionNativeHandle.current
+            val isWindowsHost = remember { System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true) }
+            if (!playback.isAudioOnly && dcompHost && isWindowsHost && parentHwnd != 0L) {
+                DirectCompositionMpvChildHost(
+                    parentHwnd = parentHwnd,
+                    modifier = Modifier.fillMaxSize(),
+                    onHwndReady = { hwnd -> controller.attachVideoSurface(hwnd) },
+                )
+            } else if (!playback.isAudioOnly && !GraphicsEnvironment.isHeadless() && !dcompHost) {
                 EmbeddedMpvVideoPlane(
                     modifier = Modifier.fillMaxSize(),
                     onHwndReady = { hwnd -> controller.attachVideoSurface(hwnd) },
@@ -137,7 +154,10 @@ fun DesktopPlayerOverlay(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = playback.statusMessage.ifBlank { tr("desk_player_engine_status") },
+                            text = playback.statusMessage.ifBlank {
+                                if (dcompHost && !isWindowsHost) "Video surface unavailable on headless/non-Windows host"
+                                else tr("desk_player_engine_status")
+                            },
                             color = DesktopColors.TextMuted,
                             style = MaterialTheme.typography.bodyMedium,
                         )

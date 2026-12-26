@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -93,14 +94,17 @@ class DesktopAmbilightController(
         }
     }
 
-    fun stopAndRestore() {
+    fun stopAndRestore(cancelScopeAfter: Boolean = false) {
         val wasRunning = loopJob != null || _active.value
         loopJob?.cancel()
         loopJob = null
         _active.value = false
         _config.value = _config.value.copy(enabled = false)
-        if (!wasRunning) return
-        scope.launch {
+        if (!wasRunning) {
+            if (cancelScopeAfter) scope.cancel()
+            return
+        }
+        val restoreJob = scope.launch {
             val cfg = _config.value
             val toRestore = snapshots.values.toList()
             toRestore.forEach { haClient.restore(it) }
@@ -116,6 +120,9 @@ class DesktopAmbilightController(
             smoothedRgb.clear()
             brightnessEngine.reset()
             DesktopLog.i(TAG) { "Stopped Desktop Ambilight & restored ${toRestore.size} lights" }
+        }
+        if (cancelScopeAfter) {
+            restoreJob.invokeOnCompletion { scope.cancel() }
         }
     }
 
@@ -242,7 +249,7 @@ class DesktopAmbilightController(
     }
 
     override fun close() {
-        stopAndRestore()
+        stopAndRestore(cancelScopeAfter = true)
     }
 
     companion object {

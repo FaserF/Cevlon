@@ -30,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -119,7 +119,7 @@ fun MusicAudioTvScreen(
     @Suppress("UNUSED_PARAMETER")
     topContentInset: Dp = 0.dp,
 ) {
-    val ui by controller.uiState.collectAsState()
+    val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val cfg = configStore?.current ?: remember { FaserfRuntimeConfig() }
 

@@ -88,10 +88,13 @@ class AgyFeatureController(
     val serviceClient: HaAgyServiceClient = HaAgyServiceClient(),
     val hubClient: AgyHubBridgeClient = AgyHubBridgeClient(),
     val avfController: AvfNodeController = AvfNodeController(context.applicationContext),
+    private val onPersistModes: ((defaultMode: String, relayFallback: String) -> Unit)? = null,
 ) {
     private val soulFile = File(context.applicationContext.filesDir, SOUL_FILE_NAME)
     private val tipsFile = File(context.applicationContext.filesDir, TIPS_FILE_NAME)
-    private val _state = MutableStateFlow(AgyUiState(soul = loadSoul(), onboarding = loadOnboarding()))
+    private val _state = MutableStateFlow(configProvider().let { cfg ->
+        AgyUiState(executionMode = AgyExecutionMode.fromId(cfg.agyDefaultMode), relayFallback = AgyRelayFallback.fromId(cfg.agyRelayFallback), soul = loadSoul(), onboarding = loadOnboarding())
+    })
     val state: StateFlow<AgyUiState> = _state.asStateFlow()
 
     @Volatile private var listenersStarted = false
@@ -138,8 +141,17 @@ class AgyFeatureController(
     fun setWardrobeOpen(open: Boolean) = _state.update { it.copy(wardrobeOpen = open) }
     fun selectProject(project: String) = _state.update { it.copy(selectedProject = project) }
     fun setAutoRouteNewTasks(enabled: Boolean) = _state.update { it.copy(autoRouteNewTasks = enabled) }
-    fun setExecutionMode(mode: AgyExecutionMode) = _state.update { it.copy(executionMode = mode) }
-    fun setRelayFallback(fallback: AgyRelayFallback) = _state.update { it.copy(relayFallback = fallback) }
+    fun setExecutionMode(mode: AgyExecutionMode) = setDefaultMode(mode)
+    fun setDefaultMode(mode: AgyExecutionMode) {
+        val relay = _state.value.relayFallback
+        _state.update { it.copy(executionMode = mode) }; onPersistModes?.invoke(mode.id, relay.id)
+        scope.launch { pushAgyModesToHub(hubClient, configProvider(), mode, relay, _state, onPersistModes) }
+    }
+    fun setRelayFallback(fallback: AgyRelayFallback) {
+        val mode = _state.value.executionMode
+        _state.update { it.copy(relayFallback = fallback) }; onPersistModes?.invoke(mode.id, fallback.id)
+        scope.launch { pushAgyModesToHub(hubClient, configProvider(), mode, fallback, _state, onPersistModes) }
+    }
     fun startNewSession() = _state.update { it.copy(activeSessionId = null, messages = emptyList()) }
 
     fun selectNode(entryId: String) {
@@ -276,6 +288,7 @@ class AgyFeatureController(
             )
         }
         if (hubConfigured(cfg)) {
+            syncAgyModesFromHub(hubClient, resolveHubUrl(cfg), cfg.hermesToken, _state, onPersistModes)
             refreshPaseoWorkers(cfg)
             if (!haOk) {
                 hubClient.fetchAgyQuotas(resolveHubUrl(cfg), cfg.hermesToken).fold(
@@ -453,19 +466,10 @@ class AgyFeatureController(
         persistSoul(merged)
     }
 
-    private fun loadSoul(): TamagotchiSoulState =
-        runCatching { if (soulFile.isFile) TamagotchiSoulState.fromJson(soulFile.readText(Charsets.UTF_8)) else TamagotchiSoulState() }.getOrDefault(TamagotchiSoulState())
-
-    private fun persistSoul(soul: TamagotchiSoulState) {
-        runCatching { soulFile.writeText(soul.toJson(), Charsets.UTF_8) }.onFailure { FaserfLogger.w(TAG, "Failed saving companion soul", it) }
-    }
-
-    private fun loadOnboarding(): AgyOnboardingState =
-        runCatching { if (tipsFile.isFile) AgyOnboardingState.fromJson(tipsFile.readText(Charsets.UTF_8)) else AgyOnboardingState() }.getOrDefault(AgyOnboardingState())
-
-    private fun persistOnboarding(state: AgyOnboardingState) {
-        runCatching { tipsFile.writeText(state.toJson(), Charsets.UTF_8) }.onFailure { FaserfLogger.w(TAG, "Failed saving onboarding tips", it) }
-    }
+    private fun loadSoul(): TamagotchiSoulState = loadAgySoul(soulFile)
+    private fun persistSoul(soul: TamagotchiSoulState) = persistAgySoul(soulFile, soul)
+    private fun loadOnboarding(): AgyOnboardingState = loadAgyOnboarding(tipsFile)
+    private fun persistOnboarding(state: AgyOnboardingState) = persistAgyOnboarding(tipsFile, state)
 
     companion object {
         const val SOUL_FILE_NAME = "agy_companion_soul.json"

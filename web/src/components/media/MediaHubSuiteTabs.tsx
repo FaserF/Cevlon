@@ -19,6 +19,7 @@ import { RadioTunerPanel } from "./RadioTunerPanel";
 import { ProviderVaultPanel } from "./ProviderVaultPanel";
 import { ProviderLoginModal } from "./ProviderLoginModal";
 import { MediaContextMenuModal } from "./MediaContextMenuModal";
+import { handleTablistKeyDown } from "../../lib/useDialogA11y";
 
 // Unified Super-Media-Hub primary tabs + seamless secondary views (zero truncated labels)
 const TABS = [
@@ -79,13 +80,14 @@ export function MediaHubSuiteTabs({
 
   return (
     <section
-      className="space-y-6 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] p-4 text-[var(--faserf-text)] shadow-[var(--faserf-shadow-spatial-card)] sm:p-5"
+      className="space-y-6 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] p-4 text-[var(--faserf-text)] shadow-lg sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar">
           <div
             role="tablist"
             aria-label="Super Media Hub sections"
+            onKeyDown={handleTablistKeyDown}
             className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-1 backdrop-blur-xl"
           >
             {TABS.map(([id, label, Icon]) => {

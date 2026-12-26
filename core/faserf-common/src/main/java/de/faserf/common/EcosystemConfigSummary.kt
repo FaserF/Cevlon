@@ -86,6 +86,8 @@ fun FaserfRuntimeConfig.toRedactedSummaryJson(): JSONObject = JSONObject().apply
     put("virtual_android_notifications_enabled", c.virtualAndroidNotificationsEnabled)
     put("virtual_android_poll_interval_seconds", c.virtualAndroidPollIntervalSeconds)
     put("virtual_android_mail_hub_badge_enabled", c.virtualAndroidMailHubBadgeEnabled)
+    put("agy_default_mode", c.agyDefaultMode)
+    put("agy_relay_fallback", c.agyRelayFallback)
     LauncherSoundscapeConfig.putIntoJson(c, this)
     RecommendationConfig.putIntoJson(c.recommendation, this)
     DynamicWallpaperConfig.putIntoJson(c.dynamicWallpaper, this)

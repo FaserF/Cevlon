@@ -15,11 +15,14 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,11 +87,11 @@ internal fun FaserfOverlayHost(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val cinemaSettings by ecosystem.cinemaSettingsStore.settings.collectAsState()
-    val updateState by (updateController?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(app.flick.tv.updates.UpdateState()) }).collectAsState()
-    val castBoundPort by ecosystem.castBoundPort.collectAsState()
-    val pairedCastPeers by ecosystem.pairedCastPeers.collectAsState()
-    val pendingPairing by ecosystem.pendingCastPairing.collectAsState()
+    val cinemaSettings by ecosystem.cinemaSettingsStore.settings.collectAsStateWithLifecycle()
+    val updateState by (updateController?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(app.flick.tv.updates.UpdateState()) }).collectAsStateWithLifecycle()
+    val castBoundPort by ecosystem.castBoundPort.collectAsStateWithLifecycle()
+    val pairedCastPeers by ecosystem.pairedCastPeers.collectAsStateWithLifecycle()
+    val pendingPairing by ecosystem.pendingCastPairing.collectAsStateWithLifecycle()
     val isTv = BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
     val glassTier = LocalFaserfGlassTier.current
     val tvTier = rememberTvGraphicsCapabilityTier()
@@ -141,15 +144,27 @@ internal fun FaserfOverlayHost(
         )
     }
 
-    androidx.compose.runtime.CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
+    val showFloatingMiniPlayer = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled &&
+        ecoOverlay != EcosystemOverlay.None &&
+        ecoOverlay != EcosystemOverlay.Music &&
+        ecoOverlay !is EcosystemOverlay.Media &&
+        ecoOverlay !is EcosystemOverlay.Cinema &&
+        ecoOverlay !is EcosystemOverlay.Video
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalFaserfTvGraphicsTier provides tvTier,
+        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) androidx.compose.ui.unit.dp.let { 84.dp } else 0.dp,
+    ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
-    androidx.activity.compose.BackHandler(enabled = ecoOverlay != EcosystemOverlay.None, onBack = dismissOverlay)
     FaserfOverlayContainer(
         applySafeInsets = !isTv,
         applyImePadding = true,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(app.flick.tv.ui.components.LocalLauncherSoundSurface provides app.flick.tv.ui.components.LauncherSoundscapeHost.surfaceForOverlay(ecoOverlay)) {
-        androidx.compose.foundation.layout.Box(modifier = androidx.compose.ui.Modifier.fillMaxSize()) {
+        androidx.compose.foundation.layout.Box(
+            modifier = androidx.compose.ui.Modifier.fillMaxSize().then(
+                if (!isTv) androidx.compose.ui.Modifier.consumeWindowInsets(WindowInsets.safeDrawing) else androidx.compose.ui.Modifier,
+            ),
+        ) {
         AnimatedContent(
             targetState = ecoOverlay,
             transitionSpec = {
@@ -165,7 +180,7 @@ internal fun FaserfOverlayHost(
             when (target) {
                 EcosystemOverlay.LauncherThreeWay -> {
                     if (!isTv && !BuildConfig.TV_ONLY) {
-                        val haSnap by ecosystem.haLiveRepo.state.collectAsState()
+                        val haSnap by ecosystem.haLiveRepo.state.collectAsStateWithLifecycle()
                         PhoneSmartHomeSheet(
                             cfg = ecoCfg,
                             entities = haSnap.entities,
@@ -385,7 +400,7 @@ internal fun FaserfOverlayHost(
                 )
                 EcosystemOverlay.SetupWizard -> {
                     val showQrState = remember { mutableStateOf(false) }
-                    val wizardStep by ecosystem.setupWizardStep.collectAsState()
+                    val wizardStep by ecosystem.setupWizardStep.collectAsStateWithLifecycle()
                     if (showQrState.value) {
                         app.flick.tv.home.QrSsoLoginDialog(
                             configStore = ecosystem.configStore,
@@ -481,7 +496,7 @@ internal fun FaserfOverlayHost(
     val isPlayingHudFlow = remember(ecosystem.playbackController) {
         ecosystem.playbackController.uiState.map { it.isPlaying }.distinctUntilChanged()
     }
-    val isPlayingHud by isPlayingHudFlow.collectAsState(initial = false)
+    val isPlayingHud by isPlayingHudFlow.collectAsStateWithLifecycle(initialValue = false)
     DebugHudOverlay(
         versionName = BuildConfig.VERSION_NAME,
         isTv = isTv,

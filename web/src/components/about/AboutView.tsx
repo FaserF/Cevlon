@@ -27,6 +27,7 @@ import { APP_IDENTITY } from "../../config/appIdentity";
 import { apiJson } from "../../lib/api";
 import { fetchAggregatedChangelog, type AggregatedChangelogResponse } from "../../lib/ecosystemApi";
 import type { AppRouteId } from "../../lib/routeResolver";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { UpdateChangelogSheet } from "../UpdateChangelogSheet";
 import {
   AboutStatsAndDeps,
@@ -87,6 +88,10 @@ export function AboutView({ onNavigate }: { onNavigate?: (route: AppRouteId) => 
   const [loadingSys, setLoadingSys] = useState(true);
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [changelogData, setChangelogData] = useState<AggregatedChangelogResponse | null>(null);
+  const changelogDialogRef = useDialogA11y({
+    open: changelogOpen,
+    onClose: () => setChangelogOpen(false),
+  });
 
   useEffect(() => {
     let active = true;
@@ -319,7 +324,7 @@ export function AboutView({ onNavigate }: { onNavigate?: (route: AppRouteId) => 
       {changelogOpen &&
         typeof document !== "undefined" &&
         createPortal(
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={`Changelog v${version}`}>
+          <div ref={changelogDialogRef} className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label={`Changelog v${version}`}>
             <div className="w-full max-w-lg rounded-2xl border border-border bg-surface p-4 shadow-2xl space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-semibold text-text">Release Notes · v{version}</h2>

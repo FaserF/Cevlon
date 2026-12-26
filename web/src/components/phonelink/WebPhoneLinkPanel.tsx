@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Folder, Image as ImageIcon, Monitor, Phone, RefreshCw, Send, Smartphone } from "lucide-react";
 import { apiJson } from "../../lib/api";
+import { handleTablistKeyDown } from "../../lib/useDialogA11y";
 import {
   MeshDraftReplyBox,
   MeshReflexPromptBox,
@@ -140,14 +141,22 @@ export function WebPhoneLinkPanel() {
 
   const loadPhotos = async () => {
     if (!deviceId) return;
-    const res = await fetchMobilePhotos(deviceId);
-    setPhotos(res.result?.photos ?? res.photos ?? []);
+    try {
+      const res = await fetchMobilePhotos(deviceId);
+      setPhotos(res.result?.photos ?? res.photos ?? []);
+    } catch {
+      setStatus("Failed to load photos");
+    }
   };
 
   const loadFiles = async () => {
     if (!deviceId) return;
-    const res = await fetchMobileFiles(deviceId, "download");
-    setFiles(res.result?.files ?? res.files ?? []);
+    try {
+      const res = await fetchMobileFiles(deviceId, "download");
+      setFiles(res.result?.files ?? res.files ?? []);
+    } catch {
+      setStatus("Failed to load files");
+    }
   };
 
   const toggleStream = async () => {
@@ -219,7 +228,7 @@ export function WebPhoneLinkPanel() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Phone Link sections" onKeyDown={handleTablistKeyDown}>
         {([
           ["inbox", "SMS & Calls"],
           ["notifs", "Notifications"],
@@ -229,6 +238,8 @@ export function WebPhoneLinkPanel() {
         ] as Array<[TabId, string]>).map(([id, label]) => (
           <button
             key={id}
+            role="tab"
+            aria-selected={tab === id}
             type="button"
             onClick={() => {
               setTab(id);

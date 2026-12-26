@@ -298,8 +298,8 @@ private fun LiveChatPanel(messages: List<VideoLiveChatMessage>, onRefresh: () ->
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.video_social_live_chat), color = VideoHubDesign.AccentTeal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = onRefresh, modifier = Modifier.size(28.dp)) {
-                Icon(Icons.Default.Refresh, stringResource(R.string.video_refresh), tint = Color.White, modifier = Modifier.size(16.dp))
+            IconButton(onClick = onRefresh, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Default.Refresh, stringResource(R.string.video_refresh), tint = Color.White, modifier = Modifier.size(18.dp))
             }
         }
         if (messages.isEmpty()) { EmptySheetHint(R.string.video_no_live_chat); return }
@@ -330,9 +330,9 @@ private fun QueuePanel(queue: List<VideoHubItem>, onPlay: (VideoHubItem) -> Unit
                     Text(item.title, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (item.channelName.isNotBlank()) Text(item.channelName, color = Color.White.copy(alpha = 0.65f), fontSize = 10.sp, maxLines = 1)
                 }
-                if (index > 0) IconButton(onClick = { onMove(index, index - 1) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.ArrowUpward, stringResource(R.string.video_move_up), tint = Color.White, modifier = Modifier.size(16.dp)) }
-                if (index < queue.lastIndex) IconButton(onClick = { onMove(index, index + 1) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.ArrowDownward, stringResource(R.string.video_move_down), tint = Color.White, modifier = Modifier.size(16.dp)) }
-                IconButton(onClick = { onRemove(index) }, modifier = Modifier.size(30.dp)) { Icon(Icons.Default.Delete, stringResource(R.string.video_delete), tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(16.dp)) }
+                if (index > 0) IconButton(onClick = { onMove(index, index - 1) }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.ArrowUpward, stringResource(R.string.video_move_up), tint = Color.White, modifier = Modifier.size(18.dp)) }
+                if (index < queue.lastIndex) IconButton(onClick = { onMove(index, index + 1) }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.ArrowDownward, stringResource(R.string.video_move_down), tint = Color.White, modifier = Modifier.size(18.dp)) }
+                IconButton(onClick = { onRemove(index) }, modifier = Modifier.size(48.dp)) { Icon(Icons.Default.Delete, stringResource(R.string.video_delete), tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp)) }
             }
         }
     }

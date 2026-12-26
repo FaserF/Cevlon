@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -142,7 +142,7 @@ fun PhoneLinkCompanionScreen(
 
         Text(stringResource(R.string.pl_recent_rpc_event_log), fontWeight = FontWeight.SemiBold)
         LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(logEntries) { line ->
+            itemsIndexed(logEntries, key = { idx, line -> "${idx}_$line" }) { _, line ->
                 Text(line, style = MaterialTheme.typography.labelSmall)
             }
         }

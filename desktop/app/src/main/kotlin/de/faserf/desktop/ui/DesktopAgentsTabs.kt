@@ -36,8 +36,12 @@ import androidx.compose.ui.unit.sp
 import de.faserf.agy.model.AgyAccountQuota
 import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
+import de.faserf.agy.model.AgyExecutionMode
 import de.faserf.agy.model.AgyPaseoWorker
+import de.faserf.agy.model.AgyRelayFallback
 import de.faserf.agy.model.AgySnapshot
+import de.faserf.desktop.i18n.LocalDesktopI18n
+import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.tokens.FaserfEcoAccents
 
@@ -47,25 +51,6 @@ import de.faserf.tokens.FaserfEcoAccents
  * - Fleet (Nodes with quota bars, smart switch, Paseo task dispatch & worker controls)
  * - Node (Runtime & backend diagnostics)
  */
-internal enum class AgyExecutionMode(val label: String, val prefix: String) {
-    STANDARD("Standard", ""),
-    PLAN("Plan", "/plan"),
-    FSWARM("FSwarm", "/fswarm"),
-    SWARM_REVIEW("Swarm Review", "/swarm-review"),
-    DEEP_REVIEW("Deep Sharded", "/deep-review"),
-    GOAL("Goal", "/goal"),
-    RELAY_OMNIROUTE("Relay: OmniRoute", "/relay-omniroute"),
-    RELAY_AGX("Relay: AGX", "/relay-agx"),
-    RELAY_PASEO("Relay: Paseo", "/relay-paseo");
-
-    fun applyPrefix(rawPrompt: String): String {
-        val trimmed = rawPrompt.trim()
-        if (trimmed.isEmpty() || prefix.isEmpty()) return trimmed
-        if (trimmed == prefix || trimmed.startsWith("$prefix ")) return trimmed
-        return "$prefix $trimmed"
-    }
-}
-
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopAgentsSessionsTab(
@@ -75,17 +60,21 @@ internal fun DesktopAgentsSessionsTab(
     messages: List<AgyChatMessage>,
     activeNodeName: String,
     isSending: Boolean,
+    execMode: AgyExecutionMode,
+    relayFallback: AgyRelayFallback,
+    onExecModeChange: (AgyExecutionMode) -> Unit,
+    onRelayFallbackChange: (AgyRelayFallback) -> Unit,
     onSelectSession: (String) -> Unit,
     onNewSession: () -> Unit,
     onSendPrompt: (String) -> Unit,
     onStopWorker: (String) -> Unit,
 ) {
     val palette = LocalFaserfPalette.current
+    val lang = LocalDesktopI18n.current.locale.language
     val agentAccent = Color(FaserfEcoAccents.Jellyfin.accent)
     val agentAccentText = if (palette.isDark) Color(FaserfEcoAccents.Jellyfin.accentTextDark) else Color(FaserfEcoAccents.Jellyfin.accentTextLight)
     var draft by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
-    var execMode by remember { mutableStateOf(AgyExecutionMode.STANDARD) }
     val filtered = remember(sessions, search) {
         if (search.isBlank()) sessions else sessions.filter { it.title.contains(search, true) }
     }
@@ -167,27 +156,35 @@ internal fun DesktopAgentsSessionsTab(
                     }
                 }
             }
+            Text(tr("desk_agy_mode_label"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 AgyExecutionMode.entries.forEach { mode ->
-                    ProviderPill(mode.label, execMode == mode) { execMode = mode }
+                    ProviderPill(mode.label(lang), execMode == mode) { onExecModeChange(mode) }
+                }
+            }
+            Text(tr("desk_agy_relay_label"), color = palette.textMuted, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                AgyRelayFallback.entries.forEach { relay ->
+                    val relayLabel = if (relay == AgyRelayFallback.OFF) tr("desk_agy_relay_off") else relay.id.replaceFirstChar { it.uppercase() }
+                    ProviderPill(relayLabel, relayFallback == relay) { onRelayFallbackChange(relay) }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    placeholder = { Text("Message $activeNodeName or dispatch task…", maxLines = 1) },
+                    placeholder = { Text(tr("desk_agy_prompt_hint", activeNodeName), maxLines = 1) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 Button(
                     enabled = draft.isNotBlank() && !isSending,
                     onClick = {
-                        val txt = execMode.applyPrefix(draft)
+                        val txt = execMode.formatPrompt(draft)
                         draft = ""
                         onSendPrompt(txt)
                     },
-                ) { Text(if (isSending) "…" else "Send") }
+                ) { Text(if (isSending) "…" else tr("desk_send")) }
             }
         }
     }

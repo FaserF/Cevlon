@@ -78,7 +78,14 @@ fun PhoneCommsInboxTab(state: PhoneLinkState, client: DesktopPhoneLinkClient) {
                 }
             }
             FaserfScrollableLazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(state.calls) { call ->
+                if (state.calls.isEmpty()) {
+                    item(key = "calls-empty") {
+                        GlassCard(modifier = Modifier.fillMaxWidth()) {
+                            Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
+                        }
+                    }
+                }
+                items(state.calls, key = { c -> "${c.number}:${c.type}:${c.durationSec}" }) { call ->
                     FaserfContextMenuArea(
                         items = { desktopContextMenuItems(copyLabel = "Copy Number", copyText = call.number) },
                     ) {
@@ -139,6 +146,13 @@ fun PhoneCommsInboxTab(state: PhoneLinkState, client: DesktopPhoneLinkClient) {
             else state.threads.filter { it.channel == channel }
         }
         FaserfScrollableLazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            if (visibleThreads.isEmpty()) {
+                item(key = "threads-empty") {
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
+                    }
+                }
+            }
             items(visibleThreads, key = { it.threadId }) { th ->
                 FaserfContextMenuArea(
                     items = { desktopContextMenuItems(copyLabel = "Copy Message", copyText = "${th.title}: ${th.preview}") },

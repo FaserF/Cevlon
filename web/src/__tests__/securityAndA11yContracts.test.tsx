@@ -95,7 +95,7 @@ describe("security and accessibility contract regressions", () => {
       expect(dispatch?.body).toEqual({ prompt: "/deep-review audit repo" });
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Fleet/ }));
+    fireEvent.click(screen.getByRole("tab", { name: /Fleet/ }));
     fireEvent.click(screen.getByRole("button", { name: /dev@example\.com/ }));
 
     await waitFor(() => {

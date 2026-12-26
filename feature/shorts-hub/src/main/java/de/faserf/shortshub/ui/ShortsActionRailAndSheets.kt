@@ -79,12 +79,14 @@ fun ShortsActionRail(
     ) {
         RailAction(
             icon = Icons.Rounded.ThumbUp,
+            contentDescription = "Like",
             tint = if (isLiked) Color(0xFFF43F5E) else Color.White,
             label = if (hideCounts || item.likeCount < 0) "" else item.likeCount.toString(),
             onClick = onLike,
         )
         RailAction(
             icon = Icons.Rounded.ThumbDown,
+            contentDescription = "Dislike",
             tint = if (isDisliked) MaterialTheme.colorScheme.onSurfaceVariant else Color.White,
             label = "",
             onClick = onDislike,
@@ -92,6 +94,7 @@ fun ShortsActionRail(
         if (!hideComments) {
             RailAction(
                 icon = Icons.Rounded.ChatBubbleOutline,
+                contentDescription = stringResource(R.string.shorts_comments),
                 tint = Color.White,
                 label = if (hideCounts || item.commentCount < 0) "" else item.commentCount.toString(),
                 onClick = onComments,
@@ -99,13 +102,14 @@ fun ShortsActionRail(
         }
         RailAction(
             icon = if (isSaved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+            contentDescription = if (isSaved) "Remove bookmark" else "Save",
             tint = if (isSaved) MaterialTheme.colorScheme.tertiary else Color.White,
             label = "",
             onClick = onSave,
         )
-        RailAction(icon = Icons.Rounded.Share, tint = Color.White, label = "", onClick = onShare)
+        RailAction(icon = Icons.Rounded.Share, contentDescription = "Share", tint = Color.White, label = "", onClick = onShare)
         if (item.provider == ShortProvider.YOUTUBE && onOpenInMusic != null) {
-            RailAction(icon = Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.secondary, label = "", onClick = onOpenInMusic)
+        RailAction(icon = Icons.Rounded.MusicNote, contentDescription = "Open in Music", tint = MaterialTheme.colorScheme.secondary, label = "", onClick = onOpenInMusic)
         }
         IconButton(onClick = { menuOpen = true }) {
             Icon(Icons.Rounded.MoreVert, contentDescription = "More", tint = Color.White)
@@ -141,6 +145,7 @@ fun ShortsActionRail(
 @Composable
 private fun RailAction(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
+    contentDescription: String,
     tint: Color,
     label: String,
     onClick: () -> Unit,
@@ -148,9 +153,9 @@ private fun RailAction(
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         IconButton(
             onClick = onClick,
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
+            modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.35f)),
         ) {
-            Icon(icon, contentDescription = null, tint = tint)
+            Icon(icon, contentDescription = contentDescription, tint = tint)
         }
         if (label.isNotBlank()) {
             Text(label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium)

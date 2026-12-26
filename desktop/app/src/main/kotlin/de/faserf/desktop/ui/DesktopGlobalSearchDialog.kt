@@ -16,6 +16,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.i18n.tr
@@ -50,8 +53,13 @@ fun DesktopGlobalSearchDialog(
     val state by controller.state.collectAsState()
     val videoState by controller.videoController.state.collectAsState()
     val scope = rememberCoroutineScope()
+    val focusRequester = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     var filterCat by remember { mutableStateOf("All") }
+
+    LaunchedEffect(Unit) {
+        runCatching { focusRequester.requestFocus() }
+    }
 
     val q = query.trim().lowercase()
     val hits = remember(q, filterCat, state.cinemaItems, state.musicTracks, videoState.feedItems, videoState.searchResults) {
@@ -106,7 +114,7 @@ fun DesktopGlobalSearchDialog(
                     onValueChange = { query = it },
                     label = { Text("Search Cinema, Video, Music, Live TV, Routines...") },
                     singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf("All", "Cinema", "Video", "Music", "Routines").forEach { cat ->
@@ -129,7 +137,7 @@ fun DesktopGlobalSearchDialog(
                     )
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        items(hits) { hit ->
+                        items(hits, key = { "${it.category}:${it.title}:${it.subtitle}" }) { hit ->
                             GlassCard(modifier = Modifier.fillMaxWidth(), onClick = hit.onOpen) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(10.dp),

@@ -340,7 +340,7 @@ fun TvNowPlayingScreen(
             ) {
                 if (showQueue) {
                     LazyColumn(modifier = Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        itemsIndexed(ui.queue) { idx, track ->
+                        itemsIndexed(ui.queue, key = { idx, track -> "${idx}_${track.source}_${track.id}" }) { idx, track ->
                             Surface(
                                 onClick = { controller.playTrack(track, ui.queue) },
                                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),

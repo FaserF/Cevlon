@@ -36,7 +36,7 @@
     <string name="widget_media_idle_title">Bereit zur Wiedergabe</string>
     <string name="widget_media_idle_subtitle">Musik, Podcasts oder IPTV jederzeit fortsetzen.</string>
     <string name="widget_media_open_hub">Medien-Hub</string>
-    <string name="widget_media_play_pause">Play / Pause</string>
+    <string name="widget_media_play_pause">Wiedergabe / Pause</string>
     <string name="widget_media_next">Weiter</string>
     <string name="widget_actions_badge">SCHNELLZUGRIFF</string>
     <string name="widget_action_lights">Lichter</string>
@@ -232,7 +232,7 @@
     <string name="spatial_on">AN</string>
     <string name="spatial_off">AUS</string>
     <string name="spatial_zone_fmt">Ort: %1$s</string>
-    <string name="spatial_dist_fmt">Dist: %1$s</string>
+    <string name="spatial_dist_fmt">Abstand: %1$s</string>
     <string name="spatial_min_fmt">Min %1$d%%</string>
     <string name="spatial_max_fmt">Max %1$d%%</string>
     <string name="spatial_dyn">Dyn</string>
@@ -353,7 +353,7 @@
     <string name="notif_blocker_history_toggle">Zuletzt ausgeblendet (%1$d)</string>
     <string name="notif_blocker_clear_history">Leeren</string>
     <!-- AI Notification Hub -->
-    <string name="ai_notif_hub_title">AI Notification Hub</string>
+    <string name="ai_notif_hub_title">KI-Benachrichtigungs-Hub</string>
     <string name="ai_notif_hub_subtitle">%1$d zusammengefasst · On-Device (%2$s)</string>
     <string name="ai_notif_engine_gemini_nano">Gemini Nano</string>
     <string name="ai_notif_engine_local">Lokal</string>

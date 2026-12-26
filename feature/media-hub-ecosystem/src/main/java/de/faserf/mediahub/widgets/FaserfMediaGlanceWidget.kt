@@ -2,8 +2,11 @@
 package de.faserf.mediahub.widgets
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
+import android.net.Uri
+import android.view.KeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,6 +34,8 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
 import androidx.glance.layout.width
+import androidx.glance.semantics.contentDescription
+import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
@@ -52,7 +57,11 @@ import kotlinx.coroutines.withContext
 class FaserfMediaGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = NowPlayingDreamBus.state.value
-        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://music")).apply {
+            setPackage(context.packageName)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }.takeIf { it.resolveActivity(context.packageManager) != null }
+            ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
         val badge = if (snap?.isPlaying == true) "NOW PLAYING" else "MEDIA HUB"
         val title = snap?.title?.takeIf { it.isNotBlank() } ?: "Ready to play"
         val subtitle = snap?.artist?.takeIf { it.isNotBlank() } ?: "Tap to open Media Hub"
@@ -95,12 +104,12 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
                         maxLines = 1,
                     )
                 }
-                Spacer(GlanceModifier.width(6.dp))
-                WidgetTransportButton(glyph = "⏮", bg = FaserfDarkColors.Surface2, action = actionRunCallback<PrevTrackAction>())
-                Spacer(GlanceModifier.width(6.dp))
-                WidgetTransportButton(glyph = glyph, bg = accent.copy(alpha = 0.28f), action = actionRunCallback<TogglePlayPauseAction>())
-                Spacer(GlanceModifier.width(6.dp))
-                WidgetTransportButton(glyph = "⏭", bg = FaserfDarkColors.Surface2, action = actionRunCallback<NextTrackAction>())
+                Spacer(GlanceModifier.width(4.dp))
+                WidgetTransportButton(glyph = "⏮", description = "Previous track", bg = FaserfDarkColors.Surface2, action = actionRunCallback<PrevTrackAction>())
+                Spacer(GlanceModifier.width(4.dp))
+                WidgetTransportButton(glyph = glyph, description = if (snap?.isPlaying == true) "Pause" else "Play", bg = accent.copy(alpha = 0.28f), action = actionRunCallback<TogglePlayPauseAction>())
+                Spacer(GlanceModifier.width(4.dp))
+                WidgetTransportButton(glyph = "⏭", description = "Next track", bg = FaserfDarkColors.Surface2, action = actionRunCallback<NextTrackAction>())
             }
         }
     }
@@ -108,20 +117,22 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
     @androidx.compose.runtime.Composable
     private fun WidgetTransportButton(
         glyph: String,
+        description: String,
         bg: Color,
         action: androidx.glance.action.Action,
     ) {
         Box(
             modifier = GlanceModifier
-                .size(34.dp)
+                .size(48.dp)
                 .background(bg)
-                .cornerRadius(17.dp)
+                .cornerRadius(24.dp)
+                .semantics { contentDescription = description }
                 .clickable(action),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = glyph,
-                style = TextStyle(color = ColorProvider(Color.White), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = ColorProvider(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
         }
     }
@@ -148,23 +159,34 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
     }
 }
 
+private fun dispatchMediaKeyFallback(context: Context, keyCode: Int) {
+    runCatching {
+        val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager ?: return
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
+        am.dispatchMediaKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
+    }
+}
+
 class TogglePlayPauseAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        FaserfPlaybackController.peekInstance()?.togglePlayPause()
+        val ctrl = FaserfPlaybackController.peekInstance()
+        if (ctrl != null) ctrl.togglePlayPause() else dispatchMediaKeyFallback(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
         FaserfMediaGlanceWidget.refreshAll(context)
     }
 }
 
 class NextTrackAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        FaserfPlaybackController.peekInstance()?.skipNext()
+        val ctrl = FaserfPlaybackController.peekInstance()
+        if (ctrl != null) ctrl.skipNext() else dispatchMediaKeyFallback(context, KeyEvent.KEYCODE_MEDIA_NEXT)
         FaserfMediaGlanceWidget.refreshAll(context)
     }
 }
 
 class PrevTrackAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
-        FaserfPlaybackController.peekInstance()?.skipPrevious()
+        val ctrl = FaserfPlaybackController.peekInstance()
+        if (ctrl != null) ctrl.skipPrevious() else dispatchMediaKeyFallback(context, KeyEvent.KEYCODE_MEDIA_PREVIOUS)
         FaserfMediaGlanceWidget.refreshAll(context)
     }
 }

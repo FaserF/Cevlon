@@ -22,7 +22,7 @@ configuration:
     description: Enable direct localhost:7681 control, terminal intents, and 1-click onboarding on Android 17+ devices.
   default_mode:
     name: Default Execution Mode
-    description: Default prompt execution mode (standard, plan, fswarm, swarm-review, deep-sharded, goal, relay-omniroute, relay-agx, relay-paseo).
+    description: Default prompt execution mode (standard, plan, suite-plan, grill-me, fswarm, swarm-review, ui-review, deep-sharded, bug-fix, investigate, boost, teamwork, goal, relay-omniroute, relay-agx, relay-paseo).
   relay_fallback:
     name: Emergency Relay Fallback
     description: Optional fallback relay target when host quota is low (off, omniroute, agx, paseo).

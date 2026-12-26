@@ -347,7 +347,16 @@ async def voice_tts(request: web.Request):
         return web.Response(body=buf.getvalue(), content_type="audio/wav")
 
 
+@voice_routes.get("/api/push/vapid-public-key")
+@voice_routes.get("/api/v1/notifications/vapid-public-key")
+async def push_vapid_public_key(_request: web.Request):
+    keys = await asyncio.to_thread(get_vapid_keys)
+    pub = str(keys.get("public_key") or "")
+    return web.json_response({"public_key": pub, "vapid_public_key": pub})
+
+
 @voice_routes.post("/api/push/subscribe")
+@voice_routes.post("/api/v1/notifications/push/subscribe")
 async def push_subscribe(request: web.Request):
     from .auth import request_user
 
@@ -355,9 +364,12 @@ async def push_subscribe(request: web.Request):
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
-        sub = await request.json()
+        raw = await request.json()
     except Exception:
         return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(raw, dict):
+        return web.json_response({"error": "invalid subscription"}, status=400)
+    sub = raw.get("subscription") if isinstance(raw.get("subscription"), dict) else raw
     if not isinstance(sub, dict) or not sub.get("endpoint"):
         return web.json_response({"error": "invalid subscription"}, status=400)
     enriched = {
@@ -365,7 +377,8 @@ async def push_subscribe(request: web.Request):
         "user_id": str(uid),
         "device_id": str(request.get("auth_device_id") or sub.get("device_id") or ""),
     }
-    return web.json_response({"ok": True, "subscriptions": add_subscription(enriched)})
+    count = await asyncio.to_thread(add_subscription, enriched)
+    return web.json_response({"ok": True, "subscriptions": count})
 
 
 @voice_routes.get("/api/calls/pending")

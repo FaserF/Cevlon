@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Bug, Droplets, ExternalLink, ShieldAlert, Shuffle, Trophy, Undo2, Volume2 } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { fetchPartyDeck } from "../../lib/nexscore/api";
+import { safeExternalLinkProps } from "../../lib/urlSafety";
 import { loadPersistedAdultMode, savePersistedAdultMode } from "../../lib/nexscore/autoSave";
 import {
   PARTY_DECK_DEFINITIONS,
@@ -250,9 +251,12 @@ export function PartyDecksPanel({
             {ttsEnabled && (
               <button type="button" onClick={speakCurrent} className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs text-text hover:bg-surface-2"><Volume2 className="h-3.5 w-3.5" /> {t("nexscore.tts_read")}</button>
             )}
-            {currentCard.sourceUrl && (
-              <a href={currentCard.sourceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs text-accent-text hover:bg-surface-2"><ExternalLink className="h-3.5 w-3.5" /> Source</a>
-            )}
+            {(() => {
+              const linkProps = safeExternalLinkProps(currentCard.sourceUrl);
+              return linkProps ? (
+                <a {...linkProps} className="inline-flex items-center gap-1 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs text-accent-text hover:bg-surface-2"><ExternalLink className="h-3.5 w-3.5" /> Source</a>
+              ) : null;
+            })()}
           </div>
         </div>
       )}

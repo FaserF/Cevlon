@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { safeExternalLinkProps } from "../lib/urlSafety";
 import { ExternalLink, RefreshCw, RotateCcw, SkipForward } from "lucide-react";
 import {
   clearSkipUpdateItem,
@@ -220,17 +221,18 @@ export function UpdatesHubPanel() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
-                  {item.release_url && (
-                    <a
-                      href={item.release_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-lg border border-border p-1 text-text-muted hover:text-text"
-                      aria-label="Open release URL"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                  {(() => {
+                    const linkProps = safeExternalLinkProps(item.release_url);
+                    return linkProps ? (
+                      <a
+                        {...linkProps}
+                        className="rounded-lg border border-border p-1 text-text-muted hover:text-text"
+                        aria-label="Open release URL"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      </a>
+                    ) : null;
+                  })()}
                   {item.has_update && item.supports_remote_trigger && (
                     <button
                       type="button"

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
@@ -73,10 +75,14 @@ fun SettingsView(
 ) {
     val cinema = state.preferences.cinema
     val pairedPeers by controller.cast.pairedPeers.collectAsState()
+    val secretsVersion by controller.secretsVersion.collectAsState()
     val i18nBundle = LocalDesktopI18n.current
     val scope = rememberCoroutineScope()
-    val localDeviceId = remember {
-        runCatching { java.net.InetAddress.getLocalHost().hostName.ifBlank { "windows-desktop" } }.getOrDefault("windows-desktop")
+    var localDeviceId by remember {
+        mutableStateOf(de.faserf.desktop.state.DesktopHostnameCache.currentOrDefault("windows-desktop"))
+    }
+    LaunchedEffect(Unit) {
+        localDeviceId = de.faserf.desktop.state.DesktopHostnameCache.resolveAsync("windows-desktop")
     }
     val localRemoteProvider = remember(localDeviceId, controller) {
         de.faserf.desktop.state.DesktopRemoteSettingsProvider(
@@ -86,12 +92,7 @@ fun SettingsView(
             onUpdatePreferences = { block -> controller.updatePreferences(block) },
         )
     }
-    val desktopHaWs = remember(localRemoteProvider) {
-        de.faserf.desktop.companion.DesktopHaSyncClient(
-            localSchemaProvider = { localRemoteProvider.buildSchema() },
-            localMutator = { req -> localRemoteProvider.applyMutation(req) },
-        )
-    }
+    val desktopHaWs = controller.haSyncClient
     val remoteSession = remember(localDeviceId, desktopHaWs, scope) {
         de.faserf.remotesettings.RemoteSettingsSessionManager(
             localDeviceId = localDeviceId,
@@ -102,16 +103,15 @@ fun SettingsView(
         )
     }
     val remoteState by remoteSession.state.collectAsState()
-    androidx.compose.runtime.DisposableEffect(remoteSession, desktopHaWs, state.preferences.haUrl) {
+    androidx.compose.runtime.DisposableEffect(remoteSession, desktopHaWs, state.preferences.haUrl, secretsVersion) {
         val haTok = controller.getSecret("ha_access_token")
         val haSec = controller.getSecret("ha_device_secret").ifBlank { haTok }
-        if (state.preferences.haUrl.isNotBlank() && haTok.isNotBlank()) {
+        if (!desktopHaWs.isConnected && state.preferences.haUrl.isNotBlank() && haTok.isNotBlank()) {
             desktopHaWs.connect(state.preferences.haUrl, haTok, localDeviceId, haSec)
         }
         remoteSession.start()
         onDispose {
             remoteSession.stop()
-            desktopHaWs.disconnect()
         }
     }
     var activePillar by remember { mutableStateOf(DesktopSettingsPillarId.OS_SETTINGS) }
@@ -122,6 +122,10 @@ fun SettingsView(
     var mqttPort by remember(state.preferences.mqttPort) { mutableStateOf(state.preferences.mqttPort.toString()) }
     var mqttUser by remember(state.preferences.mqttUsername) { mutableStateOf(state.preferences.mqttUsername) }
     var mqttPass by remember { mutableStateOf(controller.getSecret("mqtt_password")) }
+    LaunchedEffect(secretsVersion) {
+        if (accountToken.isBlank()) accountToken = controller.getSecret("launcher_bearer_token")
+        if (mqttPass.isBlank()) mqttPass = controller.getSecret("mqtt_password")
+    }
     var seerrUrl by remember(state.preferences.seerrBaseUrl) { mutableStateOf(state.preferences.seerrBaseUrl) }
     var mpvConf by remember(cinema.mpvCustomConfig) { mutableStateOf(cinema.mpvCustomConfig) }
     var capturingAction by remember { mutableStateOf<String?>(null) }
@@ -134,6 +138,7 @@ fun SettingsView(
     FaserfScrollableColumn(
         modifier = Modifier
             .fillMaxSize()
+            .widthIn(max = 1200.dp)
             .testTag("route/settings")
             .onPreviewKeyEvent { event ->
                 val target = capturingAction ?: return@onPreviewKeyEvent false
@@ -213,36 +218,6 @@ fun SettingsView(
         when (activePillar) {
             DesktopSettingsPillarId.OS_SETTINGS -> {
                 WindowsSettingsDeepLinksCard()
-                if (de.faserf.desktop.windows.WindowsAutostart.isWindows()) {
-                    var autostartEnabled by remember { mutableStateOf(de.faserf.desktop.windows.WindowsAutostart.isEnabled()) }
-                    var autostartCmd by remember { mutableStateOf(de.faserf.desktop.windows.WindowsAutostart.currentCommand().orEmpty()) }
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(tr("desk_autostart_title"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
-                                Text(
-                                    if (autostartEnabled && autostartCmd.isNotBlank()) "Autostart: $autostartCmd"
-                                    else tr("desk_autostart_subtitle"),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = DesktopColors.TextMuted,
-                                )
-                            }
-                            Switch(
-                                checked = autostartEnabled,
-                                onCheckedChange = { enabled ->
-                                    if (de.faserf.desktop.windows.WindowsAutostart.setEnabled(enabled)) {
-                                        autostartEnabled = enabled
-                                        autostartCmd = de.faserf.desktop.windows.WindowsAutostart.currentCommand().orEmpty()
-                                    }
-                                },
-                            )
-                        }
-                    }
-                }
                 WindowsPermissionsPanel(preferences = state.preferences, controller = controller)
             }
 

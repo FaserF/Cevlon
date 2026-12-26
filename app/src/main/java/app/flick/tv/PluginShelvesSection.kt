@@ -148,7 +148,7 @@ private fun PluginShelfCard(item: PluginShelfItem, isTv: Boolean, isSquareIcon: 
                             Text(
                                 text = badge,
                                 color = Color.White,
-                                fontSize = 9.sp,
+                                fontSize = if (isTv) 12.sp else 9.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
@@ -177,7 +177,7 @@ private fun PluginShelfCard(item: PluginShelfItem, isTv: Boolean, isSquareIcon: 
                     Text(
                         text = it,
                         color = M3ExpressiveTokens.OnSurfaceSubtle,
-                        fontSize = 10.5.sp,
+                        fontSize = if (isTv) 12.sp else 10.5.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -187,7 +187,7 @@ private fun PluginShelfCard(item: PluginShelfItem, isTv: Boolean, isSquareIcon: 
                         Text(
                             text = badge,
                             color = if (badge.equals("ACTIVE", ignoreCase = true)) FaserfDarkColors.Info else Color(0xD9E2E8F0),
-                            fontSize = 9.5.sp,
+                            fontSize = if (isTv) 12.sp else 9.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

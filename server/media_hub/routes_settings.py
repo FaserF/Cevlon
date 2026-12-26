@@ -175,6 +175,28 @@ def build_settings_router(state: Any, get_user: Any, get_admin: Any) -> APIRoute
         updated = state.save_ui_prefs(payload)
         return {"ok": True, "prefs": updated, **_payload()}
 
+    @router.post("/api/v1/settings/features", dependencies=admin_auth)
+    async def update_feature_flag(
+        payload: dict[str, Any], _p: AuthPrincipal = Depends(get_admin)
+    ) -> dict[str, Any]:
+        from fastapi import HTTPException
+
+        feature = str(payload.get("feature") or "").strip()
+        if not feature or len(feature) > 64:
+            raise HTTPException(status_code=400, detail="feature name required")
+        enabled = bool(payload.get("enabled"))
+        features = dict(state.ui_prefs.get("features") or {}) if isinstance(state.ui_prefs.get("features"), dict) else {}
+        features[feature] = enabled
+        state.ui_prefs["features"] = features
+        target = state.data_dir / "runtime_settings.json" if hasattr(state, "data_dir") else None
+        if target is not None:
+            try:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(json.dumps(state.ui_prefs, indent=2), encoding="utf-8")
+            except OSError as exc:
+                _LOGGER.warning("Could not persist feature flag %s: %s", feature, exc)
+        return {"ok": True, "feature": feature, "enabled": enabled, "features": features}
+
     return router
 
 

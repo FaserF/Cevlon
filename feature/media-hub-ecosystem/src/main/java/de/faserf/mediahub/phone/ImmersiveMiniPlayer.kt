@@ -130,14 +130,14 @@ fun ImmersiveMiniPlayer(
                 BeatReactiveBars(isPlaying = ui.isPlaying, color = M3ExpressiveTokens.AccentPrimary)
                 if (onCastClick != null) {
                     Box(
-                        modifier = Modifier.size(34.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).clickable(onClick = onCastClick),
+                        modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).clickable(onClick = onCastClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Default.Cast, "Cast to device", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
                 Box(
-                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable { controller.togglePlayPause() },
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable { controller.togglePlayPause() },
                     contentAlignment = Alignment.Center,
                 ) {
                     GlyphSwap(ui.isPlaying) { playing ->

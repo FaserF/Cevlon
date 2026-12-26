@@ -47,6 +47,7 @@ function renderReceiverView(root: HTMLElement, view: ParsedReceiverView, preview
   shell.append(header);
 
   const body = el("main", "receiver-body");
+  body.setAttribute("aria-live", "polite");
 
   if (view.view === "music") {
     const card = el("section", "glass-card music-card");
@@ -68,6 +69,12 @@ function renderReceiverView(root: HTMLElement, view: ParsedReceiverView, preview
       video.src = view.safeStreamUrl;
       video.controls = true;
       video.autoplay = true;
+      video.playsInline = true;
+      video.setAttribute("aria-label", view.title);
+      void video.play().catch(() => {
+        video.muted = true;
+        void video.play().catch(() => undefined);
+      });
       card.append(video);
     } else if (view.safeArtworkUrl) {
       const img = el("img", "media-video");

@@ -134,7 +134,7 @@ fun NativeVideoHubScreen(
             onPlayPlaylist = { pl -> scope.launch { controller.closeChannel(); controller.playPlaylist(pl) } },
             onToggleWatchLater = { controller.toggleWatchLater(it) },
             onDownload = { controller.requestDownload(it, audioOnly = false) },
-            modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+            modifier = Modifier.padding(horizontal = if (isTv) 28.dp else 0.dp, vertical = if (isTv) 20.dp else 0.dp),
         )
         return
     }
@@ -142,8 +142,7 @@ fun NativeVideoHubScreen(
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(VideoHubDesign.SurfaceBase)
-            .windowInsetsPadding(WindowInsets.safeDrawing),
+            .background(VideoHubDesign.SurfaceBase),
     ) {
         val isCompactLandscape = maxHeight < 480.dp
         val openChannel: (VideoHubItem) -> Unit = { item ->
@@ -174,7 +173,7 @@ fun NativeVideoHubScreen(
                     onBack = onBack,
                 )
                 Column(
-                    modifier = Modifier.weight(1f).fillMaxHeight().padding(top = if (isCompactLandscape) 8.dp else 16.dp, end = 20.dp),
+                    modifier = Modifier.weight(1f).fillMaxHeight().padding(top = if (isCompactLandscape) 8.dp else 20.dp, end = 28.dp, bottom = 20.dp),
                 ) {
                     VideoHubHeaderBar(
                         title = stringResource(R.string.video_title),

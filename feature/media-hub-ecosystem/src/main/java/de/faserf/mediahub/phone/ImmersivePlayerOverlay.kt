@@ -111,7 +111,7 @@ fun ImmersivePlayerOverlay(
             // Top bar: Collapse + Audio/Video/Canvas toggle
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable(onClick = onCollapse),
+                    Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable(onClick = onCollapse),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Icons.Default.KeyboardArrowDown, "Collapse", tint = Color.White)
@@ -141,7 +141,7 @@ fun ImmersivePlayerOverlay(
                 }
                 Box(
                     Modifier
-                        .size(40.dp)
+                        .size(48.dp)
                         .clip(CircleShape)
                         .background(Color.White.copy(alpha = 0.20f))
                         .clickable { onCastClick?.invoke() ?: controller.sendUniversalHandoff("picker") },
@@ -215,15 +215,20 @@ fun ImmersivePlayerOverlay(
                         )
                     }
                     val liked = ui.track?.id?.let { it in ui.likedTrackIds } == true
-                    Icon(
-                        imageVector = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (liked) "Unlike" else "Like",
-                        tint = if (liked) M3ExpressiveTokens.AccentDanger else M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.80f),
-                        modifier = Modifier.size(28.dp).clickable {
+                    Box(
+                        modifier = Modifier.size(48.dp).clip(CircleShape).clickable {
                             PixelHapticsEngine.confirmWave(context, view)
                             controller.toggleLikeTrack()
-                        }.padding(2.dp),
-                    )
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                            contentDescription = if (liked) "Unlike" else "Like",
+                            tint = if (liked) M3ExpressiveTokens.AccentDanger else Color(0xCCCBD5E1),
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                 }
                 LiveElasticScrubber(
                     controller = controller,

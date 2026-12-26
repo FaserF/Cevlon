@@ -350,7 +350,7 @@ fun NotificationBlockerScreen(
         }
 
         if (showHistory) {
-            items(history.take(20)) { ev ->
+            items(history.take(20), key = { "${it.timestampMs}_${it.packageName}_${it.title}_${it.action}" }) { ev ->
                 Card(
                     shape = LauncherShapeTokens.Group,
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF101828)),

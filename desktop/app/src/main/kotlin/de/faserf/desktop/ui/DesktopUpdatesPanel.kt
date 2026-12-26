@@ -29,7 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.shell.faserfPointerHand
@@ -46,6 +48,7 @@ internal fun DesktopUpdatesPanel(controller: DesktopAppController) {
     val appState by controller.state.collectAsState()
     val prefs = appState.preferences
     val upd by controller.updateManager.state.collectAsState()
+    val clipboard = LocalClipboardManager.current
 
     var showAdvanced by remember { mutableStateOf(prefs.updateFeedUrl.isNotBlank() || prefs.updateCustomRepo.isNotBlank()) }
     var customRepo by remember(prefs.updateCustomRepo) { mutableStateOf(prefs.updateCustomRepo) }
@@ -120,9 +123,18 @@ internal fun DesktopUpdatesPanel(controller: DesktopAppController) {
                         }
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (av.publishedAt.isNotBlank()) AssistChip(onClick = {}, label = { Text(av.publishedAt) })
-                        if (av.sizeBytes > 0L) AssistChip(onClick = {}, label = { Text(formatMb(av.sizeBytes)) })
-                        av.sha256?.let { AssistChip(onClick = {}, label = { Text("SHA-256 ${it.take(12)}…") }) }
+                        if (av.publishedAt.isNotBlank()) AssistChip(onClick = {}, enabled = false, label = { Text(av.publishedAt) })
+                        if (av.sizeBytes > 0L) AssistChip(onClick = {}, enabled = false, label = { Text(formatMb(av.sizeBytes)) })
+                        av.sha256?.let { hash ->
+                            AssistChip(
+                                modifier = Modifier.faserfPointerHand(),
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(hash))
+                                    statusText = "Copied SHA-256: ${hash.take(16)}…"
+                                },
+                                label = { Text("SHA-256 ${hash.take(12)}… (Copy)") },
+                            )
+                        }
                     }
                 }
             }

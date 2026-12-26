@@ -159,17 +159,20 @@ def test_agy_modes_and_switch_without_node(tmp_path: Path, monkeypatch: pytest.M
 
             r1 = await client.post(
                 "/api/agy/modes",
-                json={"default_mode": "ultra", "relay_fallback": "omniroute"},
+                json={"default_mode": "deep-review", "relay_fallback": "omniroute"},
             )
             assert r1.status == 200
             d1 = await r1.json()
-            assert d1["default_mode"] == "ultra"
+            assert d1["default_mode"] == "deep-sharded"
             assert d1["relay_fallback"] == "omniroute"
 
             r2 = await client.get("/api/agy/modes")
             d2 = await r2.json()
-            assert d2["default_mode"] == "ultra"
+            assert d2["default_mode"] == "deep-sharded"
             assert d2["relay_fallback"] == "omniroute"
+
+            r_bad = await client.post("/api/agy/modes", json={"default_mode": "ultra"})
+            assert r_bad.status == 400
 
             sw = await client.post("/api/agy/switch", json={"account": "new@example.com"})
             assert sw.status == 200

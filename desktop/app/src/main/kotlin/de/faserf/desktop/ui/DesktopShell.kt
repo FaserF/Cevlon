@@ -4,9 +4,11 @@ package de.faserf.desktop.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Settings
@@ -29,10 +31,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,6 +52,12 @@ import de.faserf.desktop.shell.FaserfNavigationScaffold
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
+import de.faserf.desktop.style.DesktopWallpaperStyleStore
+import de.faserf.desktop.windows.GamepadButton
+import de.faserf.desktop.windows.GamepadEvents
+import de.faserf.desktop.windows.XInputGamepads
+import de.faserf.wallpaperstyle.WallpaperCatalogRegistry
+import kotlinx.coroutines.launch
 import de.faserf.desktop.ui.handoff.DesktopActiveHandoffBar
 import de.faserf.desktop.ui.handoff.DesktopContinuityDock
 import de.faserf.desktop.ui.handoff.DesktopExternalPairingDialog
@@ -73,16 +87,53 @@ fun DesktopShell(
     CompositionLocalProvider(LocalDesktopI18n provides bundle) {
         DesktopSuperAppTheme(tvMode = state.preferences.forceTvMode) {
             val palette = LocalFaserfPalette.current
+            val focusManager = LocalFocusManager.current
+            val styleState by DesktopWallpaperStyleStore.state.collectAsState()
             var sidebarExpanded by remember { mutableStateOf(true) }
             var showSetupWizard by remember { mutableStateOf(false) }
             var showShortcutsModal by remember { mutableStateOf(false) }
             var setupDismissed by remember { mutableStateOf(false) }
+            var autoCollapsed by remember { mutableStateOf(false) }
             val backStack = remember { mutableStateListOf<DesktopRoute>() }
             val forwardStack = remember { mutableStateListOf<DesktopRoute>() }
             var lastRoute by remember { mutableStateOf(state.route) }
             var navigatingHistory by remember { mutableStateOf(false) }
             val musicCtl = controller.musicController
             val musicState by musicCtl.state.collectAsState()
+
+            DisposableEffect(Unit) {
+                val isWin = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+                val gamepads = if (isWin) {
+                    XInputGamepads(object : GamepadEvents {
+                        override fun button(button: GamepadButton, down: Boolean) {
+                            if (!down) return
+                            scope.launch {
+                                when (button) {
+                                    GamepadButton.DPAD_UP -> focusManager.moveFocus(FocusDirection.Up)
+                                    GamepadButton.DPAD_DOWN -> focusManager.moveFocus(FocusDirection.Down)
+                                    GamepadButton.DPAD_LEFT -> focusManager.moveFocus(FocusDirection.Left)
+                                    GamepadButton.DPAD_RIGHT -> focusManager.moveFocus(FocusDirection.Right)
+                                    GamepadButton.B, GamepadButton.BACK -> {
+                                        if (state.showQuickSearch) controller.toggleQuickSearch(false)
+                                        else if (state.playback != null) controller.stopPlayback()
+                                        else if (backStack.isNotEmpty()) {
+                                            val prev = backStack.removeAt(backStack.lastIndex)
+                                            forwardStack.add(state.route)
+                                            navigatingHistory = true
+                                            controller.navigate(prev)
+                                        }
+                                    }
+                                    GamepadButton.Y, GamepadButton.START -> controller.togglePause()
+                                    else -> Unit
+                                }
+                            }
+                        }
+                        override fun stick(x: Float, y: Float) = Unit
+                        override fun disconnected() = Unit
+                    }).apply { resume() }
+                } else null
+                onDispose { gamepads?.close() }
+            }
 
             LaunchedEffect(state.route) {
                 val current = state.route
@@ -120,7 +171,38 @@ fun DesktopShell(
                 nexScorePluginActive = controller.pluginHost.isPluginActive("nexscore"),
             )
 
-            Box(
+            fun dispatchShellHotkey(action: String): Boolean {
+                when (action) {
+                    "navBack" -> navigateBack()
+                    "navForward" -> navigateForward()
+                    "playPause" -> controller.togglePause()
+                    "toggleFullscreen" -> onToggleFullscreen()
+                    "seekBackward" -> controller.seekBy(-10.0)
+                    "seekForward" -> controller.seekBy(30.0)
+                    "volumeUp" -> controller.adjustVolume(5.0)
+                    "volumeDown" -> controller.adjustVolume(-5.0)
+                    "toggleMute" -> controller.toggleMute()
+                    "back" -> when {
+                        state.showQuickSearch -> controller.toggleQuickSearch(false)
+                        showSetupWizard -> showSetupWizard = false
+                        handoffOpen || state.showCastSheet -> {
+                            controller.universalHandoff.closeModal()
+                            controller.toggleCastSheet(false)
+                        }
+                        state.playback != null -> controller.stopPlayback()
+                        else -> controller.toggleCastSheet(false)
+                    }
+                    "openSearch" -> controller.toggleQuickSearch(true)
+                    "openShortcuts" -> showShortcutsModal = !showShortcutsModal
+                    "openSettings" -> controller.navigate(DesktopRoute.SETTINGS)
+                    "toggleTvMode" -> controller.toggleForceTvMode()
+                    "toggleCast" -> controller.toggleCastSheet(!state.showCastSheet)
+                    else -> return false
+                }
+                return true
+            }
+
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(palette.background)
@@ -146,37 +228,51 @@ fun DesktopShell(
                     }
                     .onPreviewKeyEvent { event ->
                         val combo = formatKeyCombo(event) ?: return@onPreviewKeyEvent false
+                        if (!isPreviewPhaseHotkey(combo)) return@onPreviewKeyEvent false
                         val action = resolveHotkeyAction(combo, state.preferences.hotkeys) ?: return@onPreviewKeyEvent false
-                        when (action) {
-                            "navBack" -> navigateBack()
-                            "navForward" -> navigateForward()
-                            "playPause" -> controller.togglePause()
-                            "toggleFullscreen" -> onToggleFullscreen()
-                            "seekBackward" -> controller.seekBy(-10.0)
-                            "seekForward" -> controller.seekBy(30.0)
-                            "volumeUp" -> controller.adjustVolume(5.0)
-                            "volumeDown" -> controller.adjustVolume(-5.0)
-                            "toggleMute" -> controller.toggleMute()
-                            "back" -> when {
-                                state.showQuickSearch -> controller.toggleQuickSearch(false)
-                                showSetupWizard -> showSetupWizard = false
-                                handoffOpen || state.showCastSheet -> {
-                                    controller.universalHandoff.closeModal()
-                                    controller.toggleCastSheet(false)
-                                }
-                                state.playback != null -> controller.stopPlayback()
-                                else -> controller.toggleCastSheet(false)
-                            }
-                            "openSearch" -> controller.toggleQuickSearch(true)
-                            "openShortcuts" -> showShortcutsModal = !showShortcutsModal
-                            "openSettings" -> controller.navigate(DesktopRoute.SETTINGS)
-                            "toggleTvMode" -> controller.toggleForceTvMode()
-                            "toggleCast" -> controller.toggleCastSheet(!state.showCastSheet)
-                            else -> return@onPreviewKeyEvent false
-                        }
-                        true
+                        dispatchShellHotkey(action)
+                    }
+                    .onKeyEvent { event ->
+                        val combo = formatKeyCombo(event) ?: return@onKeyEvent false
+                        if (isPreviewPhaseHotkey(combo)) return@onKeyEvent false
+                        val action = resolveHotkeyAction(combo, state.preferences.hotkeys) ?: return@onKeyEvent false
+                        dispatchShellHotkey(action)
                     },
             ) {
+                val isCompactWidth = maxWidth < 960.dp
+                LaunchedEffect(isCompactWidth) {
+                    if (isCompactWidth && sidebarExpanded) {
+                        sidebarExpanded = false
+                        autoCollapsed = true
+                    } else if (!isCompactWidth && autoCollapsed) {
+                        sidebarExpanded = true
+                        autoCollapsed = false
+                    }
+                }
+                val wpEntry = remember(styleState.selectedWallpaperId) {
+                    WallpaperCatalogRegistry.findById(styleState.selectedWallpaperId)
+                }
+                val accentHint = wpEntry?.let { Color(it.accentHintArgb) } ?: palette.accent
+                val blurDp = (styleState.blurAmount * 16f).dp
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .let { if (blurDp > 0.dp) it.blur(blurDp) else it }
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    accentHint.copy(alpha = if (palette.isDark) 0.14f else 0.08f),
+                                    palette.background,
+                                    palette.surface.copy(alpha = 0.88f),
+                                ),
+                            ),
+                        ),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = styleState.dimAmount.coerceIn(0f, 0.7f) * 0.55f)),
+                )
                 FaserfNavigationScaffold(
                     sections = sections,
                     selectedId = state.route.name,
@@ -301,9 +397,9 @@ fun DesktopShell(
 
                 if (showShortcutsModal) {
                     de.faserf.desktop.shell.FaserfShortcutsModal(
-                        title = "Keyboard Shortcuts",
-                        subtitle = "Global, Navigation & Media controls",
-                        entries = de.faserf.desktop.windows.WindowsNativeCoordinator.SHORTCUT_ENTRIES,
+                        title = tr("desk_shortcuts_title"),
+                        subtitle = tr("desk_shortcuts_subtitle"),
+                        entries = de.faserf.desktop.windows.WindowsNativeCoordinator.shortcutEntries(state.preferences.hotkeys),
                         onDismiss = { showShortcutsModal = false },
                     )
                 }

@@ -130,23 +130,33 @@ class WindowsNativeCoordinator(
         const val DEFAULT_HOTKEY_CONTINUITY_PULL = "CTRL+ALT+V"
 
         /** Default keyboard shortcuts displayed in the global `?` [FaserfShortcutsModal]. */
-        val SHORTCUT_ENTRIES: List<ShortcutEntry> = listOf(
-            ShortcutEntry("Global", "Open Command Palette", "CTRL+K", "Search views, media & actions"),
+        val SHORTCUT_ENTRIES: List<ShortcutEntry>
+            get() = shortcutEntries(de.faserf.desktop.state.DesktopHotkeyConfig())
+
+        /** Builds live shortcut cheat-sheet entries synced with user-customized [DesktopHotkeyConfig]. */
+        fun shortcutEntries(config: de.faserf.desktop.state.DesktopHotkeyConfig): List<ShortcutEntry> = listOf(
+            ShortcutEntry("Global", "Open Command Palette", config.openSearch, "Search views, media & actions"),
             ShortcutEntry("Global", "Global Command Palette (OS)", DEFAULT_HOTKEY_PALETTE, "Works even while unfocused"),
             ShortcutEntry("Global", "Open Hermes AI (OS)", DEFAULT_HOTKEY_HERMES, "System-wide Hermes jump"),
             ShortcutEntry("Global", "Continuity: Pull to Here (OS)", DEFAULT_HOTKEY_CONTINUITY_PULL, "Pull active playback/context"),
             ShortcutEntry("Global", "Play / Pause Media (OS)", DEFAULT_HOTKEY_PLAY_PAUSE, "Global playback toggle"),
             ShortcutEntry("Global", "Keyboard Shortcuts", "CTRL+/", "Toggle this cheat sheet"),
-            ShortcutEntry("Global", "Settings", "CTRL+,", "Open app settings"),
+            ShortcutEntry("Global", "Settings", config.openSettings, "Open app settings"),
+            ShortcutEntry("Global", "Toggle TV Mode", config.toggleTvMode),
+            ShortcutEntry("Global", "Toggle Cast / Handoff", config.toggleCast),
             ShortcutEntry("Navigation", "Navigate Back", "ALT+LEFT"),
             ShortcutEntry("Navigation", "Navigate Forward", "ALT+RIGHT"),
-            ShortcutEntry("Navigation", "Toggle Fullscreen", "F11"),
+            ShortcutEntry("Navigation", "Close / Back", config.back),
+            ShortcutEntry("Navigation", "Toggle Fullscreen", config.toggleFullscreen),
+            ShortcutEntry("Media Player", "Play / Pause", config.playPause),
+            ShortcutEntry("Media Player", "Seek Back / Forward", "${config.seekBackward} / ${config.seekForward}"),
+            ShortcutEntry("Media Player", "Volume Up / Down", "${config.volumeUp} / ${config.volumeDown}"),
             ShortcutEntry("Media Player", "Seek -10s / Play-Pause / +10s", "J / K / L"),
             ShortcutEntry("Media Player", "Frame Step Back / Forward", "COMMA / PERIOD"),
             ShortcutEntry("Media Player", "Speed Down / Up", "LEFT_BRACKET / RIGHT_BRACKET"),
             ShortcutEntry("Media Player", "Toggle Picture-in-Picture", "P"),
             ShortcutEntry("Media Player", "Cycle Subtitles", "S"),
-            ShortcutEntry("Media Player", "Toggle Mute", "M"),
+            ShortcutEntry("Media Player", "Toggle Mute", config.toggleMute),
             ShortcutEntry("Media Player", "Toggle Stats Overlay", "I"),
         )
     }

@@ -183,7 +183,7 @@ fun DesktopAppStorePanel(
             item {
                 FilterChip(selected = selectedCategory == null, onClick = { selectedCategory = null }, label = { Text(tr("desk_all")) })
             }
-            items(StoreCategory.entries) { category ->
+            items(StoreCategory.entries, key = { it.name }) { category ->
                 FilterChip(selected = selectedCategory == category, onClick = { selectedCategory = category }, label = { Text(category.label) })
             }
         }

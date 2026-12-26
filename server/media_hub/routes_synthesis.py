@@ -6,13 +6,14 @@ import io
 import zipfile
 from typing import Any
 
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from .catalog_hybrid import deduplicate_catalog_tracks, export_m3u_playlist
 from .outbox import OutboxStore, apply_outbox_batch
-from .sponsorblock import SponsorSegment, evaluate_sponsor_action
+from .sponsorblock import ALL_SPONSORBLOCK_CATEGORIES, SponsorSegment, evaluate_sponsor_action
 
 
 class VaultSecretBody(BaseModel):
@@ -183,6 +184,69 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
         ]
         pos = float(payload.get("position_sec") or 0.0)
         return {"action": evaluate_sponsor_action(segs, pos, payload.get("policy"))}
+
+    @router.post("/api/v1/sponsorblock/vote", dependencies=user_auth)
+    async def vote_sponsorblock(payload: dict[str, Any]) -> dict[str, Any]:
+        seg_uuid = str(payload.get("uuid") or "").strip()
+        if not seg_uuid or len(seg_uuid) > 128:
+            raise HTTPException(status_code=400, detail="Valid segment uuid required")
+        raw_vote = payload.get("vote")
+        if raw_vote in (1, "1", "up", True):
+            sb_type = 1
+        elif raw_vote in (0, "0", "down", False):
+            sb_type = 0
+        else:
+            raise HTTPException(status_code=400, detail="vote must be 1/up or 0/down")
+        user_id = str(payload.get("user_id") or "smarthome-launcher-web").strip()[:64]
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.post(
+                    "https://sponsor.ajay.app/api/voteOnSponsorTime",
+                    params={"UUID": seg_uuid, "userID": user_id, "type": sb_type},
+                )
+            if resp.status_code >= 500:
+                raise HTTPException(status_code=502, detail="SponsorBlock upstream error")
+            if resp.status_code >= 400:
+                return {"ok": False, "status": resp.status_code, "error": resp.text[:200]}
+            return {"ok": True, "status": resp.status_code}
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"SponsorBlock unavailable: {type(exc).__name__}") from exc
+
+    @router.post("/api/v1/sponsorblock/submit", dependencies=user_auth)
+    async def submit_sponsorblock(payload: dict[str, Any]) -> dict[str, Any]:
+        video_id = str(payload.get("video_id") or "").strip()
+        category = str(payload.get("category") or "").strip()
+        if not video_id or len(video_id) > 64:
+            raise HTTPException(status_code=400, detail="Valid video_id required")
+        if category not in ALL_SPONSORBLOCK_CATEGORIES:
+            raise HTTPException(status_code=400, detail="Invalid SponsorBlock category")
+        try:
+            start_sec = float(payload["start_sec"])
+            end_sec = float(payload["end_sec"])
+        except (KeyError, TypeError, ValueError) as exc:
+            raise HTTPException(status_code=400, detail="Numeric start_sec and end_sec required") from exc
+        if start_sec < 0 or end_sec <= start_sec:
+            raise HTTPException(status_code=400, detail="end_sec must be greater than start_sec >= 0")
+        user_id = str(payload.get("user_id") or "smarthome-launcher-web").strip()[:64]
+        try:
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                resp = await client.post(
+                    "https://sponsor.ajay.app/api/skipSegments",
+                    params={
+                        "videoID": video_id,
+                        "startTime": start_sec,
+                        "endTime": end_sec,
+                        "category": category,
+                        "userID": user_id,
+                    },
+                )
+            if resp.status_code >= 500:
+                raise HTTPException(status_code=502, detail="SponsorBlock upstream error")
+            if resp.status_code >= 400:
+                return {"ok": False, "status": resp.status_code, "error": resp.text[:200]}
+            return {"ok": True, "status": resp.status_code}
+        except httpx.HTTPError as exc:
+            raise HTTPException(status_code=503, detail=f"SponsorBlock unavailable: {type(exc).__name__}") from exc
 
     @router.post("/api/v1/catalog/deduplicate", dependencies=user_auth)
     async def dedup_catalog(payload: dict[str, Any]) -> dict[str, Any]:

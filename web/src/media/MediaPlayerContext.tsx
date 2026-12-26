@@ -9,9 +9,10 @@ import { useArtworkPalette } from "./useArtworkPalette";
 import { usePlaybackSocketSync } from "./usePlaybackSocketSync";
 import { WebAudioDspGraph } from "./webAudioGraph";
 import { readMediaStorage, useMediaKeyboardShortcuts, useMediaSessionSync, writeMediaStorage } from "./mediaPlayerHelpers";
+import { MediaPlaybackTimeProvider } from "./MediaPlaybackTimeContext";
 import type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
-
 export type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
+export { useMediaPlaybackTime } from "./MediaPlaybackTimeContext";
 
 const APPEARANCE_KEY = "shl_media_appearance_v1";
 const RECENT_SEARCH_KEY = "shl_media_recent_searches_v1";
@@ -284,6 +285,11 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     if (prev) void playTrack(prev);
   }, [queue, queueIndex, playTrack]);
 
+  const positionSecRef = useRef(0);
+  const durationSecRef = useRef(0);
+  positionSecRef.current = positionSec;
+  durationSecRef.current = durationSec;
+
   const seekTo = useCallback((sec: number) => {
     const el = getActiveAudio();
     const clamped = Math.max(0, sec);
@@ -370,10 +376,10 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
       videoId: currentTrack.id.startsWith("yt:") ? currentTrack.id.slice(3) : undefined,
       title: currentTrack.title,
       artist: currentTrack.artist,
-      positionSec: sec ?? positionSec,
+      positionSec: sec ?? positionSecRef.current,
     });
     window.dispatchEvent(new CustomEvent("shl:switch-media-tab", { detail: { tab: "video" } }));
-  }, [currentTrack, positionSec]);
+  }, [currentTrack]);
 
   const clearPendingVideoSwitch = useCallback(() => setPendingVideoSwitch(null), []);
 
@@ -439,25 +445,31 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     setPositionSec(cur);
   };
 
-  const value: MediaPlayerContextValue = {
-    currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec,
-    volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
-    showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath,
-    audioLab, automixMode, crossfadeSec, appearance, artworkPalette, socketPhase,
-    immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen,
-    recentSearches, sleepRemainingSec, pendingVideoSwitch,
-    playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo,
-    setVolume, toggleMute, toggleShuffle, cycleRepeat, toggleLike,
-    enqueueTrack, removeQueueItem, reorderQueue, clearQueue,
-    setAudioLab, setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs,
-    setShowRomanization, setShowTranslation, setDuetMode, setImmersiveOpen, openDrawer,
-    setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
+  const value = useMemo<MediaPlayerContextValue>(() => ({
+    currentTrack, queue, queueIndex, isPlaying, isLoading, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
+    showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
+    artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
+    sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,
+    toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab,
+    setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode,
+    setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
     switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo,
-  };
+  }), [
+    currentTrack, queue, queueIndex, isPlaying, isLoading, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
+    showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
+    artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
+    sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,
+    toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab,
+    setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode,
+    setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
+    switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo,
+  ]);
 
   return (
     <MediaPlayerContext.Provider value={value}>
-      {children}
+      <MediaPlaybackTimeProvider positionSec={positionSec} durationSec={durationSec} liveFft={liveFft}>
+        {children}
+      </MediaPlaybackTimeProvider>
       <audio
         ref={deckARef}
         className="hidden"

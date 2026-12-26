@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.videohub.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +84,7 @@ fun VideoChannelPageScreen(
 ) {
     var activeTab by remember(channelId) { mutableStateOf(VideoChannelTab.VIDEOS) }
     var searchQuery by remember(channelId) { mutableStateOf("") }
+    BackHandler(onBack = onBack)
 
     val filteredVideos = remember(videos, activeTab, searchQuery) {
         when (activeTab) {

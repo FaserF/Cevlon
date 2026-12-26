@@ -254,4 +254,11 @@
     <string name="desk_vid_pull_server">Pull Server</string>
     <string name="desk_vid_clear_queue">Clear Queue</string>
     <string name="desk_vid_no_bookmarks">No bookmarks yet.</string>
+    <string name="desk_shortcuts_subtitle">Global, Navigation &amp; Media controls</string>
+    <string name="desk_agy_mode_label">Execution Mode</string>
+    <string name="desk_agy_relay_label">Emergency Quota Relay</string>
+    <string name="desk_agy_relay_off">Off</string>
+    <string name="desk_agy_prompt_hint">Message %1$s or dispatch task…</string>
+    <string name="desk_retry">Retry</string>
+    <string name="desk_empty_items">Nothing here yet.</string>
 </resources>

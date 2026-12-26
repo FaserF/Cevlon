@@ -218,6 +218,8 @@ object BuiltinPluginConfigMappings {
                 agyCompanionAiQuipsEnabled = options["companion_ai_quips_enabled"] as? Boolean ?: current.agyCompanionAiQuipsEnabled,
                 agyProactiveAlertsEnabled = options["proactive_alerts_enabled"] as? Boolean ?: current.agyProactiveAlertsEnabled,
                 agyLocalAndroidNodeEnabled = options["local_android_node_enabled"] as? Boolean ?: current.agyLocalAndroidNodeEnabled,
+                agyDefaultMode = cleanStr(options["default_mode"])?.lowercase() ?: current.agyDefaultMode,
+                agyRelayFallback = cleanStr(options["relay_fallback"])?.lowercase() ?: current.agyRelayFallback,
             )
             SLUG_STREAMING_HUB -> current.copy(streamingHubEnabled = enabled)
             SLUG_MESSAGING_HUB -> current.copy(
@@ -327,6 +329,8 @@ object BuiltinPluginConfigMappings {
             "companion_ai_quips_enabled" to runtime.agyCompanionAiQuipsEnabled,
             "proactive_alerts_enabled" to runtime.agyProactiveAlertsEnabled,
             "local_android_node_enabled" to runtime.agyLocalAndroidNodeEnabled,
+            "default_mode" to runtime.agyDefaultMode,
+            "relay_fallback" to runtime.agyRelayFallback,
         ) to emptyMap()
         SLUG_STREAMING_HUB -> mapOf("enabled" to runtime.streamingHubEnabled) to emptyMap()
         SLUG_MESSAGING_HUB -> mapOf(

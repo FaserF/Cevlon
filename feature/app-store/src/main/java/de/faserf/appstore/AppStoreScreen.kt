@@ -57,6 +57,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,6 +76,7 @@ import de.faserf.designsystem.components.FaserfGlassChip
 import de.faserf.designsystem.components.FaserfGlassChipRow
 import de.faserf.designsystem.components.FaserfGlassSearchBar
 import de.faserf.designsystem.components.LocalBottomBarInsetDp
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.glass.GlassSurface
 import de.faserf.updater.MorphePortalSource
 import kotlinx.coroutines.launch
@@ -119,6 +122,9 @@ fun AppStoreScreen(
     var statusMessage by remember { mutableStateOf("") }
     val tosAcceptedMsg = stringResource(R.string.app_store_tos_accepted_status)
     val playUnavailableMsg = stringResource(R.string.app_store_play_unavailable)
+    val entryFocus = remember { FocusRequester() }
+    val isTv = remember(context) { de.faserf.common.DeviceModeHelper.isTvHardware(context) }
+    LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
 
     LaunchedEffect(selectedCategory) {
         featuredApps = plugin.standard.featured(category = selectedCategory, limit = 24)
@@ -181,23 +187,26 @@ fun AppStoreScreen(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {
-                            val stateJson = JSONObject()
-                                .put("initialTab", "apps")
-                                .put("subTab", activeTab.name.lowercase())
-                                .put("initialAppId", selectedApp?.id.orEmpty())
-                                .toString()
-                            UniversalHandoffBridgeHost.instance?.requestHandoff(
-                                UniversalHandoffPayload(
-                                    kind = HandoffContentKind.VIRTUAL_APP,
-                                    title = selectedApp?.title ?: "App Store",
-                                    virtualAppId = "store",
-                                    virtualAppRoute = "faserf-app://store",
-                                    virtualAppStateJson = stateJson,
-                                ),
-                                selectedApp?.title ?: "App Store",
-                            )
-                        }) {
+                        IconButton(
+                            onClick = {
+                                val stateJson = JSONObject()
+                                    .put("initialTab", "apps")
+                                    .put("subTab", activeTab.name.lowercase())
+                                    .put("initialAppId", selectedApp?.id.orEmpty())
+                                    .toString()
+                                UniversalHandoffBridgeHost.instance?.requestHandoff(
+                                    UniversalHandoffPayload(
+                                        kind = HandoffContentKind.VIRTUAL_APP,
+                                        title = selectedApp?.title ?: "App Store",
+                                        virtualAppId = "store",
+                                        virtualAppRoute = "faserf-app://store",
+                                        virtualAppStateJson = stateJson,
+                                    ),
+                                    selectedApp?.title ?: "App Store",
+                                )
+                            },
+                            modifier = Modifier.focusRequester(entryFocus).faserfFocus(androidx.compose.foundation.shape.CircleShape),
+                        ) {
                             Icon(Icons.Default.Cast, contentDescription = "Handoff Store", tint = accent)
                         }
                         if (compact) {

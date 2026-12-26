@@ -36,7 +36,15 @@ function buildFallbackThreads(tr: (key: string) => string): ChatThreadDTO[] {
   }));
 }
 
-export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHandoffPayload) => void } = {}) {
+export function HermesView({
+  onHandoff,
+  initialPrompt,
+  onInitialPromptConsumed,
+}: {
+  onHandoff?: (payload: UniversalHandoffPayload) => void;
+  initialPrompt?: string | null;
+  onInitialPromptConsumed?: () => void;
+} = {}) {
   const { t } = useI18n();
   const [threads, setThreads] = useState<ChatThreadDTO[]>(() => buildFallbackThreads(t));
   const [activeId, setActiveId] = useState<string>("sp_local_assistant");
@@ -44,10 +52,18 @@ export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHando
   const [draftStream, setDraftStream] = useState<string>("");
   const [prompt, setPrompt] = useState("");
   const [sending, setSending] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<{ msgId: string; actionId: string; token: string } | null>(null);
   const [showFleet, setShowFleet] = useState(false);
   const [agents, setAgents] = useState<string | null>(null);
   const [topology, setTopology] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialPrompt && initialPrompt.trim()) {
+      setPrompt(initialPrompt);
+      onInitialPromptConsumed?.();
+    }
+  }, [initialPrompt, onInitialPromptConsumed]);
 
   const activeThread = threads.find((th) => th.thread_id === activeId) ?? threads[0];
 
@@ -132,28 +148,38 @@ export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHando
   };
 
   const handleAction = async (msg: ChatMessageDTO, action: InlineActionSpec) => {
-    const res = await runThreadAction(msg.thread_id, {
-      message_id: msg.msg_id,
-      action_id: action.callback_data ?? action.id,
-    });
-    if (res.requires_confirmation && res.confirm_token) {
-      setPendingConfirm({ msgId: msg.msg_id, actionId: action.callback_data ?? action.id, token: res.confirm_token });
-      return;
-    }
-    if (res.ok && res.resolved_by) {
-      setMessages((prev) => prev.map((m) => (m.msg_id === msg.msg_id ? { ...m, resolved_by: res.resolved_by } : m)));
+    setActionError(null);
+    try {
+      const res = await runThreadAction(msg.thread_id, {
+        message_id: msg.msg_id,
+        action_id: action.callback_data ?? action.id,
+      });
+      if (res.requires_confirmation && res.confirm_token) {
+        setPendingConfirm({ msgId: msg.msg_id, actionId: action.callback_data ?? action.id, token: res.confirm_token });
+        return;
+      }
+      if (res.ok && res.resolved_by) {
+        setMessages((prev) => prev.map((m) => (m.msg_id === msg.msg_id ? { ...m, resolved_by: res.resolved_by } : m)));
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
     }
   };
 
   const handleConfirm = async (msg: ChatMessageDTO, actionId: string, token: string) => {
     setPendingConfirm(null);
-    const res = await runThreadAction(msg.thread_id, {
-      message_id: msg.msg_id,
-      action_id: actionId,
-      confirm_token: token,
-    });
-    if (res.ok && res.resolved_by) {
-      setMessages((prev) => prev.map((m) => (m.msg_id === msg.msg_id ? { ...m, resolved_by: res.resolved_by } : m)));
+    setActionError(null);
+    try {
+      const res = await runThreadAction(msg.thread_id, {
+        message_id: msg.msg_id,
+        action_id: actionId,
+        confirm_token: token,
+      });
+      if (res.ok && res.resolved_by) {
+        setMessages((prev) => prev.map((m) => (m.msg_id === msg.msg_id ? { ...m, resolved_by: res.resolved_by } : m)));
+      }
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
     }
   };
 
@@ -234,12 +260,18 @@ export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHando
         </aside>
 
         <section className="flex min-h-[420px] flex-col rounded-2xl border border-border bg-surface/50 p-4">
+          {actionError && (
+            <div role="alert" className="mb-3 rounded-xl border border-err/30 bg-err-soft px-3 py-2 text-xs text-err">
+              {actionError}
+            </div>
+          )}
+
           {activeThread?.pinned_card && (
-            <div className="mb-3 flex items-start gap-2 rounded-xl border border-accent/20 bg-accent-soft px-3 py-2 text-xs text-accent-text">
-              <Pin className="mt-0.5 h-3.5 w-3.5 text-accent-text" />
+            <div className="mb-3 flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft px-3 py-2 text-xs text-accent-text">
+              <Pin className="mt-0.5 h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
               <div>
                 <div className="font-semibold">{activeThread.pinned_card.title}</div>
-                {activeThread.pinned_card.lead && <div className="text-accent-text">{activeThread.pinned_card.lead}</div>}
+                {activeThread.pinned_card.lead && <div className="text-text-muted">{activeThread.pinned_card.lead}</div>}
               </div>
             </div>
           )}
@@ -262,7 +294,7 @@ export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHando
             ))}
             {draftStream && (
               <div className="flex justify-start">
-                <div className="max-w-[85%] rounded-2xl border border-accent/20 bg-accent-soft px-4 py-3 text-sm text-accent-text whitespace-pre-wrap">
+                <div className="max-w-[85%] rounded-2xl border border-accent/25 bg-accent-soft px-4 py-3 text-sm text-text whitespace-pre-wrap">
                   {draftStream}
                   <span className="ml-1 inline-block h-3 w-1.5 animate-pulse bg-accent align-middle" />
                 </div>
@@ -273,9 +305,10 @@ export function HermesView({ onHandoff }: { onHandoff?: (payload: UniversalHando
           <form onSubmit={(e) => void onSubmit(e)} className="mt-3 flex gap-2">
             <input
               value={prompt}
+              aria-label={t("hermes.chat_placeholder")}
               onChange={(e) => setPrompt(e.target.value)}
               placeholder={t("hermes.chat_placeholder")}
-              className="flex-1 rounded-xl border border-border bg-bg/70 px-4 py-2.5 text-sm text-text placeholder-text-subtle focus:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
+              className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
             />
             <button
               type="submit"

@@ -14,7 +14,9 @@ import {
   Radio,
   Search,
   Settings,
+  Sparkles,
   Tv,
+  Workflow,
   Wrench,
 } from "lucide-react";
 import type { SidebarNavGroup } from "@faserf/addon-ui";
@@ -91,6 +93,7 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
       items: [
         { id: "home", label: t("nav.home"), icon: <Home className="h-4 w-4" />, active: route === "home", onClick: () => setRoute("home") },
         { id: "smarthome", label: t("nav.smarthome"), icon: <Tv className="h-4 w-4" />, active: route === "smarthome", onClick: () => setRoute("smarthome") },
+        { id: "routines", label: t("nav.routines"), icon: <Workflow className="h-4 w-4" />, active: route === "routines", onClick: () => setRoute("routines") },
         ...(hermesEnabled || !hideUnavailableFeatures
           ? [{
               id: "hermes",
@@ -104,9 +107,9 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
         ...(appsEnabled || !hideUnavailableFeatures
           ? [{
               id: "antigravity",
-              label: "Antigravity",
+              label: t("nav.antigravity"),
               badge: appsEnabled ? undefined : unavailableBadge,
-              icon: <Bot className={`h-4 w-4 ${appsEnabled ? "" : "opacity-40"}`} />,
+              icon: <Sparkles className={`h-4 w-4 ${appsEnabled ? "" : "opacity-40"}`} />,
               active: route === "antigravity",
               onClick: () => setRoute("antigravity"),
             }]

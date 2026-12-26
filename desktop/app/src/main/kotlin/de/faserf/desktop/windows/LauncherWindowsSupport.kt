@@ -2,6 +2,8 @@
 package de.faserf.desktop.windows
 
 import de.faserf.notify.NotificationEnvelope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.awt.SystemTray
 
@@ -46,6 +48,62 @@ object LauncherWindowsSupport {
         firewallRules = FIREWALL_RULES,
     )
 
+    suspend fun inspectPermissionsAsync(
+        telegramApprovalRequired: Boolean = true,
+        omnideskConnected: Boolean = false,
+        respectFocusAssist: Boolean = true,
+        forceRefreshFirewall: Boolean = false,
+    ): LauncherPermissionsSnapshot = withContext(Dispatchers.IO) {
+        val vitals = WindowsSystemControl.readVitals()
+        val traySupported = runCatching { SystemTray.isSupported() }.getOrDefault(false)
+        val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
+        val extra = buildExtraChecks(isWindows, omnideskConnected, vitals.batterySaver, telegramApprovalRequired)
+        val base = permissions.inspectAsync(
+            respectFocusAssist = respectFocusAssist,
+            trayAvailable = traySupported,
+            extraChecks = extra,
+            forceRefreshFirewall = forceRefreshFirewall,
+        )
+        LauncherPermissionsSnapshot(base = base, telegramApprovalRequired = telegramApprovalRequired)
+    }
+
+    private fun buildExtraChecks(
+        isWindows: Boolean,
+        omnideskConnected: Boolean,
+        batterySaver: Boolean,
+        telegramApprovalRequired: Boolean,
+    ): List<WindowsPermissionCheck> = listOf(
+        WindowsPermissionCheck(
+            id = "win_user32_input",
+            label = "Win32 SendInput & UIAutomation",
+            granted = isWindows,
+            detail = if (isWindows) "Ready for media keys & remote input" else "Non-Windows host",
+        ),
+        WindowsPermissionCheck(
+            id = "win_omnidesk_hid",
+            label = "OmniDesk HID / LampArray Sidecar",
+            granted = omnideskConnected,
+            detail = if (omnideskConnected) "Sidecar reachable" else "No local OmniDesk daemon detected",
+        ),
+        WindowsPermissionCheck(
+            id = "win_battery_saver",
+            label = "Windows Battery Saver State",
+            granted = !batterySaver,
+            detail = if (batterySaver) "Battery saver active (throttled)" else "Normal power state",
+        ),
+        WindowsPermissionCheck(
+            id = "telegram_approval_gate",
+            label = "Telegram Session Approval Gate",
+            granted = telegramApprovalRequired,
+            detail = if (telegramApprovalRequired) {
+                "Protected — remote input/power requires Telegram approval"
+            } else {
+                "Pre-approved — remote control allowed for paired devices"
+            },
+            actionHint = "telegram_gate",
+        ),
+    )
+
     fun inspectPermissions(
         telegramApprovalRequired: Boolean = true,
         omnideskConnected: Boolean = false,
@@ -54,37 +112,7 @@ object LauncherWindowsSupport {
         val vitals = WindowsSystemControl.readVitals()
         val traySupported = runCatching { SystemTray.isSupported() }.getOrDefault(false)
         val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
-        val extra = listOf(
-            WindowsPermissionCheck(
-                id = "win_user32_input",
-                label = "Win32 SendInput & UIAutomation",
-                granted = isWindows,
-                detail = if (isWindows) "Ready for media keys & remote input" else "Non-Windows host",
-            ),
-            WindowsPermissionCheck(
-                id = "win_omnidesk_hid",
-                label = "OmniDesk HID / LampArray Sidecar",
-                granted = omnideskConnected,
-                detail = if (omnideskConnected) "Sidecar reachable" else "No local OmniDesk daemon detected",
-            ),
-            WindowsPermissionCheck(
-                id = "win_battery_saver",
-                label = "Windows Battery Saver State",
-                granted = !vitals.batterySaver,
-                detail = if (vitals.batterySaver) "Battery saver active (throttled)" else "Normal power state",
-            ),
-            WindowsPermissionCheck(
-                id = "telegram_approval_gate",
-                label = "Telegram Session Approval Gate",
-                granted = telegramApprovalRequired,
-                detail = if (telegramApprovalRequired) {
-                    "Protected — remote input/power requires Telegram approval"
-                } else {
-                    "Pre-approved — remote control allowed for paired devices"
-                },
-                actionHint = "telegram_gate",
-            ),
-        )
+        val extra = buildExtraChecks(isWindows, omnideskConnected, vitals.batterySaver, telegramApprovalRequired)
         val base = permissions.inspect(
             respectFocusAssist = respectFocusAssist,
             trayAvailable = traySupported,
@@ -92,6 +120,10 @@ object LauncherWindowsSupport {
         )
         return LauncherPermissionsSnapshot(base = base, telegramApprovalRequired = telegramApprovalRequired)
     }
+
+    suspend fun isAutostartEnabledAsync(): Boolean = withContext(Dispatchers.IO) { isAutostartEnabled() }
+    suspend fun setAutostartAsync(enabled: Boolean, exePath: String? = null): Boolean =
+        withContext(Dispatchers.IO) { setAutostart(enabled, exePath) }
 
     fun isAutostartEnabled(): Boolean = permissions.isAutostartEnabled()
     fun setAutostart(enabled: Boolean, exePath: String? = null): Boolean = permissions.setAutostart(enabled, exePath)

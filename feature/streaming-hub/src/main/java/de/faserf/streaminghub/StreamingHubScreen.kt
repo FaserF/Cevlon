@@ -40,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -59,6 +61,7 @@ import de.faserf.designsystem.components.FaserfEmptyStateCard
 import de.faserf.designsystem.components.FaserfGlassChip
 import de.faserf.designsystem.components.FaserfGlassChipRow
 import de.faserf.designsystem.components.FaserfGlassSearchBar
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.streaming.StreamingService
 import de.faserf.streaming.StreamingTitle
 import kotlinx.coroutines.launch
@@ -79,6 +82,8 @@ fun StreamingHubScreen(
     val state by controller.state.collectAsStateWithLifecycle()
     var queryDraft by remember { mutableStateOf(state.searchQuery) }
     var lastOpenedTitle by remember { mutableStateOf<StreamingTitle?>(null) }
+    val entryFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
 
     LaunchedEffect(controller) {
         if (state.allMerged.isEmpty()) controller.refresh()
@@ -130,8 +135,9 @@ fun StreamingHubScreen(
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
-                        val bridge = UniversalHandoffBridgeHost.instance ?: return@IconButton
+                    IconButton(
+                        onClick = {
+                            val bridge = UniversalHandoffBridgeHost.instance ?: return@IconButton
                         val active = lastOpenedTitle
                         val payload = if (active != null && (!active.webUrl.isNullOrBlank() || !active.deepLinkUri.isNullOrBlank())) {
                             UniversalHandoffPayload(
@@ -165,7 +171,7 @@ fun StreamingHubScreen(
                             )
                         }
                         bridge.requestHandoff(payload, payload.title)
-                    }) {
+                    }, modifier = Modifier.focusRequester(entryFocus).faserfFocus(androidx.compose.foundation.shape.CircleShape)) {
                         Icon(Icons.Default.Cast, contentDescription = "Handoff", tint = MaterialTheme.colorScheme.primary)
                     }
                     IconButton(onClick = { scope.launch { controller.refresh() } }) {

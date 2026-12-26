@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -20,11 +21,10 @@ import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.designsystem.agy.CompanionQuickAction
 import de.faserf.designsystem.agy.TamagotchiCompanionOverlay
 import de.faserf.hamqtt.LauncherNotificationListenerService
-import java.util.Locale
 
 internal const val AGY_COMPANION_PREFS = "agy_companion_prefs"
 
-internal fun resolveEffectiveLang(ecoCfg: FaserfRuntimeConfig, systemLang: String = Locale.getDefault().language): String =
+internal fun resolveEffectiveLang(ecoCfg: FaserfRuntimeConfig, systemLang: String): String =
     ecoCfg.appLanguage.takeIf { it.isNotBlank() && !it.equals("system", ignoreCase = true) }
         ?: systemLang.ifBlank { "en" }
 
@@ -98,7 +98,8 @@ internal fun AgyCompanionHost(
     }
 
     if (ecoCfg.agyGlobalCompanionEnabled) {
-        val lang = resolveEffectiveLang(ecoCfg)
+        val systemLang = LocalConfiguration.current.locales[0]?.language.orEmpty()
+        val lang = resolveEffectiveLang(ecoCfg, systemLang)
         val de = lang.startsWith("de", ignoreCase = true)
         val prefs = remember(context) { context.getSharedPreferences(AGY_COMPANION_PREFS, Context.MODE_PRIVATE) }
         var edgeRight by remember { mutableStateOf(prefs.getBoolean("edge_right", true)) }
@@ -208,7 +209,8 @@ internal fun AgyControlCenterOverlay(
     onBindFocusAction: ((() -> Unit) -> Unit)? = null,
     isTabActive: Boolean = true,
 ) {
-    val lang = resolveEffectiveLang(ecoCfg)
+    val systemLang = LocalConfiguration.current.locales[0]?.language.orEmpty()
+    val lang = resolveEffectiveLang(ecoCfg, systemLang)
     AgentsControlCenterScreen(
         controller = ecosystem.agyController,
         ecoCfg = ecoCfg,

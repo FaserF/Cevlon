@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, Calendar, HelpCircle, Lightbulb, Pencil, PlusSquare, Redo2, Share2, Sparkles, Undo2, X } from "lucide-react";
 import { useI18n } from "../../i18n";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   SUDOKU_VARIANT_META,
   createCustomSudokuPuzzle,
@@ -30,8 +31,8 @@ import type { SudokuDifficulty, SudokuMode, SudokuMultiplayerMode, SudokuTheme, 
 import { SudokuModesBar } from "./SudokuModesBar";
 
 const THEME_STYLES: Record<SudokuTheme, string> = {
-  aether: "border-accent/30 bg-surface/60 text-text",
-  zen: "border-ok/30 bg-ok-soft text-ok",
+  aether: "border-sky-400/30 bg-surface/60 text-text",
+  zen: "border-emerald-400/30 bg-emerald-950/60 text-emerald-100",
   midnight: "border-indigo-400/30 bg-slate-950 text-slate-100", // @allow-hardcoded-dark: intentional dark Sudoku board theme
   cyberpunk: "border-fuchsia-400/45 bg-zinc-950 text-fuchsia-200", // @allow-hardcoded-dark: intentional dark Sudoku board theme
 };
@@ -86,6 +87,8 @@ export function SudokuPanel({
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [creatorGrid, setCreatorGrid] = useState<number[]>([]);
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const tutorialDialogRef = useDialogA11y({ open: tutorialOpen, onClose: () => setTutorialOpen(false) });
+  const cellRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const [showStats, setShowStats] = useState(false);
   const [stats, setStats] = useState<SudokuStats>(() => loadSudokuStats());
   const [recordedKey, setRecordedKey] = useState<string | null>(null);
@@ -164,39 +167,69 @@ export function SudokuPanel({
     return () => window.clearInterval(id);
   }, [mpMode, solved, gameOver, creatorOpen]);
 
-  const setCellValue = (val: number) => {
-    if (selected === null) return;
+  const setCellValue = (val: number, targetIdx?: number) => {
+    const idx = targetIdx ?? selected;
+    if (idx === null) return;
     if (creatorOpen) {
-      setCreatorGrid((prev) => prev.map((c, idx) => (idx === selected ? val : c)));
+      setCreatorGrid((prev) => prev.map((c, i) => (i === idx ? val : c)));
       return;
     }
-    if (gameOver || solved || puzzle.givens[selected] !== 0) return;
+    if (gameOver || solved || puzzle.givens[idx] !== 0) return;
     if (notesMode && val > 0) {
       setNotes((prev) => {
-        const cur = prev[selected] ?? [];
+        const cur = prev[idx] ?? [];
         const next = cur.includes(val) ? cur.filter((x) => x !== val) : [...cur, val].sort((a, b) => a - b);
-        return { ...prev, [selected]: next };
+        return { ...prev, [idx]: next };
       });
       return;
     }
     setUndoStack((u) => [...u, board]);
     setRedoStack([]);
-    setBoard((prev) => prev.map((c, idx) => (idx === selected ? val : c)));
+    setBoard((prev) => prev.map((c, i) => (i === idx ? val : c)));
     if (mpMode === "coop" && val > 0) {
-      onSendClaim?.({ cell: selected, row: Math.floor(selected / puzzle.size), col: selected % puzzle.size, value: val });
+      onSendClaim?.({ cell: idx, row: Math.floor(idx / puzzle.size), col: idx % puzzle.size, value: val });
     }
-    if (val > 0 && puzzle.solution[selected] === val && mpMode === "vs_bots") {
+    if (val > 0 && puzzle.solution[idx] === val && mpMode === "vs_bots") {
       setHumanScore((h) => h + 1);
     }
-    if (val > 0 && puzzle.solution[selected] !== val && mode === "classic") {
+    if (val > 0 && puzzle.solution[idx] !== val && mode === "classic") {
       setMistakes((m) => m + 1);
     }
     if (val > 0) {
       setNotes((prev) => {
         const copy = { ...prev };
-        delete copy[selected];
+        delete copy[idx];
         return copy;
       });
+    }
+  };
+
+  const handleCellKeyDown = (e: KeyboardEvent<HTMLButtonElement>, row: number, col: number, idx: number) => {
+    const size = puzzle.size;
+    let nextIdx: number | null = null;
+    if (e.key === "ArrowRight") nextIdx = row * size + Math.min(size - 1, col + 1);
+    else if (e.key === "ArrowLeft") nextIdx = row * size + Math.max(0, col - 1);
+    else if (e.key === "ArrowDown") nextIdx = Math.min(size - 1, row + 1) * size + col;
+    else if (e.key === "ArrowUp") nextIdx = Math.max(0, row - 1) * size + col;
+    if (nextIdx !== null) {
+      e.preventDefault();
+      setSelected(nextIdx);
+      cellRefs.current[nextIdx]?.focus();
+      return;
+    }
+    if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+      e.preventDefault();
+      setSelected(idx);
+      setCellValue(0, idx);
+      return;
+    }
+    if (/^[1-9]$/.test(e.key)) {
+      const digit = Number(e.key);
+      if (digit <= size) {
+        e.preventDefault();
+        setSelected(idx);
+        setCellValue(digit, idx);
+      }
     }
   };
 
@@ -319,7 +352,7 @@ export function SudokuPanel({
             <button
               key={v} role="tab" type="button" aria-selected={variant === v}
               onClick={() => { setCustomPuzzle(null); setSeedOverride(undefined); setCreatorOpen(false); setVariant(v); }}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${variant === v ? "bg-accent-soft text-accent-text ring-1 ring-accent/40" : "border border-border bg-surface/60 text-text-muted hover:text-text"}`}
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${variant === v ? "bg-sky-500/20 text-accent-text ring-1 ring-sky-400/40" : "border border-border bg-surface/60 text-text-muted hover:text-text"}`}
             >
               {SUDOKU_VARIANT_META[v].label}
             </button>
@@ -328,13 +361,13 @@ export function SudokuPanel({
         <div className="flex flex-wrap items-center gap-1">
           {MODES.map((m) => (
             <button key={m.id} type="button" aria-pressed={mode === m.id} onClick={() => setMode(m.id)}
-              className={`rounded-lg px-2 py-1 text-[11px] font-medium ${mode === m.id ? "bg-ok-soft text-ok ring-1 ring-ok/30" : "border border-border bg-bg/70 text-text-muted"}`}>
+              className={`rounded-lg px-2 py-1 text-[11px] font-medium ${mode === m.id ? "bg-emerald-500/20 text-ok ring-1 ring-emerald-400/30" : "border border-border bg-bg/70 text-text-muted"}`}>
               {m.label}
             </button>
           ))}
           {THEMES.map((th) => (
             <button key={th} type="button" aria-pressed={theme === th} onClick={() => setTheme(th)}
-              className={`rounded-lg px-2 py-1 text-[11px] capitalize ${theme === th ? "bg-info-soft text-info ring-1 ring-info/40" : "border border-border bg-bg/70 text-text-muted"}`}>
+              className={`rounded-lg px-2 py-1 text-[11px] capitalize ${theme === th ? "bg-violet-500/25 text-violet-200 ring-1 ring-violet-400/40" : "border border-border bg-bg/70 text-text-muted"}`}>
               {th}
             </button>
           ))}
@@ -354,12 +387,12 @@ export function SudokuPanel({
           </span>
         )}
         <button type="button" aria-pressed={notesMode} onClick={() => setNotesMode((n) => !n)}
-          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium ${notesMode ? "bg-accent-soft text-accent-text ring-1 ring-accent/40" : "border border-border bg-bg/70 text-text-muted"}`}>
+          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 font-medium ${notesMode ? "bg-sky-500/25 text-accent-text ring-1 ring-sky-400/40" : "border border-border bg-bg/70 text-text-muted"}`}>
           <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Notes
         </button>
         <button type="button" onClick={handleUndo} disabled={undoStack.length === 0} aria-label="Undo" className="rounded-lg border border-border bg-bg/70 p-1 text-text disabled:opacity-40"><Undo2 className="h-3.5 w-3.5" /></button>
         <button type="button" onClick={handleRedo} disabled={redoStack.length === 0} aria-label="Redo" className="rounded-lg border border-border bg-bg/70 p-1 text-text disabled:opacity-40"><Redo2 className="h-3.5 w-3.5" /></button>
-        <button type="button" onClick={handleHint} className="inline-flex items-center gap-1 rounded-lg bg-warn-soft px-2.5 py-1 font-semibold text-warn ring-1 ring-warn/30"><Lightbulb className="h-3.5 w-3.5" /> {t("nexscore.sudoku_hint")}</button>
+        <button type="button" onClick={handleHint} className="inline-flex items-center gap-1 rounded-lg bg-amber-500/20 px-2.5 py-1 font-semibold text-warn ring-1 ring-amber-400/30"><Lightbulb className="h-3.5 w-3.5" /> {t("nexscore.sudoku_hint")}</button>
         <button type="button" onClick={handleDaily} className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2 py-1 text-text"><Calendar className="h-3.5 w-3.5" /> Daily</button>
         <button type="button" aria-pressed={creatorOpen} onClick={handleToggleCreator} className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2 py-1 text-text"><PlusSquare className="h-3.5 w-3.5" /> Creator</button>
         <button type="button" onClick={() => setShowStats((s) => !s)} className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2 py-1 text-text"><BarChart3 className="h-3.5 w-3.5" /> Stats</button>
@@ -369,8 +402,8 @@ export function SudokuPanel({
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <button type="button" onClick={handleShare} className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg/70 px-2.5 py-1 text-text"><Share2 className="h-3.5 w-3.5" /> Export Share Code</button>
         <input value={shareInput} onChange={(e) => setShareInput(e.target.value)} placeholder="Import NEX-S-1-XXXX…" aria-label="Share code input" className="rounded-lg border border-border bg-bg/70 px-2.5 py-1 font-mono text-text" />
-        <button type="button" onClick={handleImportCode} className="rounded-lg bg-accent-soft px-2.5 py-1 font-semibold text-accent-text">Load Code</button>
-        {creatorOpen && <button type="button" onClick={handleApplyCustom} className="ml-auto rounded-lg bg-ok px-3 py-1 font-semibold text-on-accent">Play Custom</button>}
+        <button type="button" onClick={handleImportCode} className="rounded-lg bg-sky-500/20 px-2.5 py-1 font-semibold text-accent-text">Load Code</button>
+        {creatorOpen && <button type="button" onClick={handleApplyCustom} className="ml-auto rounded-lg bg-emerald-500 px-3 py-1 font-semibold text-on-accent">Play Custom</button>}
       </div>
 
       {showStats && (
@@ -381,47 +414,64 @@ export function SudokuPanel({
           <div><div className="text-text-muted">Best</div><div className="font-mono font-bold text-text">{stats.bestTimeSec !== null ? `${stats.bestTimeSec}s` : "—"}</div></div>
         </div>
       )}
-      {hintMsg && <div className="rounded-xl border border-warn/30 bg-warn-soft px-3 py-1.5 text-xs text-warn">{hintMsg}</div>}
-      {shareMsg && <div className="rounded-xl border border-accent/30 bg-accent-soft px-3 py-1.5 font-mono text-xs text-accent-text">{shareMsg}</div>}
-      {solved && <div className="flex items-center gap-2 rounded-xl border border-ok/40 bg-ok-soft px-3 py-2 text-xs font-semibold text-ok"><Sparkles className="h-4 w-4" /> Puzzle solved!</div>}
+      {hintMsg && <div className="rounded-xl border border-amber-400/30 bg-amber-500/10 px-3 py-1.5 text-xs text-warn">{hintMsg}</div>}
+      {shareMsg && <div className="rounded-xl border border-sky-400/30 bg-sky-500/10 px-3 py-1.5 font-mono text-xs text-accent-text">{shareMsg}</div>}
+      {solved && <div className="flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-ok"><Sparkles className="h-4 w-4" /> Puzzle solved!</div>}
       {gameOver && (
-        <div className="flex items-center justify-between rounded-xl border border-err/40 bg-err-soft px-3 py-2 text-xs font-semibold text-err">
+        <div className="flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2 text-xs font-semibold text-err">
           <span>{timedOut ? "Time's Up! Game Over." : `Game Over — ${MAX_MISTAKES} mistakes reached.`}</span>
-          <button type="button" onClick={() => { setBoard([...puzzle.givens]); setMistakes(0); setElapsed(0); setRecordedKey(null); }} className="rounded-lg bg-err px-2.5 py-1 text-on-err">Retry</button>
+          <button type="button" onClick={() => { setBoard([...puzzle.givens]); setMistakes(0); setElapsed(0); setRecordedKey(null); }} className="rounded-lg bg-rose-500 px-2.5 py-1 text-white">Retry</button>
         </div>
       )}
 
       <div className={`mx-auto max-w-md rounded-2xl border p-3 ${THEME_STYLES[theme]}`}>
-        <div className="grid gap-0.5" style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }} role="grid" aria-label={`Sudoku ${variant} board`}>
-          {activeGrid.map((val, idx) => {
-            const row = Math.floor(idx / puzzle.size);
-            const col = idx % puzzle.size;
-            const given = !creatorOpen && puzzle.givens[idx] !== 0;
-            const isSel = selected === idx;
-            const hasConflict = !creatorOpen && conflicts.has(idx);
-            const diagTint = variant === "diagonal" && isDiagonalCell(row, col, puzzle.size);
-            const hyperTint = variant === "hyper" && isHyperCell(row, col);
-            const thickRight = (col + 1) % puzzle.boxCols === 0 && col !== puzzle.size - 1;
-            const thickBottom = (row + 1) % puzzle.boxRows === 0 && row !== puzzle.size - 1;
-            const cellNotes = notes[idx] ?? [];
-            return (
-              <button key={idx} type="button" onClick={() => setSelected(idx)}
-                className={`aspect-square rounded font-mono text-sm transition ${thickRight ? "mr-1" : ""} ${thickBottom ? "mb-1" : ""} ${hasConflict ? "bg-err-soft font-bold text-err ring-1 ring-err" : isSel ? "bg-accent-soft font-bold ring-2 ring-accent" : diagTint || hyperTint ? "bg-accent-soft" : "bg-black/15 hover:bg-black/25"} ${given ? "font-bold opacity-100" : "opacity-90"}`}>
-                {val > 0 ? val : cellNotes.length > 0 ? <span className="block text-[8px] leading-tight text-accent-text">{cellNotes.join("")}</span> : ""}
-              </button>
-            );
-          })}
+        <div className="overflow-hidden rounded-lg border border-current/40" role="grid" aria-label={`Sudoku ${variant} board`}>
+          {Array.from({ length: puzzle.size }, (_, row) => (
+            <div key={row} role="row" className="grid" style={{ gridTemplateColumns: `repeat(${puzzle.size}, minmax(0, 1fr))` }}>
+              {Array.from({ length: puzzle.size }, (_, col) => {
+                const idx = row * puzzle.size + col;
+                const val = activeGrid[idx] ?? 0;
+                const given = !creatorOpen && puzzle.givens[idx] !== 0;
+                const isSel = selected === idx;
+                const hasConflict = !creatorOpen && conflicts.has(idx);
+                const diagTint = variant === "diagonal" && isDiagonalCell(row, col, puzzle.size);
+                const hyperTint = variant === "hyper" && isHyperCell(row, col);
+                const isLastCol = col === puzzle.size - 1;
+                const isLastRow = row === puzzle.size - 1;
+                const thickRight = (col + 1) % puzzle.boxCols === 0 && !isLastCol;
+                const thickBottom = (row + 1) % puzzle.boxRows === 0 && !isLastRow;
+                const cellNotes = notes[idx] ?? [];
+                const cellLabel = `Row ${row + 1}, Column ${col + 1}, ${val > 0 ? `${given ? "given " : ""}${val}` : "empty"}`;
+                const borderCls = `${isLastCol ? "" : thickRight ? "border-r-2 border-r-current/55" : "border-r border-r-current/15"} ${isLastRow ? "" : thickBottom ? "border-b-2 border-b-current/55" : "border-b border-b-current/15"}`;
+                return (
+                  <button
+                    key={idx}
+                    ref={(el) => { cellRefs.current[idx] = el; }}
+                    role="gridcell"
+                    type="button"
+                    aria-label={cellLabel}
+                    aria-selected={isSel}
+                    onClick={() => setSelected(idx)}
+                    onKeyDown={(e) => handleCellKeyDown(e, row, col, idx)}
+                    className={`aspect-square font-mono text-sm transition focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400 ${borderCls} ${hasConflict ? "bg-rose-500/30 font-bold text-rose-200 ring-1 ring-inset ring-rose-400" : isSel ? "bg-sky-500/35 font-bold ring-2 ring-inset ring-sky-400" : diagTint || hyperTint ? "bg-sky-500/15" : "bg-black/15 hover:bg-black/25"} ${given ? "font-bold opacity-100" : "opacity-90"}`}
+                  >
+                    {val > 0 ? val : cellNotes.length > 0 ? <span className="block text-[8px] leading-tight text-accent-text">{cellNotes.join("")}</span> : ""}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </div>
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {Array.from({ length: puzzle.size }, (_, i) => i + 1).map((n) => (
-            <button key={n} type="button" onClick={() => setCellValue(n)} className="h-8 w-8 rounded-lg border border-current/25 bg-black/15 font-mono text-xs font-semibold hover:bg-accent/30">{n}</button>
+            <button key={n} type="button" onClick={() => setCellValue(n)} className="h-8 w-8 rounded-lg border border-current/25 bg-black/15 font-mono text-xs font-semibold hover:bg-sky-500/30">{n}</button>
           ))}
-          <button type="button" onClick={() => setCellValue(0)} className="h-8 rounded-lg border border-current/25 bg-black/15 px-2.5 text-xs hover:bg-err/25">Clear</button>
+          <button type="button" onClick={() => setCellValue(0)} className="h-8 rounded-lg border border-current/25 bg-black/15 px-2.5 text-xs hover:bg-rose-500/20">Clear</button>
         </div>
       </div>
 
       {tutorialOpen && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="Sudoku Tutorial" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+        <div ref={tutorialDialogRef} role="dialog" aria-modal="true" aria-label="Sudoku Tutorial" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md space-y-2 rounded-2xl border border-border bg-bg p-5 text-xs shadow-2xl">
             <div className="flex items-center justify-between"><h3 className="text-sm font-semibold text-text">Sudoku Rules & Modes</h3><button type="button" aria-label="Close" onClick={() => setTutorialOpen(false)}><X className="h-4 w-4" /></button></div>
             <p className="text-text-muted">Fill every row, column, and region with unique digits (1–9, or 1–6 in Mini).</p>

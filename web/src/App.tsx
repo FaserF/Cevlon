@@ -6,55 +6,36 @@ import {
   type DockTabItem,
   type SidebarNavGroup,
 } from "@faserf/addon-ui";
-import { GlobalCommandPalette, type PaletteNavCommand } from "./components/GlobalCommandPalette";
+import { AppModalsHost } from "./components/AppModalsHost";
 import { useI18n } from "./i18n";
 import { fetchHealth, type HubHealth } from "./lib/api";
 import { useBootstrapState } from "./lib/useBootstrapState";
-import { resolveInitialShellContext, type AppRouteId, type MediaSuiteTab } from "./lib/routeResolver";
+import { formatRouteHash, parseHashRoute, resolveInitialShellContext, type AppRouteId, type MediaSuiteTab } from "./lib/routeResolver";
 import { payloadFromActivity, resolveRouteFromPayload } from "./lib/appShellHelpers";
 import { buildSidebarNavGroups } from "./lib/appNavBuilder";
+import { buildAppCommands } from "./lib/appCommands";
+import { useTelegramMiniApp } from "./lib/useTelegramMiniApp";
 import { applySpatialDepth, applyTheme, readStoredSpatialDepth, readStoredTheme, type ThemeMode } from "./lib/theme";
 import { useHandoffBus } from "./lib/useHandoffBus";
 import { useClipboardSync } from "./lib/useClipboardSync";
 import type { ProximitySuggestion, UniversalHandoffPayload } from "./lib/handoffTypes";
-import { OverviewView } from "./components/OverviewView";
-import { MediaView } from "./components/MediaView";
-import { PluginsSyncView } from "./components/PluginsSyncView";
-import { SwitchCraftView } from "./components/switchcraft/SwitchCraftView";
-import { NexScoreView } from "./components/nexscore/NexScoreView";
-import { SmartHomeView } from "./components/SmartHomeView";
-import { RoutineStudioView } from "./components/RoutineStudioView";
-import { HermesView } from "./components/HermesView";
-import { CommsView } from "./components/CommsView";
-import { SuiteAppsView } from "./components/miniapps/SuiteAppsView";
-import { AntigravityView } from "./components/AntigravityView";
-import { AboutView } from "./components/about/AboutView";
-import { SettingsView } from "./components/SettingsView";
-import { SetupWizardModal } from "./components/SetupWizardModal";
-import { MoreNavigationSheet } from "./components/MoreNavigationSheet";
-import { HandoffPickerModal } from "./components/handoff/HandoffPickerModal";
+import { AppRouteContent } from "./components/AppRouteContent";
 import { ActiveHandoffBar } from "./components/handoff/ActiveHandoffBar";
 import { ContinuityDockBar } from "./components/handoff/ContinuityDockBar";
 import { ProximityHandoffBanner } from "./components/handoff/ProximityHandoffBanner";
-import { WanApprovalDialog } from "./components/handoff/WanApprovalDialog";
 import { PwaInstallBanner } from "./components/PwaInstallBanner";
 import { PwaStatusBanners } from "./components/pwa/PwaStatusBanners";
-import { GlobalShortcutsModal } from "./components/pwa/GlobalShortcutsModal";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
 import { isEditableTarget, matchesShortcutEvent } from "@faserf/pwa-core";
 import { NotificationCenterHost } from "./components/NotificationCenterHost";
-import { UpdateNotificationBanner } from "./components/UpdateNotificationBanner";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
 import { fetchSubAppConfig, type SubAppPublicConfig } from "./lib/subAppBridge";
 import { APP_IDENTITY } from "./config/appIdentity";
 import { MediaPlayerProvider, useMediaPlayer } from "./media/MediaPlayerContext";
 import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
-import { ImmersivePlayerOverlay } from "./components/media/ImmersivePlayerOverlay";
-import { MediaRightDrawer } from "./components/media/MediaRightDrawer";
-import { MediaCastModal } from "./components/media/MediaCastModal";
-import { ShortcutsModal } from "./components/media/ShortcutsModal";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
+import pkg from "../package.json";
 
 export type RouteId = AppRouteId;
 
@@ -90,9 +71,18 @@ function AppShellInner() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [globalShortcutsOpen, setGlobalShortcutsOpen] = useState(false);
+  const [pendingHermesPrompt, setPendingHermesPrompt] = useState<string | null>(
+    () => initialCtx.shareTarget?.text || initialCtx.shareTarget?.url || initialCtx.shareTarget?.title || null,
+  );
   const [subAppConfig, setSubAppConfig] = useState<SubAppPublicConfig | null>(null);
   const pwaRuntime = usePwaRuntime({ keepAwakeReason: route === "media" ? "media-hub" : null });
   const activeSubApp = initialCtx.subAppContext?.isSubApp ? initialCtx.subAppContext.subApp : null;
+
+  useTelegramMiniApp({
+    canGoBack: route !== "home",
+    onBack: useCallback(() => setRoute("home"), []),
+    onThemeChange: setTheme,
+  });
 
   useEffect(() => {
     void fetchSubAppConfig().then((cfg) => { if (cfg) setSubAppConfig(cfg); });
@@ -114,10 +104,25 @@ function AppShellInner() {
         setRoute(next.initialRoute);
       }
       if (next.initialPluginSlug) setPluginSlugParam(next.initialPluginSlug);
+      const parsed = parseHashRoute(window.location.hash);
+      if (parsed.mediaTab) setMediaTab(parsed.mediaTab);
     };
     window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    window.addEventListener("popstate", onHashChange);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      window.removeEventListener("popstate", onHashChange);
+    };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.location.hash.includes("tgWebAppData=")) return;
+    const nextHash = formatRouteHash(route, mediaTab);
+    if (nextHash !== window.location.hash) {
+      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
+    }
+  }, [route, mediaTab]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -258,30 +263,20 @@ function AppShellInner() {
     [goMedia],
   );
 
-  const commands: PaletteNavCommand[] = useMemo(
-    () => [
-      { id: "cmd-home", title: t("nav.home"), group: "Navigate", onSelect: () => setRoute("home") },
-      ...(mediaEnabled
-        ? [
-            { id: "cmd-media", title: "Media Hub · For You", group: "Media", onSelect: () => goMedia("discover") },
-            { id: "cmd-cinema", title: "Media Hub · Cinema", group: "Media", onSelect: () => goMedia("cinema") },
-            { id: "cmd-video", title: "Media Hub · Video", group: "Media", onSelect: () => goMedia("video") },
-            { id: "cmd-streaming", title: "Media Hub · Streaming", group: "Media", onSelect: () => goMedia("streaming") },
-            { id: "cmd-live", title: "Media Hub · Live & Offline", group: "Media", onSelect: () => goMedia("live_offline") },
-          ]
-        : []),
-      { id: "cmd-sh", title: t("nav.smarthome"), group: "Navigate", onSelect: () => setRoute("smarthome") },
-      ...(hermesEnabled ? [{ id: "cmd-hermes", title: t("nav.hermes"), group: "Navigate", onSelect: () => setRoute("hermes") }] : []),
-      ...(appsEnabled ? [{ id: "cmd-apps", title: t("nav.apps"), group: "Navigate", onSelect: () => setRoute("apps") }] : []),
-      ...(commsEnabled ? [{ id: "cmd-comms", title: t("nav.comms"), group: "Navigate", onSelect: () => setRoute("comms") }] : []),
-      { id: "cmd-plugins", title: t("nav.plugins"), group: "Navigate", onSelect: () => setRoute("plugins") },
-      { id: "cmd-switchcraft", title: t("nav.switchcraft"), group: "Navigate", onSelect: () => setRoute("switchcraft") },
-      { id: "cmd-nexscore", title: t("nav.nexscore"), group: "Navigate", onSelect: () => setRoute("nexscore") },
-      { id: "cmd-settings", title: t("nav.settings"), group: "Navigate", onSelect: () => setRoute("settings") },
-      { id: "cmd-about", title: t("nav.about"), group: "Navigate", onSelect: () => setRoute("about") },
-      { id: "cmd-handoff", title: t("handoff.button"), group: "Actions", onSelect: () => openHandoffPicker() },
-    ],
-    [appsEnabled, commsEnabled, goMedia, hermesEnabled, mediaEnabled, openHandoffPicker, t],
+  const commands = useMemo(
+    () =>
+      buildAppCommands({
+        t,
+        mediaEnabled,
+        hermesEnabled,
+        appsEnabled,
+        commsEnabled,
+        setRoute,
+        goMedia,
+        onOpenHandoff: () => openHandoffPicker(),
+        onThemeChange: handleThemeChange,
+      }),
+    [appsEnabled, commsEnabled, goMedia, handleThemeChange, hermesEnabled, mediaEnabled, openHandoffPicker, t],
   );
 
   const pageTitle = route === "media" ? t("media.title") : route === "about" ? t("nav.about") : t("app.title");
@@ -351,55 +346,28 @@ function AppShellInner() {
               </button>
             </div>
           )}
-          {route === "home" && <OverviewView health={mergedHealth} onNavigate={setRoute} onHandoff={openHandoffPicker} />}
-          {route === "media" && (
-            <MediaView
-              activeTab={mediaTab}
-              onTabChange={setMediaTab}
-              onOpenPlugins={() => setRoute("plugins")}
-              onHandoff={openHandoffPicker}
-            />
-          )}
-          {route === "apps" && <SuiteAppsView onNavigate={setRoute} onHandoff={openHandoffPicker} />}
-          {route === "antigravity" && <AntigravityView onHandoff={openHandoffPicker} />}
-          {route === "plugins" && (
-            <PluginsSyncView
-              initialPluginSlug={pluginSlugParam}
-              onHandoff={openHandoffPicker}
-              onOpenSwitchCraft={() => setRoute("switchcraft")}
-              onOpenNexScore={() => setRoute("nexscore")}
-            />
-          )}
-          {route === "switchcraft" && (
-            <SwitchCraftView optInDisabled={!switchcraftEnabled} onEnablePlugin={() => setFeatureOverrides((p) => ({ ...p, switchcraft: true }))} onHandoff={openHandoffPicker} />
-          )}
-          {route === "nexscore" && (
-            <NexScoreView optInDisabled={!nexscoreEnabled} onEnablePlugin={() => setFeatureOverrides((p) => ({ ...p, nexscore: true }))} onHandoff={openHandoffPicker} />
-          )}
-          {route === "smarthome" && (
-            <SmartHomeView
-              onHandoff={openHandoffPicker}
-              onOpenSettings={() => setRoute("settings")}
-              bootstrapEntities={bootstrap?.smarthome_entities}
-            />
-          )}
-          {route === "routines" && <RoutineStudioView />}
-          {route === "hermes" && <HermesView onHandoff={openHandoffPicker} />}
-          {route === "comms" && <CommsView health={mergedHealth} onHandoff={openHandoffPicker} />}
-          {route === "about" && <AboutView onNavigate={setRoute} />}
-          {route === "settings" && (
-            <SettingsView
-              health={mergedHealth}
-              featureOverrides={featureOverrides}
-              onFeatureChange={(id, enabled) => setFeatureOverrides((prev) => ({ ...prev, [id]: enabled }))}
-              onOpenPlugins={() => setRoute("plugins")}
-              activePreset={activePreset}
-              hideUnavailableFeatures={hideUnavailableFeatures}
-              onPresetChange={(p) => void handlePresetChange(p)}
-              onHideUnavailableChange={handleHideUnavailableChange}
-              onOpenSetupWizard={openWizard}
-            />
-          )}
+          <AppRouteContent
+            route={route}
+            mediaTab={mediaTab}
+            setMediaTab={setMediaTab}
+            setRoute={setRoute}
+            initialPluginSlug={pluginSlugParam}
+            mergedHealth={mergedHealth}
+            featureOverrides={featureOverrides}
+            setFeatureOverrides={setFeatureOverrides}
+            switchcraftEnabled={switchcraftEnabled}
+            nexscoreEnabled={nexscoreEnabled}
+            activePreset={activePreset}
+            hideUnavailableFeatures={hideUnavailableFeatures}
+            handlePresetChange={handlePresetChange}
+            handleHideUnavailableChange={handleHideUnavailableChange}
+            openWizard={openWizard}
+            openHandoffPicker={openHandoffPicker}
+            bootstrapEntities={bootstrap?.smarthome_entities}
+            pendingHermesPrompt={pendingHermesPrompt}
+            onAskHermes={(p) => setPendingHermesPrompt(p)}
+            onClearHermesPrompt={() => setPendingHermesPrompt(null)}
+          />
 
           {route !== "media" && (
             <ContinuityDockBar
@@ -464,19 +432,44 @@ function AppShellInner() {
         bottomBar={hasTrack ? <MediaPlayerBar variant="bar" /> : undefined}
       >{shellBody}</ResponsiveAppShell>
       )}
-      <MoreNavigationSheet
-        open={moreOpen} onClose={() => setMoreOpen(false)} activeRoute={route} onNavigate={setRoute}
-        onOpenHandoff={() => openHandoffPicker()} theme={theme} onThemeChange={handleThemeChange}
-        meshEnabled={mp.appearance.meshEnabled} onToggleMesh={() => mp.setAppearance({ meshEnabled: !mp.appearance.meshEnabled })}
+
+      <AppModalsHost
+        currentVersion={pkg.version}
+        route={route}
+        setRoute={setRoute}
+        goMedia={goMedia}
+        moreOpen={moreOpen}
+        setMoreOpen={setMoreOpen}
+        paletteOpen={paletteOpen}
+        setPaletteOpen={setPaletteOpen}
+        commands={commands}
+        globalShortcutsOpen={globalShortcutsOpen}
+        setGlobalShortcutsOpen={setGlobalShortcutsOpen}
+        shortcutsOpen={mp.shortcutsOpen}
+        setShortcutsOpen={mp.setShortcutsOpen}
+        showWizard={showWizard}
+        setupStatus={setupStatus}
+        activePreset={activePreset}
+        closeWizard={closeWizard}
+        handleSetupCompleted={handleSetupCompleted}
+        theme={theme}
+        onThemeChange={handleThemeChange}
+        meshEnabled={mp.appearance.meshEnabled}
+        onToggleMesh={() => mp.setAppearance({ meshEnabled: !mp.appearance.meshEnabled })}
+        isPlaying={mp.isPlaying}
+        playTrack={(track) => void mp.playTrack(track)}
+        pickerPayload={pickerPayload}
+        setPickerPayload={setPickerPayload}
+        onOpenHandoff={() => openHandoffPicker()}
+        handoffTargets={handoff.targets}
+        localDeviceId={handoff.deviceId}
+        onRefreshTargets={() => void handoff.refreshTargets()}
+        onDispatchHandoff={handoff.sendHandoff as never}
+        onPullHandoff={(srcId) => handoff.pullHere(srcId)}
+        pendingApproval={handoff.pendingApproval}
+        onApprovePending={() => void handoff.approvePending()}
+        onRejectPending={() => void handoff.rejectPending()}
       />
-      <GlobalCommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} navCommands={commands} onGoMedia={goMedia} onPlayMusicTrack={(track) => void mp.playTrack(track)} />
-      <HandoffPickerModal open={pickerPayload !== null} payload={pickerPayload} targets={handoff.targets} localDeviceId={handoff.deviceId} onClose={() => setPickerPayload(null)} onRefresh={() => void handoff.refreshTargets()} onDispatch={handoff.sendHandoff} onPull={(srcId) => handoff.pullHere(srcId)} />
-      <WanApprovalDialog request={handoff.pendingApproval} onApprove={() => void handoff.approvePending()} onReject={() => void handoff.rejectPending()} />
-      <ImmersivePlayerOverlay /><MediaRightDrawer /><MediaCastModal />
-      <ShortcutsModal open={mp.shortcutsOpen} onClose={() => mp.setShortcutsOpen(false)} />
-      <GlobalShortcutsModal open={globalShortcutsOpen} onClose={() => setGlobalShortcutsOpen(false)} />
-      <SetupWizardModal open={showWizard} initialConfig={setupStatus ?? { preset: activePreset }} onClose={closeWizard} onCompleted={handleSetupCompleted} />
-      <UpdateNotificationBanner isMediaPlaying={mp.isPlaying} onOpenUpdates={() => setRoute("smarthome")} />
     </>
   );
 }

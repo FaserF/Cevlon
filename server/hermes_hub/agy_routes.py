@@ -20,7 +20,45 @@ _DATA_DIR = os.environ.get("HUB_DATA_DIR") or os.environ.get("DATA_DIR") or "/da
 STATE_FILE = Path(os.environ.get("AGY_QUOTA_STATE_FILE", os.path.join(_DATA_DIR, ".agy_quota_state.json")))
 OVERVIEW_FILE = Path(os.environ.get("AGY_OVERVIEW_FILE", os.path.join(_DATA_DIR, "agy_overview.json")))
 MODES_FILE = Path(os.environ.get("AGY_MODES_FILE", os.path.join(_DATA_DIR, "agy_modes.json")))
-DEFAULT_MODES: dict[str, Any] = {"default_mode": "standard", "relay_fallback": "auto"}
+DEFAULT_MODES: dict[str, Any] = {"default_mode": "standard", "relay_fallback": "off"}
+CANONICAL_MODES: frozenset[str] = frozenset(
+    {
+        "standard",
+        "plan",
+        "suite-plan",
+        "grill-me",
+        "fswarm",
+        "swarm-review",
+        "ui-review",
+        "deep-sharded",
+        "bug-fix",
+        "investigate",
+        "boost",
+        "teamwork",
+        "goal",
+        "relay-omniroute",
+        "relay-agx",
+        "relay-paseo",
+    }
+)
+MODE_ALIASES: dict[str, str] = {
+    "deep-review": "deep-sharded",
+    "ui-ux-review": "ui-review",
+}
+CANONICAL_RELAY_FALLBACKS: frozenset[str] = frozenset({"off", "omniroute", "agx", "paseo"})
+RELAY_FALLBACK_ALIASES: dict[str, str] = {"auto": "off", "none": "off"}
+
+
+def _normalize_mode(raw: str) -> str | None:
+    slug = raw.strip().lower().replace("_", "-")
+    slug = MODE_ALIASES.get(slug, slug)
+    return slug if slug in CANONICAL_MODES else None
+
+
+def _normalize_relay_fallback(raw: str) -> str | None:
+    slug = raw.strip().lower().replace("_", "-")
+    slug = RELAY_FALLBACK_ALIASES.get(slug, slug)
+    return slug if slug in CANONICAL_RELAY_FALLBACKS else None
 NODE_STATUS_URLS = {
     "oracle": os.environ.get("AGY_ORACLE_URL", "http://127.0.0.1:7681"),
     "dell": os.environ.get("AGY_DELL_URL", "http://127.0.0.1:7681"),
@@ -198,9 +236,13 @@ def _load_modes() -> dict[str, Any]:
             raw = json.loads(MODES_FILE.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
                 if isinstance(raw.get("default_mode"), str) and raw["default_mode"].strip():
-                    data["default_mode"] = raw["default_mode"].strip()
+                    norm_mode = _normalize_mode(raw["default_mode"])
+                    if norm_mode:
+                        data["default_mode"] = norm_mode
                 if isinstance(raw.get("relay_fallback"), str) and raw["relay_fallback"].strip():
-                    data["relay_fallback"] = raw["relay_fallback"].strip()
+                    norm_relay = _normalize_relay_fallback(raw["relay_fallback"])
+                    if norm_relay:
+                        data["relay_fallback"] = norm_relay
     except (OSError, json.JSONDecodeError) as exc:
         log.warning("Failed to read agy modes: %s", exc)
     return data
@@ -235,12 +277,12 @@ async def set_agy_modes(request: web.Request) -> web.Response:
         return web.json_response({"error": "invalid_payload"}, status=400)
     current = await asyncio.to_thread(_load_modes)
     if "default_mode" in body and body["default_mode"] is not None:
-        val = str(body["default_mode"]).strip()
+        val = _normalize_mode(str(body["default_mode"]))
         if not val:
             return web.json_response({"error": "invalid_default_mode"}, status=400)
         current["default_mode"] = val
     if "relay_fallback" in body and body["relay_fallback"] is not None:
-        val = str(body["relay_fallback"]).strip()
+        val = _normalize_relay_fallback(str(body["relay_fallback"]))
         if not val:
             return web.json_response({"error": "invalid_relay_fallback"}, status=400)
         current["relay_fallback"] = val

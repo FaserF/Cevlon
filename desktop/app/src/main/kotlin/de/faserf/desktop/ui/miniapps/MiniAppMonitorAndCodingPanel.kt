@@ -53,7 +53,7 @@ fun MiniAppMonitorPanel(api: DesktopHubApiClient) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Button(onClick = { scope.launch { load() } }) { Text(tr("desk_pl_refresh_monitor")) }
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(services) { s ->
+            items(services, key = { s -> "svc:${s.optString("id").ifBlank { s.optString("name") }}" }) { s ->
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(s.optString("name", s.optString("id")), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -61,7 +61,7 @@ fun MiniAppMonitorPanel(api: DesktopHubApiClient) {
                     }
                 }
             }
-            items(jobs) { j ->
+            items(jobs, key = { j -> "job:${j.optString("id", j.optString("job_id"))}" }) { j ->
                 val jid = j.optString("id", j.optString("job_id"))
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -108,7 +108,7 @@ fun MiniAppCodingFleetPanel(api: DesktopHubApiClient) {
         }
         if (status.isNotBlank()) Text(status, color = DesktopColors.AccentSecondary)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(agents) { a ->
+            items(agents, key = { a -> "ag:${a.optString("id", a.optString("agent_id"))}" }) { a ->
                 val aid = a.optString("id", a.optString("agent_id"))
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -2,6 +2,7 @@
 import { createPortal } from "react-dom";
 import { Lock, Radio } from "lucide-react";
 import type { RoomLiveState } from "../../lib/nexscore/syncEngine";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function MultiplayerClientOverlay({
   live,
@@ -10,12 +11,14 @@ export function MultiplayerClientOverlay({
   live: RoomLiveState;
   onLeave: () => void;
 }) {
+  const dialogRef = useDialogA11y({ open: true, onClose: onLeave });
   const scores = live.remoteState.scores && typeof live.remoteState.scores === "object"
     ? (live.remoteState.scores as Record<string, number>)
     : null;
 
   const content = (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label="Host locked scoreboard"

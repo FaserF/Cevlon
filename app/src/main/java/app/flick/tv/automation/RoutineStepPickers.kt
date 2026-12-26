@@ -83,7 +83,7 @@ fun <T> RoutineStepPickerDialog(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(visible) { (spec, desc) ->
+                    items(visible, key = { (spec, desc) -> "${spec.javaClass.simpleName}_${desc.title}_${desc.subtitle}" }) { (spec, desc) ->
                         FaserfRoutineStepCard(
                             title = desc.title,
                             summary = desc.subtitle,

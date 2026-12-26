@@ -37,8 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -112,8 +112,8 @@ fun UnifiedMediaVirtualAppScreen(
     val scope = rememberCoroutineScope()
     val coordinator = ecosystem.cinemaCoordinator
     val offlineStore = ecosystem.cinemaOfflineStore
-    val vault by coordinator.vaultManager.vault.collectAsState()
-    val castState by coordinator.castSender.sessionState.collectAsState()
+    val vault by coordinator.vaultManager.vault.collectAsStateWithLifecycle()
+    val castState by coordinator.castSender.sessionState.collectAsStateWithLifecycle()
 
     var activeTab by remember(initialTab, initialVideoId, initialItemId) {
         mutableStateOf(
@@ -125,7 +125,10 @@ fun UnifiedMediaVirtualAppScreen(
         )
     }
     var activeVideoId by remember(initialVideoId) { mutableStateOf(initialVideoId) }
-    var cinemaSubMode by remember { mutableStateOf("library") }
+    var cinemaSubMode by remember(initialTab) { mutableStateOf(if (initialTab.equals("seerr", ignoreCase = true)) "explore" else "library") }
+    val cinemaInitialFilter = remember(initialTab) {
+        initialTab?.trim()?.lowercase()?.takeIf { it in setOf("movies", "series", "collections") }
+    }
     var liveOfflineMode by remember { mutableStateOf("live") }
     var showSearch by remember(initialTab) { mutableStateOf(initialTab.equals("search", ignoreCase = true)) }
     var selectedItem by remember { mutableStateOf<MediaItem?>(null) }
@@ -324,7 +327,7 @@ fun UnifiedMediaVirtualAppScreen(
                             FilterChip(selected = cinemaSubMode == "explore", onClick = { cinemaSubMode = "explore" }, label = { Text("Requests") })
                         }
                         if (cinemaSubMode == "explore") SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
-                        else LibraryBrowseTab(coordinator, onOpenItem = { selectedItem = it }, onShufflePlay = { launchItem(it, null, it.playbackPositionMs, false) })
+                        else LibraryBrowseTab(coordinator, onOpenItem = { selectedItem = it }, onShufflePlay = { launchItem(it, null, it.playbackPositionMs, false) }, initialFilter = cinemaInitialFilter)
                     }
                     UnifiedMediaTab.VIDEO -> NativeVideoHubScreen(
                         controller = ecosystem.videoHubController,

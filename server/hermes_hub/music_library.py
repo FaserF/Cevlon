@@ -251,19 +251,24 @@ async def api_stream_hermes_music_download(request: web.Request) -> web.StreamRe
     if rec is None:
         return web.json_response({"error": "offline track not found"}, status=404)
     ext_fmt = str(rec.get("format") or "flac").lower()[:8]
-    user_dir = os.path.realpath(os.path.join(OFFLINE_CACHE_DIR, uid))
-    fpath = os.path.realpath(os.path.join(user_dir, f"{safe_id}.{ext_fmt}"))
-    enc_path = os.path.realpath(f"{fpath}.enc")
-    if enc_path.startswith(user_dir + os.sep) and os.path.isfile(enc_path):
-        def _read_enc() -> bytes:
-            with open(enc_path, "rb") as f:
-                return f.read()
 
-        raw_blob = await asyncio.to_thread(_read_enc)
+    def _resolve_and_read() -> tuple[str, bytes | None, bool]:
+        user_dir = os.path.realpath(os.path.join(OFFLINE_CACHE_DIR, uid))
+        fpath = os.path.realpath(os.path.join(user_dir, f"{safe_id}.{ext_fmt}"))
+        enc_path = os.path.realpath(f"{fpath}.enc")
+        if enc_path.startswith(user_dir + os.sep) and os.path.isfile(enc_path):
+            with open(enc_path, "rb") as f:
+                return fpath, f.read(), True
+        if fpath.startswith(user_dir + os.sep) and os.path.isfile(fpath):
+            return fpath, None, False
+        return "", None, False
+
+    fpath, raw_blob, is_enc = await asyncio.to_thread(_resolve_and_read)
+    if is_enc and raw_blob is not None:
         plaintext = _decrypt_offline_bytes(uid, safe_id, raw_blob)
         mime = {"mp3": "audio/mpeg", "flac": "audio/flac", "ogg": "audio/ogg", "m4a": "audio/mp4"}.get(ext_fmt, "application/octet-stream")
         return web.Response(body=plaintext, content_type=mime)
-    if not fpath.startswith(user_dir + os.sep) or not os.path.isfile(fpath):
+    if not fpath:
         return web.json_response({"error": "cached audio file missing"}, status=404)
     return web.FileResponse(fpath)
 
@@ -273,19 +278,24 @@ async def api_delete_hermes_music_download(request: web.Request) -> web.Response
     uid = str(request_user(request) or "default")
     iid = request.match_info["item_id"]
     safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in iid)[:64]
-    lib = _read_json(OFFLINE_LIBRARY_FILE)
-    existing = lib.get(uid) or []
-    removed = [x for x in existing if isinstance(x, dict) and x.get("id") in (iid, safe_id)]
-    lib[uid] = [x for x in existing if not (isinstance(x, dict) and x.get("id") in (iid, safe_id))]
-    _write_json(OFFLINE_LIBRARY_FILE, lib)
-    user_dir = os.path.realpath(os.path.join(OFFLINE_CACHE_DIR, uid))
-    for rec in removed:
-        ext_fmt = str(rec.get("format") or "flac").lower()[:8]
-        fpath = os.path.realpath(os.path.join(user_dir, f"{rec.get('id', safe_id)}.{ext_fmt}"))
-        for candidate in (fpath, f"{fpath}.enc"):
-            if candidate.startswith(user_dir + os.sep) and os.path.isfile(candidate):
-                try:
-                    os.remove(candidate)
-                except OSError as exc:
-                    log.debug("Failed deleting offline file %s: %s", candidate, exc)
-    return web.json_response({"ok": True, "downloads": lib[uid]})
+
+    def _remove_download() -> list[dict[str, Any]]:
+        lib = _read_json(OFFLINE_LIBRARY_FILE)
+        existing = lib.get(uid) or []
+        removed = [x for x in existing if isinstance(x, dict) and x.get("id") in (iid, safe_id)]
+        lib[uid] = [x for x in existing if not (isinstance(x, dict) and x.get("id") in (iid, safe_id))]
+        _write_json(OFFLINE_LIBRARY_FILE, lib)
+        user_dir = os.path.realpath(os.path.join(OFFLINE_CACHE_DIR, uid))
+        for rec in removed:
+            ext_fmt = str(rec.get("format") or "flac").lower()[:8]
+            fpath = os.path.realpath(os.path.join(user_dir, f"{rec.get('id', safe_id)}.{ext_fmt}"))
+            for candidate in (fpath, f"{fpath}.enc"):
+                if candidate.startswith(user_dir + os.sep) and os.path.isfile(candidate):
+                    try:
+                        os.remove(candidate)
+                    except OSError as exc:
+                        log.debug("Failed deleting offline file %s: %s", candidate, exc)
+        return lib[uid]
+
+    downloads = await asyncio.to_thread(_remove_download)
+    return web.json_response({"ok": True, "downloads": downloads})

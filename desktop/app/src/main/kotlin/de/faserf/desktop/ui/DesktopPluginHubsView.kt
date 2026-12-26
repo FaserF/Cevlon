@@ -121,6 +121,8 @@ fun DesktopPluginHubsView(
                     haUrl = controller.state.value.preferences.haUrl,
                     haToken = controller.getSecret("ha_access_token"),
                     hubApi = controller.hubApi,
+                    pluginHost = controller.pluginHost,
+                    onUpdatePreferences = controller::updatePreferences,
                 )
             }
         }

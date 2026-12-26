@@ -62,6 +62,22 @@ internal class AppWindow(
         get() = state.placementMode == WindowPlacementMode.Fullscreen ||
             (state.placementMode == WindowPlacementMode.Minimized && restoresTo == WindowPlacementMode.Fullscreen)
 
+    val isWindowVisible: Boolean
+        get() = state.isVisible && state.placementMode != WindowPlacementMode.Minimized
+
+    val nativeWindowHandle: Long
+        get() = if (ready.isDone && !ready.isCompletedExceptionally) {
+            runCatching { ready.join().nativeSurfaceHandle }.getOrDefault(0L)
+        } else 0L
+
+    private val windowPlacement by lazy {
+        de.faserf.desktop.windows.WindowsWindowPlacement(
+            hwndProvider = { nativeWindowHandle },
+            isFullscreen = { isFullscreen },
+            registryKey = PLACEMENT_REG_KEY,
+        )
+    }
+
     fun setContent(content: @Composable () -> Unit) {
         slot.value = content
     }
@@ -70,7 +86,7 @@ internal class AppWindow(
         widthDp: Int = 1280,
         heightDp: Int = 780,
         startHidden: Boolean = false,
-        restoredBounds: PlacementRect? = null,
+        restoredBounds: PlacementRect? = loadSavedBounds(),
         content: @Composable () -> Unit,
     ) {
         slot.value = content
@@ -86,8 +102,8 @@ internal class AppWindow(
                     y = rawY,
                     width = rawW,
                     height = rawH,
-                    minWidth = minOf(900, rawW),
-                    minHeight = minOf(600, rawH),
+                    minWidth = minOf(MIN_WINDOW_WIDTH_DP, rawW),
+                    minHeight = minOf(MIN_WINDOW_HEIGHT_DP, rawH),
                 )
             }.getOrNull()
         } else {
@@ -114,11 +130,7 @@ internal class AppWindow(
                 },
                 onCloseRequest = { reason -> onClose(reason) },
                 onReady = { scope ->
-                    val scale = state.dpiScale
-                    state.setMinMaxSizePx(
-                        (minOf(900, config.widthDp) * scale).roundToInt(),
-                        (minOf(600, config.heightDp) * scale).roundToInt(),
-                    )
+                    applyMinSize(config.widthDp, config.heightDp, state.dpiScale)
                     applyNativeChrome(scope)
                     if (startHidden) {
                         state.isVisible = false
@@ -128,15 +140,36 @@ internal class AppWindow(
             ) {
                 slot.value()
                 LaunchedEffect(Unit) {
+                    snapshotFlow { state.dpiScale }.collect { scale ->
+                        applyMinSize(config.widthDp, config.heightDp, scale)
+                    }
+                }
+                LaunchedEffect(Unit) {
                     snapshotFlow { state.placementMode }
                         .filter { it != WindowPlacementMode.Minimized }
                         .collect { restoresTo = it }
                 }
             }
         } finally {
+            saveCurrentBounds()
             ready.completeExceptionally(IllegalStateException("AppWindow closed"))
             ended.countDown()
         }
+    }
+
+    private fun applyMinSize(widthDp: Int, heightDp: Int, scale: Float) {
+        val safeScale = scale.coerceAtLeast(0.75f)
+        runCatching {
+            state.setMinMaxSizePx(
+                (minOf(MIN_WINDOW_WIDTH_DP, widthDp) * safeScale).roundToInt(),
+                (minOf(MIN_WINDOW_HEIGHT_DP, heightDp) * safeScale).roundToInt(),
+            )
+        }
+    }
+
+    private fun saveCurrentBounds() {
+        if (!isWindowsOs || nativeWindowHandle == 0L) return
+        runCatching { windowPlacement.saveOnClose() }
     }
 
     @Composable
@@ -225,6 +258,19 @@ internal class AppWindow(
     }
 
     companion object {
+        const val MIN_WINDOW_WIDTH_DP = 600
+        const val MIN_WINDOW_HEIGHT_DP = 480
+        private const val PLACEMENT_REG_KEY = "Software\\FaserF\\SmartHomeLauncher"
+
+        internal fun loadSavedBounds(): PlacementRect? {
+            if (!isWindowsOs) return null
+            return runCatching {
+                val snap = de.faserf.desktop.windows.WindowsWindowPlacement.saved(PLACEMENT_REG_KEY) ?: return null
+                PlacementRect(snap.left, snap.top, snap.left + snap.width, snap.top + snap.height)
+                    .takeIf { it.width >= MIN_WINDOW_WIDTH_DP && it.height >= MIN_WINDOW_HEIGHT_DP }
+            }.getOrNull()
+        }
+
         internal fun resolveBrandIconPath(fileName: String): Path? {
             System.getProperty("compose.application.resources.dir")?.let { resources ->
                 val candidate = Path.of(resources, "icons", fileName)

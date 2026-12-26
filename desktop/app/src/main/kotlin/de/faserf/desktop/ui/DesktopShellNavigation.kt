@@ -232,6 +232,8 @@ internal fun DesktopRouteContent(
             haUrl = state.preferences.haUrl,
             haToken = controller.getSecret("ha_access_token"),
             hubApi = controller.hubApi,
+            pluginHost = controller.pluginHost,
+            onUpdatePreferences = controller::updatePreferences,
             onHandoff = {
                 controller.openHandoff(
                     de.faserf.cast.handoff.UniversalHandoffPayload(

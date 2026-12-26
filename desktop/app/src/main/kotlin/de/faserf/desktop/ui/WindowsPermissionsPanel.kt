@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -12,9 +13,11 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -23,10 +26,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.i18n.LocalDesktopI18n
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.shell.FaserfDesktopSkeleton
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopPreferences
+import de.faserf.desktop.windows.LauncherPermissionsSnapshot
 import de.faserf.desktop.windows.LauncherWindowsSupport
 import de.faserf.desktop.windows.WindowsToastBridge
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Reusable Windows Permissions, Firewall, Autostart, Focus Assist, and Telegram Session Gate health card.
@@ -37,22 +45,30 @@ fun WindowsPermissionsPanel(
     preferences: DesktopPreferences,
     controller: DesktopAppController,
 ) {
+    val scope = rememberCoroutineScope()
     var refreshTick by remember { mutableStateOf(0) }
     var feedback by remember { mutableStateOf("") }
     val i18n = LocalDesktopI18n.current
-    val snapshot = remember(
+    var snapshot by remember { mutableStateOf<LauncherPermissionsSnapshot?>(null) }
+    var autostartChecked by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(
         refreshTick,
         preferences.telegramApprovalRequired,
         preferences.respectFocusAssist,
     ) {
-        LauncherWindowsSupport.inspectPermissions(
+        loading = true
+        val snap = LauncherWindowsSupport.inspectPermissionsAsync(
             telegramApprovalRequired = preferences.telegramApprovalRequired,
             omnideskConnected = controller.omnideskStatus.value.daemonOnline,
             respectFocusAssist = preferences.respectFocusAssist,
+            forceRefreshFirewall = refreshTick > 0,
         )
-    }
-    var autostartChecked by remember(refreshTick) {
-        mutableStateOf(LauncherWindowsSupport.isAutostartEnabled())
+        val autoOn = LauncherWindowsSupport.isAutostartEnabledAsync()
+        snapshot = snap
+        autostartChecked = autoOn
+        loading = false
     }
 
     GlassCard(modifier = Modifier.fillMaxWidth()) {
@@ -69,7 +85,7 @@ fun WindowsPermissionsPanel(
                         color = DesktopColors.TextPrimary,
                     )
                     Text(
-                        "${snapshot.readyCount}/${snapshot.totalCount} ${tr("desk_win_perm_ready")}",
+                        snapshot?.let { "${it.readyCount}/${it.totalCount} ${tr("desk_win_perm_ready")}" } ?: tr("desk_loading"),
                         color = DesktopColors.TextMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -79,21 +95,27 @@ fun WindowsPermissionsPanel(
                 }
             }
 
-            snapshot.checks.forEach { check ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(check.label, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
-                        Text(check.detail, color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+            if (loading && snapshot == null) {
+                repeat(4) {
+                    FaserfDesktopSkeleton(modifier = Modifier.fillMaxWidth().height(36.dp))
+                }
+            } else {
+                snapshot?.checks?.forEach { check ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(check.label, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                            Text(check.detail, color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                        }
+                        Text(
+                            text = if (check.granted) "OK" else "!",
+                            color = if (check.granted) Color(0xFF4ADE80) else Color(0xFFFBBF24),
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
-                    Text(
-                        text = if (check.granted) "OK" else "!",
-                        color = if (check.granted) Color(0xFF4ADE80) else Color(0xFFFBBF24),
-                        fontWeight = FontWeight.Bold,
-                    )
                 }
             }
 
@@ -106,10 +128,12 @@ fun WindowsPermissionsPanel(
                 Switch(
                     checked = autostartChecked,
                     onCheckedChange = { enabled ->
-                        val ok = LauncherWindowsSupport.setAutostart(enabled)
-                        autostartChecked = enabled && ok
-                        feedback = if (ok) i18n.get("desk_win_autostart_saved") else i18n.get("desk_win_action_windows_only")
-                        refreshTick++
+                        scope.launch {
+                            val ok = LauncherWindowsSupport.setAutostartAsync(enabled)
+                            autostartChecked = enabled && ok
+                            feedback = if (ok) i18n.get("desk_win_autostart_saved") else i18n.get("desk_win_action_windows_only")
+                            refreshTick++
+                        }
                     },
                 )
             }
@@ -160,21 +184,27 @@ fun WindowsPermissionsPanel(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = {
-                    val ok = LauncherWindowsSupport.requestElevatedFirewallRules()
-                    feedback = if (ok) i18n.get("desk_win_firewall_requested") else i18n.get("desk_win_action_windows_only")
+                    scope.launch {
+                        val ok = withContext(Dispatchers.IO) { LauncherWindowsSupport.requestElevatedFirewallRules() }
+                        feedback = if (ok) i18n.get("desk_win_firewall_requested") else i18n.get("desk_win_action_windows_only")
+                    }
                 }) {
                     Text(tr("desk_win_firewall_btn"))
                 }
                 OutlinedButton(onClick = {
-                    val shown = WindowsToastBridge.showToast(
-                        title = LauncherWindowsSupport.APP_LABEL,
-                        body = i18n.get("desk_win_test_toast_body"),
-                        appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
-                        appLabel = LauncherWindowsSupport.APP_LABEL,
-                        respectFocusAssist = false,
-                        fallbackTrayNotify = { t, b -> controller.onTrayNotification?.invoke(t, b) },
-                    )
-                    feedback = if (shown) i18n.get("desk_win_test_toast_sent") else i18n.get("desk_win_action_windows_only")
+                    scope.launch {
+                        val shown = withContext(Dispatchers.IO) {
+                            WindowsToastBridge.showToast(
+                                title = LauncherWindowsSupport.APP_LABEL,
+                                body = i18n.get("desk_win_test_toast_body"),
+                                appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
+                                appLabel = LauncherWindowsSupport.APP_LABEL,
+                                respectFocusAssist = false,
+                                fallbackTrayNotify = { t, b -> controller.onTrayNotification?.invoke(t, b) },
+                            )
+                        }
+                        feedback = if (shown) i18n.get("desk_win_test_toast_sent") else i18n.get("desk_win_action_windows_only")
+                    }
                 }) {
                     Text(tr("desk_win_test_toast_btn"))
                 }

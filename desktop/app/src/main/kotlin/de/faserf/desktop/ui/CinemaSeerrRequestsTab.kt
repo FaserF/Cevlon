@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,6 +35,7 @@ import de.faserf.cinemaproto.requests.SeerrMediaType
 import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.i18n.LocalDesktopI18n
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.shell.FaserfDesktopSkeleton
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
 import kotlinx.coroutines.launch
@@ -59,16 +61,22 @@ fun CinemaSeerrRequestsTab(state: DesktopUiState, controller: DesktopAppControll
     var query by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<SeerrItem>>(emptyList()) }
     var status by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
     var selectedTvDetails by remember { mutableStateOf<SeerrMediaDetails?>(null) }
 
     suspend fun loadTrending() {
         val c = client ?: return
+        loading = true
+        errorMsg = null
         runCatching { c.getTrending().items }
             .onSuccess { items = it; status = "${it.size} items" }
             .onFailure { err ->
                 DesktopLog.w("CinemaSeerrTab", err) { "Seerr trending failed" }
+                errorMsg = err.message ?: "Seerr trending failed"
                 status = err.message.orEmpty()
             }
+        loading = false
     }
 
     LaunchedEffect(client) { if (client != null) loadTrending() }
@@ -100,7 +108,18 @@ fun CinemaSeerrRequestsTab(state: DesktopUiState, controller: DesktopAppControll
         }
         if (status.isNotBlank()) Text(status, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
 
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            loading -> repeat(3) { FaserfDesktopSkeleton(modifier = Modifier.fillMaxWidth().height(64.dp)) }
+            errorMsg != null && items.isEmpty() -> GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text(errorMsg.orEmpty(), color = DesktopColors.Danger, modifier = Modifier.weight(1f))
+                    OutlinedButton(onClick = { scope.launch { loadTrending() } }) { Text(tr("desk_retry")) }
+                }
+            }
+            items.isEmpty() -> GlassCard(modifier = Modifier.fillMaxWidth()) {
+                Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
+            }
+            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items, key = { "${it.mediaType.wireName}:${it.id}" }) { item ->
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Row(
@@ -144,6 +163,7 @@ fun CinemaSeerrRequestsTab(state: DesktopUiState, controller: DesktopAppControll
                         }
                     }
                 }
+            }
             }
         }
     }

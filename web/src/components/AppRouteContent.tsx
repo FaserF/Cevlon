@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import { lazy, Suspense } from "react";
+import { OverviewView } from "./OverviewView";
+import type { HubHealth, PresetId } from "../lib/api";
+import type { UniversalHandoffPayload } from "../lib/handoffTypes";
+import type { AppRouteId, MediaSuiteTab } from "../lib/routeResolver";
+
+const MediaView = lazy(() => import("./MediaView").then((m) => ({ default: m.MediaView })));
+const PluginsSyncView = lazy(() => import("./PluginsSyncView").then((m) => ({ default: m.PluginsSyncView })));
+const SwitchCraftView = lazy(() => import("./switchcraft/SwitchCraftView").then((m) => ({ default: m.SwitchCraftView })));
+const NexScoreView = lazy(() => import("./nexscore/NexScoreView").then((m) => ({ default: m.NexScoreView })));
+const SmartHomeView = lazy(() => import("./SmartHomeView").then((m) => ({ default: m.SmartHomeView })));
+const RoutineStudioView = lazy(() => import("./RoutineStudioView").then((m) => ({ default: m.RoutineStudioView })));
+const HermesView = lazy(() => import("./HermesView").then((m) => ({ default: m.HermesView })));
+const CommsView = lazy(() => import("./CommsView").then((m) => ({ default: m.CommsView })));
+const SuiteAppsView = lazy(() => import("./miniapps/SuiteAppsView").then((m) => ({ default: m.SuiteAppsView })));
+const AntigravityView = lazy(() => import("./AntigravityView").then((m) => ({ default: m.AntigravityView })));
+const AboutView = lazy(() => import("./about/AboutView").then((m) => ({ default: m.AboutView })));
+const SettingsView = lazy(() => import("./SettingsView").then((m) => ({ default: m.SettingsView })));
+
+function RouteFallback() {
+  return (
+    <div aria-busy="true" className="space-y-4">
+      <div className="h-8 w-48 animate-pulse rounded-xl bg-[var(--faserf-surface-2)]" />
+      <div className="h-36 w-full animate-pulse rounded-2xl bg-[var(--faserf-surface-2)]" />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="h-24 animate-pulse rounded-2xl bg-[var(--faserf-surface-2)]" />
+        <div className="h-24 animate-pulse rounded-2xl bg-[var(--faserf-surface-2)]" />
+      </div>
+    </div>
+  );
+}
+
+export interface AppRouteContentProps {
+  route: AppRouteId;
+  mediaTab: MediaSuiteTab;
+  setMediaTab: (t: MediaSuiteTab) => void;
+  setRoute: (r: AppRouteId) => void;
+  initialPluginSlug?: string | null;
+  mergedHealth: HubHealth | null;
+  featureOverrides: Record<string, boolean>;
+  setFeatureOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
+  switchcraftEnabled: boolean;
+  nexscoreEnabled: boolean;
+  activePreset: PresetId;
+  hideUnavailableFeatures: boolean;
+  handlePresetChange: (p: PresetId) => Promise<void>;
+  handleHideUnavailableChange: (v: boolean) => void;
+  openWizard: () => void;
+  openHandoffPicker: (payload?: UniversalHandoffPayload) => void;
+  bootstrapEntities: unknown;
+  pendingHermesPrompt: string | null;
+  onAskHermes: (p: string) => void;
+  onClearHermesPrompt: () => void;
+}
+
+export function AppRouteContent(p: AppRouteContentProps) {
+  return (
+    <>
+      {p.route === "home" && (
+        <OverviewView
+          health={p.mergedHealth}
+          onNavigate={p.setRoute}
+          onHandoff={p.openHandoffPicker}
+          onAskHermes={p.onAskHermes}
+        />
+      )}
+      <Suspense fallback={<RouteFallback />}>
+        {p.route === "media" && (
+          <MediaView
+            activeTab={p.mediaTab}
+            onTabChange={p.setMediaTab}
+            onOpenPlugins={() => p.setRoute("plugins")}
+            onHandoff={p.openHandoffPicker}
+          />
+        )}
+        {p.route === "apps" && <SuiteAppsView onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
+        {p.route === "antigravity" && <AntigravityView onHandoff={p.openHandoffPicker} />}
+        {p.route === "plugins" && (
+          <PluginsSyncView initialPluginSlug={initialPluginSlug}
+            onHandoff={p.openHandoffPicker}
+            onOpenSwitchCraft={() => p.setRoute("switchcraft")}
+            onOpenNexScore={() => p.setRoute("nexscore")}
+            onNavigate={p.setRoute}
+          />
+        )}
+        {p.route === "switchcraft" && (
+          <SwitchCraftView
+            optInDisabled={!p.switchcraftEnabled}
+            onEnablePlugin={() => p.setFeatureOverrides((prev) => ({ ...prev, switchcraft: true }))}
+            onHandoff={p.openHandoffPicker}
+          />
+        )}
+        {p.route === "nexscore" && (
+          <NexScoreView
+            optInDisabled={!p.nexscoreEnabled}
+            onEnablePlugin={() => p.setFeatureOverrides((prev) => ({ ...prev, nexscore: true }))}
+            onHandoff={p.openHandoffPicker}
+          />
+        )}
+        {p.route === "smarthome" && (
+          <SmartHomeView
+            onHandoff={p.openHandoffPicker}
+            onOpenSettings={() => p.setRoute("settings")}
+            bootstrapEntities={p.bootstrapEntities as never}
+          />
+        )}
+        {p.route === "routines" && <RoutineStudioView />}
+        {p.route === "hermes" && (
+          <HermesView
+            onHandoff={p.openHandoffPicker}
+            initialPrompt={p.pendingHermesPrompt}
+            onInitialPromptConsumed={p.onClearHermesPrompt}
+          />
+        )}
+        {p.route === "comms" && <CommsView health={p.mergedHealth} onHandoff={p.openHandoffPicker} />}
+        {p.route === "about" && <AboutView onNavigate={p.setRoute} />}
+        {p.route === "settings" && (
+          <SettingsView
+            health={p.mergedHealth}
+            featureOverrides={p.featureOverrides}
+            onFeatureChange={(id, enabled) => p.setFeatureOverrides((prev) => ({ ...prev, [id]: enabled }))}
+            onOpenPlugins={() => p.setRoute("plugins")}
+            activePreset={p.activePreset}
+            hideUnavailableFeatures={p.hideUnavailableFeatures}
+            onPresetChange={(preset) => void p.handlePresetChange(preset)}
+            onHideUnavailableChange={p.handleHideUnavailableChange}
+            onOpenSetupWizard={p.openWizard}
+          />
+        )}
+      </Suspense>
+    </>
+  );
+}

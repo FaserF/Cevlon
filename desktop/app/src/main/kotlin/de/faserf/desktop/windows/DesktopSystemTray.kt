@@ -108,17 +108,26 @@ class DesktopSystemTray(
         add(TrayMenuItem(id = 114, label = "Quit", onClick = onQuit))
     }
 
-    /** Updates the cached clipboard previews and reflects count in the tray tooltip. */
+    /** Updates the cached clipboard previews and reflects count in the unified tray tooltip. */
     fun updateClipboardHistoryItems(previews: List<String>) {
         latestClipboardPreviews = previews.take(10)
-        val suffix = if (latestClipboardPreviews.isEmpty()) "" else " (${latestClipboardPreviews.size} clipboard items)"
-        nativeTray?.updateTooltip("Smart Home Launcher$suffix")
+        rebuildTooltip()
     }
 
-    /** Updates the Remote Agent / MCP status text shown in the tray tooltip and menu. */
+    /** Updates the Remote Agent / MCP status text shown in the tray tooltip and dynamic menu item 103. */
     fun setRemoteAgentStatus(statusText: String) {
         remoteAgentLabel = statusText.ifBlank { "Remote Agent / MCP :8000" }
-        nativeTray?.updateTooltip("Smart Home Launcher · $remoteAgentLabel".take(120))
+        nativeTray?.updateMenuItemLabel(103, "Toggle $remoteAgentLabel")
+        rebuildTooltip()
+    }
+
+    private fun rebuildTooltip() {
+        val parts = buildList {
+            add("Smart Home Launcher")
+            if (remoteAgentLabel.isNotBlank()) add(remoteAgentLabel)
+            if (latestClipboardPreviews.isNotEmpty()) add("${latestClipboardPreviews.size} clipboard")
+        }
+        nativeTray?.updateTooltip(parts.joinToString(" · ").take(120))
     }
 
     /** Minimizes the window to the tray and surfaces a native Windows Toast notification. */

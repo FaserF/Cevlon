@@ -157,6 +157,9 @@ class FaserfEcosystemHost(private val context: Context) {
         de.faserf.antigravity.AgyFeatureController(
             context = context.applicationContext,
             configProvider = { configStore.current },
+            onPersistModes = { mode, relay ->
+                configStore.update { cur -> cur.copy(agyDefaultMode = mode, agyRelayFallback = relay) }
+            },
         )
     }
     internal val pluginRuntime: PluginRuntimeBinder by lazy {
