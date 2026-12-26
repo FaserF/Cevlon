@@ -6,6 +6,8 @@
 :root {
   color-scheme: light dark;
   --faserf-tap-min: 44px;
+  --faserf-accent: oklch(0.46 0.18 265);
+  --faserf-on-accent: oklch(0.99 0.005 265);
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -16,7 +18,7 @@
 
 html[data-faserf-theme="light"] {
   color-scheme: light;
-  --faserf-accent: oklch(0.49 0.18 265);
+  --faserf-accent: oklch(0.46 0.18 265);
   --faserf-on-accent: oklch(0.99 0.005 265);
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
@@ -28,6 +30,8 @@ html[data-faserf-theme="light"] {
 
 html[data-faserf-theme="dark"] {
   color-scheme: dark;
+  --faserf-accent: oklch(0.46 0.18 265);
+  --faserf-on-accent: oklch(0.99 0.005 265);
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
@@ -51,6 +55,8 @@ html[data-faserf-oled] {
   --faserf-bg: oklch(0 0 0);
   --faserf-surface: oklch(0.08 0 0);
   --faserf-surface-2: oklch(0.14 0 0);
+  --faserf-accent: oklch(0.46 0.18 265);
+  --faserf-on-accent: oklch(0.99 0.005 265);
   --faserf-settings-canvas: var(--faserf-bg);
   --faserf-settings-card: var(--faserf-surface);
   --faserf-settings-card-high: var(--faserf-surface-2);
