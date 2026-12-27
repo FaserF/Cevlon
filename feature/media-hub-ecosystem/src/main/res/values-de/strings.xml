@@ -41,4 +41,6 @@
     <string name="media_ext_install">Installieren</string>
     <string name="media_ext_save">Speichern</string>
     <string name="media_ext_cancel">Abbrechen</string>
+    <string name="media_download_channel_name">Offline-Medien-Downloads</string>
+    <string name="media_download_channel_description">Hintergrund-Downloads für die Offline-Musikwiedergabe</string>
 </resources>

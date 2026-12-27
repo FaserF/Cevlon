@@ -3,24 +3,45 @@ package de.faserf.mediahub.service
 
 import android.content.Context
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadNotificationHelper
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
- * Process-singleton Media3 `SimpleCache` (`256 MB` LRU) wrapping `OkHttpDataSource.Factory`
- * for instant track replays, zero-stutter gapless transitions, and offline disk caching.
+ * Process-singleton Media3 `SimpleCache` (`256 MB` LRU), shared [DatabaseProvider],
+ * and offline [DownloadManager] backing both [FaserfMediaLibraryService] and [ExoDownloadService].
  */
 @UnstableApi
 object MusicOfflineCacheProvider {
     private const val MAX_CACHE_BYTES = 256L * 1024L * 1024L
     private const val CACHE_DIR_NAME = "faserf_music_media_cache"
+    const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "faserf_media_downloads"
+
+    @Volatile
+    private var databaseProvider: DatabaseProvider? = null
 
     @Volatile
     private var cache: SimpleCache? = null
+
+    @Volatile
+    private var downloadManager: DownloadManager? = null
+
+    @Volatile
+    private var notificationHelper: DownloadNotificationHelper? = null
+
+    fun getDatabaseProvider(context: Context): DatabaseProvider =
+        databaseProvider ?: synchronized(this) {
+            databaseProvider ?: StandaloneDatabaseProvider(context.applicationContext).also {
+                databaseProvider = it
+            }
+        }
 
     fun getOrCreateCache(context: Context): SimpleCache =
         cache ?: synchronized(this) {
@@ -28,9 +49,33 @@ object MusicOfflineCacheProvider {
                 val appCtx = context.applicationContext
                 val dir = File(appCtx.cacheDir, CACHE_DIR_NAME)
                 val evictor = LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES)
-                val db = StandaloneDatabaseProvider(appCtx)
-                SimpleCache(dir, evictor, db).also { cache = it }
+                SimpleCache(dir, evictor, getDatabaseProvider(appCtx)).also { cache = it }
             }
+        }
+
+    fun getOrCreateDownloadManager(
+        context: Context,
+        upstream: DataSource.Factory,
+    ): DownloadManager =
+        downloadManager ?: synchronized(this) {
+            downloadManager ?: DownloadManager(
+                context.applicationContext,
+                getDatabaseProvider(context),
+                getOrCreateCache(context),
+                upstream,
+                Executors.newFixedThreadPool(4),
+            ).also {
+                it.maxParallelDownloads = 2
+                downloadManager = it
+            }
+        }
+
+    fun getDownloadNotificationHelper(context: Context): DownloadNotificationHelper =
+        notificationHelper ?: synchronized(this) {
+            notificationHelper ?: DownloadNotificationHelper(
+                context.applicationContext,
+                DOWNLOAD_NOTIFICATION_CHANNEL_ID,
+            ).also { notificationHelper = it }
         }
 
     fun wrapDataSourceFactory(
@@ -46,6 +91,8 @@ object MusicOfflineCacheProvider {
 
     fun release() {
         synchronized(this) {
+            runCatching { downloadManager?.release() }
+            downloadManager = null
             runCatching { cache?.release() }
             cache = null
         }

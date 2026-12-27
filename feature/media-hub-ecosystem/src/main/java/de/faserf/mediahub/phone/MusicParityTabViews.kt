@@ -170,12 +170,18 @@ fun MusicStudioAndReplayTabView(controller: FaserfPlaybackController, modifier: 
 
     LazyColumn(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
+            RecapStoriesCarousel(
+                ui = ui,
+                onRefresh = { controller.loadReplayAndMixes() },
+            )
+        }
+        item {
             Column(
                 modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("Replay Story Card", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text("AI DJ & Ask Music", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(ui.replaySummary.ifBlank { "Play tracks to unlock your personalized Replay summary." }, color = Color.White, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { controller.triggerAiDjAndAsk("") }) { Text("AI DJ Intro") }
