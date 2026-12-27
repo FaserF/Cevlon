@@ -301,7 +301,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
       }
     };
 
-    let previewMode = false;
+    let previewMode = true;
     const triggerReconnect = () => {
       if (closed || previewMode) return;
       const cur = wsRef.current;
@@ -313,7 +313,10 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         retryTimer = undefined;
       }
       attempts = 0;
-      connect();
+      void Promise.all([isPreviewMode(), hasSessionAuth()]).then(([preview, authed]) => {
+        previewMode = preview || !authed;
+        if (!previewMode && !closed) connect();
+      });
     };
 
     window.addEventListener("online", triggerReconnect);

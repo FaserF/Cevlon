@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-ui-mode="auto">
+<html lang="en" data-ui-mode="auto" data-faserf-theme="auto">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,12 +10,49 @@
   <link rel="stylesheet" href="installer.css">
 </head>
 <body>
+  <header class="faserf-navbar" data-faserf-navbar>
+    <div class="faserf-navbar__shell">
+      <div class="faserf-navbar__inner">
+        <a class="faserf-navbar__brand" href="../">Cevlon</a>
+        <nav class="faserf-desktop-nav" aria-label="Main navigation">
+          <ul class="faserf-navbar__links">
+            <li><a class="faserf-navbar__link" href="../">Overview</a></li>
+            <li><a class="faserf-navbar__link" href="../demo/">Demo</a></li>
+            <li><a class="faserf-navbar__link" href="./">Installer</a></li>
+            <li><a class="faserf-navbar__link" href="../docs/">Docs</a></li>
+          </ul>
+        </nav>
+        <div class="faserf-navbar__actions">
+          <div class="faserf-lang-dropdown" data-faserf-lang-dropdown>
+            <button type="button" class="faserf-lang-trigger" id="faserf-lang-trigger" popovertarget="faserf-lang-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="faserf-lang-menu" aria-label="Language: EN">
+              <span id="faserf-lang-current">EN</span>
+            </button>
+            <div class="faserf-lang-menu" id="faserf-lang-menu" popover="auto" role="menu" aria-label="Available languages">
+              <button type="button" role="menuitem" class="faserf-lang-menu__item" data-set-lang="en">English</button>
+              <button type="button" role="menuitem" class="faserf-lang-menu__item" data-set-lang="de">Deutsch</button>
+            </div>
+          </div>
+          <button type="button" class="faserf-icon-btn" id="faserf-theme-toggle" data-faserf-theme-select aria-label="Toggle theme">Theme</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="faserf-bottom-dock" aria-label="Mobile navigation" data-faserf-bottom-dock>
+    <div class="faserf-bottom-dock__pill">
+      <a class="faserf-bottom-dock__item" href="../">Home</a>
+      <a class="faserf-bottom-dock__item" href="../demo/">Demo</a>
+      <a class="faserf-bottom-dock__item" href="./">Installer</a>
+      <a class="faserf-bottom-dock__item" href="../docs/">Docs</a>
+    </div>
+  </nav>
+
   <div class="install-container">
     <header class="install-header">
       <h1>Cevlon Installer</h1>
       <p>Install Cevlon on your device</p>
     </header>
-    
+
     <main class="install-content">
       <section class="mode-toggle">
         <h2>Select Install Mode</h2>
@@ -26,7 +63,7 @@
           <button class="mode-btn" data-mode="web" aria-pressed="false">Web</button>
         </div>
       </section>
-      
+
       <section class="install-targets">
         <h2>Installation Targets</h2>
         <div class="target-cards">
@@ -36,21 +73,21 @@
             <p>Safe copy-paste Terminal command &amp; downloadable .command wrapper invoking macos-opencore-dualboot.sh</p>
             <button class="copy-command" data-command="imac">Copy Command</button>
           </article>
-          
+
           <!-- Card 2: Universal x86_64 PC Image -->
           <article class="target-card" data-target="pc">
             <h3>Universal x86_64 PC Image</h3>
             <p>Direct .img.zst download + rpi-imager:// custom OS JSON button + BalenaEtcher instructions</p>
             <button class="download-btn" data-download="pc">Download</button>
           </article>
-          
+
           <!-- Card 3: Existing Debian/Ubuntu Linux -->
           <article class="target-card" data-target="debian">
             <h3>Existing Debian/Ubuntu Linux</h3>
             <p>Mode toggle (HDMI-only kiosk / Always-on TV OS / Desktop App) -> 1-line curl | sudo bash command + direct .deb download links</p>
             <button class="copy-command" data-command="debian">Copy Command</button>
           </article>
-          
+
           <!-- Card 4: Home Assistant OS & Windows Couch TV Mode -->
           <article class="target-card" data-target="ha">
             <h3>Home Assistant OS (cevlon Add-on)</h3>
@@ -60,12 +97,19 @@
         </div>
       </section>
     </main>
-    
+
     <footer class="install-footer">
-      <p>Cevlon v0.8.9 · Open-source Mini-OS Control Center</p>
+      <p>Cevlon · Open-source Mini-OS Control Center</p>
+      <p>
+        <a data-faserf-footer-repo href="https://github.com/FaserF/Cevlon">GitHub Repository</a> ·
+        <a href="https://github.com/FaserF">@FaserF</a> ·
+        <a href="https://github.com/sponsors/FaserF">Sponsor</a> ·
+        <a href="https://github.com/FaserF/repo-template">Design System</a>
+      </p>
+      <p data-faserf-ai-notice>Built with AI-assisted development tools under human review.</p>
     </footer>
   </div>
-  
+
   <script type="module" src="installer.js"></script>
 </body>
 </html>

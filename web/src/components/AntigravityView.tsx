@@ -220,9 +220,9 @@ export function AntigravityView({
   };
 
   const tabs: Array<{ id: AntigravityTab; label: string }> = [
-    { id: "sessions", label: `Command Center${attentionTotal > 0 ? ` (${attentionTotal})` : ""}` },
+    { id: "sessions", label: `Sessions${attentionTotal > 0 ? ` (${attentionTotal})` : ""}` },
     { id: "coding", label: "Coding" }, { id: "agora", label: "Agora & Kanban" },
-    { id: "fleet", label: "Fleet & Quota" }, { id: "node", label: "Nodes" },
+    { id: "fleet", label: "Fleet & Quota" }, { id: "node", label: "Node" },
   ];
 
   const triageChips: Array<{ id: TriageFilter; label: string; count: number }> = [
@@ -363,7 +363,7 @@ export function AntigravityView({
           <div className="rounded-2xl border border-border bg-surface p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap gap-1.5">
-                {AGY_EXECUTION_MODES.slice(0, 6).map((m) => (
+                {AGY_EXECUTION_MODES.map((m) => (
                   <button
                     key={m.id}
                     type="button"

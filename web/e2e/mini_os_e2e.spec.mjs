@@ -167,11 +167,16 @@ async function verifyHubUi(browser) {
     viewport: { width: 1440, height: 900 },
   });
   if (API_TOKEN) {
-    await context.route(`${HUB_URL}/**`, (route) =>
-      route.continue({
+    // Only inject Authorization on non-auth-probe HTTP requests because Playwright route()
+    // cannot attach headers to browser WebSocket upgrades (/api/ws/playback -> 403).
+    await context.route(`${HUB_URL}/**`, (route) => {
+      if (route.request().url().includes("/api/v1/auth/me")) {
+        return route.continue();
+      }
+      return route.continue({
         headers: { ...route.request().headers(), Authorization: `Bearer ${API_TOKEN}` },
-      }),
-    );
+      });
+    });
   }
   const page = await context.newPage();
   const errors = trackErrors(page, "hub");
