@@ -1,0 +1,45 @@
+services:
+  gemini-mcp-guard:
+    build: .
+    container_name: gemini-mcp-guard
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    ports:
+      - 127.0.0.1:3009:3009
+    environment:
+      - MCPHUB_INTERNAL_URL=http://mcphub:3000
+      - MCPHUB_TOKEN=${MCPHUB_TOKEN}
+      - PUBLIC_BASE_URL=${PUBLIC_BASE_URL:-https://mcp.example.com}
+      - OIDC_ISSUER=${OIDC_ISSUER:-https://ha.example.com/oidc}
+      - OIDC_JWKS_URL=${OIDC_JWKS_URL:-https://ha.example.com/oidc/jwks}
+      - OIDC_ALLOWED_SUBS=${OIDC_ALLOWED_SUBS:-}
+      - OIDC_ALLOWED_EMAILS=${OIDC_ALLOWED_EMAILS:-}
+      - RATE_LIMIT_PER_MIN=60
+      - DENYLIST_PATH=/app/denylist.yaml
+      - DOMAINS_PATH=/app/domains.yaml
+    volumes:
+      - ./denylist.yaml:/app/denylist.yaml:ro
+      - ./domains.yaml:/app/domains.yaml:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:3009/health', timeout=3)
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - jarvis_jarvis-net
+networks:
+  jarvis_jarvis-net:
+    external: true

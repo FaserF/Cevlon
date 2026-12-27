@@ -1,0 +1,49 @@
+# Domain-scoped Read/Write MCP gateways exposed to Claude & Gemini.
+# Covers all 55 non-secret live MCPHub servers (vaultwarden, infisical, vault-autofill stay denylisted).
+# Each domain exposes two compact tools in tools/list:
+#   - <id>_read  (annotations.readOnlyHint=true, destructiveHint=false)
+#   - <id>_write (annotations.readOnlyHint=false, destructiveHint=true)
+# Raw upstream `call_tool` is hidden and blocked so all calls enforce domain + mode + denylist.
+
+write_verb_pattern: "(^|[._:-])(create|update|delete|remove|set|toggle|turn_on|turn_off|restart|start|stop|send|post|put|patch|write|push|upload|add|assign|approve|reject|dismiss|clear|purge|reload|enable|disable|call_service|trigger|activate|deactivate|install|uninstall|merge|close|reopen|lock|unlock|pause|resume|play|skip|seek|mute|unmute|rename|move|copy|archive|unarchive|publish|deploy|rollback|flush|revoke|ban|unban|kick|block|unblock|upsert|place|cancel)([._:-]|$)"
+
+domains:
+  smart_home:
+    title: "Smart Home"
+    description: "Home Assistant (prod/father/dev), AegisBot, Cevlon control plane, Printer/Scanner, and Music Assistant."
+    prefixes:
+      - "(home[-_]?assistant(?:[-_]?(?:father|dev))?|hass|ha[-_]|aegisbot|aegis[-_]|cevlon|printer|music[-_]?assistant)"
+    read_enabled: true
+    write_enabled: true
+
+  infra:
+    title: "Infra"
+    description: "Komodo Docker stacks, ShieldDNS, Cloudflare DNS, OpenWrt, MCPHub admin, AGY Fleet/AGX, Gaming/Notebook/Compute/Colab workers, Postgres, SQLite, Blackboard, and EntraMirror."
+    prefixes:
+      - "(komodo|docker|shielddns|nextdns|cloudflare|mcphub|oracle|headscale|openwrt|compute[-_]?workers|colab[-_]?worker|google[-_]?colab|notebook[-_]?worker|gaming[-_]?pc|windows[-_]?mcp|antigravity[-_]?remote|agy[-_]?fleet|agx|postgres|sqlite|blackboard|entramirror)"
+    read_enabled: true
+    write_enabled: true
+
+  productivity:
+    title: "Productivity & Docs"
+    description: "Finance Hub (net worth, accounts, portfolio, quotes, Trading 212 read), M365/Outlook/Teams, Google Workspace/Keep, Paperless-ngx, Wiki.js, OmniRoute/Obsidian/Notion, Shiori, Signal, Rocket.Chat, LinkedIn, and Sequential Thinking."
+    prefixes:
+      - "(finance[-_]?hub|finance|m365|outlook|graph|teams|sharepoint|google[-_]?keep|google|gmail|calendar|drive|docs|sheets|paperless|omniroute|obsidian|notion|mail|shiori|wikijs|signal|rocketchat|linkedin|sequential[-_]?thinking)"
+    read_enabled: true
+    write_enabled: true
+
+  dev:
+    title: "Dev & GitHub"
+    description: "GitHub repos/PRs/issues, Paseo/Kilo Code agents, GitGuardian, CodeRabbit, GitNexus, OpenWiki, Context7 docs, and REA."
+    prefixes:
+      - "(github|gh[-_]|paseo|kilo|opencode|gitguardian|coderabbit|gitnexus|openwiki|context7|rea)"
+    read_enabled: true
+    write_enabled: true
+
+  media_web:
+    title: "Media & Web"
+    description: "Jellyfin, Jellyseerr, Media Arr/Hub (Sonarr/Radarr), Spotify, YouTube/YTMusic, Steam, Sports Streams, Viral Assets, Social Poster, Playwright, Crawl4AI, SearXNG, Tavily, Firecrawl, FreePI Search, Google News, and Screenpipe."
+    prefixes:
+      - "(jellyfin|jellyseerr|media[-_]?arr|media[-_]?hub|sonarr|radarr|prowlarr|bazarr|sabnzbd|spotify|ytmusic|youtube|steam|sports[-_]?streams|viral[-_]?assets|social[-_]?poster|playwright|crawl4ai|searxng|tavily|firecrawl|freepi[-_]?search|google[-_]?news|screenpipe|web)"
+    read_enabled: true
+    write_enabled: true

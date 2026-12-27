@@ -1,0 +1,258 @@
+services:
+  mcphub-postgres:
+    image: pgvector/pgvector:1.0.0-pg19-bookworm@sha256:986cfc0c9d6b25fd349053f44464ca2b0799593ceecadc47faf67c99059e8e61
+    container_name: mcphub-postgres
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:5432:5432
+    environment:
+      - POSTGRES_DB=mcphub
+      - POSTGRES_USER=mcphub
+      - POSTGRES_PASSWORD=${MCPHUB_POSTGRES_PASSWORD:-}
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/mcphub-postgres:/var/lib/postgresql
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U mcphub
+      interval: 60s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 3072M
+    networks:
+      - jarvis-net
+      - paseo-net
+    blkio_config:
+      weight: 800
+  infisical-redis:
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    container_name: infisical-redis
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+    command: redis-server --save 60 1 --loglevel warning
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/infisical-redis:/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - jarvis-net
+  infisical:
+    image: infisical/infisical:latest@sha256:2cf70ad7b72d15074fac3ba3ca14a12d4b9ccacd7cc09d0287d2371e3b52bf6a
+    container_name: infisical
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:8080:8080
+    depends_on:
+      mcphub-postgres:
+        condition: service_healthy
+      infisical-redis:
+        condition: service_started
+    environment:
+      - NODE_ENV=production
+      - PORT=8080
+      - SITE_URL=${SITE_URL:-https://secrets.example.com}
+      - ENCRYPTION_KEY=${INFISICAL_ENCRYPTION_KEY}
+      - AUTH_SECRET=${INFISICAL_AUTH_SECRET}
+      - DB_CONNECTION_URI=postgresql://mcphub:${MCPHUB_POSTGRES_PASSWORD:-}@mcphub-postgres:5432/infisical
+      - REDIS_URL=redis://infisical-redis:6379
+      - TELEMETRY_CAPTURING_ENABLED=false
+      - SMTP_HOST=jarvis-mail-relay
+      - SMTP_PORT=1025
+      - SMTP_USERNAME=
+      - SMTP_PASSWORD=
+      - SMTP_IGNORE_TLS=true
+      - SMTP_REQUIRE_TLS=false
+      - SMTP_HELO_HOST=infisical.jarvis.local
+      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-security@example.com}
+      - SMTP_FROM_NAME=Jarvis Infisical
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    networks:
+      - jarvis-net
+  langfuse-s3:
+    image: chrislusf/seaweedfs:latest@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
+    container_name: langfuse-s3
+    profiles:
+      - tracing
+    restart: unless-stopped
+    command: server -dir=/data -s3 -s3.autoCreateBucket -s3.config=/data/s3.json
+    ports:
+      - 127.0.0.1:8333:8333
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/langfuse/s3:/data
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    networks:
+      - jarvis-net
+  langfuse-clickhouse:
+    image: clickhouse/clickhouse-server:latest@sha256:1dd528843849308171ba853faf6a8319ad289ce42058bcaa5c92548f61fce05b
+    container_name: langfuse-clickhouse
+    profiles:
+      - tracing
+    restart: unless-stopped
+    environment:
+      - CLICKHOUSE_DB=default
+      - CLICKHOUSE_USER=default
+      - CLICKHOUSE_PASSWORD=${CLICKHOUSE_PASSWORD:-clickhouse}
+    ports:
+      - 127.0.0.1:8123:8123
+      - 127.0.0.1:9000:9000
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/langfuse/clickhouse:/var/lib/clickhouse
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    networks:
+      - jarvis-net
+  langfuse-web:
+    image: ghcr.io/langfuse/langfuse:3@sha256:314f4d79d6761299e4299dc646943f01bfabbc1daff286ab818245549aa5e9d6
+    container_name: langfuse-web
+    profiles:
+      - tracing
+    restart: unless-stopped
+    depends_on:
+      mcphub-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_started
+      langfuse-s3:
+        condition: service_started
+      infisical-redis:
+        condition: service_started
+    ports:
+      - 127.0.0.1:3005:3000
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=1536
+      NEXTAUTH_URL: http://127.0.0.1:3005
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
+      LANGFUSE_INIT_ORG_ID: jarvis-org
+      LANGFUSE_INIT_ORG_NAME: Jarvis Fleet
+      LANGFUSE_INIT_PROJECT_ID: jarvis-prod
+      LANGFUSE_INIT_PROJECT_NAME: Hermes Production
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      DATABASE_URL: postgresql://mcphub:${MCPHUB_POSTGRES_PASSWORD:-}@mcphub-postgres:5432/langfuse
+      SALT: ${LANGFUSE_SALT}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY}
+      TELEMETRY_ENABLED: 'false'
+      CLICKHOUSE_CLUSTER_ENABLED: 'false'
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      REDIS_CONNECTION_STRING: redis://infisical-redis:6379
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: any
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_BATCH_EXPORT_BUCKET: langfuse
+      LANGFUSE_S3_BATCH_EXPORT_REGION: us-east-1
+      LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: any
+      LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: us-east-1
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: any
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: 'true'
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1792M
+    networks:
+      - jarvis-net
+  langfuse-worker:
+    image: ghcr.io/langfuse/langfuse-worker:4@sha256:af46f20f5961e8c56c77e2bf937f7f9134e39dbe65ac74a123e59bbe2b29c576
+    container_name: langfuse-worker
+    profiles:
+      - tracing
+    restart: unless-stopped
+    depends_on:
+      mcphub-postgres:
+        condition: service_healthy
+      langfuse-clickhouse:
+        condition: service_started
+      langfuse-s3:
+        condition: service_started
+      infisical-redis:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: --max-old-space-size=512
+      NEXTAUTH_URL: http://127.0.0.1:3005
+      NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET}
+      LANGFUSE_INIT_ORG_ID: jarvis-org
+      LANGFUSE_INIT_ORG_NAME: Jarvis Fleet
+      LANGFUSE_INIT_PROJECT_ID: jarvis-prod
+      LANGFUSE_INIT_PROJECT_NAME: Hermes Production
+      LANGFUSE_INIT_PROJECT_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY}
+      LANGFUSE_INIT_PROJECT_SECRET_KEY: ${LANGFUSE_SECRET_KEY}
+      DATABASE_URL: postgresql://mcphub:${MCPHUB_POSTGRES_PASSWORD:-}@mcphub-postgres:5432/langfuse
+      SALT: ${LANGFUSE_SALT}
+      ENCRYPTION_KEY: ${LANGFUSE_ENCRYPTION_KEY}
+      TELEMETRY_ENABLED: 'false'
+      CLICKHOUSE_CLUSTER_ENABLED: 'false'
+      CLICKHOUSE_URL: http://langfuse-clickhouse:8123
+      CLICKHOUSE_MIGRATION_URL: clickhouse://langfuse-clickhouse:9000
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-clickhouse}
+      REDIS_CONNECTION_STRING: redis://infisical-redis:6379
+      LANGFUSE_S3_EVENT_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_EVENT_UPLOAD_REGION: us-east-1
+      LANGFUSE_S3_EVENT_UPLOAD_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_EVENT_UPLOAD_ACCESS_KEY_ID: any
+      LANGFUSE_S3_EVENT_UPLOAD_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_EVENT_UPLOAD_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_BATCH_EXPORT_BUCKET: langfuse
+      LANGFUSE_S3_BATCH_EXPORT_REGION: us-east-1
+      LANGFUSE_S3_BATCH_EXPORT_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_BATCH_EXPORT_ACCESS_KEY_ID: any
+      LANGFUSE_S3_BATCH_EXPORT_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_BATCH_EXPORT_FORCE_PATH_STYLE: 'true'
+      LANGFUSE_S3_MEDIA_UPLOAD_BUCKET: langfuse
+      LANGFUSE_S3_MEDIA_UPLOAD_REGION: us-east-1
+      LANGFUSE_S3_MEDIA_UPLOAD_ENDPOINT: http://langfuse-s3:8333
+      LANGFUSE_S3_MEDIA_UPLOAD_ACCESS_KEY_ID: any
+      LANGFUSE_S3_MEDIA_UPLOAD_SECRET_ACCESS_KEY: any
+      LANGFUSE_S3_MEDIA_UPLOAD_FORCE_PATH_STYLE: 'true'
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - jarvis-net
+networks:
+  jarvis-net:
+    driver: bridge
+  paseo-net:
+    name: paseo_default
+    external: true

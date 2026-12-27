@@ -1,0 +1,329 @@
+include:
+  - ./compose.infra.yaml
+  - ./compose.aux.yaml
+services:
+  omniroute:
+    image: diegosouzapw/omniroute:latest
+    container_name: omniroute
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: '2.5'
+          memory: 2560M
+    ports:
+      - 127.0.0.1:20128:20128
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - node /app/healthcheck.mjs || wget -qO- http://127.0.0.1:20128/ || exit 1
+      interval: 120s
+      timeout: 15s
+      retries: 5
+      start_period: 30s
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - PORT=20128
+      - HOST=0.0.0.0
+      - NODE_ENV=production
+      - RADAR_ENABLED=true
+      - RADAR_FEED_URL=https://radar.omniroute.online
+      - OMNIROUTE_MEMORY_MB=2048
+      - NODE_OPTIONS=--max-old-space-size=2048 --expose-gc
+      - OMNIROUTE_PRESSURE_PSI_DISABLED=true
+      - OMNIROUTE_PRESSURE_SELF_RESTART=true
+      - OMNIROUTE_PRESSURE_SELF_RESTART_AFTER_MS=120000
+      - OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM=16
+      - FETCH_TIMEOUT_MS=60000
+      - FETCH_CONNECT_TIMEOUT_MS=2000
+      - FETCH_HEADERS_TIMEOUT_MS=15000
+      - FETCH_BODY_TIMEOUT_MS=60000
+      - FETCH_KEEPALIVE_TIMEOUT_MS=60000
+      - KEEP_ALIVE_TIMEOUT=95000
+      - RESPONSES_FIRST_BYTE_TIMEOUT_MS=12000
+      - STREAM_READINESS_TIMEOUT_MS=10000
+      - STREAM_READINESS_MAX_TIMEOUT_MS=20000
+      - STREAM_READINESS_STALL_RETRY=false
+      - DISABLE_SESSION_AFFINITY=true
+      - HERMES_HOME=/hermes-data
+      - OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true
+      - CLI_ALLOW_CONFIG_WRITES=true
+      - CLI_EXTRA_PATHS=${CLI_EXTRA_PATHS:-/usr/local/bin}
+      - CONDUCTOR_HUB_URL=http://jarvis-hub:8090/conductor
+      - CONDUCTOR_SPOKESPERSON_URL=http://jarvis-hub:8090/conductor
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/omniroute:/app/data
+      - ${PASEO_HOME_DIR:-./paseo-home}/.local/bin:${PASEO_CONTAINER_BIN_DIR:-/usr/local/bin}:ro
+    networks:
+      - jarvis-net
+    blkio_config:
+      weight: 800
+  jarvis-hub:
+    image: ghcr.io/faserf/smarthome-launcher-hub:latest
+    container_name: jarvis-hub
+    init: true
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    ports:
+      - 127.0.0.1:8090:8090
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8090/api/health || exit 1
+      interval: 120s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - AGY_ORACLE_URL=http://127.0.0.1:7681
+      - AGY_DELL_URL=http://127.0.0.1:7681
+      - AGY_HA_URL=http://127.0.0.1:7681
+      - HUB_PUBLIC_URL=https://example.com
+      - HUB_PORT=8090
+      - HUB_ENABLE_MEDIA=true
+      - HUB_ENABLE_HERMES=true
+      - HUB_ENABLE_FINANCE=true
+      - HUB_ENABLE_OCR=true
+      - HUB_ENABLE_SHOP=true
+      - HERMES_API_URL=http://hermes:8642
+      - PASEO_SERVER_URL=http://paseo:6767
+      - PASEO_WEB_URL=https://example.com
+      - PASEO_API_KEY=${PASEO_API_KEY:-${OMNIROUTE_API_KEY}}
+      - OMNIROUTE_URL=http://omniroute:20128/v1
+      - OMNIROUTE_API_KEY=${OMNIROUTE_JARVIS_API_KEY}
+      - OMNIROUTE_ADMIN_KEY=${OMNIROUTE_API_KEY}
+      - HERMES_DASHBOARD_URL=https://example.com
+      - WHATSAPP_ALLOWED_NUMBERS=${WHATSAPP_ALLOWED_NUMBERS}
+      - HUB_DATA_DIR=/data
+      - POSTGRES_HOST=mcphub-postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_DB=hermes_memory
+      - POSTGRES_USER=mcphub
+      - PLAYWRIGHT_OUTPUT_DIR=/playwright-output
+      - TEAMS_CLIENT_ID=${TEAMS_CLIENT_ID:-}
+      - TEAMS_CLIENT_SECRET=${TEAMS_CLIENT_SECRET:-}
+      - TEAMS_TENANT_ID=${TEAMS_TENANT_ID:-}
+      - TEAMS_ALLOWED_USERS=${TEAMS_ALLOWED_USERS:-}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - JELLYSEERR_API_KEY=${JELLYSEERR_API_KEY:-}
+      - SONARR_API_KEY=${SONARR_API_KEY:-}
+      - RADARR_API_KEY=${RADARR_API_KEY:-}
+      - JELLYSEERR_INTERNAL_URL=${JELLYSEERR_INTERNAL_URL:-http://jellyseerr:5055}
+      - SONARR_INTERNAL_URL=${SONARR_INTERNAL_URL:-http://sonarr:8989}
+      - RADARR_INTERNAL_URL=${RADARR_INTERNAL_URL:-http://radarr:7878}
+      - SHOP_DATA_DIR=/shop-data
+      - SHOP_MODE=${SHOP_MODE:-dry_run}
+      - SHOP_BRAND=${SHOP_BRAND:-Atelier Nordlicht}
+      - GUMROAD_ACCESS_TOKEN=${GUMROAD_ACCESS_TOKEN:-}
+      - AUTH_TELEGRAM_OIDC_ENABLED=true
+      - AUTH_TELEGRAM_AUTO_SSO=true
+      - TELEGRAM_OIDC_ISSUER_URL=https://oauth.telegram.org
+      - TELEGRAM_OIDC_CLIENT_ID=${JARVIS_TELEGRAM_OIDC_CLIENT_ID:-}
+      - TELEGRAM_OIDC_CLIENT_SECRET=${JARVIS_TELEGRAM_OIDC_CLIENT_SECRET:-}
+      - TELEGRAM_OIDC_PROVIDER_NAME=Telegram SSO
+      - HERMES_TOPIC_IDS_JSON={"infra":312249,"code":305746,"smarthome":305748,"comms":312250,"qa":305752,"finance":307357,"devices":307361,"commute":312251,"janitor":307363,"assistant":312252}
+      - ONNX_EMBED_URL=http://onnx-embeddings:8088/v1/embeddings
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/hub:/data
+      - ${STACK_DATA_DIR:-./data}/hermes/knowledge:${STACK_DATA_DIR:-./data}/hermes/knowledge:rw
+      - ${STACK_DATA_DIR:-./data}/hermes/shop:/shop-data:rw
+      - ${STACK_DATA_DIR:-./data}/hermes:/hermes-data:ro
+      - ${STACK_DATA_DIR:-./data}/playwright:/playwright-output:ro
+      - ${JELLYFIN_DB_PATH:-./data/jellyfin.db}:/jellyfin.db:ro
+    depends_on:
+      - hermes
+    networks:
+      jarvis-net:
+        aliases:
+          - smarthome-hub
+          - jarvis-hub
+      paseo-net: {}
+      media-net: {}
+  headscale:
+    image: headscale/headscale:latest@sha256:283bc78297214ae91da36c90ac0ee71c81a98afc2d47e0f4bd1eecde049ae1c8
+    container_name: headscale
+    restart: unless-stopped
+    command: serve
+    ports:
+      - 8443:8443
+      - 3478:3478/udp
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ${STACK_DATA_DIR:-./data}/headscale/data:/var/lib/headscale
+      - ${CERTS_DIR:-./certs}:/etc/letsencrypt:ro
+    healthcheck:
+      test:
+        - CMD
+        - headscale
+        - health
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    networks:
+      - jarvis-net
+  hermes:
+    image: nousresearch/hermes-agent:latest@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+    container_name: hermes
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 127.0.0.1:8642:8642
+      - 127.0.0.1:8644:8644
+      - 127.0.0.1:8645:8645
+      - 127.0.0.1:9119:9119
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - HERMES_UID=1000
+      - HERMES_GID=1000
+      - PYTHONPATH=/opt/hermes:/opt/data/lib
+      - ONNX_EMBED_URL=http://onnx-embeddings:8088
+      - OMNIROUTE_CALL_LOG_DB=${OMNIROUTE_CALL_LOG_DB:-/data/omniroute/storage.sqlite}
+      - API_SERVER_ENABLED=true
+      - API_SERVER_HOST=0.0.0.0
+      - API_SERVER_PORT=8642
+      - WEBHOOK_ENABLED=true
+      - WEBHOOK_PORT=8644
+      - TEAMS_CLIENT_ID=${TEAMS_CLIENT_ID:-}
+      - TEAMS_CLIENT_SECRET=${TEAMS_CLIENT_SECRET:-}
+      - TEAMS_TENANT_ID=${TEAMS_TENANT_ID:-}
+      - TEAMS_ALLOWED_USERS=${TEAMS_ALLOWED_USERS:-}
+      - TEAMS_PORT=8645
+      - TEAMS_HOST=0.0.0.0
+      - TELEGRAM_ALLOWED_USERS=${TELEGRAM_ALLOWED_USER_ID}
+      - TELEGRAM_HOME_CHANNEL=${TELEGRAM_ALLOWED_USER_ID}
+      - TERMINAL_SSH_HOST=host.docker.internal
+      - TERMINAL_SSH_USER=ubuntu
+      - TERMINAL_SSH_PORT=22
+      - TERMINAL_SSH_KEY=/opt/data/.ssh/hermes_host
+      - TERMINAL_SSH_PERSISTENT=true
+      - API_SERVER_KEY=${HERMES_API_KEY}
+      - OMNIROUTE_API_KEY=${OMNIROUTE_HERMES_API_KEY}
+      - OMNIROUTE_ADMIN_KEY=${OMNIROUTE_API_KEY}
+      - PASEO_SERVER_URL=http://paseo:6767
+      - PASEO_API_KEY=${PASEO_API_KEY:-${OMNIROUTE_API_KEY}}
+      - KOMODO_SERVER_ID=6acbc9a65484fc3ba55521d3
+      - HERMES_TELEGRAM_DISABLE_FALLBACK_IPS=1
+      - HERMES_BUSY_INPUT_MODE=queue
+      - HERMES_PARALLEL_TOOL_CALLS=true
+      - HERMES_MAX_SUBAGENTS=6
+      - S6_KILL_GRACETIME=20000
+      - HERMES_WRITE_SAFE_ROOT=/opt/data:${HOST_DOCKER_DIR:-./host-docker}:/workspace:/tmp:${HOST_HOME_DIR:-./host-home}
+      - SHOP_DATA_DIR=/opt/data/shop
+      - SHOP_MODE=${SHOP_MODE:-dry_run}
+      - SHOP_BRAND=${SHOP_BRAND:-Atelier Nordlicht}
+      - GUMROAD_ACCESS_TOKEN=${GUMROAD_ACCESS_TOKEN:-}
+      - TERMINAL_CWD=${TERMINAL_CWD:-/workspace-work}
+      - HERMES_TOPIC_IDS_JSON={"infra":312249,"code":305746,"smarthome":305748,"comms":312250,"qa":305752,"finance":307357,"devices":307361,"commute":312251,"janitor":307363,"assistant":312252}
+    stop_grace_period: 30s
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    volumes:
+      - ${HOST_DOCKER_DIR:-./host-docker}:/host/docker:ro
+      - ${HOST_HOME_DIR:-./host-home}:/host/home:ro
+      - /var/log:/host/var/log:ro
+      - /etc:/host/etc:ro
+      - ${STACK_DATA_DIR:-./data}/hermes:/opt/data
+      - ${STACK_DATA_DIR:-./data}/hermes/.ssh:${HERMES_CONTAINER_SSH_DIR:-/opt/data/.ssh}:rw
+      - ${PASEO_WORKSPACE_DIR:-./workspace}:/workspace:ro
+      - ${HOST_WORK_DIR:-./work}:${HOST_HOME_DIR:-./host-home}/work
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 4096M
+    depends_on:
+      - omniroute
+      - mcphub
+      - headscale
+    command:
+      - gateway
+      - run
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -sf http://127.0.0.1:8642/health || curl -sf http://127.0.0.1:9119/api/health || exit 1
+      interval: 120s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+    networks:
+      - jarvis-net
+      - paseo-net
+    blkio_config:
+      weight: 800
+  mcphub:
+    image: samanhappy/mcphub:latest@sha256:d89d54058a66fdf72233a83c2e0ac6202096a2d3e50c8bae12f53ac9875d3922
+    container_name: mcphub
+    init: true
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 3072M
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 127.0.0.1:3000:3000
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - PORT=3000
+      - HOST=0.0.0.0
+      - APP_URL=${MCPHUB_APP_URL:-http://127.0.0.1:3000}
+      - ADMIN_PASSWORD=${MCPHUB_ADMIN_PASSWORD:-}
+      - DB_URL=postgresql://mcphub:${MCPHUB_POSTGRES_PASSWORD:-}@mcphub-postgres:5432/mcphub
+      - SMART_ROUTING_ENABLED=true
+      - SMART_ROUTING_PATH=${SMART_ROUTING_PATH:-smart}
+      - OPENAI_API_BASE_URL=http://onnx-embeddings:8088/v1
+      - OPENAI_API_KEY=local-onnx
+      - EMBEDDING_MODEL=local-onnx-int8
+      - MCPHUB_SETTINGS_SYNC=upsert
+      - TRUST_PROXY=1
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS:-https://gemini.google.com,https://mcp.example.com}
+    depends_on:
+      mcphub-postgres:
+        condition: service_healthy
+    volumes:
+      - ${STACK_SCRIPTS_DIR:-./scripts}:/host/scripts:ro
+      - ${STACK_ENV_FILE:-.env}:/host${STACK_ENV_FILE:-.env}:ro
+      - ${STACK_DATA_DIR:-./data}/mcphub:/app/data
+    networks:
+      - jarvis-net
+      - paseo-net
+      - media-net
+    blkio_config:
+      weight: 800
+networks:
+  jarvis-net:
+    driver: bridge
+  paseo-net:
+    name: paseo_default
+    external: true
+  media-net:
+    name: media_default
+    external: true

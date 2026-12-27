@@ -1,0 +1,13 @@
+# Denylist regex patterns for public MCPHub ($smart) gateway.
+# Matched case-insensitively against JSON-RPC tool names in tools/call and tools/list.
+# Default baseline blocks secret/vault access, real-money trade orders, destructive infra/DB,
+# and direct host shell / SSH / code execution — even on *_write gateways.
+denied_tool_patterns:
+  # Secret, token, env, vault, and credential access
+  - "(infisical|secret|token|password|credential|env_dump|env_get|export_env|read_env|write_env|vaultwarden|bitwarden|vault[-_]?autofill|api_key|private_key|oauth_client)"
+  # Real-money trading order mutations (read-only portfolio/orders remain allowed)
+  - "(place_market_order|place_limit_order|cancel_order)"
+  # Destructive infrastructure / container / database / filesystem operations
+  - "(delete_stack|remove_container|destroy|reset_hard|format_disk|wipe|reboot|shutdown|drop_database|truncate_table|delete_volume|prune_system|rm_rf|force_push|kill_all)"
+  # Direct host shell / SSH / container exec / arbitrary code execution
+  - "(ssh_exec|exec_command|run_shell|execute_command|bash_exec|docker_exec|python_exec|shell_exec|system_cmd|eval_code|run_command)"

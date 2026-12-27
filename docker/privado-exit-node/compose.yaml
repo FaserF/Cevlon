@@ -1,0 +1,128 @@
+name: privado-exit-node
+x-gluetun-common:
+  image: qmcgaw/gluetun:latest
+  restart: unless-stopped
+  cap_add: &id001
+    - NET_ADMIN
+  devices: &id002
+    - /dev/net/tun:/dev/net/tun
+  sysctls: &id003
+    - net.ipv4.ip_forward=1
+    - net.ipv4.conf.all.src_valid_mark=1
+  healthcheck: &id004
+    test:
+      - CMD-SHELL
+      - /gluetun-entrypoint healthcheck
+    interval: 60s
+    timeout: 10s
+    start_period: 15s
+    retries: 3
+x-tailscale-common:
+  image: tailscale/tailscale:latest
+  restart: unless-stopped
+  cap_add: &id005
+    - NET_ADMIN
+    - NET_RAW
+  devices: &id006
+    - /dev/net/tun:/dev/net/tun
+  entrypoint: &id007
+    - /bin/sh
+    - -c
+    - "ln -sf /usr/sbin/iptables-nft /usr/sbin/iptables && ln -sf /usr/sbin/iptables-nft-save /usr/sbin/iptables-save && ln -sf /usr/sbin/iptables-nft-restore /usr/sbin/iptables-restore && while ! ip link show tun0 2>/dev/null | grep -q \"UP\"; do sleep 1; done && while ! wget -q -T 3 -O /dev/null ${HEADSCALE_URL:-https://headscale.example.com} 2>/dev/null; do sleep 1; done && iptables -t nat -A POSTROUTING -o tun0 -j MASQUERADE && iptables -P FORWARD ACCEPT && (while true; do\n  ip rule del pref 99 2>/dev/null || true\n  if ip link show tailscale0 2>/dev/null | grep -q \"UP\"; then\n    iptables -C INPUT -i tailscale0 -j ACCEPT 2>/dev/null || iptables -I INPUT 1 -i tailscale0 -j ACCEPT\n    iptables -C OUTPUT -o tailscale0 -j ACCEPT 2>/dev/null || iptables -I OUTPUT 1 -o tailscale0 -j ACCEPT\n    iptables -C FORWARD -i tailscale0 -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -i tailscale0 -j ACCEPT\n    iptables -C FORWARD -o tailscale0 -j ACCEPT 2>/dev/null || iptables -I FORWARD 1 -o\
+      \ tailscale0 -j ACCEPT\n    iptables -P FORWARD ACCEPT\n    break\n  fi\n  sleep 1\ndone) & exec /usr/local/bin/containerboot\n"
+services:
+  vpn-media:
+    image: qmcgaw/gluetun:latest
+    restart: unless-stopped
+    cap_add: *id001
+    devices: *id002
+    sysctls: *id003
+    healthcheck: *id004
+    container_name: privado-vpn-media
+    ports:
+      - 127.0.0.1:18888:8888/tcp
+      - 127.0.0.1:7860:7860/tcp
+    environment:
+      - VPN_SERVICE_PROVIDER=privado
+      - OPENVPN_USER=${OPENVPN_USER}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
+      - SERVER_COUNTRIES=Switzerland,Netherlands
+      - HTTPPROXY=on
+      - HTTPPROXY_LISTENING_ADDRESS=:8888
+      - FIREWALL=on
+      - FIREWALL_INPUT_PORTS=8888,7860
+      - FIREWALL_OUTBOUND_SUBNETS=${VPN_MEDIA_OUTBOUND_SUBNETS:-}
+      - DOT=on
+      - DOT_PROVIDERS=quad9
+      - TZ=${TZ:-UTC}
+    networks:
+      default: null
+      media_default:
+        aliases:
+          - easyproxy-sports
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+  exit-us:
+    image: tailscale/tailscale:latest
+    restart: unless-stopped
+    cap_add: *id005
+    devices: *id006
+    entrypoint: *id007
+    container_name: privado-exit-us
+    network_mode: service:vpn-us
+    environment:
+      - TS_AUTHKEY=${TS_AUTHKEY}
+      - TS_EXTRA_ARGS=--login-server=${HEADSCALE_URL:-https://headscale.example.com} --advertise-exit-node --hostname=privado-exit-us --accept-routes=false
+      - TS_STATE_DIR=/var/lib/tailscale
+      - TS_USERSPACE=false
+    volumes:
+      - ${TAILSCALE_US_STATE_DIR:-./data/tailscale-us}:/var/lib/tailscale
+      - /dev/net/tun:/dev/net/tun
+    depends_on:
+      - vpn-us
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+  vpn-us:
+    image: qmcgaw/gluetun:latest
+    restart: unless-stopped
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv6.conf.all.forwarding=1
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /gluetun-entrypoint healthcheck
+      interval: 60s
+      timeout: 10s
+      start_period: 15s
+      retries: 3
+    container_name: privado-vpn-us
+    environment:
+      - VPN_SERVICE_PROVIDER=privado
+      - OPENVPN_USER=${OPENVPN_USER}
+      - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
+      - SERVER_COUNTRIES=USA
+      - FIREWALL=on
+      - FIREWALL_OUTBOUND_SUBNETS=${VPN_US_OUTBOUND_SUBNETS:-}
+      - DOT=on
+      - DOT_PROVIDERS=quad9
+      - TZ=${TZ:-UTC}
+    networks:
+      default: null
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+networks:
+  default: null
+  media_default:
+    external: true

@@ -1,0 +1,295 @@
+services:
+  playwright-mcp:
+    image: mcr.microsoft.com/playwright:latest@sha256:02810c978d5396bf382ab6015c25ad6bed9e39f4a41c5b9c829e9fea439274e2
+    container_name: playwright-mcp
+    init: true
+    restart: unless-stopped
+    shm_size: 1gb
+    ports:
+      - 127.0.0.1:8931:8931
+    environment:
+      - PORT=8931
+      - HOST=0.0.0.0
+      - PLAYWRIGHT_MCP_ALLOWED_HOSTS=*
+      - PLAYWRIGHT_MCP_BROWSER=chromium
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1}
+      - http_proxy=${http_proxy:-}
+      - https_proxy=${https_proxy:-}
+      - no_proxy=${NO_PROXY:-localhost,127.0.0.1}
+    volumes:
+      - ${PASEO_WORKSPACE_DIR:-./workspace}:/workspace:rw
+      - ${STACK_DATA_DIR:-./data}/playwright:/tmp/playwright-output:rw
+      - ${STACK_DATA_DIR:-./data}/playwright-profiles:/data/profiles:rw
+    command: 'npx -y @playwright/mcp --port 8931 --host 0.0.0.0 --allowed-hosts "*" --browser chromium --executable-path /ms-playwright/chromium-1129/chrome-linux/chrome --headless --no-sandbox --user-data-dir /data/profiles/default --image-responses allow --viewport-size "1280,800" --output-dir /tmp/playwright-output
+
+      '
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    networks:
+      - jarvis-net
+      - paseo-net
+  ntfy:
+    image: binwiederhier/ntfy:latest@sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d
+    container_name: ntfy
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    command: serve
+    ports:
+      - 127.0.0.1:8075:80
+    environment:
+      - NTFY_BASE_URL=${NTFY_BASE_URL:-https://ntfy.example.com}
+      - NTFY_BEHIND_PROXY=true
+      - NTFY_ATTACHMENT_CACHE_DIR=/var/cache/ntfy/attachments
+      - NTFY_CACHE_FILE=/var/cache/ntfy/cache.db
+      - NTFY_AUTH_FILE=/var/lib/ntfy/user.db
+      - NTFY_AUTH_DEFAULT_ACCESS=deny-all
+      - NTFY_UPSTREAM_BASE_URL=https://ntfy.sh
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/ntfy/cache:/var/cache/ntfy
+      - ${STACK_DATA_DIR:-./data}/ntfy/data:/var/lib/ntfy
+    deploy:
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 128M
+    networks:
+      - jarvis-net
+  mail-relay:
+    image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
+    container_name: jarvis-mail-relay
+    restart: unless-stopped
+    init: true
+    ports:
+      - 127.0.0.1:1025:1025
+      - 127.0.0.1:1143:1143
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - SMTP_HOST=0.0.0.0
+      - SMTP_PORT=1025
+      - IMAP_HOST=0.0.0.0
+      - IMAP_PORT=1143
+    volumes:
+      - ${STACK_SCRIPTS_DIR:-./scripts}/smtp_graph_relay.py:/app/smtp_graph_relay.py:ro
+      - ${STACK_SCRIPTS_DIR:-./scripts}/smtp_graph_relay_helpers.py:/app/smtp_graph_relay_helpers.py:ro
+      - ${STACK_SCRIPTS_DIR:-./scripts}/imap_graph_bridge.py:/app/imap_graph_bridge.py:ro
+      - ${STACK_DATA_DIR:-./data}/mcphub/mcp_settings.json:/app/mcp_settings.json:ro
+    command:
+      - python3
+      - /app/smtp_graph_relay.py
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    networks:
+      - jarvis-net
+      - media-net
+  onnx-embeddings:
+    image: jarvis-onnx-embeddings:latest
+    container_name: onnx-embeddings
+    restart: unless-stopped
+    init: true
+    ports:
+      - 127.0.0.1:8088:8088
+    volumes:
+      - ${STACK_SCRIPTS_DIR:-./scripts}/onnx_embed_service.py:/app/onnx_embed_service.py:ro
+      - ${STACK_DATA_DIR:-./data}/hermes/models/custom_embed_int8:${STACK_DATA_DIR:-./data}/hermes/models/custom_embed_int8:ro
+    command:
+      - python3
+      - /app/onnx_embed_service.py
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    networks:
+      - jarvis-net
+    pull_policy: never
+  searxng:
+    image: searxng/searxng:latest@sha256:65fbc80818551d6709ec3e231a4c33fa10fa51102be750fae1cffa0f5d29103b
+    container_name: searxng
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
+      - DAC_OVERRIDE
+    ports:
+      - 127.0.0.1:8882:8080
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/searxng:/etc/searxng:rw
+    environment:
+      - SEARXNG_BASE_URL=${SEARXNG_BASE_URL:-http://searxng.example.com:8882/}
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1}
+      - http_proxy=${http_proxy:-}
+      - https_proxy=${https_proxy:-}
+      - no_proxy=${NO_PROXY:-localhost,127.0.0.1}
+    deploy:
+      resources:
+        limits:
+          memory: 384M
+    networks:
+      - jarvis-net
+  crawl4ai:
+    image: unclecode/crawl4ai:latest@sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c
+    container_name: crawl4ai
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 127.0.0.1:11235:11235
+    environment:
+      - PYTHONWARNINGS=ignore
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:?set CRAWL4AI_API_TOKEN in Infisical}
+      - HTTP_PROXY=${HTTP_PROXY:-}
+      - HTTPS_PROXY=${HTTPS_PROXY:-}
+      - NO_PROXY=${NO_PROXY:-localhost,127.0.0.1}
+      - http_proxy=${http_proxy:-}
+      - https_proxy=${https_proxy:-}
+      - no_proxy=${NO_PROXY:-localhost,127.0.0.1}
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    networks:
+      - jarvis-net
+  falkordb:
+    image: falkordb/falkordb:latest@sha256:581f33b16b77e4eaf07ad5c862c470d02bd53113b06aad9b8030620e730d8977
+    container_name: falkordb
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:6389:6379
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/falkordb:/var/lib/falkordb/data
+    deploy:
+      resources:
+        limits:
+          memory: 768M
+    networks:
+      - jarvis-net
+  agx:
+    build:
+      context: ../agx
+      dockerfile: Dockerfile
+    container_name: agx
+    init: true
+    restart: unless-stopped
+    shm_size: 512m
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - 127.0.0.1:18180:18080
+      - 127.0.0.1:18088:18088
+      - 127.0.0.1:18089:18089
+    env_file:
+      - ${STACK_ENV_FILE:-.env}
+    environment:
+      - AGX_HOME=/data/agx
+      - AGX_MCP_PORT=18088
+      - AGX_GATEWAY_PORT=18080
+      - AGX_STATUS_PORT=18089
+      - AGX_GATEWAY_API_KEY=${AGX_GATEWAY_API_KEY:-}
+      - AGX_MCP_PATH_SECRET=${AGX_MCP_PATH_SECRET:-}
+      - AGX_MCP_MASTER_KEY=${AGX_MCP_MASTER_KEY:-}
+      - AGX_RELAY_TOKEN=${AGX_RELAY_TOKEN:-}
+      - AGX_ALLOWED_HOSTS=${AGX_ALLOWED_HOSTS:-agx,agx:18088,127.0.0.1,127.0.0.1:18088,localhost}
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/agx:/data/agx
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:18089/health || exit 1
+      interval: 120s
+      timeout: 10s
+      retries: 5
+      start_period: 25s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1536M
+    networks:
+      - jarvis-net
+      - paseo-net
+  aegisbot:
+    image: aegisbot:prod
+    container_name: aegisbot
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:8078:8000
+    environment:
+      PORT: '8000'
+      SECRET_KEY: ${AEGISBOT_SECRET_KEY}
+      DATABASE_URL: postgresql+asyncpg://aegisbot:${AEGISBOT_POSTGRES_PASSWORD}@mcphub-postgres:5432/aegisbot
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      AEGIS_NODE_ID: oracle-prod
+      AEGIS_NODE_ROLE: primary
+      AEGIS_CONNECTOR_API_KEY: ${AEGIS_CONNECTOR_API_KEY}
+      OMNIROUTE_BASE_URL: http://omniroute:20128/v1
+      OMNIROUTE_API_KEY: ${OMNIROUTE_API_KEY}
+      HA_BASE_URL: ${HASS_URL:-http://homeassistant.local:8123}
+      HA_API_TOKEN: ${HASS_TOKEN:-}
+      AEGIS_TOPIC_IDS_JSON: '{"infra":312249,"code":305746,"smarthome":305748,"comms":312250,"qa":305752,"finance":307357,"devices":307361,"commute":312251,"janitor":307363,"assistant":312252}'
+      FRONTEND_URL: ${FRONTEND_URL:-https://aegis.example.com}
+      OIDC_ENABLED: 'True'
+      OIDC_FORCE_SSO: 'False'
+      OIDC_SEAMLESS_SSO: 'False'
+      OIDC_PROVIDER_NAME: Home Assistant SSO
+      OIDC_ISSUER_URL: ${OIDC_ISSUER_URL:-https://ha.example.com/oidc}
+      OIDC_CLIENT_ID: ${AEGISBOT_OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${AEGISBOT_OIDC_CLIENT_SECRET}
+      OIDC_ALLOWED_GROUPS: owner,admin
+      AUTH_LOCAL_ENABLED: 'False'
+      AUTH_BREAKGLASS_ENABLED: 'True'
+      AUTH_REGISTRATION_ENABLED: 'False'
+      AUTH_PASSKEY_ENABLED: 'False'
+      AUTH_GITHUB_ENABLED: 'False'
+      AUTH_TELEGRAM_LEGACY_WIDGET_ENABLED: 'False'
+      AUTH_TELEGRAM_OIDC_ENABLED: 'True'
+      AUTH_TELEGRAM_AUTO_SSO: 'True'
+      TELEGRAM_OIDC_ISSUER_URL: https://oauth.telegram.org
+      TELEGRAM_OIDC_CLIENT_ID: ${AEGISBOT_TELEGRAM_OIDC_CLIENT_ID:-}
+      TELEGRAM_OIDC_CLIENT_SECRET: ${AEGISBOT_TELEGRAM_OIDC_CLIENT_SECRET:-}
+      TELEGRAM_OIDC_PROVIDER_NAME: Telegram SSO
+      ENVIRONMENT: production
+      DEFAULT_LOCALE: de
+      DISK_GUARD_ENABLED: 'true'
+      MCP_ENABLED: 'true'
+    volumes:
+      - ${STACK_DATA_DIR:-./data}/aegisbot:/app/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8000/health || exit 1
+      interval: 120s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: '1.5'
+          memory: 1536M
+    networks:
+      - jarvis-net
+networks:
+  jarvis-net:
+    driver: bridge
+  paseo-net:
+    name: paseo_default
+    external: true
+  media-net:
+    name: media_default
+    external: true
