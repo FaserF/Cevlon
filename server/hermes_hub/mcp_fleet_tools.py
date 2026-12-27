@@ -10,6 +10,8 @@ from . import notification_ai_assistant as ai_assistant
 from . import notification_mesh as mesh
 from . import wellbeing_routes as wellbeing
 from .launcher_bridge import dispatch_launcher_command, list_launcher_devices
+from .mcp_cevlon_device_tools import DEVICE_TOOL_NAMES, DEVICE_TOOL_SPECS, call_device_tool
+from .mcp_cevlon_hub_tools import HUB_TOOL_NAMES, HUB_TOOL_SPECS, call_hub_tool
 from .mobile_link import dispatch_mobile_command, get_all_devices
 from .mobile_link_events import classify_mobile_action
 from .notification_router import route_user_notification
@@ -182,11 +184,17 @@ TOOL_SPECS: list[dict[str, Any]] = [
             },
         },
     },
+    *DEVICE_TOOL_SPECS,
+    *HUB_TOOL_SPECS,
 ]
 
 
 async def call_fleet_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Dispatch an MCP tool call by name and return a structured result dict."""
+    if name in DEVICE_TOOL_NAMES:
+        return await call_device_tool(name, args)
+    if name in HUB_TOOL_NAMES:
+        return await call_hub_tool(name, args)
     if name == "launcher_devices_list":
         return {"ok": True, "companion_devices": get_all_devices(), "launcher_devices": await list_launcher_devices()}
 

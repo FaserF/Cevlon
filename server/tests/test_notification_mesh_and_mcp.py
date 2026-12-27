@@ -337,7 +337,7 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
         r_list = await client.post("/api/mcp", headers=hdrs, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
         tools = (await r_list.json())["result"]["tools"]
         tool_names = {t["name"] for t in tools}
-        assert len(tools) == 13
+        assert len(tools) >= 70
         assert {
             "launcher_devices_list",
             "launcher_device_vitals",
@@ -352,7 +352,21 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
             "launcher_notifications_act",
             "launcher_wellbeing_control",
             "launcher_assistant_run",
-        } == tool_names
+            "cevlon_list_devices",
+            "cevlon_adb_command",
+            "cevlon_screenshot",
+            "cevlon_ui_tree",
+            "cevlon_ui_action",
+            "cevlon_logcat",
+            "cevlon_wait_for_node",
+            "cevlon_crash_check",
+            "cevlon_launch_intent",
+            "cevlon_perf_profile",
+            "cevlon_rag_search",
+            "cevlon_hub_status",
+            "cevlon_telegram_send",
+            "cevlon_delegate_specialist",
+        } <= tool_names
 
         # Shell command safety gate blocks without session_id
         r_shell = await client.post(

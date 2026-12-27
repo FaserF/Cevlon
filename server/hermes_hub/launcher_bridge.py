@@ -55,18 +55,18 @@ _PROTECTED_PACKAGES = frozenset(
 
 def _resolve_mcp_endpoint() -> tuple[str, str, bool, str]:
     """Return ``(url, token, use_mcphub_wrapper, tool_prefix)`` from env."""
-    direct_url = os.getenv("SMARTHOME_LAUNCHER_MCP_URL", "").strip()
+    direct_url = os.getenv("CEVLON_HA_MCP_URL", "").strip() or os.getenv("SMARTHOME_LAUNCHER_MCP_URL", "").strip()
     if direct_url:
-        tok = os.getenv("SMARTHOME_LAUNCHER_MCP_TOKEN", "").strip()
+        tok = os.getenv("CEVLON_HA_MCP_TOKEN", "").strip() or os.getenv("SMARTHOME_LAUNCHER_MCP_TOKEN", "").strip()
         return direct_url, tok, False, ""
     mcphub_url = os.getenv("MCPHUB_URL", "").strip()
     if mcphub_url:
         tok = os.getenv("MCPHUB_TOKEN", "").strip()
-        return mcphub_url, tok, True, "smarthome-launcher-"
+        return mcphub_url, tok, True, "cevlon-"
     ha_url = os.getenv("HA_URL", "").strip().rstrip("/")
     if ha_url:
-        tok = os.getenv("SMARTHOME_LAUNCHER_MCP_TOKEN", "").strip()
-        return f"{ha_url}/api/smarthome_launcher/mcp", tok, False, ""
+        tok = os.getenv("CEVLON_HA_MCP_TOKEN", "").strip() or os.getenv("SMARTHOME_LAUNCHER_MCP_TOKEN", "").strip()
+        return f"{ha_url}/api/cevlon/mcp", tok, False, ""
     return "", "", False, ""
 
 

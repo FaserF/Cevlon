@@ -21,7 +21,7 @@ log = logging.getLogger("hub.mcp_fleet_server")
 mcp_fleet_routes = web.RouteTableDef()
 
 MCP_PROTOCOL_VERSION = "2025-03-26"
-SERVER_INFO = {"name": "smarthome-launcher-fleet", "version": "2.0.0"}
+SERVER_INFO = {"name": "cevlon", "version": "3.0.0"}
 
 
 def _is_direct_loopback(request: web.Request) -> bool:
@@ -33,7 +33,7 @@ def _is_direct_loopback(request: web.Request) -> bool:
 
 def is_mcp_authorized(request: web.Request) -> bool:
     """Validate Bearer token with hmac.compare_digest (loopback-only fallback when unset)."""
-    expected = os.getenv("MCP_TOKEN_SMARTHOME_LAUNCHER", "").strip()
+    expected = os.getenv("CEVLON_MCP_TOKEN", "").strip() or os.getenv("MCP_TOKEN_SMARTHOME_LAUNCHER", "").strip()
     if not expected:
         return _is_direct_loopback(request)
     auth_hdr = request.headers.get("Authorization", "")
@@ -83,7 +83,9 @@ async def _handle_rpc_message(msg: dict[str, Any]) -> dict[str, Any] | None:
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
-                    "content": [{"type": "text", "text": json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)}],
+                    "content": [
+                        {"type": "text", "text": json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)}
+                    ],
                     "isError": True,
                 },
             }
@@ -118,7 +120,7 @@ async def api_mcp_post(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         payload = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response(_rpc_error(None, -32700, "Parse error"), status=400)
 
     if isinstance(payload, list):
