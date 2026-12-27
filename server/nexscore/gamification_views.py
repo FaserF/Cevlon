@@ -17,6 +17,52 @@ from .gamification_catalog import (
 from .sync_store import NexScoreSyncStore
 
 MAX_DAILY_LEVEL_UPS = 3
+BOT_ELO_RATINGS: dict[str, int] = {"easy": 1000, "medium": 1200, "hard": 1450}
+ECOSYSTEM_XP_REWARDS: dict[str, int] = {
+    "wellbeing_focus": 35,
+    "smarthome_routine": 15,
+    "tamagotchi_bond": 12,
+}
+EXTERNAL_GAME_DAILY_CAP_MIN = 180
+
+
+def compute_elo_delta(rating: int, opponent_rating: int, *, outcome: float, matches_played: int) -> int:
+    """Compute Elo rating change (K=32 for <30 matches, else K=24)."""
+    expected = 1.0 / (1.0 + 10.0 ** ((opponent_rating - rating) / 400.0))
+    k_factor = 32 if matches_played < 30 else 24
+    return round(k_factor * (outcome - expected))
+
+
+def apply_ecosystem_xp(
+    profile: dict[str, Any],
+    domain: str,
+    *,
+    minutes: int,
+    event_id: str | None,
+    today_str: str,
+) -> tuple[bool, str, int, int]:
+    """Apply cross-domain XP with 180 min/day anti-AFK cap on external Android games."""
+    eco = dict(profile.get("ecosystem_daily") or {})
+    if eco.get("date") != today_str:
+        eco = {"date": today_str, "external_game_minutes": 0, "events": []}
+    events = list(eco.get("events") or [])
+    if event_id and event_id in events:
+        return True, "duplicate_event", 0, int(eco.get("external_game_minutes", 0) or 0)
+    if domain == "external_android_game":
+        used = int(eco.get("external_game_minutes", 0) or 0)
+        billable = max(0, min(max(0, int(minutes)), EXTERNAL_GAME_DAILY_CAP_MIN - used))
+        eco["external_game_minutes"] = used + billable
+        xp_gain = billable // 2
+    elif domain in ECOSYSTEM_XP_REWARDS:
+        xp_gain = ECOSYSTEM_XP_REWARDS[domain]
+    else:
+        raise ValueError(f"Unsupported ecosystem XP domain: {domain}")
+    if event_id:
+        events.append(event_id)
+        eco["events"] = events[-200:]
+    profile["ecosystem_daily"] = eco
+    profile["xp"] = int(profile.get("xp", 0) or 0) + xp_gain
+    return False, "", xp_gain, int(eco.get("external_game_minutes", 0) or 0)
 
 
 def bump_session_stats(
@@ -36,7 +82,7 @@ def bump_session_stats(
     if won:
         stats["wins"] = int(stats.get("wins", 0) or 0) + 1
         stats[f"game_{game_id}_wins"] = int(stats.get(f"game_{game_id}_wins", 0) or 0) + 1
-    if category in ("party", "digital", "scoreboard"):
+    if category in ("party", "digital", "scoreboard", "board"):
         stats[f"{category}_games"] = int(stats.get(f"{category}_games", 0) or 0) + 1
     elif category == "sudoku" and won:
         stats["sudoku_solved"] = int(stats.get("sudoku_solved", 0) or 0) + 1
@@ -75,7 +121,7 @@ def advance_daily_quests(
     progress["games_played"] = int(progress.get("games_played", 0) or 0) + 1
     if won:
         progress["wins"] = int(progress.get("wins", 0) or 0) + 1
-    if category in ("party", "digital", "scoreboard"):
+    if category in ("party", "digital", "scoreboard", "board"):
         key = f"{category}_games"
         progress[key] = int(progress.get(key, 0) or 0) + 1
     if category == "sudoku" and won:
@@ -127,7 +173,9 @@ def default_profile(player_id: str, display_name: str = "") -> dict[str, Any]:
         "display_name": display_name or player_id,
         "xp": 0,
         "level": 1,
+        "elo": 1200,
         "stats": {},
+        "ecosystem_daily": {"date": "", "external_game_minutes": 0, "events": []},
         "play_streak": {"current": 0, "best": 0, "last_date": ""},
         "win_streak": {"current": 0, "best": 0, "last_win_at": ""},
         "unlocked_achievements": {},
@@ -215,6 +263,7 @@ def build_profile_response(
         "display_name": profile.get("display_name") or player_id,
         "xp": xp,
         "level": level,
+        "elo": int(profile.get("elo", 1200) or 1200),
         "max_achievable_level": max_achievable_level,
         "level_progress": {
             "current_min_xp": curr_min,
@@ -295,7 +344,7 @@ def compute_leaderboard(
     if raw_mode.startswith("game:"):
         target_game = raw_mode.split(":", 1)[1].strip() or target_game
         raw_mode = "game"
-    if raw_mode not in {"alltime", "season", "recent30d", "efficiency", "game"}:
+    if raw_mode not in {"alltime", "season", "recent30d", "efficiency", "elo", "game"}:
         raise ValueError(f"Unsupported leaderboard mode: {mode}")
 
     if requester_profile is not None:
@@ -339,6 +388,8 @@ def compute_leaderboard(
                 except ValueError:
                     continue
             score = float(total_recent)
+        elif raw_mode == "elo":
+            score = float(int(rec.get("elo", 1200) or 1200))
         elif raw_mode == "efficiency":
             games = max(1, int(stats.get("games_played", 0) or 0))
             wins = int(stats.get("wins", 0) or 0)
@@ -358,6 +409,7 @@ def compute_leaderboard(
                 "display_name": rec.get("display_name") or pid,
                 "level": level,
                 "xp": xp,
+                "elo": int(rec.get("elo", 1200) or 1200),
                 "score": score,
                 "achievements_count": len(rec.get("unlocked_achievements") or {}),
                 "selected_title": cosmetics.get("selected_title", "rookie"),

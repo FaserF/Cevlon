@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
+# fmt: off
 """CUSM-derived NexScore gamification engine (XP curve, caps, quests, streaks, achievements)."""
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from datetime import datetime
 from typing import Any
 
 from .gamification_catalog import (
+    BOARD_GAME_IDS,
     DAILY_QUEST_TEMPLATES,
     DIGITAL_GAME_IDS,
     PARTY_GAME_IDS,
@@ -21,11 +23,14 @@ from .gamification_catalog import (
     get_total_available_exp,
 )
 from .gamification_views import (
+    BOT_ELO_RATINGS,
     MAX_DAILY_LEVEL_UPS,
     advance_daily_quests,
+    apply_ecosystem_xp,
     apply_preferences_update,
     build_profile_response,
     bump_session_stats,
+    compute_elo_delta,
     compute_leaderboard,
     default_profile,
     now_utc,
@@ -49,10 +54,8 @@ _SUDOKU_BASE_XP: dict[str, int] = {
 }
 _PLACEMENT_BONUS: dict[int, int] = {1: 60, 2: 30, 3: 15}
 
-
 def _is_bot(entry: dict[str, Any]) -> bool:
     return bool(entry.get("is_bot") or entry.get("isBot"))
-
 
 def _game_category(game_id: str) -> str:
     gid = game_id.strip().lower()
@@ -60,12 +63,13 @@ def _game_category(game_id: str) -> str:
         return "party"
     if gid in SUDOKU_GAME_IDS or gid.startswith("sudoku"):
         return "sudoku"
+    if gid in BOARD_GAME_IDS:
+        return "board"
     if gid in DIGITAL_GAME_IDS:
         return "digital"
     if gid in SCOREBOARD_GAME_IDS:
         return "scoreboard"
     return "generic"
-
 
 class NexScoreGamificationService:
     """Thread-safe gamification engine backed by ``NexScoreSyncStore``."""
@@ -333,6 +337,17 @@ class NexScoreGamificationService:
                 difficulty=str(difficulty) if difficulty else None,
             )
             profile["xp"] = xp_before + (0 if is_level_capped else breakdown["total_xp"])
+            elo_delta = 0
+            if breakdown["category"] in ("scoreboard", "digital", "board") and player_count >= 2:
+                cur_elo = int(profile.get("elo", 1200) or 1200)
+                stats_map = profile.setdefault("stats", {})
+                elo_matches = int(stats_map.get("elo_matches", 0) or 0)
+                has_bot = any(_is_bot(x) for x in raw_players if isinstance(x, dict))
+                opp_elo = BOT_ELO_RATINGS.get(str(difficulty or "medium").strip().lower(), 1200) if has_bot else 1200
+                outcome = 0.5 if bool(p_entry.get("draw")) else (1.0 if won else 0.0)
+                elo_delta = compute_elo_delta(cur_elo, opp_elo, outcome=outcome, matches_played=elo_matches)
+                profile["elo"] = max(100, cur_elo + elo_delta)
+                stats_map["elo_matches"] = elo_matches + 1
             is_host = bool(p_entry.get("is_host") or (host_id and pid == host_id))
             profile["stats"] = bump_session_stats(
                 dict(profile.get("stats") or {}),
@@ -376,6 +391,8 @@ class NexScoreGamificationService:
             awards_by_player[pid] = {
                 "xp_gained": gained,
                 "xp_total": int(profile["xp"]),
+                "elo": int(profile.get("elo", 1200) or 1200),
+                "elo_delta": elo_delta,
                 "breakdown": breakdown,
                 "level_before": lvl_before,
                 "level_after": new_lvl,
@@ -450,3 +467,32 @@ class NexScoreGamificationService:
             requester_id=requester_id,
             now=now,
         )
+
+    def award_ecosystem_event(
+        self,
+        player_id: str,
+        domain: str,
+        *,
+        minutes: int = 0,
+        event_id: str | None = None,
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Grant cross-domain ecosystem XP (external Android games capped at 180 min/day)."""
+        now_dt = now_utc(now)
+        today_str = now_dt.strftime("%Y-%m-%d")
+        norm_domain = str(domain or "").strip().lower()
+        profile = self._load_profile(player_id)
+        if not bool(profile["privacy"].get("gamification_enabled", True)):
+            return {"ok": True, "skipped": True, "reason": "gamification_disabled", "xp_gained": 0}
+        skipped, reason, xp_gain, ext_min = apply_ecosystem_xp(
+            profile, norm_domain, minutes=minutes, event_id=event_id, today_str=today_str
+        )
+        if skipped:
+            return {"ok": True, "skipped": True, "reason": reason, "xp_gained": 0}
+        self._record_xp_event(profile, now_iso=now_dt.isoformat(), game_id=norm_domain, xp=xp_gain, season=season_key(now_dt))
+        new_lvl, _ = self._apply_level_with_cap(profile, today_str)
+        self._save_profile(profile)
+        return {
+            "ok": True, "skipped": False, "domain": norm_domain, "xp_gained": xp_gain,
+            "xp_total": int(profile["xp"]), "level": new_lvl, "external_game_minutes_today": ext_min,
+        }

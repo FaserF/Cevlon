@@ -19,7 +19,7 @@ describe("Jarvis parity Web surfaces", () => {
     expect(coding?.route).toBe("antigravity");
     render(<SuiteAppsView />);
     expect(screen.getByText("Wealth & Finance")).toBeTruthy();
-    expect(screen.getByText("GameSeerr")).toBeTruthy();
+    expect(screen.getByText("NexScore")).toBeTruthy();
     expect(screen.getByText("Shop Studio")).toBeTruthy();
     expect(screen.getByText("Remote & Phone Link")).toBeTruthy();
     expect(screen.getByText("OmniDesk")).toBeTruthy();

@@ -51,24 +51,55 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-/** Opt-in lightweight SFX player using Android [ToneGenerator]. Safe in headless/test environments. */
+/** Opt-in lightweight SFX player with transient AudioFocus ducking so Music/Media ducks cleanly. */
 internal object NexScoreSfx {
     private const val TAG = "NexScoreSfx"
 
-    fun playTone(enabled: Boolean, toneType: Int = ToneGenerator.TONE_PROP_ACK, durationMs: Int = 70) {
+    fun <T> withTransientAudioDuck(context: Context?, block: () -> T): T {
+        val am = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        val focusReq = if (am != null && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(
+                    android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_GAME)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                )
+                .build()
+        } else null
+        if (am != null && focusReq != null) {
+            runCatching { am.requestAudioFocus(focusReq) }
+        }
+        return try {
+            block()
+        } finally {
+            if (am != null && focusReq != null) {
+                runCatching { am.abandonAudioFocusRequest(focusReq) }
+            }
+        }
+    }
+
+    fun playTone(
+        enabled: Boolean,
+        toneType: Int = ToneGenerator.TONE_PROP_ACK,
+        durationMs: Int = 70,
+        context: Context? = null,
+    ) {
         if (!enabled) return
         runCatching {
-            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 45)
-            tg.startTone(toneType, durationMs)
-            tg.release()
+            withTransientAudioDuck(context) {
+                val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 45)
+                tg.startTone(toneType, durationMs)
+                tg.release()
+            }
         }.onFailure { err ->
             Log.w(TAG, "SFX tone skipped: ${err.message}")
         }
     }
 
-    fun playWin(enabled: Boolean) = playTone(enabled, ToneGenerator.TONE_PROP_BEEP2, 180)
-    fun playClick(enabled: Boolean) = playTone(enabled, ToneGenerator.TONE_PROP_ACK, 40)
-    fun playAlert(enabled: Boolean) = playTone(enabled, ToneGenerator.TONE_PROP_NACK, 120)
+    fun playWin(enabled: Boolean, context: Context? = null) = playTone(enabled, ToneGenerator.TONE_PROP_BEEP2, 180, context)
+    fun playClick(enabled: Boolean, context: Context? = null) = playTone(enabled, ToneGenerator.TONE_PROP_ACK, 40, context)
+    fun playAlert(enabled: Boolean, context: Context? = null) = playTone(enabled, ToneGenerator.TONE_PROP_NACK, 120, context)
 }
 
 /** Exports a shareable PNG scorecard using Android Canvas/Bitmap and shares via FileProvider. */

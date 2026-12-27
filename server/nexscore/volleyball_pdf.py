@@ -53,7 +53,7 @@ def _normalize_strokes(raw_strokes: Any) -> list[list[tuple[float, float]]]:
                     x, y = float(pt[0]), float(pt[1])
                 else:
                     continue
-            except (KeyError, TypeError, ValueError):
+            except (KeyError, TypeError, ValueError):  # fmt: skip
                 continue
             pts.append((x, y))
         if pts:
@@ -211,12 +211,7 @@ def _assemble_pdf14(stream_bytes: bytes) -> bytes:
     for off in offsets[1:]:
         buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
 
-    buf.extend(
-        (
-            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-            f"startxref\n{xref_pos}\n%%EOF\n"
-        ).encode("ascii")
-    )
+    buf.extend((f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n").encode("ascii"))
     return bytes(buf)
 
 
@@ -297,7 +292,7 @@ def generate_volleyball_pdf(payload: dict[str, Any]) -> bytes:
     y -= 24
     col_x = [_MARGIN + 8, _MARGIN + 64, _MARGIN + 144, _MARGIN + 224, _MARGIN + 314, _MARGIN + 404]
     c.rect(_MARGIN, y, _CONTENT_W, 20, fill_rgb=(0.89, 0.92, 0.97), stroke_rgb=(0.76, 0.81, 0.89))
-    for cx, header in zip(col_x, ("Set", "Team A", "Team B", "Timeouts A/B", "Duration", "Winner")):
+    for cx, header in zip(col_x, ("Set", "Team A", "Team B", "Timeouts A/B", "Duration", "Winner"), strict=True):
         c.text(cx, y + 6, header, size=8.5, bold=True)
 
     if not sets:
@@ -316,7 +311,7 @@ def generate_volleyball_pdf(payload: dict[str, Any]) -> bytes:
             dur = f"{int(s['duration_minutes'])} min" if s.get("duration_minutes") is not None else "-"
             winner = team_a if sa > sb else (team_b if sb > sa else "Draw")
             row_vals = (f"Set {s.get('set_number', idx)}", str(sa), str(sb), f"{to_a} / {to_b}", dur, winner[:20])
-            for cx, val in zip(col_x, row_vals):
+            for cx, val in zip(col_x, row_vals, strict=True):
                 c.text(cx, y + 7, val, size=8.5)
 
     # Timeout & serve summary
@@ -330,9 +325,7 @@ def generate_volleyball_pdf(payload: dict[str, Any]) -> bytes:
     serves_a = int(summary.get("serves_a") or 0)
     serves_b = int(summary.get("serves_b") or 0)
     first_server = str(summary.get("first_server") or team_a)[:28]
-    duration_total = int(
-        summary.get("duration_minutes", sum(int(s.get("duration_minutes") or 0) for s in sets))
-    )
+    duration_total = int(summary.get("duration_minutes", sum(int(s.get("duration_minutes") or 0) for s in sets)))
     c.text(_MARGIN + 12, y + 30, f"Timeouts Taken:  {team_a}: {timeouts_a}   |   {team_b}: {timeouts_b}", size=8.8)
     c.text(_MARGIN + 12, y + 14, f"Serves Logged:   {team_a}: {serves_a}   |   {team_b}: {serves_b}", size=8.8)
     c.text(_MARGIN + 310, y + 30, f"First Server: {first_server}", size=8.8)

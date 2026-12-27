@@ -33,7 +33,7 @@ import org.json.JSONObject
 import java.io.File
 import java.time.Instant
 
-enum class NexScoreHubTab { HUB, PLAYERS, HISTORY, LEADERBOARD, CAREER, ROOM }
+enum class NexScoreHubTab { HUB, PLAYERS, DISCOVER, LIBRARY, HISTORY, LEADERBOARD, CAREER, ROOM }
 
 enum class RoomConnectionStatus { DISCONNECTED, CONNECTING, CONNECTED, HOSTING, ERROR }
 

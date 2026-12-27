@@ -128,16 +128,13 @@ class NexScoreController(
     }
 
     val catalogEntries: List<GameCatalogEntry> by lazy {
-        val base = GameCatalog.ALL_GAMES.toMutableList()
-        val vbIdx = base.indexOfFirst { it.id == "volleyball" }
-        if (vbIdx >= 0) {
-            base[vbIdx] = base[vbIdx].copy(displayName = "Volleyball (DVV / BVV)")
-            base.add(
-                vbIdx + 1,
-                GameCatalogEntry("volleyball_beach", "Beach Volleyball", GameCategory.SCOREBOARD, 4, 4, "🏖️", "Beach Bo3 (21/15) scorer with auto side-switch every 7/5 pts & PDF report."),
-            )
+        GameCatalog.ALL_GAMES.map { entry ->
+            when (entry.id) {
+                "volleyball" -> entry.copy(displayName = "Volleyball (DVV / BVV)")
+                "volleyball_beach" -> entry.copy(displayName = "Beach Volleyball")
+                else -> entry
+            }
         }
-        base
     }
 
     fun applyPluginOptions(override: NexScorePluginOptions? = null) {
@@ -167,6 +164,8 @@ class NexScoreController(
     fun dismissXpAward() = _state.update { it.copy(pendingXpAward = null) }
     fun triggerConfetti() { _state.update { it.copy(confettiTrigger = it.confettiTrigger + 1) }; NexScoreSfx.playWin(_state.value.sfxEnabled) }
 
+    private var activeGameStartedAtMs: Long = 0L
+
     fun openGame(gameId: String?) {
         if (gameId == "career") { _state.update { it.copy(activeGameId = null, activeTab = NexScoreHubTab.CAREER) }; return }
         if (!refreshPluginGate() && gameId != null) return
@@ -186,9 +185,11 @@ class NexScoreController(
             else -> if (gameId != null) syncPlayersIntoScoreboards()
         }
         if (gameId != null) {
+            activeGameStartedAtMs = System.currentTimeMillis()
             val title = catalogEntries.firstOrNull { it.id == gameId }?.displayName ?: gameId
             _state.update { it.copy(activeGameId = gameId, statusMessage = "", dartsBustAlert = null, activeSave = ActiveGameSave(gameId, title, "In progress", Instant.now().toString())) }
         } else {
+            activeGameStartedAtMs = 0L
             _state.update { it.copy(activeGameId = null, statusMessage = "", dartsBustAlert = null) }
         }
     }
@@ -278,9 +279,13 @@ class NexScoreController(
     }
 
     fun recordSession(gameType: String, scores: Map<String, Int>, gameDataJson: String = "{}") {
-        val now = Instant.now().toString()
+        val nowMs = System.currentTimeMillis()
+        val now = Instant.ofEpochMilli(nowMs).toString()
+        val startMs = if (activeGameStartedAtMs in 1..nowMs) activeGameStartedAtMs else nowMs
+        val durationSec = ((nowMs - startMs) / 1000L).coerceAtLeast(0L)
+        val startIso = Instant.ofEpochMilli(startMs).toString()
         val sessionId = "s_${UUID.randomUUID().toString().take(8)}"
-        val session = GameSession(sessionId, gameType, now, now, 0L, scores.keys.toList(), scores, gameDataJson, null, true)
+        val session = GameSession(sessionId, gameType, startIso, now, durationSec, scores.keys.toList(), scores, gameDataJson, null, true)
         val lowestWins = NexScoreGamificationOps.isLowestWinsGame(gameType, _state.value.genericLowestWins)
         val winScore = if (lowestWins) scores.values.minOrNull() else scores.values.maxOrNull()
         _state.update { cur ->

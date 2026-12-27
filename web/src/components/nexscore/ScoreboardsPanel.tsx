@@ -7,6 +7,7 @@ import { SCOREBOARD_DEFINITIONS, type NexScoreGroup, type NexScorePlayer, type S
 import { ScoreboardsCardPanel } from "./ScoreboardsCardPanel";
 import { ScoreboardsDiceMiscPanel } from "./ScoreboardsDiceMiscPanel";
 import { ShareableScorecard } from "./ShareableScorecard";
+import { SkyjoDoppelkopfPanel } from "./SkyjoDoppelkopfPanel";
 import { VolleyballScoreboard } from "./VolleyballScoreboard";
 
 export interface ScoreboardsPanelProps {
@@ -68,9 +69,10 @@ export function ScoreboardsPanel({
   };
 
   const isCardGame = active === "wizard" || active === "schafkopf" || active === "arschloch" || active === "phase10" || active === "romme";
+  const isExtraTabletop = active === "skyjo" || active === "doppelkopf";
   const isDiceOrMisc = active === "qwixx" || active === "kniffel" || active === "darts" || active === "generic";
   const isVolley = active === "volleyball" || active === "volleyball_beach";
-  const lowestWins = active === "darts" || active === "romme" || active === "phase10";
+  const lowestWins = active === "darts" || active === "romme" || active === "phase10" || active === "skyjo";
 
   const currentScores = active === "darts" ? dartScores : totals;
   const shareRows = effectiveRoster.map((p) => ({ name: p.name, score: currentScores[p.id] ?? 0 }));
@@ -181,6 +183,15 @@ export function ScoreboardsPanel({
 
         {isCardGame && (
           <ScoreboardsCardPanel
+            active={active}
+            roster={effectiveRoster}
+            totals={totals}
+            onTotalsChange={setTotals}
+          />
+        )}
+
+        {isExtraTabletop && (
+          <SkyjoDoppelkopfPanel
             active={active}
             roster={effectiveRoster}
             totals={totals}

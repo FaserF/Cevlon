@@ -58,10 +58,10 @@ def _get_extension_entry(state: Any) -> Any | None:
 
 
 def is_nexscore_enabled(state: Any = None) -> bool:
-    """Return True when NexScore Hub is enabled via env var, extension toggle, or runtime options."""
+    """Return True when NexScore Hub is enabled (built-in default-on unless explicitly disabled)."""
     env_val = os.getenv("NEXSCORE_ENABLED")
     if env_val is not None and env_val.strip() != "":
-        return _read_bool(env_val, False)
+        return _read_bool(env_val, True)
 
     ext = _get_extension_entry(state)
     if ext is not None:
@@ -71,12 +71,12 @@ def is_nexscore_enabled(state: Any = None) -> bool:
 
     prefs = getattr(state, "ui_prefs", None) or {}
     if isinstance(prefs, dict) and "nexscore_enabled" in prefs:
-        return _read_bool(prefs.get("nexscore_enabled"), False)
+        return _read_bool(prefs.get("nexscore_enabled"), True)
 
     opts = getattr(state, "options", None) or {}
-    if isinstance(opts, dict):
-        return _read_bool(opts.get("nexscore_enabled"), False)
-    return False
+    if isinstance(opts, dict) and "nexscore_enabled" in opts:
+        return _read_bool(opts.get("nexscore_enabled"), True)
+    return True
 
 
 def get_nexscore_options(state: Any = None) -> dict[str, Any]:
@@ -247,7 +247,7 @@ def read_json_dict(path: Path) -> dict[str, Any]:
         return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError):  # fmt: skip
         return {}
     return raw if isinstance(raw, dict) else {}
 

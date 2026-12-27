@@ -157,7 +157,7 @@ internal object EcosystemDeepLinkRouter {
                 ecosystem.openSurfaceById("routines", standalone = standalone)
                 true
             }
-            "nexscore" -> {
+            "nexscore", "games", "games_hub", "gameseerr", "game_seerr" -> {
                 val gameId = uri.getQueryParameter("game")?.takeIf { it.isNotBlank() }
                     ?: firstSeg.takeIf { it.isNotBlank() }
                 val roomCode = uri.getQueryParameter("room")?.takeIf { it.isNotBlank() }

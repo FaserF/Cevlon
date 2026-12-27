@@ -120,7 +120,7 @@ def detect_capabilities(user_id: str | None = None) -> dict[str, Any]:
         "jellyseerr": bool(os.getenv("JELLYSEERR_API_KEY") and JELLYSEERR_INTERNAL_URL),
         "spotify": bool(os.getenv("SPOTIFY_CLIENT_ID") or os.getenv("SPOTIFY_REFRESH_TOKEN")),
         "shop_studio": os.getenv("ENABLE_SHOP_STUDIO", "false").lower() == "true",
-        "gameseerr": os.getenv("ENABLE_GAMESEERR", "false").lower() == "true",
+        "nexscore": os.getenv("NEXSCORE_ENABLED", "true").lower() == "true",
         "telegram_auth": bool(BOT_TOKEN),
         "local_auth": cfg["allow_local_auth"],
         "news_ready": True,
@@ -254,7 +254,7 @@ async def update_setup(request: web.Request) -> web.Response:
         return web.json_response({"error": "forbidden"}, status=403)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except (ValueError, TypeError):  # fmt: skip
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)
@@ -274,7 +274,14 @@ async def update_setup(request: web.Request) -> web.Response:
         preset_id = normalize_preset_id(body.get("preset") or state.get("preset") or "default")
         preset_data = get_preset(preset_id)
         state["preset"] = preset_id
-        state["instance"] = _deep_merge(state.get("instance") or {}, {"instance_name": updated["instance_name"], "default_locale": updated["default_locale"], "public_url": updated["public_url"]})
+        state["instance"] = _deep_merge(
+            state.get("instance") or {},
+            {
+                "instance_name": updated["instance_name"],
+                "default_locale": updated["default_locale"],
+                "public_url": updated["public_url"],
+            },
+        )
         if isinstance(body.get("features"), dict):
             state["features"] = _deep_merge(state.get("features") or preset_data["features"], body["features"])
         if isinstance(body.get("plugin_defaults"), dict):

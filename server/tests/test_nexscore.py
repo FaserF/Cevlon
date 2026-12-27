@@ -269,8 +269,8 @@ def test_gateway_and_presets_wired() -> None:
         "media_hub",
         "http://m:8199",
     )
-    assert get_preset("minimal_standalone")["plugin_defaults"]["nexscore"] is False
-    assert get_preset("default")["plugin_defaults"]["nexscore"] is False
+    assert get_preset("minimal_standalone")["plugin_defaults"]["nexscore"] is True
+    assert get_preset("default")["plugin_defaults"]["nexscore"] is True
     assert get_preset("faserf_default")["plugin_defaults"]["nexscore"] is True
 
 
@@ -478,4 +478,3 @@ def test_ws_auth_enforced_when_hub_auth_configured(monkeypatch: pytest.MonkeyPat
     client.cookies.set("hub_session", "good-tok")
     with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws") as ws_cookie:
         assert ws_cookie.receive_json()["type"] == "room_snapshot"
-

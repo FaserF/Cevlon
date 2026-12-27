@@ -33,4 +33,5 @@
     <string name="nexscore_sudoku_notes">Notes</string>
     <string name="nexscore_sudoku_share">Share Code</string>
     <string name="nexscore_sudoku_campaign">20-Level Campaign</string>
+    <string name="nexscore_widget_desc">Quick launch NexScore games, active couch rooms, and career streak</string>
 </resources>

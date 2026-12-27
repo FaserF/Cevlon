@@ -274,7 +274,7 @@ object LauncherPresetEngine {
             "omnidesk-peripherals" to false,
             "switchcraft" to false,
             "morphe" to false,
-            "nexscore" to false,
+            "nexscore" to true,
             "ha-mydealz-deals" to false,
             "ha-foodsharing-alerts" to false,
             "ha-mail-hub-notify" to false,

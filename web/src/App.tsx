@@ -34,6 +34,7 @@ import { APP_IDENTITY } from "./config/appIdentity";
 import { MediaPlayerProvider, useMediaPlayer } from "./media/MediaPlayerContext";
 import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
+import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
 import pkg from "../package.json";
 
@@ -480,6 +481,14 @@ function AppShellInner() {
 }
 
 export function App() {
+  if (typeof window !== "undefined") {
+    const params = new URLSearchParams(window.location.search);
+    const nexscoreRoom = params.get("nexscore_room")?.trim();
+    const guestToken = params.get("guest_token")?.trim();
+    if (nexscoreRoom && guestToken) {
+      return <CouchGuestControllerView roomCode={nexscoreRoom} guestToken={guestToken} />;
+    }
+  }
   const shareToken = typeof window !== "undefined" ? extractSharedSessionToken(window.location.pathname) : null;
   if (shareToken) return <GuestSessionJoinView shareToken={shareToken} />;
   return <MediaPlayerProvider><AppShellInner /></MediaPlayerProvider>;

@@ -27,7 +27,7 @@ export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
   { id: "knowledge_memory", title: "Knowledge & Memory", subtitle: "Hybrid RAG search & action receipts", endpoint: "/api/memory?limit=30" },
   { id: "finance", title: "Wealth & Finance", subtitle: "Net worth, cashflow & benchmarks", endpoint: "/api/finance/overview" },
   { id: "shop_studio", title: "Shop Studio", subtitle: "Digital product drafts & publishing", endpoint: "/api/shop/drafts" },
-  { id: "game_seerr", title: "GameSeerr", subtitle: "PC/Switch discovery & requests", endpoint: "/api/games/discover" },
+  { id: "nexscore", title: "NexScore", subtitle: "Games, couch boards, party decks, discovery & career", route: "nexscore" },
   { id: "omnidesk", title: "OmniDesk", subtitle: "Keyboard, GPU Ambilight & Desk Glow", endpoint: "/api/v1/devices" },
 ];
 

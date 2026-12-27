@@ -47,7 +47,7 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
     appsEnabled,
     commsEnabled,
     switchcraftEnabled = false,
-    nexscoreEnabled = false,
+    nexscoreEnabled = true,
     hideUnavailableFeatures,
     setRoute,
     goMedia,

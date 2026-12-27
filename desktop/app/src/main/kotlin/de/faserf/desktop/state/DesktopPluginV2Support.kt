@@ -129,9 +129,9 @@ internal object DesktopPluginV2Support {
             description = "Scoreboards (incl. Volleyball), Sudoku campaign, party decks, and digital AI card games.",
             schemaVersion = "2.0",
             builtin = true,
-            removable = true,
-            defaultEnabled = false,
-            availability = PluginAvailability.OPT_IN,
+            removable = false,
+            defaultEnabled = true,
+            availability = PluginAvailability.BUILT_IN,
             kind = PluginKind.VIRTUAL_APP,
             category = "games",
             virtualAppId = "nexscore",
@@ -142,7 +142,7 @@ internal object DesktopPluginV2Support {
                 PluginPlatform.WINDOWS to PluginPlatformMode.NATIVE,
                 PluginPlatform.WEB to PluginPlatformMode.NATIVE,
             ),
-            presetDefaults = mapOf("minimal_standalone" to false, "faserf_default" to true),
+            presetDefaults = mapOf("minimal_standalone" to true, "default" to true, "faserf_default" to true),
         ),
     )
 

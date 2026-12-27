@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Gamepad2, HelpCircle, Search, Star, Wifi, WifiOff } from "lucide-react";
+import { BoardGamesPanel } from "./BoardGamesPanel";
+import { DiscoverPanel } from "./DiscoverPanel";
+import { PlayGamesPillToast, QrJoinStageCard } from "../../lib/faserf-couch-ui";
 import { useI18n } from "../../i18n";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
@@ -67,7 +70,7 @@ import { ScoreboardsPanel } from "./ScoreboardsPanel";
 import { SudokuPanel } from "./SudokuPanel";
 import { WinnerConfettiOverlay } from "./WinnerConfettiOverlay";
 
-export type NexScoreTabId = "games" | "gamification" | "history" | "multiplayer";
+export type NexScoreTabId = "games" | "boards" | "discover" | "gamification" | "history" | "multiplayer";
 
 export interface NexScoreViewProps {
   optInDisabled?: boolean;
@@ -353,6 +356,8 @@ export function NexScoreView({ optInDisabled = false, onEnablePlugin, onHandoff 
           <div role="tablist" aria-label={t("nexscore.title")} className="flex flex-wrap items-center gap-2">
             {([
               ["games", t("nexscore.tab_games")],
+              ["boards", "Boards & AI"],
+              ["discover", "Discover"],
               ["gamification", "Career & XP"],
               ["history", t("nexscore.tab_history")],
               ["multiplayer", t("nexscore.tab_multiplayer")],
@@ -437,8 +442,30 @@ export function NexScoreView({ optInDisabled = false, onEnablePlugin, onHandoff 
             />
           )}
 
+          {tab === "boards" && (
+            <BoardGamesPanel
+              onMatchComplete={(gameId, winner) =>
+                void handleSaveSession(gameId, gameId, {
+                  [primaryPlayer.id]: winner === "Player 1" || winner === "You" || winner === "P1" ? 1 : 0,
+                  bot: winner === "Player 1" || winner === "You" || winner === "P1" ? 0 : 1,
+                })
+              }
+            />
+          )}
+
+          {tab === "discover" && <DiscoverPanel />}
+
           {tab === "multiplayer" && (
-            <MultiplayerTab liveRoom={liveRoom} onConnectRoom={handleConnectRoom} onLeaveRoom={handleLeaveRoom} onSendState={handleSendRoomState} />
+            <div className="space-y-4">
+              {liveRoom?.room.code && (
+                <QrJoinStageCard
+                  roomCode={liveRoom.room.code}
+                  joinUrl={`${window.location.origin}/?nexscore_room=${encodeURIComponent(liveRoom.room.code)}`}
+                  title="Jackbox Couch Party — Join on Phone"
+                />
+              )}
+              <MultiplayerTab liveRoom={liveRoom} onConnectRoom={handleConnectRoom} onLeaveRoom={handleLeaveRoom} onSendState={handleSendRoomState} />
+            </div>
           )}
         </>
       )}
@@ -447,6 +474,14 @@ export function NexScoreView({ optInDisabled = false, onEnablePlugin, onHandoff 
       <WinnerConfettiOverlay active={confettiActive} onDone={() => setConfettiActive(false)} />
       <GameEndCelebrationModal award={celebration?.award ?? null} gameTitle={celebration?.title ?? ""} onClose={() => setCelebration(null)} />
       <AchievementToast achievement={toastAch} onClose={() => setToastAch(null)} />
+      <PlayGamesPillToast
+        visible={Boolean(toastAch)}
+        kind="achievement"
+        title={toastAch?.title ?? ""}
+        subtitle={toastAch?.description ?? ""}
+        xpReward={toastAch?.exp_reward}
+        onDismiss={() => setToastAch(null)}
+      />
       <RulesHelpModal
         open={helpOpen}
         onClose={() => setHelpOpen(false)}

@@ -44,8 +44,18 @@ _DEFAULT_AUTOMATIONS: list[dict[str, Any]] = [
         "requiresHa": True,
         "triggers": [{"type": "alarm_clock", "params": {"event": "ringing"}}],
         "actions": [
-            {"type": "ha_call", "params": {"service": "cover.set_cover_position", "entity_id": "cover.living_room_blinds", "position": 35}},
-            {"type": "ha_call", "params": {"service": "light.turn_on", "entity_id": "light.bedroom_lamp", "brightness_pct": 35}},
+            {
+                "type": "ha_call",
+                "params": {
+                    "service": "cover.set_cover_position",
+                    "entity_id": "cover.living_room_blinds",
+                    "position": 35,
+                },
+            },
+            {
+                "type": "ha_call",
+                "params": {"service": "light.turn_on", "entity_id": "light.bedroom_lamp", "brightness_pct": 35},
+            },
         ],
     },
     {
@@ -70,7 +80,10 @@ _DEFAULT_AUTOMATIONS: list[dict[str, Any]] = [
         "requiresHa": True,
         "triggers": [{"type": "ha_state", "params": {"entity_id": "media_player.living_room_tv", "state": "playing"}}],
         "actions": [
-            {"type": "ha_call", "params": {"service": "light.turn_on", "entity_id": "light.tv_backlight", "brightness_pct": 30}},
+            {
+                "type": "ha_call",
+                "params": {"service": "light.turn_on", "entity_id": "light.tv_backlight", "brightness_pct": 30},
+            },
         ],
     },
     {
@@ -95,7 +108,10 @@ _FASERF_EXTRA_AUTOMATIONS: list[dict[str, Any]] = [
         "requiresHa": True,
         "triggers": [{"type": "event", "params": {"eventName": "incoming_call"}}],
         "actions": [
-            {"type": "ha_call", "params": {"service": "media_player.media_pause", "entity_id": "media_player.living_room_tv"}},
+            {
+                "type": "ha_call",
+                "params": {"service": "media_player.media_pause", "entity_id": "media_player.living_room_tv"},
+            },
         ],
     },
     {
@@ -108,7 +124,10 @@ _FASERF_EXTRA_AUTOMATIONS: list[dict[str, Any]] = [
         "triggers": [{"type": "event", "params": {"eventName": "sms_security_code"}}],
         "actions": [
             {"type": "clipboard", "params": {}},
-            {"type": "ha_call", "params": {"endpoint": "/api/states/sensor.phone_charging", "payload": {"state": "charging"}}},
+            {
+                "type": "ha_call",
+                "params": {"endpoint": "/api/states/sensor.phone_charging", "payload": {"state": "charging"}},
+            },
         ],
     },
     {
@@ -156,7 +175,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "omnidesk-peripherals": False,
             "switchcraft": False,
             "morphe": False,
-            "nexscore": False,
+            "nexscore": True,
         },
         "client_defaults": {
             "common": {
@@ -196,7 +215,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "omnidesk-peripherals": False,
             "switchcraft": False,
             "morphe": False,
-            "nexscore": False,
+            "nexscore": True,
         },
         "client_defaults": {
             "common": {

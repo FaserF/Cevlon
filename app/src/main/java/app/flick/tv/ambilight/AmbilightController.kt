@@ -354,6 +354,28 @@ class AmbilightController(
         }
     }
 
+    /** Emit a short transient reactive light cue (e.g., NexScore win, turn switch, Darts bust) and restore. */
+    fun triggerTransientCue(colorArgb: Int, durationMs: Long = 1_500L, enabled: Boolean = true) {
+        if (!enabled || calibrating || SystemClock.elapsedRealtime() < backoffUntilMs) return
+        val cfg = tuningStore.current
+        if (!cfg.ambilightEnabled) return
+        val lamps = configuredLamps(cfg)
+        if (lamps.isEmpty()) return
+        val rgb = RgbColor(
+            r = (colorArgb shr 16) and 0xFF,
+            g = (colorArgb shr 8) and 0xFF,
+            b = colorArgb and 0xFF,
+        )
+        scope.launch {
+            val saved = lamps.mapNotNull { haClient.getState(it.entityId, quiet404 = true) }
+            val ids = lamps.map { it.entityId }
+            haClient.setColor(ids, rgb, brightnessPct = lamps.maxOf { it.maxBrightnessPct.coerceAtLeast(35) })
+            delay(durationMs.coerceIn(300L, 4_000L))
+            saved.forEach { haClient.restore(it) }
+            lastUpdateMs = System.currentTimeMillis()
+        }
+    }
+
     fun restoreAndPause() {
         scope.launch {
             stopAndRestore("manual_restore")

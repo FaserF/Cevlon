@@ -13,6 +13,8 @@ export type ScoreboardId =
   | "qwixx"
   | "romme"
   | "phase10"
+  | "skyjo"
+  | "doppelkopf"
   | "generic";
 
 export type DigitalGameId =
@@ -345,7 +347,7 @@ export interface GamificationSessionAward {
   reason?: string;
 }
 
-export type GamificationLeaderboardMode = "alltime" | "season" | "recent30d" | "efficiency" | "game";
+export type GamificationLeaderboardMode = "alltime" | "season" | "recent30d" | "efficiency" | "elo" | "game";
 
 export interface GamificationLeaderboardRow {
   rank: number;
@@ -387,6 +389,8 @@ export const SCOREBOARD_DEFINITIONS: Array<{
   { id: "qwixx", title: "Qwixx", minPlayers: 2, maxPlayers: 16, description: "Per-player tabbed sheets, mixed color/number variants & triangular sum.", tags: ["dice", "fast"] },
   { id: "romme", title: "Rommé", minPlayers: 2, maxPlayers: 16, description: "Leftover hand pts tracker with Hand-Rommé ×2 flag.", tags: ["cards", "classic"] },
   { id: "phase10", title: "Phase 10", minPlayers: 2, maxPlayers: 16, description: "Track classic, Masters, Level Up, Duel or custom phases.", tags: ["cards", "family"] },
+  { id: "skyjo", title: "Skyjo", minPlayers: 2, maxPlayers: 8, description: "Lowest score wins, automatic ender-doubling penalty & 100-pt finish.", tags: ["cards", "family"] },
+  { id: "doppelkopf", title: "Doppelkopf", minPlayers: 4, maxPlayers: 5, description: "Re/Kontra zero-sum scoring with Solo, Ansagen, Bock & 5P sit-out.", tags: ["cards", "classic"] },
   { id: "generic", title: "Generic", minPlayers: 1, maxPlayers: 16, description: "Custom delta scorer with target score & lowest-wins toggle.", tags: ["custom", "flex"] },
 ];
 

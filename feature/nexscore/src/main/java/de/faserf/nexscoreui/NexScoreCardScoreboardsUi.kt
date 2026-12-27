@@ -223,12 +223,19 @@ private fun QwixxScoreboardBody(controller: NexScoreController, ids: List<String
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(nums) { num ->
                         val crossed = num in crosses
+                        val cellColorEnum = QwixxScoreEngine.getCellColor(color, num, eng.state.variant)
+                        val cellColor = when (cellColorEnum) {
+                            QwixxColor.RED -> NexScorePalette.Rose
+                            QwixxColor.YELLOW -> NexScorePalette.Amber
+                            QwixxColor.GREEN -> NexScorePalette.Emerald
+                            QwixxColor.BLUE -> NexScorePalette.Sky
+                        }
                         NexScoreFocusButton(
                             if (crossed) "✕" else "$num",
                             { eng.crossNumber(activePid, color, num); controller.bumpScoreboard() },
                             outlined = !crossed,
                             enabled = !locked && !crossed,
-                            containerColor = rowColor,
+                            containerColor = cellColor,
                         )
                     }
                 }

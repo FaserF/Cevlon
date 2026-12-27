@@ -91,6 +91,7 @@ object AliasIconManager {
         VirtualAppRegistry.CORE_MUSIC -> R.drawable.banner_virtual_music
         VirtualAppRegistry.CORE_VIDEO -> R.drawable.banner_virtual_video
         VirtualAppRegistry.CORE_HERMES -> R.drawable.banner_virtual_hermes
+        "nexscore" -> R.drawable.banner_virtual_nexscore
         else -> R.drawable.banner_virtual_hermes
     }
 
@@ -122,6 +123,7 @@ object AliasIconManager {
         val virtualAndroid: Boolean = false,
         val video: Boolean,
         val hermes: Boolean,
+        val nexscore: Boolean = true,
     )
 
     /** Pure policy resolver (unit-tested): hides launcher & module aliases on active phone Home. */
@@ -142,6 +144,7 @@ object AliasIconManager {
                 virtualAndroid = false,
                 video = false,
                 hermes = config.hermesIconEnabled,
+                nexscore = explicitOverrides["nexscore"] ?: true,
             )
         }
         fun moduleOn(appId: String, configEnabled: Boolean): Boolean =
@@ -156,6 +159,7 @@ object AliasIconManager {
             virtualAndroid = config.virtualAndroidEnabled && (explicitOverrides[VirtualAppRegistry.CORE_VIRTUAL_ANDROID] != false),
             video = false,
             hermes = moduleOn(VirtualAppRegistry.CORE_HERMES, config.hermesIconEnabled),
+            nexscore = if (isDefaultHome) explicitOverrides["nexscore"] == true else true,
         )
     }
 
@@ -207,6 +211,7 @@ object AliasIconManager {
         setEnabled(context, ALIAS_SHORTS, desired.shorts)
         setEnabled(context, ALIAS_VIRTUAL_ANDROID, desired.virtualAndroid)
         setEnabled(context, ALIAS_HERMES, desired.hermes)
+        setEnabled(context, ALIAS_NEXSCORE, desired.nexscore)
         val coreManifests = VirtualAppRegistry.coreApps.map(::manifestWithResources)
         shortcutBridge(context).publishDynamicShortcuts(coreManifests)
     }

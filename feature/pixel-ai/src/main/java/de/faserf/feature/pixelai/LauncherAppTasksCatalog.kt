@@ -33,6 +33,9 @@ interface LauncherAppFunctionHost {
     suspend fun togglePrivateDns(mode: String): Result<String> = openSurface("private_dns")
     suspend fun openSurface(surface: String): Result<String> = Result.success("surface:$surface")
     suspend fun searchApps(query: String): Result<String> = openSurface("search")
+    suspend fun startNexScoreGame(gameId: String, roomCode: String = ""): Result<String> =
+        openSurface("nexscore?game=$gameId" + if (roomCode.isNotBlank()) "&room=$roomCode" else "")
+    suspend fun getNexScoreCareer(): Result<String> = openSurface("nexscore?tab=career")
 }
 
 internal object LauncherAppTasksCatalog {
@@ -43,6 +46,7 @@ internal object LauncherAppTasksCatalog {
         LauncherAppFunction("media_hub", "Media Hub", "faserf-app://music", "Opens Music, IPTV, and Streaming Hub"),
         LauncherAppFunction("smarthome", "Smart Home", "faserf-app://settings", "Opens Home Assistant controls and devices"),
         LauncherAppFunction("hermes_ai", "Hermes AI", "faserf-app://hermes", "Opens Jarvis / Hermes AI assistant"),
+        LauncherAppFunction("nexscore_games", "NexScore Games", "faserf-app://nexscore", "Opens NexScore Super-App, boards, couch rooms & career"),
     )
 
     val defaultToolSpecs: List<FaserfAgentToolSpec> = listOf(
@@ -164,6 +168,38 @@ internal object LauncherAppTasksCatalog {
             riskLevel = ToolRiskLevel.LOW,
             locusTag = "locus:home",
         ),
+        FaserfAgentToolSpec(
+            id = "nexscore.open",
+            title = "Open NexScore Gaming Super-App",
+            description = "Opens NexScore (home, arcade, couch, discover, career, rankings).",
+            parametersSchemaJson = """{"type":"object","properties":{"tab":{"type":"string"}}}""",
+            riskLevel = ToolRiskLevel.LOW,
+            locusTag = "locus:games",
+        ),
+        FaserfAgentToolSpec(
+            id = "nexscore.start_game",
+            title = "Start NexScore Game or Board",
+            description = "Launches one of the 29 NexScore games or joins a 5-char Couch room.",
+            parametersSchemaJson = """{"type":"object","properties":{"game_id":{"type":"string"},"room_code":{"type":"string"}},"required":["game_id"]}""",
+            riskLevel = ToolRiskLevel.LOW,
+            locusTag = "locus:games",
+        ),
+        FaserfAgentToolSpec(
+            id = "nexscore.resume_game",
+            title = "Resume Active NexScore Match",
+            description = "Resumes the latest saved NexScore scoreboard, board, card game, or Sudoku.",
+            parametersSchemaJson = """{"type":"object","properties":{}}""",
+            riskLevel = ToolRiskLevel.LOW,
+            locusTag = "locus:games",
+        ),
+        FaserfAgentToolSpec(
+            id = "nexscore.get_career",
+            title = "Get Gaming Career Summary",
+            description = "Opens NexScore Career & returns level, XP, Elo, streak, and daily quests.",
+            parametersSchemaJson = """{"type":"object","properties":{}}""",
+            riskLevel = ToolRiskLevel.LOW,
+            locusTag = "locus:games",
+        ),
     )
 
     fun deepLinkForTool(toolId: String): String = when (toolId) {
@@ -173,6 +209,9 @@ internal object LauncherAppTasksCatalog {
         "jellyfin.play_pick" -> "faserf-app://cinema"
         "hermes.ask_assistant" -> "faserf-app://hermes"
         "dns.toggle_private_dns" -> "faserf-app://private_dns"
+        "nexscore.open", "nexscore.resume_game" -> "faserf-app://nexscore"
+        "nexscore.start_game" -> "faserf-app://nexscore?tab=arcade"
+        "nexscore.get_career" -> "faserf-app://nexscore?tab=career"
         else -> "faserf-app://settings"
     }
 }

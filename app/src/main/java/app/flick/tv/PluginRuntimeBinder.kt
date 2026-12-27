@@ -207,8 +207,8 @@ internal class PluginRuntimeBinder(
             name = "NexScore",
             version = "1.0.0",
             builtin = true,
-            removable = true,
-            defaultEnabled = false,
+            removable = false,
+            defaultEnabled = true,
             engine = "native:nexscore",
         ),
     )
