@@ -1,3 +1,3 @@
 """Hermes Agent Hub backend package."""
 
-__version__ = "0.8.9-dev0"
+__version__ = "0.9.0"

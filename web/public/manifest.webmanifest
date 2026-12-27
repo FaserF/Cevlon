@@ -1,7 +1,7 @@
 {
   "name": "Cevlon",
   "short_name": "Cevlon",
-  "description": "Unified Super-App Hub for Media, Live Radio, Smart Home, TV Remote, and AI.",
+  "description": "Modular smart home, media, and device control hub for Android TV, Android, Windows, and Web.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
