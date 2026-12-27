@@ -110,7 +110,7 @@ jobs:
             mkdir -p /tmp/tpl
             curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
             bash /tmp/fetch_tpl.sh v12 /tmp/tpl
-            LATEST_TAG="$(python3 /tmp/tpl/ci_github_ops.py latest-release --repo "$GITHUB_REPOSITORY" --field tag_name)"
+            LATEST_TAG="$(python3 /tmp/tpl/ci_github_ops.py latest-release --repo "$GITHUB_REPOSITORY" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("tag_name",""))')"
             VER="$(python3 - "$LATEST_TAG" "$BUMP_LEVEL" "$CHANNEL" "$RE_RELEASE" <<'PY'
           import re, sys
           latest_tag, bump, channel, re_rel = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].lower() == "true"
