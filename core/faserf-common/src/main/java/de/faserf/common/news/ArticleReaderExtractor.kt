@@ -167,8 +167,10 @@ object ArticleReaderExtractor {
         }
 
         val wordCount = paragraphs.sumOf { it.split(Regex("\\s+")).size }
+        val charCount = paragraphs.sumOf { it.length }
         val readingMin = (wordCount / 200).coerceAtLeast(1)
-        val isFallback = paragraphs.size < 2 || wordCount < 30
+        val minWords = if (via == "json_ld" && paragraphs.size >= 2 && charCount >= 120) 20 else 30
+        val isFallback = paragraphs.size < 2 || wordCount < minWords
         val failureReason = if (!isFallback) "" else diagnoseFailure(url, rawTitle, html, httpStatus)
         return ExtractedArticleContent(
             title = title,

@@ -134,7 +134,7 @@ function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): 
   const installQuery = params.get("install_repo");
   if (h.startsWith("link=")) {
     const decoded = decodeURIComponent(h.slice(5)).trim();
-    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app):\/\//i, "");
+    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app|smarthome-launcher):\/\//i, "");
     const [pathPart, qsPart = ""] = cleaned.split("?");
     const segs = pathPart.split("/").filter(Boolean).map((s) => s.toLowerCase());
     const innerParams = new URLSearchParams(qsPart);
@@ -229,9 +229,9 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
       initialRoute: deepLink.route,
       initialMediaTab,
       mode: deepLink.route === "media" ? "music" : "hub",
-      initialPluginSlug: deepLink.pluginSlug ?? null,
-      initialStoreTab: deepLink.storeTab ?? null,
-      initialInstallRepoUrl: deepLink.installRepoUrl ?? null,
+      ...(deepLink.pluginSlug ? { initialPluginSlug: deepLink.pluginSlug } : {}),
+      ...(deepLink.storeTab ? { initialStoreTab: deepLink.storeTab } : {}),
+      ...(deepLink.installRepoUrl ? { initialInstallRepoUrl: deepLink.installRepoUrl } : {}),
       ...extras,
     };
   }

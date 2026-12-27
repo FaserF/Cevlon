@@ -8,7 +8,7 @@ import org.junit.Test
 
 class PhoneSmartWidgetHelpersTest {
     private fun entity(id: String, domain: String, name: String, state: String, temp: String = "") =
-        HaLiveEntity(entityId = id, domain = domain, name = name, state = state, currentTemp = temp)
+        HaLiveEntity(entityId = id, domain = domain, name = name, state = state, detail = state, currentTemp = temp)
 
     @Test
     fun selectFeaturedHaEntitiesPrioritizesActiveAndControllable() {

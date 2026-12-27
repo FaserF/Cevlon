@@ -57,7 +57,7 @@ export function ImmersivePlayerOverlay() {
       const qs = new URLSearchParams({
         title: mp.currentTrack!.title,
         artist: mp.currentTrack!.artist,
-        duration_s: String(mp.durationSec || mp.currentTrack!.duration_s || 0),
+        duration_s: String(durationSec || mp.currentTrack!.duration_s || 0),
         track_id: mp.currentTrack!.id,
       });
       const res = await apiJson<{ found: boolean; stream_url?: string; offset_ms?: number }>(
@@ -67,10 +67,10 @@ export function ImmersivePlayerOverlay() {
         setInlineVideoUrl(res.stream_url);
       } else {
         setInlineVideoUrl(null);
-        mp.switchToVideoAt(mp.positionSec + (res.offset_ms ?? 0) / 1000);
+        mp.switchToVideoAt(positionSec + (res.offset_ms ?? 0) / 1000);
       }
     } catch {
-      mp.switchToVideoAt(mp.positionSec);
+      mp.switchToVideoAt(positionSec);
     }
   };
 
@@ -337,7 +337,7 @@ export function ImmersivePlayerOverlay() {
                   autoPlay
                   playsInline
                   onLoadedMetadata={(ev) => {
-                    ev.currentTarget.currentTime = Math.max(0, mp.positionSec);
+                    ev.currentTarget.currentTime = Math.max(0, positionSec);
                   }}
                   className="aspect-video w-full object-contain"
                 />
@@ -455,7 +455,7 @@ export function ImmersivePlayerOverlay() {
       onClose={() => setTogetherOpen(false)}
       trackId={mp.currentTrack.id}
       trackTitle={mp.currentTrack.title}
-      positionSec={mp.positionSec}
+      positionSec={positionSec}
       isPlaying={mp.isPlaying}
     />
     </>

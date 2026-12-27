@@ -43,7 +43,7 @@ import de.faserf.designsystem.dpad.faserfFocus
  * Works on both Phone touch and Android TV 10-ft D-Pad (`faserfFocus`, `48dp+` targets).
  */
 @Composable
-fun <T> RoutineStepPickerDialog(
+fun <T : Any> RoutineStepPickerDialog(
     title: String,
     role: RoutineStepRole,
     items: List<Pair<T, AutomationStepDescriptor>>,

@@ -29,6 +29,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.flick.tv.home.LauncherTab
 import app.flick.tv.phone.PhoneSmartHomeSheet
 import app.flick.tv.settings.UnifiedFaserfSettingsHost
@@ -152,7 +153,7 @@ internal fun FaserfOverlayHost(
         ecoOverlay !is EcosystemOverlay.Video
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
-        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) androidx.compose.ui.unit.dp.let { 84.dp } else 0.dp,
+        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) 84.dp else 0.dp,
     ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
     FaserfOverlayContainer(

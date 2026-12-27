@@ -42,36 +42,43 @@ export function WavyProgress({
   const pct = clamped * 100;
   const bars = useMemo(() => buildBars(seed, 48), [seed]);
 
+  const handleSeekRatio = (next: number) => {
+    if (!onSeek) return;
+    onSeek(Math.max(0, Math.min(1, next)));
+  };
+
   return (
     <div
-      role={onSeek ? "slider" : "progressbar"}
-      aria-label={onSeek ? "Playback progress" : undefined}
+      role="slider"
+      tabIndex={onSeek ? 0 : -1}
+      aria-label="Playback progress"
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
-      tabIndex={onSeek ? 0 : undefined}
-      onKeyDown={onSeek ? (e) => {
+      onKeyDown={(e) => {
+        if (!onSeek) return;
+        const step = 0.05;
         if (e.key === "ArrowRight" || e.key === "ArrowUp") {
           e.preventDefault();
-          onSeek(Math.min(1, clamped + 0.05));
+          handleSeekRatio(clamped + step);
         } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
           e.preventDefault();
-          onSeek(Math.max(0, clamped - 0.05));
+          handleSeekRatio(clamped - step);
         } else if (e.key === "Home") {
           e.preventDefault();
-          onSeek(0);
+          handleSeekRatio(0);
         } else if (e.key === "End") {
           e.preventDefault();
-          onSeek(1);
+          handleSeekRatio(1);
         }
-      } : undefined}
+      }}
       onClick={(e) => {
         if (!onSeek) return;
         const rect = e.currentTarget.getBoundingClientRect();
         if (rect.width <= 0) return;
-        onSeek(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)));
+        handleSeekRatio((e.clientX - rect.left) / rect.width);
       }}
-      className="relative flex h-9 w-full cursor-pointer items-center gap-[2px] select-none"
+      className="relative flex h-9 w-full cursor-pointer items-center gap-[2px] rounded-md select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
     >
       {bars.map((amp, idx) => {
         const ratio = idx / bars.length;

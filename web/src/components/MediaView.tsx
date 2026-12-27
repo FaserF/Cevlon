@@ -18,7 +18,7 @@ import { useI18n } from "../i18n";
 import { WebLiveTvEpg } from "./media/WebLiveTvEpg";
 import { MediaHubSuiteTabs } from "./media/MediaHubSuiteTabs";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
-import { useOptionalMediaPlayer } from "../media/MediaPlayerContext";
+import { useMediaPlaybackTime, useOptionalMediaPlayer } from "../media/MediaPlayerContext";
 import type { MediaSuiteTab } from "../lib/routeResolver";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import {
@@ -53,6 +53,7 @@ export function MediaView({
 }) {
   const { t } = useI18n();
   const mediaCtx = useOptionalMediaPlayer();
+  const playbackTime = useMediaPlaybackTime();
   const [castDevices, setCastDevices] = useState<CastDevice[]>([]);
   const [rooms, setRooms] = useState<TogetherRoom[]>([]);
   const [activeRoom, setActiveRoom] = useState<TogetherRoom | null>(null);
@@ -134,8 +135,8 @@ export function MediaView({
   };
 
   const isPlaying = Boolean(mediaCtx?.isPlaying);
-  const posMs = Math.round((mediaCtx?.positionSec ?? 0) * 1000);
-  const durMs = Math.max(1000, Math.round((mediaCtx?.durationSec ?? 240) * 1000));
+  const posMs = Math.round(playbackTime.positionSec * 1000);
+  const durMs = Math.max(1000, Math.round((playbackTime.durationSec || 240) * 1000));
   const vol = Number(mediaCtx?.volume ?? 0.7);
 
   return (

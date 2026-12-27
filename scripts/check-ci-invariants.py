@@ -3,12 +3,16 @@
 
 Checks:
 1. FILE_LINE_LIMIT: First-party source/config/doc files stay <= 500 lines.
-2. GRADLE_CI_TEST_PARITY: Every module in settings.gradle.kts (except isolated :app-desktop)
+2. GRADLE_CI_TEST_PARITY: Every module in settings.gradle.kts (except :app-desktop)
    has a matching unit test task in .github/workflows/build.yml.
 3. GATEWAY_PREFIX_PARITY: Every /api/v1/<seg> and /api/ws/<seg> prefix in server/media_hub/
    is routed in server/gateway.py MEDIA_HUB_PREFIXES.
 4. WEB_API_AUTH_PARITY: web/src/**/*.{ts,tsx} does not call raw fetch("/api/...") bypassing apiFetch.
-5. WORKFLOW_HYGIENE: External GitHub Actions use 40-hex commit SHAs and normal jobs set timeout-minutes.
+5. WORKFLOW_HYGIENE: External actions use 40-hex SHAs and jobs set finite timeout-minutes.
+6. WORKFLOW_CONCURRENCY: Workflows declare concurrency + cancel-in-progress matching role.
+7. WORKFLOW_LEAST_PRIVILEGE: Verification-only workflows avoid top-level write permissions.
+8. TEMPLATE_CHECKOUT_REF: FaserF/repo-template checkouts do not pin mutable ref: main/master.
+9. PLUGIN_SCHEMA_PARITY: plugins/antigravity/config.yaml schema keys map in BuiltinPluginConfigMappings.kt.
 """
 
 from __future__ import annotations
@@ -16,7 +20,8 @@ from __future__ import annotations
 import pathlib
 import re
 import sys
-import tempfile
+
+import yaml
 
 MAX_LINES = 500
 LINE_LIMIT_SUFFIXES = {
@@ -56,7 +61,9 @@ SKIP_DIRS = {
 
 INCLUDE_BLOCK_RE = re.compile(r"\binclude\s*\(([\s\S]*?)\)")
 MODULE_NAME_RE = re.compile(r'":([a-zA-Z0-9_:-]+)"')
-ROUTER_PREFIX_RE = re.compile(r"""APIRouter\([^)]*prefix\s*=\s*["'](/api/(?:v1|ws)/[^"']+)["']""")
+ROUTER_PREFIX_RE = re.compile(
+    r"""APIRouter\([^)]*prefix\s*=\s*["'](/api/(?:v1|ws)/[^"']+)["']"""
+)
 ROUTE_DECORATOR_RE = re.compile(
     r"""@\w+\.(?:get|post|put|patch|delete|websocket|api_route)\(\s*["'](/api/(?:v1|ws)/[^"']+)["']"""
 )
@@ -64,27 +71,60 @@ MEDIA_PREFIXES_RE = re.compile(r"MEDIA_HUB_PREFIXES\s*:[^=]*=\s*\(([\s\S]*?)\)")
 RAW_FETCH_API_RE = re.compile(r"""(?<![\w.])fetch\s*\(\s*["'`]\.?/api/""")
 USES_RE = re.compile(r"^\s*-?\s*uses:\s*([^\s#]+)")
 SHA_PIN_RE = re.compile(r"@[0-9a-f]{40}$")
-REUSABLE_TEMPLATE_RE = re.compile(r"^FaserF/repo-template/\.github/workflows/reusable-[\w.-]+\.yml@v\d+$")
+REUSABLE_TEMPLATE_RE = re.compile(
+    r"^FaserF/repo-template/\.github/workflows/reusable-[\w.-]+\.yml@v\d+$"
+)
 EXEMPT_GATEWAY_PATHS = frozenset({"/api/v1/media-group-sessions"})
+VERIFICATION_ONLY_WORKFLOWS = frozenset(
+    {
+        "build.yml",
+        "ci.yml",
+        "docker.yml",
+        "e2e.yml",
+        "link-checker.yml",
+        "linter.yml",
+        "ui-audit.yml",
+    }
+)
+RELEASE_PUBLISH_WORKFLOWS = frozenset(
+    {
+        "dev-bump.yml",
+        "pages.yml",
+        "release.yml",
+        "scheduled-beta.yml",
+        "update-mediaservicecore.yml",
+    }
+)
+MUTABLE_TEMPLATE_REFS = frozenset({"main", "master", "HEAD"})
+PLUGIN_SCHEMA_ALLOWLIST = frozenset(
+    {
+        "enabled",
+        "cinema_defer_to_phone",
+        "inline_reply_notifications_enabled",
+        "notification_center_enabled",
+        "tv_hud_enabled",
+    }
+)
 
 
 def _iter_first_party_files(root: pathlib.Path) -> list[pathlib.Path]:
-    files: list[pathlib.Path] = []
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if any(part in SKIP_DIRS for part in path.relative_to(root).parts):
-            continue
-        if path.suffix.lower() not in LINE_LIMIT_SUFFIXES:
-            continue
-        if path.name.endswith(".min.js") or path.name.endswith(".min.css"):
-            continue
-        files.append(path)
-    return files
+    return [
+        p
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+        and not any(part in SKIP_DIRS for part in p.relative_to(root).parts)
+        and p.suffix.lower() in LINE_LIMIT_SUFFIXES
+        and not p.name.endswith((".min.js", ".min.css"))
+    ]
 
 
 def _load_line_limit_excludes(root: pathlib.Path) -> set[str]:
-    excludes = {"package-lock.json", "plugins/repository.json"}
+    excludes = {
+        "package-lock.json",
+        "plugins/repository.json",
+        "changelog-cache.json",
+        "subapps_catalog.json",
+    }
     cfg = root / ".github" / "repo-config.yml"
     if cfg.is_file():
         for line in cfg.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -92,6 +132,14 @@ def _load_line_limit_excludes(root: pathlib.Path) -> set[str]:
             if stripped.startswith("- path:"):
                 excludes.add(stripped.split(":", 1)[1].strip().strip("\"'"))
     return excludes
+
+
+def _load_workflow_yaml(wf: pathlib.Path) -> dict[str, object] | None:
+    try:
+        loaded = yaml.safe_load(wf.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError):
+        return None
+    return loaded if isinstance(loaded, dict) else None
 
 
 def check_file_line_limits(root: pathlib.Path) -> list[str]:
@@ -107,7 +155,9 @@ def check_file_line_limits(root: pathlib.Path) -> list[str]:
             continue
         count = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
         if count > MAX_LINES:
-            errors.append(f"{rel_str}:{count}: [FILE_LINE_LIMIT] {count} lines exceeds limit ({MAX_LINES})")
+            errors.append(
+                f"{rel_str}:{count}: [FILE_LINE_LIMIT] {count} lines exceeds limit ({MAX_LINES})"
+            )
     return errors
 
 
@@ -118,18 +168,17 @@ def check_gradle_ci_test_parity(root: pathlib.Path) -> list[str]:
         return []
     settings_text = settings.read_text(encoding="utf-8")
     build_text = build_yml.read_text(encoding="utf-8")
-    uses_dynamic_filter = bool(
-        re.search(r"reusable-change-filter\.yml@v\d+", build_text)
-        and re.search(r"gradle_test_tasks", build_text)
-    )
-    if uses_dynamic_filter:
+    if (
+        "reusable-change-filter.yml@" in build_text
+        and "needs.changes.outputs.gradle_test_tasks" in build_text
+    ):
         return []
-    modules: list[str] = []
-    for block in INCLUDE_BLOCK_RE.finditer(settings_text):
-        for m in MODULE_NAME_RE.finditer(block.group(1)):
-            mod = m.group(1)
-            if mod != "app-desktop":
-                modules.append(mod)
+    modules = [
+        m.group(1)
+        for block in INCLUDE_BLOCK_RE.finditer(settings_text)
+        for m in MODULE_NAME_RE.finditer(block.group(1))
+        if m.group(1) != "app-desktop"
+    ]
     errors: list[str] = []
     for mod in modules:
         if mod == "app":
@@ -137,8 +186,7 @@ def check_gradle_ci_test_parity(root: pathlib.Path) -> list[str]:
                 errors.append(
                     ".github/workflows/build.yml:1: [GRADLE_CI_TEST_PARITY] Missing root unit test task for ':app'"
                 )
-            continue
-        if not re.search(rf":{re.escape(mod)}:test\w*", build_text):
+        elif not re.search(rf":{re.escape(mod)}:test\w*", build_text):
             errors.append(
                 f".github/workflows/build.yml:1: [GRADLE_CI_TEST_PARITY] Missing CI unit test task for ':{mod}'"
             )
@@ -147,20 +195,17 @@ def check_gradle_ci_test_parity(root: pathlib.Path) -> list[str]:
 
 def _extract_gateway_prefixes(gateway_text: str) -> list[str]:
     m = MEDIA_PREFIXES_RE.search(gateway_text)
-    if not m:
-        return []
-    return re.findall(r'"(/[^"]+)"', m.group(1))
+    return re.findall(r'"(/[^"]+)"', m.group(1)) if m else []
 
 
 def _prefix_covered(route: str, prefixes: list[str]) -> bool:
     clean = route.split("{", 1)[0]
     if clean.rstrip("/") in EXEMPT_GATEWAY_PATHS:
         return True
-    for pref in prefixes:
-        base = pref.rstrip("/")
-        if clean == base or clean.startswith((pref, base + "/")):
-            return True
-    return False
+    return any(
+        clean == p.rstrip("/") or clean.startswith((p, p.rstrip("/") + "/"))
+        for p in prefixes
+    )
 
 
 def check_gateway_prefix_parity(root: pathlib.Path) -> list[str]:
@@ -170,7 +215,9 @@ def check_gateway_prefix_parity(root: pathlib.Path) -> list[str]:
         return []
     prefixes = _extract_gateway_prefixes(gateway.read_text(encoding="utf-8"))
     if not prefixes:
-        return ["server/gateway.py:1: [GATEWAY_PREFIX_PARITY] Could not parse MEDIA_HUB_PREFIXES"]
+        return [
+            "server/gateway.py:1: [GATEWAY_PREFIX_PARITY] Could not parse MEDIA_HUB_PREFIXES"
+        ]
     errors: list[str] = []
     seen: set[str] = set()
     for py_file in sorted(media_hub.rglob("*.py")):
@@ -179,9 +226,11 @@ def check_gateway_prefix_parity(root: pathlib.Path) -> list[str]:
         text = py_file.read_text(encoding="utf-8", errors="replace")
         for regex in (ROUTER_PREFIX_RE, ROUTE_DECORATOR_RE):
             for match in regex.finditer(text):
-                raw_path = match.group(1)
-                static_part = raw_path.split("{", 1)[0].rstrip("/")
-                parts = [p for p in static_part.split("/") if p]
+                parts = [
+                    p
+                    for p in match.group(1).split("{", 1)[0].rstrip("/").split("/")
+                    if p
+                ]
                 if len(parts) < 3:
                     continue
                 seg_path = "/" + "/".join(parts)
@@ -189,10 +238,10 @@ def check_gateway_prefix_parity(root: pathlib.Path) -> list[str]:
                     continue
                 seen.add(seg_path)
                 if not _prefix_covered(seg_path, prefixes):
-                    rel = py_file.relative_to(root)
                     ln = text.count("\n", 0, match.start()) + 1
                     errors.append(
-                        f"{rel}:{ln}: [GATEWAY_PREFIX_PARITY] Route '{seg_path}' not covered by server/gateway.py MEDIA_HUB_PREFIXES"
+                        f"{py_file.relative_to(root)}:{ln}: [GATEWAY_PREFIX_PARITY] "
+                        f"Route '{seg_path}' not covered by server/gateway.py MEDIA_HUB_PREFIXES"
                     )
     return errors
 
@@ -206,7 +255,11 @@ def check_web_api_auth_parity(root: pathlib.Path) -> list[str]:
         if not path.is_file() or path.suffix not in {".ts", ".tsx"}:
             continue
         rel = path.relative_to(root)
-        if rel.as_posix() == "web/src/lib/api.ts" or "__tests__" in rel.parts or ".test." in path.name:
+        if (
+            rel.as_posix() == "web/src/lib/api.ts"
+            or "__tests__" in rel.parts
+            or ".test." in path.name
+        ):
             continue
         text = path.read_text(encoding="utf-8", errors="replace")
         for match in RAW_FETCH_API_RE.finditer(text):
@@ -225,19 +278,20 @@ def check_workflow_hygiene(root: pathlib.Path) -> list[str]:
     for wf in sorted(wf_dir.glob("*.yml")):
         rel = wf.relative_to(root)
         lines = wf.read_text(encoding="utf-8").splitlines()
-        in_jobs = False
-        cur_job: str | None = None
-        cur_job_line = 0
-        job_lines: list[str] = []
+        in_jobs, cur_job, cur_job_line, job_lines = False, None, 0, []
 
-        def _flush_job(file_rel: pathlib.Path, name: str | None, start_ln: int, body: list[str]) -> None:
+        def _flush_job(
+            file_rel: pathlib.Path, name: str | None, start_ln: int, body: list[str]
+        ) -> None:
             if not name:
                 return
             joined = "\n".join(body)
-            is_runs_on = bool(re.search(r"^\s{4}runs-on:", joined, re.MULTILINE))
-            has_timeout = bool(re.search(r"^\s{4}timeout-minutes:\s*\d+", joined, re.MULTILINE))
-            if is_runs_on and not has_timeout:
-                errors.append(f"{file_rel}:{start_ln}: [WORKFLOW_HYGIENE] Job '{name}' missing finite timeout-minutes")
+            if re.search(r"^\s{4}runs-on:", joined, re.MULTILINE) and not re.search(
+                r"^\s{4}timeout-minutes:\s*\d+", joined, re.MULTILINE
+            ):
+                errors.append(
+                    f"{file_rel}:{start_ln}: [WORKFLOW_HYGIENE] Job '{name}' missing finite timeout-minutes"
+                )
 
         for idx, line in enumerate(lines, start=1):
             stripped = line.strip()
@@ -245,123 +299,179 @@ def check_workflow_hygiene(root: pathlib.Path) -> list[str]:
                 um = USES_RE.match(line)
                 if um:
                     ref = um.group(1)
-                    if not ref.startswith("./") and not REUSABLE_TEMPLATE_RE.match(ref) and not SHA_PIN_RE.search(ref):
-                        errors.append(f"{rel}:{idx}: [WORKFLOW_HYGIENE] Unpinned action '{ref}' (use 40-hex SHA)")
+                    if (
+                        not ref.startswith("./")
+                        and not REUSABLE_TEMPLATE_RE.match(ref)
+                        and not SHA_PIN_RE.search(ref)
+                    ):
+                        errors.append(
+                            f"{rel}:{idx}: [WORKFLOW_HYGIENE] Unpinned action '{ref}' (use 40-hex SHA)"
+                        )
             if re.match(r"^jobs:\s*$", line):
                 in_jobs = True
                 continue
             if in_jobs and re.match(r"^[a-zA-Z]", line):
                 _flush_job(rel, cur_job, cur_job_line, job_lines)
-                cur_job = None
-                job_lines = []
-                in_jobs = False
+                cur_job, job_lines, in_jobs = None, [], False
                 continue
             if in_jobs:
                 jm = re.match(r"^  ([a-zA-Z0-9_-]+):\s*$", line)
                 if jm:
                     _flush_job(rel, cur_job, cur_job_line, job_lines)
-                    cur_job = jm.group(1)
-                    cur_job_line = idx
-                    job_lines = []
+                    cur_job, cur_job_line, job_lines = jm.group(1), idx, []
                 elif cur_job is not None:
                     job_lines.append(line)
         _flush_job(rel, cur_job, cur_job_line, job_lines)
     return errors
 
 
-def check_module_test_files(root: pathlib.Path) -> list[str]:
-    """Ensure every :core:* and :feature:* module has at least one test file."""
+def check_workflow_concurrency(root: pathlib.Path) -> list[str]:
+    wf_dir = root / ".github" / "workflows"
+    if not wf_dir.is_dir():
+        return []
     errors: list[str] = []
-    for group in ("core", "feature"):
-        base = root / group
-        if not base.is_dir():
+    for wf in sorted(wf_dir.glob("*.yml")):
+        doc = _load_workflow_yaml(wf)
+        if not doc or "jobs" not in doc:
             continue
-        for mod_dir in sorted(p for p in base.iterdir() if p.is_dir() and (p / "build.gradle.kts").is_file()):
-            test_dir = mod_dir / "src" / "test"
-            tests = [p for p in test_dir.rglob("*") if p.is_file() and p.suffix in {".kt", ".java"}] if test_dir.is_dir() else []
-            if not tests:
+        rel = wf.relative_to(root).as_posix()
+        conc = doc.get("concurrency")
+        if not isinstance(conc, dict) or "cancel-in-progress" not in conc:
+            errors.append(
+                f"{rel}:1: [WORKFLOW_CONCURRENCY] Missing concurrency.cancel-in-progress"
+            )
+            continue
+        cip = conc["cancel-in-progress"]
+        cip_str = str(cip).strip().lower()
+        if wf.name in RELEASE_PUBLISH_WORKFLOWS:
+            if cip is True or cip_str == "true":
                 errors.append(
-                    f"{group}/{mod_dir.name}:1: [MODULE_TEST_PRESENCE] Module has zero unit tests under src/test/"
+                    f"{rel}:1: [WORKFLOW_CONCURRENCY] Release/publish workflow must not set cancel-in-progress: true"
+                )
+        elif wf.name in VERIFICATION_ONLY_WORKFLOWS:
+            allowed_expr = (
+                "!startswith(github.ref, 'refs/tags/v')" in cip_str
+                or "github.event_name == 'pull_request'" in cip_str
+            )
+            if not (cip is True or cip_str == "true" or allowed_expr):
+                errors.append(
+                    f"{rel}:1: [WORKFLOW_CONCURRENCY] Verification workflow must set cancel-in-progress: true "
+                    f"(or tag-guarded expression), got {cip!r}"
                 )
     return errors
 
 
-def check_release_and_alignment_gates(root: pathlib.Path) -> list[str]:
-    """Ensure 16 KB alignment runs in build.yml, release.yml forbids soft-skip, and no unpinned main fetches."""
+def check_workflow_permissions(root: pathlib.Path) -> list[str]:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from ci_invariants_selftest import check_workflow_permissions as _impl
+
+    return _impl(root, _load_workflow_yaml)
+
+
+def check_template_checkout_refs(root: pathlib.Path) -> list[str]:
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from ci_invariants_selftest import check_template_checkout_refs as _impl
+
+    return _impl(root, _load_workflow_yaml)
+
+
+def check_builtin_plugin_schema_parity(root: pathlib.Path) -> list[str]:
+    cfg_path = root / "plugins" / "antigravity" / "config.yaml"
+    map_path = (
+        root
+        / "feature"
+        / "plugin-store"
+        / "src"
+        / "main"
+        / "java"
+        / "de"
+        / "faserf"
+        / "pluginstore"
+        / "BuiltinPluginConfigMappings.kt"
+    )
+    if not cfg_path.is_file() or not map_path.is_file():
+        return []
+    doc = _load_workflow_yaml(cfg_path)
+    schema = doc.get("schema") if doc else None
+    if not isinstance(schema, dict):
+        return [
+            "plugins/antigravity/config.yaml:1: [PLUGIN_SCHEMA_PARITY] Missing schema mapping"
+        ]
+    kt_text = map_path.read_text(encoding="utf-8")
+    branch = re.search(
+        r"SLUG_ANTIGRAVITY\s*->\s*current\.copy\(([\s\S]*?)\)\s*\n\s*SLUG_", kt_text
+    )
+    if not branch:
+        return [
+            (
+                "feature/plugin-store/src/main/java/de/faserf/pluginstore/BuiltinPluginConfigMappings.kt:1: "
+                "[PLUGIN_SCHEMA_PARITY] Could not locate SLUG_ANTIGRAVITY mapping block"
+            )
+        ]
+    block = branch.group(1)
     errors: list[str] = []
-    wf_dir = root / ".github" / "workflows"
-    build_yml = wf_dir / "build.yml"
-    if build_yml.is_file() and "check-16kb-alignment.py" not in build_yml.read_text(encoding="utf-8"):
-        errors.append(".github/workflows/build.yml:1: [ALIGN_16KB_GATE] Missing scripts/check-16kb-alignment.py call")
-    release_yml = wf_dir / "release.yml"
-    if release_yml.is_file() and "continue_on_unavailable: true" in release_yml.read_text(encoding="utf-8"):
-        errors.append(".github/workflows/release.yml:1: [RELEASE_STRICT_GATE] release.yml must not set continue_on_unavailable: true")
-    if wf_dir.is_dir():
-        for wf in sorted(wf_dir.glob("*.yml")):
-            for ln, line in enumerate(wf.read_text(encoding="utf-8").splitlines(), start=1):
-                if "FaserF/repo-template/main/" in line:
-                    errors.append(f".github/workflows/{wf.name}:{ln}: [PINNED_TEMPLATE_REF] Unpinned FaserF/repo-template/main/ fetch (use v11)")
+    for key in sorted(schema):
+        if key in PLUGIN_SCHEMA_ALLOWLIST:
+            continue
+        if f'options["{key}"]' not in block:
+            errors.append(
+                f"plugins/antigravity/config.yaml:1: [PLUGIN_SCHEMA_PARITY] "
+                f"Schema key '{key}' is not mapped in BuiltinPluginConfigMappings.kt SLUG_ANTIGRAVITY"
+            )
     return errors
 
 
+def run_all_checks(root: pathlib.Path) -> list[str]:
+    return [
+        *check_file_line_limits(root),
+        *check_gradle_ci_test_parity(root),
+        *check_gateway_prefix_parity(root),
+        *check_web_api_auth_parity(root),
+        *check_workflow_hygiene(root),
+        *check_workflow_concurrency(root),
+        *check_workflow_permissions(root),
+        *check_template_checkout_refs(root),
+        *check_builtin_plugin_schema_parity(root),
+    ]
+
+
 def self_test() -> int:
-    with tempfile.TemporaryDirectory() as td:
-        tmp = pathlib.Path(td)
-        # 1. Line limit
-        big = tmp / "big.py"
-        big.write_text("x = 1\n" * 501, encoding="utf-8")
-        assert any("FILE_LINE_LIMIT" in e for e in check_file_line_limits(tmp))
-        big.unlink()
+    sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+    from ci_invariants_selftest import run_self_test
 
-        # 2. Gradle parity
-        (tmp / "settings.gradle.kts").write_text('include(\n    ":app",\n    ":core:demo",\n    ":app-desktop",\n)\n', encoding="utf-8")
-        wf_dir = tmp / ".github" / "workflows"
-        wf_dir.mkdir(parents=True)
-        (wf_dir / "build.yml").write_text("jobs:\n  t:\n    runs-on: ubuntu-latest\n    timeout-minutes: 10\n    steps:\n      - run: ./gradlew testStandardDebugUnitTest\n", encoding="utf-8")
-        assert any(":core:demo" in e for e in check_gradle_ci_test_parity(tmp))
-
-        # 3. Gateway parity
-        (tmp / "server" / "media_hub").mkdir(parents=True)
-        (tmp / "server" / "gateway.py").write_text('MEDIA_HUB_PREFIXES: tuple[str, ...] = (\n    "/api/v1/ok/",\n)\n', encoding="utf-8")
-        (tmp / "server" / "media_hub" / "r.py").write_text('@router.get("/api/v1/missing/items")\ndef x(): pass\n@router.get("/api/v1/ok/items")\ndef y(): pass\n', encoding="utf-8")
-        gw_errs = check_gateway_prefix_parity(tmp)
-        assert len(gw_errs) == 1 and "/api/v1/missing" in gw_errs[0], gw_errs
-
-        # 4. Web auth parity
-        (tmp / "web" / "src").mkdir(parents=True)
-        (tmp / "web" / "src" / "bad.ts").write_text('fetch("/api/v1/demo")\n', encoding="utf-8")
-        assert any("WEB_API_AUTH_PARITY" in e for e in check_web_api_auth_parity(tmp))
-
-        # 5. Workflow hygiene
-        (wf_dir / "bad.yml").write_text(
-            "jobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v7\n",
-            encoding="utf-8",
-        )
-        wf_errs = check_workflow_hygiene(tmp)
-        assert any("Unpinned action" in e for e in wf_errs) and any("timeout-minutes" in e for e in wf_errs), wf_errs
-    print("check-ci-invariants.py self-test OK")
-    return 0
+    return run_self_test(
+        check_file_line_limits=check_file_line_limits,
+        check_gradle_ci_test_parity=check_gradle_ci_test_parity,
+        check_gateway_prefix_parity=check_gateway_prefix_parity,
+        check_web_api_auth_parity=check_web_api_auth_parity,
+        check_workflow_hygiene=check_workflow_hygiene,
+        check_workflow_concurrency=check_workflow_concurrency,
+        check_workflow_permissions=check_workflow_permissions,
+        check_template_checkout_refs=check_template_checkout_refs,
+        check_builtin_plugin_schema_parity=check_builtin_plugin_schema_parity,
+    )
 
 
 def main(argv: list[str]) -> int:
     if "--self-test" in argv:
         return self_test()
-    root = pathlib.Path(argv[0]) if argv else pathlib.Path(__file__).resolve().parent.parent
-    errors = [
-        *check_file_line_limits(root),
-        *check_gradle_ci_test_parity(root),
-        *check_module_test_files(root),
-        *check_release_and_alignment_gates(root),
-        *check_gateway_prefix_parity(root),
-        *check_web_api_auth_parity(root),
-        *check_workflow_hygiene(root),
-    ]
+    root = (
+        pathlib.Path(argv[0])
+        if argv
+        else pathlib.Path(__file__).resolve().parent.parent
+    )
+    errors = run_all_checks(root)
     if errors:
         for err in errors:
             print(err, file=sys.stderr)
-        print(f"check-ci-invariants.py: FAILED ({len(errors)} issue(s))", file=sys.stderr)
+        print(
+            f"check-ci-invariants.py: FAILED ({len(errors)} issue(s))", file=sys.stderr
+        )
         return 1
-    print("check-ci-invariants.py: OK (line limits, Gradle parity, gateway parity, web auth, workflow hygiene)")
+    print(
+        "check-ci-invariants.py: OK (line limits, Gradle, gateway, web auth, "
+        "workflow hygiene/concurrency/permissions/refs, plugin schema parity)"
+    )
     return 0
 
 

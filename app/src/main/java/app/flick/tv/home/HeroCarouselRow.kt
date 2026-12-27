@@ -133,7 +133,7 @@ fun HeroCarouselRow(
         animationSpec = tween(180),
         label = "heroStageScale",
     )
-    val allowAmbientZoom = !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.MINIMAL
+    val allowAmbientZoom = !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.TIER_1_STICK_60FPS
     val ambientZoom = if (allowAmbientZoom) {
         val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
         kenBurns.animateFloat(

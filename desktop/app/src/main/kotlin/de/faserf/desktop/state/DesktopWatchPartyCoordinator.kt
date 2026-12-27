@@ -92,9 +92,9 @@ object DesktopWatchPartyCoordinator {
                 val host = attachedMpvHost ?: return
                 if (!host.isInitialized) return
                 when (payload.optString("action")) {
-                    "play" -> { host.seek(posSec); host.setPaused(false) }
-                    "pause" -> { host.seek(posSec); host.setPaused(true) }
-                    "seek" -> host.seek(posSec)
+                    "play" -> { host.seekAbsolute(posSec); host.setPaused(false) }
+                    "pause" -> { host.seekAbsolute(posSec); host.setPaused(true) }
+                    "seek" -> host.seekAbsolute(posSec)
                 }
             }
             else -> Unit
