@@ -358,9 +358,9 @@ export class AutoBackup24hController {
 
   start(): void {
     this.stop();
-    void this.runIfDue(false);
+    this.runIfDue(false).catch(() => undefined);
     this.timerId = setInterval(() => {
-      void this.runIfDue(false);
+      this.runIfDue(false).catch(() => undefined);
     }, 60 * 60 * 1000);
   }
 

@@ -120,7 +120,8 @@ Policy configuration and history are exposed via `GET`/`POST /api/v1/remote/wind
 - **Context Menus & System Tray**: Native right-click context menus plus persistent tray icon (`DesktopSystemTray.kt`) for quick mute, open, remote PIN rotation, and clean exit.
 - **Windows Toasts & Focus Assist**: Native toast notifications (`WindowsToastBridge`) respecting Focus Assist quiet hours (`focus_assist_busy` reported in `/api/v1/vitals`).
 - **DPI Clamping & Window Placement**: Multi-monitor DPI-aware scaling clamps and crash-safe `WINDOWPLACEMENT` restoration across Aero Snap and borderless fullscreen states.
-- **Keyboard Shortcuts**: Customizable global and in-window hotkeys (`DesktopHotkeyConfig`, e.g., `hk.openSearch`) with interactive rebinding inside Settings.
+- **Keyboard Shortcuts**: Customizable global and in-window hotkeys (`DesktopHotkeyConfig`, e.g., `hk.openSearch`) with interactive rebinding inside Settings. `Ctrl+K` Global Search queries Cinema, Video, Music, Routines, and app destinations (Agents Hub, Memory & OpenWiki, Finance & Beleg-OCR, 13 Integrations, OmniDesk, Plugin Store).
+- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **58 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
 
 ## Bidirectional Cast & Self-Updater
 
@@ -155,6 +156,6 @@ Licensed under **GNU General Public License v3.0 only (`GPL-3.0-only`)**. Third-
 
 ## Related Documentation
 
-- [Features & All 25 Virtual Apps](features-and-virtual-apps.md)
+- [Features & All 23 Virtual Apps](features-and-virtual-apps.md)
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Setup Guide](../SETUP.md)

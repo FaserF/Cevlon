@@ -39,22 +39,23 @@ Virtual Apps behave like native installed apps inside the launcher drawer, home 
 | `google_home` | **Google Home** | `de.faserf.virtual.googlehome` | `faserf-app://google-home` | Phone + TV | No | `Merged / Google Home / Home Assistant` source switcher, rooms/devices, Matter commissioning relay, Gemini for Home, and Home Brief |
 | `virtual_android` | **Cloud Phone** | `de.faserf.virtual.android` | `faserf-app://virtual-android` | Phone | No | Remote virtual/cloud Android screen stream, installed apps, and notification bridge (`enabledByDefault = false`, hidden until configured) |
 
-### Hermes Domain Virtual Apps (12)
+### Hermes Domain Virtual Apps (10 Active)
 
 | ID | Title | Virtual Package | Category | Offline | Required Capability | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `chats` | **Chats** | `de.faserf.virtual.hermes.chats` | Assistant | Yes | — | Main & specialist AI chat threads synced with Telegram |
-| `monitor` | **Monitor** | `de.faserf.virtual.hermes.monitor` | Fleet | No | — | Live services, Docker/Komodo stacks, schedules & health. Alias: `control_center` |
-| `automations` | **Routines** | `de.faserf.virtual.hermes.automations` | Fleet | Yes | `home_assistant` | Visual Routine Studio, scenes & cross-device schedules. Aliases: `routines`, `routine_studio`, `automation` |
-| `news` | **News** | `de.faserf.virtual.hermes.news` | Knowledge | Yes | — | Personalized feed, reader view & daily briefing. Alias: `briefings_news` |
-| `coding_fleet` | **Coding** | `de.faserf.virtual.hermes.coding` | Fleet | No | `paseo` | Remote Paseo/OpenCode coding sessions, PRs & CI checks |
-| `team_agora` | **Agora** | `de.faserf.virtual.hermes.agora` | Assistant | No | — | Specialist agents, Council threads & Kanban tasks |
-| `knowledge_memory` | **Memory** | `de.faserf.virtual.hermes.memory` | Knowledge | Yes | — | Hybrid RAG search, notes & action receipts |
-| `finance` | **Finance** | `de.faserf.virtual.hermes.finance` | Lifestyle | No | — | Portfolio X-Ray, cashflow & savings analytics |
-| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming hub: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub`, `gameseerr`, `game_seerr` |
-| `shop_studio` | **Shop Studio** | `de.faserf.virtual.hermes.shop` | Lifestyle | No | `shop_studio` | Digital product drafts & publish queue |
+| `chats` | **Chats** | `de.faserf.virtual.hermes.chats` | Assistant | Yes | — | Main & specialist AI chat threads synced with Telegram, live event stream & `ActionReceipt` Undo |
+| `monitor` | **Monitor** | `de.faserf.virtual.hermes.monitor` | Fleet | No | — | Live services, Docker/Komodo stacks, cron actions & health. Alias: `control_center` |
+| `automations` | **Routines** | `de.faserf.virtual.hermes.automations` | Fleet | Yes | `home_assistant` | Visual Routine Studio (`LocalAutomationStore`), launcher toggles, scenes & cross-device schedules. Aliases: `routines`, `routine_studio`, `automation` |
+| `news` | **News** | `de.faserf.virtual.hermes.news` | Knowledge | Yes | — | Personalized feed, reader view, bookmarks & Save to Memory. Alias: `briefings_news` |
+| `coding_fleet` | **Coding** | `de.faserf.virtual.hermes.coding` | Fleet | No | `paseo` | Hidden shortcut (`faserf-app://agents?tab=coding`) into Unified `Agents` Super-Hub (Paseo & Jules) |
+| `team_agora` | **Agora** | `de.faserf.virtual.hermes.agora` | Assistant | No | — | Hidden shortcut (`faserf-app://agents?tab=agora`) into Unified `Agents` Super-Hub (Council & Kanban) |
+| `knowledge_memory` | **Memory** | `de.faserf.virtual.hermes.memory` | Knowledge | Yes | — | 4-tab Hub: Hybrid RAG Search/Notes, Pinned, **OpenWiki**, & Action Receipts (`Undo / Rollback`) |
+| `finance` | **Finance** | `de.faserf.virtual.hermes.finance` | Lifestyle | No | — | Portfolio X-Ray, cashflow, **Beleg-OCR -> Tax Classifier**, & Trading Sentinel alerts |
+| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming hub: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub` |
 | `omnidesk` | **OmniDesk** | `de.faserf.virtual.hermes.omnidesk` | Fleet | Yes | `omnidesk` | 8000 Hz keyboard control, Desk Glow & Ambilight tuning |
 | `pwa_host` | **Web Apps** | `de.faserf.virtual.hermes.pwa` | Web | Yes | — | Self-hosted web panels & pinned PWA shortcuts |
+
+> Retired apps `GameSeerr` and `Shop Studio` have been cleanly removed across Server, Web, Android, and Desktop.
 
 ---
 

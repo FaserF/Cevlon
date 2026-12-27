@@ -90,9 +90,14 @@ class HermesCommandRouterTest {
 
     @Test
     fun routesDjAutoMixAndCinemaModeUnderTenMs() {
-        // Warm up routing paths so timing measures routing latency rather than JVM classloading.
-        HermesCommandRouter.routeLocalCommand("DJ AutoMix an", apps, continues, false)
-        HermesCommandRouter.routeLocalCommand("cinema mode on", apps, continues, false)
+        // Warm up all routing paths twice so timing measures routing latency rather than JVM classloading/JIT.
+        repeat(2) {
+            HermesCommandRouter.routeLocalCommand("DJ AutoMix an", apps, continues, false)
+            HermesCommandRouter.routeLocalCommand("dj mix aus", apps, continues, false)
+            HermesCommandRouter.routeLocalCommand("dj automix", apps, continues, false)
+            HermesCommandRouter.routeLocalCommand("Kino Modus", apps, continues, false)
+            HermesCommandRouter.routeLocalCommand("cinema mode on", apps, continues, false)
+        }
         val startNs = System.nanoTime()
         val mixOn = HermesCommandRouter.routeLocalCommand("DJ AutoMix an", apps, continues, false)
         val mixOff = HermesCommandRouter.routeLocalCommand("dj mix aus", apps, continues, false)

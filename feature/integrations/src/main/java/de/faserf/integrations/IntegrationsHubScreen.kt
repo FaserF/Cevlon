@@ -187,7 +187,7 @@ fun IntegrationsHubScreen(
                 items(connectors, key = { it.id.slug }) { conn: IntegrationConnector ->
             val snap = snapshots[conn.id]
             val avail = remember(cfg, conn.id.slug) {
-                FeatureAvailabilityResolver.forFeature(cfg, integrationFeatureIdForSlug(conn.id.slug))
+                FeatureAvailabilityResolver.forFeature(cfg, conn.id.featureId)
             }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),

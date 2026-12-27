@@ -13,9 +13,14 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
+import de.faserf.ecosystem.http.FaserfHttpPool
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -51,7 +56,14 @@ class PaperlessShareActivity : ComponentActivity() {
                 val bytes = readBoundedBytes(uri, MAX_UPLOAD_BYTES)
                 if (bytes != null && bytes.isNotEmpty()) {
                     client.uploadDocument(bytes, name, mime, title = name.substringBeforeLast('.'))
-                        .onSuccess { ok++ }
+                        .onSuccess { taskRef ->
+                            ok++
+                            triggerBelegOcrIngest(
+                                hubUrl = cfg.hermesHubUrl.ifBlank { cfg.hermesUrl },
+                                token = cfg.hermesToken,
+                                documentRef = taskRef.trim().ifBlank { name },
+                            )
+                        }
                         .onFailure { err -> FaserfLogger.w(TAG, "Paperless upload failed for $name", err) }
                 }
             }
@@ -63,6 +75,27 @@ class PaperlessShareActivity : ComponentActivity() {
                 ).show()
                 finish()
             }
+        }
+    }
+
+    private fun triggerBelegOcrIngest(hubUrl: String, token: String, documentRef: String) {
+        val base = hubUrl.trim().trimEnd('/')
+        if (!base.startsWith("http://") && !base.startsWith("https://")) return
+        runCatching {
+            val payload = JSONObject().put("document_id", documentRef).toString()
+            val req = Request.Builder()
+                .url("$base/api/v1/finance/ocr-ingest")
+                .apply { if (token.isNotBlank()) header("Authorization", "Bearer ${token.trim()}") }
+                .post(payload.toRequestBody("application/json".toMediaType()))
+                .build()
+            FaserfHttpPool.client(connectTimeoutMs = 4_000L, readTimeoutMs = 6_000L)
+                .newCall(req)
+                .execute()
+                .use { resp ->
+                    FaserfLogger.i(TAG, "Beleg-OCR ingest triggered for '$documentRef' (HTTP ${resp.code})")
+                }
+        }.onFailure { err ->
+            FaserfLogger.d(TAG, "Beleg-OCR ingest trigger skipped for '$documentRef': ${err.message}")
         }
     }
 

@@ -147,18 +147,6 @@ fun HermesAgentScreen(
             "media_next" -> onMediaNext()
             "media_pause" -> onMediaPause()
             "media_resume" -> onMediaResume()
-            "media_skip_intro", "media_skip_sponsor" -> onMediaNext()
-            "media_queue_query" -> onMediaPlayQuery(chip.target)
-            "cast_handoff", "search_cinema", "search_video" -> onOpenMediaTab()
-            "create_routine" -> {
-                runCatching {
-                    context.startActivity(
-                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://routines"))
-                            .setPackage(context.packageName)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                    )
-                }
-            }
             "toggle_dj_mix" -> onToggleDjMix(when (chip.target) { "on" -> true; "off" -> false; else -> null })
             "cinema_mode" -> onCinemaMode(when (chip.target) { "on" -> true; "off" -> false; else -> null })
             "cast_handoff", "media_cast_query" -> onMediaCastQuery(chip.target)

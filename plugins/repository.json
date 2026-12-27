@@ -854,7 +854,9 @@
         "android_phone",
         "windows"
       ],
-      "facets": [],
+      "facets": [
+        "home_shelves"
+      ],
       "builtin": true,
       "default_enabled": true,
       "core_protected": false,
@@ -928,7 +930,9 @@
       "platforms": [
         "android_phone"
       ],
-      "facets": [],
+      "facets": [
+        "home_shelves"
+      ],
       "builtin": true,
       "default_enabled": true,
       "core_protected": false,
@@ -950,7 +954,9 @@
         "android_tv",
         "android_phone"
       ],
-      "facets": [],
+      "facets": [
+        "home_shelves"
+      ],
       "builtin": true,
       "default_enabled": true,
       "core_protected": false,
@@ -1582,7 +1588,9 @@
       "availability": "default_on",
       "removable": true,
       "core_protected": false,
-      "description": "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous routines."
+      "description": "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous routines.",
+      "engine": "js:action-loop-assistant",
+      "builtin": true
     },
     {
       "slug": "noise-janitor-digest",
@@ -1604,7 +1612,9 @@
       "availability": "default_on",
       "removable": true,
       "core_protected": false,
-      "description": "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d and builds an adaptive AI Digest."
+      "description": "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d and builds an adaptive AI Digest.",
+      "engine": "js:noise-janitor-digest",
+      "builtin": true
     },
     {
       "slug": "otp-parcel-extractor",
@@ -1625,7 +1635,9 @@
       "availability": "default_on",
       "removable": true,
       "core_protected": false,
-      "description": "Extracts 2FA/OTP codes for active device clipboard and promotes parcel/flight updates to Live Updates."
+      "description": "Extracts 2FA/OTP codes for active device clipboard and promotes parcel/flight updates to Live Updates.",
+      "engine": "js:otp-parcel-extractor",
+      "builtin": true
     },
     {
       "slug": "smart-reply-drafter",
@@ -1646,7 +1658,9 @@
       "availability": "default_on",
       "removable": true,
       "core_protected": false,
-      "description": "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends."
+      "description": "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends.",
+      "engine": "js:smart-reply-drafter",
+      "builtin": true
     }
   ]
 }

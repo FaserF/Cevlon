@@ -179,7 +179,7 @@ private fun CatalogSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
                             DeckType.entries.firstOrNull { it.name.equals(entry.id, ignoreCase = true) }?.let(ns::selectDeck)
                             ns.selectSection(NexScoreSection.PARTY_DECKS)
                         }
-                        GameCategory.DIGITAL -> { ns.selectDigitalGame(entry.id); ns.selectSection(NexScoreSection.DIGITAL) }
+                        GameCategory.DIGITAL, GameCategory.BOARD_GAME -> { ns.selectDigitalGame(entry.id); ns.selectSection(NexScoreSection.DIGITAL) }
                     }
                 }) { Text("Open") }
             }

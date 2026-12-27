@@ -27,15 +27,13 @@ Every **Cevlon** Virtual App (**13 Core** + **12 Hermes Domain**) and **3 option
 | `monitor` | Monitor | `monitor` | Shortcut/Recents | `vapp_monitor` | Yes | — |
 | `automations` | Routines | `routines` | Shortcut/Recents | `vapp_automations` | — | — |
 | `news` | News | `news` | Shortcut/Recents | `vapp_news` | — | — |
-| `coding_fleet` | Coding | `coding` | Shortcut/Recents | `vapp_coding_fleet` | Yes | — |
-| `team_agora` | Agora | `agora` | Shortcut/Recents | `vapp_team_agora` | — | — |
+| `coding_fleet` | Coding | `antigravity` | Deep-link (`agents?tab=coding`) | `vapp_coding_fleet` | Yes | — |
+| `team_agora` | Agora | `antigravity` | Deep-link (`agents?tab=agora`) | `vapp_team_agora` | — | — |
 | `knowledge_memory` | Memory | `memory` | Shortcut/Recents | `vapp_knowledge_memory` | — | — |
 | `finance` | Finance | `finance` | Shortcut/Recents | `vapp_finance` | — | — |
 | `nexscore` | NexScore | `nexscore` | System Alias/Recents | `vapp_nexscore` | Live Updates | — |
-| `shop_studio` | Shop Studio | `shop` | Shortcut/Recents | `vapp_shop_studio` | — | — |
 | `omnidesk` | OmniDesk | `omnidesk` | Shortcut/Recents | `vapp_omnidesk` | — | — |
 | `pwa_host` | Web Apps | `webapps` | Shortcut/Recents | `vapp_pwa_host` | — | — |
-| `nexscore` | NexScore | `nexscore` | Plugin | `vapp_nexscore` | — | — |
 | `switchcraft` | SwitchCraft | `switchcraft` | Plugin (Phone Alias) | `vapp_switchcraft` | — | Yes |
 | `morphe` | Morphe | `morphe` | Plugin | `vapp_morphe` | — | — |
 
@@ -49,7 +47,7 @@ The single gateway (`server/gateway.py`) and single Vite build serve **dynamic p
 
 | Variable | Example | Purpose |
 | :--- | :--- | :--- |
-| `SUBAPP_BASE_DOMAIN` | `example.com` | Resolves `<slug>.example.com` automatically for all 28 Sub-Apps |
+| `SUBAPP_BASE_DOMAIN` | `example.com` | Resolves `<slug>.example.com` automatically for all 23 active Sub-Apps |
 | `SUBAPP_DOMAINS_JSON` | `{"hermes":"ai.example.com"}` | Per-Sub-App hostname overrides |
 | `SUBAPP_SSO_COOKIE_DOMAIN` | `.example.com` | Opt-in parent-domain SSO cookie (`Domain=.example.com; SameSite=Lax; HttpOnly`) |
 | `SUBAPP_LAUNCHER_ORIGIN` | `https://hub.example.com` | Back-link shown in the Sub-App Switcher menu |

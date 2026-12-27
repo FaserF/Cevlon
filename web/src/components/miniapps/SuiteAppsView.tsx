@@ -1,67 +1,75 @@
-import React, { useEffect, useState } from "react";
-import { ArrowLeft, RefreshCw } from "lucide-react";
-import { apiJson } from "../../lib/api";
+import { useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import type { RouteId } from "../../App";
+import { MonitorFleetPanel } from "./MonitorFleetPanel";
+import { NewsReaderPanel } from "./NewsReaderPanel";
+import { MemoryWikiPanel } from "./MemoryWikiPanel";
+import { FinanceTaxPanel } from "./FinanceTaxPanel";
+import { OmniDeskPanel } from "./OmniDeskPanel";
+import { IntegrationsHubPanel } from "./IntegrationsHubPanel";
 
 interface MiniAppDef {
   id: string;
   title: string;
   subtitle: string;
-  endpoint?: string;
   route?: RouteId;
 }
 
 export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
   { id: "chats", title: "Chats", subtitle: "Telegram-synced main & specialist threads", route: "hermes" },
-  { id: "monitor", title: "Monitor & Cron", subtitle: "Live services, watchdogs & scheduled jobs", endpoint: "/api/hmas/status" },
+  { id: "monitor", title: "Monitor & Cron", subtitle: "Live services, watchdogs & scheduled jobs" },
   { id: "remote_devices", title: "Remote & Phone Link", subtitle: "Notifications, SMS, calls, photos, files & screen", route: "comms" },
-  { id: "agy_headless", title: "Antigravity", subtitle: "Unified sessions, fleet quotas & Code Agents", route: "antigravity" },
+  { id: "agy_headless", title: "Agents", subtitle: "Unified fleet, Paseo/Jules Coding & Agora Kanban", route: "antigravity" },
   { id: "automations", title: "Automations", subtitle: "Cross-device flows, scenes & schedules", route: "routines" },
-  { id: "briefings_news", title: "News & Briefings", subtitle: "Personalized reader & daily briefing", endpoint: "/api/v1/news/feed" },
+  { id: "briefings_news", title: "News & Briefings", subtitle: "Personalized reader, bookmarks & Memory save" },
   { id: "central_settings", title: "Settings & Pairing", subtitle: "Devices, pairing, themes & updates", route: "settings" },
   { id: "smart_home_media", title: "Home & Media", subtitle: "Rooms, TV, music & media requests", route: "smarthome" },
-  { id: "coding_fleet", title: "Code Agents", subtitle: "Opens unified Antigravity app (Paseo)", route: "antigravity" },
-  { id: "team_agora", title: "Team Agora", subtitle: "Specialists, Kanban board & motions", endpoint: "/api/kanban/board" },
-  { id: "knowledge_memory", title: "Knowledge & Memory", subtitle: "Hybrid RAG search & action receipts", endpoint: "/api/memory?limit=30" },
-  { id: "finance", title: "Wealth & Finance", subtitle: "Net worth, cashflow & benchmarks", endpoint: "/api/finance/overview" },
-  { id: "shop_studio", title: "Shop Studio", subtitle: "Digital product drafts & publishing", endpoint: "/api/shop/drafts" },
+  { id: "coding_fleet", title: "Code Agents", subtitle: "Opens unified Agents app (Paseo & Jules)", route: "antigravity" },
+  { id: "team_agora", title: "Team Agora", subtitle: "Specialists, Kanban board & motions", route: "antigravity" },
+  { id: "knowledge_memory", title: "Memory & OpenWiki", subtitle: "Hybrid notes, OpenWiki & action receipts" },
+  { id: "openwiki", title: "OpenWiki", subtitle: "Living repository architecture wikis & synthesis" },
+  { id: "finance", title: "Finance & Tax", subtitle: "Net worth, Beleg-OCR & trading alerts" },
+  { id: "integrations", title: "Integrations (13)", subtitle: "Tailscale, DBF, Paperless, OpenWrt & more" },
   { id: "nexscore", title: "NexScore", subtitle: "Games, couch boards, party decks, discovery & career", route: "nexscore" },
-  { id: "omnidesk", title: "OmniDesk", subtitle: "Keyboard, GPU Ambilight & Desk Glow", endpoint: "/api/v1/devices" },
+  { id: "omnidesk", title: "OmniDesk", subtitle: "Keyboard, GPU Ambilight & Desk Glow" },
 ];
+
+function renderMiniAppPanel(id: string) {
+  switch (id) {
+    case "monitor":
+      return <MonitorFleetPanel />;
+    case "briefings_news":
+      return <NewsReaderPanel />;
+    case "knowledge_memory":
+    case "openwiki":
+      return <MemoryWikiPanel />;
+    case "finance":
+      return <FinanceTaxPanel />;
+    case "integrations":
+      return <IntegrationsHubPanel />;
+    case "omnidesk":
+      return <OmniDeskPanel />;
+    default:
+      return null;
+  }
+}
 
 export function SuiteAppsView({
   onNavigate,
   onHandoff,
+  initialTab,
 }: {
   onNavigate?: (route: RouteId) => void;
   onHandoff?: (payload: UniversalHandoffPayload) => void;
+  initialTab?: string | null;
 }) {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [payload, setPayload] = useState<string>("");
-  const [loading, setLoading] = useState(false);
-
+  const [activeId, setActiveId] = useState<string | null>(initialTab ?? null);
   const active = ALL_JARVIS_MINI_APPS.find((a) => a.id === activeId);
 
-  const loadApp = async (endpoint?: string) => {
-    if (!endpoint) return;
-    setLoading(true);
-    try {
-      const data = await apiJson<unknown>(endpoint);
-      setPayload(JSON.stringify(data, null, 2));
-    } catch {
-      setPayload("Offline or endpoint unavailable.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (active?.endpoint) void loadApp(active.endpoint);
-  }, [active?.endpoint]);
-
   if (active) {
+    const panel = renderMiniAppPanel(active.id);
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -80,27 +88,20 @@ export function SuiteAppsView({
                 virtual_app_route: active.route ?? "apps",
               }}
             />
-            {active.endpoint && (
-              <button
-                type="button"
-                onClick={() => void loadApp(active.endpoint)}
-                className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
-              >
-                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" /> Refresh
-              </button>
-            )}
             <button
               type="button"
               onClick={() => setActiveId(null)}
-              className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
+              className="inline-flex items-center gap-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Back to Apps
             </button>
           </div>
         </div>
-        <div className="rounded-2xl border border-border bg-surface/50 p-4 text-xs text-text">
-          {loading ? "Loading..." : <pre className="max-h-[480px] overflow-auto">{payload}</pre>}
-        </div>
+        {panel ?? (
+          <div className="rounded-2xl border border-border bg-surface/50 p-4 text-xs text-text-muted">
+            Select this module from the main navigation bar.
+          </div>
+        )}
       </div>
     );
   }
@@ -109,8 +110,10 @@ export function SuiteAppsView({
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="text-xl font-semibold text-text">Jarvis Mini-Apps & OmniDesk</h1>
-          <p className="text-sm text-text-muted">All 14 unified Super-App modules available directly in Web & Telegram Mini App.</p>
+          <h1 className="text-xl font-semibold text-text">Built-In Mini-Apps &amp; Integrations</h1>
+          <p className="text-sm text-text-muted">
+            All unified Super-App modules available natively in Web &amp; Telegram Mini App.
+          </p>
         </div>
         <HandoffActionButton
           onOpen={onHandoff}
@@ -126,7 +129,7 @@ export function SuiteAppsView({
               if (app.route && onNavigate) onNavigate(app.route);
               else setActiveId(app.id);
             }}
-            className="rounded-2xl border border-border bg-surface/50 p-5 text-left transition hover:border-accent/40"
+            className="rounded-2xl border border-border bg-surface/50 p-5 text-left transition hover:border-accent/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
           >
             <div className="text-sm font-semibold text-text">{app.title}</div>
             <div className="mt-1 text-xs text-text-muted">{app.subtitle}</div>

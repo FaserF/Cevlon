@@ -99,6 +99,7 @@ from .topology import topology_routes
 from .trading_webhooks import trading_routes
 from .tv_launcher_wallpaper import tv_launcher_wallpaper_routes
 from .tv_remote_adb import tv_adb_routes
+from .tv_remote_v1_routes import tv_remote_v1_routes
 from .tv_screensaver import tv_screensaver_routes
 from .update_engine_api import update_engine_routes
 from .updates import updates_v1_routes
@@ -106,6 +107,7 @@ from .upstream import upstream
 from .voice_gateway import voice_gateway_routes
 from .voice_oversight import oversight_routes
 from .voice_talker import talker_routes
+from .voice_talker_v1 import voice_talker_v1_routes
 from .webhooks import webhook_routes
 from .webhooks_extra import extra_webhook_routes
 from .webrtc_remote import webrtc_remote_routes
@@ -453,6 +455,8 @@ def create_app() -> web.Application:
     app.router.add_routes(api_v1_routes)
     app.router.add_routes(openwiki_routes)
     app.router.add_routes(sync_commands_routes)
+    app.router.add_routes(tv_remote_v1_routes)
+    app.router.add_routes(voice_talker_v1_routes)
     app.router.add_routes(ha_exec_routes)
     app.router.add_routes(hermes_mcp_routes)
     app.router.add_routes(finance_routes)

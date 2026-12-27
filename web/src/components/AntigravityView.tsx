@@ -13,9 +13,10 @@ import {
 import { handleTablistKeyDown } from "../lib/useDialogA11y";
 import { useOptionalI18n } from "../i18n";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
+import { AgentsCodingAgoraPanel } from "./miniapps/AgentsCodingAgoraPanel";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 
-type AntigravityTab = "sessions" | "fleet" | "node";
+type AntigravityTab = "sessions" | "fleet" | "coding" | "agora" | "node";
 
 function formatErr(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err || "Unknown error");
@@ -258,6 +259,8 @@ export function AntigravityView({
         {(
           [
             ["sessions", `${t("antigravity.tab_sessions")} (${sessions.length + workers.length})`],
+            ["coding", "Coding"],
+            ["agora", "Agora & Kanban"],
             ["fleet", `${t("antigravity.tab_fleet")} (${nodes.length})`],
             ["node", t("antigravity.tab_node")],
           ] as const
@@ -448,6 +451,18 @@ export function AntigravityView({
             })}
           </div>
           {nodes.length === 0 && <p className="text-xs text-text-muted">No fleet nodes reported by Hermes Hub.</p>}
+        </div>
+      )}
+
+      {tab === "coding" && (
+        <div id="agy-panel-coding" role="tabpanel" aria-labelledby="agy-tab-coding">
+          <AgentsCodingAgoraPanel mode="coding" />
+        </div>
+      )}
+
+      {tab === "agora" && (
+        <div id="agy-panel-agora" role="tabpanel" aria-labelledby="agy-tab-agora">
+          <AgentsCodingAgoraPanel mode="agora" />
         </div>
       )}
 

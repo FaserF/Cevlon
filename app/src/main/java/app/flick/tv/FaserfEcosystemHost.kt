@@ -411,9 +411,6 @@ class FaserfEcosystemHost(private val context: Context) {
     fun openSurfaceById(rawId: String, standalone: Boolean = false): Boolean {
         val id = rawId.trim().lowercase()
         if (id == VirtualAppRegistry.CORE_VIDEO || id == "video" || id == "youtube") return openVideoOrBridge()
-        if (id == VirtualAppRegistry.CORE_HERMES && !standalone && AresCompanionBridge.isInstalled(context)) {
-            if (AresCompanionBridge.openQuickChatOrFallback(context)) return true
-        }
         val target = when (id) {
             VirtualAppRegistry.CORE_SETTINGS, "central_settings", "launcher_settings" -> EcosystemOverlay.LauncherSettings()
             VirtualAppRegistry.CORE_TV_REMOTE, "remote" -> EcosystemOverlay.TvRemote
@@ -439,7 +436,7 @@ class FaserfEcosystemHost(private val context: Context) {
             "messaging_hub", "messaging-hub", "messaging", "messages" -> EcosystemOverlay.MessagingHub()
             "google_home", "google-home", "googlehome" -> EcosystemOverlay.GoogleHome()
             VirtualAppRegistry.CORE_VIRTUAL_ANDROID, "virtual-android", "cloud_android", "cloud-android" -> EcosystemOverlay.VirtualAndroid()
-            "agents", "agy", "antigravity", "agy_headless", "coding_fleet" -> EcosystemOverlay.Agents()
+            "agents", "agy", "antigravity", "agy_headless", "coding_fleet", "team_agora", "agora" -> EcosystemOverlay.Agents()
             "nexscore" -> EcosystemOverlay.NexScore()
             "switchcraft" -> EcosystemOverlay.SwitchCraft()
             else -> {

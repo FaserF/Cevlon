@@ -112,6 +112,23 @@ fun DesktopGlobalSearchDialog(
                         },
                     )
                 }
+                listOf(
+                    Triple("Agents Super-Hub", "Fleet, Paseo/Jules Coding & Agora Kanban", DesktopRoute.AGENTS),
+                    Triple("Memory & OpenWiki", "Hybrid RAG notes, OpenWiki & action receipts", DesktopRoute.HUB),
+                    Triple("Finance & Beleg-OCR", "Net worth, tax classifier & trading alerts", DesktopRoute.HUB),
+                    Triple("Integrations (13)", "Tailscale, DBF, Paperless, OpenWrt & more", DesktopRoute.HUB),
+                    Triple("OmniDesk", "Keyboard, GPU Ambilight & Desk Glow", DesktopRoute.OMNIDESK),
+                    Triple("Plugin Store", "Official & community plugins", DesktopRoute.STORE),
+                ).filter { (title, sub, _) ->
+                    title.lowercase().contains(q) || sub.lowercase().contains(q)
+                }.forEach { (title, sub, route) ->
+                    add(
+                        GlobalSearchHit("Apps", title, sub) {
+                            controller.navigate(route)
+                            onDismiss()
+                        },
+                    )
+                }
             }
         }.filter { filterCat == "All" || it.category == filterCat }
     }
@@ -129,7 +146,7 @@ fun DesktopGlobalSearchDialog(
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("All", "Cinema", "Video", "Music", "Routines").forEach { cat ->
+                    listOf("All", "Cinema", "Video", "Music", "Routines", "Apps").forEach { cat ->
                         ProviderPill(cat, filterCat == cat) { filterCat = cat }
                     }
                 }

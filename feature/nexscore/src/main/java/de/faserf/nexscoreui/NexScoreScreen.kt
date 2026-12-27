@@ -274,6 +274,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
                 val accent = when (entry.category) {
                     GameCategory.SCOREBOARD -> NexScorePalette.Accent
                     GameCategory.DIGITAL -> NexScorePalette.Cyan
+                    GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.PARTY_DECK -> NexScorePalette.Rose
                     GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.SUDOKU -> NexScorePalette.Emerald

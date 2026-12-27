@@ -12,6 +12,7 @@ import {
   Tv,
 } from "lucide-react";
 import { HorizontalShelf } from "@faserf/addon-ui";
+import { CommuteBufferCard } from "./miniapps/CommuteBufferCard";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import { useI18n } from "../i18n";
 import { useOptionalMediaPlayer } from "../media/MediaPlayerContext";
@@ -109,6 +110,8 @@ export function OverviewView({
           ))}
         </div>
       )}
+
+      <CommuteBufferCard />
 
       {/* Now Playing / Continue Listening Hero */}
       <section className="relative overflow-hidden rounded-3xl border border-[var(--faserf-border)] bg-[var(--faserf-surface)] p-5 sm:p-7">

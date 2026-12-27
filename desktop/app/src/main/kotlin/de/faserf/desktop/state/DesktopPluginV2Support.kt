@@ -131,7 +131,7 @@ internal object DesktopPluginV2Support {
             builtin = true,
             removable = false,
             defaultEnabled = true,
-            availability = PluginAvailability.BUILT_IN,
+            availability = PluginAvailability.DEFAULT_ON,
             kind = PluginKind.VIRTUAL_APP,
             category = "games",
             virtualAppId = "nexscore",

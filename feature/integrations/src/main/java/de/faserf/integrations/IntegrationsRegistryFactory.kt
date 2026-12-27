@@ -4,7 +4,10 @@ package de.faserf.integrations
 import android.content.Context
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.integration.HaPanelAuthBridge
+import de.faserf.integration.IntegrationEndpointConfig
+import de.faserf.integration.IntegrationId
 import de.faserf.integration.IntegrationRegistry
+import de.faserf.integration.UnifiedIntegrationsFactory
 import de.faserf.integrations.aegisbot.AegisBotConnector
 import de.faserf.integrations.dbf.DbfApiClient
 import de.faserf.integrations.dbf.DbfConnector
@@ -71,6 +74,28 @@ object IntegrationsRegistryFactory {
                         ),
                     )
                 }
+                val existingIds = map { it.id }.toSet()
+                val unified = UnifiedIntegrationsFactory.buildRegistry(
+                    configs = mapOf(
+                        IntegrationId.SEERR to IntegrationEndpointConfig(
+                            directUrl = cfgProvider().seerrUrl,
+                            apiKey = cfgProvider().seerrApiKey,
+                        ),
+                        IntegrationId.JELLYFIN to IntegrationEndpointConfig(
+                            directUrl = cfgProvider().jellyfinUrl,
+                            apiKey = cfgProvider().jellyfinApiKey,
+                        ),
+                        IntegrationId.PRIVATE_DNS to IntegrationEndpointConfig(
+                            localEnabled = dnsCtrl != null,
+                        ),
+                        IntegrationId.GEMINI to IntegrationEndpointConfig(
+                            directUrl = cfgProvider().hermesHubUrl,
+                            apiKey = cfgProvider().hermesToken,
+                        ),
+                    ),
+                    haBridge = haBridge,
+                )
+                unified.all().filter { it.id !in existingIds }.forEach(::add)
             },
         )
     }

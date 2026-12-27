@@ -76,7 +76,7 @@ class ArticleReaderExtractorTest {
 
         val ldHtml = """
             <html><head>
-              <script type="application/ld+json">{"@graph":[{"@type":"NewsArticle","articleBody":"First detailed paragraph from structured JSON-LD graph metadata with ample readable length.\nSecond detailed paragraph confirming full body extraction works reliably for dynamic sites."}]}</script>
+              <script type="application/ld+json">{"@graph":[{"@type":"NewsArticle","articleBody":"First detailed paragraph from structured JSON-LD graph metadata with ample readable length for clean reader extraction.\nSecond detailed paragraph confirming full body extraction works reliably for dynamic modern single-page web sites."}]}</script>
             </head><body><div id="root"></div></body></html>
         """.trimIndent()
         val ldRes = ArticleReaderExtractor.extractFromHtml(ldHtml, "https://example.com/ld")

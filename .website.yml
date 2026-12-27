@@ -134,7 +134,7 @@ showcase_tabs:
       icon: bot
       badge: Hermes Super-App
       title: 25 Virtual Apps & Unified Store Hub
-      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
+      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
         - Unified Store with 58 modular plugins & AI Studio
@@ -349,7 +349,7 @@ i18n:
       phone-apps:
         label: 25 Virtual Apps
         title: 25 Virtual Apps & Unified Store Hub
-        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
+        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       phone-remote:
         label: TV Remote & ADB
         title: Dual-Transport TV Remote & Phone Link

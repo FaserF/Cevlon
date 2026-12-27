@@ -122,11 +122,15 @@ internal object EcosystemDeepLinkRouter {
             }
             "video" -> dispatchVideo(context, uri, firstSeg, ecosystem, standalone)
             "music", "media_hub" -> {
+                val recognize = uri.getQueryParameter("action").equals("recognize", ignoreCase = true)
                 val trackId = uri.getQueryParameter("trackId")?.takeIf { it.isNotBlank() }
                     ?: uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
                     ?: uri.getQueryParameter("q")?.takeIf { it.isNotBlank() }
-                if (trackId != null) ecosystem.openMusicWithPayload(trackId, standalone)
-                else ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                when {
+                    recognize -> ecosystem.openMusicWithPayload("action:recognize", standalone)
+                    trackId != null -> ecosystem.openMusicWithPayload(trackId, standalone)
+                    else -> ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                }
                 true
             }
             "shorts", "shorts_hub", "reels" -> {
