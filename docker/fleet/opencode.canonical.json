@@ -1,0 +1,164 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": ["superpowers@git+https://github.com/obra/superpowers.git#v7.1.0"],
+  "model": "omniroute/auto/coding",
+  "small_model": "omniroute/auto/fast",
+  "provider": {
+    "omniroute": {
+      "name": "OmniRoute",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://omniroute.example.com/v1",
+        "apiKey": "{env:OMNIROUTE_API_KEY}"
+      },
+      "models": {
+        "auto/coding": {
+          "name": "OmniRoute Auto Coding",
+          "id": "auto/coding"
+        },
+        "auto/smart": {
+          "name": "OmniRoute Auto Smart",
+          "id": "auto/smart"
+        },
+        "auto/fast": {
+          "name": "OmniRoute Auto Fast",
+          "id": "auto/fast"
+        }
+      }
+    },
+    "agx": {
+      "name": "agx (Gemini Web)",
+      "npm": "@ai-sdk/openai-compatible",
+      "options": {
+        "baseURL": "https://agx.example.com/v1",
+        "apiKey": "{env:AGX_GATEWAY_API_KEY}"
+      },
+      "models": {
+        "gemini-4-carbon-max": {
+          "name": "agx · Gemini 4 Carbon (Max)",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-carbon": {
+          "name": "agx · Gemini 4 Carbon (Ultra)",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-neon-xhigh": {
+          "name": "agx · Gemini 4 Neon (Extra High)",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-neon": {
+          "name": "agx · Gemini 4 Neon (Pro)",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        },
+        "gemini-4-hydrogen": {
+          "name": "agx · Gemini 4 Hydrogen (Fast)",
+          "tool_call": true,
+          "reasoning": true,
+          "attachment": true,
+          "modalities": { "input": ["text", "image", "pdf"], "output": ["text"] },
+          "limit": { "context": 1048576, "output": 65536 }
+        }
+      }
+    }
+  },
+  "mcp": {
+    "mcphub": {
+      "type": "remote",
+      "url": "https://mcphub.example.com/mcp/$smart",
+      "headers": {
+        "Authorization": "Bearer {env:MCPHUB_TOKEN}"
+      },
+      "enabled": true
+    }
+  },
+  "agent": {
+    "supervisor": {
+      "mode": "primary",
+      "description": "Strategic architect: plans tasks, coordinates specialized subagents, and enforces end-to-end verification.",
+      "model": "omniroute/auto/smart"
+    },
+    "coder": {
+      "mode": "subagent",
+      "description": "Code generation, multi-file refactoring, and bugfixing.",
+      "model": "omniroute/auto/coding"
+    },
+    "tester": {
+      "mode": "subagent",
+      "description": "Unit/integration tests, linting, typechecking, and Playwright verification.",
+      "model": "omniroute/auto/coding"
+    },
+    "explorer": {
+      "mode": "subagent",
+      "description": "Fast code exploration and symbol search.",
+      "model": "omniroute/auto/fast",
+      "permission": {
+        "edit": "deny",
+        "write": "deny"
+      }
+    },
+    "researcher": {
+      "mode": "subagent",
+      "description": "Fast research scanning docs, APIs, and codebase files.",
+      "model": "omniroute/auto/fast",
+      "permission": {
+        "edit": "deny",
+        "write": "deny"
+      }
+    },
+    "searcher": {
+      "mode": "subagent",
+      "description": "Targeted codebase search and structural inspection.",
+      "model": "omniroute/auto/fast",
+      "permission": {
+        "edit": "deny",
+        "write": "deny"
+      }
+    },
+    "browser-qa": {
+      "mode": "subagent",
+      "description": "Playwright UI/console/network verification.",
+      "model": "omniroute/auto/fast"
+    },
+    "reviewer": {
+      "mode": "subagent",
+      "description": "Code review, regression analysis, and architecture checks.",
+      "model": "agx/gemini-4-carbon-max",
+      "permission": {
+        "edit": "deny",
+        "write": "deny"
+      }
+    },
+    "security-auditor": {
+      "mode": "subagent",
+      "description": "Security audit for secrets, OWASP risks, and guardrails.",
+      "model": "agx/gemini-4-carbon-max",
+      "permission": {
+        "edit": "deny",
+        "write": "deny"
+      }
+    }
+  },
+  "instructions": [
+    "Output minimal prose (<=5 bullet summary). English-only code and commits. Never commit or read raw secrets/.env.",
+    "Use private tailnet DNS names rather than raw IPs. Manage Docker stacks via Komodo API, never direct docker stop/rm.",
+    "Use mcphub search_tools -> describe_tool -> call_tool on demand rather than loading bulk MCP schemas.",
+    "Keep source files <=600 lines, use async I/O, use raise...from e (never bare raise e), and forbid except:pass.",
+    "Run linters (ruff check / eslint) and tests (pytest / npm test) before marking tasks complete; verify web/ changes with Playwright."
+  ]
+}

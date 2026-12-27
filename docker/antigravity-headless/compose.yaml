@@ -1,0 +1,46 @@
+services:
+  antigravity:
+    image: ghcr.io/faserf/antigravity-headless:latest
+    pull_policy: always
+    container_name: antigravity-remote
+    hostname: ${AGY_HOSTNAME:-antigravity-node}
+    init: true
+    restart: unless-stopped
+    cpu_shares: 2048
+    oom_score_adj: -500
+    env_file:
+      - ${AGY_ENV_FILE:-.env}
+    ports:
+      - "${AGY_PORT:-7681}:7681"
+    environment:
+      - DEBIAN_FRONTEND=noninteractive
+      - TZ=${TZ:-UTC}
+      - IN_DOCKER=1
+      - AGY_RUNTIME=antigravity-headless
+      - AGY_NODE=${AGY_NODE:-primary}
+      - AGY_REMOTE_NAME=${AGY_REMOTE_NAME:-Antigravity Node}
+      - AUTO_START_REMOTE_CONTROL=true
+      - AGY_ENABLE_SUPERPOWERS=${AGY_ENABLE_SUPERPOWERS:-true}
+      - INSTALL_DESIGN_SKILLS=${INSTALL_DESIGN_SKILLS:-false}
+      - CLUSTER_PRIMARY_NODE=${CLUSTER_PRIMARY_NODE:-primary}
+      - CLUSTER_PEERS=${CLUSTER_PEERS:-}
+      - LOG_LEVEL=${LOG_LEVEL:-info}
+      - ENABLE_SSH_CONFIG_MAP=${ENABLE_SSH_CONFIG_MAP:-true}
+      - SSH_CONFIG_SOURCE_DIR=/run/secrets/ssh
+      - SSH_MAP_KEYS=${SSH_MAP_KEYS:-true}
+      - ENABLE_HA_HARNESS=${ENABLE_HA_HARNESS:-false}
+      - ENABLE_AGX_RELAY=${ENABLE_AGX_RELAY:-true}
+      - ENABLE_MODEL_BRIDGE=${ENABLE_MODEL_BRIDGE:-true}
+      - MCPHUB_SMART_ROUTING=true
+      - SYNC_REPO_TEMPLATE_AGY=true
+      - MCPHUB_URL=${MCPHUB_URL:-https://mcphub.example.com/mcp/$$smart}
+      - AGX_URL=${AGX_URL:-https://agx.example.com}
+      - OMNIROUTE_URL=${OMNIROUTE_URL:-https://omniroute.example.com/v1}
+    volumes:
+      - ${AGY_WORKSPACES_DIR:-./data/workspaces}:${AGY_CONTAINER_HOME:-/opt/antigravity-home}/workspaces
+      - ${AGY_GEMINI_DIR:-./data/gemini}:${AGY_CONTAINER_HOME:-/opt/antigravity-home}/.gemini
+      - ${AGY_GH_CONFIG_DIR:-./data/gh}:${AGY_CONTAINER_HOME:-/opt/antigravity-home}/.config/gh:ro
+      - ${AGY_CONFIG_DIR:-../fleet}:/opt/antigravity-config:ro
+      - /usr/bin/docker:/usr/bin/docker:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${HOST_SSH_DIR:-./ssh}:/run/secrets/ssh:ro
