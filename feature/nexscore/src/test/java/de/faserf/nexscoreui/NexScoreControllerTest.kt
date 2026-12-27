@@ -41,10 +41,10 @@ class NexScoreControllerTest {
     }
 
     @Test
-    fun `catalog exposes 11 scoreboard entries including beach volleyball`() {
+    fun `catalog exposes 13 scoreboard entries including beach volleyball`() {
         val controller = NexScoreController()
         val scoreboards = controller.catalogEntries.filter { it.category.name == "SCOREBOARD" }
-        assertEquals(11, scoreboards.size)
+        assertEquals(13, scoreboards.size)
         assertTrue(scoreboards.any { it.id == "volleyball" })
         assertTrue(scoreboards.any { it.id == "volleyball_beach" })
     }
