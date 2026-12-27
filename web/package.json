@@ -36,5 +36,10 @@
     "vite": "^8.4.6",
     "vite-plugin-pwa": "^1.0.0",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "glob": ">=13.0.7",
+    "minimatch": ">=11.0.8",
+    "parse5": ">=8.1.1"
   }
 }
