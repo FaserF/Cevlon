@@ -103,6 +103,7 @@ export function CommsView({
 
   useEffect(() => {
     const refreshActiveThread = (threadId?: string) => {
+      if (!activeThreadId || activeThreadId.startsWith("sp_local_")) return;
       if (!threadId || threadId === activeThreadId) {
         fetchThreadMessages(activeThreadId, 6)
           .then((res) => setThreadMsgs(res.messages.slice(-4)))
@@ -172,7 +173,7 @@ export function CommsView({
   }, [activeThreadId, loadAll]);
 
   useEffect(() => {
-    if (!activeThreadId) return;
+    if (!activeThreadId || activeThreadId.startsWith("sp_local_")) return;
     fetchThreadMessages(activeThreadId, 6)
       .then((res) => setThreadMsgs(res.messages.slice(-4)))
       .catch(() => setThreadMsgs([]));

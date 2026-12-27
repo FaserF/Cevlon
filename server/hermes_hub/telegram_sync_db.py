@@ -7,6 +7,7 @@ import logging
 import os
 import re
 import sqlite3
+import threading
 import time
 import uuid
 from typing import Any
@@ -31,49 +32,59 @@ _EXTRA_COLUMNS: tuple[tuple[str, str], ...] = (
 )
 
 
+_DB_INIT_LOCK = threading.Lock()
+_INITIALIZED_PATHS: set[str] = set()
+
+
 def open_sync_db(db_path: str) -> sqlite3.Connection:
     """Open WAL SQLite database and apply idempotent schema migrations."""
-    os.makedirs(os.path.dirname(db_path), exist_ok=True)
-    conn = sqlite3.connect(db_path, timeout=10.0)
+    abs_path = os.path.abspath(db_path)
+    os.makedirs(os.path.dirname(abs_path), exist_ok=True)
+    conn = sqlite3.connect(abs_path, timeout=10.0)
     conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS chat_threads (
-            thread_id TEXT PRIMARY KEY,
-            user_id TEXT NOT NULL,
-            title TEXT NOT NULL,
-            specialist_slug TEXT DEFAULT '',
-            telegram_chat_id TEXT DEFAULT '',
-            telegram_topic_id INTEGER DEFAULT 0,
-            hermes_session_id TEXT DEFAULT '',
-            mirror_to_telegram INTEGER DEFAULT 1,
-            private_app_only INTEGER DEFAULT 0,
-            updated_at REAL NOT NULL
-        );
-        """
-    )
-    conn.execute(
-        """
-        CREATE TABLE IF NOT EXISTS chat_messages (
-            msg_id TEXT PRIMARY KEY,
-            thread_id TEXT NOT NULL,
-            user_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            content TEXT NOT NULL,
-            card_json TEXT DEFAULT '',
-            origin_client_id TEXT DEFAULT '',
-            telegram_message_id TEXT DEFAULT '',
-            created_at REAL NOT NULL
-        );
-        """
-    )
-    existing = {row["name"] for row in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
-    for col_name, col_def in _EXTRA_COLUMNS:
-        if col_name not in existing:
-            conn.execute(f"ALTER TABLE chat_messages ADD COLUMN {col_name} {col_def};")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_msg_thread ON chat_messages(thread_id, created_at);")
-    conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_msg_branch ON chat_messages(thread_id, branch_group);")
+    with _DB_INIT_LOCK:
+        if abs_path in _INITIALIZED_PATHS and os.path.exists(abs_path):
+            return conn
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS chat_threads (
+                thread_id TEXT PRIMARY KEY,
+                user_id TEXT NOT NULL,
+                title TEXT NOT NULL,
+                specialist_slug TEXT DEFAULT '',
+                telegram_chat_id TEXT DEFAULT '',
+                telegram_topic_id INTEGER DEFAULT 0,
+                hermes_session_id TEXT DEFAULT '',
+                mirror_to_telegram INTEGER DEFAULT 1,
+                private_app_only INTEGER DEFAULT 0,
+                updated_at REAL NOT NULL
+            );
+            """
+        )
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS chat_messages (
+                msg_id TEXT PRIMARY KEY,
+                thread_id TEXT NOT NULL,
+                user_id TEXT NOT NULL,
+                role TEXT NOT NULL,
+                content TEXT NOT NULL,
+                card_json TEXT DEFAULT '',
+                origin_client_id TEXT DEFAULT '',
+                telegram_message_id TEXT DEFAULT '',
+                created_at REAL NOT NULL
+            );
+            """
+        )
+        existing = {row["name"] for row in conn.execute("PRAGMA table_info(chat_messages)").fetchall()}
+        for col_name, col_def in _EXTRA_COLUMNS:
+            if col_name not in existing:
+                conn.execute(f"ALTER TABLE chat_messages ADD COLUMN {col_name} {col_def};")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_msg_thread ON chat_messages(thread_id, created_at);")
+        conn.execute("CREATE INDEX IF NOT EXISTS idx_chat_msg_branch ON chat_messages(thread_id, branch_group);")
+        conn.commit()
+        _INITIALIZED_PATHS.add(abs_path)
     return conn
 
 

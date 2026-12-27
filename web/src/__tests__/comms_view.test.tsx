@@ -33,7 +33,7 @@ describe("CommsView", () => {
     );
 
     await waitFor(() => expect(screen.getByText("Backup OK")).toBeTruthy());
-    expect(screen.getByText("Cluster healthy")).toBeTruthy();
+    await waitFor(() => expect(screen.getByText("Cluster healthy")).toBeTruthy());
     expect(screen.getByText(/Front Door/)).toBeTruthy();
     expect(screen.getByText("Home Assistant")).toBeTruthy();
 
