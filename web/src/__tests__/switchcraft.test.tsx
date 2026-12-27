@@ -79,6 +79,10 @@ describe("SwitchCraftView", () => {
       </I18nProvider>,
     );
 
+    const sidebar = screen.getByRole("tablist", { name: "SwitchCraft Packaging" });
+    expect(sidebar.getAttribute("data-sidebar")).toBe("switchcraft-labeled");
+    expect(screen.getByRole("tab", { name: "Intune Packaging" }).textContent).toBe("Intune");
+
     fireEvent.click(screen.getByRole("tab", { name: "Dashboard" }));
     await waitFor(() => expect(screen.getByText("Packaging Dashboard")).toBeTruthy());
     expect(screen.getByText("7")).toBeTruthy();

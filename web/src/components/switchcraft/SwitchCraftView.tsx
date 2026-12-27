@@ -1,6 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
-import { Monitor, MonitorOff, RefreshCw, Sparkles, Wrench } from "lucide-react";
+import {
+  CloudCog,
+  Layers,
+  LayoutDashboard,
+  Monitor,
+  MonitorOff,
+  Package,
+  RefreshCw,
+  SearchCode,
+  Sparkles,
+  Terminal,
+  Wand2,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { useI18n } from "../../i18n";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
@@ -27,15 +41,19 @@ export interface SwitchCraftViewProps {
   onHandoff?: (payload: UniversalHandoffPayload) => void;
 }
 
-const TABS: Array<{ id: SwitchCraftTabId; labelKey: string }> = [
-  { id: "dashboard", labelKey: "switchcraft.tab_dashboard" },
-  { id: "analyzer", labelKey: "switchcraft.tab_analyzer" },
-  { id: "wizard", labelKey: "switchcraft.tab_wizard" },
-  { id: "intune", labelKey: "switchcraft.tab_intune" },
-  { id: "winget", labelKey: "switchcraft.tab_winget" },
-  { id: "stacks", labelKey: "switchcraft.tab_stacks" },
-  { id: "windows", labelKey: "switchcraft.tab_windows" },
+const TABS: Array<{ id: SwitchCraftTabId; labelKey: string; icon: LucideIcon }> = [
+  { id: "dashboard", labelKey: "switchcraft.tab_dashboard", icon: LayoutDashboard },
+  { id: "analyzer", labelKey: "switchcraft.tab_analyzer", icon: SearchCode },
+  { id: "wizard", labelKey: "switchcraft.tab_wizard", icon: Wand2 },
+  { id: "intune", labelKey: "switchcraft.tab_intune", icon: CloudCog },
+  { id: "winget", labelKey: "switchcraft.tab_winget", icon: Package },
+  { id: "stacks", labelKey: "switchcraft.tab_stacks", icon: Layers },
+  { id: "windows", labelKey: "switchcraft.tab_windows", icon: Terminal },
 ];
+
+function shortTabLabel(label: string): string {
+  return label.split(" & ")[0].split(" ")[0];
+}
 
 export function SwitchCraftView({
   optInDisabled = false,
@@ -160,32 +178,49 @@ export function SwitchCraftView({
         </div>
       )}
 
-      <div role="tablist" aria-label={t("switchcraft.title")} className="flex flex-wrap gap-2">
-        {TABS.map((item) => (
-          <button
-            key={item.id}
-            role="tab"
-            type="button"
-            aria-selected={tab === item.id}
-            onClick={() => setTab(item.id)}
-            className={`rounded-xl px-3 py-1.5 text-xs font-medium transition ${
-              tab === item.id
-                ? "bg-accent-soft text-accent-text ring-1 ring-accent/40"
-                : "border border-border bg-surface/60 text-text-muted hover:text-text"
-            }`}
-          >
-            {t(item.labelKey)}
-          </button>
-        ))}
-      </div>
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <div
+          role="tablist"
+          aria-label={t("switchcraft.title")}
+          data-sidebar="switchcraft-labeled"
+          className="flex flex-wrap gap-2 md:w-24 md:shrink-0 md:flex-col md:items-center md:rounded-2xl md:border md:border-border md:bg-surface/60 md:px-1.5 md:py-3"
+        >
+          {TABS.map((item) => {
+            const Icon = item.icon;
+            const fullLabel = t(item.labelKey);
+            const selected = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                role="tab"
+                type="button"
+                aria-selected={selected}
+                aria-label={fullLabel}
+                title={fullLabel}
+                onClick={() => setTab(item.id)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-[11px] leading-tight transition md:w-[84px] md:flex-col md:justify-center md:gap-1 md:px-1 md:text-center ${
+                  selected
+                    ? "bg-accent-soft font-semibold text-accent-text ring-1 ring-accent/40"
+                    : "border border-border bg-surface/60 font-normal text-text-muted hover:text-text md:border-transparent md:bg-transparent md:hover:bg-surface-2"
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                <span className="max-w-full truncate">{shortTabLabel(fullLabel)}</span>
+              </button>
+            );
+          })}
+        </div>
 
-      {tab === "dashboard" && <DashboardTab disabled={optInDisabled} />}
-      {tab === "analyzer" && <AnalyzerTab disabled={optInDisabled} result={analysis} onAnalyzed={(res) => setAnalysis(res)} />}
-      {tab === "wizard" && <PackagingWizardTab disabled={optInDisabled} analysis={analysis} />}
-      {tab === "intune" && <IntunePackagingTab disabled={optInDisabled} />}
-      {tab === "winget" && <WingetTab disabled={optInDisabled} />}
-      {tab === "stacks" && <StacksHistoryTab disabled={optInDisabled} />}
-      {tab === "windows" && <WindowsLocalToolsTab agent={agent} disabled={optInDisabled} />}
+        <div className="min-w-0 flex-1 space-y-5">
+          {tab === "dashboard" && <DashboardTab disabled={optInDisabled} />}
+          {tab === "analyzer" && <AnalyzerTab disabled={optInDisabled} result={analysis} onAnalyzed={(res) => setAnalysis(res)} />}
+          {tab === "wizard" && <PackagingWizardTab disabled={optInDisabled} analysis={analysis} />}
+          {tab === "intune" && <IntunePackagingTab disabled={optInDisabled} />}
+          {tab === "winget" && <WingetTab disabled={optInDisabled} />}
+          {tab === "stacks" && <StacksHistoryTab disabled={optInDisabled} />}
+          {tab === "windows" && <WindowsLocalToolsTab agent={agent} disabled={optInDisabled} />}
+        </div>
+      </div>
 
       <AiHelperDrawer open={aiOpen} onClose={() => setAiOpen(false)} analysis={analysis} />
     </div>
