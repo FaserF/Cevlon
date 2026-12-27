@@ -22,7 +22,7 @@ def get_bot_username() -> str:
 ALLOWED_USER_ID = os.getenv("TELEGRAM_ALLOWED_USER_ID", "").strip()
 PUBLIC_URL = str(env_or_overlay("HUB_PUBLIC_URL", "public_url", "http://localhost:8090")).rstrip("/")
 PORT = int(os.getenv("HUB_PORT", "8090"))
-DATA_DIR = os.getenv("HUB_DATA_DIR", "/data")
+DATA_DIR = os.getenv("HUB_DATA_DIR") or os.getenv("DATA_DIR") or "/data"
 
 # Optional OpenID Connect (OIDC) SSO configuration
 OIDC_ENABLED = os.getenv("OIDC_ENABLED", "false").strip().lower() in ("1", "true", "yes", "on")
@@ -55,6 +55,7 @@ TELEGRAM_OIDC_CLIENT_ID = os.getenv("TELEGRAM_OIDC_CLIENT_ID", "").strip()
 TELEGRAM_OIDC_CLIENT_SECRET = os.getenv("TELEGRAM_OIDC_CLIENT_SECRET", "").strip()
 TELEGRAM_OIDC_SCOPES = os.getenv("TELEGRAM_OIDC_SCOPES", "openid profile").strip() or "openid profile"
 TELEGRAM_OIDC_PROVIDER_NAME = os.getenv("TELEGRAM_OIDC_PROVIDER_NAME", "Telegram SSO").strip() or "Telegram SSO"
+
 
 def _resolve_session_secret() -> bytes:
     env_secret = os.getenv("HUB_SESSION_SECRET", "").strip()
