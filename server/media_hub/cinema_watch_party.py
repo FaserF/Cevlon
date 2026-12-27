@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import re
 import secrets
 import time
@@ -40,18 +41,34 @@ def validate_plugin_subpath(subpath: str) -> str:
 def configured_cinema_servers(state: Any) -> list[dict[str, Any]]:
     opts = getattr(state, "options", None) or {}
     servers: list[dict[str, Any]] = []
-    jf_url, jf_key = str(opts.get("jellyfin_url") or "").strip().rstrip("/"), str(opts.get("jellyfin_api_key") or "").strip()
+    jf_url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or "").strip().rstrip("/")
+    jf_key = str(opts.get("jellyfin_api_key") or os.getenv("JELLYFIN_API_KEY") or "").strip()
     if jf_url and jf_key:
-        servers.append({
-            "id": "jellyfin-primary", "name": str(opts.get("jellyfin_name") or "Jellyfin"), "type": "jellyfin",
-            "url": jf_url, "api_key": jf_key, "is_primary": True, "iptv_enabled": bool(opts.get("jellyfin_iptv_enabled", True)),
-        })
-    emby_url, emby_key = str(opts.get("emby_url") or "").strip().rstrip("/"), str(opts.get("emby_api_key") or "").strip()
+        servers.append(
+            {
+                "id": "jellyfin-primary",
+                "name": str(opts.get("jellyfin_name") or os.getenv("JELLYFIN_NAME") or "Jellyfin"),
+                "type": "jellyfin",
+                "url": jf_url,
+                "api_key": jf_key,
+                "is_primary": True,
+                "iptv_enabled": bool(opts.get("jellyfin_iptv_enabled", True)),
+            }
+        )
+    emby_url = str(opts.get("emby_url") or os.getenv("EMBY_URL") or "").strip().rstrip("/")
+    emby_key = str(opts.get("emby_api_key") or os.getenv("EMBY_API_KEY") or "").strip()
     if emby_url and emby_key:
-        servers.append({
-            "id": "emby-primary", "name": str(opts.get("emby_name") or "Emby"), "type": "emby",
-            "url": emby_url, "api_key": emby_key, "is_primary": not servers, "iptv_enabled": bool(opts.get("emby_iptv_enabled", True)),
-        })
+        servers.append(
+            {
+                "id": "emby-primary",
+                "name": str(opts.get("emby_name") or os.getenv("EMBY_NAME") or "Emby"),
+                "type": "emby",
+                "url": emby_url,
+                "api_key": emby_key,
+                "is_primary": not servers,
+                "iptv_enabled": bool(opts.get("emby_iptv_enabled", True)),
+            }
+        )
     extra = opts.get("cinema_servers")
     if isinstance(extra, list):
         for idx, entry in enumerate(extra):
@@ -59,11 +76,17 @@ def configured_cinema_servers(state: Any) -> list[dict[str, Any]]:
                 continue
             url, key = str(entry.get("url") or "").strip().rstrip("/"), str(entry.get("api_key") or "").strip()
             if url and key:
-                servers.append({
-                    "id": str(entry.get("id") or f"cinema-{idx + 1}"), "name": str(entry.get("name") or f"Cinema Server {idx + 1}"),
-                    "type": str(entry.get("type") or "jellyfin").lower(), "url": url, "api_key": key,
-                    "is_primary": not servers, "iptv_enabled": bool(entry.get("iptv_enabled", True)),
-                })
+                servers.append(
+                    {
+                        "id": str(entry.get("id") or f"cinema-{idx + 1}"),
+                        "name": str(entry.get("name") or f"Cinema Server {idx + 1}"),
+                        "type": str(entry.get("type") or "jellyfin").lower(),
+                        "url": url,
+                        "api_key": key,
+                        "is_primary": not servers,
+                        "iptv_enabled": bool(entry.get("iptv_enabled", True)),
+                    }
+                )
     return servers
 
 
@@ -94,16 +117,22 @@ def normalize_cinema_item(it: dict[str, Any], srv: dict[str, Any]) -> dict[str, 
     pos_ticks = int(user_data.get("PlaybackPositionTicks") or 0)
     run_ticks = int(it.get("RunTimeTicks") or 0)
     return {
-        "id": iid, "title": str(it.get("Name") or ""), "series_name": str(it.get("SeriesName") or ""),
-        "season_number": it.get("ParentIndexNumber"), "episode_number": it.get("IndexNumber"),
-        "type": str(it.get("Type") or ""), "overview": str(it.get("Overview") or "")[:360],
-        "production_year": it.get("ProductionYear"), "community_rating": it.get("CommunityRating"),
+        "id": iid,
+        "title": str(it.get("Name") or ""),
+        "series_name": str(it.get("SeriesName") or ""),
+        "season_number": it.get("ParentIndexNumber"),
+        "episode_number": it.get("IndexNumber"),
+        "type": str(it.get("Type") or ""),
+        "overview": str(it.get("Overview") or "")[:360],
+        "production_year": it.get("ProductionYear"),
+        "community_rating": it.get("CommunityRating"),
         "official_rating": str(it.get("OfficialRating") or ""),
         "image_url": f"{base}/Items/{iid}/Images/Primary?maxWidth=640" if iid else "",
         "backdrop_url": f"{base}/Items/{iid}/Images/Backdrop?maxWidth=1280" if iid else "",
         "stream_url": f"{base}/Videos/{iid}/stream?{static_qs}" if iid else "",
         "hls_url": f"{base}/Videos/{iid}/master.m3u8?{key_qs}" if iid else "",
-        "position_ticks": pos_ticks, "runtime_ticks": run_ticks,
+        "position_ticks": pos_ticks,
+        "runtime_ticks": run_ticks,
         "progress_pct": round((pos_ticks / run_ticks) * 100, 1) if run_ticks > 0 else 0.0,
         "played": bool(user_data.get("Played", False)),
     }
@@ -131,11 +160,19 @@ def _generate_room_code(existing: dict[str, Any]) -> str:
 
 def _serialize_room(room: dict[str, Any]) -> dict[str, Any]:
     return {
-        "code": room["code"], "host_peer_id": room["host_peer_id"], "host_epoch": room["host_epoch"],
-        "item_id": room["item_id"], "title": room["title"], "position_ms": room["position_ms"],
-        "is_playing": room["is_playing"], "playback_rate": room["playback_rate"],
-        "max_peers": WATCH_PARTY_MAX_PEERS, "peer_count": len(room["peers"]),
-        "peers": list(room["peers"].values()), "created_at": room["created_at"], "updated_at": room["updated_at"],
+        "code": room["code"],
+        "host_peer_id": room["host_peer_id"],
+        "host_epoch": room["host_epoch"],
+        "item_id": room["item_id"],
+        "title": room["title"],
+        "position_ms": room["position_ms"],
+        "is_playing": room["is_playing"],
+        "playback_rate": room["playback_rate"],
+        "max_peers": WATCH_PARTY_MAX_PEERS,
+        "peer_count": len(room["peers"]),
+        "peers": list(room["peers"].values()),
+        "created_at": room["created_at"],
+        "updated_at": room["updated_at"],
     }
 
 
@@ -159,16 +196,22 @@ def build_watch_party_router(state: Any, get_user: Any) -> APIRouter:
         if room is None:
             raise HTTPException(status_code=404, detail="Watch party room not found.")
         if peer_id not in room["peers"] and len(room["peers"]) >= WATCH_PARTY_MAX_PEERS:
-            raise HTTPException(status_code=409, detail=f"Watch party room is full (max {WATCH_PARTY_MAX_PEERS} peers).")
+            raise HTTPException(
+                status_code=409, detail=f"Watch party room is full (max {WATCH_PARTY_MAX_PEERS} peers)."
+            )
         now = time.time()
         room["peers"][peer_id] = {
-            "peer_id": peer_id, "display_name": display_name or peer_id,
-            "joined_at": room["peers"].get(peer_id, {}).get("joined_at", now), "last_seen": now,
+            "peer_id": peer_id,
+            "display_name": display_name or peer_id,
+            "joined_at": room["peers"].get(peer_id, {}).get("joined_at", now),
+            "last_seen": now,
         }
         room["updated_at"] = now
         return _serialize_room(room)
 
-    def _transfer_locked(rooms: dict[str, dict[str, Any]], code: str, actor_id: str, target_id: str, is_admin: bool) -> dict[str, Any]:
+    def _transfer_locked(
+        rooms: dict[str, dict[str, Any]], code: str, actor_id: str, target_id: str, is_admin: bool
+    ) -> dict[str, Any]:
         room = rooms.get(code)
         if room is None:
             raise HTTPException(status_code=404, detail="Watch party room not found.")
@@ -233,19 +276,32 @@ def build_watch_party_router(state: Any, get_user: Any) -> APIRouter:
             if action == "create":
                 code, now = _generate_room_code(rooms), time.time()
                 room: dict[str, Any] = {
-                    "code": code, "host_peer_id": peer_id, "host_epoch": 1,
-                    "item_id": str(body.get("item_id") or ""), "title": str(body.get("title") or ""),
-                    "position_ms": max(0, int(body.get("position_ms") or 0)), "is_playing": bool(body.get("is_playing", False)),
+                    "code": code,
+                    "host_peer_id": peer_id,
+                    "host_epoch": 1,
+                    "item_id": str(body.get("item_id") or ""),
+                    "title": str(body.get("title") or ""),
+                    "position_ms": max(0, int(body.get("position_ms") or 0)),
+                    "is_playing": bool(body.get("is_playing", False)),
                     "playback_rate": float(body.get("playback_rate") or 1.0),
-                    "peers": {peer_id: {"peer_id": peer_id, "display_name": display_name, "joined_at": now, "last_seen": now}},
-                    "created_at": now, "updated_at": now,
+                    "peers": {
+                        peer_id: {"peer_id": peer_id, "display_name": display_name, "joined_at": now, "last_seen": now}
+                    },
+                    "created_at": now,
+                    "updated_at": now,
                 }
                 rooms[code] = room
                 snap = _serialize_room(room)
             elif action == "join":
                 snap = _join_locked(rooms, str(body.get("code") or "").strip().upper(), peer_id, display_name)
             elif action == "transfer_host":
-                snap = _transfer_locked(rooms, str(body.get("code") or "").strip().upper(), peer_id, str(body.get("target_peer_id") or "").strip(), principal.is_admin)
+                snap = _transfer_locked(
+                    rooms,
+                    str(body.get("code") or "").strip().upper(),
+                    peer_id,
+                    str(body.get("target_peer_id") or "").strip(),
+                    principal.is_admin,
+                )
             elif action == "leave":
                 res = _leave_locked(rooms, str(body.get("code") or "").strip().upper(), peer_id)
                 await _broadcast_wp(state, "cinema_watch_party_updated", {"action": "leave", **res})
@@ -286,19 +342,29 @@ def build_watch_party_router(state: Any, get_user: Any) -> APIRouter:
         return {"ok": True, "room": snap}
 
     @router.post("/watch-party/{code}/transfer-host", dependencies=user_auth)
-    async def watch_party_transfer_host(code: str, request: Request, principal: AuthPrincipal = current_user) -> dict[str, Any]:
+    async def watch_party_transfer_host(
+        code: str, request: Request, principal: AuthPrincipal = current_user
+    ) -> dict[str, Any]:
         body = await request.json()
         if not isinstance(body, dict):
             raise HTTPException(status_code=400, detail="JSON object required")
         rooms, lock = _watch_party_store(state)
         async with lock:
-            snap = _transfer_locked(rooms, code.strip().upper(), str(body.get("peer_id") or principal.user_id).strip(), str(body.get("target_peer_id") or "").strip(), principal.is_admin)
+            snap = _transfer_locked(
+                rooms,
+                code.strip().upper(),
+                str(body.get("peer_id") or principal.user_id).strip(),
+                str(body.get("target_peer_id") or "").strip(),
+                principal.is_admin,
+            )
         await _broadcast_wp(state, "cinema_watch_party_updated", {"action": "transfer_host", "room": snap})
         return {"ok": True, "room": snap}
 
     @router.post("/watch-party/{code}/leave", dependencies=user_auth)
     @router.delete("/watch-party/{code}", dependencies=user_auth)
-    async def watch_party_leave(code: str, peer_id: str = "", principal: AuthPrincipal = current_user) -> dict[str, Any]:
+    async def watch_party_leave(
+        code: str, peer_id: str = "", principal: AuthPrincipal = current_user
+    ) -> dict[str, Any]:
         rooms, lock = _watch_party_store(state)
         async with lock:
             res = _leave_locked(rooms, code.strip().upper(), peer_id.strip() or principal.user_id)

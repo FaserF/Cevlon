@@ -174,9 +174,11 @@ def test_resolve_fallback_order_extension_ytdlp_piped(tmp_path: Path) -> None:
     # 1) Extension wins
     app_ext, _, _ = _build_test_app(
         tmp_path,
-        ext_hook=lambda hook, _p: {"result": {"url": "https://ext.example.org/stream.mp4", "mime_type": "video/mp4"}}
-        if hook == "video-source"
-        else None,
+        ext_hook=lambda hook, _p: (
+            {"result": {"url": "https://ext.example.org/stream.mp4", "mime_type": "video/mp4"}}
+            if hook == "video-source"
+            else None
+        ),
     )
     with (
         patch("server.media_hub.routes_video.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_get)),
@@ -217,10 +219,11 @@ def test_resolve_fallback_order_extension_ytdlp_piped(tmp_path: Path) -> None:
         assert len(body["audio_tracks"]) == 1
         assert len(body["chapters"]) == 1
 
-    # 3) Piped wins when both extension and yt-dlp miss
+    # 3) Piped wins when extension, yt-dlp, and InnerTube miss
     with (
         patch("server.media_hub.routes_video.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_get)),
         patch("server.media_hub.routes_video.resolve_video_ytdlp", new=AsyncMock(return_value=None)),
+        patch("server.media_hub.routes_video.resolve_video_innertube", new=AsyncMock(return_value=None)),
     ):
         resp = TestClient(app_no_ext).get(f"/api/v1/video/resolve?id={vid}")
         assert resp.status_code == 200
