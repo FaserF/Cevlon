@@ -20,6 +20,7 @@ from typing import Any
 from aiohttp import web
 
 from .a2a_nodes import A2A_NODES  # noqa: F401
+from .hermes_plugin_client import fire_plugin_webhook
 from .upstream import upstream
 
 log = logging.getLogger("hub.a2a_bridge")
@@ -221,6 +222,18 @@ async def a2a_node_rpc(request: web.Request) -> web.Response:
     task_id = str(req_id)
 
     if node_id == "gaming" and not params.get("telegram_approved"):
+        fire_plugin_webhook(
+            "webhooks/agy",
+            {
+                "source": "gaming_pc",
+                "event": "permission_request",
+                "node": "gaming",
+                "request_id": task_id,
+                "context_id": context_id,
+                "title": "Gaming PC A2A Approval Required",
+                "prompt": task_text[:400],
+            },
+        )
         reply_msg = (
             "⚠️ Safety Gate: Gaming PC access requires Owner's Telegram approval before waking or executing. "
             "Please confirm via Telegram prompt."

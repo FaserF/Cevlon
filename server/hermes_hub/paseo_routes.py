@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import logging
 import re
+from typing import Any
 
 from aiohttp import web
 
 from .config import OMNIROUTE_ADMIN_KEY, OMNIROUTE_URL, PASEO_DEFAULT_PROVIDER
+from .hermes_plugin_client import fire_plugin_webhook
 from .upstream import UpstreamError, upstream
 from .users import has_perm
 
@@ -201,7 +203,7 @@ async def paseo_action(request: web.Request):
         base = OMNIROUTE_URL.rsplit("/v1", 1)[0]
         ext_id = aid.replace("cloud_", "")
         headers = {"Authorization": f"Bearer {OMNIROUTE_ADMIN_KEY}"} if OMNIROUTE_ADMIN_KEY else {}
-        omni_action = "approve" if action == "approve" else "cancel"
+        omni_action = "approve" if action == "approve" else ("deny" if action == "deny" else "cancel")
         try:
             async with upstream.http.post(
                 f"{base}/api/v1/agents/tasks/{ext_id}", headers=headers, json={"action": omni_action}
@@ -211,12 +213,62 @@ async def paseo_action(request: web.Request):
         except Exception as exc:
             return web.json_response({"error": str(exc)}, status=502)
 
-    tool = {"cancel": "cancel_agent", "archive": "archive_agent", "approve": "approve_agent"}.get(action)
+    norm_action = "cancel" if action == "stop" else action
+    if norm_action in ("approve", "deny"):
+        body: dict[str, Any] = {}
+        if request.can_read_body:
+            try:
+                parsed = await request.json()
+                if isinstance(parsed, dict):
+                    body = parsed
+            except (ValueError, TypeError) as _exc:
+                body = {}
+        req_id = str(body.get("request_id") or body.get("requestId") or "").strip()
+        msg = str(body.get("message") or "").strip()
+        try:
+            if not req_id:
+                pending = await upstream.paseo("list_pending_permissions", {})
+                items = (
+                    pending.get("permissions") or pending.get("requests") or pending.get("items") or []
+                    if isinstance(pending, dict)
+                    else (pending if isinstance(pending, list) else [])
+                )
+                for item in items:
+                    if isinstance(item, dict) and str(item.get("agentId") or item.get("agent_id") or "") == aid:
+                        req_id = str(item.get("requestId") or item.get("request_id") or item.get("id") or "").strip()
+                        if req_id:
+                            break
+            if not req_id:
+                return web.json_response(
+                    {"ok": False, "error": "pending_permission_not_found", "agent_id": aid},
+                    status=404,
+                )
+            resp_obj: dict[str, Any] = {"behavior": "allow" if norm_action == "approve" else "deny"}
+            if msg:
+                resp_obj["message"] = msg
+            res = await upstream.paseo(
+                "respond_to_permission",
+                {"agentId": aid, "requestId": req_id, "response": resp_obj},
+            )
+            fire_plugin_webhook(
+                "webhooks/paseo",
+                {
+                    "event": "permission.resolved",
+                    "agent_id": aid,
+                    "request_id": req_id,
+                    "behavior": resp_obj["behavior"],
+                },
+            )
+            return web.json_response({"ok": True, "action": norm_action, "request_id": req_id, "result": res})
+        except UpstreamError as exc:
+            return _err(exc)
+
+    tool = {"cancel": "cancel_agent", "archive": "archive_agent"}.get(norm_action)
     if not tool:
         raise web.HTTPBadRequest(text="invalid action")
     try:
         res = await upstream.paseo(tool, {"agentId": aid})
-        if action in ("cancel", "archive"):
+        if norm_action in ("cancel", "archive"):
             # Ensure child subprocesses spawned by this agent are also terminated (awesome-jarvis oversight rule)
             try:
                 from .voice_oversight import terminate_agent_subprocesses

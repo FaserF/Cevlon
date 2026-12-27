@@ -12,6 +12,7 @@ from typing import Any
 
 from aiohttp import web
 
+from .aegisbot_client import resolve_aegisbot_config
 from .auth import request_user
 from .config import BOT_TOKEN
 from .live_sync import publish_sync_event
@@ -52,13 +53,28 @@ async def _sync_telegram_reply_markup(
     resolved_label: str,
 ) -> bool:
     """Replace inline keyboard on Telegram message with resolved status badge."""
-    if not BOT_TOKEN or not chat_id or not telegram_message_id or not telegram_message_id.isdigit():
+    if not chat_id or not telegram_message_id or not telegram_message_id.isdigit():
         return False
     payload: dict[str, Any] = {
         "chat_id": int(chat_id) if chat_id.lstrip("-").isdigit() else chat_id,
         "message_id": int(telegram_message_id),
-        "reply_markup": {"inline_keyboard": [[{"text": f"✅ {resolved_label[:48]}", "callback_data": "noop:resolved"}]]},
+        "reply_markup": {
+            "inline_keyboard": [[{"text": f"✅ {resolved_label[:48]}", "callback_data": "noop:resolved"}]]
+        },
     }
+    ab_url, ab_tok = resolve_aegisbot_config()
+    if ab_url and ab_tok:
+        try:
+            async with upstream.http.post(
+                f"{ab_url}/api/v1/hermes-connector/bot{ab_tok}/editMessageReplyMarkup",
+                json=payload,
+            ) as resp:
+                if resp.status < 400:
+                    return True
+        except Exception as exc:
+            log.debug("AegisBot editMessageReplyMarkup sync skipped: %s", exc)
+    if not BOT_TOKEN:
+        return False
     try:
         async with upstream.http.post(
             f"https://api.telegram.org/bot{BOT_TOKEN}/editMessageReplyMarkup",
@@ -94,7 +110,7 @@ async def _execute_thread_action(request: web.Request) -> web.Response:
         return web.json_response({"error": "thread not found"}, status=404)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except (ValueError, TypeError) as _exc:
         return web.json_response({"error": "invalid json"}, status=400)
 
     action_id = str(body.get("action_id") or body.get("callback_data") or body.get("action") or "").strip()

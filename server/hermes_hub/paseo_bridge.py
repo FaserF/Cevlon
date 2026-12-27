@@ -18,7 +18,9 @@ from aiohttp import WSMsgType, web
 
 from server.bootstrap_config import get_configured_fleet_nodes
 
+from .calls import broadcast_event
 from .config import PASEO_KEY, PASEO_URL
+from .hermes_plugin_client import fire_plugin_webhook
 from .webhooks import process_paseo_event
 
 log = logging.getLogger("hub.paseo_bridge")
@@ -224,16 +226,20 @@ class PaseoBridge:
             except Exception as exc:
                 log.debug("Failed pushing omni event: %s", exc)
 
-            process_paseo_event(
-                {
-                    "node": node_name,
-                    "event": event_type,
-                    "agent_id": str(agent_id),
-                    "agent_name": notif.get("title") or "Paseo Agent",
-                    "prompt": notif.get("body") or "",
-                    "error": notif.get("body") if event_type == "agent.failed" else "",
-                    "payload": payload,
-                }
+            event_payload = {
+                "node": node_name,
+                "event": event_type,
+                "agent_id": str(agent_id),
+                "agent_name": notif.get("title") or "Paseo Agent",
+                "prompt": notif.get("body") or "",
+                "error": notif.get("body") if event_type == "agent.failed" else "",
+                "payload": payload,
+            }
+            process_paseo_event(event_payload)
+            fire_plugin_webhook("webhooks/paseo", event_payload)
+            broadcast_event(
+                "paseo.agents_updated",
+                {"node": node_name, "event": event_type, "agent_id": str(agent_id)},
             )
 
         # 2. Direct Permission Request
@@ -257,15 +263,39 @@ class PaseoBridge:
                 )
             except Exception as exc:
                 log.debug("Failed registering Paseo approval in voice_oversight: %s", exc)
-            process_paseo_event(
+            perm_event = {
+                "node": node_name,
+                "event": "permission.requested",
+                "agent_id": aid,
+                "request_id": req_id,
+                "tool": tool_name,
+                "command": cmd_str,
+                "payload": payload,
+            }
+            process_paseo_event(perm_event)
+            fire_plugin_webhook("webhooks/paseo", perm_event)
+            broadcast_event(
+                "paseo.agents_updated",
+                {"node": node_name, "event": "permission.requested", "agent_id": aid, "request_id": req_id},
+            )
+
+        # 2b. Permission Resolved
+        elif msg_type == "agent_permission_resolved":
+            aid = str(payload.get("agentId") or payload.get("agent_id") or "")
+            req_id = str(payload.get("requestId") or payload.get("request_id") or "")
+            fire_plugin_webhook(
+                "webhooks/paseo",
                 {
                     "node": node_name,
-                    "event": "permission.requested",
+                    "event": "permission.resolved",
                     "agent_id": aid,
-                    "tool": tool_name,
-                    "command": cmd_str,
+                    "request_id": req_id,
                     "payload": payload,
-                }
+                },
+            )
+            broadcast_event(
+                "paseo.agents_updated",
+                {"node": node_name, "event": "permission.resolved", "agent_id": aid, "request_id": req_id},
             )
 
         # 3. Terminal Attention Required

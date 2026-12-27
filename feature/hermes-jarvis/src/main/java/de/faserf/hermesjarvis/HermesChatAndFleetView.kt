@@ -75,6 +75,96 @@ private val CANONICAL_TOPICS = listOf(
 
 private const val CHAT_THREADS_PATH = "/api/v1/chats/threads"
 private const val FALLBACK_THREADS_PATH = "/api/v1/threads"
+private const val AGY_QUOTAS_PATH = "/api/agy/quotas"
+private const val PASEO_AGENTS_PATH = "/api/paseo/agents"
+
+internal data class FleetTelemetryUi(
+    val agyTitle: String = "AGY Quota",
+    val agySubtitle: String = "Offline / Hub prüfen",
+    val agyHealthy: Boolean = false,
+    val paseoTitle: String = "Paseo Agents",
+    val paseoSubtitle: String = "Keine Live-Daten",
+    val paseoActive: Boolean = false,
+    val nodesTitle: String = "Fleet Nodes",
+    val nodesSubtitle: String = "Hub offline",
+    val nodesOnline: Boolean = false,
+)
+
+internal fun parseFleetTelemetrySummary(quotasJson: String?, paseoJson: String?): FleetTelemetryUi {
+    var agySubtitle = "Offline / Hub prüfen"
+    var agyHealthy = false
+    var nodesSubtitle = "Hub offline"
+    var nodesOnline = false
+
+    if (!quotasJson.isNullOrBlank()) {
+        runCatching {
+            val nodesObj = JSONObject(quotasJson).optJSONObject("nodes")
+            if (nodesObj != null && nodesObj.length() > 0) {
+                val total = nodesObj.length()
+                var active = 0
+                var minRem: Int? = null
+                val keys = nodesObj.keys()
+                while (keys.hasNext()) {
+                    val info = nodesObj.optJSONObject(keys.next()) ?: continue
+                    val account = info.optString("active_account", "").trim()
+                    val exhausted = info.optBoolean("quota_exhausted", false)
+                    if (account.isNotEmpty() && !exhausted) {
+                        active++
+                    }
+                    val rem = when {
+                        !info.isNull("gemini_weekly_rem") -> info.optInt("gemini_weekly_rem")
+                        !info.isNull("gemini_5h_rem") -> info.optInt("gemini_5h_rem")
+                        else -> null
+                    }
+                    if (rem != null && (minRem == null || rem < minRem)) {
+                        minRem = rem
+                    }
+                }
+                agyHealthy = active > 0
+                agySubtitle = if (minRem != null) "Min $minRem% · $active/$total aktiv" else "$active/$total Accounts aktiv"
+                nodesOnline = active > 0
+                nodesSubtitle = "$active/$total Nodes bereit"
+            }
+        }
+    }
+
+    var paseoSubtitle = "Keine Live-Daten"
+    var paseoActive = false
+    if (!paseoJson.isNullOrBlank()) {
+        runCatching {
+            val arr = JSONObject(paseoJson).optJSONArray("agents")
+            if (arr != null) {
+                val total = arr.length()
+                var running = 0
+                var waiting = 0
+                for (i in 0 until total) {
+                    val item = arr.optJSONObject(i) ?: continue
+                    val status = item.optString("status", "").lowercase()
+                    when {
+                        status.contains("wait") || status.contains("perm") || status.contains("input") -> waiting++
+                        status in setOf("running", "working", "active", "in_progress", "initializing") -> running++
+                    }
+                }
+                paseoActive = running > 0 || waiting > 0
+                paseoSubtitle = when {
+                    total == 0 -> "0 Agenten · bereit"
+                    waiting > 0 -> "$running aktiv · $waiting warten"
+                    running > 0 -> "$running/$total aktiv"
+                    else -> "$total Agenten · bereit"
+                }
+            }
+        }
+    }
+
+    return FleetTelemetryUi(
+        agySubtitle = agySubtitle,
+        agyHealthy = agyHealthy,
+        paseoSubtitle = paseoSubtitle,
+        paseoActive = paseoActive,
+        nodesSubtitle = nodesSubtitle,
+        nodesOnline = nodesOnline,
+    )
+}
 
 /**
  * Compact Hermes 10-topic chat, SSE sync, expandable details, and Fleet panel.
@@ -92,6 +182,28 @@ fun HermesChatAndFleetStrip(
     var detailsExpanded by remember { mutableStateOf(false) }
     var resolvedBy by remember { mutableStateOf("") }
     var detailsText by remember { mutableStateOf("Threads synchronisiert über $CHAT_THREADS_PATH (SSE: draft/message/action_sync/pin_update)") }
+    var fleetTelemetry by remember { mutableStateOf(FleetTelemetryUi()) }
+
+    LaunchedEffect(cfg.hermesUrl, cfg.hermesToken) {
+        val baseUrl = cfg.hermesUrl.trimEnd('/')
+        if (baseUrl.isBlank()) {
+            fleetTelemetry = FleetTelemetryUi()
+            return@LaunchedEffect
+        }
+        val token = cfg.hermesToken.trim()
+        fun fetchJson(path: String): String? = runCatching {
+            val reqBuilder = Request.Builder().url("$baseUrl$path")
+            if (token.isNotEmpty()) reqBuilder.header("Authorization", "Bearer $token")
+            http.newCall(reqBuilder.build()).execute().use { resp ->
+                if (resp.isSuccessful) resp.body?.string() else null
+            }
+        }.getOrNull()
+
+        val summary = withContext(Dispatchers.IO) {
+            parseFleetTelemetrySummary(fetchJson(AGY_QUOTAS_PATH), fetchJson(PASEO_AGENTS_PATH))
+        }
+        fleetTelemetry = summary
+    }
 
     LaunchedEffect(cfg.hermesUrl, activeTopic.slug) {
         val baseUrl = cfg.hermesUrl.trimEnd('/')
@@ -242,9 +354,27 @@ fun HermesChatAndFleetStrip(
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FleetMiniCard(Icons.Default.Memory, "Primary VM", "24/7 Aktiv", M3ExpressiveTokens.AccentPositive, Modifier.weight(1f))
-            FleetMiniCard(Icons.Default.Computer, "Build Worker", "Auto-WoL DinD", M3ExpressiveTokens.AccentPrimary, Modifier.weight(1f))
-            FleetMiniCard(Icons.Default.Schedule, "Cron Jobs", "Über Hub gesteuert", M3ExpressiveTokens.AccentTertiary, Modifier.weight(1f))
+            FleetMiniCard(
+                Icons.Default.Memory,
+                fleetTelemetry.agyTitle,
+                fleetTelemetry.agySubtitle,
+                if (fleetTelemetry.agyHealthy) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.AccentTertiary,
+                Modifier.weight(1f),
+            )
+            FleetMiniCard(
+                Icons.Default.Computer,
+                fleetTelemetry.paseoTitle,
+                fleetTelemetry.paseoSubtitle,
+                if (fleetTelemetry.paseoActive) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.OnSurfaceSubtle,
+                Modifier.weight(1f),
+            )
+            FleetMiniCard(
+                Icons.Default.Schedule,
+                fleetTelemetry.nodesTitle,
+                fleetTelemetry.nodesSubtitle,
+                if (fleetTelemetry.nodesOnline) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.AccentTertiary,
+                Modifier.weight(1f),
+            )
         }
     }
 }

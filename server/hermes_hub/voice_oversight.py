@@ -19,6 +19,7 @@ from typing import Any
 from aiohttp import web
 
 from .calls import broadcast_event
+from .hermes_plugin_client import fire_plugin_webhook
 from .upstream import upstream
 
 log = logging.getLogger("hub.voice_oversight")
@@ -146,7 +147,13 @@ async def terminate_agent_subprocesses(agent_id: str) -> dict[str, Any]:
         return {"killed": False, "agent_id": safe_id, "error": str(exc)}
 
 
-async def resolve_approval(approval_id: str | None, decision: str) -> dict[str, Any]:
+async def resolve_approval(
+    approval_id: str | None,
+    decision: str,
+    *,
+    actor: str = "hub",
+    sync_plugin: bool = True,
+) -> dict[str, Any]:
     """Approve or deny a specific or most-recent pending approval across Paseo & HMAS."""
     pending = get_pending_approvals()
     target = _PENDING_APPROVALS.get(approval_id) if approval_id else (pending[0] if pending else None)
@@ -158,8 +165,9 @@ async def resolve_approval(approval_id: str | None, decision: str) -> dict[str, 
         }
 
     aid = target["id"]
-    behavior = "allow" if decision == "approve" else "deny"
-    target["status"] = "approved" if decision == "approve" else "denied"
+    is_approve = decision.strip().lower() in ("approve", "allow")
+    behavior = "allow" if is_approve else "deny"
+    target["status"] = "approved" if is_approve else "denied"
     target["resolved_at"] = time.time()
     _PENDING_APPROVALS.pop(aid, None)
     _RESOLVED_HISTORY.append(target)
@@ -174,7 +182,7 @@ async def resolve_approval(approval_id: str | None, decision: str) -> dict[str, 
                 {
                     "agentId": target["agent_id"],
                     "requestId": target["request_id"],
-                    "behavior": behavior,
+                    "response": {"behavior": behavior},
                 },
             )
         except Exception as exc:
@@ -182,9 +190,11 @@ async def resolve_approval(approval_id: str | None, decision: str) -> dict[str, 
             upstream_res = {"error": str(exc)}
 
     broadcast_event("oversight.approval_resolved", target)
+    if sync_plugin and actor != "hermes_plugin":
+        fire_plugin_webhook(f"approvals/{aid}/resolve", {"decision": behavior, "actor": actor})
     spoken = (
         f"Freigabe erteilt für {target.get('source', 'Agent')}."
-        if decision == "approve"
+        if is_approve
         else f"Anfrage von {target.get('source', 'Agent')} wurde abgelehnt und blockiert."
     )
     return {"ok": True, "approval": target, "upstream": upstream_res, "spoken_reply": spoken}
@@ -279,6 +289,22 @@ async def http_voice_intent(request: web.Request) -> web.Response:
         res = await kill_active_agents(kill_all=(decision == "kill_all"), agent_id=body.get("agent_id"))
         return web.json_response({**res, "matched": True, "intent": decision})
     return web.json_response({"ok": False, "matched": False, "error": f"unknown decision: {decision}"}, status=400)
+
+
+@oversight_routes.post("/api/oversight/resolve")
+async def http_resolve_approval(request: web.Request) -> web.Response:
+    body = await request.json()
+    decision = str(body.get("decision") or "").strip().lower()
+    if decision not in ("approve", "allow", "deny", "reject"):
+        return web.json_response({"ok": False, "error": f"invalid decision: {decision}"}, status=400)
+    actor = str(body.get("actor") or "hub").strip() or "hub"
+    res = await resolve_approval(
+        body.get("approval_id"),
+        decision,
+        actor=actor,
+        sync_plugin=(actor != "hermes_plugin"),
+    )
+    return web.json_response(res)
 
 
 @oversight_routes.post("/api/oversight/kill-switch")

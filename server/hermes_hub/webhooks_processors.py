@@ -14,6 +14,7 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from .hermes_plugin_client import fire_plugin_webhook
 from .users_context import load_topic_thread_map
 
 log = logging.getLogger("hub.webhooks")
@@ -88,6 +89,7 @@ def spawn_bg_subprocess(cmd: list[str], *, label: str, timeout: float = 60.0) ->
     task = loop.create_task(_run_bg_subprocess(cmd, label=label, timeout=timeout))
     _BG_SUBPROCESS_TASKS.add(task)
     task.add_done_callback(_BG_SUBPROCESS_TASKS.discard)
+
 
 _TOPIC_MAP = load_topic_thread_map()
 TOPIC_CODE = int(_TOPIC_MAP.get("code", 0) or 0)
@@ -216,9 +218,19 @@ def process_paseo_event(data: dict, *, send_telegram_fn: Any = None) -> bool:
         )
         or is_stall
     ):
-        spawn_bg_subprocess(
-            ["docker", "exec", "hermes", "python3", "/opt/data/scripts/paseo_watch.py"],
-            label="paseo_watch",
+        fire_plugin_webhook(
+            "webhooks/paseo",
+            {
+                "event": event,
+                "node": node,
+                "agent_id": str(agent_id),
+                "agent_name": agent_name,
+                "tool": tool,
+                "command": command,
+                "error": error_msg,
+                "is_stall": bool(is_stall),
+                "payload": payload,
+            },
         )
     return True
 

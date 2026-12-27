@@ -13,6 +13,12 @@ from typing import Any
 import aiohttp
 from aiohttp import web
 
+from .hermes_plugin_client import (
+    delegate_account_switch,
+    delegate_node_action,
+    proxy_telegram_control_config,
+)
+
 log = logging.getLogger("hub.agy_routes")
 agy_routes = web.RouteTableDef()
 
@@ -59,11 +65,14 @@ def _normalize_relay_fallback(raw: str) -> str | None:
     slug = raw.strip().lower().replace("_", "-")
     slug = RELAY_FALLBACK_ALIASES.get(slug, slug)
     return slug if slug in CANONICAL_RELAY_FALLBACKS else None
+
+
 NODE_STATUS_URLS = {
-    "oracle": os.environ.get("AGY_ORACLE_URL", "http://127.0.0.1:7681"),
-    "dell": os.environ.get("AGY_DELL_URL", "http://127.0.0.1:7681"),
-    "ha": os.environ.get("AGY_HA_URL", "http://127.0.0.1:7681"),
+    "oracle": os.environ.get("AGY_ORACLE_URL", "").strip(),
+    "dell": os.environ.get("AGY_DELL_URL", "").strip(),
+    "ha": os.environ.get("AGY_HA_URL", "").strip(),
 }
+_VALID_NODE_ACTIONS = frozenset({"start", "stop", "restart", "handoff", "refresh", "switch", "update-cli"})
 NODE_KEYS = {
     "oracle": "ACTIVE_ORACLE_VM",
     "dell": "ACTIVE_DELL_WORKER",
@@ -271,7 +280,7 @@ async def set_agy_modes(request: web.Request) -> web.Response:
     """Persist default_mode and relay_fallback for Launcher/Web/Desktop mode sync."""
     try:
         body = await request.json()
-    except (ValueError, aiohttp.ContentTypeError):
+    except (ValueError, aiohttp.ContentTypeError) as _exc:
         return web.json_response({"error": "invalid_json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "invalid_payload"}, status=400)
@@ -295,7 +304,7 @@ async def switch_agy_account(request: web.Request) -> web.Response:
     """Switch active account selector for one node (or active/all nodes when omitted)."""
     try:
         body = await request.json()
-    except (ValueError, aiohttp.ContentTypeError):
+    except (ValueError, aiohttp.ContentTypeError) as _exc:
         return web.json_response({"error": "invalid_json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "invalid_payload"}, status=400)
@@ -320,6 +329,7 @@ async def switch_agy_account(request: web.Request) -> web.Response:
     for target_node in target_nodes:
         await asyncio.to_thread(_patch_overview_active_account, target_node, account)
 
+    plugin_synced = await delegate_account_switch(target_nodes, account)
     primary_node = target_nodes[0]
     sel_key = NODE_KEYS[primary_node]
     return web.json_response(
@@ -329,6 +339,7 @@ async def switch_agy_account(request: web.Request) -> web.Response:
             "nodes": target_nodes,
             "selector_key": sel_key,
             "account": account,
+            "plugin_synced": plugin_synced,
             "note": "Updated overview cache and queued for Infisical /agy-accounts sync",
         }
     )
@@ -372,7 +383,7 @@ async def agy_node_action(request: web.Request) -> web.Response:
     """Trigger start/stop/restart/handoff/switch/update-cli for a headless Antigravity node."""
     node = request.match_info.get("node", "").strip().lower()
     action = request.match_info.get("action", "").strip().lower()
-    if node not in NODE_KEYS or action not in {"start", "stop", "restart", "handoff", "switch", "update-cli"}:
+    if node not in NODE_KEYS or action not in _VALID_NODE_ACTIONS:
         return web.json_response({"error": "invalid_node_or_action"}, status=400)
     if action == "switch":
         target_account = ""
@@ -428,7 +439,7 @@ async def agy_node_action(request: web.Request) -> web.Response:
                     "active_account": new_active,
                 }
             )
-        if node in NODE_STATUS_URLS:
+        if NODE_STATUS_URLS.get(node):
             target_url = f"{NODE_STATUS_URLS[node].rstrip('/')}/switch"
             payload = {"account": target_account} if target_account else {}
             try:
@@ -440,6 +451,10 @@ async def agy_node_action(request: web.Request) -> web.Response:
                         return web.json_response(data, status=resp.status)
             except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
                 return web.json_response({"ok": False, "error": str(exc)}, status=502)
+        synced = await delegate_account_switch([node], target_account)
+        return web.json_response(
+            {"ok": True, "node": node, "action": action, "active_account": target_account or None, "delegated": synced}
+        )
     if action in {"update-cli", "restart"}:
         base_url = NODE_STATUS_URLS.get(node)
         if not base_url:
@@ -451,7 +466,7 @@ async def agy_node_action(request: web.Request) -> web.Response:
                 async with session.post(target_url, timeout=aiohttp.ClientTimeout(total=req_timeout)) as resp:
                     try:
                         data = await resp.json()
-                    except (aiohttp.ContentTypeError, ValueError):
+                    except (aiohttp.ContentTypeError, ValueError) as _exc:
                         data = {"ok": resp.status < 400, "status": resp.status}
                     if not isinstance(data, dict):
                         data = {"ok": resp.status < 400}
@@ -462,4 +477,19 @@ async def agy_node_action(request: web.Request) -> web.Response:
                     return web.json_response(data, status=resp.status)
         except (aiohttp.ClientError, TimeoutError) as exc:
             return web.json_response({"ok": False, "error": f"{node} {action} failed: {exc}"}, status=502)
+    if action in {"start", "stop", "handoff", "refresh"}:
+        delegated = await delegate_node_action(node, action)
+        if delegated is not None:
+            return delegated
+        return web.json_response({"ok": True, "node": node, "action": action, "delegated": False})
     return web.json_response({"ok": True, "node": node, "action": action})
+
+
+@agy_routes.get("/api/agy/telegram-control/config")
+async def get_agy_telegram_control_config(_request: web.Request) -> web.Response:
+    return await proxy_telegram_control_config("GET")
+
+
+@agy_routes.patch("/api/agy/telegram-control/config")
+async def patch_agy_telegram_control_config(request: web.Request) -> web.Response:
+    return await proxy_telegram_control_config("PATCH", request)
