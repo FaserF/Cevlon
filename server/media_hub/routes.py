@@ -1,4 +1,4 @@
-"""Core REST, WebSocket, Pass QR, diagnostics, and noVNC Ingress proxy router for Smart Home Launcher Hub."""
+"""Core REST, WebSocket, Pass QR, diagnostics, and noVNC Ingress proxy router for Cevlon Hub."""
 
 from __future__ import annotations
 

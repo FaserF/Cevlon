@@ -29,7 +29,7 @@ def build_custom_extension_ai_guide() -> dict[str, Any]:
     """Return an AI-ready prompt and technical contract when private plugins are absent."""
     prompt = (
         "Create a Media Hub/MediaHub-compatible JavaScript extension (`manifest.json` + `main.js`) "
-        "for the Smart Home Launcher Hub add-on. Use the synchronous `myspoti` / `mediahub` v1 API: "
+        "for the Cevlon Hub add-on. Use the synchronous `myspoti` / `mediahub` v1 API: "
         "`myspoti.provide(hook, fn)` for `audio-source`, `download-source`, `lyrics`, `home`, "
         "`search`, `menu`, `player`, or `trackinfo`; `myspoti.http.get/post/all` (permission-gated "
         "via `actions: [{name: 'network', hosts: [...], why: '...'}]`); `myspoti.storage.get/set`; "

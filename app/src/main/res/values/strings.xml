@@ -246,7 +246,7 @@
     <string name="omnidesk_sent_fmt">Sent: %1$s</string>
     <string name="omnidesk_error_fmt">Error: %1$s</string>
     <string name="omnidesk_title_default">PC &amp; OmniDesk (Remote Control)</string>
-    <string name="omnidesk_empty_hint">Launch SmartHomeLauncher.exe on your Windows PC and pair it in Companion (:8765) to control room Ambilight, monitor strip, keyboard LEDs/TFT, case LEDs, mouse, and PC actions remotely.</string>
+    <string name="omnidesk_empty_hint">Launch Cevlon.exe on your Windows PC and pair it in Companion (:8765) to control room Ambilight, monitor strip, keyboard LEDs/TFT, case LEDs, mouse, and PC actions remotely.</string>
     <string name="omnidesk_telemetry_fmt">CPU %1$d%% · RAM %2$d%% · Active: %3$s</string>
     <string name="omnidesk_room_ambilight_on">Room Ambilight On</string>
     <string name="omnidesk_room_ambilight_off">Room Ambilight Off</string>

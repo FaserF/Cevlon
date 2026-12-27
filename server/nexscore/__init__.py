@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""NexScore Hub native backend package integrated into Smart Home Launcher Hub."""
+"""NexScore Hub native backend package integrated into Cevlon Hub."""
 
 from .core import (
     DECK_IDS,

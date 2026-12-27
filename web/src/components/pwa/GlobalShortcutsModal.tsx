@@ -69,7 +69,7 @@ export function GlobalShortcutsModal({
             </div>
             <div>
               <h2 className="text-base font-bold text-text">Keyboard Shortcuts</h2>
-              <p className="text-xs text-text-muted">Quick access controls across Smart Home Launcher</p>
+              <p className="text-xs text-text-muted">Quick access controls across Cevlon</p>
             </div>
           </div>
           <button

@@ -18,7 +18,7 @@ _LOGGER = logging.getLogger("media_hub.lossless_sources")
 MONOCHROME_BASE_URL = "https://tracks.monochrome.st"
 SAAVN_BASE_URL = "https://www.jiosaavn.com/api.php"
 _SAAVN_DES_KEY = b"38346591"
-_USER_AGENT = "SmartHomeLauncher-MediaHub/1.0"
+_USER_AGENT = "Cevlon-MediaHub/1.0"
 
 
 @dataclass(slots=True)
@@ -181,11 +181,13 @@ async def resolve_jiosaavn(
                 continue
             more = item.get("more_info") if isinstance(item.get("more_info"), dict) else {}
             c_title = html.unescape(str(item.get("title") or item.get("song") or ""))
-            c_artist = html.unescape(str(more.get("singers") or item.get("subtitle") or item.get("primary_artists") or ""))
+            c_artist = html.unescape(
+                str(more.get("singers") or item.get("subtitle") or item.get("primary_artists") or "")
+            )
             c_dur_raw = more.get("duration") or item.get("duration") or 0
             try:
                 c_dur = float(c_dur_raw) if float(c_dur_raw) > 0 else None
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 c_dur = None
             verdict = title_matcher.evaluate(title, artist, duration_sec, c_title, c_artist, c_dur)
             if not verdict.accepted:
@@ -265,6 +267,6 @@ def _extract_stream_url(data: Any) -> str:
                 urls = parsed.get("urls") if isinstance(parsed, dict) else None
                 if isinstance(urls, list) and urls and isinstance(urls[0], str):
                     return urls[0]
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 return ""
     return ""

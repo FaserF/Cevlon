@@ -22,7 +22,7 @@ import javax.jmdns.ServiceInfo
 
 /**
  * Lightweight JDK HTTP Companion Server for Windows Desktop (:8765).
- * Implements the unified Smart Home Launcher Companion v2 contract so
+ * Implements the unified Cevlon Companion v2 contract so
  * FaserF/ha-smarthome-launcher discovers and controls Windows Desktop natively.
  */
 class DesktopCompanionServer(

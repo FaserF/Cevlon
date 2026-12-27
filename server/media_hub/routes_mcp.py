@@ -45,7 +45,7 @@ def build_mcp_router(state: Any) -> Any:
         server_name="media-hub",
         server_version=os.getenv("APP_VERSION", "2.0.0"),
         instructions=(
-            "Smart Home Launcher Media Hub MCP server: playback status/control, hybrid search, queue, "
+            "Cevlon Media Hub MCP server: playback status/control, hybrid search, queue, "
             "library, playlists, AI vibe mix, lyrics, cast, Together Rooms, Jellyfin, Seerr, TV pairing, "
             "launcher backups, and installed extensions."
         ),

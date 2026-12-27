@@ -23,7 +23,7 @@ interface DownloadPlatform {
 /**
  * Local offline downloads storage layout and free-space checks on Windows and Linux.
  *
- * Defaults to `%LOCALAPPDATA%\FaserF\SmartHomeLauncher\Downloads` on Windows and
+ * Defaults to `%LOCALAPPDATA%\FaserF\Cevlon\Downloads` on Windows and
  * `<dataDir>/downloads` on Linux/macOS, with partial transfers staged in `download_tasks/`.
  */
 class DesktopDownloads(

@@ -8,6 +8,7 @@
     "media": "Medien-Hub",
     "apps": "Mini-Apps",
     "plugins": "Plugins & Sync",
+    "tv_studio": "TV Studio",
     "routines": "Routinen",
     "antigravity": "Antigravity",
     "switchcraft": "SwitchCraft",
@@ -283,7 +284,7 @@
   },
   "setup": {
     "title": "Einrichtungsassistent",
-    "subtitle": "Konfiguriere deinen Smart Home Launcher Hub in 3 kurzen Schritten.",
+    "subtitle": "Konfiguriere deinen Cevlon Hub in 3 kurzen Schritten.",
     "step_preset": "1. Preset",
     "step_instance": "2. Instanz",
     "step_integrations": "3. Integrationen",

@@ -12,7 +12,7 @@ import java.nio.file.Path
 
 /**
  * Coordinates all centralized `desktop-windows-core:11.3.0` & `desktop-shell-core:11.3.0`
- * Windows 11 native integrations for Smart Home Launcher:
+ * Windows 11 native integrations for Cevlon:
  * - System-wide Global Hotkeys (`RegisterHotKey`)
  * - Taskbar progress, overlay badge, thumbnail toolbar & Jump Lists
  * - Wake Lock, Session Lock/Unlock & Battery Saver lifecycle hooks

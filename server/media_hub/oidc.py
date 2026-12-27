@@ -1,4 +1,4 @@
-"""OIDC PKCE + RS256 JWKS authentication helper for Smart Home Launcher Hub.
+"""OIDC PKCE + RS256 JWKS authentication helper for Cevlon Hub.
 
 Delegates discovery, PKCE S256, RS256 JWKS verification, and email/group
 allowlists to the centralized ``ha_addon_base.addon_auth`` module.

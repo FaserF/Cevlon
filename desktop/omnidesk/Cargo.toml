@@ -4,6 +4,7 @@ members = [
     "crates/gamakay-protocol",
     "crates/gamakay-daemon",
     "crates/ry-firmware-tools",
+    "crates/cevlon-service",
 ]
 
 [workspace.package]
@@ -64,6 +65,8 @@ windows = { version = "0.101", features = [
     "Devices_Bluetooth_GenericAttributeProfile",
     "Devices_Enumeration",
     "Win32_System_SystemInformation",
+    "Win32_System_Services",
+    "Win32_System_JobObjects",
     "Win32_System_Power",
     "Win32_System_Shutdown",
     "Win32_UI_WindowsAndMessaging",

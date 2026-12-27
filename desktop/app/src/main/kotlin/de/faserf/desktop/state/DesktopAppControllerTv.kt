@@ -1,21 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.state
 
+import de.faserf.cinemaproto.vault.MediaServerConfig
+import de.faserf.cinemaproto.vault.MediaServerKind
 import de.faserf.desktop.linux.TvOsBootstrapConfig
 import de.faserf.tvshell.AdaptiveUiMode
 import de.faserf.tvshell.TvRemoteAction
 
-/** Applies one-time `/etc/cevlon/bootstrap.json` or `--bootstrap=` config outside git. */
+/** Applies one-time `/etc/cevlon/bootstrap.json`, `ProgramData\FaserF\Cevlon\bootstrap.json`, or `--bootstrap=` config outside git. */
 fun DesktopAppController.applyBootstrapConfig(cfg: TvOsBootstrapConfig) {
+    val effectiveMediaHubUrl = cfg.mediaHubUrl.ifBlank { cfg.hubUrl }
     updatePreferences { p ->
         p.copy(
             launcherAccountBaseUrl = cfg.hubUrl.ifBlank { p.launcherAccountBaseUrl },
-            mediaHubBaseUrl = cfg.hubUrl.ifBlank { p.mediaHubBaseUrl },
+            mediaHubBaseUrl = effectiveMediaHubUrl.ifBlank { p.mediaHubBaseUrl },
             haUrl = cfg.haUrl.ifBlank { p.haUrl },
             mqttHost = cfg.mqttHost.ifBlank { p.mqttHost },
             mqttPort = if (cfg.mqttHost.isNotBlank()) cfg.mqttPort else p.mqttPort,
             mqttUsername = cfg.mqttUsername.ifBlank { p.mqttUsername },
             mqttUseTls = if (cfg.mqttHost.isNotBlank()) cfg.mqttUseTls else p.mqttUseTls,
+            mqttTopicPrefix = cfg.mqttTopicPrefix.ifBlank { p.mqttTopicPrefix },
+            seerrBaseUrl = cfg.seerrUrl.ifBlank { p.seerrBaseUrl },
+            tvCompanionHost = cfg.tvCompanionHost.ifBlank { p.tvCompanionHost },
+            tvCompanionPort = if (cfg.tvCompanionHost.isNotBlank()) cfg.tvCompanionPort else p.tvCompanionPort,
+            omnideskEnabled = cfg.omnideskEnabled ?: p.omnideskEnabled,
             activePreset = cfg.preset.ifBlank { p.activePreset },
             receiverName = cfg.receiverName.ifBlank { p.receiverName },
             language = cfg.language.ifBlank { p.language },
@@ -25,6 +33,26 @@ fun DesktopAppController.applyBootstrapConfig(cfg: TvOsBootstrapConfig) {
     if (cfg.hubToken.isNotBlank()) saveSecret("launcher_bearer_token", cfg.hubToken)
     if (cfg.haToken.isNotBlank()) saveHaToken(cfg.haToken)
     if (cfg.mqttPassword.isNotBlank()) saveSecret("mqtt_password", cfg.mqttPassword)
+    if (cfg.seerrApiKey.isNotBlank()) saveSecret("seerr_api_key", cfg.seerrApiKey)
+    if (cfg.jellyfinUrl.isNotBlank() && cfg.jellyfinApiKey.isNotBlank()) {
+        val normalizedUrl = cfg.jellyfinUrl.trimEnd('/')
+        val existing = _state.value.vault.servers.firstOrNull { server ->
+            server.kind == MediaServerKind.JELLYFIN &&
+                server.baseUrls.any { it.trimEnd('/').equals(normalizedUrl, ignoreCase = true) }
+        }
+        if (existing == null || existing.token != cfg.jellyfinApiKey) {
+            val serverConfig = MediaServerConfig(
+                id = existing?.id ?: "bootstrap-jellyfin",
+                name = cfg.jellyfinServerName.ifBlank { existing?.name ?: "Jellyfin" },
+                kind = MediaServerKind.JELLYFIN,
+                baseUrls = listOf(normalizedUrl),
+                token = cfg.jellyfinApiKey,
+                userId = cfg.jellyfinUserId.ifBlank { existing?.userId },
+                userName = existing?.userName,
+            )
+            addOrUpdateServer(serverConfig, setActive = true)
+        }
+    }
 }
 
 /** Handles unified remote actions from Companion `:8765`, evdev, HDMI-CEC, or Home Assistant. */

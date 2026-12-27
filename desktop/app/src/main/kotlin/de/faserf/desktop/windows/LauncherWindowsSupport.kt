@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.windows
 
+import de.faserf.desktop.DesktopProjectIdentity
 import de.faserf.notify.NotificationEnvelope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -22,24 +23,25 @@ data class LauncherPermissionsSnapshot(
 }
 
 /**
- * Smart Home Launcher constants and thin delegates onto `de.faserf:desktop-windows-core:11.2.0`.
+ * App-specific Windows integration constants derived from [DesktopProjectIdentity]
+ * and thin delegates onto `de.faserf:desktop-windows-core`.
  */
 object LauncherWindowsSupport {
-    const val APP_NAME = "SmartHomeLauncher"
-    const val APP_LABEL = "Smart Home Launcher"
-    const val EXE_NAME = "SmartHomeLauncher.exe"
-    const val INSTALLER_NAME = "SmartHomeLauncher-windows-x64.exe"
-    const val APP_USER_MODEL_ID = "FaserF.SmartHomeLauncher"
+    val APP_NAME: String = DesktopProjectIdentity.exeName
+    val APP_LABEL: String = DesktopProjectIdentity.displayName
+    val EXE_NAME: String = "${DesktopProjectIdentity.exeName}.exe"
+    val INSTALLER_NAME: String = "${DesktopProjectIdentity.exeName}-windows-x64.exe"
+    val APP_USER_MODEL_ID: String = "FaserF.${DesktopProjectIdentity.exeName}"
     const val CONTROL_ENV_ENABLE = "SMARTHOME_CONTROL_API"
-    const val DISPLAY_RECOVERY_KEY = "Software\\FaserF\\SmartHomeLauncher\\DisplayModeOverride"
+    val DISPLAY_RECOVERY_KEY: String = "Software\\FaserF\\${DesktopProjectIdentity.exeName}\\DisplayModeOverride"
 
     val RecoveryBackend: DisplayRecovery.Backend = RegistryRecoveryBackend(DISPLAY_RECOVERY_KEY)
 
     val FIREWALL_RULES: List<FirewallRuleSpec> = listOf(
-        FirewallRuleSpec("SmartHomeLauncher Companion 8765", "TCP", 8765),
-        FirewallRuleSpec("SmartHomeLauncher PhoneLink 8766", "TCP", 8766),
-        FirewallRuleSpec("SmartHomeLauncher MCP 8000", "TCP", 8000),
-        FirewallRuleSpec("SmartHomeLauncher mDNS 5353", "UDP", 5353),
+        FirewallRuleSpec("$APP_LABEL Companion 8765", "TCP", 8765),
+        FirewallRuleSpec("$APP_LABEL PhoneLink 8766", "TCP", 8766),
+        FirewallRuleSpec("$APP_LABEL MCP 8000", "TCP", 8000),
+        FirewallRuleSpec("$APP_LABEL mDNS 5353", "UDP", 5353),
     )
 
     val permissions: WindowsPermissionsInspector = WindowsPermissionsInspector(
@@ -139,7 +141,7 @@ object LauncherWindowsSupport {
         envelope = envelope,
         appUserModelId = APP_USER_MODEL_ID,
         appLabel = APP_LABEL,
-        urlScheme = "smarthomelauncher",
+        urlScheme = DesktopProjectIdentity.uriScheme,
         mutedApps = mutedApps,
         respectFocusAssist = respectFocusAssist,
         fallbackTrayNotify = fallbackTrayNotify,

@@ -3,16 +3,17 @@ package de.faserf.desktop
 import java.nio.file.Path
 
 /**
- * Command-line arguments for SmartHomeLauncher Desktop.
+ * Command-line arguments for Cevlon Desktop.
  *
- * A `faserf-app://` deep link MUST be the final argument: nothing may follow it, preventing a link
- * containing quotes from injecting extra `--mpv-opt` or `--mpv-log` arguments under Windows argument splitting.
+ * A deep link (`cevlon://` or legacy `faserf-app://`) MUST be the final argument: nothing may
+ * follow it, preventing a link containing quotes from injecting extra flags under Windows splitting.
  */
 data class Cli(
     val mpvLog: Path? = null,
     val mpvOptions: Map<String, String> = emptyMap(),
     val link: String? = null,
     val minimized: Boolean = false,
+    val headless: Boolean = false,
     val controlApiEnabled: Boolean = false,
     val controlApiPort: Int = 0,
     val dataDir: Path? = null,
@@ -28,14 +29,21 @@ data class Cli(
     class Error(message: String) : Exception(message)
 
     companion object {
-        const val SCHEME = "faserf-app"
+        val SCHEME: String = DesktopProjectIdentity.uriScheme
+        const val LEGACY_SCHEME = "faserf-app"
+
+        val ACCEPTED_SCHEMES: List<String> = listOf(SCHEME, LEGACY_SCHEME).distinct()
+
+        fun isAcceptedSchemeLink(arg: String): Boolean =
+            ACCEPTED_SCHEMES.any { arg.startsWith("$it:", ignoreCase = true) }
 
         val USAGE: String = """
-            usage: SmartHomeLauncher [--minimized] [--tv-os] [--oobe] [--fullscreen] [--ui-mode auto|tv|desktop] [--bootstrap <file>] [--kiosk-browser <path>] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
-                   SmartHomeLauncher [--data-dir <dir>] ctl <cmd> [json]
+            usage: ${DesktopProjectIdentity.exeName} [--minimized] [--headless] [--tv-os] [--oobe] [--fullscreen] [--ui-mode auto|tv|desktop] [--bootstrap <file>] [--kiosk-browser <path>] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
+                   ${DesktopProjectIdentity.exeName} [--data-dir <dir>] ctl <cmd> [json]
               <$SCHEME:// link>
-                            hand this deep link to the app once it runs; must be the last argument
+                            hand this deep link to the app once it runs (also accepts $LEGACY_SCHEME://); must be the last argument
               --minimized   start hidden in the system tray (used by Windows autostart)
+              --headless    start background companion/MCP/control services without GUI (used by Windows Service)
               --tv-os       start in 10-ft TV OS mode (Google TV shell + LAN companion)
               --oobe        force first-run Smart Setup (BT/Phone/HA pairing) wizard
               --fullscreen  open fullscreen borderless window
@@ -57,6 +65,7 @@ data class Cli(
             val mpvOptions = linkedMapOf<String, String>()
             var link: String? = null
             var minimized = false
+            var headless = false
             var controlApiEnabled = false
             var controlApiPort = 0
             var dataDir: Path? = null
@@ -74,6 +83,7 @@ data class Cli(
                 if (link != null) throw Error("nothing may follow the $SCHEME:// link, got '${args[i]}'")
                 when (val arg = args[i]) {
                     "--minimized" -> minimized = true
+                    "--headless" -> headless = true
                     "--tv-os" -> {
                         tvOs = true
                         fullscreen = true
@@ -101,7 +111,7 @@ data class Cli(
                             if (ctlCommand != null) throw Error("duplicate 'ctl' subcommand")
                             ctlCommand = value("ctl")
                             val maybeJson = args.getOrNull(i + 1)
-                            if (maybeJson != null && !maybeJson.startsWith("--") && !maybeJson.startsWith("$SCHEME:", ignoreCase = true)) {
+                            if (maybeJson != null && !maybeJson.startsWith("--") && !isAcceptedSchemeLink(maybeJson)) {
                                 ctlArgsJson = maybeJson
                                 i++
                             }
@@ -114,7 +124,7 @@ data class Cli(
                             mpvOptions[kv.substring(0, eq)] = kv.substring(eq + 1)
                         }
                         extraOption(arg) { value(arg) } -> Unit
-                        arg.startsWith("$SCHEME:", ignoreCase = true) -> link = arg
+                        isAcceptedSchemeLink(arg) -> link = arg
                         else -> throw Error("unknown argument '$arg'")
                     }
                 }
@@ -125,6 +135,7 @@ data class Cli(
                 mpvOptions = mpvOptions,
                 link = link,
                 minimized = minimized,
+                headless = headless,
                 controlApiEnabled = controlApiEnabled,
                 controlApiPort = controlApiPort,
                 dataDir = dataDir,

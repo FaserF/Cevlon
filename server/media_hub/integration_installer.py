@@ -40,7 +40,7 @@ def _read_local_version(dest_dir: Path) -> str:
     try:
         data = json.loads(manifest.read_text(encoding="utf-8"))
         return str(data.get("version") or "").strip()
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return ""
 
 
@@ -58,7 +58,7 @@ async def ensure_ha_mediahub_integration(*, enabled: bool = True, github_token: 
     headers: dict[str, str] = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "SmartHomeLauncher-MediaHub/2.0",
+        "User-Agent": "Cevlon-MediaHub/2.0",
     }
 
     try:
@@ -67,7 +67,7 @@ async def ensure_ha_mediahub_integration(*, enabled: bool = True, github_token: 
                 client,
                 f"/repos/{_REPO}/releases/latest",
                 github_token=github_token,
-                user_agent="SmartHomeLauncher-MediaHub/2.0",
+                user_agent="Cevlon-MediaHub/2.0",
             )
             if status_code == 200 and body:
                 rel_json = json.loads(body.decode("utf-8"))

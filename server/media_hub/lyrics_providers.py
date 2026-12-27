@@ -15,7 +15,7 @@ import httpx
 from .lyrics_romanize import romanize
 
 _LOGGER = logging.getLogger("media_hub.lyrics_providers")
-_USER_AGENT = "SmartHomeLauncher-MediaHub/1.0"
+_USER_AGENT = "Cevlon-MediaHub/1.0"
 
 _RUBY_HTML_RE = re.compile(r"<ruby>\s*([^<]+?)\s*<rt>\s*([^<]+?)\s*</rt>\s*</ruby>", re.IGNORECASE)
 _RUBY_ANGLE_RE = re.compile(r"([\u4e00-\u9fff\u3040-\u30ff]+)\u300a([^\u300b]+)\u300b")
@@ -316,7 +316,11 @@ async def paxsenix_ttml_fetch(
             return None
         resp.raise_for_status()
         ctype = resp.headers.get("content-type", "").lower()
-        ttml_xml = resp.text if "xml" in ctype or resp.text.lstrip().startswith("<") else str((resp.json() or {}).get("ttml") or "")
+        ttml_xml = (
+            resp.text
+            if "xml" in ctype or resp.text.lstrip().startswith("<")
+            else str((resp.json() or {}).get("ttml") or "")
+        )
         lines = parse_ttml(ttml_xml)
         return {"provider": "paxsenix_ttml", "lines": lines, "plain": ""} if lines else None
     except (httpx.HTTPError, ValueError, TypeError) as exc:

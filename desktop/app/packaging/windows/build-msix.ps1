@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Builds a SmartHomeLauncher-windows.msixbundle for Microsoft Store submission or local signed testing.
+# Builds a Cevlon-windows.msixbundle for Microsoft Store submission or local signed testing.
 #
 # Usage:
 #   desktop/app/packaging/windows/build-msix.ps1 -X64AppDir <image> [-Arm64AppDir <image>] -Version <X.Y.Z> [-OutputDir <dir>] [-SignCertThumbprint <sha1>]
@@ -33,7 +33,17 @@ function New-AppxManifest {
         [Parameter(Mandatory)][string]$Architecture
     )
 
-    $IdentityName = "FaserF.SmartHomeLauncher"
+    $IdentityPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path "app-identity.json"
+    $DisplayName = "Cevlon"
+    $ExePrefix = "Cevlon"
+    $UriScheme = "cevlon"
+    if (Test-Path -LiteralPath $IdentityPath -PathType Leaf) {
+        $Ident = Get-Content -LiteralPath $IdentityPath -Raw | ConvertFrom-Json
+        if ($Ident.displayName) { $DisplayName = [string]$Ident.displayName }
+        if ($Ident.exeName) { $ExePrefix = [string]$Ident.exeName }
+        if ($Ident.uriScheme) { $UriScheme = [string]$Ident.uriScheme }
+    }
+    $IdentityName = "FaserF.$ExePrefix"
     $Publisher = "CN=FaserF"
     $PublisherDisplayName = "FaserF"
 
@@ -51,7 +61,7 @@ function New-AppxManifest {
             ProcessorArchitecture="$Architecture" />
 
   <Properties>
-    <DisplayName>Smart Home Launcher</DisplayName>
+    <DisplayName>$DisplayName</DisplayName>
     <PublisherDisplayName>$PublisherDisplayName</PublisherDisplayName>
     <Logo>assets\StoreLogo.png</Logo>
   </Properties>
@@ -74,8 +84,8 @@ function New-AppxManifest {
   </Capabilities>
 
   <Applications>
-    <Application Id="SmartHomeLauncher" Executable="SmartHomeLauncher.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Smart Home Launcher"
+    <Application Id="$ExePrefix" Executable="$ExePrefix.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="$DisplayName"
                           Description="Unified Cinema, Music, Live TV, and Smart Home Desktop Client"
                           BackgroundColor="transparent"
                           Square150x150Logo="assets\Square150x150Logo.png"
@@ -85,6 +95,9 @@ function New-AppxManifest {
         <uap:SplashScreen Image="assets\SplashScreen.png" />
       </uap:VisualElements>
       <Extensions>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="$UriScheme" Parameters="&quot;%1&quot;" />
+        </uap3:Extension>
         <uap3:Extension Category="windows.protocol">
           <uap3:Protocol Name="faserf-app" Parameters="&quot;%1&quot;" />
         </uap3:Extension>
@@ -163,6 +176,13 @@ if ($Packaging) {
     $PriConfigXml.Save($PriConfig)
 }
 
+$IdentityFile = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path "app-identity.json"
+$MsixPrefix = "Cevlon"
+if (Test-Path -LiteralPath $IdentityFile -PathType Leaf) {
+    $MsixIdent = Get-Content -LiteralPath $IdentityFile -Raw | ConvertFrom-Json
+    if ($MsixIdent.exeName) { $MsixPrefix = [string]$MsixIdent.exeName }
+}
+
 foreach ($Architecture in $AppDirs.Keys) {
     $Staging = Join-Path $StagingRoot $Architecture
     New-Item -ItemType Directory -Path $Staging -Force | Out-Null
@@ -177,11 +197,11 @@ foreach ($Architecture in $AppDirs.Keys) {
         "new", "/pr", $Staging, "/cf", $PriConfig, "/of", (Join-Path $Staging "resources.pri"), "/o"
     )
     Invoke-Tool -Tool $MakeAppx -Arguments @(
-        "pack", "/d", $Staging, "/p", (Join-Path $PackageDir "SmartHomeLauncher-$Architecture.msix"), "/o"
+        "pack", "/d", $Staging, "/p", (Join-Path $PackageDir "$MsixPrefix-$Architecture.msix"), "/o"
     )
 }
 
-$Bundle = Join-Path $ResolvedOutput "SmartHomeLauncher-windows.msixbundle"
+$Bundle = Join-Path $ResolvedOutput "$MsixPrefix-windows.msixbundle"
 Invoke-Tool -Tool $MakeAppx -Arguments @("bundle", "/d", $PackageDir, "/p", $Bundle, "/bv", $MsixVersion, "/o")
 
 $EffectiveThumbprint = $SignCertThumbprint

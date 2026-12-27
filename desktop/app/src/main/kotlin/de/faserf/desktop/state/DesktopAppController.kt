@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 import java.io.Closeable
 
-/** Unified state coordinator for the Smart Home Launcher Compose Desktop Super-App. */
+/** Unified state coordinator for the Cevlon Compose Desktop Super-App. */
 class DesktopAppController(
     private val settingsStore: DesktopSettingsStore = DesktopSettingsStore(),
     private val http: OkHttpClient = OkHttpClient(),

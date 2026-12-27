@@ -25,6 +25,7 @@ import de.faserf.desktop.ui.toPanelCallbacks
 import de.faserf.desktop.ui.toPanelState
 import de.faserf.desktop.windows.DesktopSystemTray
 import de.faserf.desktop.windows.LauncherWindowsSupport
+import de.faserf.desktop.windows.WindowsInteractiveHandoff
 import de.faserf.desktop.windows.WindowsNativeCoordinator
 import de.faserf.desktop.windows.WindowsSingleInstanceIpc
 import de.faserf.desktop.windows.WindowsToastBridge
@@ -37,17 +38,18 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import java.net.URI
 import java.net.URLDecoder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 /**
- * Entrypoint for `SmartHomeLauncher.exe` (Native Windows 11 `compose-dcomp` Super-App).
+ * Entrypoint for Cevlon Desktop (Native Windows 11 `compose-dcomp` Super-App & Linux TV OS).
  *
  * Startup hygiene:
- * - Parses CLI flags and optional trailing `faserf-app://` deep link.
- * - Registers portable `faserf-app://` protocol handler when applicable.
- * - Recovers any display mode/HDR state left behind by an abnormal prior exit on Windows.
- * - Prepares bundled Noto CJK/Hangul subtitle fonts for libmpv.
- * - Launches the native DirectComposition window with Win32 DWM chrome + FFM System Tray.
+ * - Parses CLI flags (`--headless`, `--minimized`, etc.) and optional trailing deep link.
+ * - Registers portable `cevlon://` and legacy `faserf-app://` protocol handlers when applicable.
+ * - In `--headless` / Windows Session 0 mode, runs background companion/MCP/control services.
+ * - Otherwise launches the native DirectComposition window with Win32 DWM chrome + FFM System Tray.
  */
 fun main(args: Array<String>) {
     val cli = try {
@@ -77,11 +79,13 @@ fun main(args: Array<String>) {
     }
 
     val controlApiEnabled = cli.controlApiEnabled || DesktopControlServer.isEnabledByEnv(LauncherWindowsSupport.CONTROL_ENV_ENABLE)
+    val isHeadlessWindows = cli.headless || WindowsInteractiveHandoff.isWindowsSessionZero()
 
-    LinkRegistration.register()
-
-    if (System.getProperty("os.name").startsWith("Windows")) {
-        de.faserf.desktop.windows.DisplayRecovery.recover(LauncherWindowsSupport.RecoveryBackend)
+    if (!isHeadlessWindows) {
+        LinkRegistration.register()
+        if (System.getProperty("os.name").startsWith("Windows")) {
+            de.faserf.desktop.windows.DisplayRecovery.recover(LauncherWindowsSupport.RecoveryBackend)
+        }
     }
 
     val fontsDir = DesktopSubtitleFonts(DesktopCache.dataDirectory().resolve("subtitle-fonts")).mpvDirectory()
@@ -141,6 +145,12 @@ fun main(args: Array<String>) {
         return
     }
 
+    // Headless / Windows Session 0 service path (no GUI window, tray, or native hotkey chrome).
+    if (isHeadlessWindows) {
+        runHeadlessService(cli, controller, controlApiEnabled, appScope)
+        return
+    }
+
     val appWindow = AppWindow(initialTitle = DesktopProjectIdentity.displayName)
     val singleInstanceIpc = WindowsSingleInstanceIpc(
         dataDir = DesktopCache.dataDirectory(),
@@ -157,6 +167,14 @@ fun main(args: Array<String>) {
         DesktopLog.i("Main") { "Forwarded launch arguments to running instance; exiting." }
         singleInstanceIpc.close()
         return
+    }
+    val interactiveHandoff = if (WindowsInteractiveHandoff.isWindows()) {
+        WindowsInteractiveHandoff(
+            dataDir = DesktopCache.dataDirectory(),
+            companionPort = controller.state.value.preferences.companionPort,
+        ).also { it.acquireAndWaitForPorts() }
+    } else {
+        null
     }
     val nativeCoordinator = WindowsNativeCoordinator(
         onOpenHermes = {
@@ -192,7 +210,7 @@ fun main(args: Array<String>) {
     ).also { DesktopRemoteAgentController.activeInstance = it }
     val spotifyConnect = de.faserf.desktop.audio.DesktopSpotifyConnectReceiver(
         dataDir = DesktopCache.dataDirectory().toFile(),
-        deviceNameProvider = { "Smart Home Launcher PC" },
+        deviceNameProvider = { "${DesktopProjectIdentity.displayName} PC" },
     )
     val controlServer = if (!controlApiEnabled) null else {
         val target = DesktopControlTarget(controller)
@@ -260,6 +278,7 @@ fun main(args: Array<String>) {
         runCatching { remoteAgent.close() }
         runCatching { tray.close() }
         runCatching { controller.close() }
+        runCatching { interactiveHandoff?.close() }
     }
     appWindow.onClose = { reason ->
         if (reason is DirectCompositionCloseReason.Failure) {
@@ -267,7 +286,7 @@ fun main(args: Array<String>) {
             appWindow.close()
         } else if (!controlApiEnabled && System.getProperty("os.name").startsWith("Windows") && tray.install()) {
             appWindow.hide()
-            tray.showNotification("Smart Home Launcher", "Running in background for Phone Link")
+            tray.showNotification(DesktopProjectIdentity.displayName, "Running in background for Phone Link")
         } else {
             appWindow.close()
         }
@@ -341,13 +360,64 @@ fun main(args: Array<String>) {
     if (exitCode != 0) exitProcess(exitCode)
 }
 
+private fun runHeadlessService(
+    cli: Cli,
+    controller: DesktopAppController,
+    controlApiEnabled: Boolean,
+    appScope: CoroutineScope,
+) {
+    DesktopLog.i("Main") { "Starting ${DesktopProjectIdentity.displayName} in headless service mode (dataDir=${DesktopCache.dataDirectory()})" }
+    val remoteAgent = DesktopRemoteAgentController(
+        dataDir = DesktopCache.dataDirectory(),
+        initialPreset = controller.state.value.preferences.activePreset,
+        companionPort = controller.state.value.preferences.companionPort,
+    ).also { DesktopRemoteAgentController.activeInstance = it }
+    val spotifyConnect = de.faserf.desktop.audio.DesktopSpotifyConnectReceiver(
+        dataDir = DesktopCache.dataDirectory().toFile(),
+        deviceNameProvider = { "${DesktopProjectIdentity.displayName} Service" },
+    )
+    val controlServer = if (!controlApiEnabled) null else {
+        val dispatcher = ControlDispatcher(DesktopControlTarget(controller))
+        DesktopControlServer(
+            dataDir = DesktopCache.dataDirectory(),
+            requestedPort = cli.controlApiPort,
+            handler = dispatcher::dispatchRaw,
+        )
+    }
+    val stopLatch = CountDownLatch(1)
+    val closedOnce = AtomicBoolean(false)
+    fun shutdownHeadless() {
+        if (!closedOnce.compareAndSet(false, true)) return
+        runCatching { spotifyConnect.stop() }
+        runCatching { controlServer?.close() }
+        runCatching { remoteAgent.close() }
+        runCatching { controller.close() }
+        runCatching { appScope.cancel() }
+        stopLatch.countDown()
+    }
+    Runtime.getRuntime().addShutdownHook(Thread(::shutdownHeadless, "cevlon-headless-shutdown"))
+    runCatching { controlServer?.start() }
+    runCatching { remoteAgent.start() }
+    runCatching { controller.start(initialDeepLink = cli.link) }
+    runCatching { controller.phoneLink.startDiscovery() }
+    runCatching { spotifyConnect.start() }
+    try {
+        stopLatch.await()
+    } catch (_: InterruptedException) {
+        Thread.currentThread().interrupt()
+    } finally {
+        shutdownHeadless()
+    }
+}
+
 internal fun handleNotificationDeepLink(
     rawLink: String,
     controller: DesktopAppController,
     scope: CoroutineScope,
 ): Boolean {
     val uri = runCatching { URI(rawLink) }.getOrNull() ?: return false
-    if (!uri.scheme.equals(Cli.SCHEME, ignoreCase = true) || !uri.host.equals("notif", ignoreCase = true)) {
+    val schemeOk = Cli.ACCEPTED_SCHEMES.any { uri.scheme.equals(it, ignoreCase = true) }
+    if (!schemeOk || !uri.host.equals("notif", ignoreCase = true)) {
         return false
     }
     val params = uri.rawQuery.orEmpty()

@@ -87,7 +87,7 @@ export function WindowsPcRemoteCard({
   onRefresh,
 }: WindowsPcRemoteCardProps) {
   const [showToastForm, setShowToastForm] = useState(false);
-  const [toastTitle, setToastTitle] = useState("Smart Home Launcher");
+  const [toastTitle, setToastTitle] = useState("Cevlon");
   const [toastBody, setToastBody] = useState("");
 
   const isOnline = status?.online ?? false;

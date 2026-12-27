@@ -19,7 +19,7 @@
     <string name="desk_language_en">English</string>
     <string name="desk_language_de">Deutsch</string>
     <string name="desk_autostart_title">Start minimized with Windows</string>
-    <string name="desk_autostart_subtitle">Launch Smart Home Launcher in the system tray when signing in</string>
+    <string name="desk_autostart_subtitle">Launch Cevlon in the system tray when signing in</string>
     <string name="desk_toggle_tv_mode">Force 10-ft TV Mode</string>
     <string name="desk_toggle_afr">Auto Frame Rate Matching</string>
     <string name="desk_toggle_res">Match Display Resolution</string>
@@ -43,7 +43,7 @@
     <string name="desk_confirm_cast_pair">Confirm Cast Pairing</string>
     <string name="desk_connect">Connect</string>
     <string name="desk_connect_server">Connect Media Server (Jellyfin / Emby)</string>
-    <string name="desk_credits_line">Smart Home Launcher Desktop v0.5.0 • GPL-3.0-only • libmpv + JNA + Compose Desktop</string>
+    <string name="desk_credits_line">Cevlon Desktop • GPL-3.0-only • libmpv + JNA + Compose Desktop</string>
     <string name="desk_cross_search_hint">Cross-server search (movies, series, people)</string>
     <string name="desk_custom_mpv_conf">Custom mpv.conf lines</string>
     <string name="desk_delete">Delete</string>

@@ -121,12 +121,26 @@ class DesktopPluginSecretVault(
         private const val INDEX_STORAGE_KEY = "plugin:__index__"
 
         fun createDefault(dataDir: Path): DesktopPluginSecretVault =
-            DesktopPluginSecretVault(desktopSecretStore(dataDir))
+            DesktopPluginSecretVault(launcherSecretStore(dataDir))
     }
 }
 
+/** True when [directory] lives under Windows `ProgramData`, requiring a machine-shared vault. */
+internal fun isSharedProgramDataDir(
+    directory: Path,
+    osName: String = System.getProperty("os.name").orEmpty(),
+): Boolean {
+    if (!osName.startsWith("Windows", ignoreCase = true)) return false
+    val normalized = directory.toString().replace('\\', '/').lowercase()
+    return normalized.contains("/programdata/") || normalized.endsWith("/programdata")
+}
+
 fun launcherSecretStore(directory: Path = DesktopCache.dataDirectory()): SecretStore =
-    if (LinuxPlatform.isLinux()) LinuxSecretStoreAdapter(directory) else desktopSecretStore(directory)
+    if (LinuxPlatform.isLinux() || isSharedProgramDataDir(directory)) {
+        LinuxSecretStoreAdapter(directory)
+    } else {
+        desktopSecretStore(directory)
+    }
 
 /** Adapts [LinuxSecretStore] (AES-256-GCM keyfile vault in `desktop-linux-core`) to [SecretStore]. */
 private class LinuxSecretStoreAdapter(directory: Path) : SecretStore {

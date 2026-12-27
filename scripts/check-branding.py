@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-"""Zero-branding CI gate for SmartHome Launcher.
+"""Zero-branding & legacy-brand CI gate for Cevlon.
 
-Fails with exit code 1 if any forbidden upstream brand token appears
-(case-insensitively) outside explicitly allowlisted notice/license paths.
+Fails with exit code 1 if:
+- any forbidden upstream brand token appears outside allowlisted notice/license paths; or
+- any legacy "Smart Home Launcher" / "SmartHomeLauncher" token appears in user-facing
+  source trees outside the narrow migration/compatibility allowlist.
 """
 
 from __future__ import annotations
@@ -17,6 +19,30 @@ from pathlib import Path
 FORBIDDEN_PATTERN: re.Pattern[str] = re.compile(
     r"(plezy|tasker|tellyscope|revera)",
     re.IGNORECASE,
+)
+
+LEGACY_BRAND_PATTERN: re.Pattern[str] = re.compile(
+    r"(Smart Home Launcher|SmartHomeLauncher)",
+)
+
+LEGACY_SCAN_PREFIXES: tuple[str, ...] = (
+    "desktop/app/src/main/",
+    "desktop/app/packaging/windows/",
+    "app/src/main/res/",
+    "web/src/",
+    "server/",
+)
+
+LEGACY_ALLOWLIST_FILES: frozenset[str] = frozenset(
+    {
+        "desktop/app/src/main/kotlin/de/faserf/desktop/DesktopCache.kt",
+        "desktop/app/src/main/kotlin/de/faserf/desktop/AppWindow.kt",
+        "desktop/app/src/main/kotlin/de/faserf/desktop/windows/WindowsAutostart.kt",
+        "desktop/app/src/main/kotlin/de/faserf/desktop/ui/SettingsPillars.kt",
+        "desktop/app/packaging/windows/build-installer.ps1",
+        "desktop/app/packaging/windows/app-image.ps1",
+        "desktop/app/packaging/windows/test_windows_packaging.py",
+    }
 )
 
 EXCLUDED_DIRS: frozenset[str] = frozenset(
@@ -81,6 +107,12 @@ def is_allowlisted(rel_posix: str, full_path: Path | None = None) -> bool:
     return "/assets/licenses/" in f"/{rel_posix}"
 
 
+def is_legacy_checked(rel_posix: str) -> bool:
+    if rel_posix in LEGACY_ALLOWLIST_FILES:
+        return False
+    return any(rel_posix.startswith(prefix) for prefix in LEGACY_SCAN_PREFIXES)
+
+
 def scan_file(path: Path, rel_posix: str) -> list[str]:
     if path.suffix.lower() in BINARY_EXTENSIONS:
         return []
@@ -92,10 +124,19 @@ def scan_file(path: Path, rel_posix: str) -> list[str]:
         return []
     text = raw.decode("utf-8", errors="replace")
     findings: list[str] = []
+    check_legacy = is_legacy_checked(rel_posix)
     for line_no, line in enumerate(text.splitlines(), start=1):
         match = FORBIDDEN_PATTERN.search(line)
         if match is not None:
-            findings.append(f"{rel_posix}:{line_no}: forbidden token '{match.group(0)}'")
+            findings.append(
+                f"{rel_posix}:{line_no}: forbidden token '{match.group(0)}'"
+            )
+        if check_legacy:
+            legacy = LEGACY_BRAND_PATTERN.search(line)
+            if legacy is not None:
+                findings.append(
+                    f"{rel_posix}:{line_no}: legacy brand token '{legacy.group(0)}'"
+                )
     return findings
 
 
@@ -116,27 +157,42 @@ def run_self_test() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "clean.kt").write_text("class CinemaEngine\n", encoding="utf-8")
-        (root / "THIRD_PARTY_NOTICES.md").write_text("plezy tasker tellyscope revera\n", encoding="utf-8")
+        (root / "THIRD_PARTY_NOTICES.md").write_text(
+            "plezy tasker tellyscope revera\n", encoding="utf-8"
+        )
         lic_dir = root / "app/src/main/assets/licenses"
         lic_dir.mkdir(parents=True)
         (lic_dir / "notice.txt").write_text("Plezy GPL-3.0\n", encoding="utf-8")
         desk_lic = root / "desktop/licenses"
         desk_lic.mkdir(parents=True)
         (desk_lic / "notice.txt").write_text("Plezy desktop\n", encoding="utf-8")
+        allow_dir = root / "desktop/app/src/main/kotlin/de/faserf/desktop"
+        allow_dir.mkdir(parents=True)
+        (allow_dir / "DesktopCache.kt").write_text(
+            'const val LEGACY = "SmartHomeLauncher"\n', encoding="utf-8"
+        )
         assert scan_root(root) == [], "Expected clean self-test fixture to pass"
 
         dirty = root / "dirty.kt"
-        dirty.write_text("val x = \"Revera\"\n// tasker\n", encoding="utf-8")
+        dirty.write_text('val x = "Revera"\n// tasker\n', encoding="utf-8")
+        web_dir = root / "web/src"
+        web_dir.mkdir(parents=True)
+        (web_dir / "banner.tsx").write_text(
+            "<span>Smart Home Launcher</span>\n", encoding="utf-8"
+        )
         hits = scan_root(root)
-        assert len(hits) == 2, f"Expected 2 hits, got {hits}"
+        assert len(hits) == 3, f"Expected 3 hits, got {hits}"
         assert hits[0].startswith("dirty.kt:1:"), hits[0]
         assert hits[1].startswith("dirty.kt:2:"), hits[1]
+        assert "legacy brand token" in hits[2], hits[2]
     print("check-branding.py self-test: OK")
     return 0
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Verify zero forbidden upstream branding.")
+    parser = argparse.ArgumentParser(
+        description="Verify zero forbidden upstream branding and legacy names."
+    )
     parser.add_argument(
         "--root",
         type=Path,

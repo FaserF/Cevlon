@@ -54,7 +54,7 @@ async def fetch_song_meaning(title: str, artist: str = "", timeout_s: float = 5.
             resp = await client.get(
                 _GENIUS_SEARCH_URL,
                 params={"q": query},
-                headers={"User-Agent": "SmartHomeLauncher-MediaHub/1.0", "Accept": "application/json"},
+                headers={"User-Agent": "Cevlon-MediaHub/1.0", "Accept": "application/json"},
             )
             resp.raise_for_status()
             data = resp.json()
@@ -85,7 +85,7 @@ async def fetch_song_meaning(title: str, artist: str = "", timeout_s: float = 5.
         annotations.append(
             {
                 "label": "Community Annotations",
-                "text": f"{best_hit['annotation_count']} annotations available on Genius for \"{best_hit.get('title', t_clean)}\".",
+                "text": f'{best_hit["annotation_count"]} annotations available on Genius for "{best_hit.get("title", t_clean)}".',
             }
         )
     if release:

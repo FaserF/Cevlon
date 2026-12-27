@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Unified HTTP/WebSocket gateway for Smart Home Launcher Super-App Hub.
+"""Unified HTTP/WebSocket gateway for Cevlon Super-App Hub.
 
 Routes Media Hub API traffic to the internal FastAPI engine (127.0.0.1:8199),
 routes Hermes Agent Hub / Smart Home / Fleet / Comms / Webhook traffic to the

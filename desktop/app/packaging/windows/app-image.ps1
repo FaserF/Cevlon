@@ -109,6 +109,12 @@ function Assert-AppImage {
     } else {
         Write-Host "Note: $Architecture app image has no bundled gamakay-daemon.exe" -ForegroundColor Yellow
     }
+    $ServiceExe = Join-Path $AppDir "${ExePrefix}Service.exe"
+    if (Test-Path -LiteralPath $ServiceExe -PathType Leaf) {
+        $BinariesToCheck += $ServiceExe
+    } else {
+        Write-Host "Note: $Architecture app image has no bundled ${ExePrefix}Service.exe yet" -ForegroundColor Yellow
+    }
     foreach ($Binary in $BinariesToCheck) {
         $Machine = Get-PeMachine -Path $Binary
         if ($Machine -ne $PeMachines[$Architecture]) {

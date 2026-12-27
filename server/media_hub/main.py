@@ -1,4 +1,4 @@
-"""FastAPI entrypoint and state orchestrator for Smart Home Launcher Hub Add-on."""
+"""FastAPI entrypoint and state orchestrator for Cevlon Hub Add-on."""
 
 from __future__ import annotations
 

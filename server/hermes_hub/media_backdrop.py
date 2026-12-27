@@ -24,15 +24,13 @@ media_backdrop_routes = web.RouteTableDef()
 _CACHE_TTL_SECONDS = 6 * 3600
 _CACHE_MAX_ENTRIES = 512
 _REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=3.5)
-_HEADERS = {"User-Agent": "SmartHomeLauncher/1.0 (Media Backdrop Resolver)"}
+_HEADERS = {"User-Agent": "Cevlon/1.0 (Media Backdrop Resolver)"}
 
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 
 
 def _cache_key(media_type: str, artist: str, title: str, album: str, video_id: str) -> str:
-    return "|".join(
-        part.strip().lower() for part in (media_type, video_id, artist, title, album)
-    )
+    return "|".join(part.strip().lower() for part in (media_type, video_id, artist, title, album))
 
 
 def _store_cache(key: str, payload: dict[str, Any]) -> None:
@@ -143,7 +141,9 @@ async def _resolve_deezer_artist(session: aiohttp.ClientSession, artist: str) ->
     return None
 
 
-async def _resolve_itunes_artwork(session: aiohttp.ClientSession, artist: str, title: str, album: str) -> dict[str, Any] | None:
+async def _resolve_itunes_artwork(
+    session: aiohttp.ClientSession, artist: str, title: str, album: str
+) -> dict[str, Any] | None:
     term = " ".join(p.strip() for p in (artist, album or title) if p.strip())
     if not term:
         return None

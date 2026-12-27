@@ -118,14 +118,7 @@ def is_allowed_video_proxy_url(raw_url: str, *, extra_hosts: Iterable[str] | Non
 def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
-    return (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_multicast
-        or ip.is_unspecified
-    )
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
 
 
 def _resolves_to_public_ip(host: str) -> bool:
@@ -164,7 +157,7 @@ async def proxy_video_stream(
     if not await asyncio.to_thread(_resolves_to_public_ip, initial_host):
         raise HTTPException(status_code=403, detail="Blocked video proxy target resolving to non-public IP")
 
-    fwd_headers: dict[str, str] = {"User-Agent": "SmartHomeLauncher-MediaHub/1.0"}
+    fwd_headers: dict[str, str] = {"User-Agent": "Cevlon-MediaHub/1.0"}
     fwd_headers.update(get_registered_video_headers(url))
     range_hdr = request.headers.get("range")
     if range_hdr:
@@ -290,12 +283,12 @@ def build_synthetic_dash_mpd(
             continue
         codecs = _normalize_codec(str(fmt.get("vcodec") or ""), is_audio=False)
         fps = float(fmt.get("fps") or 0.0)
-        fps_attr = f' frameRate={quoteattr(str(round(fps)))}' if fps > 0 else ""
-        dim_attrs = f' width={quoteattr(str(width))} height={quoteattr(str(height))}' if width and height else ""
+        fps_attr = f" frameRate={quoteattr(str(round(fps)))}" if fps > 0 else ""
+        dim_attrs = f" width={quoteattr(str(width))} height={quoteattr(str(height))}" if width and height else ""
         base_url = _proxy_ref(url, headers) if use_proxy else url
         video_reps.append(
-            f'      <Representation id={quoteattr(rep_id)} mimeType={quoteattr(mime)} '
-            f'codecs={quoteattr(codecs)} bandwidth={quoteattr(str(tbr_bps))}{dim_attrs}{fps_attr}>\n'
+            f"      <Representation id={quoteattr(rep_id)} mimeType={quoteattr(mime)} "
+            f"codecs={quoteattr(codecs)} bandwidth={quoteattr(str(tbr_bps))}{dim_attrs}{fps_attr}>\n"
             f"        <BaseURL>{_xml_escape_text(base_url)}</BaseURL>\n"
             f"      </Representation>"
         )
@@ -316,8 +309,8 @@ def build_synthetic_dash_mpd(
         codecs = "opus" if "webm" in mime else "mp4a.40.2"
         base_url = _proxy_ref(url, headers) if use_proxy else url
         audio_reps.append(
-            f'      <Representation id={quoteattr(rep_id)} mimeType={quoteattr(mime)} '
-            f'codecs={quoteattr(codecs)} bandwidth={quoteattr(str(bps))}>\n'
+            f"      <Representation id={quoteattr(rep_id)} mimeType={quoteattr(mime)} "
+            f"codecs={quoteattr(codecs)} bandwidth={quoteattr(str(bps))}>\n"
             f"        <BaseURL>{_xml_escape_text(base_url)}</BaseURL>\n"
             f"      </Representation>"
         )
@@ -373,9 +366,7 @@ def build_preview_metadata(
         low_muxed = [
             f
             for f in formats
-            if isinstance(f, dict)
-            and f.get("is_muxed")
-            and str(f.get("url") or "").startswith(("http://", "https://"))
+            if isinstance(f, dict) and f.get("is_muxed") and str(f.get("url") or "").startswith(("http://", "https://"))
         ]
         if low_muxed:
             low_muxed.sort(key=lambda f: int(f.get("height") or 9999))

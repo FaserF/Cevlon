@@ -109,5 +109,5 @@ class DesktopSpotifyConnectReceiver(
     }
 
     private fun resolveDeviceName(): String =
-        deviceNameProvider().trim().ifBlank { "Smart Home Launcher PC" }
+        deviceNameProvider().trim().ifBlank { "${de.faserf.desktop.DesktopProjectIdentity.displayName} PC" }
 }

@@ -23,7 +23,7 @@ describe("Cast Receiver bootstrap & session loading", () => {
     bootstrapCastReceiver();
     const root = document.getElementById("receiver-root")!;
     expect(root.textContent).toContain("Preview Mode");
-    expect(root.textContent).toContain("Connected to Smart Home Launcher");
+    expect(root.textContent).toContain("Connected to Cevlon");
     expect(apiFetchMock).not.toHaveBeenCalled();
   });
 

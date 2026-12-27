@@ -44,7 +44,7 @@ DEFAULT_SEED_PREFERENCES: tuple[tuple[str, str, str, str, float], ...] = (
 
 CORE_CONSTITUTION = (
     "CORE CONSTITUTION:\n"
-    "1. Owner & Chairman of the Board is Smart Home Launcher Contributors (@FaserF).\n"
+    "1. Owner & Chairman of the Board is Cevlon Contributors (@FaserF).\n"
     "2. Never commit secrets, passwords, or tokens to repository code.\n"
     "3. Production deployments and destructive commands require explicit HITL authorization.\n"
     "4. Language default is strictly English (EN).\n"

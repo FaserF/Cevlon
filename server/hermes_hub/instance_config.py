@@ -55,7 +55,7 @@ def load_instance_config() -> dict[str, Any]:
             log.warning("Failed reading instance config: %s", exc)
 
     return {
-        "instance_name": stored.get("instance_name") or os.getenv("HUB_INSTANCE_NAME", "Smart Home Launcher Hub"),
+        "instance_name": stored.get("instance_name") or os.getenv("HUB_INSTANCE_NAME", "Cevlon Hub"),
         "preset": stored.get("preset") or os.getenv("HUB_PRESET", "default"),
         "public_url": stored.get("public_url") or PUBLIC_URL,
         "default_locale": stored.get("default_locale") or os.getenv("HUB_DEFAULT_LOCALE", "en"),

@@ -1,4 +1,4 @@
-"""TV Studio routes for Smart Home Launcher Hub.
+"""TV Studio routes for Cevlon Hub.
 
 Provides API endpoints for live TV launcher preview, channel/app ordering,
 wallpaper/appearance customization, and Companion :8765 live push.

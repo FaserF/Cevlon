@@ -339,7 +339,7 @@ internal fun SidebarBrandHeader(expanded: Boolean) {
         ) {
             Icon(
                 imageVector = Icons.Default.Home,
-                contentDescription = "Smart Home Launcher",
+                contentDescription = de.faserf.desktop.DesktopProjectIdentity.displayName,
                 tint = palette.accent,
                 modifier = Modifier.size(16.dp),
             )

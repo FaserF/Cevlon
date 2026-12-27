@@ -197,7 +197,7 @@ object DesktopControlActions {
                 ok(actionId).put("mode", mode)
             }
             "handoff.send" -> {
-                val title = args.optString("title", state.playback?.title ?: "Smart Home Launcher")
+                val title = args.optString("title", state.playback?.title ?: de.faserf.desktop.DesktopProjectIdentity.displayName)
                 controller.openHandoff(
                     UniversalHandoffPayload(
                         kind = HandoffContentKind.VIRTUAL_APP,

@@ -405,7 +405,7 @@ def build_capability_manifest(version: str = DEFAULT_CAPABILITY_VERSION) -> dict
         "version": version,
         "namespace": CAPABILITY_NAMESPACE,
         "description": (
-            "Unified Smart Home Launcher v11 capability bridge for Gemini (@AppFunction on Pixel 10 Pro), "
+            "Unified Cevlon capability bridge for Gemini (@AppFunction on Pixel 10 Pro), "
             "Home Assistant Assist, Google TV 16, and Hermes MCP."
         ),
         "capabilities": [spec.to_dict() for spec in UNIFIED_CAPABILITY_SPECS],

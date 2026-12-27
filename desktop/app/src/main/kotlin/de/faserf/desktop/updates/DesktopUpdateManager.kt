@@ -239,7 +239,7 @@ class DesktopUpdateManager(
         val policy = DesktopAutoUpdatePolicy.fromWire(prefs.updateAutoPolicy)
         if (!userInitiated && policy == DesktopAutoUpdatePolicy.CHECK_NOTIFY) {
             if (prefs.updateNotifyMode == "os_and_badge" && !playing) {
-                onNotifyToast("Smart Home Launcher v${available.version}", "New ${channel.label} update available.")
+                onNotifyToast("${de.faserf.desktop.DesktopProjectIdentity.displayName} v${available.version}", "New ${channel.label} update available.")
             }
             return available
         }
@@ -419,7 +419,7 @@ class DesktopUpdateManager(
     private fun startSilentCountdownInstall(staged: Path, version: String) {
         countdownJob?.cancel()
         countdownJob = scope.launch {
-            onNotifyToast("Installing v$version in 10s", "Open Smart Home Launcher to cancel.")
+            onNotifyToast("Installing v$version in 10s", "Open ${de.faserf.desktop.DesktopProjectIdentity.displayName} to cancel.")
             for (sec in 10 downTo 1) {
                 _state.update { it.copy(phase = DesktopUpdatePhase.COUNTDOWN_INSTALL, countdownSeconds = sec, message = "Installing v$version silently in ${sec}s…") }
                 delay(1_000L)

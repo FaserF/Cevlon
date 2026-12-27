@@ -62,7 +62,7 @@
     <string name="desk_omni_sync_monitor">Mit Monitor synchronisieren: %1$s</string>
     <string name="desk_omni_blue">Blau</string>
     <string name="desk_omni_warm">Warm</string>
-    <string name="desk_omni_default_card">Hallo von Smart Home Launcher</string>
+    <string name="desk_omni_default_card">Hallo von Cevlon</string>
     <string name="desk_omni_keyboards_header">Tastaturen (%1$d erkannt) · Profil %2$d · %3$d Hz</string>
     <string name="desk_omni_profile">Profil %1$d</string>
     <string name="desk_omni_hall_effect">Hall-Effect-Auslösepunkt: %1$s mm</string>

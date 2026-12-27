@@ -363,22 +363,23 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-rust-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           manifest_path: smarthome-launcher/desktop/omnidesk
-          binary_cache_path: smarthome-launcher/desktop/app/omnidesk/gamakay-daemon.exe
-          binary_cache_key: omnidesk-win-x64-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
+          binary_cache_path: smarthome-launcher/desktop/app/omnidesk
+          binary_cache_key: omnidesk-win-x64-v2-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
 
-      - name: Test & Build OmniDesk sidecar (gamakay-daemon.exe)
+      - name: Test & Build OmniDesk sidecar (gamakay-daemon.exe + CevlonService.exe)
         if: steps.omnidesk-rust.outputs.needs-build == 'true'
         working-directory: smarthome-launcher
         shell: pwsh
         run: |
           cargo test --workspace --manifest-path desktop/omnidesk/Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon
+          cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon -p cevlon-service
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $sidecarDst = "desktop/app/omnidesk"
           New-Item -ItemType Directory -Path $sidecarDst -Force | Out-Null
           Copy-Item -LiteralPath "desktop/omnidesk/target/release/gamakay-daemon.exe" -Destination (Join-Path $sidecarDst "gamakay-daemon.exe") -Force
-          Get-Item -LiteralPath (Join-Path $sidecarDst "gamakay-daemon.exe") | Format-Table Name, Length
+          Copy-Item -LiteralPath "desktop/omnidesk/target/release/cevlon-service.exe" -Destination (Join-Path $sidecarDst "CevlonService.exe") -Force
+          Get-ChildItem -LiteralPath $sidecarDst -File | Format-Table Name, Length
 
       - name: Test & Package Windows Desktop (.exe / .zip)
         working-directory: smarthome-launcher
@@ -410,6 +411,10 @@ jobs:
           $appDir = "desktop/app/build/compose/binaries/main/app"
           $appImage = Join-Path $appDir $exeName
           if (-not (Test-Path -LiteralPath $appImage -PathType Container)) { $appImage = $appDir }
+          $serviceSrc = "desktop/app/omnidesk/${exeName}Service.exe"
+          if (Test-Path -LiteralPath $serviceSrc -PathType Leaf) {
+            Copy-Item -LiteralPath $serviceSrc -Destination (Join-Path $appImage "${exeName}Service.exe") -Force
+          }
           $distDir = "desktop/app/build/dist"
           New-Item -ItemType Directory -Path $distDir -Force | Out-Null
           if (Test-Path -LiteralPath "desktop/app/packaging/windows/build-installer.ps1") {

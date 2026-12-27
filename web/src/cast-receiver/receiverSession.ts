@@ -102,7 +102,7 @@ export function parseReceiverSession(raw: unknown): ReceiverSessionPayload | nul
   return {
     token: typeof data.token === "string" ? data.token : "",
     kind: (kind || "virtual_app") as ReceiverSessionPayload["kind"],
-    title: title || "Smart Home Launcher",
+    title: title || "Cevlon",
     subtitle: typeof data.subtitle === "string" ? data.subtitle : undefined,
     virtual_app_id: typeof data.virtual_app_id === "string" ? data.virtual_app_id : null,
     virtual_app_route: typeof data.virtual_app_route === "string" ? data.virtual_app_route : null,
@@ -142,7 +142,7 @@ export function buildReceiverView(session: ReceiverSessionPayload | null): Parse
   if (!session) {
     return {
       view: "idle",
-      title: "Smart Home Launcher",
+      title: "Cevlon",
       subtitle: "Ready for Universal Handoff",
       safeUrl: null,
       safeStreamUrl: null,

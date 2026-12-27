@@ -29,7 +29,7 @@ const baseRuntime: PwaRuntimeState = {
 describe("PWA runtime & CUSM parity components", () => {
   it("renders SW update and offline countdown banners", () => {
     render(<PwaStatusBanners runtime={baseRuntime} />);
-    expect(screen.getByText(/new version of Smart Home Launcher/i)).toBeTruthy();
+    expect(screen.getByText(/new version of Cevlon/i)).toBeTruthy();
     expect(screen.getByText(/retrying backend in 12s/i)).toBeTruthy();
     expect(screen.getByText(/2 queued/i)).toBeTruthy();
   });

@@ -245,7 +245,7 @@
     <string name="omnidesk_sent_fmt">Gesendet: %1$s</string>
     <string name="omnidesk_error_fmt">Fehler: %1$s</string>
     <string name="omnidesk_title_default">PC &amp; OmniDesk (Fernsteuerung)</string>
-    <string name="omnidesk_empty_hint">Starte SmartHomeLauncher.exe auf deinem Windows-PC und kopple ihn im Companion (:8765), um Raum-Ambilight, Monitor-Strip, Tastatur-LEDs/TFT, Case-LEDs, Maus und PC-Aktionen von überall zu steuern.</string>
+    <string name="omnidesk_empty_hint">Starte Cevlon.exe auf deinem Windows-PC und kopple ihn im Companion (:8765), um Raum-Ambilight, Monitor-Strip, Tastatur-LEDs/TFT, Case-LEDs, Maus und PC-Aktionen von überall zu steuern.</string>
     <string name="omnidesk_telemetry_fmt">CPU %1$d%% · RAM %2$d%% · Aktiv: %3$s</string>
     <string name="omnidesk_room_ambilight_on">Raum-Ambilight An</string>
     <string name="omnidesk_room_ambilight_off">Raum-Ambilight Aus</string>

@@ -1,4 +1,4 @@
-"""Unit tests for the unified Smart Home Launcher gateway routing and privacy hygiene."""
+"""Unit tests for the unified Cevlon gateway routing and privacy hygiene."""
 
 from __future__ import annotations
 
@@ -50,10 +50,18 @@ def test_resolve_upstream_routes_media_and_hermes() -> None:
 
 
 def test_feature_flags_default_safe_opt_in() -> None:
-    saved = {k: os.environ.pop(k, None) for k in (
-        "HUB_ENABLE_MEDIA", "HUB_ENABLE_HERMES", "HUB_ENABLE_WEBHOOKS",
-        "HUB_ENABLE_CALLS", "HUB_ENABLE_FINANCE", "HUB_ENABLE_OCR", "HUB_ENABLE_SHOP",
-    )}
+    saved = {
+        k: os.environ.pop(k, None)
+        for k in (
+            "HUB_ENABLE_MEDIA",
+            "HUB_ENABLE_HERMES",
+            "HUB_ENABLE_WEBHOOKS",
+            "HUB_ENABLE_CALLS",
+            "HUB_ENABLE_FINANCE",
+            "HUB_ENABLE_OCR",
+            "HUB_ENABLE_SHOP",
+        )
+    }
     try:
         flags = get_feature_flags()
         assert flags["media"] is True

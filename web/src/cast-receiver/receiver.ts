@@ -110,7 +110,7 @@ function renderReceiverView(root: HTMLElement, view: ParsedReceiverView, preview
   } else {
     const card = el("section", "glass-card idle-card");
     card.append(
-      el("h2", "idle-heading", "Connected to Smart Home Launcher"),
+      el("h2", "idle-heading", "Connected to Cevlon"),
       el("p", "empty-text", "Send media, DBF departures, cameras, Hermes status, or any dashboard from your phone or Web Hub."),
     );
     body.append(card);

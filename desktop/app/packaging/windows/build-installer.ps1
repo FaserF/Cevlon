@@ -1,14 +1,14 @@
 #!/usr/bin/env pwsh
-# Packages sideloaded SmartHomeLauncher Windows app images into:
-#   SmartHomeLauncher-windows-x64-portable.zip  / SmartHomeLauncher-windows-arm64-portable.zip
-#   SmartHomeLauncher-windows-x64.exe           (Inno Setup 6 installer, or multi-arch installer)
+# Packages sideloaded Cevlon Windows app images into:
+#   <ExeName>-windows-x64-portable.zip  / <ExeName>-windows-arm64-portable.zip
+#   <ExeName>-windows-x64.exe           (Inno Setup 6 machine-wide admin installer)
 #
 # Usage:
 #   desktop/app/packaging/windows/build-installer.ps1 -X64AppDir <image> [-Arm64AppDir <image>] -Version <X.Y.Z> [-OutputDir <dir>]
 #   desktop/app/packaging/windows/build-installer.ps1 ... -EmitScriptOnly
 #
 # Silent install / upgrade / uninstall (Inno Setup 6):
-#   SmartHomeLauncher-windows-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER /NORESTART /NORUN=1
+#   Cevlon-windows-x64.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /NORUN=1
 #   unins000.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART
 
 param(
@@ -19,6 +19,20 @@ param(
     [switch]$EmitScriptOnly
 )
 
+function Get-AppIdentity {
+    $IdentityPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path "app-identity.json"
+    $DisplayName = "Cevlon"
+    $ExePrefix = "Cevlon"
+    $UriScheme = "cevlon"
+    if (Test-Path -LiteralPath $IdentityPath -PathType Leaf) {
+        $Ident = Get-Content -LiteralPath $IdentityPath -Raw | ConvertFrom-Json
+        if ($Ident.displayName) { $DisplayName = [string]$Ident.displayName }
+        if ($Ident.exeName) { $ExePrefix = [string]$Ident.exeName }
+        if ($Ident.uriScheme) { $UriScheme = [string]$Ident.uriScheme }
+    }
+    return @{ DisplayName = $DisplayName; ExePrefix = $ExePrefix; UriScheme = $UriScheme }
+}
+
 function New-InnoSetupScript {
     param(
         [Parameter(Mandatory)][string]$Version,
@@ -26,17 +40,12 @@ function New-InnoSetupScript {
         [string]$SetupIconFile = ""
     )
 
-    # Load canonical branding from repo-root app-identity.json when available.
-    $IdentityPath = Join-Path (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path "app-identity.json"
-    $DisplayName = "Cevlon"
-    $ExePrefix = "Cevlon"
-    if (Test-Path -LiteralPath $IdentityPath -PathType Leaf) {
-        $Ident = Get-Content -LiteralPath $IdentityPath -Raw | ConvertFrom-Json
-        if ($Ident.displayName) { $DisplayName = [string]$Ident.displayName }
-        if ($Ident.exeName) { $ExePrefix = [string]$Ident.exeName }
-    }
+    $Id = Get-AppIdentity
+    $DisplayName = $Id.DisplayName
+    $ExePrefix = $Id.ExePrefix
+    $UriScheme = $Id.UriScheme
 
-    # Unique stable GUID for uninstall/elevation tracking.
+    # Unique stable GUID for uninstall/upgrade tracking.
     $AppGuid = '8f3c6b21-4a92-4d17-b84e-29d7f51c04ab'
     $SetupIconLine = if ($SetupIconFile -and (Test-Path -LiteralPath $SetupIconFile -PathType Leaf)) {
         "SetupIconFile=$SetupIconFile"
@@ -65,8 +74,14 @@ Source: "$($AppDirs['arm64'])\*"; DestDir: "{app}"; Flags: ignoreversion recurse
 #define Name "$DisplayName"
 #define Version "$Version"
 #define Publisher "FaserF"
+#define ExePrefix "$ExePrefix"
 #define ExeName "$ExePrefix.exe"
 #define CtlExeName "${ExePrefix}Ctl.exe"
+#define ServiceExeName "${ExePrefix}Service.exe"
+#define ServiceName "${ExePrefix}Service"
+#define TaskName "${ExePrefix}Autostart"
+#define UriScheme "$UriScheme"
+#define SharedDataDir "C:\ProgramData\FaserF\$ExePrefix"
 
 [Setup]
 AppId={{$AppGuid}
@@ -83,8 +98,7 @@ UninstallDisplayIcon={app}\{#ExeName}
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
-PrivilegesRequired=lowest
-PrivilegesRequiredOverridesAllowed=commandline
+PrivilegesRequired=admin
 CloseApplications=yes
 RestartApplications=no
 UsePreviousTasks=no
@@ -94,13 +108,10 @@ ArchitecturesInstallIn64BitMode=$ArchAllowed
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
-[CustomMessages]
-ElevationRequired=$DisplayName is installed in %1, which requires administrator privileges to update.%n%nRe-run this installer as administrator.
-
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "autostart"; Description: "Start Smart Home Launcher minimized with Windows"; GroupDescription: "Windows Integration:"
-Name: "firewall"; Description: "Allow Phone Link & Companion ports in Windows Firewall (TCP 8765/8766, UDP 5353)"; GroupDescription: "Windows Integration:"; Flags: unchecked
+Name: "autostart"; Description: "Install {#Name} Background Service (pre-login) & elevated logon autostart"; GroupDescription: "Windows Integration:"
+Name: "firewall"; Description: "Allow Phone Link, Companion & MCP ports in Windows Firewall (TCP 8765/8766/8000, UDP 5353)"; GroupDescription: "Windows Integration:"
 
 [InstallDelete]
 Type: filesandordirs; Name: "{app}\app"
@@ -110,44 +121,99 @@ Type: filesandordirs; Name: "{app}\runtime"
 $FilesSection
 
 [Registry]
-Root: HKA; Subkey: "Software\Classes\faserf-app"; ValueType: string; ValueName: ""; ValueData: "URL:Smart Home Launcher"; Flags: uninsdeletekey
-Root: HKA; Subkey: "Software\Classes\faserf-app"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
-Root: HKA; Subkey: "Software\Classes\faserf-app\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"",0"
-Root: HKA; Subkey: "Software\Classes\faserf-app\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" ""%1"""
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "SmartHomeLauncher"; ValueData: """{app}\{#ExeName}"" --minimized"; Flags: uninsdeletevalue; Tasks: autostart
+Root: HKLM; Subkey: "Software\Classes\{#UriScheme}"; ValueType: string; ValueName: ""; ValueData: "URL:{#Name}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\{#UriScheme}"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\{#UriScheme}\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"",0"
+Root: HKLM; Subkey: "Software\Classes\{#UriScheme}\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" --data-dir ""{#SharedDataDir}"" ""%1"""
+Root: HKLM; Subkey: "Software\Classes\faserf-app"; ValueType: string; ValueName: ""; ValueData: "URL:{#Name}"; Flags: uninsdeletekey
+Root: HKLM; Subkey: "Software\Classes\faserf-app"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
+Root: HKLM; Subkey: "Software\Classes\faserf-app\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"",0"
+Root: HKLM; Subkey: "Software\Classes\faserf-app\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#ExeName}"" --data-dir ""{#SharedDataDir}"" ""%1"""
 
 [Icons]
-Name: "{group}\{#Name}"; Filename: "{app}\{#ExeName}"; AppUserModelID: "FaserF.SmartHomeLauncher"
+Name: "{group}\{#Name}"; Filename: "{app}\{#ExeName}"; Parameters: "--data-dir ""{#SharedDataDir}"""; AppUserModelID: "FaserF.{#ExePrefix}"
 Name: "{group}\{cm:UninstallProgram,{#Name}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#ExeName}"; Tasks: desktopicon
+Name: "{autodesktop}\{#Name}"; Filename: "{app}\{#ExeName}"; Parameters: "--data-dir ""{#SharedDataDir}"""; Tasks: desktopicon
 
 [Run]
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""SmartHomeLauncher Companion 8765"" dir=in action=allow protocol=TCP localport=8765 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""SmartHomeLauncher PhoneLink 8766"" dir=in action=allow protocol=TCP localport=8766 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""SmartHomeLauncher mDNS 5353"" dir=in action=allow protocol=UDP localport=5353 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
-Filename: "{app}\{#ExeName}"; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall; Check: not IsNoRun
+Filename: "cmd.exe"; Parameters: "/c mkdir ""{#SharedDataDir}"" 2>nul & icacls ""{#SharedDataDir}"" /grant ""*S-1-5-18:(OI)(CI)F"" ""*S-1-5-32-544:(OI)(CI)F"" ""*S-1-5-32-545:(OI)(CI)M"" /T /C"; Flags: runhidden waituntilterminated
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""SmartHomeLauncher Companion 8765"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""SmartHomeLauncher PhoneLink 8766"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""SmartHomeLauncher mDNS 5353"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} Companion 8765"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} PhoneLink 8766"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} MCP 8000"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} mDNS 5353"""; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""{#Name} Companion 8765"" dir=in action=allow protocol=TCP localport=8765 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""{#Name} PhoneLink 8766"" dir=in action=allow protocol=TCP localport=8766 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""{#Name} MCP 8000"" dir=in action=allow protocol=TCP localport=8000 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""{#Name} mDNS 5353"" dir=in action=allow protocol=UDP localport=5353 profile=private,domain"; Flags: runhidden waituntilterminated; Tasks: firewall
+Filename: "sc.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden waituntilterminated; Tasks: autostart; Check: ServiceFileExists
+Filename: "sc.exe"; Parameters: "delete {#ServiceName}"; Flags: runhidden waituntilterminated; Tasks: autostart; Check: ServiceFileExists
+Filename: "sc.exe"; Parameters: "create {#ServiceName} binPath= ""\""{app}\{#ServiceExeName}\"" --data-dir \""{#SharedDataDir}\"""" start= auto DisplayName= ""{#Name} Background Service"""; Flags: runhidden waituntilterminated; Tasks: autostart; Check: ServiceFileExists
+Filename: "sc.exe"; Parameters: "failure {#ServiceName} reset= 86400 actions= restart/5000/restart/15000/restart/30000"; Flags: runhidden waituntilterminated; Tasks: autostart; Check: ServiceFileExists
+Filename: "sc.exe"; Parameters: "start {#ServiceName}"; Flags: runhidden waituntilterminated; Tasks: autostart; Check: ServiceFileExists
+Filename: "schtasks.exe"; Parameters: "/Create /F /TN ""{#TaskName}"" /SC ONLOGON /RL HIGHEST /TR ""\""{app}\{#ExeName}\"" --minimized --data-dir \""{#SharedDataDir}\"""""; Flags: runhidden waituntilterminated; Tasks: autostart
+Filename: "{app}\{#ExeName}"; Parameters: "--data-dir ""{#SharedDataDir}"""; Description: "{cm:LaunchProgram,{#Name}}"; Flags: nowait postinstall; Check: not IsNoRun
+
+[UninstallRun]
+Filename: "sc.exe"; Parameters: "stop {#ServiceName}"; Flags: runhidden waituntilterminated; RunOnceId: "StopService"
+Filename: "sc.exe"; Parameters: "delete {#ServiceName}"; Flags: runhidden waituntilterminated; RunOnceId: "DeleteService"
+Filename: "schtasks.exe"; Parameters: "/Delete /F /TN ""{#TaskName}"""; Flags: runhidden waituntilterminated; RunOnceId: "DeleteAutostartTask"
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} Companion 8765"""; Flags: runhidden waituntilterminated; RunOnceId: "DelFw8765"
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} PhoneLink 8766"""; Flags: runhidden waituntilterminated; RunOnceId: "DelFw8766"
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} MCP 8000"""; Flags: runhidden waituntilterminated; RunOnceId: "DelFw8000"
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#Name} mDNS 5353"""; Flags: runhidden waituntilterminated; RunOnceId: "DelFw5353"
 
 [Code]
 const
   UninstallSubkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{$AppGuid}_is1';
   LegacyHermesSubkey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{8D4F51D2-9072-4E2A-9D2B-411F5B789A1C}_is1';
-  ProtocolSubkey = 'Software\Classes\faserf-app';
-  WriteProbeName = 'smarthomelauncher-write-probe.tmp';
+  LegacyProtocolSubkey = 'Software\Classes\faserf-app';
 
-procedure UninstallLegacyHermesSuperApp;
+procedure StopExistingService;
 var
-  UninstallPath: String;
+  ResultCode: Integer;
+begin
+  Exec('sc.exe', 'stop {#ServiceName}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  Sleep(500);
+end;
+
+procedure UninstallLegacyUserInstalls;
+var
+  UninstallPath, PreviousGroup: String;
   ResultCode: Integer;
 begin
   RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'HermesSuperApp');
-  if not RegQueryStringValue(HKCU, LegacyHermesSubkey, 'QuietUninstallString', UninstallPath) then
-    if not RegQueryStringValue(HKCU, LegacyHermesSubkey, 'UninstallString', UninstallPath) then
-      if not RegQueryStringValue(HKLM, LegacyHermesSubkey, 'QuietUninstallString', UninstallPath) then
-        if not RegQueryStringValue(HKLM, LegacyHermesSubkey, 'UninstallString', UninstallPath) then
-          Exit;
-  UninstallPath := RemoveQuotes(UninstallPath);
-  if FileExists(UninstallPath) then
-    Exec(UninstallPath, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'SmartHomeLauncher');
+  if RegQueryStringValue(HKCU, LegacyHermesSubkey, 'QuietUninstallString', UninstallPath) or
+     RegQueryStringValue(HKCU, LegacyHermesSubkey, 'UninstallString', UninstallPath) or
+     RegQueryStringValue(HKLM, LegacyHermesSubkey, 'QuietUninstallString', UninstallPath) or
+     RegQueryStringValue(HKLM, LegacyHermesSubkey, 'UninstallString', UninstallPath) then
+  begin
+    UninstallPath := RemoveQuotes(UninstallPath);
+    if FileExists(UninstallPath) then
+      Exec(UninstallPath, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+  end;
+  if RegQueryStringValue(HKCU, UninstallSubkey, 'QuietUninstallString', UninstallPath) or
+     RegQueryStringValue(HKCU, UninstallSubkey, 'UninstallString', UninstallPath) then
+  begin
+    UninstallPath := RemoveQuotes(UninstallPath);
+    if FileExists(UninstallPath) and (Pos(Uppercase(ExpandConstant('{app}')), Uppercase(UninstallPath)) = 0) then
+      Exec(UninstallPath, '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+    if not RegQueryStringValue(HKCU, UninstallSubkey, 'Inno Setup: Icon Group', PreviousGroup) then
+      PreviousGroup := '';
+    RegDeleteKeyIncludingSubkeys(HKCU, UninstallSubkey);
+    RegDeleteKeyIncludingSubkeys(HKCU, LegacyProtocolSubkey);
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\Classes\{#UriScheme}');
+    if PreviousGroup <> '' then
+      DelTree(ExpandConstant('{userprograms}') + '\' + PreviousGroup, True, True, True);
+  end;
+end;
+
+function ServiceFileExists: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\{#ServiceExeName}'));
 end;
 
 function IsNoRun: Boolean;
@@ -160,100 +226,16 @@ begin
   Result := not IsArm64;
 end;
 
-function PreviousInstallDir: String;
-var
-  Dir: String;
+function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
+  StopExistingService;
   Result := '';
-  if RegQueryStringValue(HKCU, UninstallSubkey, 'Inno Setup: App Path', Dir) then
-    Result := Dir
-  else if RegQueryStringValue(HKLM, UninstallSubkey, 'Inno Setup: App Path', Dir) then
-    Result := Dir;
-end;
-
-function PathIsWritable(const Path: String): Boolean;
-var
-  Dir, Probe: String;
-begin
-  Dir := RemoveBackslashUnlessRoot(Path);
-  if not DirExists(Dir) then
-    Dir := ExtractFileDir(Dir);
-  if (Dir = '') or not DirExists(Dir) then begin
-    Result := True;
-    Exit;
-  end;
-  Probe := AddBackslash(Dir) + WriteProbeName;
-  Result := SaveStringToFile(Probe, '', False);
-  if Result then
-    DeleteFile(Probe);
-end;
-
-function QuoteIfNeeded(const S: String): String;
-begin
-  if Pos(' ', S) > 0 then
-    Result := '"' + S + '"'
-  else
-    Result := S;
-end;
-
-function ForwardedParams: String;
-var
-  I: Integer;
-  P: String;
-begin
-  Result := '';
-  for I := 1 to ParamCount do begin
-    P := ParamStr(I);
-    if (P <> '') and
-       (CompareText(P, '/ALLUSERS') <> 0) and
-       (CompareText(P, '/CURRENTUSER') <> 0) and
-       (CompareText(Copy(P, 1, 5), '/DIR=') <> 0) then
-      Result := Result + QuoteIfNeeded(P) + ' ';
-  end;
-end;
-
-function InitializeSetup: Boolean;
-var
-  PreviousDir, Params: String;
-  ErrorCode: Integer;
-begin
-  Result := True;
-  if IsAdminInstallMode or (ExpandConstant('{param:ELEVATED|0}') = '1') then
-    Exit;
-  PreviousDir := PreviousInstallDir;
-  if (PreviousDir = '') or PathIsWritable(PreviousDir) then
-    Exit;
-  Params := ForwardedParams + '/ALLUSERS /ELEVATED=1 /DIR=' +
-    QuoteIfNeeded(RemoveBackslashUnlessRoot(PreviousDir));
-  Result := False;
-  if ShellExec('runas', ExpandConstant('{srcexe}'), Params, '', SW_SHOW, ewNoWait, ErrorCode) then
-    Exit;
-  SuppressibleMsgBox(FmtMessage(CustomMessage('ElevationRequired'), [PreviousDir]),
-    mbCriticalError, MB_OK, IDOK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
-var
-  PreviousDir, PreviousGroup: String;
 begin
   if CurStep = ssPostInstall then
-  begin
-    UninstallLegacyHermesSuperApp;
-    if IsAdminInstallMode then
-    begin
-      if RegQueryStringValue(HKCU, UninstallSubkey, 'Inno Setup: App Path', PreviousDir) and
-         (CompareText(RemoveBackslashUnlessRoot(PreviousDir),
-                      RemoveBackslashUnlessRoot(ExpandConstant('{app}'))) = 0) then
-      begin
-        if not RegQueryStringValue(HKCU, UninstallSubkey, 'Inno Setup: Icon Group', PreviousGroup) then
-          PreviousGroup := '';
-        RegDeleteKeyIncludingSubkeys(HKCU, UninstallSubkey);
-        RegDeleteKeyIncludingSubkeys(HKCU, ProtocolSubkey);
-        if PreviousGroup <> '' then
-          DelTree(ExpandConstant('{userprograms}') + '\' + PreviousGroup, True, True, True);
-      end;
-    end;
-  end;
+    UninstallLegacyUserInstalls;
 end;
 "@
 }
@@ -300,14 +282,9 @@ $ResolvedOutput = (Resolve-Path $OutputDir).Path
 $SetupScript = Join-Path $ResolvedOutput "setup.iss"
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
-$RepoRootPath = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path
-$IdentityFile = Join-Path $RepoRootPath "app-identity.json"
-$SetupIconName = "Cevlon.ico"
-if (Test-Path -LiteralPath $IdentityFile -PathType Leaf) {
-    $SetupIdent = Get-Content -LiteralPath $IdentityFile -Raw | ConvertFrom-Json
-    if ($SetupIdent.exeName) { $SetupIconName = "$($SetupIdent.exeName).ico" }
-}
-$SetupIcon = Join-Path $DesktopRoot "icons\$SetupIconName"
+$Identity = Get-AppIdentity
+$ExePrefix = $Identity.ExePrefix
+$SetupIcon = Join-Path $DesktopRoot "icons\$ExePrefix.ico"
 
 if ($EmitScriptOnly) {
     [System.IO.File]::WriteAllText($SetupScript, (New-InnoSetupScript -Version $Version -AppDirs $AppDirs -SetupIconFile $SetupIcon), $Utf8Bom)
@@ -325,7 +302,7 @@ $Iscc = Find-Tool -Command "ISCC" -Paths @(
 ) -ChocoPackage "innosetup"
 
 foreach ($Architecture in $AppDirs.Keys) {
-    $PortableZip = Join-Path $ResolvedOutput "SmartHomeLauncher-windows-$Architecture-portable.zip"
+    $PortableZip = Join-Path $ResolvedOutput "$ExePrefix-windows-$Architecture-portable.zip"
     if (Test-Path -LiteralPath $PortableZip) { Remove-Item -LiteralPath $PortableZip -Force }
     Compress-Archive -Path (Join-Path $AppDirs[$Architecture] "*") -DestinationPath $PortableZip -CompressionLevel Optimal
     Write-Host "Created: $PortableZip" -ForegroundColor Green

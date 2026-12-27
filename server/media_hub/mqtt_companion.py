@@ -1,4 +1,4 @@
-"""Mutual MQTT discovery companion for Smart Home Launcher Hub (repo-template v8 contract)."""
+"""Mutual MQTT discovery companion for Cevlon Hub (repo-template v8 contract)."""
 
 from __future__ import annotations
 

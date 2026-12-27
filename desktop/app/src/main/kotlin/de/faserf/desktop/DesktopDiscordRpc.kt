@@ -109,7 +109,7 @@ class DesktopDiscordRpc(
             nowEpochSec: Long = System.currentTimeMillis() / 1000L,
             nonce: String = UUID.randomUUID().toString(),
         ): JSONObject {
-            val details = activity.title.trim().take(128).ifBlank { "Smart Home Launcher" }
+            val details = activity.title.trim().take(128).ifBlank { DesktopProjectIdentity.displayName }
             val stateParts = buildList {
                 if (activity.subtitle.isNotBlank()) add(activity.subtitle.trim())
                 if (activity.provider.isNotBlank()) add(activity.provider.trim())
@@ -123,7 +123,7 @@ class DesktopDiscordRpc(
                     "assets",
                     JSONObject()
                         .put("large_image", activity.kind.largeImageKey)
-                        .put("large_text", "Smart Home Launcher · ${activity.kind.label}")
+                        .put("large_text", "${DesktopProjectIdentity.displayName} · ${activity.kind.label}")
                         .put("small_image", if (activity.paused) "pause" else "play")
                         .put("small_text", if (activity.paused) "Paused" else "Playing"),
                 )

@@ -214,7 +214,7 @@ def build_company_organigram() -> dict:
 
     founder = {
         "id": os.getenv("COMPANY_OWNER_ID", "owner"),
-        "name": os.getenv("COMPANY_OWNER_NAME", "Smart Home Launcher Contributors"),
+        "name": os.getenv("COMPANY_OWNER_NAME", "Cevlon Contributors"),
         "title": "Owner & System Architect",
         "role": "Chief Decision Maker & Principal",
         "type": "human",

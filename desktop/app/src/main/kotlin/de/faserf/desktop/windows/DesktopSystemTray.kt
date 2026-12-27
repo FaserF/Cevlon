@@ -123,7 +123,7 @@ class DesktopSystemTray(
 
     private fun rebuildTooltip() {
         val parts = buildList {
-            add("Smart Home Launcher")
+            add(DesktopProjectIdentity.displayName)
             if (remoteAgentLabel.isNotBlank()) add(remoteAgentLabel)
             if (latestClipboardPreviews.isNotEmpty()) add("${latestClipboardPreviews.size} clipboard")
         }
@@ -134,7 +134,7 @@ class DesktopSystemTray(
     fun minimizeToTray(hideWindow: () -> Unit = onHideWindow) {
         hideWindow()
         showToast(
-            title = "Smart Home Launcher",
+            title = DesktopProjectIdentity.displayName,
             message = "Running in system tray · $remoteAgentLabel",
         )
     }

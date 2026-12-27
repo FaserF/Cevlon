@@ -1,6 +1,6 @@
 {
   "schemaVersion": "1.0.0",
-  "description": "Canonical SSoT catalog for Smart Home Launcher Virtual Apps (13 Core + 12 Hermes Domain) and 3 optional Plugin Sub-Apps across Android 18 Beta 1, Android TV, and Subdomain PWAs.",
+  "description": "Canonical SSoT catalog for Cevlon Virtual Apps (13 Core + 12 Hermes Domain) and 3 optional Plugin Sub-Apps across Android 18 Beta 1, Android TV, and Subdomain PWAs.",
   "deepLinkScheme": "faserf-app",
   "virtualTaskScheme": "faserf-vapp",
   "apps": [

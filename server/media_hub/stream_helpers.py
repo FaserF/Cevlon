@@ -57,14 +57,7 @@ def get_cached_stream_headers(url: str) -> dict[str, str]:
 def _is_blocked_ip(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped
-    return (
-        ip.is_private
-        or ip.is_loopback
-        or ip.is_link_local
-        or ip.is_reserved
-        or ip.is_multicast
-        or ip.is_unspecified
-    )
+    return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified
 
 
 def _check_resolved_host(host: str) -> bool:
@@ -198,7 +191,7 @@ async def proxy_upstream_stream(url: str, request: Request) -> StreamingResponse
     """Range-aware upstream audio proxy with DNS-resolving SSRF guard, safe redirects, and byte cap."""
     if not await assert_safe_public_url(url):
         raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
-    fwd_headers: dict[str, str] = {"User-Agent": "SmartHomeLauncher-MediaHub/1.0"}
+    fwd_headers: dict[str, str] = {"User-Agent": "Cevlon-MediaHub/1.0"}
     fwd_headers.update(get_cached_stream_headers(url))
     if is_hls_url(url):
         return await transcode_hls_stream(url, fwd_headers)

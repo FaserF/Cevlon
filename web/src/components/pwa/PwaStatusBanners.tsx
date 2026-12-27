@@ -8,7 +8,7 @@ export function PwaStatusBanners({ runtime }: { runtime: PwaRuntimeState }) {
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-accent/30 bg-accent-soft px-4 py-2.5 text-xs text-text backdrop-blur-xl">
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            <span>A new version of Smart Home Launcher is ready.</span>
+            <span>A new version of Cevlon is ready.</span>
           </div>
           <div className="flex items-center gap-1.5">
             <button

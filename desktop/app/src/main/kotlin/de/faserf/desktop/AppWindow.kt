@@ -44,8 +44,8 @@ private val isWindowsOs = System.getProperty("os.name").startsWith("Windows")
  */
 @OptIn(UnsafeNativeHandleApi::class)
 internal class AppWindow(
-    initialTitle: String = "Smart Home Launcher",
-    private val appId: String = "FaserF.SmartHomeLauncher",
+    initialTitle: String = DesktopProjectIdentity.displayName,
+    private val appId: String = "FaserF.${DesktopProjectIdentity.exeName}",
 ) {
     val state = DirectCompositionWindowState(initialTitle = initialTitle)
 
@@ -193,6 +193,9 @@ internal class AppWindow(
                     state.placementMode = restoresTo
                 }
                 state.bringToFront()
+                if (isWindowsOs) {
+                    runCatching { Win32DesktopChrome.bringWindowToFront(scope.nativeSurfaceHandle) }
+                }
             }
         }
     }
@@ -260,12 +263,15 @@ internal class AppWindow(
     companion object {
         const val MIN_WINDOW_WIDTH_DP = 600
         const val MIN_WINDOW_HEIGHT_DP = 480
-        private const val PLACEMENT_REG_KEY = "Software\\FaserF\\SmartHomeLauncher"
+        private val PLACEMENT_REG_KEY: String = "Software\\FaserF\\${DesktopProjectIdentity.exeName}"
+        private const val LEGACY_PLACEMENT_REG_KEY = "Software\\FaserF\\SmartHomeLauncher"
 
         internal fun loadSavedBounds(): PlacementRect? {
             if (!isWindowsOs) return null
             return runCatching {
-                val snap = de.faserf.desktop.windows.WindowsWindowPlacement.saved(PLACEMENT_REG_KEY) ?: return null
+                val snap = de.faserf.desktop.windows.WindowsWindowPlacement.saved(PLACEMENT_REG_KEY)
+                    ?: de.faserf.desktop.windows.WindowsWindowPlacement.saved(LEGACY_PLACEMENT_REG_KEY)
+                    ?: return null
                 PlacementRect(snap.left, snap.top, snap.left + snap.width, snap.top + snap.height)
                     .takeIf { it.width >= MIN_WINDOW_WIDTH_DP && it.height >= MIN_WINDOW_HEIGHT_DP }
             }.getOrNull()

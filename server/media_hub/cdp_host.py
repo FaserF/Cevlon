@@ -1,4 +1,4 @@
-"""Chrome DevTools Protocol (CDP) bridge and mDNS advertisement for Smart Home Launcher Hub."""
+"""Chrome DevTools Protocol (CDP) bridge and mDNS advertisement for Cevlon Hub."""
 
 from __future__ import annotations
 
@@ -198,7 +198,7 @@ class CdpBridge:
 
 
 class MdnsAdvertiser:
-    """Advertise Smart Home Launcher Hub on LAN via Zeroconf (_mediahub-hub._tcp.local. and _faserf-media._tcp.local.)."""
+    """Advertise Cevlon Hub on LAN via Zeroconf (_mediahub-hub._tcp.local. and _faserf-media._tcp.local.)."""
 
     def __init__(self, port: int = 8098, version: str = "1.0.0") -> None:
         self.port = port

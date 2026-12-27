@@ -58,7 +58,7 @@ internal fun DesktopUpdateBannerAndModal(
                             } else if (upd.phase == DesktopUpdatePhase.READY) {
                                 "Update v${av.version} ready to install (${upd.channel.label})"
                             } else {
-                                "Smart Home Launcher v${av.version} available (${upd.channel.label})"
+                                "${de.faserf.desktop.DesktopProjectIdentity.displayName} v${av.version} available (${upd.channel.label})"
                             },
                             fontWeight = FontWeight.SemiBold,
                             color = DesktopColors.TextPrimary,

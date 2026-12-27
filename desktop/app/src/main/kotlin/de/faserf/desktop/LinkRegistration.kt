@@ -7,16 +7,16 @@ import java.nio.file.Path
 import kotlin.io.path.invariantSeparatorsPathString
 
 /**
- * Registers the `faserf-app://` URI scheme for portable builds that were not installed by the MSIX
- * or Inno Setup installer.
+ * Registers the `cevlon://` and legacy `faserf-app://` URI schemes for portable builds that were
+ * not installed by the MSIX or Inno Setup installer.
  *
- * - Windows: writes `HKCU\Software\Classes\faserf-app` with `shell\open\command` quoting launcher and `%1`.
- * - Linux: writes `~/.local/share/applications/smarthomelauncher-url-handler.desktop` and runs `xdg-mime`.
+ * - Windows: writes `HKCU\Software\Classes\<scheme>` with `shell\open\command` quoting launcher and `%1`.
+ * - Linux: writes `~/.local/share/applications/cevlon-url-handler.desktop` and runs `xdg-mime`.
  */
 object LinkRegistration {
     private const val TAG = "LinkRegistration"
-    const val SCHEME = "faserf-app"
-    val SCHEMES = listOf("faserf-app")
+    val SCHEME: String = DesktopProjectIdentity.uriScheme
+    val SCHEMES: List<String> = listOf(DesktopProjectIdentity.uriScheme, "faserf-app").distinct()
 
     fun register() {
         val launcher = System.getProperty("jpackage.app-path")?.let(Path::of) ?: return
@@ -55,7 +55,7 @@ object LinkRegistration {
         return """
             |[Desktop Entry]
             |Type=Application
-            |Name=Smart Home Launcher
+            |Name=${DesktopProjectIdentity.displayName}
             |Exec=$exec
             |MimeType=$mimes;
             |NoDisplay=true
@@ -73,7 +73,7 @@ object LinkRegistration {
             fun write(path: String, value: String, data: String) {
                 check(WindowsRegistry.setString(root, path, value, data)) { "Could not write $path" }
             }
-            write(key, "", "URL:Smart Home Launcher")
+            write(key, "", "URL:${DesktopProjectIdentity.displayName}")
             write(key, "URL Protocol", "")
             write("$key\\DefaultIcon", "", "\"$launcher\",0")
             write("$key\\shell\\open\\command", "", command)
@@ -85,7 +85,7 @@ object LinkRegistration {
         val dataHome = System.getenv("XDG_DATA_HOME")?.takeIf { it.isNotEmpty() }?.let(Path::of)
             ?: Path.of(System.getProperty("user.home"), ".local", "share")
         val applications = dataHome.resolve("applications")
-        val file = applications.resolve("smarthomelauncher-url-handler.desktop")
+        val file = applications.resolve("${DesktopProjectIdentity.slug}-url-handler.desktop")
         val content = linuxDesktopFile(launcher)
         if (Files.isRegularFile(file) && Files.readString(file) == content) return
         Files.createDirectories(applications)

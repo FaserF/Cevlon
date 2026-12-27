@@ -1,4 +1,4 @@
-# Unified Smart Home Launcher Super-App Hub backend dependencies
+# Unified Cevlon Super-App Hub backend dependencies
 aiohttp>=3.11.0
 aiosqlite>=0.20.0
 aiomysql>=0.2.0

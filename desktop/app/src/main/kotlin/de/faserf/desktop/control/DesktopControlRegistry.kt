@@ -9,7 +9,7 @@ import de.faserf.desktop.state.DesktopRoute
 
 /** Builds the canonical [ControlRegistry] describing all desktop routes, settings, and actions. */
 object DesktopControlRegistry {
-    const val APP_NAME = "SmartHomeLauncher"
+    val APP_NAME: String = de.faserf.desktop.DesktopProjectIdentity.exeName
     const val PLATFORM = "desktop"
 
     fun build(appVersion: String = "0.5.0"): ControlRegistry {

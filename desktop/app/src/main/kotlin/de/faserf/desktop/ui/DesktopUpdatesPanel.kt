@@ -64,7 +64,7 @@ internal fun DesktopUpdatesPanel(controller: DesktopAppController) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column {
-                        Text("Smart Home Launcher Updates", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                        Text("${de.faserf.desktop.DesktopProjectIdentity.displayName} Updates", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
                         Text(
                             "Installed v${upd.currentVersion} · Channel: ${upd.channel.label}" +
                                 if (upd.checkIntervalHours > 0) " · Every ${upd.checkIntervalHours}h" else " · Manual",

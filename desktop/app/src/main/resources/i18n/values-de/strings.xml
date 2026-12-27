@@ -19,7 +19,7 @@
     <string name="desk_language_en">English</string>
     <string name="desk_language_de">Deutsch</string>
     <string name="desk_autostart_title">Minimiert mit Windows starten</string>
-    <string name="desk_autostart_subtitle">Smart Home Launcher beim Anmelden im Infobereich starten</string>
+    <string name="desk_autostart_subtitle">Cevlon beim Anmelden im Infobereich starten</string>
     <string name="desk_toggle_tv_mode">10-Fuß-TV-Modus erzwingen</string>
     <string name="desk_toggle_afr">Automatische Bildraten-Anpassung</string>
     <string name="desk_toggle_res">Bildschirmauflösung anpassen</string>
@@ -43,7 +43,7 @@
     <string name="desk_confirm_cast_pair">Cast-Kopplung bestätigen</string>
     <string name="desk_connect">Verbinden</string>
     <string name="desk_connect_server">Medienserver verbinden (Jellyfin / Emby)</string>
-    <string name="desk_credits_line">Smart Home Launcher Desktop v0.5.0 • GPL-3.0-only • libmpv + JNA + Compose Desktop</string>
+    <string name="desk_credits_line">Cevlon Desktop • GPL-3.0-only • libmpv + JNA + Compose Desktop</string>
     <string name="desk_cross_search_hint">Serverübergreifende Suche (Filme, Serien, Personen)</string>
     <string name="desk_custom_mpv_conf">Eigene mpv.conf-Zeilen</string>
     <string name="desk_delete">Löschen</string>

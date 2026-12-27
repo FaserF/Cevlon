@@ -142,7 +142,7 @@ fun PhoneFilesTab(state: PhoneLinkState, client: DesktopPhoneLinkClient) {
                                     scope.launch {
                                         val bytes = client.downloadFile(f.folder, f.name)
                                         if (bytes != null) {
-                                            val dir = Paths.get(System.getProperty("user.home"), "Downloads", "SmartHomeLauncher")
+                                            val dir = Paths.get(System.getProperty("user.home"), "Downloads", de.faserf.desktop.DesktopProjectIdentity.exeName)
                                             Files.createDirectories(dir)
                                             val dest = dir.resolve(f.name)
                                             Files.write(dest, bytes)

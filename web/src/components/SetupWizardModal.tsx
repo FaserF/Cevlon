@@ -21,7 +21,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
   const { t } = useI18n();
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [preset, setPreset] = useState<PresetId>(initialConfig?.preset ?? "default");
-  const [instanceName, setInstanceName] = useState(initialConfig?.instance_name ?? "Smart Home Launcher Hub");
+  const [instanceName, setInstanceName] = useState(initialConfig?.instance_name ?? "Cevlon Hub");
   const [defaultLocale, setDefaultLocale] = useState(initialConfig?.default_locale ?? "en");
   const [allowLocalAuth, setAllowLocalAuth] = useState(Boolean(initialConfig?.allow_local_auth));
   const [multiUserEnabled, setMultiUserEnabled] = useState(initialConfig?.multi_user_enabled ?? true);
@@ -37,7 +37,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
     if (!open) return;
     setStep(0);
     setPreset(initialConfig?.preset ?? "default");
-    setInstanceName(initialConfig?.instance_name ?? "Smart Home Launcher Hub");
+    setInstanceName(initialConfig?.instance_name ?? "Cevlon Hub");
     setDefaultLocale(initialConfig?.default_locale ?? "en");
     setAllowLocalAuth(Boolean(initialConfig?.allow_local_auth));
     setMultiUserEnabled(initialConfig?.multi_user_enabled ?? true);
@@ -67,7 +67,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
 
     const payload: SetupConfig = {
       preset,
-      instance_name: instanceName.trim() || "Smart Home Launcher Hub",
+      instance_name: instanceName.trim() || "Cevlon Hub",
       default_locale: defaultLocale,
       allow_local_auth: allowLocalAuth,
       multi_user_enabled: multiUserEnabled,

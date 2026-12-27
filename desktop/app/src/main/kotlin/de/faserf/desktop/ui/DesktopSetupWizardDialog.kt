@@ -58,7 +58,7 @@ fun DesktopSetupWizardDialog(
         modifier = Modifier.testTag("dialog/setup_wizard"),
         title = {
             Text(
-                text = "Smart Home Launcher Setup",
+                text = "${de.faserf.desktop.DesktopProjectIdentity.displayName} Setup",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.SemiBold,
             )

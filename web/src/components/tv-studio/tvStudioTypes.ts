@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 /**
- * TV Studio types and API client for Smart Home Launcher Hub.
+ * TV Studio types and API client for Cevlon Hub.
  * Defines channel types, default built-in channels, and API functions for TV Studio PWA.
  */
 

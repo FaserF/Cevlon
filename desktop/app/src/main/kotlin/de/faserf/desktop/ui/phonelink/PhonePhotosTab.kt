@@ -121,7 +121,7 @@ fun PhonePhotosTab(state: PhoneLinkState, client: DesktopPhoneLinkClient) {
                     Button(onClick = {
                         val bytes = fullBytes ?: photo.thumbBytes ?: return@Button
                         runCatching {
-                            val dir = Paths.get(System.getProperty("user.home"), "Pictures", "SmartHomeLauncher")
+                            val dir = Paths.get(System.getProperty("user.home"), "Pictures", de.faserf.desktop.DesktopProjectIdentity.exeName)
                             Files.createDirectories(dir)
                             val target = dir.resolve(photo.name.ifBlank { "photo_${photo.id}.jpg" })
                             Files.write(target, bytes)

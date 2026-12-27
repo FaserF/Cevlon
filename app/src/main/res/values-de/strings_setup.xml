@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setup_welcome_title">Willkommen beim Smart Home Launcher</string>
+    <string name="setup_welcome_title">Willkommen bei Cevlon</string>
     <string name="setup_welcome_body">Google TV &amp; Pixel Home mit Media, Hermes &amp; Home Assistant.</string>
     <string name="setup_perms_title">Rechte &amp; Zugriff</string>
     <string name="setup_pair_title">Hub koppeln (Optional)</string>

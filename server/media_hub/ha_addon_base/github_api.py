@@ -61,7 +61,7 @@ def resolve_addon_github_token(
 def _base_headers(
     etag: str = "",
     extra_headers: dict[str, str] | None = None,
-    user_agent: str = "SmartHomeLauncher-MediaHub/1.0",
+    user_agent: str = "Cevlon-MediaHub/1.0",
 ) -> dict[str, str]:
     hdrs: dict[str, str] = {
         "Accept": "application/vnd.github+json",
@@ -89,8 +89,8 @@ async def async_httpx_addon_github_get(
     github_token: str | None = None,
     etag: str = "",
     headers: dict[str, str] | None = None,
-    timeout: float = 15.0,
-    user_agent: str = "SmartHomeLauncher-MediaHub/1.0",
+    timeout: float = 15.0,  # noqa: ASYNC109
+    user_agent: str = "Cevlon-MediaHub/1.0",
     options_path: Path = DEFAULT_OPTIONS_PATH,
 ) -> tuple[int, bytes, dict[str, str], str]:
     """Async httpx GET via local token -> HA Sentinel Supervisor proxy -> anonymous."""
@@ -133,7 +133,7 @@ def sync_addon_github_get(
     etag: str = "",
     headers: dict[str, str] | None = None,
     timeout: float = 15.0,
-    user_agent: str = "SmartHomeLauncher-MediaHub/1.0",
+    user_agent: str = "Cevlon-MediaHub/1.0",
     options_path: Path = DEFAULT_OPTIONS_PATH,
 ) -> tuple[int, bytes, dict[str, str], str]:
     """Sync httpx GET via local token -> HA Sentinel Supervisor proxy -> anonymous."""
@@ -143,7 +143,9 @@ def sync_addon_github_get(
     token = resolve_addon_github_token(github_token, options_path=options_path)
 
     if token:
-        resp = client.get(f"{GITHUB_API_BASE}{path}", headers={**base_hdrs, "Authorization": f"Bearer {token}"}, timeout=timeout)
+        resp = client.get(
+            f"{GITHUB_API_BASE}{path}", headers={**base_hdrs, "Authorization": f"Bearer {token}"}, timeout=timeout
+        )
         return resp.status_code, resp.content, {k.lower(): v for k, v in resp.headers.items()}, "local_token"
 
     sup_token = str(os.environ.get("SUPERVISOR_TOKEN") or "").strip()

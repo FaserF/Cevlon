@@ -19,7 +19,7 @@ import javax.jmdns.ServiceListener
  * JVM Desktop Cast mDNS bridge implementing `de.faserf:cast-core` [CastDiscovery] and
  * [CastServiceAdvertiser] via `JmDNS` over `_faserf-cast._tcp.local.`.
  *
- * Bridges Cinema & Music casting between Android Phone, Android TV, and Windows `SmartHomeLauncher.exe`.
+ * Bridges Cinema & Music casting between Android Phone, Android TV, and Windows Cevlon Desktop.
  */
 class DesktopCastBridge(
     private val registry: CastPeerRegistry = CastPeerRegistry(),

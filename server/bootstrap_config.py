@@ -49,7 +49,10 @@ def _atomic_write_json(path: Path, data: Any) -> None:
 
 def _expand_env(value: Any, *, key_path: str, warnings: list[str]) -> Any:
     if isinstance(value, dict):
-        return {str(k): _expand_env(v, key_path=f"{key_path}.{k}" if key_path else str(k), warnings=warnings) for k, v in value.items()}
+        return {
+            str(k): _expand_env(v, key_path=f"{key_path}.{k}" if key_path else str(k), warnings=warnings)
+            for k, v in value.items()
+        }
     if isinstance(value, list):
         return [_expand_env(item, key_path=f"{key_path}[]", warnings=warnings) for item in value]
     if isinstance(value, str):
@@ -188,7 +191,7 @@ def _merge_automations_into_store(data_dir: Path, automations: list[dict[str, An
             raw = json.loads(routines_path.read_text(encoding="utf-8"))
             if isinstance(raw, list):
                 existing = [r for r in raw if isinstance(r, dict)]
-        except (OSError, ValueError):
+        except OSError, ValueError:
             existing = []
     by_id = {str(item.get("id")): item for item in existing if item.get("id")}
     for auto in automations:
@@ -208,7 +211,7 @@ def _sync_instance_config(data_dir: Path, state: dict[str, Any]) -> None:
             raw = json.loads(inst_path.read_text(encoding="utf-8"))
             if isinstance(raw, dict):
                 existing = raw
-        except (OSError, ValueError):
+        except OSError, ValueError:
             existing = {}
     merged = _deep_merge(existing, state.get("instance") or {})
     merged["preset"] = state.get("preset", "default")
@@ -264,8 +267,10 @@ def run_startup_bootstrap_import(
             "integrations": _deep_merge(prev.get("integrations") or {}, expanded.get("integrations") or {}),
             "smarthome": {
                 "entities": merged_entities,
-                "custom_integrations": smarthome_patch.get("custom_integrations") or prev.get("smarthome", {}).get("custom_integrations", []),
-                "systemd_allowlist": smarthome_patch.get("systemd_allowlist") or prev.get("smarthome", {}).get("systemd_allowlist", []),
+                "custom_integrations": smarthome_patch.get("custom_integrations")
+                or prev.get("smarthome", {}).get("custom_integrations", []),
+                "systemd_allowlist": smarthome_patch.get("systemd_allowlist")
+                or prev.get("smarthome", {}).get("systemd_allowlist", []),
                 "excluded_entities": _clean_str_list(
                     smarthome_patch.get("excluded_entities")
                     if "excluded_entities" in smarthome_patch
@@ -382,7 +387,7 @@ def build_client_bootstrap_payload(
         "ok": True,
         "schema_version": SUPPORTED_SCHEMA_VERSION,
         "preset": state.get("preset", "default"),
-        "instance_name": inst.get("instance_name") or "Smart Home Launcher Hub",
+        "instance_name": inst.get("instance_name") or "Cevlon Hub",
         "default_locale": inst.get("default_locale") or "en",
         "capabilities": capabilities or {},
         "features": {str(k): bool(v) for k, v in features.items()},

@@ -211,7 +211,7 @@ async def voice_talker(request: web.Request) -> web.Response:
         _bg_tasks.add(task)
         task.add_done_callback(_bg_tasks.discard)
         sys_prompt = (
-            f"{persona_prefix}{assistant_clause}\nDu bist J.A.R.V.I.S. (Hermes Voice Talker) für Smart Home Launcher Contributors. "
+            f"{persona_prefix}{assistant_clause}\nDu bist J.A.R.V.I.S. (Hermes Voice Talker) für Cevlon Contributors. "
             "Die Anfrage wurde gerade asynchron an deinen Hintergrund-Worker übergeben. "
             "Bestätige Owner in maximal 1 bis 2 kurzen, natürlich sprechbaren deutschen Sätzen, "
             "dass du die Aufgabe gestartet hast und dich sofort meldest, sobald das Ergebnis vorliegt. "
@@ -219,7 +219,7 @@ async def voice_talker(request: web.Request) -> web.Response:
         )
     else:
         sys_prompt = (
-            f"{persona_prefix}{assistant_clause}\nDu bist J.A.R.V.I.S. (Hermes Voice Talker) für Smart Home Launcher Contributors. "
+            f"{persona_prefix}{assistant_clause}\nDu bist J.A.R.V.I.S. (Hermes Voice Talker) für Cevlon Contributors. "
             f"Aktueller Status: {pending_ctx} "
             "Antworte präzise, direkt und natürlich auf Deutsch in 1 bis 3 kurzen Sätzen für die Sprachausgabe. "
             "Keine Zustimmungs-Floskeln ('Da hast du recht', 'Gerne!'), keine Markdown-Listen."

@@ -30,7 +30,7 @@ from .lyrics_providers import lrcred_fetch as _lrcred_fetch
 from .lyrics_romanize import romanize
 
 _LOGGER = logging.getLogger("media_hub.lyrics_sources")
-_USER_AGENT = "SmartHomeLauncher-MediaHub/1.0"
+_USER_AGENT = "Cevlon-MediaHub/1.0"
 _LINE_TAG_RE = re.compile(r"\[(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?]")
 _WORD_TAG_RE = re.compile(r"<(\d{1,2}):(\d{2})(?:[.:](\d{1,3}))?>([^<]*)")
 _YRC_LINE_RE = re.compile(r"^\[(\d+),(\d+)](.+)$")
@@ -81,7 +81,11 @@ def parse_lrc(raw: str, offset_ms: int = 0) -> list[dict[str, Any]]:
             for idx, wm in enumerate(w_matches):
                 w_start = max(0, _to_ms(wm.group(1), wm.group(2), wm.group(3)) + shift)
                 w_end = (
-                    max(w_start + 80, _to_ms(w_matches[idx + 1].group(1), w_matches[idx + 1].group(2), w_matches[idx + 1].group(3)) + shift)
+                    max(
+                        w_start + 80,
+                        _to_ms(w_matches[idx + 1].group(1), w_matches[idx + 1].group(2), w_matches[idx + 1].group(3))
+                        + shift,
+                    )
                     if idx + 1 < len(w_matches)
                     else w_start + 350
                 )
@@ -172,7 +176,9 @@ def export_lrc(lines: list[dict[str, Any]], *, title: str = "", artist: str = ""
     return "\n".join(parts) + ("\n" if parts else "")
 
 
-async def lrclib_fetch(title: str, artist: str, duration_s: float = 0.0, *, client: httpx.AsyncClient | None = None) -> dict[str, Any] | None:
+async def lrclib_fetch(
+    title: str, artist: str, duration_s: float = 0.0, *, client: httpx.AsyncClient | None = None
+) -> dict[str, Any] | None:
     if not title.strip():
         return None
     owns = client is None
@@ -279,7 +285,9 @@ async def betterlyrics_fetch(
     base_url: str = "",
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any] | None:
-    return await _betterlyrics_fetch(title, artist, duration_s, base_url=base_url, client=client, parse_lrc_fn=parse_lrc)
+    return await _betterlyrics_fetch(
+        title, artist, duration_s, base_url=base_url, client=client, parse_lrc_fn=parse_lrc
+    )
 
 
 async def kugou_fetch(
@@ -316,8 +324,7 @@ async def translate_lyrics_batch(
 ) -> dict[str, Any]:
     """Translate a whole-song batch of lyric lines via OmniRoute or LibreTranslate with graceful fallback."""
     clean_lines = [
-        str(line.get("original") or line.get("text") or "") if isinstance(line, dict) else str(line)
-        for line in lines
+        str(line.get("original") or line.get("text") or "") if isinstance(line, dict) else str(line) for line in lines
     ]
     lang = target_lang.strip() or "en"
     base_url = (omniroute_url or os.getenv("OMNIROUTE_URL", "")).strip().rstrip("/")

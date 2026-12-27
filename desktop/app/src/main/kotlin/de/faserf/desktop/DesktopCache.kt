@@ -6,10 +6,11 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.PosixFilePermissions
 
-/** OS-appropriate user-private cache and data directories for SmartHomeLauncher Desktop. */
+/** OS-appropriate cache and data directories for Cevlon Desktop, with legacy migration fallback. */
 object DesktopCache {
     const val VENDOR_FOLDER = "FaserF"
-    const val APP_FOLDER = "SmartHomeLauncher"
+    val APP_FOLDER: String = DesktopProjectIdentity.exeName
+    const val LEGACY_APP_FOLDER = "SmartHomeLauncher"
 
     @Volatile
     var dataDirOverride: Path? = null
@@ -22,14 +23,22 @@ object DesktopCache {
         osName.startsWith("Windows") -> {
             val base = env("LOCALAPPDATA")?.takeIf { it.isNotBlank() }
                 ?: Path.of(home, "AppData", "Local").toString()
-            Path.of(base, VENDOR_FOLDER, APP_FOLDER, "cache")
+            preferCurrentOrLegacy(
+                current = Path.of(base, VENDOR_FOLDER, APP_FOLDER, "cache"),
+                legacy = Path.of(base, VENDOR_FOLDER, LEGACY_APP_FOLDER, "cache"),
+            )
         }
-        osName.lowercase().startsWith("mac") ->
-            Path.of(home, "Library", "Caches", "de.faserf.smarthomelauncher")
+        osName.lowercase().startsWith("mac") -> preferCurrentOrLegacy(
+            current = Path.of(home, "Library", "Caches", "de.faserf.${DesktopProjectIdentity.slug}"),
+            legacy = Path.of(home, "Library", "Caches", "de.faserf.smarthomelauncher"),
+        )
         else -> {
             val base = env("XDG_CACHE_HOME")?.takeIf { it.isNotBlank() }
                 ?: Path.of(home, ".cache").toString()
-            Path.of(base, "smarthomelauncher")
+            preferCurrentOrLegacy(
+                current = Path.of(base, DesktopProjectIdentity.slug),
+                legacy = Path.of(base, "smarthomelauncher"),
+            )
         }
     }
 
@@ -41,16 +50,27 @@ object DesktopCache {
         osName.startsWith("Windows") -> {
             val base = env("APPDATA")?.takeIf { it.isNotBlank() }
                 ?: Path.of(home, "AppData", "Roaming").toString()
-            Path.of(base, VENDOR_FOLDER, APP_FOLDER)
+            preferCurrentOrLegacy(
+                current = Path.of(base, VENDOR_FOLDER, APP_FOLDER),
+                legacy = Path.of(base, VENDOR_FOLDER, LEGACY_APP_FOLDER),
+            )
         }
-        osName.lowercase().startsWith("mac") ->
-            Path.of(home, "Library", "Application Support", "de.faserf.smarthomelauncher")
+        osName.lowercase().startsWith("mac") -> preferCurrentOrLegacy(
+            current = Path.of(home, "Library", "Application Support", "de.faserf.${DesktopProjectIdentity.slug}"),
+            legacy = Path.of(home, "Library", "Application Support", "de.faserf.smarthomelauncher"),
+        )
         else -> {
             val base = env("XDG_DATA_HOME")?.takeIf { it.isNotBlank() }
                 ?: Path.of(home, ".local", "share").toString()
-            Path.of(base, "smarthomelauncher")
+            preferCurrentOrLegacy(
+                current = Path.of(base, DesktopProjectIdentity.slug),
+                legacy = Path.of(base, "smarthomelauncher"),
+            )
         }
     }
+
+    internal fun preferCurrentOrLegacy(current: Path, legacy: Path): Path =
+        if (!Files.exists(current) && Files.exists(legacy)) legacy else current
 
     fun artworkCacheDirectory(
         osName: String = System.getProperty("os.name"),

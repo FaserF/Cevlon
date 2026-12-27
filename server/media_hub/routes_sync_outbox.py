@@ -1,4 +1,4 @@
-"""Incremental offline outbox sync & extension bundle manifest routes for Smart Home Launcher Hub."""
+"""Incremental offline outbox sync & extension bundle manifest routes for Cevlon Hub."""
 
 from __future__ import annotations
 

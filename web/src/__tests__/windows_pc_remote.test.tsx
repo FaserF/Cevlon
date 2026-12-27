@@ -21,7 +21,7 @@ describe("WindowsPcRemoteCard", () => {
           ram_percent: 48.6,
           battery_percent: 82,
           ac_online: true,
-          active_window_title: "Smart Home Launcher",
+          active_window_title: "Cevlon",
         }}
         policyTier="TIER_1_INTERACTIVE"
         policyMode="PAIRED_TOKEN"
@@ -38,7 +38,7 @@ describe("WindowsPcRemoteCard", () => {
     expect(screen.getByText("Online")).toBeTruthy();
     expect(screen.getByTestId("windows-pc-ram").textContent).toBe("49%");
     expect(screen.getByTestId("windows-pc-power").textContent).toBe("82% · AC");
-    expect(screen.getByTestId("windows-pc-window").textContent).toBe("Smart Home Launcher");
+    expect(screen.getByTestId("windows-pc-window").textContent).toBe("Cevlon");
     expect(screen.getByTestId("windows-pc-policy-badge").textContent).toContain("Tier 1 · Interactive");
     expect(screen.getByTestId("windows-pc-policy-badge").textContent).toContain("PAIRED_TOKEN");
     expect(screen.queryByTestId("windows-pc-approval-banner")).toBeNull();
@@ -62,7 +62,7 @@ describe("WindowsPcRemoteCard", () => {
     fireEvent.click(screen.getByLabelText("Submit toast notification"));
 
     await waitFor(() =>
-      expect(onSendToast).toHaveBeenCalledWith("Dinner is ready", "Smart Home Launcher"),
+      expect(onSendToast).toHaveBeenCalledWith("Dinner is ready", "Cevlon"),
     );
   });
 

@@ -180,7 +180,7 @@ async def fetch_repo_feed(
     cache: ETagReleaseCache | None = None,
 ) -> dict[str, Any]:
     """Fetch a Media Hub/MediaHub index.json or auto-resolve a bare GitHub/GitLab extension repo."""
-    headers = {"User-Agent": "SmartHomeLauncher-MediaHub/1.0"}
+    headers = {"User-Agent": "Cevlon-MediaHub/1.0"}
     if github_token:
         headers["Authorization"] = f"Bearer {github_token}"
     active_cache = cache or _DEFAULT_CACHE
