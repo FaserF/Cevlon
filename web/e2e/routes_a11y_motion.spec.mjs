@@ -84,9 +84,23 @@ async function openMoreMenuIfNeeded(page, regex) {
   return null;
 }
 
+async function dismissSetupWizardIfPresent(page) {
+  const wizardDialog = page.locator('[role="dialog"][aria-labelledby="setup-wizard-title"]');
+  if (await wizardDialog.isVisible().catch(() => false)) {
+    const dismissBtn = wizardDialog.getByRole("button", { name: /skip|überspringen|close|schließen/i }).first();
+    if (await dismissBtn.isVisible().catch(() => false)) {
+      await dismissBtn.click({ timeout: 3000 });
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    await page.waitForTimeout(300);
+  }
+}
+
 async function traverseRoutesAndCheckOverflow(page, hubUrl, vpName) {
   await page.goto(hubUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
   await page.waitForTimeout(450);
+  await dismissSetupWizardIfPresent(page);
 
   const visited = [];
   for (const target of ROUTE_TARGETS) {
@@ -121,6 +135,7 @@ async function traverseRoutesAndCheckOverflow(page, hubUrl, vpName) {
 async function verifyThemes(page, hubUrl) {
   await page.goto(hubUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
   await page.waitForTimeout(400);
+  await dismissSetupWizardIfPresent(page);
   const settingsBtn = await openMoreMenuIfNeeded(page, /^Settings$/i);
   assert.ok(settingsBtn, "Settings navigation button not found");
   await settingsBtn.click({ timeout: 5000 });
@@ -167,8 +182,19 @@ export async function verifyRoutesThemesAndMotion(browser, hubUrl, extraHTTPHead
   for (const vp of VIEWPORTS) {
     const context = await browser.newContext({
       viewport: { width: vp.width, height: vp.height },
-      extraHTTPHeaders,
     });
+    if (Object.keys(extraHTTPHeaders).length > 0) {
+      // Only attach auth headers on non-auth-probe HTTP requests because Playwright route()
+      // cannot attach headers to browser WebSocket upgrades (/api/ws/playback -> 403).
+      await context.route(`${hubUrl}/**`, (route) => {
+        if (route.request().url().includes("/api/v1/auth/me")) {
+          return route.continue();
+        }
+        return route.continue({
+          headers: { ...route.request().headers(), ...extraHTTPHeaders },
+        });
+      });
+    }
     const page = await context.newPage();
     const errors = createStrictErrorTracker(page, vp.name);
 
