@@ -118,3 +118,17 @@ The bundled Windows desktop hardware sidecar (`gamakay-daemon`, `gamakay-protoco
 `ry-firmware-tools`) is sourced from the archived `FaserF/OmniDesk` project under the **MIT License**.
 Copyright (c) 2026 Gamakey-OpenSoft Contributors.
 License texts: `desktop/omnidesk/LICENSE` and `desktop/app/licenses/windows/omnidesk-MIT.txt`.
+# Third-party notices
+
+SmartHome Launcher is licensed under the **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
+
+## Cevlon TV uLaunch
+
+### XorTroll/uLaunch (`unew` branch, GPL-2.0)
+
+- **License:** GPL-2.0
+- **Attribution:** XorTroll/uLaunch
+- **Source:** [https://github.com/XorTroll/uLaunch](https://github.com/XorTroll/uLaunch)
+- **Commit SHA:** 6e0e1de633eec601fb527aadb602abe3bc817541
+
+The Cevlon TV theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.

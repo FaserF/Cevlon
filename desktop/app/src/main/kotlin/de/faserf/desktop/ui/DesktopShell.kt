@@ -72,8 +72,15 @@ fun DesktopShell(
     onToggleFullscreen: () -> Unit = {},
     remoteAgentState: RemoteAgentPanelState = RemoteAgentPanelState(),
     remoteAgentCallbacks: RemoteAgentPanelCallbacks = RemoteAgentPanelCallbacks(),
+    forceOobe: Boolean = false,
 ) {
     val state by controller.state.collectAsState()
+    val reqMode = de.faserf.tvshell.UiModePolicy.fromLegacyForceTvMode(state.preferences.forceTvMode, state.preferences.uiMode)
+    val resolvedMode = de.faserf.tvshell.UiModePolicy.resolve(reqMode, de.faserf.tvshell.DeviceCapabilities(isTvOsSession = controller.isTvOsSession, isDesktopOs = true))
+    if (resolvedMode == de.faserf.tvshell.ResolvedSurfaceMode.TV) {
+        de.faserf.desktop.ui.tv.TvOsShell(controller, controller.linuxTvRuntime, forceOobe, onToggleFullscreen) { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.DESKTOP) }
+        return
+    }
     val senderState by controller.cast.senderState.collectAsState()
     val pendingPair by controller.cast.pendingPairing.collectAsState()
     val handoffOpen by controller.universalHandoff.handoffModalOpen.collectAsState()
@@ -285,6 +292,14 @@ fun DesktopShell(
                     header = { expanded -> SidebarBrandHeader(expanded = expanded) },
                     footer = { expanded ->
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            FooterNavRow(
+                                icon = Icons.Default.Cast,
+                                label = "TV Mode",
+                                selected = false,
+                                expanded = expanded,
+                                tag = "action/tv_mode",
+                                onClick = { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV) },
+                            )
                             FooterNavRow(
                                 icon = Icons.Default.Cast,
                                 label = tr("desk_cast"),

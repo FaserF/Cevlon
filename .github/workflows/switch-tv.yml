@@ -1,0 +1,31 @@
+name: Switch TV (uLaunch + Standalone)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_version:
+        description: "Release version (no leading v)"
+        required: false
+        default: "1.0.0"
+        type: string
+  push:
+    tags:
+      - "v*.0.0"
+
+concurrency:
+  group: switch-tv-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  switch-tv:
+    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
+    uses: FaserF/repo-template/.github/workflows/reusable-switch-ulaunch.yml@v12
+    with:
+      app_version: ${{ github.event_name == 'workflow_dispatch' && inputs.app_version || github.ref_name }}
+      release_tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      theme_dir: "switch-tv"
+      template_ref: "v12"
+    secrets: inherit

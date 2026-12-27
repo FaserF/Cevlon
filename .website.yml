@@ -29,9 +29,9 @@ site:
     - label: Live Demo
       href: /demo/
       i18n_key: nav.demo
-    - label: Store
-      href: /store/
-      i18n_key: nav.store
+    - label: Installer
+      href: /installer/
+      i18n_key: nav.installer
     - label: Docs
       href: /docs/
       i18n_key: nav.docs
@@ -40,14 +40,12 @@ site:
     hosting_provider: github-pages
     uses_turnstile: false
     uses_github_api: false
-
   logo: docs/assets/logo.png
 theme:
   brand_hue: 205
   brand_chroma: 0.16
   default_mode: auto
   eco: app
-
 hero:
   status_pill: Mini-OS Control Center · GPL-3.0-only
   status_tone: ok
@@ -73,7 +71,6 @@ hero:
       variant: ghost
       icon: github
       external: true
-
 notice:
   badge: Standalone-Ready · Single-Docker Quickstart
   title: Configurable Mini-OS With 3 Presets — Zero Hardcoded Personal Data
@@ -301,6 +298,11 @@ store:
   pwa_protocol: web+smarthome
   releases_url: https://github.com/FaserF/smarthome-launcher/releases
   my_enabled: true
+  static_mounts:
+    - source: installer-site
+      mount_path: installer
+      files:
+        - "**/*"
 
 i18n:
   en:
@@ -310,6 +312,7 @@ i18n:
       features: Features
       downloads: Downloads
       demo: Live Demo
+      installer: Installer
       store: Store
       docs: Docs
     footer:

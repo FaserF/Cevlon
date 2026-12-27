@@ -1,0 +1,150 @@
+/* Installer PWA - Clean Liquid-Glass Styling */
+:root {
+  --faserf-accent: #1d4ed8;
+  --faserf-on-accent: #ffffff;
+  --faserf-surface: #f8f9fa;
+  --faserf-surface-2: #e2e6e9;
+  --faserf-radius-card-outer: 24px;
+  --faserf-radius-card-inner: 4px;
+}
+
+.install-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+/* TV Mode specific overrides */
+.install-container[data-ui-mode="tv"] {
+  --faserf-tap-min: 48px;
+  --faserf-radius-card-outer: 32px;
+}
+
+.install-header {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+
+.install-header h1 {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+  background: linear-gradient(135deg, var(--faserf-accent), #6366f1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.install-header p {
+  color: #6b7280;
+  font-size: 1.1rem;
+}
+
+/* Mode Toggle */
+.mode-options {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
+.mode-btn {
+  padding: 0.75rem 1.5rem;
+  border: 2px solid var(--faserf-surface-2);
+  background: white;
+  color: #374151;
+  border-radius: var(--faserf-radius-card-inner);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mode-btn:hover {
+  border-color: var(--faserf-accent);
+  color: var(--faserf-accent);
+}
+
+.mode-btn[data-mode][aria-pressed="true"] {
+  background: var(--faserf-accent);
+  color: var(--faserf-on-accent);
+  border-color: var(--faserf-accent);
+}
+
+/* Target Cards */
+.target-cards {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.target-card {
+  background: white;
+  border-radius: var(--faserf-radius-card-outer);
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  transition: transform 0.2s ease;
+}
+
+.target-card:hover {
+  transform: translateY(-2px);
+}
+
+.target-card h3 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1.25rem;
+  color: #111827;
+}
+
+.target-card p {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+/* Buttons */
+.copy-command,
+.download-btn {
+  padding: 0.5rem 1rem;
+  border-radius: var(--faserf-radius-card-inner);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.copy-command {
+  background: var(--faserf-surface-2);
+  border: none;
+  color: #374151;
+}
+
+.copy-command:hover {
+  background: var(--faserf-accent);
+  color: white;
+}
+
+.download-btn {
+  background: var(--faserf-accent);
+  color: white;
+  border: none;
+}
+
+.download-btn:hover {
+  background: #6366f1;
+}
+
+/* Focus rings for TV mode */
+.target-card:focus-within {
+  outline: 3px solid var(--faserf-accent);
+  outline-offset: 2px;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .mode-options {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .target-cards {
+    grid-template-columns: 1fr;
+  }
+}

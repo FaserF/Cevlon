@@ -80,7 +80,7 @@ class DesktopAppController(
     )
     val relayClient = DesktopRelayClient(
         http = http,
-        onSwitchCraftRelay = { action, payload -> switchCraft.handleRelayAction(action, payload) },
+        onSwitchCraftRelay = { a, p -> if (System.getProperty("os.name").orEmpty().startsWith("Windows", true)) switchCraft.handleRelayAction(a, p) else JSONObject().put("ok", false).put("error", "SwitchCraft is Windows-only") },
     )
     internal val secretStore = launcherSecretStore()
     internal val secretCache = ConcurrentHashMap<String, String>()
@@ -332,9 +332,11 @@ class DesktopAppController(
         _state.update { s -> s.copy(playback = s.playback?.copy(passthroughActive = next)) }
     }
 
-    fun toggleForceTvMode() {
-        updatePreferences { it.copy(forceTvMode = !it.forceTvMode) }
-    }
+    fun toggleForceTvMode() = setUiMode(if (_state.value.preferences.uiMode == "tv" || _state.value.preferences.forceTvMode) de.faserf.tvshell.AdaptiveUiMode.DESKTOP else de.faserf.tvshell.AdaptiveUiMode.TV)
+    fun setUiMode(mode: de.faserf.tvshell.AdaptiveUiMode) = updatePreferences { it.copy(uiMode = mode.wire, forceTvMode = mode == de.faserf.tvshell.AdaptiveUiMode.TV) }
+    @Volatile var linuxTvRuntime: de.faserf.desktop.linux.LinuxTvRuntime? = null
+    @Volatile var isTvOsSession: Boolean = false
+    @Volatile var onTvRemoteAction: ((de.faserf.tvshell.TvRemoteAction) -> Boolean)? = null
 
     fun updateCinemaSettings(transform: (CinemaSettings) -> CinemaSettings) {
         updatePreferences { prefs -> prefs.copy(cinema = transform(prefs.cinema).normalized()) }

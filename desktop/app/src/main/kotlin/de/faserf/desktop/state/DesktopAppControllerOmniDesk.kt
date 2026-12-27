@@ -67,23 +67,34 @@ internal fun DesktopAppController.executeOmniDeskCommand(action: String, params:
     return JSONObject().put("ok", ok).put("action", action)
 }
 
-internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreferences): DesktopCompanionServer =
-    DesktopCompanionServer(
+internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreferences): DesktopCompanionServer {
+    val isLinux = de.faserf.desktop.linux.LinuxPlatform.isLinux()
+    val idPrefix = if (isLinux) "linux" else "windows"
+    val devId = "$idPrefix-${prefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+    return DesktopCompanionServer(
         port = prefs.companionPort,
-        deviceId = "windows-${prefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}",
+        deviceId = devId,
         deviceName = prefs.receiverName,
+        allowLanBind = isTvOsSession || isLinux,
+        onRemoteKey = ::dispatchTvRemoteAction,
+        onSystemAction = { action, params ->
+            if (isLinux) {
+                linuxTvRuntime?.systemControl?.executeAction(action, params)
+                    ?: de.faserf.desktop.linux.LinuxSystemControl().executeAction(action, params)
+            } else {
+                de.faserf.desktop.windows.WindowsSystemControl.executeAction(action, params)
+            }
+        },
         onProvisionHa = { body ->
             val url = body.optString("ha_url").ifBlank { body.optString("url") }
             val tok = body.optString("ha_token").ifBlank { body.optString("token") }
-            val devId = body.optString("device_id").ifBlank {
-                "windows-${prefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
-            }
+            val providedId = body.optString("device_id").ifBlank { devId }
             val devSecret = body.optString("device_secret")
             if (url.isNotBlank()) updatePreferences { it.copy(haUrl = url) }
             if (tok.isNotBlank()) saveHaToken(tok)
             if (devSecret.isNotBlank()) saveSecret("ha_device_secret", devSecret)
             if (url.isNotBlank() && tok.isNotBlank() && devSecret.isNotBlank()) {
-                haSyncClient.connect(url, tok, devId, devSecret)
+                haSyncClient.connect(url, tok, providedId, devSecret)
             }
         },
         onOmniDeskStatus = {
@@ -121,6 +132,7 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
             roomAmbilight.statusJson()
         },
     )
+}
 
 internal fun DesktopCompanionServer.startSafely(): DesktopCompanionServer? =
     runCatching { start(); this }

@@ -78,11 +78,12 @@ private fun routeRequirementHint(
     nexScorePluginActive: Boolean = false,
 ): String? {
     val isMinimal = prefs.activePreset.equals("minimal_standalone", ignoreCase = true)
+    val isWindows = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
     val hasHub = prefs.launcherAccountBaseUrl.isNotBlank() || prefs.mediaHubBaseUrl.isNotBlank()
     val hasHa = prefs.haUrl.isNotBlank()
     return when (route) {
         DesktopRoute.OMNIDESK -> if (!omniDeskPluginActive || !prefs.omnideskEnabled) "Off" else null
-        DesktopRoute.SWITCHCRAFT -> if (!switchCraftPluginActive) "Opt-in" else null
+        DesktopRoute.SWITCHCRAFT -> if (!isWindows) "WinOnly" else if (!switchCraftPluginActive) "Opt-in" else null
         DesktopRoute.NEXSCORE -> if (!nexScorePluginActive) "Opt-in" else null
         DesktopRoute.GOOGLE_HOME, DesktopRoute.ROUTINES, DesktopRoute.TV_REMOTE ->
             if (!hasHa && isMinimal) "HA" else null
@@ -102,7 +103,7 @@ internal fun desktopNavSections(
     @Composable
     fun buildItems(routes: List<DesktopRoute>): List<FaserfNavItem> = routes.mapNotNull { route ->
         val req = routeRequirementHint(route, prefs, omniDeskPluginActive, switchCraftPluginActive, nexScorePluginActive)
-        if (req != null && prefs.hideUnavailableFeatures) null else navItemFor(route, req)
+        if (req == "WinOnly" || (req != null && prefs.hideUnavailableFeatures)) null else navItemFor(route, req)
     }
 
     return listOf(

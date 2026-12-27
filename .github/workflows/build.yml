@@ -423,6 +423,23 @@ jobs:
           if-no-files-found: error
           retention-days: 5
 
+  linux-tvos-packages:
+    needs: [changes, checks-and-tests]
+    if: >-
+      always() &&
+      needs.changes.result == 'success' &&
+      (needs.checks-and-tests.result == 'success' || needs.checks-and-tests.result == 'skipped') &&
+      (needs.changes.outputs.run_desktop == 'true' || startsWith(github.ref, 'refs/tags/v'))
+    uses: FaserF/repo-template/.github/workflows/reusable-linux-tvos.yml@v12
+    with:
+      mode: "packages"
+      app_slug: "cevlon-launcher"
+      session_slug: "cevlon-tv-session"
+      app_name: "Cevlon"
+      app_version: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.8.9' }}
+      template_ref: "v12"
+    secrets: inherit
+
   e2e:
     needs: [changes, checks-and-tests, build-apk, windows-desktop]
     if: >-

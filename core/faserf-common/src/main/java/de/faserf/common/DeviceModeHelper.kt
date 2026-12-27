@@ -26,13 +26,18 @@ object DeviceModeHelper {
     }
 
     /**
-     * Never flip touch smartphones or unfolded foldables into 10-ft TV D-Pad mode
-     * merely because custom DPI (`wm density`) pushes `smallestScreenWidthDp >= 600`.
+     * Resolves phone vs 10-ft TV mode through centralized [de.faserf.tvshell.UiModePolicy].
+     * Never flips touch smartphones or unfolded foldables into TV mode due to custom DPI.
      */
-    fun isPhoneMode(context: Context, override: String): Boolean = when (override.lowercase()) {
-        MODE_PHONE -> true
-        MODE_TV -> false
-        else -> !isTvHardware(context)
+    fun isPhoneMode(context: Context, override: String, lockedTvOnly: Boolean = false): Boolean {
+        val requested = de.faserf.tvshell.AdaptiveUiMode.fromWire(override)
+        val caps = de.faserf.tvshell.DeviceCapabilities(
+            isLockedTvOnly = lockedTvOnly,
+            isTvHardware = isTvHardware(context),
+            hasTouch = context.packageManager.hasSystemFeature("android.hardware.touchscreen"),
+            viewportWidthDp = context.resources.configuration.smallestScreenWidthDp.coerceAtLeast(320),
+        )
+        return de.faserf.tvshell.UiModePolicy.resolve(requested, caps) != de.faserf.tvshell.ResolvedSurfaceMode.TV
     }
 
     fun launchAiAssistant(

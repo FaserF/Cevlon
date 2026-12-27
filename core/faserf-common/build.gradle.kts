@@ -27,6 +27,7 @@ kotlin {
 
 dependencies {
     api("de.faserf:cast-core:11.2.0")
+    api("de.faserf:tv-shell-core:12.0.4")
     api("de.faserf:cinema-protocol-core:12.0.4")
     api("de.faserf:design-tokens:11.2.0")
     api("de.faserf:compose-designsystem:11.2.0")

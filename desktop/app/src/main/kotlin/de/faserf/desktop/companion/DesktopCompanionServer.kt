@@ -302,7 +302,11 @@ class DesktopCompanionServer(
             method == "GET" && path == "/api/v1/vitals" -> {
                 val rt = Runtime.getRuntime()
                 val usedPct = ((rt.totalMemory() - rt.freeMemory()) * 100.0 / rt.maxMemory().coerceAtLeast(1L))
-                val osVitals = de.faserf.desktop.windows.WindowsSystemControl.readVitals()
+                val osVitals = if (System.getProperty("os.name").orEmpty().startsWith("Windows", true)) {
+                    de.faserf.desktop.windows.WindowsSystemControl.readVitals().toJson()
+                } else {
+                    JSONObject().put("platform", "linux")
+                }
                 sendJson(
                     ex,
                     200,
@@ -312,7 +316,7 @@ class DesktopCompanionServer(
                         .put("screen_on", true)
                         .put("local_adb_ready", false)
                         .put("accessibility_ready", false)
-                        .put("os_vitals", osVitals.toJson()),
+                        .put("os_vitals", osVitals),
                 )
             }
             method == "GET" && path == "/api/v1/permissions" ->

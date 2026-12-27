@@ -92,7 +92,51 @@ fun main(args: Array<String>) {
     }
 
     val controller = DesktopAppController()
+    controller.isTvOsSession = cli.tvOs
+    cli.uiModeOverride?.let { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.fromWire(it)) }
+    de.faserf.desktop.linux.TvOsBootstrapConfig.load(cli.bootstrapPath)?.let { cfg ->
+        controller.applyBootstrapConfig(cfg)
+    }
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC & APT OTA).
+    if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
+        val linuxRuntime = de.faserf.desktop.linux.LinuxTvRuntime(
+            onRemoteAction = { action -> controller.dispatchTvRemoteAction(action) },
+            kioskBrowser = cli.kioskBrowser,
+        )
+        controller.linuxTvRuntime = linuxRuntime
+        val linuxWindow = LinuxAppWindow(
+            initialTitle = DesktopProjectIdentity.displayName,
+            startFullscreen = cli.fullscreen || cli.tvOs,
+        )
+        val closedOnce = java.util.concurrent.atomic.AtomicBoolean(false)
+        fun closeLinux() {
+            if (!closedOnce.compareAndSet(false, true)) return
+            runCatching { linuxRuntime.close() }
+            runCatching { controller.close() }
+            runCatching { appScope.cancel() }
+        }
+        linuxWindow.setOnClose(::closeLinux)
+        try {
+            linuxWindow.run {
+                LaunchedEffect(cli.link) {
+                    linuxRuntime.start()
+                    controller.start(initialDeepLink = cli.link)
+                }
+                DisposableEffect(Unit) { onDispose { closeLinux() } }
+                DesktopShell(
+                    controller = controller,
+                    onToggleFullscreen = { linuxWindow.toggleFullscreen() },
+                    forceOobe = cli.forceOobe,
+                )
+            }
+        } finally {
+            closeLinux()
+        }
+        return
+    }
+
     val appWindow = AppWindow(initialTitle = DesktopProjectIdentity.displayName)
     val singleInstanceIpc = WindowsSingleInstanceIpc(
         dataDir = DesktopCache.dataDirectory(),
@@ -282,6 +326,7 @@ fun main(args: Array<String>) {
                     onToggleFullscreen = { appWindow.toggleFullscreen() },
                     remoteAgentState = remoteSnap.toPanelState(),
                     remoteAgentCallbacks = remoteCallbacks,
+                    forceOobe = cli.forceOobe,
                 )
             }
         }
