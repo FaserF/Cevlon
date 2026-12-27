@@ -1,9 +1,9 @@
 # Cevlon Plugins & Unified Store
 
-[![Open Store in Cevlon](https://img.shields.io/badge/Open%20Store-Cevlon-0284c7?style=flat-square)](https://faserf.github.io/cevlon/my/?redirect=store)
+[![Open Store in Cevlon](https://img.shields.io/badge/Open%20Store-Cevlon-0284c7?style=flat-square)](https://faserf.github.io/Cevlon/my/?redirect=store)
 
-> **Live Marketplace & Docs (Single SSoT):** Browse all plugins, audio extensions, SDK examples, **Custom GitHub Repos**, changelogs, and formatted docs at **[faserf.github.io/cevlon/store/](https://faserf.github.io/cevlon/store/)**.
-> **Universal App Links (`/my/`):** Share plugin & custom-repo install links via **[faserf.github.io/cevlon/my/](https://faserf.github.io/cevlon/my/)** (canonical scheme: `faserf-app://`).
+> **Live Marketplace & Docs (Single SSoT):** Browse all plugins, audio extensions, SDK examples, **Custom GitHub Repos**, changelogs, and formatted docs at **[faserf.github.io/Cevlon/store/](https://faserf.github.io/Cevlon/store/)**.
+> **Universal App Links (`/my/`):** Share plugin & custom-repo install links via **[faserf.github.io/Cevlon/my/](https://faserf.github.io/Cevlon/my/)** (canonical scheme: `faserf-app://`).
 > **Centralized Tooling (`v12.0.0`):** Validation, git-log changelog generation, scaffolding, and starter templates live in `FaserF/repo-template` (`reusable-plugins.yml@v12.0.0`, `templates/launcher-plugin/`). Schema `v1.0` is no longer supported.
 
 Cevlon (`GPL-3.0-only`) is built on a **Core Runtime + Modular Plugin** architecture

@@ -27,7 +27,7 @@ jobs:
     uses: FaserF/repo-template/.github/workflows/reusable-plugins.yml@v12
     with:
       plugins_dir: "plugins"
-      site_url: "https://faserf.github.io/cevlon"
+      site_url: "https://faserf.github.io/Cevlon"
       app_scheme: "faserf-app"
       check_changelog_cache: true
       validate_examples: true

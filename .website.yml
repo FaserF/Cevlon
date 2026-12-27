@@ -1,7 +1,7 @@
 site:
   title: Cevlon
   description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 58 modular plugins (1 core OS, 47 default-on, 10 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
-  url: https://faserf.github.io/cevlon/
+  url: https://faserf.github.io/Cevlon/
   base_path: /cevlon
   repo_url: https://github.com/FaserF/cevlon
   branch: main

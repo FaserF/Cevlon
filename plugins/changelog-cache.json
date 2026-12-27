@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "repo_url": "https://github.com/FaserF/Cevlon",
-  "site_url": "https://faserf.github.io/cevlon",
+  "site_url": "https://faserf.github.io/Cevlon",
   "app_scheme": "faserf-app",
   "plugins": {
     "action-loop-assistant": {
@@ -37,11 +37,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/action-loop-assistant/",
-      "docs_url": "https://faserf.github.io/cevlon/store/action-loop-assistant/",
+      "store_url": "https://faserf.github.io/Cevlon/store/action-loop-assistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/action-loop-assistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/action-loop-assistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20action-loop-assistant%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=action-loop-assistant",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=action-loop-assistant",
       "app_link": "faserf-app://store/plugin/action-loop-assistant"
     },
     "aegisbot": {
@@ -77,11 +77,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/aegisbot/",
-      "docs_url": "https://faserf.github.io/cevlon/store/aegisbot/",
+      "store_url": "https://faserf.github.io/Cevlon/store/aegisbot/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/aegisbot/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/aegisbot",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20aegisbot%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=aegisbot",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=aegisbot",
       "app_link": "faserf-app://store/plugin/aegisbot"
     },
     "ambilight-spatial": {
@@ -117,11 +117,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/ambilight-spatial/",
-      "docs_url": "https://faserf.github.io/cevlon/store/ambilight-spatial/",
+      "store_url": "https://faserf.github.io/Cevlon/store/ambilight-spatial/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ambilight-spatial/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ambilight-spatial%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ambilight-spatial",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ambilight-spatial",
       "app_link": "faserf-app://store/plugin/ambilight-spatial"
     },
     "antigravity": {
@@ -189,11 +189,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/8a1130038d8e294ae504c2c11e28ff6fa406da69"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/antigravity/",
-      "docs_url": "https://faserf.github.io/cevlon/store/antigravity/",
+      "store_url": "https://faserf.github.io/Cevlon/store/antigravity/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/antigravity/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/antigravity",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20antigravity%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=antigravity",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=antigravity",
       "app_link": "faserf-app://store/plugin/antigravity"
     },
     "app-store": {
@@ -237,11 +237,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/app-store/",
-      "docs_url": "https://faserf.github.io/cevlon/store/app-store/",
+      "store_url": "https://faserf.github.io/Cevlon/store/app-store/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/app-store/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/app-store",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20app-store%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=app-store",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=app-store",
       "app_link": "faserf-app://store/plugin/app-store"
     },
     "cast-handoff": {
@@ -277,11 +277,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/cast-handoff/",
-      "docs_url": "https://faserf.github.io/cevlon/store/cast-handoff/",
+      "store_url": "https://faserf.github.io/Cevlon/store/cast-handoff/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/cast-handoff/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20cast-handoff%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=cast-handoff",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=cast-handoff",
       "app_link": "faserf-app://store/plugin/cast-handoff"
     },
     "dbf-transit": {
@@ -317,11 +317,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/dbf-transit/",
-      "docs_url": "https://faserf.github.io/cevlon/store/dbf-transit/",
+      "store_url": "https://faserf.github.io/Cevlon/store/dbf-transit/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/dbf-transit/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20dbf-transit%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=dbf-transit",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=dbf-transit",
       "app_link": "faserf-app://store/plugin/dbf-transit"
     },
     "eye-care-wellbeing": {
@@ -357,11 +357,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/eye-care-wellbeing/",
-      "docs_url": "https://faserf.github.io/cevlon/store/eye-care-wellbeing/",
+      "store_url": "https://faserf.github.io/Cevlon/store/eye-care-wellbeing/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/eye-care-wellbeing/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20eye-care-wellbeing%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=eye-care-wellbeing",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=eye-care-wellbeing",
       "app_link": "faserf-app://store/plugin/eye-care-wellbeing"
     },
     "finance-hub": {
@@ -397,11 +397,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/finance-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/finance-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/finance-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/finance-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/finance-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20finance-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=finance-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=finance-hub",
       "app_link": "faserf-app://store/plugin/finance-hub"
     },
     "google-home": {
@@ -445,11 +445,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/google-home/",
-      "docs_url": "https://faserf.github.io/cevlon/store/google-home/",
+      "store_url": "https://faserf.github.io/Cevlon/store/google-home/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/google-home/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/google-home",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20google-home%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=google-home",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=google-home",
       "app_link": "faserf-app://store/plugin/google-home"
     },
     "ha-foodsharing-alerts": {
@@ -477,11 +477,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/ha-foodsharing-alerts/",
-      "docs_url": "https://faserf.github.io/cevlon/store/ha-foodsharing-alerts/",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-foodsharing-alerts/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-foodsharing-alerts/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-foodsharing-alerts%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-foodsharing-alerts",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-foodsharing-alerts",
       "app_link": "faserf-app://store/plugin/ha-foodsharing-alerts"
     },
     "ha-kadermanager-events": {
@@ -517,11 +517,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/ha-kadermanager-events/",
-      "docs_url": "https://faserf.github.io/cevlon/store/ha-kadermanager-events/",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-kadermanager-events/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-kadermanager-events/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-kadermanager-events%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-kadermanager-events",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-kadermanager-events",
       "app_link": "faserf-app://store/plugin/ha-kadermanager-events"
     },
     "ha-mail-hub-notify": {
@@ -549,11 +549,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/ha-mail-hub-notify/",
-      "docs_url": "https://faserf.github.io/cevlon/store/ha-mail-hub-notify/",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-mail-hub-notify/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-mail-hub-notify/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mail-hub-notify%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-mail-hub-notify",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-mail-hub-notify",
       "app_link": "faserf-app://store/plugin/ha-mail-hub-notify"
     },
     "ha-mydealz-deals": {
@@ -581,11 +581,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/ha-mydealz-deals/",
-      "docs_url": "https://faserf.github.io/cevlon/store/ha-mydealz-deals/",
+      "store_url": "https://faserf.github.io/Cevlon/store/ha-mydealz-deals/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/ha-mydealz-deals/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mydealz-deals",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mydealz-deals%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-mydealz-deals",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=ha-mydealz-deals",
       "app_link": "faserf-app://store/plugin/ha-mydealz-deals"
     },
     "hermes-ai": {
@@ -621,11 +621,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/hermes-ai/",
-      "docs_url": "https://faserf.github.io/cevlon/store/hermes-ai/",
+      "store_url": "https://faserf.github.io/Cevlon/store/hermes-ai/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/hermes-ai/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20hermes-ai%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=hermes-ai",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=hermes-ai",
       "app_link": "faserf-app://store/plugin/hermes-ai"
     },
     "homeassistant": {
@@ -669,11 +669,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/homeassistant/",
-      "docs_url": "https://faserf.github.io/cevlon/store/homeassistant/",
+      "store_url": "https://faserf.github.io/Cevlon/store/homeassistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/homeassistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/homeassistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20homeassistant%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=homeassistant",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=homeassistant",
       "app_link": "faserf-app://store/plugin/homeassistant"
     },
     "integrations-hub": {
@@ -709,11 +709,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/integrations-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/integrations-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/integrations-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/integrations-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20integrations-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=integrations-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=integrations-hub",
       "app_link": "faserf-app://store/plugin/integrations-hub"
     },
     "jellyfin": {
@@ -757,11 +757,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/jellyfin/",
-      "docs_url": "https://faserf.github.io/cevlon/store/jellyfin/",
+      "store_url": "https://faserf.github.io/Cevlon/store/jellyfin/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/jellyfin/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20jellyfin%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=jellyfin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=jellyfin",
       "app_link": "faserf-app://store/plugin/jellyfin"
     },
     "kids-profiles": {
@@ -797,11 +797,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/kids-profiles/",
-      "docs_url": "https://faserf.github.io/cevlon/store/kids-profiles/",
+      "store_url": "https://faserf.github.io/Cevlon/store/kids-profiles/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/kids-profiles/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20kids-profiles%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=kids-profiles",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=kids-profiles",
       "app_link": "faserf-app://store/plugin/kids-profiles"
     },
     "media-hub": {
@@ -853,11 +853,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/media-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/media-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/media-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/media-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/media-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20media-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=media-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=media-hub",
       "app_link": "faserf-app://store/plugin/media-hub"
     },
     "messaging-hub": {
@@ -901,11 +901,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/messaging-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/messaging-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/messaging-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/messaging-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20messaging-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=messaging-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=messaging-hub",
       "app_link": "faserf-app://store/plugin/messaging-hub"
     },
     "morphe": {
@@ -941,11 +941,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/morphe/",
-      "docs_url": "https://faserf.github.io/cevlon/store/morphe/",
+      "store_url": "https://faserf.github.io/Cevlon/store/morphe/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/morphe/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/morphe",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20morphe%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=morphe",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=morphe",
       "app_link": "faserf-app://store/plugin/morphe"
     },
     "mqtt-bridge": {
@@ -981,11 +981,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/mqtt-bridge/",
-      "docs_url": "https://faserf.github.io/cevlon/store/mqtt-bridge/",
+      "store_url": "https://faserf.github.io/Cevlon/store/mqtt-bridge/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/mqtt-bridge/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/mqtt-bridge",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20mqtt-bridge%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=mqtt-bridge",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=mqtt-bridge",
       "app_link": "faserf-app://store/plugin/mqtt-bridge"
     },
     "nexscore": {
@@ -1029,11 +1029,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0d5556f6660cf8dc00778094c1b37a7e9f51bd2a"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/nexscore/",
-      "docs_url": "https://faserf.github.io/cevlon/store/nexscore/",
+      "store_url": "https://faserf.github.io/Cevlon/store/nexscore/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/nexscore/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20nexscore%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=nexscore",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=nexscore",
       "app_link": "faserf-app://store/plugin/nexscore"
     },
     "noise-janitor-digest": {
@@ -1069,11 +1069,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/noise-janitor-digest/",
-      "docs_url": "https://faserf.github.io/cevlon/store/noise-janitor-digest/",
+      "store_url": "https://faserf.github.io/Cevlon/store/noise-janitor-digest/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/noise-janitor-digest/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/noise-janitor-digest",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20noise-janitor-digest%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=noise-janitor-digest",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=noise-janitor-digest",
       "app_link": "faserf-app://store/plugin/noise-janitor-digest"
     },
     "notification-blocker": {
@@ -1109,11 +1109,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/notification-blocker/",
-      "docs_url": "https://faserf.github.io/cevlon/store/notification-blocker/",
+      "store_url": "https://faserf.github.io/Cevlon/store/notification-blocker/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/notification-blocker/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20notification-blocker%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=notification-blocker",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=notification-blocker",
       "app_link": "faserf-app://store/plugin/notification-blocker"
     },
     "omnidesk-peripherals": {
@@ -1149,11 +1149,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/omnidesk-peripherals/",
-      "docs_url": "https://faserf.github.io/cevlon/store/omnidesk-peripherals/",
+      "store_url": "https://faserf.github.io/Cevlon/store/omnidesk-peripherals/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/omnidesk-peripherals/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omnidesk-peripherals%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=omnidesk-peripherals",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=omnidesk-peripherals",
       "app_link": "faserf-app://store/plugin/omnidesk-peripherals"
     },
     "omniroute": {
@@ -1189,11 +1189,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/omniroute/",
-      "docs_url": "https://faserf.github.io/cevlon/store/omniroute/",
+      "store_url": "https://faserf.github.io/Cevlon/store/omniroute/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/omniroute/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omniroute%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=omniroute",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=omniroute",
       "app_link": "faserf-app://store/plugin/omniroute"
     },
     "openwrt": {
@@ -1229,11 +1229,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/openwrt/",
-      "docs_url": "https://faserf.github.io/cevlon/store/openwrt/",
+      "store_url": "https://faserf.github.io/Cevlon/store/openwrt/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/openwrt/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/openwrt",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20openwrt%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=openwrt",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=openwrt",
       "app_link": "faserf-app://store/plugin/openwrt"
     },
     "otp-parcel-extractor": {
@@ -1269,11 +1269,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/otp-parcel-extractor/",
-      "docs_url": "https://faserf.github.io/cevlon/store/otp-parcel-extractor/",
+      "store_url": "https://faserf.github.io/Cevlon/store/otp-parcel-extractor/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/otp-parcel-extractor/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20otp-parcel-extractor%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=otp-parcel-extractor",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=otp-parcel-extractor",
       "app_link": "faserf-app://store/plugin/otp-parcel-extractor"
     },
     "paperless": {
@@ -1309,11 +1309,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/paperless/",
-      "docs_url": "https://faserf.github.io/cevlon/store/paperless/",
+      "store_url": "https://faserf.github.io/Cevlon/store/paperless/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/paperless/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/paperless",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20paperless%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=paperless",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=paperless",
       "app_link": "faserf-app://store/plugin/paperless"
     },
     "private-dns": {
@@ -1349,11 +1349,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/private-dns/",
-      "docs_url": "https://faserf.github.io/cevlon/store/private-dns/",
+      "store_url": "https://faserf.github.io/Cevlon/store/private-dns/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/private-dns/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20private-dns%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=private-dns",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=private-dns",
       "app_link": "faserf-app://store/plugin/private-dns"
     },
     "pwa-apps": {
@@ -1389,11 +1389,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/pwa-apps/",
-      "docs_url": "https://faserf.github.io/cevlon/store/pwa-apps/",
+      "store_url": "https://faserf.github.io/Cevlon/store/pwa-apps/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/pwa-apps/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20pwa-apps%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=pwa-apps",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=pwa-apps",
       "app_link": "faserf-app://store/plugin/pwa-apps"
     },
     "routines": {
@@ -1429,11 +1429,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/routines/",
-      "docs_url": "https://faserf.github.io/cevlon/store/routines/",
+      "store_url": "https://faserf.github.io/Cevlon/store/routines/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/routines/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/routines",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20routines%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=routines",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=routines",
       "app_link": "faserf-app://store/plugin/routines"
     },
     "seerr": {
@@ -1477,11 +1477,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/seerr/",
-      "docs_url": "https://faserf.github.io/cevlon/store/seerr/",
+      "store_url": "https://faserf.github.io/Cevlon/store/seerr/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/seerr/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/seerr",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20seerr%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=seerr",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=seerr",
       "app_link": "faserf-app://store/plugin/seerr"
     },
     "shielddns": {
@@ -1517,11 +1517,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/shielddns/",
-      "docs_url": "https://faserf.github.io/cevlon/store/shielddns/",
+      "store_url": "https://faserf.github.io/Cevlon/store/shielddns/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/shielddns/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shielddns",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shielddns%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=shielddns",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=shielddns",
       "app_link": "faserf-app://store/plugin/shielddns"
     },
     "shorts-hub": {
@@ -1557,11 +1557,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/shorts-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/shorts-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/shorts-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/shorts-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shorts-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=shorts-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=shorts-hub",
       "app_link": "faserf-app://store/plugin/shorts-hub"
     },
     "smart-reply-drafter": {
@@ -1597,11 +1597,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/smart-reply-drafter/",
-      "docs_url": "https://faserf.github.io/cevlon/store/smart-reply-drafter/",
+      "store_url": "https://faserf.github.io/Cevlon/store/smart-reply-drafter/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/smart-reply-drafter/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20smart-reply-drafter%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=smart-reply-drafter",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=smart-reply-drafter",
       "app_link": "faserf-app://store/plugin/smart-reply-drafter"
     },
     "soundscapes": {
@@ -1637,11 +1637,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/soundscapes/",
-      "docs_url": "https://faserf.github.io/cevlon/store/soundscapes/",
+      "store_url": "https://faserf.github.io/Cevlon/store/soundscapes/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/soundscapes/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/soundscapes",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20soundscapes%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=soundscapes",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=soundscapes",
       "app_link": "faserf-app://store/plugin/soundscapes"
     },
     "source-android-os": {
@@ -1669,11 +1669,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-android-os/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-android-os/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-android-os/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-android-os/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-android-os",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-android-os%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-android-os",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-android-os",
       "app_link": "faserf-app://store/plugin/source-android-os"
     },
     "source-ha-notifications": {
@@ -1701,11 +1701,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-ha-notifications/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-ha-notifications/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-ha-notifications/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-ha-notifications/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-ha-notifications%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-ha-notifications",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-ha-notifications",
       "app_link": "faserf-app://store/plugin/source-ha-notifications"
     },
     "source-redroid": {
@@ -1733,11 +1733,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-redroid/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-redroid/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-redroid/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-redroid/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-redroid%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-redroid",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-redroid",
       "app_link": "faserf-app://store/plugin/source-redroid"
     },
     "source-system-live": {
@@ -1765,11 +1765,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-system-live/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-system-live/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-system-live/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-system-live/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-system-live",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-system-live%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-system-live",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-system-live",
       "app_link": "faserf-app://store/plugin/source-system-live"
     },
     "source-wellbeing": {
@@ -1797,11 +1797,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-wellbeing/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-wellbeing/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-wellbeing/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-wellbeing/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-wellbeing",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-wellbeing%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-wellbeing",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-wellbeing",
       "app_link": "faserf-app://store/plugin/source-wellbeing"
     },
     "source-windows-os": {
@@ -1829,11 +1829,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/source-windows-os/",
-      "docs_url": "https://faserf.github.io/cevlon/store/source-windows-os/",
+      "store_url": "https://faserf.github.io/Cevlon/store/source-windows-os/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/source-windows-os/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-windows-os",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-windows-os%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-windows-os",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=source-windows-os",
       "app_link": "faserf-app://store/plugin/source-windows-os"
     },
     "streaming-hub": {
@@ -1877,11 +1877,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/streaming-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/streaming-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/streaming-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/streaming-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/streaming-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20streaming-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=streaming-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=streaming-hub",
       "app_link": "faserf-app://store/plugin/streaming-hub"
     },
     "switchcraft": {
@@ -1917,11 +1917,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/f60b387823912d264ced565d544c900d4f06ad74"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/switchcraft/",
-      "docs_url": "https://faserf.github.io/cevlon/store/switchcraft/",
+      "store_url": "https://faserf.github.io/Cevlon/store/switchcraft/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/switchcraft/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/switchcraft",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20switchcraft%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=switchcraft",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=switchcraft",
       "app_link": "faserf-app://store/plugin/switchcraft"
     },
     "tailscale": {
@@ -1957,11 +1957,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/tailscale/",
-      "docs_url": "https://faserf.github.io/cevlon/store/tailscale/",
+      "store_url": "https://faserf.github.io/Cevlon/store/tailscale/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tailscale/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tailscale",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tailscale%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=tailscale",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tailscale",
       "app_link": "faserf-app://store/plugin/tailscale"
     },
     "tv-remote": {
@@ -1997,11 +1997,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/tv-remote/",
-      "docs_url": "https://faserf.github.io/cevlon/store/tv-remote/",
+      "store_url": "https://faserf.github.io/Cevlon/store/tv-remote/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tv-remote/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-remote%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=tv-remote",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tv-remote",
       "app_link": "faserf-app://store/plugin/tv-remote"
     },
     "update-source-android-system": {
@@ -2029,11 +2029,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-android-system/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-android-system/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-android-system/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-android-system/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-android-system",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-android-system%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-android-system",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-android-system",
       "app_link": "faserf-app://store/plugin/update-source-android-system"
     },
     "update-source-apps": {
@@ -2061,11 +2061,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-apps/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-apps/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-apps/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-apps/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-apps",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-apps%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-apps",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-apps",
       "app_link": "faserf-app://store/plugin/update-source-apps"
     },
     "update-source-homeassistant": {
@@ -2101,11 +2101,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-homeassistant/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-homeassistant/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-homeassistant/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-homeassistant/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-homeassistant%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-homeassistant",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-homeassistant",
       "app_link": "faserf-app://store/plugin/update-source-homeassistant"
     },
     "update-source-launcher-ota": {
@@ -2141,11 +2141,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-launcher-ota/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-launcher-ota/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-ota/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-ota/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-ota",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-ota%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-launcher-ota",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-launcher-ota",
       "app_link": "faserf-app://store/plugin/update-source-launcher-ota"
     },
     "update-source-launcher-plugins": {
@@ -2173,11 +2173,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-launcher-plugins/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-launcher-plugins/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-plugins/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-launcher-plugins/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-plugins",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-plugins%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-launcher-plugins",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-launcher-plugins",
       "app_link": "faserf-app://store/plugin/update-source-launcher-plugins"
     },
     "update-source-morphe": {
@@ -2205,11 +2205,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/update-source-morphe/",
-      "docs_url": "https://faserf.github.io/cevlon/store/update-source-morphe/",
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-morphe/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-morphe/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-morphe",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-morphe%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-morphe",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-morphe",
       "app_link": "faserf-app://store/plugin/update-source-morphe"
     },
     "updates-hub": {
@@ -2245,11 +2245,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/updates-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/updates-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/updates-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/updates-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20updates-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=updates-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=updates-hub",
       "app_link": "faserf-app://store/plugin/updates-hub"
     },
     "video-hub": {
@@ -2285,11 +2285,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/video-hub/",
-      "docs_url": "https://faserf.github.io/cevlon/store/video-hub/",
+      "store_url": "https://faserf.github.io/Cevlon/store/video-hub/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/video-hub/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/video-hub",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20video-hub%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=video-hub",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=video-hub",
       "app_link": "faserf-app://store/plugin/video-hub"
     },
     "virtual-android": {
@@ -2325,11 +2325,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/virtual-android/",
-      "docs_url": "https://faserf.github.io/cevlon/store/virtual-android/",
+      "store_url": "https://faserf.github.io/Cevlon/store/virtual-android/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/virtual-android/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=virtual-android",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=virtual-android",
       "app_link": "faserf-app://store/plugin/virtual-android"
     }
   },
@@ -2351,11 +2351,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=radio-browser-bridge",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=radio-browser-bridge",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=radio-browser-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=radio-browser-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/radio-browser-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20radio-browser-bridge%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=radio-browser-bridge",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=radio-browser-bridge",
       "app_link": "faserf-app://store/audio/radio-browser-bridge"
     },
     "soundcloud-bridge": {
@@ -2375,11 +2375,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=soundcloud-bridge",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=soundcloud-bridge",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=soundcloud-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=soundcloud-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/soundcloud-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20soundcloud-bridge%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=soundcloud-bridge",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=soundcloud-bridge",
       "app_link": "faserf-app://store/audio/soundcloud-bridge"
     },
     "sponsorblock-audio-skipper": {
@@ -2399,11 +2399,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/sponsorblock-audio-skipper.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20sponsorblock-audio-skipper%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=sponsorblock-audio-skipper",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=sponsorblock-audio-skipper",
       "app_link": "faserf-app://store/audio/sponsorblock-audio-skipper"
     },
     "spotify-bridge": {
@@ -2423,11 +2423,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=spotify-bridge",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=spotify-bridge",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=spotify-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=spotify-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/spotify-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20spotify-bridge%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=spotify-bridge",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=spotify-bridge",
       "app_link": "faserf-app://store/audio/spotify-bridge"
     },
     "synced-lyrics-provider": {
@@ -2447,11 +2447,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=synced-lyrics-provider",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=synced-lyrics-provider",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=synced-lyrics-provider",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=synced-lyrics-provider",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/synced-lyrics-provider.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20synced-lyrics-provider%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=synced-lyrics-provider",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=synced-lyrics-provider",
       "app_link": "faserf-app://store/audio/synced-lyrics-provider"
     },
     "youtube-music-bridge": {
@@ -2471,11 +2471,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=youtube-music-bridge",
-      "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=youtube-music-bridge",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=youtube-music-bridge",
+      "docs_url": "https://faserf.github.io/Cevlon/store/?tab=audio&q=youtube-music-bridge",
       "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/youtube-music-bridge.js",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20youtube-music-bridge%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=youtube-music-bridge",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=audio&id=youtube-music-bridge",
       "app_link": "faserf-app://store/audio/youtube-music-bridge"
     }
   },
@@ -2504,11 +2504,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-audio-provider",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-audio-provider",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-audio-provider%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "custom-media-connector": {
@@ -2535,11 +2535,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-media-connector",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-media-connector",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-media-connector%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "custom-rest-interface": {
@@ -2566,11 +2566,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-rest-interface",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=custom-rest-interface",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-rest-interface%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
     "hello-virtual-app": {
@@ -2597,11 +2597,11 @@
           "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
-      "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=hello-virtual-app",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=examples&q=hello-virtual-app",
       "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20hello-virtual-app%5D%20&labels=plugin",
-      "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     }
   }

@@ -4,7 +4,7 @@
 
 **Cevlon** (`GPL-3.0-only`) brings smart home control, media playback, music, video, messaging, network/cloud connectors, cross-device casting, TV remote control, and Android OS integrations into one ecosystem spanning **Android TV**, **Android Phones & Tablets**, **Windows Desktop**, **Web PWA / Telegram Mini App**, and a **Docker / Home Assistant Hub**.
 
-Try the [Interactive Live Demo](https://faserf.github.io/cevlon/demo/) or start with the [Setup Guide](../SETUP.md).
+Try the [Interactive Live Demo](https://faserf.github.io/Cevlon/demo/) or start with the [Setup Guide](../SETUP.md).
 
 ---
 

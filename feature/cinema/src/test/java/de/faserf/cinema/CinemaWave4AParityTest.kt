@@ -310,7 +310,7 @@ class CinemaWave4AParityTest {
         val cfg = WatchPartyV2Helper.buildConfig("https://relay.example.invalid", "peer-1", "Alice", maxPeers = 99)
         assertEquals(WatchPartyRelayV2Client.MAX_PEERS, cfg.effectiveMaxPeers)
         val wsUrl = WatchPartyRelayV2Client(cfg).buildRelayWebSocketUrl()
-        assertTrue(wsUrl.startsWith("wss://relay.example.invalid/v2/relay?"))
+        assertEquals("wss://relay.example.invalid/v2/relay", wsUrl)
 
         val peers = (1..8).map { i -> WatchPartyPeer("peer-$i", "User $i", isHost = i == 1) }
         val room = WatchPartyRoomState(sessionId = "AB12CD", hostPeerId = "peer-1", isLocked = true, maxPeers = 8, peers = peers)

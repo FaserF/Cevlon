@@ -10,14 +10,14 @@
 [![Android & Desktop](https://img.shields.io/github/actions/workflow/status/FaserF/cevlon/build.yml?label=Android%20%26%20Desktop&style=flat-square)](https://github.com/FaserF/cevlon/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/cevlon/releases)
 [![License](https://img.shields.io/github/license/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/Cevlon/blob/main/LICENSE)
-[![Documentation](https://img.shields.io/badge/docs-Documentation-blue?style=flat-square)](https://faserf.github.io/cevlon/)
-[![Live Demo](https://img.shields.io/badge/demo-Live_Demo-10b981?style=flat-square)](https://faserf.github.io/cevlon/demo/)
+[![Documentation](https://img.shields.io/badge/docs-Documentation-blue?style=flat-square)](https://faserf.github.io/Cevlon/)
+[![Live Demo](https://img.shields.io/badge/demo-Live_Demo-10b981?style=flat-square)](https://faserf.github.io/Cevlon/demo/)
 
 Cevlon brings smart home control, local and streaming media, music playback, cross-device casting, TV remote control, and messaging into one open-source application spanning **Android TV**, **Android phones & tablets**, **Windows desktop**, **Web PWA**, and a self-hosted **Docker / Home Assistant Hub**. Core features stay lightweight while optional integrations and apps load as modular plugins.
 
 ## 🧭 Quick Links
 
-[Website](https://faserf.github.io/cevlon/) · [Plugin Store](https://faserf.github.io/cevlon/store/) · [Live Demo](https://faserf.github.io/cevlon/demo/) · [📸 Showcase](#-showcase) · [✨ Features](#-features) · [🧩 Platforms & Plugins](#-platforms--plugins) · [📥 Downloads](#-downloads) · [🚀 Quickstart](#-quickstart) · [📖 Documentation](#-documentation)
+[Website](https://faserf.github.io/Cevlon/) · [Plugin Store](https://faserf.github.io/Cevlon/store/) · [Live Demo](https://faserf.github.io/Cevlon/demo/) · [📸 Showcase](#-showcase) · [✨ Features](#-features) · [🧩 Platforms & Plugins](#-platforms--plugins) · [📥 Downloads](#-downloads) · [🚀 Quickstart](#-quickstart) · [📖 Documentation](#-documentation)
 
 ---
 
