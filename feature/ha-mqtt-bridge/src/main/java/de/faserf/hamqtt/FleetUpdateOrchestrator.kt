@@ -326,9 +326,7 @@ class FleetUpdateOrchestrator(
                 }
             }
         }
-    }
 
-    companion object {
         @Volatile
         var globalJellyfinServersProvider: () -> List<JellyfinServerEndpoint> = { emptyList() }
     }
