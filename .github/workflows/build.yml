@@ -126,6 +126,7 @@ jobs:
       - name: Privacy, Zero-Brand, CI Invariants & Scoped Hygiene Gates
         working-directory: smarthome-launcher
         env:
+          CI: "false"
           RUN_ANDROID: ${{ needs.changes.outputs.run_android_checks }}
           RUN_DESKTOP: ${{ needs.changes.outputs.run_desktop }}
           RUN_PLUGINS: ${{ needs.changes.outputs.run_plugins }}
