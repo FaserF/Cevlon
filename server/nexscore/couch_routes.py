@@ -108,7 +108,7 @@ def build_couch_router(state: Any = None, auth_deps: list[Any] | None = None) ->
         game_id = str(body.get("game_id") or "connect4").strip().lower()
         host_id = str(body.get("host_id") or "host_tv").strip()[:48]
         base_url = str(body.get("hub_base_url") or str(request.base_url)).rstrip("/")
-        owner_repo = os.getenv("APP_REPO_SLUG", "FaserF/smarthome-launcher")
+        owner_repo = os.getenv("APP_REPO_SLUG", "FaserF/Cevlon")
         mode = interaction_mode_for(game_id)
         room = hub.create_room(game_id=game_id, host_id=host_id, interaction_mode=mode)
         guest_token = hub.issue_guest_token(room.room_code, role_scope="player_seat")

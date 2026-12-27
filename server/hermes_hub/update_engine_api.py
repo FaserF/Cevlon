@@ -127,7 +127,7 @@ async def api_check_all_updates(request: web.Request) -> web.Response:
     if request.can_read_body:
         try:
             body = await request.json()
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as _exc:
             body = {}
     cfg = {}
     try:
@@ -164,7 +164,7 @@ async def api_install_update_item(request: web.Request) -> web.Response:
     if request.can_read_body:
         try:
             body = await request.json()
-        except (ValueError, TypeError):
+        except (ValueError, TypeError) as _exc:
             body = {}
     backup = body.get("backup")
     if backup is not None:
@@ -228,7 +228,7 @@ async def api_put_update_settings(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except (ValueError, TypeError) as _exc:
         return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"ok": False, "error": "invalid_body"}, status=400)
@@ -245,7 +245,9 @@ async def api_get_aggregated_changelog(request: web.Request) -> web.Response:
     from .update_scheduler import fetch_aggregated_changelog, get_update_settings
 
     cfg = get_update_settings()
-    repo = str(request.query.get("repo") or cfg.get("custom_repo") or os.getenv("GITHUB_REPOSITORY", "FaserF/smarthome-launcher")).strip()
+    repo = str(
+        request.query.get("repo") or cfg.get("custom_repo") or os.getenv("GITHUB_REPOSITORY", "FaserF/Cevlon")
+    ).strip()
     from_ver = str(request.query.get("from_version") or __version__).strip()
     to_ver = str(request.query.get("to_version") or "").strip()
     channel = str(request.query.get("channel") or cfg.get("channel") or "stable").strip()

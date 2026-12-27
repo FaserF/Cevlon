@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Unified WhatsApp and Telegram inbox across Phone, Android TV, and Windows Desktop with inline reply, privacy blur, Kids-profile blocking, and optional standalone TDLib mode.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/messaging-hub
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub
 builtin: true
 removable: true
 kind: hybrid

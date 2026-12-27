@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Unified hub for Disney+, Prime Video, and Netflix with Watch Next integration, MediaSession continuity, TMDB/Seerr discovery, and deep-link launching across TV, Phone, and Desktop.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/streaming-hub
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/streaming-hub
 builtin: true
 removable: true
 kind: hybrid

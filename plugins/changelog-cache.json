@@ -1,6 +1,6 @@
 {
   "schema_version": "2.0",
-  "repo_url": "https://github.com/FaserF/smarthome-launcher",
+  "repo_url": "https://github.com/FaserF/Cevlon",
   "site_url": "https://faserf.github.io/cevlon",
   "app_scheme": "faserf-app",
   "plugins": {
@@ -18,7 +18,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -26,13 +26,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/action-loop-assistant/",
       "docs_url": "https://faserf.github.io/cevlon/store/action-loop-assistant/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/action-loop-assistant",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20action-loop-assistant%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/action-loop-assistant",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20action-loop-assistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=action-loop-assistant",
       "app_link": "faserf-app://store/plugin/action-loop-assistant"
     },
@@ -50,7 +50,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -58,13 +58,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/aegisbot/",
       "docs_url": "https://faserf.github.io/cevlon/store/aegisbot/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/aegisbot",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20aegisbot%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/aegisbot",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20aegisbot%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=aegisbot",
       "app_link": "faserf-app://store/plugin/aegisbot"
     },
@@ -82,7 +82,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -90,13 +90,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/ambilight-spatial/",
       "docs_url": "https://faserf.github.io/cevlon/store/ambilight-spatial/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ambilight-spatial",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ambilight-spatial%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ambilight-spatial%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ambilight-spatial",
       "app_link": "faserf-app://store/plugin/ambilight-spatial"
     },
@@ -114,7 +114,7 @@
           "short_sha": "ce4a0db0",
           "subject": "feat(ui): apply multi-platform UI/UX overhaul across TV, phone, desktop & web",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce4a0db05e636468c1ce0964bc608b13e14ff81a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce4a0db05e636468c1ce0964bc608b13e14ff81a"
         },
         {
           "date": "2026-12-26",
@@ -122,7 +122,7 @@
           "short_sha": "901320e0",
           "subject": "fix(desktop,plugins): fix Companion PIN init order, NexScore opt-out selection & antigravity YAML schema types",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/901320e01213668c4b405ec6f954e33b688b0889"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/901320e01213668c4b405ec6f954e33b688b0889"
         },
         {
           "date": "2026-12-26",
@@ -130,7 +130,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -138,7 +138,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-24",
@@ -146,13 +146,13 @@
           "short_sha": "8a113003",
           "subject": "feat(agy,tv): add official Antigravity plugin, smart agent UX, opt-out TV tabs & fix startup/header focus",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/8a1130038d8e294ae504c2c11e28ff6fa406da69"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/8a1130038d8e294ae504c2c11e28ff6fa406da69"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/antigravity/",
       "docs_url": "https://faserf.github.io/cevlon/store/antigravity/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/antigravity",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20antigravity%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/antigravity",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20antigravity%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=antigravity",
       "app_link": "faserf-app://store/plugin/antigravity"
     },
@@ -170,7 +170,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -178,7 +178,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-24",
@@ -186,13 +186,13 @@
           "short_sha": "fe7de155",
           "subject": "feat(plugins,recommendations): add 4 native plugins, Gemini for Home, and L/R wallpaper scrolling",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/app-store/",
       "docs_url": "https://faserf.github.io/cevlon/store/app-store/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/app-store",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20app-store%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/app-store",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20app-store%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=app-store",
       "app_link": "faserf-app://store/plugin/app-store"
     },
@@ -210,7 +210,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -218,13 +218,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/cast-handoff/",
       "docs_url": "https://faserf.github.io/cevlon/store/cast-handoff/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/cast-handoff",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20cast-handoff%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20cast-handoff%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=cast-handoff",
       "app_link": "faserf-app://store/plugin/cast-handoff"
     },
@@ -242,7 +242,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -250,13 +250,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/dbf-transit/",
       "docs_url": "https://faserf.github.io/cevlon/store/dbf-transit/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/dbf-transit",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20dbf-transit%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20dbf-transit%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=dbf-transit",
       "app_link": "faserf-app://store/plugin/dbf-transit"
     },
@@ -274,7 +274,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -282,13 +282,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/eye-care-wellbeing/",
       "docs_url": "https://faserf.github.io/cevlon/store/eye-care-wellbeing/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/eye-care-wellbeing",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20eye-care-wellbeing%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20eye-care-wellbeing%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=eye-care-wellbeing",
       "app_link": "faserf-app://store/plugin/eye-care-wellbeing"
     },
@@ -306,7 +306,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -314,13 +314,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/finance-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/finance-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/finance-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20finance-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/finance-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20finance-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=finance-hub",
       "app_link": "faserf-app://store/plugin/finance-hub"
     },
@@ -338,7 +338,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -346,7 +346,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-24",
@@ -354,13 +354,13 @@
           "short_sha": "fe7de155",
           "subject": "feat(plugins,recommendations): add 4 native plugins, Gemini for Home, and L/R wallpaper scrolling",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/google-home/",
       "docs_url": "https://faserf.github.io/cevlon/store/google-home/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/google-home",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20google-home%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/google-home",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20google-home%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=google-home",
       "app_link": "faserf-app://store/plugin/google-home"
     },
@@ -378,13 +378,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/ha-foodsharing-alerts/",
       "docs_url": "https://faserf.github.io/cevlon/store/ha-foodsharing-alerts/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-foodsharing-alerts",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-foodsharing-alerts%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-foodsharing-alerts%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-foodsharing-alerts",
       "app_link": "faserf-app://store/plugin/ha-foodsharing-alerts"
     },
@@ -402,7 +402,7 @@
           "short_sha": "1339d99a",
           "subject": "docs(lint): fix markdownlint spacing and escaped pipe in table",
           "type": "docs",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1339d99afdd200f37bea3e9765c1b69b1d1aba37"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1339d99afdd200f37bea3e9765c1b69b1d1aba37"
         },
         {
           "date": "2026-12-26",
@@ -410,13 +410,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/ha-kadermanager-events/",
       "docs_url": "https://faserf.github.io/cevlon/store/ha-kadermanager-events/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-kadermanager-events",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-kadermanager-events%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-kadermanager-events%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-kadermanager-events",
       "app_link": "faserf-app://store/plugin/ha-kadermanager-events"
     },
@@ -434,13 +434,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/ha-mail-hub-notify/",
       "docs_url": "https://faserf.github.io/cevlon/store/ha-mail-hub-notify/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-mail-hub-notify",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-mail-hub-notify%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mail-hub-notify%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-mail-hub-notify",
       "app_link": "faserf-app://store/plugin/ha-mail-hub-notify"
     },
@@ -458,13 +458,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/ha-mydealz-deals/",
       "docs_url": "https://faserf.github.io/cevlon/store/ha-mydealz-deals/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-mydealz-deals",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20ha-mydealz-deals%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mydealz-deals",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20ha-mydealz-deals%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=ha-mydealz-deals",
       "app_link": "faserf-app://store/plugin/ha-mydealz-deals"
     },
@@ -482,7 +482,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -490,13 +490,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/hermes-ai/",
       "docs_url": "https://faserf.github.io/cevlon/store/hermes-ai/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/hermes-ai",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20hermes-ai%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20hermes-ai%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=hermes-ai",
       "app_link": "faserf-app://store/plugin/hermes-ai"
     },
@@ -514,7 +514,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -522,7 +522,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-23",
@@ -530,13 +530,13 @@
           "short_sha": "4631743e",
           "subject": "feat(super-app): native V3 Cinema libmpv, multi-provider Music, 4-tier Video bridge, encrypted Cast, Windows Desktop EXE, and HA-style Plugin Store",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/homeassistant/",
       "docs_url": "https://faserf.github.io/cevlon/store/homeassistant/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/homeassistant",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20homeassistant%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/homeassistant",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20homeassistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=homeassistant",
       "app_link": "faserf-app://store/plugin/homeassistant"
     },
@@ -554,7 +554,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -562,13 +562,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/integrations-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/integrations-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/integrations-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20integrations-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20integrations-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=integrations-hub",
       "app_link": "faserf-app://store/plugin/integrations-hub"
     },
@@ -586,7 +586,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -594,7 +594,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-23",
@@ -602,13 +602,13 @@
           "short_sha": "4631743e",
           "subject": "feat(super-app): native V3 Cinema libmpv, multi-provider Music, 4-tier Video bridge, encrypted Cast, Windows Desktop EXE, and HA-style Plugin Store",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/jellyfin/",
       "docs_url": "https://faserf.github.io/cevlon/store/jellyfin/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/jellyfin",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20jellyfin%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20jellyfin%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=jellyfin",
       "app_link": "faserf-app://store/plugin/jellyfin"
     },
@@ -626,7 +626,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -634,13 +634,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/kids-profiles/",
       "docs_url": "https://faserf.github.io/cevlon/store/kids-profiles/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/kids-profiles",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20kids-profiles%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20kids-profiles%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=kids-profiles",
       "app_link": "faserf-app://store/plugin/kids-profiles"
     },
@@ -658,7 +658,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -666,7 +666,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-23",
@@ -674,13 +674,13 @@
           "short_sha": "4631743e",
           "subject": "feat(super-app): native V3 Cinema libmpv, multi-provider Music, 4-tier Video bridge, encrypted Cast, Windows Desktop EXE, and HA-style Plugin Store",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/media-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/media-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/media-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20media-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/media-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20media-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=media-hub",
       "app_link": "faserf-app://store/plugin/media-hub"
     },
@@ -698,7 +698,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -706,7 +706,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-24",
@@ -714,13 +714,13 @@
           "short_sha": "fe7de155",
           "subject": "feat(plugins,recommendations): add 4 native plugins, Gemini for Home, and L/R wallpaper scrolling",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/messaging-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/messaging-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/messaging-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20messaging-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20messaging-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=messaging-hub",
       "app_link": "faserf-app://store/plugin/messaging-hub"
     },
@@ -738,7 +738,7 @@
           "short_sha": "f60b3878",
           "subject": "feat(plugins,ci,docker): add declarative opt-in contract, HA docs CI, switchcraft/morphe manifests & single-container config",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/f60b387823912d264ced565d544c900d4f06ad74"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f60b387823912d264ced565d544c900d4f06ad74"
         },
         {
           "date": "2026-12-26",
@@ -746,13 +746,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/morphe/",
       "docs_url": "https://faserf.github.io/cevlon/store/morphe/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/morphe",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20morphe%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/morphe",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20morphe%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=morphe",
       "app_link": "faserf-app://store/plugin/morphe"
     },
@@ -770,7 +770,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -778,13 +778,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/mqtt-bridge/",
       "docs_url": "https://faserf.github.io/cevlon/store/mqtt-bridge/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/mqtt-bridge",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20mqtt-bridge%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/mqtt-bridge",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20mqtt-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=mqtt-bridge",
       "app_link": "faserf-app://store/plugin/mqtt-bridge"
     },
@@ -802,7 +802,7 @@
           "short_sha": "0ca0ae3b",
           "subject": "feat(nexscore): harden server sync/ws/options and add CUSM gamification engine",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0ca0ae3b950f451cfa8d827df99b5141b869bf88"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0ca0ae3b950f451cfa8d827df99b5141b869bf88"
         },
         {
           "date": "2026-12-26",
@@ -810,13 +810,13 @@
           "short_sha": "0d5556f6",
           "subject": "feat(nexscore): migrate full 4-platform game hub (Android TV/Phone, Desktop, Web, Server WS/PDF) as 38th plugin",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0d5556f6660cf8dc00778094c1b37a7e9f51bd2a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0d5556f6660cf8dc00778094c1b37a7e9f51bd2a"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/nexscore/",
       "docs_url": "https://faserf.github.io/cevlon/store/nexscore/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/nexscore",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20nexscore%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20nexscore%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=nexscore",
       "app_link": "faserf-app://store/plugin/nexscore"
     },
@@ -834,7 +834,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -842,13 +842,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/noise-janitor-digest/",
       "docs_url": "https://faserf.github.io/cevlon/store/noise-janitor-digest/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/noise-janitor-digest",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20noise-janitor-digest%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/noise-janitor-digest",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20noise-janitor-digest%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=noise-janitor-digest",
       "app_link": "faserf-app://store/plugin/noise-janitor-digest"
     },
@@ -866,7 +866,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -874,13 +874,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/notification-blocker/",
       "docs_url": "https://faserf.github.io/cevlon/store/notification-blocker/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/notification-blocker",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20notification-blocker%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20notification-blocker%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=notification-blocker",
       "app_link": "faserf-app://store/plugin/notification-blocker"
     },
@@ -898,7 +898,7 @@
           "short_sha": "f60b3878",
           "subject": "feat(plugins,ci,docker): add declarative opt-in contract, HA docs CI, switchcraft/morphe manifests & single-container config",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/f60b387823912d264ced565d544c900d4f06ad74"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f60b387823912d264ced565d544c900d4f06ad74"
         },
         {
           "date": "2026-12-26",
@@ -906,13 +906,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/omnidesk-peripherals/",
       "docs_url": "https://faserf.github.io/cevlon/store/omnidesk-peripherals/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omnidesk-peripherals",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20omnidesk-peripherals%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omnidesk-peripherals%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=omnidesk-peripherals",
       "app_link": "faserf-app://store/plugin/omnidesk-peripherals"
     },
@@ -930,7 +930,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -938,13 +938,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/omniroute/",
       "docs_url": "https://faserf.github.io/cevlon/store/omniroute/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omniroute",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20omniroute%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20omniroute%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=omniroute",
       "app_link": "faserf-app://store/plugin/omniroute"
     },
@@ -962,7 +962,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -970,13 +970,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/openwrt/",
       "docs_url": "https://faserf.github.io/cevlon/store/openwrt/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/openwrt",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20openwrt%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/openwrt",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20openwrt%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=openwrt",
       "app_link": "faserf-app://store/plugin/openwrt"
     },
@@ -994,7 +994,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1002,13 +1002,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/otp-parcel-extractor/",
       "docs_url": "https://faserf.github.io/cevlon/store/otp-parcel-extractor/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/otp-parcel-extractor",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20otp-parcel-extractor%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20otp-parcel-extractor%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=otp-parcel-extractor",
       "app_link": "faserf-app://store/plugin/otp-parcel-extractor"
     },
@@ -1026,7 +1026,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1034,13 +1034,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/paperless/",
       "docs_url": "https://faserf.github.io/cevlon/store/paperless/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/paperless",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20paperless%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/paperless",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20paperless%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=paperless",
       "app_link": "faserf-app://store/plugin/paperless"
     },
@@ -1058,7 +1058,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1066,13 +1066,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/private-dns/",
       "docs_url": "https://faserf.github.io/cevlon/store/private-dns/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/private-dns",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20private-dns%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20private-dns%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=private-dns",
       "app_link": "faserf-app://store/plugin/private-dns"
     },
@@ -1090,7 +1090,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1098,13 +1098,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/pwa-apps/",
       "docs_url": "https://faserf.github.io/cevlon/store/pwa-apps/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/pwa-apps",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20pwa-apps%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20pwa-apps%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=pwa-apps",
       "app_link": "faserf-app://store/plugin/pwa-apps"
     },
@@ -1122,7 +1122,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1130,13 +1130,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/routines/",
       "docs_url": "https://faserf.github.io/cevlon/store/routines/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/routines",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20routines%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/routines",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20routines%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=routines",
       "app_link": "faserf-app://store/plugin/routines"
     },
@@ -1154,7 +1154,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1162,7 +1162,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-23",
@@ -1170,13 +1170,13 @@
           "short_sha": "4631743e",
           "subject": "feat(super-app): native V3 Cinema libmpv, multi-provider Music, 4-tier Video bridge, encrypted Cast, Windows Desktop EXE, and HA-style Plugin Store",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/4631743ed67e6d44f0cc90d07555216bc9e14a5a"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/seerr/",
       "docs_url": "https://faserf.github.io/cevlon/store/seerr/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/seerr",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20seerr%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/seerr",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20seerr%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=seerr",
       "app_link": "faserf-app://store/plugin/seerr"
     },
@@ -1194,7 +1194,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1202,13 +1202,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/shielddns/",
       "docs_url": "https://faserf.github.io/cevlon/store/shielddns/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/shielddns",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20shielddns%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shielddns",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shielddns%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=shielddns",
       "app_link": "faserf-app://store/plugin/shielddns"
     },
@@ -1226,7 +1226,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1234,13 +1234,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/shorts-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/shorts-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/shorts-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20shorts-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20shorts-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=shorts-hub",
       "app_link": "faserf-app://store/plugin/shorts-hub"
     },
@@ -1258,7 +1258,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1266,13 +1266,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/smart-reply-drafter/",
       "docs_url": "https://faserf.github.io/cevlon/store/smart-reply-drafter/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/smart-reply-drafter",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20smart-reply-drafter%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20smart-reply-drafter%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=smart-reply-drafter",
       "app_link": "faserf-app://store/plugin/smart-reply-drafter"
     },
@@ -1290,7 +1290,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1298,13 +1298,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/soundscapes/",
       "docs_url": "https://faserf.github.io/cevlon/store/soundscapes/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/soundscapes",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20soundscapes%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/soundscapes",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20soundscapes%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=soundscapes",
       "app_link": "faserf-app://store/plugin/soundscapes"
     },
@@ -1322,13 +1322,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-android-os/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-android-os/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-android-os",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-android-os%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-android-os",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-android-os%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-android-os",
       "app_link": "faserf-app://store/plugin/source-android-os"
     },
@@ -1346,13 +1346,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-ha-notifications/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-ha-notifications/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-ha-notifications",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-ha-notifications%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-ha-notifications%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-ha-notifications",
       "app_link": "faserf-app://store/plugin/source-ha-notifications"
     },
@@ -1370,13 +1370,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-redroid/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-redroid/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-redroid",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-redroid%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-redroid%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-redroid",
       "app_link": "faserf-app://store/plugin/source-redroid"
     },
@@ -1394,13 +1394,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-system-live/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-system-live/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-system-live",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-system-live%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-system-live",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-system-live%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-system-live",
       "app_link": "faserf-app://store/plugin/source-system-live"
     },
@@ -1418,13 +1418,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-wellbeing/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-wellbeing/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-wellbeing",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-wellbeing%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-wellbeing",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-wellbeing%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-wellbeing",
       "app_link": "faserf-app://store/plugin/source-wellbeing"
     },
@@ -1442,13 +1442,13 @@
           "short_sha": "13961105",
           "subject": "feat(plugins): add 4 autonomous_assistant & 10 modular notification_source plugins",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/1396110522bf8fe2338092fd5645493a7e05f3aa"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/source-windows-os/",
       "docs_url": "https://faserf.github.io/cevlon/store/source-windows-os/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-windows-os",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20source-windows-os%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/source-windows-os",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20source-windows-os%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=source-windows-os",
       "app_link": "faserf-app://store/plugin/source-windows-os"
     },
@@ -1466,7 +1466,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1474,7 +1474,7 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         },
         {
           "date": "2026-12-24",
@@ -1482,13 +1482,13 @@
           "short_sha": "fe7de155",
           "subject": "feat(plugins,recommendations): add 4 native plugins, Gemini for Home, and L/R wallpaper scrolling",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/fe7de155111ed6321561f41894ec67ac6c5b3069"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/streaming-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/streaming-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/streaming-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20streaming-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/streaming-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20streaming-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=streaming-hub",
       "app_link": "faserf-app://store/plugin/streaming-hub"
     },
@@ -1506,13 +1506,13 @@
           "short_sha": "f60b3878",
           "subject": "feat(plugins,ci,docker): add declarative opt-in contract, HA docs CI, switchcraft/morphe manifests & single-container config",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/f60b387823912d264ced565d544c900d4f06ad74"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f60b387823912d264ced565d544c900d4f06ad74"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/switchcraft/",
       "docs_url": "https://faserf.github.io/cevlon/store/switchcraft/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/switchcraft",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20switchcraft%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/switchcraft",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20switchcraft%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=switchcraft",
       "app_link": "faserf-app://store/plugin/switchcraft"
     },
@@ -1530,7 +1530,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1538,13 +1538,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/tailscale/",
       "docs_url": "https://faserf.github.io/cevlon/store/tailscale/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tailscale",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20tailscale%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tailscale",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tailscale%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=tailscale",
       "app_link": "faserf-app://store/plugin/tailscale"
     },
@@ -1562,7 +1562,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1570,13 +1570,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/tv-remote/",
       "docs_url": "https://faserf.github.io/cevlon/store/tv-remote/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tv-remote",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20tv-remote%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-remote%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=tv-remote",
       "app_link": "faserf-app://store/plugin/tv-remote"
     },
@@ -1594,13 +1594,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-android-system/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-android-system/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-android-system",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-android-system%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-android-system",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-android-system%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-android-system",
       "app_link": "faserf-app://store/plugin/update-source-android-system"
     },
@@ -1618,13 +1618,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-apps/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-apps/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-apps",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-apps%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-apps",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-apps%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-apps",
       "app_link": "faserf-app://store/plugin/update-source-apps"
     },
@@ -1642,7 +1642,7 @@
           "short_sha": "31f578a7",
           "subject": "fix(ci): pass File to LoopbackAdbClient, add update_source plugin validation, non-linear spin & desktop E2E sibling checkout",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/31f578a748c38ecf515941c2f4a502c778ba7be6"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/31f578a748c38ecf515941c2f4a502c778ba7be6"
         },
         {
           "date": "2026-12-26",
@@ -1650,13 +1650,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-homeassistant/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-homeassistant/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-homeassistant",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-homeassistant%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-homeassistant%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-homeassistant",
       "app_link": "faserf-app://store/plugin/update-source-homeassistant"
     },
@@ -1674,7 +1674,7 @@
           "short_sha": "6a15d47b",
           "subject": "feat(updater): unify cross-platform updater, channels, auto-update, silent install & OTA plugin",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/6a15d47b8617e124caa1c0143f63bf80d7e4959c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/6a15d47b8617e124caa1c0143f63bf80d7e4959c"
         },
         {
           "date": "2026-12-26",
@@ -1682,13 +1682,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-launcher-ota/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-launcher-ota/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-launcher-ota",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-launcher-ota%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-ota",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-ota%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-launcher-ota",
       "app_link": "faserf-app://store/plugin/update-source-launcher-ota"
     },
@@ -1706,13 +1706,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-launcher-plugins/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-launcher-plugins/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-launcher-plugins",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-launcher-plugins%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-plugins",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-launcher-plugins%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-launcher-plugins",
       "app_link": "faserf-app://store/plugin/update-source-launcher-plugins"
     },
@@ -1730,13 +1730,13 @@
           "short_sha": "0b2893ab",
           "subject": "feat(updater): migrate to 6 native update-source plugins and add Home Assistant updater",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/0b2893abab72b704182031dd7d2f77d583690dc2"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/update-source-morphe/",
       "docs_url": "https://faserf.github.io/cevlon/store/update-source-morphe/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-morphe",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20update-source-morphe%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-morphe",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-morphe%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=update-source-morphe",
       "app_link": "faserf-app://store/plugin/update-source-morphe"
     },
@@ -1754,7 +1754,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1762,13 +1762,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/updates-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/updates-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/updates-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20updates-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20updates-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=updates-hub",
       "app_link": "faserf-app://store/plugin/updates-hub"
     },
@@ -1786,7 +1786,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1794,13 +1794,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/video-hub/",
       "docs_url": "https://faserf.github.io/cevlon/store/video-hub/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/video-hub",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20video-hub%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/video-hub",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20video-hub%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=video-hub",
       "app_link": "faserf-app://store/plugin/video-hub"
     },
@@ -1818,7 +1818,7 @@
           "short_sha": "bc5fad26",
           "subject": "fix(feature,plugins): harden Companion/PhoneLink/Share/WebView security, wire 58-plugin JS loader & AgyExecutionMode chips",
           "type": "fix",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/bc5fad26dc0bae22d2b01798ea122ce0af8aaac2"
         },
         {
           "date": "2026-12-26",
@@ -1826,13 +1826,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/virtual-android/",
       "docs_url": "https://faserf.github.io/cevlon/store/virtual-android/",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/virtual-android",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=plugin&slug=virtual-android",
       "app_link": "faserf-app://store/plugin/virtual-android"
     }
@@ -1852,13 +1852,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=radio-browser-bridge",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=radio-browser-bridge",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/radio-browser-bridge.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20radio-browser-bridge%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/radio-browser-bridge.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20radio-browser-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=radio-browser-bridge",
       "app_link": "faserf-app://store/audio/radio-browser-bridge"
     },
@@ -1876,13 +1876,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=soundcloud-bridge",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=soundcloud-bridge",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/soundcloud-bridge.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20soundcloud-bridge%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/soundcloud-bridge.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20soundcloud-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=soundcloud-bridge",
       "app_link": "faserf-app://store/audio/soundcloud-bridge"
     },
@@ -1900,13 +1900,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=sponsorblock-audio-skipper",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/sponsorblock-audio-skipper.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20sponsorblock-audio-skipper%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/sponsorblock-audio-skipper.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20sponsorblock-audio-skipper%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=sponsorblock-audio-skipper",
       "app_link": "faserf-app://store/audio/sponsorblock-audio-skipper"
     },
@@ -1924,13 +1924,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=spotify-bridge",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=spotify-bridge",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/spotify-bridge.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20spotify-bridge%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/spotify-bridge.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20spotify-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=spotify-bridge",
       "app_link": "faserf-app://store/audio/spotify-bridge"
     },
@@ -1948,13 +1948,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=synced-lyrics-provider",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=synced-lyrics-provider",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/synced-lyrics-provider.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20synced-lyrics-provider%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/synced-lyrics-provider.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20synced-lyrics-provider%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=synced-lyrics-provider",
       "app_link": "faserf-app://store/audio/synced-lyrics-provider"
     },
@@ -1972,13 +1972,13 @@
           "short_sha": "ce5995ef",
           "subject": "feat(server): unify video, cinema, music & routine sync sidecar APIs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/ce5995ef4f23d557d9730d55a639bf12a39e778d"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=youtube-music-bridge",
       "docs_url": "https://faserf.github.io/cevlon/store/?tab=audio&q=youtube-music-bridge",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/blob/main/plugins/audio-extensions/scripts/youtube-music-bridge.js",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BAudio%20Extension%3A%20youtube-music-bridge%5D%20&labels=plugin",
+      "source_url": "https://github.com/FaserF/Cevlon/blob/main/plugins/audio-extensions/scripts/youtube-music-bridge.js",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BAudio%20Extension%3A%20youtube-music-bridge%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=audio&id=youtube-music-bridge",
       "app_link": "faserf-app://store/audio/youtube-music-bridge"
     }
@@ -1997,13 +1997,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-audio-provider",
-      "docs_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-audio-provider",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-audio-provider",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%20Example%3A%20custom-audio-provider%5D%20&labels=plugin",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-audio-provider%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
@@ -2020,13 +2020,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-media-connector",
-      "docs_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-media-connector",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-media-connector",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%20Example%3A%20custom-media-connector%5D%20&labels=plugin",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-media-connector%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
@@ -2043,13 +2043,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=custom-rest-interface",
-      "docs_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-rest-interface",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-rest-interface",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%20Example%3A%20custom-rest-interface%5D%20&labels=plugin",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20custom-rest-interface%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     },
@@ -2066,13 +2066,13 @@
           "short_sha": "98ad942f",
           "subject": "feat(plugins): upgrade catalog to Plugin Standard v2 with 36 official plugins, scaffolder, examples & docs",
           "type": "feat",
-          "commit_url": "https://github.com/FaserF/smarthome-launcher/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/98ad942f3f1ed6ad89db61206b467747d7b1c83c"
         }
       ],
       "store_url": "https://faserf.github.io/cevlon/store/?tab=examples&q=hello-virtual-app",
-      "docs_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/hello-virtual-app",
-      "source_url": "https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/hello-virtual-app",
-      "issues_url": "https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%20Example%3A%20hello-virtual-app%5D%20&labels=plugin",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%20Example%3A%20hello-virtual-app%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/cevlon/my/?redirect=store&tab=examples",
       "app_link": "faserf-app://store?tab=official"
     }

@@ -171,7 +171,7 @@ internal fun AppUpdatedOverlayContent(
     }
 
     LaunchedEffect(updateController, ecoCfg.launcherRepo) {
-        val repo = ecoCfg.launcherRepo.trim().ifBlank { "FaserF/smarthome-launcher" }
+        val repo = ecoCfg.launcherRepo.trim().ifBlank { "FaserF/Cevlon" }
         val loaded = updateController?.loadInstalledReleaseNotes(repo)
         if (loaded != null) {
             releaseDate = loaded.first ?: releaseDate

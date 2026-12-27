@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Visual schedule builder for smart home routines, Quick Settings triggers, and multi-device scenes.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/routines
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/routines
 kind: virtual_app
 category: smart_home
 virtual_app_id: routines

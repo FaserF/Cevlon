@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ambilight-spatial
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial
 kind: system_feature
 category: smart_home
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

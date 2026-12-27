@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Integrates all Home Assistant update.* entities with live WebSocket progress, full release notes, release URLs, versions, backup toggle, skip/clear_skip, and loop prevention.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-homeassistant
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant
 kind: update_source
 category: home_assistant
 virtual_app_id:

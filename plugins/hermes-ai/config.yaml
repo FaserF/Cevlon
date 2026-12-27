@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/hermes-ai
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai
 kind: hybrid
 category: ai
 virtual_app_id: hermes

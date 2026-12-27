@@ -13,7 +13,7 @@ class OtaUpdateUiMappingTest {
         val release = UpdateRelease(
             version = "0.4.1",
             tag = "v0.4.1",
-            assetUrl = "https://github.com/FaserF/smarthome-launcher/releases/download/v0.4.1/Smart-Home-Launcher-0.4.1.apk",
+            assetUrl = "https://github.com/FaserF/Cevlon/releases/download/v0.4.1/Smart-Home-Launcher-0.4.1.apk",
             sha256 = "0".repeat(64),
             size = 62_000_000L,
             publishedAt = "2026-12-25T18:00:00Z",

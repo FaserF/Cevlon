@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Smart home controls, MQTT discovery bridge, and LAN/VPN companion port configuration for SmartHome Launcher.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/homeassistant
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/homeassistant
 builtin: true
 removable: true
 kind: hybrid

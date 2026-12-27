@@ -15,7 +15,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Streams playlists, liked tracks, and catalog search natively through Media Hub without external app launches.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["search", "playlists", "liked", "lyrics"]
     },
     {
@@ -30,7 +30,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Native YouTube Music search, playlists, radio mixes, and optional SponsorBlock segment skipping via Media Hub.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["search", "playlists", "radio", "sponsorblock"]
     },
     {
@@ -45,7 +45,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Streams public tracks, sets, and discovery feeds natively through Media Hub.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["search", "playlists", "range-stream"]
     },
     {
@@ -60,7 +60,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Curated global live radio stations and genre browsing inside the native Music Hub.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["live-radio", "search", "favorites"]
     },
     {
@@ -75,7 +75,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Word-level, LRC, and plain-text lyrics enrichment with per-track offset sync.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["lyrics", "offset-sync"]
     },
     {
@@ -90,7 +90,7 @@
       "version": "1.0.0",
       "maintainer": "FaserF",
       "description": "Automatically skips intros, outros, and sponsor segments on supported music videos.",
-      "repository": "https://github.com/FaserF/smarthome-launcher",
+      "repository": "https://github.com/FaserF/Cevlon",
       "capabilities": ["skip-segments"]
     }
   ]

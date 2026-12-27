@@ -33,7 +33,7 @@ class LauncherOtaBackgroundWorker(
         if (!basePrefs.backgroundNotificationsEnabled) return Result.success()
 
         val ecoCfg = EcosystemConfigStore.get(ctx).current
-        val ownerRepo = ecoCfg.launcherRepo.trim().ifBlank { "FaserF/smarthome-launcher" }
+        val ownerRepo = ecoCfg.launcherRepo.trim().ifBlank { "FaserF/Cevlon" }
         val channel = ota.channel
         val deviceAbi = BuildConfig.TARGET_ABI.takeIf { it != "universal" }
             ?: ApkSafetyChecker.preferredDeviceAbi()

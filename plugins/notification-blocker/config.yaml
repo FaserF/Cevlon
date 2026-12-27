@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Per-app notification suppression rules, quiet hours, and AI digest routing for Android phones.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/notification-blocker
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker
 kind: system_feature
 category: wellbeing
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

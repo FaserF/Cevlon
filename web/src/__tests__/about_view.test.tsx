@@ -24,7 +24,7 @@ describe("AboutView & /about route", () => {
             ok: true,
             service: "smarthome-launcher-hub",
             app_name: "Smart Home Launcher Hub",
-            repo_slug: "FaserF/smarthome-launcher",
+            repo_slug: "FaserF/Cevlon",
             hub_version: "0.8.0",
             commit_id: "abc1234",
             uptime_seconds: 3725,

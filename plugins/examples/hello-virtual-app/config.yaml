@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Reference virtual app plugin demonstrating onVirtualAppPage and onHomeShelves.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/hello-virtual-app
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/hello-virtual-app
 kind: virtual_app
 category: examples
 virtual_app_id: hello_virtual_app

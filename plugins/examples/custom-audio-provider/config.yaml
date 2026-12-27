@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Reference audio provider implementing onAudioSearch and onAudioResolveStream.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-audio-provider
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider
 kind: audio_provider
 category: examples
-virtual_app_id: 
+virtual_app_id:
 builtin: false
 default_enabled: true
 core_protected: false

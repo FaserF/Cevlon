@@ -31,7 +31,7 @@ export function CouchGuestControllerView({
   roomCode,
   guestToken,
   apiBase = "",
-  ownerRepo = "FaserF/smarthome-launcher",
+  ownerRepo = "FaserF/Cevlon",
 }: CouchGuestControllerViewProps) {
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("🎮");

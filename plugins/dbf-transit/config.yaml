@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Live public transit departure boards, favorite station shelves, and Glance widget provider.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/dbf-transit
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit
 kind: interface
 category: utilities
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

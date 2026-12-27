@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 _LOGGER = logging.getLogger("media_hub.plugin_catalog")
-_DEFAULT_SITE_URL = "https://faserf.github.io/smarthome-launcher"
-_DEFAULT_REPO_URL = "https://github.com/FaserF/smarthome-launcher"
+_DEFAULT_SITE_URL = "https://faserf.github.io/Cevlon"
+_DEFAULT_REPO_URL = "https://github.com/FaserF/Cevlon"
 
 _CACHE: dict[str, tuple[float, dict[str, Any]]] = {}
 

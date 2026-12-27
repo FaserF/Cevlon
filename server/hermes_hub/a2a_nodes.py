@@ -137,7 +137,7 @@ A2A_NODES: dict[str, dict[str, Any]] = {
                 "tags": ["review", "pr", "qa"],
             },
         ],
-        "default_workspace": "FaserF/smarthome-launcher",
+        "default_workspace": "FaserF/Cevlon",
         "capabilities": ["swe", "code", "github", "pr", "test", "docker", "sandbox"],
     },
     "lenovo": {

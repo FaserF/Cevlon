@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Unified app updater for GitHub Releases, Forgejo/Gitea, APKMirror/APKPure/Uptodown/F-Droid, Antigravity manual APK monitoring, SmartTube, Eden, and custom sources.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-apps
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-apps
 kind: update_source
 category: apps
 virtual_app_id:

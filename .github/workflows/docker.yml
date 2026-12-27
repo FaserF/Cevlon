@@ -39,7 +39,7 @@ permissions:
 
 jobs:
   docker:
-    name: Smoke, Scan & Publish ghcr.io/faserf/smarthome-launcher-hub
+    name: Smoke, Scan & Publish ghcr.io/faserf/cevlon-hub
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

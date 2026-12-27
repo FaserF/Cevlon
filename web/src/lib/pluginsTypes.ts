@@ -72,8 +72,8 @@ export interface PluginCatalogMeta {
   app_link?: string;
 }
 
-export const PUBLIC_STORE_BASE = "https://faserf.github.io/smarthome-launcher";
-export const PUBLIC_REPO_BASE = "https://github.com/FaserF/smarthome-launcher";
+export const PUBLIC_STORE_BASE = "https://faserf.github.io/Cevlon";
+export const PUBLIC_REPO_BASE = "https://github.com/FaserF/Cevlon";
 
 export function buildPluginStoreUrl(slug: string): string {
   return `${PUBLIC_STORE_BASE}/store/${encodeURIComponent(slug)}/`;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-surface CI invariant gate for FaserF/smarthome-launcher.
+"""Cross-surface CI invariant gate for FaserF/Cevlon.
 
 Checks:
 1. FILE_LINE_LIMIT: First-party source/config/doc files stay <= 500 lines.

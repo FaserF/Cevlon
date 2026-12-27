@@ -90,7 +90,14 @@ def test_disabled_gate(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert body["has_feed_token"] is False
     assert body["has_keystore"] is False
 
-    for path in ("/catalog.json", "/repo/index-v2.json", "/check-updates", "/runs", "/download/app.apk", "/download/latest/app.apk"):
+    for path in (
+        "/catalog.json",
+        "/repo/index-v2.json",
+        "/check-updates",
+        "/runs",
+        "/download/app.apk",
+        "/download/latest/app.apk",
+    ):
         resp = client.get(f"/api/v1/morphe{path}")
         assert resp.status_code == 503
         assert resp.json()["error"] == "morphe_disabled"
@@ -241,9 +248,13 @@ def test_run_queue_signing_and_persistence(monkeypatch: pytest.MonkeyPatch, tmp_
     resp = client.post(
         "/api/v1/morphe/run",
         json={
-            "app_name": "SampleApp", "source": "morphe",
-            "cli_jar": str(cli_jar), "patches_file": str(patches_file), "input_apk": str(input_apk),
-            "version": "1.0.0", "publish": True,
+            "app_name": "SampleApp",
+            "source": "morphe",
+            "cli_jar": str(cli_jar),
+            "patches_file": str(patches_file),
+            "input_apk": str(input_apk),
+            "version": "1.0.0",
+            "publish": True,
         },
     )
     assert resp.status_code == 202
@@ -267,8 +278,11 @@ def test_run_queue_signing_and_persistence(monkeypatch: pytest.MonkeyPatch, tmp_
     r_fail = client.post(
         "/api/v1/morphe/run",
         json={
-            "app_name": "SampleApp", "source": "morphe",
-            "cli_jar": str(cli_jar), "patches_file": str(patches_file), "input_apk": str(input_apk),
+            "app_name": "SampleApp",
+            "source": "morphe",
+            "cli_jar": str(cli_jar),
+            "patches_file": str(patches_file),
+            "input_apk": str(input_apk),
             "publish": False,
         },
     )
@@ -281,7 +295,7 @@ def test_run_queue_signing_and_persistence(monkeypatch: pytest.MonkeyPatch, tmp_
 def test_public_repo_refused_guardrail(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("MORPHE_ENABLED", "true")
     monkeypatch.setenv("MORPHE_STORAGE_MODE", "private_github")
-    monkeypatch.setenv("MORPHE_RELEASE_REPO", "FaserF/smarthome-launcher")
+    monkeypatch.setenv("MORPHE_RELEASE_REPO", "FaserF/Cevlon")
 
     class _FakeSession:
         def get(self, url: str, **kwargs: Any) -> SimpleNamespace:
@@ -291,16 +305,22 @@ def test_public_repo_refused_guardrail(monkeypatch: pytest.MonkeyPatch, tmp_path
             raise AssertionError("Must NEVER upload to forbidden/public repo!")
 
     client, state = _build_app(
-        tmp_path, enabled=True, morphe_storage_mode="private_github", morphe_release_repo="FaserF/smarthome-launcher",
+        tmp_path,
+        enabled=True,
+        morphe_storage_mode="private_github",
+        morphe_release_repo="FaserF/Cevlon",
     )
     state.morphe_http_session = _FakeSession()
 
     resp = client.post(
         "/api/v1/morphe/run",
         json={
-            "app_name": "SampleApp", "source": "morphe",
-            "cli_jar": str(tmp_path / "cli.jar"), "patches_file": str(tmp_path / "patches.rvp"),
-            "input_apk": str(tmp_path / "in.apk"), "publish": True,
+            "app_name": "SampleApp",
+            "source": "morphe",
+            "cli_jar": str(tmp_path / "cli.jar"),
+            "patches_file": str(tmp_path / "patches.rvp"),
+            "input_apk": str(tmp_path / "in.apk"),
+            "publish": True,
         },
     )
     assert resp.status_code == 403 and resp.json()["error"] == "public_repo_refused"
@@ -313,13 +333,24 @@ def test_deploy_endpoint_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path)
 
     calls: list[tuple[str, dict[str, Any]]] = []
 
-    def _fake_post(url: str, payload: dict[str, Any], *, headers: dict[str, str], timeout: int) -> tuple[int, str, dict[str, str]]:
+    def _fake_post(
+        url: str, payload: dict[str, Any], *, headers: dict[str, str], timeout: int
+    ) -> tuple[int, str, dict[str, str]]:
         calls.append((url, payload))
         return 200, '{"ok": true}', {"mcp-session-id": "sess-1"}
 
     state.morphe_http_post = _fake_post
     resp = client.post(
         "/api/v1/morphe/deploy",
-        json={"targets": [{"name": "testbed", "transport": "mcphub_adb", "endpoint": "https://mcphub.example.test/mcp", "device_id": "emulator-5554"}]},
+        json={
+            "targets": [
+                {
+                    "name": "testbed",
+                    "transport": "mcphub_adb",
+                    "endpoint": "https://mcphub.example.test/mcp",
+                    "device_id": "emulator-5554",
+                }
+            ]
+        },
     )
     assert resp.status_code == 200 and resp.json()["ok"] is True and len(calls) >= 2

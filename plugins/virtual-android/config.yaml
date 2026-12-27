@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Opt-in remote virtual Android screen stream, app launcher, and notification bridge across devices.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/virtual-android
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android
 kind: virtual_app
 category: cloud
 virtual_app_id: cloud_phone

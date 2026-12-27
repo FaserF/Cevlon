@@ -274,7 +274,7 @@ function buildWebHubFixtures(plugins) {
       tombstones: {},
       plugins: syncPlugins,
       pwa_apps: [
-        { id: "demo-docs", name: "Launcher Docs", url: "https://faserf.github.io/smarthome-launcher/docs/", category: "docs" },
+        { id: "demo-docs", name: "Launcher Docs", url: "https://faserf.github.io/Cevlon/docs/", category: "docs" },
       ],
     },
     "GET /api/v1/switchcraft/status": {

@@ -30,7 +30,9 @@ async def test_api_v1_memory_notes_openwiki_and_outbox_idempotency(tmp_path):
     app = _build_app(tmp_path)
     async with TestClient(TestServer(app)) as client:
         # 1. Create & pin memory note
-        r = await client.post("/api/v1/memory/notes", json={"title": "HA URL", "content": "local home assistant", "pinned": False})
+        r = await client.post(
+            "/api/v1/memory/notes", json={"title": "HA URL", "content": "local home assistant", "pinned": False}
+        )
         assert r.status == 200
         note_id = (await r.json())["entry"]["id"]
 
@@ -43,9 +45,11 @@ async def test_api_v1_memory_notes_openwiki_and_outbox_idempotency(tmp_path):
         assert len((await r.json())["entries"]) == 1
 
         # 2. OpenWiki synthesize & read
-        r = await client.post("/api/v1/memory/wiki/synthesize", json={"repo": "FaserF/smarthome-launcher", "summary": "Unified launcher"})
+        r = await client.post(
+            "/api/v1/memory/wiki/synthesize", json={"repo": "FaserF/Cevlon", "summary": "Unified launcher"}
+        )
         assert r.status == 200
-        r = await client.get("/api/v1/memory/wiki/FaserF/smarthome-launcher")
+        r = await client.get("/api/v1/memory/wiki/FaserF/Cevlon")
         assert r.status == 200
         assert (await r.json())["found"] is True
 
@@ -67,7 +71,9 @@ async def test_api_v1_memory_notes_openwiki_and_outbox_idempotency(tmp_path):
         assert r.status == 200
         assert "a1" in (await r.json())["bookmarks"]
 
-        r = await client.post("/api/v1/omnidesk/command", json={"keyboard_profile": "FPS 0.1mm", "polling_rate_hz": 4000})
+        r = await client.post(
+            "/api/v1/omnidesk/command", json={"keyboard_profile": "FPS 0.1mm", "polling_rate_hz": 4000}
+        )
         assert r.status == 200
         r = await client.get("/api/v1/omnidesk/state")
         assert (await r.json())["keyboard_profile"] == "FPS 0.1mm"
@@ -81,7 +87,7 @@ async def test_api_v1_memory_notes_openwiki_and_outbox_idempotency(tmp_path):
 @pytest.mark.asyncio
 async def test_jules_adapter_failover_when_disabled():
     adapter = JulesAdapter(enabled=False)
-    session = await adapter.create_coding_task("Fix bug", repo="FaserF/smarthome-launcher", target_branch="main")
+    session = await adapter.create_coding_task("Fix bug", repo="FaserF/Cevlon", target_branch="main")
     assert session["provider"] == "paseo"
     assert session["fallback_from"] == "jules"
     assert session["status"] == "queued"

@@ -88,7 +88,7 @@ fun PluginStoreView(controller: DesktopAppController) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
-                        onClick = { openExternalBrowserUrl("https://faserf.github.io/smarthome-launcher/store/") },
+                        onClick = { openExternalBrowserUrl("https://faserf.github.io/Cevlon/store/") },
                     ) { Text("Web Store") }
                     de.faserf.desktop.ui.handoff.HandoffActionButton(
                         onClick = {

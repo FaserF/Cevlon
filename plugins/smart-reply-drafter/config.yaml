@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends and skips filler messages.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/smart-reply-drafter
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter
 kind: autonomous_assistant
 category: assistant
 virtual_app_id:

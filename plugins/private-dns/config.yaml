@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/private-dns
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns
 kind: hybrid
 category: connectivity
 virtual_app_id: private_dns

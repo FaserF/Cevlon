@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omnidesk-peripherals
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals
 kind: system_feature
 category: peripherals
 virtual_app_id: omnidesk

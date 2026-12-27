@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Mesh VPN status monitor, peer overview, exit-node indicator, and on-demand toggle connector.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tailscale
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/tailscale
 kind: interface
 category: connectivity
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

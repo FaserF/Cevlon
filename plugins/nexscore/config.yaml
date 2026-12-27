@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/nexscore
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore
 kind: virtual_app
 category: games
 virtual_app_id: nexscore

@@ -245,11 +245,7 @@ def format_komodo_webhook_event(data: dict[str, Any]) -> tuple[str, str, str, bo
     """Normalize a Komodo Core alert/deployment webhook into Du-Form HTML and triage tier."""
     event = str(data.get("event") or data.get("type") or "stack_event").strip()
     stack = str(
-        data.get("stack")
-        or data.get("target")
-        or data.get("name")
-        or (data.get("data") or {}).get("name")
-        or "komodo"
+        data.get("stack") or data.get("target") or data.get("name") or (data.get("data") or {}).get("name") or "komodo"
     ).strip()
     status = str(data.get("status") or data.get("state") or data.get("level") or "info").strip()
     message = str(data.get("message") or data.get("detail") or data.get("error") or "").strip()
@@ -259,8 +255,29 @@ def format_komodo_webhook_event(data: dict[str, Any]) -> tuple[str, str, str, bo
     icon = "🚨" if is_critical else "🐳"
     text = (
         f"{icon} <b>Komodo [{html.escape(stack)}]</b> · <code>{html.escape(event)}</code>\n"
-        f"<b>Status:</b> {html.escape(status)}"
-        + (f"\n{html.escape(message[:600])}" if message else "")
+        f"<b>Status:</b> {html.escape(status)}" + (f"\n{html.escape(message[:600])}" if message else "")
     )
     notify = data.get("notify", True) is not False
     return stack, tier, text, notify
+
+
+_GH_EVENT_DEDUP: dict[str, float] = {}
+_GH_EVENT_DEDUP_TTL_SEC = 180.0
+
+
+def _is_bot_sender(payload: dict) -> bool:
+    sender = payload.get("sender") or {}
+    login = str(sender.get("login") or "").lower()
+    stype = str(sender.get("type") or "").lower()
+    return stype == "bot" or login.endswith("[bot]") or login.startswith("app/")
+
+
+def _should_dedup_gh_event(key: str, ttl_sec: float = _GH_EVENT_DEDUP_TTL_SEC) -> bool:
+    now = time.monotonic()
+    expired = [k for k, ts in _GH_EVENT_DEDUP.items() if now - ts > ttl_sec]
+    for k in expired:
+        _GH_EVENT_DEDUP.pop(k, None)
+    if key in _GH_EVENT_DEDUP:
+        return True
+    _GH_EVENT_DEDUP[key] = now
+    return False
