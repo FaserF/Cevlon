@@ -6,6 +6,8 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
+import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -15,15 +17,24 @@ TPL_REF = "v12"
 
 
 def _load_central() -> Any:
-    local = REPO_ROOT.parent / "repo-template" / "scripts" / "validate_plugins.py"
-    if not local.is_file():
-        cache = REPO_ROOT / ".cache" / "repo-template" / "validate_plugins.py"
-        if not cache.is_file():
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(
-                f"https://raw.githubusercontent.com/FaserF/repo-template/{TPL_REF}/scripts/validate_plugins.py",
-                cache,
-            )
+    candidates = [
+        Path("/tmp/faserf-tpl-scripts/validate_plugins.py"),
+        REPO_ROOT.parent / "repo-template" / "scripts" / "validate_plugins.py",
+        REPO_ROOT / ".cache" / "repo-template" / "validate_plugins.py",
+    ]
+    local = next((p for p in candidates if p.is_file()), None)
+    if local is None:
+        cache = candidates[-1]
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        url = f"https://raw.githubusercontent.com/FaserF/repo-template/{TPL_REF}/scripts/validate_plugins.py"
+        for attempt in range(4):
+            try:
+                urllib.request.urlretrieve(url, cache)
+                break
+            except (urllib.error.URLError, OSError):
+                if attempt == 3:
+                    raise
+                time.sleep(2**attempt)
         local = cache
     spec = importlib.util.spec_from_file_location("central_validate_plugins", local)
     assert spec is not None and spec.loader is not None
