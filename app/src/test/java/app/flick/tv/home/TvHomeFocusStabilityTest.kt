@@ -16,6 +16,9 @@ class TvHomeFocusStabilityTest {
         serverId = serverId,
         title = title,
         subtitle = "S1E1",
+        mediaType = "episode",
+        positionMs = 60_000L,
+        durationMs = 120_000L,
         imageUrl = "https://img.example/$id.jpg",
         progress = 0.5f,
     )
