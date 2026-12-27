@@ -92,7 +92,7 @@ class AuthManager:
         try:
             raw = json.loads(self.devices_file.read_text(encoding="utf-8"))
             return raw if isinstance(raw, dict) else {}
-        except (OSError, ValueError):
+        except (OSError, ValueError) as _exc:
             return {}
 
     def _save_devices(self) -> None:
@@ -165,7 +165,7 @@ class AuthManager:
         padded = b64 + "=" * (-len(b64) % 4)
         try:
             data = json.loads(base64.urlsafe_b64decode(padded).decode("utf-8"))
-        except (ValueError, UnicodeDecodeError):
+        except (ValueError, UnicodeDecodeError) as _exc:
             return None
         if int(data.get("exp") or 0) < int(time.time()):
             return None
@@ -276,6 +276,7 @@ class AuthManager:
             and not cf_ray
             and not xff_hdr
             and client_host in ("127.0.0.1", "::1", "testclient")
+            and os.environ.get("MEDIA_HUB_STRICT_AUTH", "") != "1"
         ):
             return AuthPrincipal(
                 user_id="owner",
