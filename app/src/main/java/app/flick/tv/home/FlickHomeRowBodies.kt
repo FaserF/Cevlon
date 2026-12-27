@@ -3,7 +3,9 @@ package app.flick.tv.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,15 +20,20 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Input
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -53,6 +60,7 @@ import de.faserf.common.TvHomeChannelConfig
 import de.faserf.designsystem.glass.SkeletonAppRow
 import de.faserf.virtualapps.VirtualAppAdaptiveDrawableFactory
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun YourAppsChannelBody(
     channel: TvHomeChannelConfig,
@@ -63,6 +71,7 @@ internal fun YourAppsChannelBody(
     isRowActive: Boolean,
     showGutter: Boolean,
 ) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowStyle.verticalPaddingDp.dp)) {
         if (channel.showTitle) {
             Row(
@@ -70,11 +79,14 @@ internal fun YourAppsChannelBody(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    channel.customTitle.ifBlank { stringResource(R.string.tv_row_your_apps) },
-                    fontSize = rowStyle.headerSizeSp.sp,
+                ChannelRowHeader(
+                    title = channel.customTitle.ifBlank { stringResource(R.string.tv_row_your_apps) },
+                    fontSizeSp = rowStyle.headerSizeSp,
                     fontWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium,
-                    color = Color.White.copy(alpha = rowStyle.headerAlpha),
+                    alpha = rowStyle.headerAlpha,
+                    startPad = 0.dp,
+                    iconPackage = context.packageName,
+                    vectorIcon = Icons.Default.Apps,
                 )
                 if (!ctx.child && ctx.state.settings.showHomeAssistant && ctx.state.haConfiguration.configured) {
                     TvAction(
@@ -108,7 +120,10 @@ internal fun YourAppsChannelBody(
         } else {
             LazyRow(
                 state = ctx.appsScroll,
-                modifier = Modifier.fillMaxWidth().horizontalFadingEdges(ctx.appsScroll, startFade = 42.dp, endFade = 36.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRestorer { ctx.rowFocusRestorer("your_apps") }
+                    .horizontalFadingEdges(ctx.appsScroll, startFade = 42.dp, endFade = 36.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 8.dp, bottom = 10.dp),
             ) {
@@ -161,6 +176,9 @@ internal fun ChannelRowHeader(
     startPad: Dp,
     iconPackage: String? = null,
     virtualAppId: String? = null,
+    vectorIcon: ImageVector? = null,
+    vectorTint: Color = Color.White,
+    vectorContainerColor: Color = M3Theme.colorScheme.primaryContainer.copy(alpha = 0.85f),
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -187,6 +205,21 @@ internal fun ChannelRowHeader(
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.size(19.dp).clip(RoundedCornerShape(5.dp)),
             )
+        } else if (vectorIcon != null) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(19.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(vectorContainerColor),
+            ) {
+                Icon(
+                    imageVector = vectorIcon,
+                    contentDescription = null,
+                    tint = vectorTint,
+                    modifier = Modifier.size(13.dp),
+                )
+            }
         }
         Text(
             text = title,
@@ -197,6 +230,7 @@ internal fun ChannelRowHeader(
     }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun MediaContinueChannelBody(
     title: String,
@@ -236,7 +270,10 @@ internal fun MediaContinueChannelBody(
         }
         LazyRow(
             state = scrollState,
-            modifier = Modifier.fillMaxWidth().horizontalFadingEdges(scrollState, startFade = 42.dp, endFade = 36.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRestorer { ctx.rowFocusRestorer(rowKey) }
+                .horizontalFadingEdges(scrollState, startFade = 42.dp, endFade = 36.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 10.dp, bottom = 12.dp),
         ) {

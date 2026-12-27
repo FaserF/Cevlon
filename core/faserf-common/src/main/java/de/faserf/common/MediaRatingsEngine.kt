@@ -248,7 +248,7 @@ object MediaRatingsEngine {
         val url = "$base/Items?SearchTerm=$encoded&Recursive=true&IncludeItemTypes=Movie,Series&Limit=5&Fields=CommunityRating,CriticRating,ProductionYear,RunTimeTicks,MediaStreams"
         val req = Request.Builder()
             .url(url)
-            .header("X-Emby-Token", cfg.jellyfinApiKey.trim())
+            .jellyfinAuth(cfg.jellyfinApiKey)
             .build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) null else parseJellyfinItemsResponse(resp.body?.string().orEmpty(), clean)

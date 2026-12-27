@@ -474,12 +474,8 @@ fun rememberHeroWallpaperController(
         } else {
             emptyList()
         }
-        controller.items = SeerrWallpaperEngine.mergeRecommendationPool(
-            primaryRecs = engineRecs,
-            jellyfinPluginRecs = mappedJellyfinRecs,
-            ambientPool = poolItems,
-            limit = 24,
-        )
+        val ambient = if (sourceMode == WallpaperSourceMode.Seerr && engineRecs.isNotEmpty()) emptyList() else poolItems
+        controller.items = SeerrWallpaperEngine.mergeRecommendationPool(engineRecs, mappedJellyfinRecs, ambient, 24)
         browse.clampTo(controller.items.size)
     }
     CarouselAutoRotateEffect(

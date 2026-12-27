@@ -27,7 +27,8 @@ object LauncherOtaScheduler {
         val wm = runCatching { WorkManager.getInstance(app) }.getOrNull() ?: return
 
         val hours = ota.checkIntervalHours
-        if (!basePrefs.backgroundNotificationsEnabled || hours <= 0) {
+        val wantsAutoInstall = ota.autoUpdatePolicy == LauncherAutoUpdatePolicy.AUTO_INSTALL
+        if ((!basePrefs.backgroundNotificationsEnabled && !wantsAutoInstall) || hours <= 0) {
             wm.cancelUniqueWork(PERIODIC_WORK_NAME)
             return
         }
@@ -44,7 +45,8 @@ object LauncherOtaScheduler {
         val app = context.applicationContext
         val basePrefs = UpdatePreferencesStore(app)
         val ota = LauncherOtaSettings(app)
-        if (!basePrefs.backgroundNotificationsEnabled || ota.checkIntervalHours <= 0) return
+        val wantsAutoInstall = ota.autoUpdatePolicy == LauncherAutoUpdatePolicy.AUTO_INSTALL
+        if ((!basePrefs.backgroundNotificationsEnabled && !wantsAutoInstall) || ota.checkIntervalHours <= 0) return
         val wm = runCatching { WorkManager.getInstance(app) }.getOrNull() ?: return
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(if (basePrefs.wifiOnlyMeteredGuard) NetworkType.UNMETERED else NetworkType.CONNECTED)

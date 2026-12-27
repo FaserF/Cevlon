@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
-import android.app.Activity
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,36 +80,26 @@ fun PhoneBottomDockAndQsb(
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val voiceLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val spoken = PhoneSystemActions.extractTopVoiceResult(result.data)
-            if (!spoken.isNullOrBlank()) {
+    val german = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language?.startsWith("de") == true
+    val voiceController = de.faserf.designsystem.search.rememberFaserfVoiceSearchController(
+        german = german,
+        onResult = { spoken ->
+            if (spoken.isNotBlank()) {
                 if (onVoiceQueryResult != null) {
                     onVoiceQueryResult(spoken)
                 } else {
                     PhoneSystemActions.openGoogleAiSearch(context, spoken)
                 }
             }
-        }
-    }
+        },
+    )
     val launchRealLens: () -> Unit = {
         PhoneHaptics.tick(view)
         PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens)
     }
     val launchRealVoice: () -> Unit = {
         PhoneHaptics.tick(view)
-        val intent = PhoneSystemActions.buildVoiceSearchIntent()
-        val launched = runCatching {
-            if (intent.resolveActivity(context.packageManager) != null) {
-                voiceLauncher.launch(intent)
-                true
-            } else {
-                false
-            }
-        }.getOrDefault(false)
-        if (!launched) onOpenVoice()
+        voiceController.startListening()
     }
     val launchConfiguredAi: () -> Unit = {
         PhoneHaptics.tick(view)

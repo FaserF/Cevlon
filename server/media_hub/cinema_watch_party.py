@@ -16,6 +16,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .auth import AuthPrincipal
+from .jellyfin_auth import jellyfin_auth_headers
 
 _LOGGER = logging.getLogger("media_hub.cinema_watch_party")
 _SAFE_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
@@ -103,7 +104,7 @@ def pick_cinema_server(state: Any, server_id: str = "") -> dict[str, Any] | None
 
 
 async def resolve_cinema_user_id(client: httpx.AsyncClient, srv: dict[str, Any]) -> str:
-    resp = await client.get(f"{srv['url']}/Users", headers={"X-Emby-Token": srv["api_key"]})
+    resp = await client.get(f"{srv['url']}/Users", headers=jellyfin_auth_headers(srv["api_key"]))
     resp.raise_for_status()
     users = resp.json() or []
     return str((users[0] or {}).get("Id") or "").strip() if isinstance(users, list) and users else ""

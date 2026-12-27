@@ -273,6 +273,7 @@ class CinemaVaultManager(
             .url(url)
             .header("Authorization", auth)
             .header("X-Emby-Token", token)
+            .header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-vault\", Version=\"1.0\", Token=\"$token\"")
             .header("X-MediaBrowser-Token", token)
             .get()
             .build()

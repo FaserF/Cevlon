@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Clapperboard, Compass, Disc3, PlaySquare, Radio, Search, X } from "lucide-react";
+import { Clapperboard, Compass, Disc3, Mic, MicOff, PlaySquare, Radio, Search, X } from "lucide-react";
 import { fetchLiveTvChannels, searchCinemaCatalog } from "../media/cinemaApi";
 import { searchMediaCatalog } from "../media/mediaHubApi";
 import { searchVideos } from "../media/videoApi";
@@ -51,9 +51,61 @@ export function GlobalCommandPalette({
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [listening, setListening] = useState(false);
   const [remoteItems, setRemoteItems] = useState<PaletteResultItem[]>([]);
+  const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useDialogA11y({ open, onClose, initialFocusRef: inputRef });
+
+  const speechSupported =
+    typeof window !== "undefined" &&
+    Boolean(
+      (window as unknown as Record<string, unknown>).SpeechRecognition ||
+        (window as unknown as Record<string, unknown>).webkitSpeechRecognition,
+    );
+
+  function toggleVoiceSearch() {
+    if (listening) {
+      recognitionRef.current?.stop();
+      setListening(false);
+      return;
+    }
+    const w = window as unknown as {
+      SpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+      webkitSpeechRecognition?: new () => {
+        lang: string;
+        interimResults: boolean;
+        onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+        onerror: (() => void) | null;
+        onend: (() => void) | null;
+        start: () => void;
+        stop: () => void;
+      };
+    };
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition;
+    if (!Ctor) return;
+    const rec = new Ctor();
+    rec.lang = navigator.language || "de-DE";
+    rec.interimResults = true;
+    rec.onresult = (ev) => {
+      const last = ev.results?.[ev.results.length - 1];
+      const text = last?.[0]?.transcript?.trim() ?? "";
+      if (text) setQuery(text);
+    };
+    rec.onerror = () => setListening(false);
+    rec.onend = () => setListening(false);
+    recognitionRef.current = rec;
+    setListening(true);
+    rec.start();
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -236,6 +288,20 @@ export function GlobalCommandPalette({
             placeholder="Search Cinema, Video, Music, Live TV, or navigate…"
             className="w-full rounded-md bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           />
+          {speechSupported && (
+            <button
+              type="button"
+              aria-label={listening ? "Stop voice search" : "Start voice search"}
+              onClick={toggleVoiceSearch}
+              className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${
+                listening
+                  ? "bg-err/20 text-err ring-2 ring-err/50"
+                  : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"
+              }`}
+            >
+              {listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
           <button
             type="button"
             aria-label="Close command palette"

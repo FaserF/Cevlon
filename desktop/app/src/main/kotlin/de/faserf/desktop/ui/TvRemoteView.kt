@@ -74,6 +74,18 @@ fun TvRemoteView(state: DesktopUiState, controller: DesktopAppController) {
             for (tab in TvRemoteTab.entries) {
                 ProviderPill(label = tab.label, selected = activeTab == tab, onClick = { activeTab = tab })
             }
+            val hubBase = state.preferences.mediaHubBaseUrl.trim().trimEnd('/')
+            if (hubBase.isNotBlank()) {
+                ProviderPill(
+                    label = "TV Studio ↗",
+                    selected = false,
+                    onClick = {
+                        runCatching {
+                            java.awt.Desktop.getDesktop().browse(java.net.URI("$hubBase/?route=tv_studio"))
+                        }
+                    },
+                )
+            }
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

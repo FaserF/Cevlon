@@ -235,10 +235,11 @@ fun GoogleTvTopTabs(
             runCatching { displayedActiveRequester.requestFocus() }
         }
     }
-    // Keep the active/focused tab scrolled cleanly inside the weighted LazyRow.
+    // Keep the active tab scrolled ONLY when Header isn't focused (prevents focus traps on Control!).
     LaunchedEffect(displayedActiveSlot?.id, displayedSlots.size) {
+        if (headerHasFocus) return@LaunchedEffect
         val idx = displayedSlots.indexOfFirst { it.id == displayedActiveSlot?.id }
-        if (idx >= 0) runCatching { stripState.animateScrollToItem(idx) }
+        if (idx >= 0) runCatching { stripState.scrollToItem(idx) }
     }
     // Switch tabs explicitly on OK/Click so D-Pad navigation across the header stays instant and never mounts heavy tabs accidentally.
     Column(
@@ -490,9 +491,7 @@ fun GoogleTvTopTabs(
                 videoHubController = videoHubController, onCastClick = onCastClick,
                 onVisibilityChanged = onNowPlayingVisibleChanged,
                 modifier = Modifier.onPreviewKeyEvent { ev ->
-                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown && ev.nativeKeyEvent.repeatCount == 0 && onMoveDown != null) {
-                        onMoveDown(); true
-                    } else false
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown && ev.nativeKeyEvent.repeatCount == 0 && onMoveDown != null) { onMoveDown(); true } else false
                 },
             )
         } else { LaunchedEffect(Unit) { onNowPlayingVisibleChanged(false) } }

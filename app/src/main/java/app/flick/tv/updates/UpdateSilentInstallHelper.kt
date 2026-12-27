@@ -103,7 +103,7 @@ internal object UpdateSilentInstallHelper {
                 notificationId = LIVE_DOWNLOAD_NOTIFICATION_ID,
                 groupKey = "live_updates:ota",
                 groupSummaryTitle = if (isDe) "Launcher-Updates" else "Launcher Updates",
-                smallIconRes = R.drawable.ic_virtual_updates,
+                smallIconRes = R.drawable.ic_stat_update,
                 subText = "OTA Update",
                 title = if (isDe) "Lade v$version herunter" else "Downloading v$version",
                 body = if (isDe) "$percent% abgeschlossen" else "$percent% complete",
@@ -137,7 +137,7 @@ internal object UpdateSilentInstallHelper {
             finalRequest = RichNotificationRequest(
                 channelId = FaserfNotificationChannelRegistry.CH_LIVE_UPDATES,
                 notificationId = LIVE_DOWNLOAD_NOTIFICATION_ID,
-                smallIconRes = R.drawable.ic_virtual_updates,
+                smallIconRes = R.drawable.ic_stat_update,
                 subText = "OTA Update",
                 title = if (isDe) "Update-Download abgeschlossen" else "Update download finished",
                 body = if (isDe) "Tippen zum Prüfen und Installieren" else "Tap to verify and install",

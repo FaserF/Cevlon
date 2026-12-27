@@ -266,6 +266,27 @@ internal fun buildOsAndLauncherSections(
                                 ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager())
                         },
                     ),
+                    SettingsEntry.Action(
+                        id = "tv_launcher_studio_remote",
+                        title = "TV Launcher Studio (Live Preview)",
+                        summary = "Configure TV channels, pinned apps, wallpaper & theme from Phone via Hub PWA",
+                        iconKey = "tv",
+                        iconTint = SettingsTone.TEAL,
+                        visibleOn = setOf(de.faserf.settingsui.SettingsFormFactor.PHONE),
+                        keywords = listOf("tv studio", "preview", "channels", "remote", "layout", "wallpaper"),
+                        onClick = {
+                            val base = cfg.mediaHubUrl.trim().trimEnd('/')
+                            if (base.isNotBlank()) {
+                                val uri = android.net.Uri.parse("$base/?route=tv_studio")
+                                runCatching {
+                                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }
+                            } else {
+                                (context.applicationContext as? app.flick.tv.FlickApplication)
+                                    ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HomeChannelsManager())
+                            }
+                        },
+                    ),
                     SettingsEntry.SingleChoice(
                         id = "form_factor",
                         title = "Form Factor Override",

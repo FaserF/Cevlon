@@ -69,7 +69,10 @@ class JellyfinEnhancedClient(
 
     private fun authRequest(url: String, server: MediaServerConfig): Request.Builder =
         Request.Builder().url(url).apply {
-            server.token?.takeIf { it.isNotBlank() }?.let { header("X-Emby-Token", it) }
+            server.token?.takeIf { it.isNotBlank() }?.let {
+                header("X-Emby-Token", it)
+                header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-enhanced\", Version=\"1.0\", Token=\"$it\"")
+            }
             header(
                 "Authorization",
                 "MediaBrowser Client=\"SmartHome Cinema\", Device=\"Android\", DeviceId=\"${server.deviceId}\", Version=\"10.0.0\"",

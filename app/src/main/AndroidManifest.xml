@@ -221,6 +221,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="faserf-app" />
+                <data android:scheme="cevlon" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.nfc.action.NDEF_DISCOVERED" />
@@ -434,8 +435,9 @@
         </receiver>
         <receiver
             android:name=".updates.UpdateNotificationActionReceiver"
-            android:exported="false">
+            android:exported="true">
             <intent-filter>
+                <action android:name="de.faserf.cevlon.action.SELF_UPDATE" />
                 <action android:name="app.flick.tv.updates.ACTION_SNOOZE_24H" />
                 <action android:name="app.flick.tv.updates.ACTION_SKIP_VERSION" />
             </intent-filter>

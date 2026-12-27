@@ -148,6 +148,7 @@ class CinemaDownloadWorker(
             val reqBuilder = Request.Builder().url(downloadUrl)
             resolvedServer.token?.takeIf { it.isNotBlank() }?.let { token ->
                 reqBuilder.header("X-Emby-Token", token)
+                    .header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-dl\", Version=\"1.0\", Token=\"$token\"")
                 reqBuilder.header("X-MediaBrowser-Token", token)
             }
             if (existingBytes > 0L) reqBuilder.header("Range", "bytes=$existingBytes-")

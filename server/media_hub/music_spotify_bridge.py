@@ -12,6 +12,7 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from .cinema_watch_party import configured_cinema_servers, resolve_cinema_user_id
+from .jellyfin_auth import jellyfin_auth_headers
 from .video_innertube_fallback import resolve_video_innertube, search_audio_innertube
 from .video_ytdlp_resolver import resolve_video_ytdlp
 
@@ -108,7 +109,7 @@ async def _resolve_from_jellyfin_music(
         }
         if uid:
             params["UserId"] = uid
-        resp = await client.get(f"{srv['url']}/Items", headers={"X-Emby-Token": srv["api_key"]}, params=params)
+        resp = await client.get(f"{srv['url']}/Items", headers=jellyfin_auth_headers(srv["api_key"]), params=params)
         if resp.status_code != 200:
             return None
         items = (resp.json() or {}).get("Items") or []

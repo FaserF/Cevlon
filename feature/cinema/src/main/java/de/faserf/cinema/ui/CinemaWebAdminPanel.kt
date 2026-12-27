@@ -18,7 +18,11 @@ fun JellyfinWebAdminPanel(
     onClose: (() -> Unit)? = null,
 ) {
     val cleanBase = serverUrl.trim().trimEnd('/')
-    val headers = if (accessToken.isNotBlank()) mapOf("X-Emby-Token" to accessToken.trim()) else emptyMap()
+    val tok = accessToken.trim()
+    val headers = if (tok.isNotEmpty()) mapOf(
+        "X-Emby-Token" to tok,
+        "Authorization" to "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-admin\", Version=\"1.0\", Token=\"$tok\"",
+    ) else emptyMap()
     EmbeddedPwaChrome(
         spec = PwaLaunchSpec(
             url = "$cleanBase/web/index.html",

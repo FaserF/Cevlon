@@ -143,6 +143,7 @@ fun SmartWidgetM3Card(
                 tile = tile,
                 eco = eco,
                 weather = widgetContext.weather,
+                haEntities = widgetContext.haEntities,
                 snapshot = snapshot,
                 dbfState = board.dbfState,
                 german = german,

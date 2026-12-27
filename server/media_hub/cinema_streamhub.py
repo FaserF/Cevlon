@@ -13,6 +13,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
 from .cinema_watch_party import pick_cinema_server, resolve_cinema_user_id
+from .jellyfin_auth import jellyfin_auth_headers
 
 _LOGGER = logging.getLogger("media_hub.cinema_streamhub")
 
@@ -63,7 +64,7 @@ async def _fetch_evening_upstream(
     limit: int,
     user_id: str,
 ) -> tuple[int, dict[str, Any]]:
-    headers = {"X-Emby-Token": srv["api_key"]}
+    headers = jellyfin_auth_headers(srv["api_key"])
     async with httpx.AsyncClient(timeout=10.0) as client:
         uid = user_id or await resolve_cinema_user_id(client, srv)
         params: dict[str, Any] = {"preset": preset, "limit": limit}
@@ -156,7 +157,7 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
                     params["userId"] = uid
                 resp = await client.get(
                     f"{srv['url']}/StreamHub/Newsletter/Digest",
-                    headers={"X-Emby-Token": srv["api_key"]},
+                    headers=jellyfin_auth_headers(srv["api_key"]),
                     params=params,
                 )
         except (httpx.HTTPError, ValueError) as exc:
@@ -176,20 +177,30 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
     async def get_cinema_newsletter_prefs(server_id: str = "", user_id: str = "") -> dict[str, Any]:
         srv = pick_cinema_server(state, server_id)
         if srv is None:
-            return {"configured": False, "plugin_available": False, "fallback": True, "includeWatchedOrInProgress": False}
+            return {
+                "configured": False,
+                "plugin_available": False,
+                "fallback": True,
+                "includeWatchedOrInProgress": False,
+            }
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 uid = user_id or await resolve_cinema_user_id(client, srv)
                 params = {"userId": uid} if uid else {}
                 resp = await client.get(
                     f"{srv['url']}/StreamHub/Newsletter/Me",
-                    headers={"X-Emby-Token": srv["api_key"]},
+                    headers=jellyfin_auth_headers(srv["api_key"]),
                     params=params,
                 )
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(status_code=502, detail=f"StreamHub newsletter prefs error: {exc}") from exc
         if resp.status_code in _PLUGIN_MISSING_STATUS:
-            return {"configured": True, "plugin_available": False, "fallback": True, "includeWatchedOrInProgress": False}
+            return {
+                "configured": True,
+                "plugin_available": False,
+                "fallback": True,
+                "includeWatchedOrInProgress": False,
+            }
         if resp.status_code >= 400:
             raise HTTPException(status_code=502, detail=f"StreamHub newsletter prefs HTTP {resp.status_code}")
         data = resp.json() if resp.content else {}
@@ -222,7 +233,7 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
                 params = {"userId": uid} if uid else {}
                 resp = await client.put(
                     f"{srv['url']}/StreamHub/Newsletter/Me",
-                    headers={"X-Emby-Token": srv["api_key"], "Content-Type": "application/json"},
+                    headers=jellyfin_auth_headers(srv["api_key"], extra={"Content-Type": "application/json"}),
                     params=params,
                     json=payload,
                 )

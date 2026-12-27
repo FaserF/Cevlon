@@ -47,6 +47,7 @@ export function MoreNavigationSheet({
     { id: "plugins", label: t("nav.plugins"), icon: Puzzle },
     { id: "comms", label: t("nav.comms"), icon: PhoneCall },
     { id: "settings", label: t("nav.settings"), icon: Settings },
+    { id: "tv_studio", label: t("nav.tv_studio"), icon: LayoutGrid },
   ];
 
   const handleGo = (route: AppRouteId) => {

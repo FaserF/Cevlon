@@ -177,8 +177,7 @@ internal fun handleFlickHomeKeyEvent(
     if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && panel == null && moving == null && backgroundEnabled) {
         if (onFocusUp()) return true
         val atTopRow = activeRowKey == visibleRowKeys.firstOrNull()
-        val atAppsUnderHero = activeRowKey == "your_apps" && visibleRowKeys.firstOrNull() == "hero_carousel"
-        if (onMoveToHeader != null && (atTopRow || atAppsUnderHero)) {
+        if (onMoveToHeader != null && atTopRow) {
             onMoveToHeader()
             return true
         }

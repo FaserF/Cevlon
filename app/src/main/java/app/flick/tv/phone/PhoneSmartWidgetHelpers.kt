@@ -128,8 +128,13 @@ internal fun resolveGenericWidgetMeta(
     "AT_A_GLANCE" -> GenericWidgetMeta("At a Glance", if (german) "Datum & Wetter" else "Date & weather", Icons.Rounded.AutoAwesome, Color(0xFF93C5FD))
     "WEATHER" -> GenericWidgetMeta(
         if (german) "Wetter" else "Weather",
-        weather?.let { listOf(it.condition.label, it.takeIf { w -> w.highTemp != null && w.lowTemp != null }?.let { w -> "H ${w.highTemp}° / ${w.lowTemp}°" }.orEmpty()).filter(String::isNotBlank).joinToString(" · ") }
-            ?: (if (german) "Tippen für Vorhersage" else "Tap for forecast"),
+        weather?.let { w ->
+            listOfNotNull(
+                w.condition.label.takeIf(String::isNotBlank),
+                if (w.highTemp != null && w.lowTemp != null) "H ${w.highTemp}° / L ${w.lowTemp}°" else null,
+                w.apparentTemp?.takeIf { it != w.temperature }?.let { a -> "${if (german) "Gef." else "Feels"} ${a}°" },
+            ).joinToString(" · ")
+        }.orEmpty(),
         weather?.icon ?: Icons.Rounded.Cloud,
         Color(0xFF38BDF8),
     )

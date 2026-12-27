@@ -266,7 +266,7 @@ internal object EveningFeedFallbackBuilder {
         if (parentId.isBlank()) return 0
         val url = "$base/Users/$userId/Items?ParentId=$parentId&Filters=IsPlayed&Recursive=true&IncludeItemTypes=$itemType&Limit=0&EnableTotalRecordCount=true"
         return runCatching {
-            val req = Request.Builder().url(url).header("X-Emby-Token", apiKey).build()
+            val req = Request.Builder().url(url).jellyfinAuth(apiKey).build()
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) 0 else JSONObject(resp.body?.string().orEmpty()).optInt("TotalRecordCount", 0)
             }

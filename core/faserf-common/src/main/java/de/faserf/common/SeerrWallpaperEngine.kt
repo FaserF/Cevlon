@@ -137,6 +137,26 @@ object SeerrWallpaperEngine {
         return result
     }
 
+    /**
+     * Deterministic interleaving so both owned Jellyfin/StreamHub picks and Seerr discovery
+     * suggestions appear in the opening slots of the Hero / Wallpaper Carousel instead of
+     * starving Seerr behind a full wall of Jellyfin items.
+     */
+    fun interleaveOwnedAndSeerr(
+        ownedPicks: List<SeerrWallpaperItem>,
+        seerrPicks: List<SeerrWallpaperItem>,
+        limit: Int = 24,
+    ): List<SeerrWallpaperItem> {
+        val result = ArrayList<SeerrWallpaperItem>(limit.coerceAtLeast(1))
+        var i = 0
+        var j = 0
+        while (result.size < limit && (i < ownedPicks.size || j < seerrPicks.size)) {
+            if (i < ownedPicks.size) result.add(ownedPicks[i++])
+            if (result.size < limit && j < seerrPicks.size) result.add(seerrPicks[j++])
+        }
+        return result
+    }
+
     /** Maps a [JellyfinRecItem] from the Jellyfin/StreamHub recommendation engine into a hero item. */
     fun jellyfinRecToWallpaperItem(rec: JellyfinRecItem, recommendedFor: String = "You"): SeerrWallpaperItem? {
         val art = normalizeArtworkUrl(rec.backdropUrl.trim())
@@ -227,10 +247,21 @@ object SeerrWallpaperEngine {
                 }
                 .let { enrichWithJellyfinLibrary(it, jfIndex) }
             if (streamHubItems.isNotEmpty()) {
-                val merged = mergeRecommendationPool(streamHubItems, cachedJfItems, emptyList(), targetCount)
+                val seerrExtra = if (profile.sourceMode == RecommendationSourceMode.HYBRID && cfg.seerrConnected) {
+                    fetchDirectSeerr(cfg, primaryUser)
+                        .ifEmpty { fetchViaMediaHub(cfg, primaryUser) }
+                        .let { enrichWithJellyfinLibrary(it, jfIndex) }
+                } else {
+                    emptyList()
+                }
+                val (seerrOwned, seerrDiscover) = seerrExtra.partition {
+                    it.source.equals("jellyfin", true) || it.jellyfinItemId.isNotBlank()
+                }
+                val combined = interleaveOwnedAndSeerr(streamHubItems + seerrOwned, seerrDiscover, targetCount)
+                val merged = mergeRecommendationPool(combined, cachedJfItems, emptyList(), targetCount)
                 cachedItems = merged
                 lastFetchMs = now
-                FaserfLogger.i("SeerrWallpaper", "Loaded ${merged.size} StreamHub+Jellyfin wallpaper picks for '$primaryUser'")
+                FaserfLogger.i("SeerrWallpaper", "Loaded ${merged.size} StreamHub+Seerr+Jellyfin wallpaper picks for '$primaryUser'")
                 return@withContext merged
             }
             if (profile.sourceMode == RecommendationSourceMode.STREAMHUB && cachedJfItems.isEmpty()) {
@@ -268,8 +299,10 @@ object SeerrWallpaperEngine {
             jfIndex,
         )
         val (ownedPicks, discoverPicks) = rankedItems.partition { it.source.equals("jellyfin", true) || it.source.equals("streamhub", true) || it.source.equals("ai", true) }
+        val seerrDiscoverRaw = seerrItems.filterNot { it.source.equals("jellyfin", true) || it.jellyfinItemId.isNotBlank() }
+        val interleaved = interleaveOwnedAndSeerr(ownedPicks, (discoverPicks + seerrDiscoverRaw).distinctBy { it.tmdbId ?: it.id }, targetCount)
         val items = mergeRecommendationPool(
-            primaryRecs = ownedPicks + discoverPicks,
+            primaryRecs = interleaved,
             jellyfinPluginRecs = cachedJfItems,
             ambientPool = seerrItems,
             limit = targetCount,

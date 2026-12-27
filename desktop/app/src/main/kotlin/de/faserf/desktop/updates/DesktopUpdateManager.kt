@@ -151,12 +151,8 @@ class DesktopUpdateManager(
     fun applyStagedUpdateOnExitIfPending() {
         val staged = stagedInstallerPath ?: return
         if (!_state.value.pendingInstallOnExit || !Files.isRegularFile(staged)) return
-        val args = if (preferencesProvider().updateSilentInstall) {
-            DesktopUpdateLogic.SILENT_INSTALLER_ARGS
-        } else {
-            WindowsUpdater.INSTALLER_ARGUMENTS
-        }
-        runCatching { startInstaller(staged, args) }
+        val (exe, args) = DesktopPlatformUpdateHelper.buildInstallCommand(staged, preferencesProvider().updateSilentInstall)
+        runCatching { startInstaller(exe, args) }
             .onFailure { err -> DesktopLog.w(TAG, err) { "Failed launching staged installer on exit" } }
     }
 
@@ -314,20 +310,14 @@ class DesktopUpdateManager(
         }
         val target = eligible.firstOrNull() ?: return@withContext null
         val assets = target.optJSONArray("assets") ?: JSONArray()
-        var exeAsset: org.json.JSONObject? = null
         var sumsUrl: String? = null
         for (i in 0 until assets.length()) {
             val a = assets.optJSONObject(i) ?: continue
-            val name = a.optString("name")
-            if (name.equals("SHA256SUMS.txt", ignoreCase = true)) {
+            if (a.optString("name").equals("SHA256SUMS.txt", ignoreCase = true)) {
                 sumsUrl = a.optString("browser_download_url")
-            } else if (name.equals(LauncherWindowsSupport.INSTALLER_NAME, ignoreCase = true) ||
-                (exeAsset == null && name.endsWith(".exe", ignoreCase = true) && name.contains("windows", ignoreCase = true))
-            ) {
-                exeAsset = a
             }
         }
-        if (exeAsset == null) return@withContext null
+        val selectedAsset = DesktopPlatformUpdateHelper.selectAsset(assets) ?: return@withContext null
         val entries = eligible.map { rel ->
             val relTag = rel.optString("tag_name")
             val md = rel.optString("body").trim()
@@ -345,10 +335,10 @@ class DesktopUpdateManager(
             version = tag.removePrefix("v"),
             tag = tag,
             publishedAt = target.optString("published_at").take(10),
-            downloadUrl = exeAsset.optString("browser_download_url"),
-            assetName = exeAsset.optString("name"),
-            sizeBytes = exeAsset.optLong("size", 0L),
-            sha256 = exeAsset.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 },
+            downloadUrl = selectedAsset.optString("browser_download_url"),
+            assetName = selectedAsset.optString("name"),
+            sizeBytes = selectedAsset.optLong("size", 0L),
+            sha256 = selectedAsset.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 },
             checksumsUrl = sumsUrl,
             channel = channel,
             changelogMarkdown = combinedMd,
@@ -440,13 +430,9 @@ class DesktopUpdateManager(
 
     private fun triggerInstall(staged: Path) {
         _state.update { it.copy(phase = DesktopUpdatePhase.INSTALLING, countdownSeconds = 0, message = "Launching installer…") }
-        val args = if (preferencesProvider().updateSilentInstall) {
-            DesktopUpdateLogic.SILENT_INSTALLER_ARGS
-        } else {
-            WindowsUpdater.INSTALLER_ARGUMENTS
-        }
         runCatching {
-            startInstaller(staged, args)
+            val (exe, args) = DesktopPlatformUpdateHelper.buildInstallCommand(staged, preferencesProvider().updateSilentInstall)
+            startInstaller(exe, args)
             exitApp()
         }.onFailure { err ->
             _state.update { it.copy(phase = DesktopUpdatePhase.ERROR, message = "Failed to launch installer: ${err.message}") }

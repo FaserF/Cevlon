@@ -83,4 +83,19 @@ class SeerrWallpaperEngineCrossMatchTest {
         assertEquals("jellyfin", enriched.single().source)
         assertEquals("abc-123", enriched.single().jellyfinItemId)
     }
+
+    @Test
+    fun interleavesOwnedAndSeerrPicksSoSeerrAppearsInOpeningSlides() {
+        val owned = listOf(
+            sampleItem("jf_1", "Owned 1", tmdbId = 1, source = "jellyfin", jfId = "1"),
+            sampleItem("jf_2", "Owned 2", tmdbId = 2, source = "jellyfin", jfId = "2"),
+            sampleItem("jf_3", "Owned 3", tmdbId = 3, source = "jellyfin", jfId = "3"),
+        )
+        val seerr = listOf(
+            sampleItem("movie_10", "Seerr 1", tmdbId = 10, source = "seerr"),
+            sampleItem("movie_11", "Seerr 2", tmdbId = 11, source = "seerr"),
+        )
+        val mixed = SeerrWallpaperEngine.interleaveOwnedAndSeerr(owned, seerr, limit = 10)
+        assertEquals(listOf("jf_1", "movie_10", "jf_2", "movie_11", "jf_3"), mixed.map { it.id })
+    }
 }

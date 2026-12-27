@@ -11,6 +11,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 from .auth import AuthManager
+from .jellyfin_auth import jellyfin_auth_headers
 
 logger = logging.getLogger("media_hub.cast")
 
@@ -176,7 +177,7 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
     if str(claims.get("source_kind") or "generic") in ("jellyfin", "emby"):
         jf_key = str((getattr(state, "options", {}) or {}).get("jellyfin_api_key") or "").strip()
         if jf_key:
-            upstream_headers["X-Emby-Token"] = jf_key
+            upstream_headers.update(jellyfin_auth_headers(jf_key))
 
     default_mime = str(claims.get("mime_type") or "audio/mpeg")
     if request.method == "HEAD":
@@ -187,7 +188,9 @@ async def proxy_signed_cast_stream(state: Any, token: str, request: Any) -> Any:
             for hk in ("content-length", "content-range", "etag", "last-modified"):
                 if hk in probe.headers:
                     hdrs[hk] = probe.headers[hk]
-            return Response(status_code=probe.status_code, media_type=probe.headers.get("content-type", default_mime), headers=hdrs)
+            return Response(
+                status_code=probe.status_code, media_type=probe.headers.get("content-type", default_mime), headers=hdrs
+            )
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=f"Stream upstream error: {exc}") from exc
 

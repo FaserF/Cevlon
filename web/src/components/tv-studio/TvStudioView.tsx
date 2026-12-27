@@ -1,0 +1,408 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import React, { useState, useCallback, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { TvLivePreviewCanvas } from "./TvLivePreviewCanvas";
+import * as TvStudioTypes from "./tvStudioTypes";
+import { fetchDevices, fetchDeviceState, applyDeviceUpdates, captureDeviceScreenshot, toggleChannelVisibility } from "./tvStudioTypes";
+
+const CARD_SIZES = ["S", "M", "L"] as const;
+
+export const TvStudioView = ({
+  initialDeviceId,
+}: {
+  initialDeviceId?: string;
+}) => {
+  const [deviceId, setDeviceId] = useState<string | undefined>(initialDeviceId);
+  const [devices, setDevices] = useState<{ device_id: string; name: string }[]>([]);
+  const [deviceState, setDeviceState] = useState<any>(null);
+  const [channels, setChannels] = useState<any[]>([]);
+  const [pinnedApps, setPinnedApps] = useState<any[]>([]);
+  const [appearance, setAppearance] = useState<TvStudioTypes.TVAppearance>(TvStudioTypes.DEFAULT_APPEARANCE);
+  const [wallpaper, setWallpaper] = useState<TvStudioTypes.TVWallpaper>(TvStudioTypes.DEFAULT_WALLPAPER);
+  const [maxItems, setMaxItems] = useState(10);
+  const [cardSize, setCardSize] = useState<TvStudioTypes.CardSize>("M");
+  const [layout, setLayout] = useState<"row" | "grid">("row");
+  const [isPushingLive, setIsPushingLive] = useState(false);
+  const [autoSync, setAutoSync] = useState(false);
+  const [showScreenshot, setShowScreenshot] = useState(false);
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+
+  // Load devices when component mounts
+  useEffect(() => {
+    let mounted = true;
+    fetchDevices()
+      .then((data) => {
+        if (mounted) {
+          setDevices(data.devices);
+          // Set initial device if not provided
+          if (!initialDeviceId && data.devices.length > 0) {
+            setDeviceId(data.devices[0].device_id);
+          }
+        }
+      })
+      .catch(() => {
+        if (mounted) {
+          setDevices([]);
+        }
+      });
+    return () => { mounted = false; };
+  }, []);
+
+  // Load device state when device changes
+  useEffect(() => {
+    let mounted = true;
+    if (deviceId) {
+      fetchDeviceState(deviceId)
+        .then((state) => {
+          if (mounted && state) {
+            setDeviceState(state);
+            setChannels(state.channels || []);
+            setPinnedApps(state.pinned_apps || []);
+            setAppearance(state.appearance || TvStudioTypes.DEFAULT_APPEARANCE);
+            setWallpaper(state.wallpaper || TvStudioTypes.DEFAULT_WALLPAPER);
+          }
+        })
+        .catch(() => {
+          if (mounted) {
+            setDeviceState(null);
+          }
+        });
+    } else {
+      setDeviceState(null);
+      setChannels([]);
+      setPinnedApps([]);
+    }
+    return () => { mounted = false; };
+  }, [deviceId]);
+
+  const handleApply = useCallback(async (updates: any) => {
+    setIsPushingLive(true);
+    try {
+      const result = await applyDeviceUpdates(deviceId!, {
+        channels,
+        pinned_apps: pinnedApps,
+        wallpaper,
+        appearance,
+      });
+      // Refresh device state after apply
+      if (deviceId) {
+        await fetchDeviceState(deviceId);
+      }
+      return result;
+    } catch (err) {
+      console.error("Apply failed:", err);
+      throw err;
+    } finally {
+      setIsPushingLive(false);
+    }
+  }, [deviceId, channels, pinnedApps, appearance, wallpaper]);
+
+  const handleCaptureScreenshot = useCallback(async () => {
+    try {
+      const result = await captureDeviceScreenshot(deviceId!);
+      setScreenshotUrl(result.url);
+      setShowScreenshot(true);
+    } catch (err) {
+      console.error("Screenshot failed:", err);
+    }
+  }, [deviceId]);
+
+  // Auto-sync effect
+  useEffect(() => {
+    if (autoSync && deviceId && deviceState) {
+      // Periodically apply changes
+      const interval = setInterval(() => {
+        handleApply({});
+      }, 30000); // every 30 seconds
+      return () => clearInterval(interval);
+    }
+  }, [autoSync, deviceId, deviceState, handleApply]);
+
+  if (!deviceId || !deviceState) {
+    return (
+      <div className="p-8 text-center">
+        <h2>TV Studio</h2>
+        <p>Select a device to begin</p>
+        {devices.length > 0 ? (
+          <select
+            onChange={(e) => setDeviceId(e.target.value)}
+            className="mt-2 p-2 border rounded"
+          >
+            {devices.map((d) => (
+              <option key={d.device_id} value={d.device_id}>
+                {d.name}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <p>No devices available</p>
+        )}
+      </div>
+    );
+  }
+
+  const visibleChannels = channels.filter((c: any) => c.visible);
+  const allChannels = channels;
+
+  return (
+    <div className="bg-[var(--faserf-surface-0)] min-h-screen">
+      {/* Header */}
+      <header className="border-b border-[var(--faserf-border)] p-4 bg-[var(--faserf-surface-1)]">
+        <h1 className="text-xl font-medium">TV Studio</h1>
+        <div className="flex items-center gap-4">
+          <span className="text-sm text-[var(--faserf-on-surface)]">
+            {deviceState.name || deviceId}
+          </span>
+          <button
+            onClick={() => setDeviceId(undefined)}
+            className="text-[var(--faserf-primary)] hover:underline"
+          >
+            Disconnect
+          </button>
+        </div>
+      </header>
+
+      {/* Main content */}
+      <main className="p-4 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {/* Left: Live Preview */}
+        <div className="lg:col-span-2">
+          <h2 className="text-sm font-medium mb-2">Live 16:9 Preview</h2>
+          <TvLivePreviewCanvas
+            deviceName={devices.find((d) => d.device_id === deviceId)?.name ?? deviceId ?? "Living Room TV"}
+            channels={channels.length > 0 ? channels : TvStudioTypes.DEFAULT_CHANNELS}
+            pinnedApps={pinnedApps}
+            wallpaper={wallpaper}
+            appearance={appearance}
+            screenshotUrl={screenshotUrl}
+            showScreenshot={showScreenshot}
+          />
+        </div>
+
+        {/* Right: Controls */}
+        <div className="space-y-4">
+          {/* Channels & Order Tab */}
+          <div>
+            <h2 className="text-sm font-medium mb-2">Channels & Order</h2>
+            
+            {/* Channel list with reorder and visibility controls */}
+            <div className="space-y-2" style={{ maxHeight: '400px', overflowY: 'auto' }}>
+              {allChannels.map((ch: any, idx: number) => (
+                <div
+                  key={ch.id}
+                  className="flex items-center gap-2 p-2 rounded bg-[var(--faserf-surface-2)]"
+                  style={{ flexDirection: layout === 'row' ? 'row' : 'column' }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={ch.visible}
+                    onChange={() => setChannels((prev) => toggleChannelVisibility(prev, ch.id))}
+                    className="rounded w-4 h-4"
+                  />
+                  <span
+                    onClick={() => setCardSize(ch.size)}
+                    className="flex-1 text-sm cursor-pointer"
+                  >
+                    {ch.title} ({ch.size})
+                  </span>
+                  <button
+                    className="text-[var(--faserf-primary)] text-xs hover:underline"
+                    onClick={() => applyDeviceUpdates(deviceId!, { channels: visibleChannels })}
+                  >
+                    Apply
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            {/* Channel controls */}
+            <div className="mt-2 p-2 rounded bg-[var(--faserf-surface-1)]">
+              <label className="text-xs">Card Size:</label>
+              <select
+                value={cardSize}
+                onChange={(e) => setCardSize(e.target.value as TvStudioTypes.CardSize)}
+                className="mt-1 p-1 border rounded"
+              >
+                {CARD_SIZES.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+              <label className="text-xs ml-2">Layout:</label>
+              <select
+                value={layout}
+                onChange={(e) => setLayout(e.target.value as "row" | "grid")}
+                className="mt-1 p-1 border rounded"
+              >
+                <option value="row">Row</option>
+                <option value="grid">Grid</option>
+              </select>
+              <label className="text-xs ml-2">Max Items:</label>
+              <select
+                value={maxItems}
+                onChange={(e) => setMaxItems(parseInt(e.target.value))}
+                className="mt-1 p-1 border rounded"
+              >
+                <option value={10}>10</option>
+                <option value={15}>15</option>
+                <option value={20}>20</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Pinned Apps Tab */}
+          <div>
+            <h2 className="text-sm font-medium mb-2">Pinned Apps</h2>
+            <div className="space-y-2" style={{ maxHeight: '200px', overflowY: 'auto' }}>
+              {pinnedApps.map((app: any, idx: number) => (
+                <div
+                  key={app.id}
+                  className="flex items-center gap-2 p-2 rounded bg-[var(--faserf-surface-2)]"
+                >
+                  <span className="flex-1 text-sm truncate">{app.name}</span>
+                  <button
+                    className="text-[var(--faserf-primary)] text-xs hover:underline"
+                    onClick={() => setPinnedApps(prev => prev.filter((a: any) => a.id !== app.id))}
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 p-2 rounded bg-[var(--faserf-surface-1)]">
+              <label className="text-xs">Add Pinned App:</label>
+              <input
+                type="text"
+                placeholder="App name"
+                className="mt-1 p-1 border rounded w-full"
+              />
+              <button className="mt-1 px-2 rounded bg-[var(--faserf-primary)] text-white text-sm">
+                Pin
+              </button>
+            </div>
+          </div>
+
+          {/* Wallpaper & Theme Tab */}
+          <div>
+            <h2 className="text-sm font-medium mb-2">Wallpaper & Theme</h2>
+            <div>
+              <label className="text-xs">Mode:</label>
+              <select
+                value={wallpaper.mode}
+                onChange={(e) => setWallpaper({ ...wallpaper, mode: e.target.value as TvStudioTypes.TVWallpaper["mode"] })}
+                className="mt-1 p-1 border rounded w-full"
+              >
+                <option value="solid">Solid</option>
+                <option value="carousel">Carousel</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div className="mt-2">
+              <label className="text-xs">Interval (seconds):</label>
+              <input
+                type="number"
+                value={wallpaper.interval}
+                onChange={(e) => setWallpaper({ ...wallpaper, interval: parseInt(e.target.value) })}
+                className="mt-1 p-1 border rounded w-full"
+              />
+            </div>
+            <div className="mt-2 space-y-2">
+              <label className="text-xs">Theme:</label>
+              <select
+                value={appearance.theme}
+                onChange={(e) => setAppearance({ ...appearance, theme: e.target.value as TvStudioTypes.TVAppearance["theme"] })}
+                className="mt-1 p-1 border rounded w-full"
+              >
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+              <label className="text-xs ml-2">Contrast:</label>
+              <input
+                type="number"
+                value={appearance.contrast}
+                onChange={(e) => setAppearance({ ...appearance, contrast: parseInt(e.target.value) })}
+                className="mt-1 p-1 border rounded w-full"
+              />
+              <label className="text-xs ml-2">Brightness:</label>
+              <input
+                type="number"
+                value={appearance.brightness}
+                onChange={(e) => setAppearance({ ...appearance, brightness: parseInt(e.target.value) })}
+                className="mt-1 p-1 border rounded w-full"
+              />
+            </div>
+            <div className="mt-2">
+              <label className="text-xs">Compact Tiles:</label>
+              <input
+                type="checkbox"
+                checked={appearance.compactTiles}
+                onChange={(e) => setAppearance({ ...appearance, compactTiles: e.target.checked })}
+                className="rounded w-4 h-4"
+              />
+              <label className="ml-2 text-sm">Large Text:</label>
+              <input
+                type="checkbox"
+                checked={appearance.largeText}
+                onChange={(e) => setAppearance({ ...appearance, largeText: e.target.checked })}
+                className="rounded w-4 h-4 ml-2"
+              />
+              <label className="ml-2 text-sm">OLED:</label>
+              <input
+                type="checkbox"
+                checked={appearance.oled}
+                onChange={(e) => setAppearance({ ...appearance, oled: e.target.checked })}
+                className="rounded w-4 h-4 ml-2"
+              />
+            </div>
+          </div>
+
+          {/* Buttons */}
+          <div className="mt-6 pt-4 border-t border-[var(--faserf-border)]">
+            <button
+              onClick={handleApply}
+              disabled={isPushingLive}
+              className="w-full py-2 px-4 rounded bg-[var(--faserf-primary)] text-white font-medium hover:bg-[var(--faserf-primary-dark)] transition-colors"
+            >
+              {isPushingLive ? "Saving..." : "Push Live to TV"}
+            </button>
+            <label className="mt-2 flex items-center gap-2 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={autoSync}
+                onChange={(e) => setAutoSync(e.target.checked)}
+                className="rounded w-4 h-4"
+              />
+              <span>Auto-sync</span>
+            </label>
+            <button
+              onClick={handleCaptureScreenshot}
+              disabled={isPushingLive}
+              className="w-full py-2 px-4 rounded mt-2 bg-[var(--faserf-on-surface)] text-[var(--faserf-on-surface-variant)] font-medium hover:bg-[var(--faserf-on-surface-variant)] transition-colors"
+            >
+              {deviceState.online ? "Capture Real TV Screenshot" : "Companion Offline (503)"}
+            </button>
+          </div>
+        </div>
+      </main>
+
+      {/* Screenshot Modal */}
+      {showScreenshot &&
+        createPortal(
+          <div className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center">
+            <img
+              src={screenshotUrl ?? undefined}
+              alt="TV Screenshot"
+              className="max-w-full max-h-[80vh] rounded bg-white"
+            />
+            <button
+              onClick={() => setShowScreenshot(false)}
+              className="absolute top-4 right-4 text-[var(--faserf-on-surface)] hover:text-[var(--faserf-primary)]"
+            >
+              ✕
+            </button>
+          </div>,
+          document.body,
+        )}
+    </div>
+  );
+};

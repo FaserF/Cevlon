@@ -10,6 +10,8 @@ from typing import Any
 
 import httpx
 
+from .jellyfin_auth import jellyfin_auth_headers
+
 
 def _jf_cfg(state: Any) -> tuple[str, str]:
     return (
@@ -106,7 +108,7 @@ def register_launcher_and_ecosystem_tools(core: Any, state: Any) -> None:
             return {"configured": False, "items": []}
         query = str(args.get("query") or "").strip()
         limit = max(1, min(int(args.get("limit") or 15), 50))
-        headers = {"X-Emby-Token": jf_key}
+        headers = jellyfin_auth_headers(jf_key)
         async with httpx.AsyncClient(timeout=10.0) as client:
             if not query:
                 r = await client.get(f"{jf_url}/Library/VirtualFolders", headers=headers)

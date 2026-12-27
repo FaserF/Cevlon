@@ -10,6 +10,7 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .auth import AuthPrincipal
+from .jellyfin_auth import jellyfin_auth_headers
 from .routes_ecosystem_ai import build_ecosystem_ai_router
 from .routes_video_sync import read_youtube_oauth_session
 
@@ -34,7 +35,7 @@ def _read_audio_prefs(state: Any) -> dict[str, Any]:
     raw_cf = src.get("crossfade_s", 4)
     try:
         crossfade_s = max(0, min(int(raw_cf), 12))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         crossfade_s = 4
     return {
         "crossfade_s": crossfade_s,
@@ -84,7 +85,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             return {"configured": False, "libraries": []}
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
-                resp = await client.get(f"{jf_url}/Library/VirtualFolders", headers={"X-Emby-Token": jf_key})
+                resp = await client.get(f"{jf_url}/Library/VirtualFolders", headers=jellyfin_auth_headers(jf_key))
                 resp.raise_for_status()
                 raw = resp.json()
         except (httpx.HTTPError, ValueError) as exc:
@@ -105,7 +106,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
         if not jf_url or not jf_key:
             return {"configured": False, "items": []}
         safe_limit = max(1, min(limit, 50))
-        headers = {"X-Emby-Token": jf_key}
+        headers = jellyfin_auth_headers(jf_key)
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 users_resp = await client.get(f"{jf_url}/Users", headers=headers)
@@ -161,7 +162,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.get(
                     f"{jf_url}/LiveTv/Channels",
-                    headers={"X-Emby-Token": jf_key},
+                    headers=jellyfin_auth_headers(jf_key),
                     params={"Limit": safe_limit, "AddCurrentProgram": "true"},
                 )
                 resp.raise_for_status()
@@ -206,7 +207,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.get(
                     f"{jf_url}/LiveTv/Programs",
-                    headers={"X-Emby-Token": jf_key},
+                    headers=jellyfin_auth_headers(jf_key),
                     params=params,
                 )
                 resp.raise_for_status()

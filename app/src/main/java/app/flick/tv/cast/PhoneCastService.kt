@@ -74,7 +74,7 @@ class PhoneCastService : Service() {
             .setContentTitle(if (isDe) "FaserF Cast aktiv" else "FaserF Cast active")
             .setSubText("Cast")
             .setContentText(text)
-            .setSmallIcon(app.flick.tv.R.drawable.flick_notification)
+            .setSmallIcon(app.flick.tv.R.drawable.ic_stat_cevlon)
             .setContentIntent(openPi)
             .addAction(0, if (isDe) "Stoppen" else "Stop", stopPi)
             .setOngoing(true)

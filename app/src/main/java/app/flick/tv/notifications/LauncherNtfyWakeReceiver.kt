@@ -117,7 +117,7 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
         val title = envelope.title.ifBlank { envelope.badge.ifBlank { "Hermes" } }
         val text = envelope.message.ifBlank { envelope.expandableDetails }.ifBlank { title }
         val builder = NotificationCompat.Builder(context, channelId)
-            .setSmallIcon(app.flick.tv.R.drawable.flick_notification)
+            .setSmallIcon(app.flick.tv.R.drawable.ic_stat_cevlon)
             .setContentTitle(title)
             .setSubText(envelope.badge.ifBlank { "Hermes" })
             .setContentText(text)

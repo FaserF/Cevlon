@@ -11,6 +11,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Input
+import androidx.compose.material.icons.filled.Apps
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -91,6 +95,7 @@ internal data class FlickHomeRowContext(
     val pluginShelves: List<PluginShelf> = emptyList(),
     val onOpenPluginLink: (String) -> Unit = {},
     val pluginQuickBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
+    val rowFocusRestorer: (String) -> FocusRequester = { FocusRequester.Default },
 )
 /**
  * Renders every visible TV Home channel in the exact Projectivy-style personalized order,
@@ -183,7 +188,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                         val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                             if (ch.showTitle) {
-                                Text(displayTitle, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                ChannelRowHeader(displayTitle, headerSizeSp, headerWeight, headerAlpha, startPad, vectorIcon = Icons.Default.Apps)
                             }
                             CustomAppCategoryContent(
                                 channel = ch,
@@ -249,7 +254,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                         }
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                             if (ch.showTitle) {
-                                Text(ch.customTitle.ifBlank { stringResource(R.string.tv_row_smart_feed) }, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_smart_feed) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_HERMES)
                             }
                             SmartFeedHeroRow(
                                 cards = ctx.smartFeed,
@@ -303,7 +308,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                         val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                             if (ch.showTitle) {
-                                Text(ch.customTitle.ifBlank { stringResource(R.string.tv_row_inputs) }, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_inputs) }, headerSizeSp, headerWeight, headerAlpha, startPad, vectorIcon = Icons.AutoMirrored.Filled.Input)
                             }
                             TvInputsRow(
                                 inputs = ctx.tvInputs.take(ch.maxItems),
@@ -360,7 +365,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                         val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                             if (ch.showTitle) {
-                                Text(ch.customTitle.ifBlank { stringResource(R.string.tv_row_for_you_jellyfin) }, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_for_you_jellyfin) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
                             }
                             EveningQuickPickerRow(
                                 selectedPresetId = selectedPreset, startPad = startPad, enabled = ctx.backgroundEnabled,
@@ -398,7 +403,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                         val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                             if (ch.showTitle) {
-                                Text(ch.customTitle.ifBlank { stringResource(R.string.tv_row_trending_seerr) }, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_trending_seerr) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
                             }
                             SeerrHomeRow(
                                 items = visibleSeerr, scrollState = ctx.seerrHomeScroll, startPad = startPad,
@@ -470,7 +475,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(vertical = rowVPad)) {
                                     if (ch.showTitle) {
-                                        Text(ch.customTitle.ifBlank { stringResource(R.string.tv_row_music) }, fontSize = headerSizeSp.sp, fontWeight = headerWeight, color = Color.White.copy(alpha = headerAlpha), modifier = Modifier.padding(horizontal = startPad))
+                                        ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_music) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MUSIC)
                                     }
                                     MusicContinueHomeRow(
                                         tracks = shelfTracks,

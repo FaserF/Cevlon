@@ -23,6 +23,7 @@ from .cinema_watch_party import (
     resolve_cinema_user_id,
     validate_cinema_id,
 )
+from .jellyfin_auth import jellyfin_auth_headers
 
 _LOGGER = logging.getLogger("media_hub.routes_cinema")
 
@@ -73,7 +74,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 resp = await client.get(
-                    f"{srv['url']}/Library/VirtualFolders", headers={"X-Emby-Token": srv["api_key"]}
+                    f"{srv['url']}/Library/VirtualFolders", headers=jellyfin_auth_headers(srv["api_key"])
                 )
                 resp.raise_for_status()
                 raw = resp.json() or []
@@ -105,7 +106,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                     return {"configured": True, "server_id": srv["id"], "items": []}
                 resp = await client.get(
                     _jf_user_url(srv["url"], uid, "Items/Resume"),
-                    headers={"X-Emby-Token": srv["api_key"]},
+                    headers=jellyfin_auth_headers(srv["api_key"]),
                     params={"Limit": limit, "Fields": "Overview,RunTimeTicks,BackdropImageTags,SeriesName,UserData"},
                 )
                 resp.raise_for_status()
@@ -132,7 +133,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                     if uid
                     else f"{srv['url']}/Items/{quote(clean_id)}"
                 )
-                resp = await client.get(url, headers={"X-Emby-Token": srv["api_key"]})
+                resp = await client.get(url, headers=jellyfin_auth_headers(srv["api_key"]))
                 if resp.status_code == 404:
                     raise HTTPException(status_code=404, detail="Cinema item not found.")
                 resp.raise_for_status()
@@ -159,7 +160,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         query = q.strip()
         if srv is None:
             return {"configured": False, "query": query, "source": "none", "items": []}
-        headers = {"X-Emby-Token": srv["api_key"]}
+        headers = jellyfin_auth_headers(srv["api_key"])
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 uid = await resolve_cinema_user_id(client, srv)
@@ -233,7 +234,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
                 uid = await resolve_cinema_user_id(client, srv)
                 resp = await client.post(
                     f"{srv['url']}/Items/{quote(clean_id)}/PlaybackInfo",
-                    headers={"X-Emby-Token": srv["api_key"]},
+                    headers=jellyfin_auth_headers(srv["api_key"]),
                     params={"UserId": uid} if uid else {},
                     json=build_playback_info_payload(),
                 )
@@ -258,7 +259,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         action = str(body.get("action") or "progress").strip().lower()
         if action not in ("start", "progress", "stop", "played", "unplayed"):
             raise HTTPException(status_code=400, detail=f"Unsupported playstate action: {action}")
-        headers = {"X-Emby-Token": srv["api_key"], "Content-Type": "application/json"}
+        headers = jellyfin_auth_headers(srv["api_key"], extra={"Content-Type": "application/json"})
         report = {
             "ItemId": clean_id,
             "PositionTicks": max(0, int(body.get("position_ticks") or 0)),
@@ -304,7 +305,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             return {"configured": False, "timers": []}
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.get(f"{srv['url']}/LiveTv/Timers", headers={"X-Emby-Token": srv["api_key"]})
+                resp = await client.get(f"{srv['url']}/LiveTv/Timers", headers=jellyfin_auth_headers(srv["api_key"]))
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []
         except (httpx.HTTPError, ValueError) as exc:
@@ -326,7 +327,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.post(
                     f"{srv['url']}/LiveTv/Timers",
-                    headers={"X-Emby-Token": srv["api_key"], "Content-Type": "application/json"},
+                    headers=jellyfin_auth_headers(srv["api_key"], extra={"Content-Type": "application/json"}),
                     json=payload,
                 )
                 resp.raise_for_status()
@@ -344,7 +345,7 @@ def build_cinema_router(state: Any, get_user: Any) -> APIRouter:
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
                 resp = await client.delete(
-                    f"{srv['url']}/LiveTv/Timers/{quote(clean_id)}", headers={"X-Emby-Token": srv["api_key"]}
+                    f"{srv['url']}/LiveTv/Timers/{quote(clean_id)}", headers=jellyfin_auth_headers(srv["api_key"])
                 )
                 resp.raise_for_status()
         except httpx.HTTPError as exc:

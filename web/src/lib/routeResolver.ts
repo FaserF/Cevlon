@@ -13,7 +13,8 @@ export type AppRouteId =
   | "switchcraft"
   | "nexscore"
   | "settings"
-  | "about";
+  | "about"
+  | "tv_studio";
 export type MediaSuiteTab =
   | "discover"
   | "cinema"
@@ -25,7 +26,8 @@ export type MediaSuiteTab =
   | "search"
   | "library"
   | "radio"
-  | "vault";
+  | "vault"
+  | "tv_studio";
 export type ShellMode = "music" | "hub";
 
 import {

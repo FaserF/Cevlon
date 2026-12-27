@@ -128,6 +128,7 @@ MEDIA_HUB_PREFIXES: tuple[str, ...] = (
     "/api/v1/debug/",
     "/api/v1/accounts/sync",
     "/api/v1/switchcraft/",
+    "/api/v1/tv-studio",
     "/api/v1/morphe/",
     "/api/v1/nexscore/",
     "/api/ws/playback",

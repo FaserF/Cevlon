@@ -147,7 +147,10 @@ internal fun DesktopAppController.startMpvPlayback(
         }
         mpvHost.setAudioPassthrough(_state.value.preferences.cinema.audioPassthroughEnabled)
         val headers = buildList {
-            if (!tokenHeader.isNullOrBlank()) add("X-Emby-Token: $tokenHeader")
+            if (!tokenHeader.isNullOrBlank()) {
+                add("X-Emby-Token: $tokenHeader")
+                add("Authorization: MediaBrowser Client=\"Cevlon Desktop\", Device=\"Desktop\", DeviceId=\"cevlon-desktop\", Version=\"1.0\", Token=\"$tokenHeader\"")
+            }
             extraHeaders.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) add("$k: $v") }
         }
         if (headers.isNotEmpty()) mpvHost.setProperty("http-header-fields", headers.joinToString(","))

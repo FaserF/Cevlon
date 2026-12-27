@@ -47,6 +47,7 @@ from .routes_ha_bridge import build_ha_bridge_router
 from .routes_mcp import build_mcp_router
 from .routes_public import build_public_router
 from .routes_settings import apply_runtime_settings, load_runtime_settings
+from .routes_tv_studio import build_tv_studio_router
 from .scrobbler import ScrobbleQueue
 from .store import ExtensionManager
 from .sync_revision import SyncRevisionTracker
@@ -328,6 +329,8 @@ app = create_addon_app(
         "cdp_connected": state.cdp.connected,
     },
 )
+
+
 def _get_media_user(request: Request) -> AuthPrincipal:
     sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
     return require_principal(state.auth.resolve_request(request, supervisor_token=sup_tok))
@@ -340,6 +343,7 @@ app.include_router(build_watch_party_relay_router(state))
 app.include_router(build_public_router(state))
 app.include_router(build_ha_bridge_router(state))
 app.include_router(build_mcp_router(state))
+app.include_router(build_tv_studio_router(state))
 if STATIC_DIR.is_dir():
     assets_dir = STATIC_DIR / "assets"
     if assets_dir.is_dir():

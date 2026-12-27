@@ -152,4 +152,52 @@ class FlickFocusRegistryTest {
         )
         assertEquals(listOf("hdmi1", "hdmi2", "av1", "tuner"), filterConnectedTvInputs(inputs).map { it.id })
     }
+
+    @Test fun heroCarouselDownToYourAppsTargetsLeftmostOrLastFocused() {
+        val visible = listOf("hero_carousel", "your_apps", "continue_watching")
+        val startFn: (String) -> String? = { row ->
+            when (row) {
+                "hero_carousel" -> "hero:carousel"
+                "your_apps" -> "app:com.example.one"
+                else -> null
+            }
+        }
+        val firstEnter = resolveDownwardRowFocusTarget("hero_carousel", visible, emptyMap(), startFn)
+        assertEquals(UpwardRowFocusTarget("your_apps", "app:com.example.one"), firstEnter)
+
+        val restored = resolveDownwardRowFocusTarget(
+            "hero_carousel",
+            visible,
+            mapOf("your_apps" to "app:com.example.two"),
+            startFn,
+        )
+        assertEquals(UpwardRowFocusTarget("your_apps", "app:com.example.two"), restored)
+
+        val upFromApps = resolveUpwardRowFocusTarget("your_apps", visible, emptyMap(), startFn)
+        assertEquals(UpwardRowFocusTarget("hero_carousel", "hero:carousel"), upFromApps)
+
+        val upFromHero = resolveUpwardRowFocusTarget("hero_carousel", visible, emptyMap(), startFn)
+        assertNull(upFromHero)
+    }
+
+    @Test fun headerDownWithoutHeroRestoresYourAppsOrLeftmost() {
+        val visible = listOf("your_apps", "continue_watching")
+        val startFn: (String) -> String? = { row -> if (row == "your_apps") "app:com.example.one" else null }
+        assertEquals(
+            UpwardRowFocusTarget("your_apps", "app:com.example.one"),
+            resolveTopRowFocusTarget(visible, emptyMap(), startFn),
+        )
+        assertEquals(
+            UpwardRowFocusTarget("your_apps", "app:com.example.two"),
+            resolveTopRowFocusTarget(visible, mapOf("your_apps" to "app:com.example.two"), startFn),
+        )
+    }
+
+    @Test fun homeAssistantHeaderButtonDoesNotOverwriteYourAppsRememberedTile() {
+        val fs = TvHomeFocusState("your_apps")
+        fs.onItemFocused("your_apps", "app:com.example.two", 1, recordReturn = true)
+        fs.onItemFocused("your_apps", "home-assistant", 0, recordReturn = true)
+        assertEquals("app:com.example.two", fs.lastFocusedKeyByRow["your_apps"])
+        assertEquals("app:com.example.two", fs.returnFocus)
+    }
 }

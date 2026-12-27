@@ -10,7 +10,7 @@ import java.util.Locale
 
 /** Shared icon, deep-link, locale, and context helpers for `ha-mqtt-bridge` notifications. */
 internal object NotificationUxHelpers {
-    private val ICON_CANDIDATES = arrayOf("flick_notification", "ic_notification", "ic_stat_notification")
+    private val ICON_CANDIDATES = arrayOf("ic_stat_cevlon", "ic_stat_notification", "flick_notification", "ic_notification")
 
     fun resolveSmallIcon(context: Context): Int {
         val res = context.resources

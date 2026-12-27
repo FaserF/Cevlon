@@ -274,7 +274,7 @@ class VirtualAppHostActivity : ComponentActivity() {
             "ai_notifications", "ai-notifications", "notif_hub", "notification_hub" -> EcosystemOverlay.AiNotificationHub()
             "private_dns", "privatedns", "dns" -> EcosystemOverlay.PrivateDns
             "issue_reporter", "diagnostics" -> EcosystemOverlay.IssueReporter
-            "updates", "fleet_updates" -> EcosystemOverlay.Updates
+            "updates", "fleet_updates", "self-update", "self_update" -> EcosystemOverlay.Updates
             "nexscore" -> EcosystemOverlay.NexScore(
                 initialGameId = intent?.getStringExtra("game"),
                 initialRoomCode = intent?.getStringExtra("room"),

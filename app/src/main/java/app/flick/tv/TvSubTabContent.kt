@@ -115,6 +115,7 @@ internal fun TvSubTabContent(
                 onBackHome = { onSelectTab(LauncherTab.ForYou) },
                 topContentInset = subTabTopInset,
                 haLiveRepo = ecosystem.haLiveRepo,
+                onMoveToHeader = { onSelectTab(LauncherTab.HomeAssistant) },
             )
             LauncherTab.Hermes -> HermesAgentScreen(
                 configStore = ecosystem.configStore,

@@ -58,7 +58,7 @@ object LauncherUpdateNotifier {
         val skipIntent = actionBroadcastIntent(app, ACTION_SKIP_VERSION, version, 13)
 
         val builder = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_SYS_UPDATES)
-            .setSmallIcon(R.drawable.ic_virtual_updates)
+            .setSmallIcon(R.drawable.ic_stat_update)
             .setContentTitle(title)
             .setSubText(if (isDe) "Launcher-Update · $channel" else "Launcher Update · $channel")
             .setContentText(body)
@@ -103,7 +103,7 @@ object LauncherUpdateNotifier {
             }
             val summaryBody = autoInstalledTitles.joinToString(" · ").take(240)
             val autoNotif = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_SYS_UPDATES)
-                .setSmallIcon(R.drawable.ic_virtual_updates)
+                .setSmallIcon(R.drawable.ic_stat_update)
                 .setContentTitle(summaryTitle)
                 .setSubText(if (isDe) "Zentraler Updater" else "Central Updater")
                 .setContentText(summaryBody)
@@ -158,7 +158,7 @@ object LauncherUpdateNotifier {
 
         val snoozeIntent = actionBroadcastIntent(app, ACTION_SNOOZE_24H, "", 22)
         val builder = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_SYS_UPDATES)
-            .setSmallIcon(R.drawable.ic_virtual_updates)
+            .setSmallIcon(R.drawable.ic_stat_update)
             .setContentTitle(title)
             .setSubText(if (isDe) "Zentraler Updater" else "Central Updater")
             .setContentText(compactText.ifBlank { summaryLine })

@@ -240,6 +240,7 @@ internal object CinemaPlayerMediaLoader {
         put("Authorization", client.transport.authHeader)
         client.config.token?.takeIf { it.isNotBlank() }?.let { token ->
             put("X-Emby-Token", token)
+            put("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-player\", Version=\"1.0\", Token=\"$token\"")
             put("X-MediaBrowser-Token", token)
         }
     }

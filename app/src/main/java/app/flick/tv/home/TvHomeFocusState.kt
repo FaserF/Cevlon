@@ -29,12 +29,16 @@ internal class TvHomeFocusState(initialRow: String = "your_apps") {
         if (rowKey != null) {
             focusTransitionSeq += 1L
             if (activeRowKey != rowKey) activeRowKey = rowKey
-            focusedIndexInRow = itemIndex
-            lastFocusedKeyByRow[rowKey] = id
+            // Never let the right-aligned header utility button overwrite the remembered app tile
+            // inside `your_apps`, so returning from Header/Hero restores the last focused app or index 0.
+            if (id != "home-assistant") {
+                focusedIndexInRow = itemIndex
+                lastFocusedKeyByRow[rowKey] = id
+            }
             if (initialFocusDone) userHasNavigated = true
         }
         initialFocusDone = true
-        if (recordReturn) returnFocus = id
+        if (recordReturn && id != "home-assistant") returnFocus = id
     }
 
     /**

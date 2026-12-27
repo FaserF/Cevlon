@@ -29,12 +29,15 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Subscriptions
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import de.faserf.designsystem.dpad.faserfFocus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -322,9 +325,9 @@ fun UnifiedMediaVirtualAppScreen(
                         onOpenDownloads = { activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" },
                     )
                     UnifiedMediaTab.CINEMA -> Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = cinemaSubMode == "library", onClick = { cinemaSubMode = "library" }, label = { Text(stringResource(R.string.media_tab_library)) })
-                            FilterChip(selected = cinemaSubMode == "explore", onClick = { cinemaSubMode = "explore" }, label = { Text("Requests") })
+                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 44.dp else 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" }
+                            MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" }
                         }
                         if (cinemaSubMode == "explore") SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
                         else LibraryBrowseTab(coordinator, onOpenItem = { selectedItem = it }, onShufflePlay = { launchItem(it, null, it.playbackPositionMs, false) }, initialFilter = cinemaInitialFilter)
@@ -349,9 +352,9 @@ fun UnifiedMediaVirtualAppScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                     UnifiedMediaTab.LIVE_OFFLINE -> Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = liveOfflineMode == "live", onClick = { liveOfflineMode = "live" }, label = { Text(stringResource(R.string.media_live_tv)) })
-                            FilterChip(selected = liveOfflineMode == "downloads", onClick = { liveOfflineMode = "downloads" }, label = { Text(stringResource(R.string.media_downloads)) })
+                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 44.dp else 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            MediaSubModeChip(stringResource(R.string.media_live_tv), liveOfflineMode == "live", isTv) { liveOfflineMode = "live" }
+                            MediaSubModeChip(stringResource(R.string.media_downloads), liveOfflineMode == "downloads", isTv) { liveOfflineMode = "downloads" }
                         }
                         if (liveOfflineMode == "downloads") OfflineDownloadsTab(offlineStore)
                         else LiveTvEpgTab(coordinator, onTuneChannel = launchChannel)
@@ -372,5 +375,29 @@ fun UnifiedMediaVirtualAppScreen(
     }
     if (showCastSheet) {
         CinemaCastSheet(coordinator = coordinator, activeItem = selectedItem, onDismiss = { showCastSheet = false })
+    }
+}
+
+@Composable
+private fun MediaSubModeChip(label: String, selected: Boolean, isTv: Boolean, onClick: () -> Unit) {
+    if (!isTv) {
+        FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+        return
+    }
+    val cs = MaterialTheme.colorScheme
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = if (selected) cs.primary else cs.surfaceContainerHigh.copy(alpha = 0.72f),
+        contentColor = if (selected) cs.onPrimary else cs.onSurface,
+        modifier = Modifier.faserfFocus(CircleShape, accent = cs.primary, borderWidth = 2.dp, focusedScale = 1.05f),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            softWrap = false,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 }

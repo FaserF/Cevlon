@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import Response
 
 from .cinema_watch_party import pick_cinema_server, validate_plugin_subpath
+from .jellyfin_auth import jellyfin_auth_headers
 
 
 def attach_cinema_passthrough_routes(router: APIRouter, state: Any, user_auth: list[Any]) -> None:
@@ -20,7 +21,7 @@ def attach_cinema_passthrough_routes(router: APIRouter, state: Any, user_auth: l
         if srv is None:
             raise HTTPException(status_code=503, detail="No Cinema server configured.")
         params = [(k, v) for k, v in request.query_params.multi_items() if k != "server_id"]
-        headers = {"X-Emby-Token": srv["api_key"]}
+        headers = jellyfin_auth_headers(srv["api_key"])
         if request.headers.get("content-type"):
             headers["Content-Type"] = request.headers["content-type"]
         body = await request.body() if request.method in ("POST", "PUT", "PATCH") else None
@@ -92,7 +93,7 @@ def attach_cinema_passthrough_routes(router: APIRouter, state: Any, user_auth: l
             "home_screen_sections": "/HomeScreen/Sections",
             "jellyfin_enhanced": "/JellyfinEnhanced/public-config",
         }
-        headers = {"X-Emby-Token": srv["api_key"]} if srv.get("api_key") else {}
+        headers = jellyfin_auth_headers(srv["api_key"]) if srv.get("api_key") else {}
 
         async def _probe_one(client: httpx.AsyncClient, name: str, path: str) -> tuple[str, dict[str, Any]]:
             try:

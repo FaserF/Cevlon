@@ -150,6 +150,18 @@ fun FlickScreen(
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
     val focusState = remember { TvHomeFocusState("your_apps") }
     val lastFocusedKeyByRow = focusState.lastFocusedKeyByRow
+    val rowScrollStates = remember {
+        mapOf(
+            "smart_feed" to feedScroll,
+            "your_apps" to appsScroll,
+            "tv_inputs" to tvInputsScroll,
+            "continue_watching" to continueScroll,
+            "jellyfin_recs" to jellyfinRecsScroll,
+            "seerr_trending" to seerrHomeScroll,
+            "video_subscriptions" to videoSubsScroll,
+            "video_recommended" to videoRecsScroll,
+        )
+    }
     val resolvedTvInputs = tvInputs ?: rememberConnectedTvInputs()
     val tvInputIds = remember(resolvedTvInputs) { resolvedTvInputs.map { it.id } }
     var hadPanel by remember { mutableStateOf(false) }
@@ -286,6 +298,27 @@ fun FlickScreen(
         jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds,
         hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel,
     )
+    fun safeLastFocusedByRow(): Map<String, String> = lastFocusedKeyByRow.filterValues { key ->
+        key != "home-assistant"
+    }
+    val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
+    fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
+        val rowScroll = rowScrollStates[target.rowKey]
+        val startKey = rowStartKey(target.rowKey)
+        val candidateKey = target.focusKey.takeIf { it in requesters } ?: startKey
+        val immediateOk = candidateKey?.let { key ->
+            runCatching { requesters[key]?.requestFocus() }.getOrDefault(false)
+        } == true
+        if (immediateOk) return true
+        // Fallback: scroll vertical list (and horizontal row back to start if unmounted) then focus.
+        shortcutScope.launch {
+            if (rowScroll != null && target.focusKey == startKey) {
+                runCatching { rowScroll.animateScrollToItem(0) }
+            }
+            scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey)
+        }
+        return true
+    }
 
     fun openPanel(destination: HomePanel) {
         moving = null; movePress.cancel()
@@ -373,14 +406,12 @@ fun FlickScreen(
             activeRowKey = focusState.activeRowKey, visibleRowKeys = visibleRowKeys, movePress = movePress,
             onUserActivity = onUserActivity, onOpenSettings = ::openSettings,
             onFocusUp = {
-                // Projectivy instant focus: let Compose native 2D focus + pivot scroll handle
-                // inter-row Up movement immediately on KeyDown without coroutine delay.
-                false
+                val target = resolveUpwardRowFocusTarget(focusState.activeRowKey, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
+                if (target != null) focusRowTarget(target) else false
             },
             onFocusDown = {
-                // Only run deterministic Down jump when the current row isn't scrolling into view
-                // and the next row target exists; avoid racing native D-pad focus on rapid presses.
-                false
+                val target = resolveDownwardRowFocusTarget(focusState.activeRowKey, visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey)
+                if (target != null) focusRowTarget(target) else false
             },
             onMoveToHeader = moveToHeaderWithTopScroll, onMoveOrderChange = { moveOrder = it },
             onCommitMove = { actions.reorderApps(profile.id, moveOrder.filter(byPackage::containsKey)); moving = null },
@@ -410,6 +441,10 @@ fun FlickScreen(
             onOpenChannelManager = onOpenChannelManager,
             onHideChannel = onHideChannel,
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
+            rowFocusRestorer = { rk ->
+                val targetKey = safeLastFocusedByRow()[rk] ?: rowStartKey(rk)
+                targetKey?.let { requesters[it] } ?: FocusRequester.Default
+            },
         )
         LazyColumn(
             state = homeListState,

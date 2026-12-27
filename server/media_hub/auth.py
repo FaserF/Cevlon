@@ -246,7 +246,9 @@ class AuthManager:
             except OSError:
                 addon_api_token = ""
         if addon_api_token:
-            candidate = x_auth_tok or bearer_tok
+            qp = getattr(request, "query_params", None)
+            query_tok = (qp.get("token", "") if qp is not None else "").strip()
+            candidate = x_auth_tok or bearer_tok or query_tok
             if candidate and hmac.compare_digest(candidate, addon_api_token):
                 return AuthPrincipal(
                     user_id="owner",

@@ -15,6 +15,8 @@ from urllib.parse import quote
 
 import httpx
 
+from .jellyfin_auth import jellyfin_auth_headers
+
 _LOGGER = logging.getLogger("media_hub.youtube_jellyfin_adapter")
 
 
@@ -33,7 +35,7 @@ def _jellyfin_target(state: Any) -> tuple[str, str]:
 
 
 def _headers(api_key: str) -> dict[str, str]:
-    return {"X-Emby-Token": api_key} if api_key else {}
+    return jellyfin_auth_headers(api_key) if api_key else {}
 
 
 async def try_plugin_resolve(
@@ -61,7 +63,9 @@ async def try_plugin_resolve(
             sb: list[dict[str, Any]] = []
             ryd: dict[str, Any] = {}
             if with_enhancements:
-                sb_resp = await client.get(f"{base}/api/youtubePlugin/sponsorblock/{quote(video_id)}", headers=_headers(key))
+                sb_resp = await client.get(
+                    f"{base}/api/youtubePlugin/sponsorblock/{quote(video_id)}", headers=_headers(key)
+                )
                 if sb_resp.status_code == 200:
                     raw_sb = sb_resp.json() if sb_resp.content else []
                     sb = raw_sb if isinstance(raw_sb, list) else (raw_sb.get("segments") or [])
@@ -80,7 +84,9 @@ async def try_plugin_resolve(
         "author": str(data.get("author") or data.get("channelTitle") or data.get("ChannelTitle") or ""),
         "channel_id": str(data.get("channelId") or data.get("ChannelId") or ""),
         "duration": int(data.get("durationSeconds") or data.get("duration") or 0),
-        "thumbnail": str(data.get("thumbnailUrl") or data.get("thumbnail") or f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"),
+        "thumbnail": str(
+            data.get("thumbnailUrl") or data.get("thumbnail") or f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+        ),
         "stream_url": audio_url if audio_only else hls_url,
         "hls_url": hls_url,
         "audio_url": audio_url,
@@ -121,14 +127,20 @@ async def try_plugin_search(state: Any, query: str, *, limit: int = 20) -> list[
         vid = str(entry.get("videoId") or entry.get("VideoId") or entry.get("id") or "").strip()
         if not vid:
             continue
-        items.append({
-            "id": vid,
-            "video_id": vid,
-            "title": str(entry.get("title") or entry.get("Title") or vid),
-            "channel_name": str(entry.get("channelTitle") or entry.get("ChannelTitle") or entry.get("author") or ""),
-            "channel_id": str(entry.get("channelId") or entry.get("ChannelId") or ""),
-            "duration": int(entry.get("durationSeconds") or entry.get("duration") or 0),
-            "thumbnail": str(entry.get("thumbnailUrl") or entry.get("thumbnail") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"),
-            "backend": "jellyfin_plugin",
-        })
+        items.append(
+            {
+                "id": vid,
+                "video_id": vid,
+                "title": str(entry.get("title") or entry.get("Title") or vid),
+                "channel_name": str(
+                    entry.get("channelTitle") or entry.get("ChannelTitle") or entry.get("author") or ""
+                ),
+                "channel_id": str(entry.get("channelId") or entry.get("ChannelId") or ""),
+                "duration": int(entry.get("durationSeconds") or entry.get("duration") or 0),
+                "thumbnail": str(
+                    entry.get("thumbnailUrl") or entry.get("thumbnail") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                ),
+                "backend": "jellyfin_plugin",
+            }
+        )
     return items

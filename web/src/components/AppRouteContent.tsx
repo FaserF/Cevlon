@@ -15,6 +15,7 @@ const HermesView = lazy(() => import("./HermesView").then((m) => ({ default: m.H
 const CommsView = lazy(() => import("./CommsView").then((m) => ({ default: m.CommsView })));
 const SuiteAppsView = lazy(() => import("./miniapps/SuiteAppsView").then((m) => ({ default: m.SuiteAppsView })));
 const AntigravityView = lazy(() => import("./AntigravityView").then((m) => ({ default: m.AntigravityView })));
+const TvStudioView = lazy(() => import("./tv-studio/TvStudioView").then((m) => ({ default: m.TvStudioView })));
 const AboutView = lazy(() => import("./about/AboutView").then((m) => ({ default: m.AboutView })));
 const SettingsView = lazy(() => import("./SettingsView").then((m) => ({ default: m.SettingsView })));
 
@@ -117,6 +118,7 @@ export function AppRouteContent(p: AppRouteContentProps) {
           />
         )}
         {p.route === "comms" && <CommsView health={p.mergedHealth} onHandoff={p.openHandoffPicker} />}
+        {p.route === "tv_studio" && <TvStudioView />}
         {p.route === "about" && <AboutView onNavigate={p.setRoute} />}
         {p.route === "settings" && (
           <SettingsView

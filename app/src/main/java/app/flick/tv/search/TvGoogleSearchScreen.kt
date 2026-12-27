@@ -1,13 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.search
 
-import android.app.Activity
-import android.content.Intent
-import android.speech.RecognizerIntent
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -68,6 +62,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.delay
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Border
@@ -84,6 +79,8 @@ import app.flick.tv.phone.PhoneLauncherPrefsStore
 import app.flick.tv.ui.components.TvSearchField
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.M3ExpressiveTokens
+import de.faserf.designsystem.search.FaserfVoiceListeningOverlay
+import de.faserf.designsystem.search.rememberFaserfVoiceSearchController
 import de.faserf.search.SearchScope
 import de.faserf.search.SubCommandParser
 import de.faserf.search.UniversalSearchItem
@@ -160,14 +157,14 @@ fun TvGoogleSearchScreen(
     val firstScopeFocus = remember { FocusRequester() }
     val topResultFocus = remember { FocusRequester() }
 
-    val voiceLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
-        if (res.resultCode == Activity.RESULT_OK) {
-            val spoken = res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotBlank()) query = spoken
-        }
-    }
+    val voiceController = rememberFaserfVoiceSearchController(
+        german = german,
+        onResult = { spoken -> if (spoken.isNotBlank()) query = spoken },
+        onPartial = { partial -> if (partial.isNotBlank()) query = partial },
+    )
 
-    BackHandler(enabled = !isEditingQuery, onBack = onDismiss)
+    BackHandler(enabled = !isEditingQuery && !voiceController.state.listening, onBack = onDismiss)
+    BackHandler(enabled = voiceController.state.listening) { voiceController.stopListening() }
     LaunchedEffect(searchPlaced) {
         if (!searchPlaced) return@LaunchedEffect
         withFrameNanos { }
@@ -202,33 +199,28 @@ fun TvGoogleSearchScreen(
             .onPlaced { searchPlaced = true }
             .focusGroup()
             .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_BACK && !isEditingQuery) {
-                    onDismiss(); true
-                } else false
+                if (ev.type == KeyEventType.KeyDown) {
+                    val code = ev.nativeKeyEvent.keyCode
+                    if (code == android.view.KeyEvent.KEYCODE_VOICE_ASSIST || code == android.view.KeyEvent.KEYCODE_ASSIST) {
+                        voiceController.startListening(); return@onPreviewKeyEvent true
+                    }
+                    if (code == android.view.KeyEvent.KEYCODE_BACK && !isEditingQuery && !voiceController.state.listening) {
+                        onDismiss(); return@onPreviewKeyEvent true
+                    }
+                }
+                false
             }
-            .background(Color(0xC2060B16))
-            .background(Brush.radialGradient(colors = listOf(ambientGlow.copy(alpha = 0.24f), Color.Transparent), radius = 950f)),
+            .background(Color(0xF8060A14))
+            .background(Brush.radialGradient(colors = listOf(ambientGlow.copy(alpha = 0.14f), Color.Transparent), radius = 920f)),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().widthIn(max = 1160.dp).align(Alignment.TopCenter).padding(horizontal = 48.dp, vertical = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             // Top Floating Google TV 16 Glass Search Bar
             Row(modifier = Modifier.fillMaxWidth().focusProperties { down = firstScopeFocus }, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(
-                    onClick = {
-                        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            putExtra(RecognizerIntent.EXTRA_PROMPT, if (german) "Sprachsuche..." else "Voice search...")
-                        }
-                        runCatching { voiceLauncher.launch(intent) }.onFailure {
-                            Toast.makeText(
-                                context,
-                                if (german) "Sprachsuche nicht verfügbar" else "Voice search unavailable",
-                                Toast.LENGTH_SHORT,
-                            ).show()
-                        }
-                    },
+                    onClick = { voiceController.startListening() },
                     modifier = Modifier.size(52.dp),
                     shape = ClickableSurfaceDefaults.shape(CircleShape),
                     colors = ClickableSurfaceDefaults.colors(
@@ -282,13 +274,12 @@ fun TvGoogleSearchScreen(
                 }
             }
 
-            // Scope chips with icons & live counts
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f).focusProperties { up = inputFocus }) {
+            // Scope chips get full horizontal width (no clipping or overlapping hint text)
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                LazyRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().focusProperties { up = inputFocus },
+                ) {
                     items(TV_SEARCH_SCOPES, key = { it.name }) { s ->
                         val selected = activeScope == s
                         val count = if (s == SearchScope.ALL) searchState.sections.sumOf { it.items.size } else (countsByScope[s] ?: 0)
@@ -297,7 +288,7 @@ fun TvGoogleSearchScreen(
                             modifier = if (s == TV_SEARCH_SCOPES.first()) Modifier.focusRequester(firstScopeFocus) else Modifier,
                             shape = ClickableSurfaceDefaults.shape(CircleShape),
                             colors = ClickableSurfaceDefaults.colors(
-                                containerColor = if (selected) ambientGlow else Color.White.copy(alpha = 0.10f),
+                                containerColor = if (selected) ambientGlow else Color.White.copy(alpha = 0.11f),
                                 contentColor = if (selected) Color(0xFF070C18) else Color.White,
                                 focusedContainerColor = Color.White,
                                 focusedContentColor = Color(0xFF070C18),
@@ -310,7 +301,7 @@ fun TvGoogleSearchScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
                                 Icon(scopeIcon(s), contentDescription = null, modifier = Modifier.size(15.dp))
-                                Text(s.label(german), style = MaterialTheme.typography.labelLarge, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                Text(s.label(german), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                                 if (count > 0 && query.isNotBlank()) {
                                     Text(
                                         count.toString(),
@@ -326,14 +317,16 @@ fun TvGoogleSearchScreen(
                         }
                     }
                 }
-                if (query.isBlank() && activeScope == SearchScope.ALL) {
+                voiceController.state.errorMessage?.let { err ->
+                    Text(err, color = Color(0xFFFCA5A5), fontSize = 12.sp, maxLines = 1)
+                } ?: if (query.isBlank() && activeScope == SearchScope.ALL) {
                     Text(
-                        if (german) "OK Bearbeiten · Zurück Schließen · /ai KI" else "OK Edit · Back Close · /ai Ask AI",
-                        color = Color.White.copy(alpha = 0.46f),
-                        fontSize = 11.sp,
-                        modifier = Modifier.padding(start = 12.dp),
+                        if (german) "OK Bearbeiten · Zurück Schließen · Mikrofon oder /ai KI fragen" else "OK Edit · Back Close · Mic or /ai Ask AI",
+                        color = Color.White.copy(alpha = 0.56f),
+                        fontSize = 11.5.sp,
+                        maxLines = 1,
                     )
-                }
+                } else Unit
             }
 
             // Body: Discovery / Commands / Results
@@ -457,7 +450,7 @@ fun TvGoogleSearchScreen(
                         }
                     }
 
-                    if (searchState.isLoadingLive && searchState.sections.isEmpty()) {
+        if (searchState.isLoadingLive && searchState.sections.isEmpty()) {
                         item(key = "tv_loading") {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CircularProgressIndicator(modifier = Modifier.size(20.dp), color = ambientGlow, strokeWidth = 2.dp)
@@ -493,5 +486,11 @@ fun TvGoogleSearchScreen(
                 }
             }
         }
+        FaserfVoiceListeningOverlay(
+            state = voiceController.state,
+            accent = ambientGlow,
+            german = german,
+            onStop = { voiceController.stopListening() },
+        )
     }
 }

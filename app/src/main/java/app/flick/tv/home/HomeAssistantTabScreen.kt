@@ -64,6 +64,7 @@ fun HomeAssistantTabScreen(
     onBackHome: () -> Unit,
     topContentInset: Dp = 0.dp,
     haLiveRepo: HaLiveStateRepository? = null,
+    onMoveToHeader: (() -> Unit)? = null,
 ) {
     val cfg = configStore.current
     val tuning = tuningStore?.state?.collectAsState()?.value ?: TuningConfig()
@@ -172,16 +173,25 @@ fun HomeAssistantTabScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(start = 44.dp, end = 44.dp, top = topContentInset + 8.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(start = 44.dp, end = 44.dp, top = topContentInset + 8.dp, bottom = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        // Row 1: Compact title + live entity count + status dots (never squishes action pills!)
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
                 Text(
                     if (showGoogleHomeSource && cfg.googleHomeEnabled) "Google Home & Gemini" else "Home Assistant",
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     when {
@@ -190,34 +200,52 @@ fun HomeAssistantTabScreen(
                         loading -> "Syncing live entities…"
                         else -> "Control rooms, lights & scenes directly from your TV."
                     },
-                    color = M3Theme.colorScheme.onSurfaceVariant, fontSize = 13.sp,
+                    color = M3Theme.colorScheme.onSurfaceVariant,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (cfg.googleHomeEnabled && ecosystemHost != null) {
+                SkeletonSyncBadge(syncing = loading && liveEntities.isNotEmpty(), label = if (snap.isConnected) "Live" else "Syncing")
+                HaStatusDot("HA", cfg.haConfigured)
+                HaStatusDot("MQTT", cfg.mqttConfigured)
+                HaStatusDot("Hub", cfg.mediaHubConfigured)
+            }
+        }
+
+        // Row 2: Horizontally scrollable single-line action pills (zero vertical wrapping!)
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (cfg.googleHomeEnabled && ecosystemHost != null) {
+                item(key = "ha_act_source") {
                     HaActionPill(
                         Icons.Default.Home,
                         if (showGoogleHomeSource) "Home Assistant" else "Google Home",
                     ) { showGoogleHomeSource = !showGoogleHomeSource }
                 }
-                SkeletonSyncBadge(syncing = loading && liveEntities.isNotEmpty(), label = if (snap.isConnected) "Live" else "Syncing")
-                HaActionPill(Icons.Default.Lightbulb, if (ambilightEnabled) "Ambilight ON" else "Ambilight OFF", onClick = onToggleAmbilight)
-                if (tuningStore != null) {
-                    HaActionPill(Icons.Default.Tune, "Lampen") { showSpatialConfig = true }
-                    HaActionPill(Icons.Default.VisibilityOff, "Exclusions") { showExclusionConfig = true }
-                }
-                HaActionPill(Icons.Default.Computer, "PC & OmniDesk") { showPcOmniDesk = true }
-                HaActionPill(Icons.Default.Refresh, "Refresh") { refreshKey++ }
-                HaActionPill(Icons.Default.QrCode2, "QR Sign-In", onClick = onOpenQrLogin)
+            }
+            item(key = "ha_act_ambi") { HaActionPill(Icons.Default.Lightbulb, if (ambilightEnabled) "Ambilight ON" else "Ambilight OFF", onClick = onToggleAmbilight) }
+            if (tuningStore != null) {
+                item(key = "ha_act_lamps") { HaActionPill(Icons.Default.Tune, "Lampen") { showSpatialConfig = true } }
+                item(key = "ha_act_excl") { HaActionPill(Icons.Default.VisibilityOff, "Exclusions") { showExclusionConfig = true } }
+            }
+            item(key = "ha_act_pc") { HaActionPill(Icons.Default.Computer, "PC & OmniDesk") { showPcOmniDesk = true } }
+            item(key = "ha_act_refresh") { HaActionPill(Icons.Default.Refresh, "Refresh") { refreshKey++ } }
+            item(key = "ha_act_qr") { HaActionPill(Icons.Default.QrCode2, "QR Sign-In", onClick = onOpenQrLogin) }
+            item(key = "ha_act_dash") {
                 Surface(
                     onClick = onOpenDashboard,
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                     colors = ClickableSurfaceDefaults.colors(M3Theme.colorScheme.primary.copy(alpha = 0.87f), M3Theme.colorScheme.onPrimary, M3Theme.colorScheme.inverseSurface, M3Theme.colorScheme.inverseOnSurface),
-                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
                 ) {
                     Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp))
-                        Text(stringResource(R.string.ui_kiosk_dashboard), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.ui_kiosk_dashboard), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -246,27 +274,25 @@ fun HomeAssistantTabScreen(
                 )
             }
         } else {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LazyRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                itemsIndexed(visibleFilters, key = { _, f -> f.key }) { idx, f ->
-                    val active = f.key == filter.key
-                    Surface(
-                        onClick = { filter = f },
-                        modifier = if (idx == 0) Modifier.focusRequester(entryFocus) else Modifier,
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                        colors = ClickableSurfaceDefaults.colors(
-                            containerColor = if (active) M3Theme.colorScheme.primary.copy(alpha = 0.80f) else M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.27f),
-                            contentColor = if (active) M3Theme.colorScheme.onPrimary else M3Theme.colorScheme.onSurface,
-                            focusedContainerColor = M3Theme.colorScheme.inverseSurface, focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
-                        ),
-                        border = ClickableSurfaceDefaults.border(Border(BorderStroke(1.dp, M3ExpressiveTokens.GlassHairline), shape = RoundedCornerShape(999.dp))),
-                        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-                    ) {
-                        Text(f.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
-                    }
+        // Row 3: Full-width filter chips
+        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            itemsIndexed(visibleFilters, key = { _, f -> f.key }) { idx, f ->
+                val active = f.key == filter.key
+                Surface(
+                    onClick = { filter = f },
+                    modifier = if (idx == 0) Modifier.focusRequester(entryFocus) else Modifier,
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = if (active) M3Theme.colorScheme.primary.copy(alpha = 0.80f) else M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.27f),
+                        contentColor = if (active) M3Theme.colorScheme.onPrimary else M3Theme.colorScheme.onSurface,
+                        focusedContainerColor = M3Theme.colorScheme.inverseSurface, focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
+                    ),
+                    border = ClickableSurfaceDefaults.border(Border(BorderStroke(1.dp, M3ExpressiveTokens.GlassHairline), shape = RoundedCornerShape(999.dp))),
+                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
+                ) {
+                    Text(f.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
                 }
             }
-            HaStatusDot("HA", cfg.haConfigured); HaStatusDot("MQTT", cfg.mqttConfigured); HaStatusDot("Media Hub", cfg.mediaHubConfigured)
         }
 
         when {

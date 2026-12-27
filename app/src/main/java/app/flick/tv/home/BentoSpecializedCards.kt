@@ -283,16 +283,11 @@ internal fun LiveUpdatesBentoWidget(
             )
         }
         val lines = snapshot?.extraLines.orEmpty()
-        if (lines.isEmpty()) {
-            Text(
-                text = snapshot?.subtitle?.ifBlank { widgetFallbackSubtitle(SmartWidgetId.LIVE_UPDATES, german) }
-                    ?: widgetFallbackSubtitle(SmartWidgetId.LIVE_UPDATES, german),
-                color = M3ExpressiveTokens.OnSurfaceMuted,
-                fontSize = if (isPhone) 12.5.sp else 13.5.sp,
-                maxLines = 2,
-            )
-        } else {
-            lines.take(3).forEach { line ->
+        val inboxCount = snapshot?.metrics?.find { it.label.contains("updates", ignoreCase = true) || it.label.contains("Hinweise", ignoreCase = true) }?.value?.toIntOrNull() ?: 0
+
+        if (lines.isNotEmpty() && inboxCount > 0) {
+            // Show top 2 items with badges when active updates exist
+            lines.take(2).forEach { line ->
                 Text(
                     text = line,
                     color = Color.White.copy(alpha = 0.92f),
@@ -306,6 +301,19 @@ internal fun LiveUpdatesBentoWidget(
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
+        } else {
+            // When 0 active alerts, show helpful 1-line summary
+            val summary = buildString {
+                append(if (german) "Alles klar" else "All clear")
+                snapshot?.subtitle?.takeIf { it.isNotBlank() }?.let { append(" · $it") }
+            }
+            Text(
+                text = summary,
+                color = M3ExpressiveTokens.OnSurfaceMuted,
+                fontSize = if (isPhone) 12.5.sp else 13.5.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

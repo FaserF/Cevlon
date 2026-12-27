@@ -16,7 +16,7 @@ import java.time.OffsetDateTime
  */
 internal object JellyfinHistoryMapper {
     fun getJsonArray(http: OkHttpClient, url: String, apiKey: String): JSONArray = runCatching {
-        val req = Request.Builder().url(url).header("X-Emby-Token", apiKey).build()
+        val req = Request.Builder().url(url).jellyfinAuth(apiKey).build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) JSONArray() else JSONArray(resp.body?.string().orEmpty())
         }
@@ -25,7 +25,7 @@ internal object JellyfinHistoryMapper {
     }.getOrDefault(JSONArray())
 
     fun getJsonObjectArray(http: OkHttpClient, url: String, apiKey: String): JSONArray = runCatching {
-        val req = Request.Builder().url(url).header("X-Emby-Token", apiKey).build()
+        val req = Request.Builder().url(url).jellyfinAuth(apiKey).build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) JSONArray() else JSONObject(resp.body?.string().orEmpty()).optJSONArray("Items") ?: JSONArray()
         }
@@ -34,14 +34,14 @@ internal object JellyfinHistoryMapper {
     }.getOrDefault(JSONArray())
 
     fun resolveUserId(http: OkHttpClient, base: String, apiKey: String): String? = runCatching {
-        val meReq = Request.Builder().url("$base/Users/Me").header("X-Emby-Token", apiKey).build()
+        val meReq = Request.Builder().url("$base/Users/Me").jellyfinAuth(apiKey).build()
         http.newCall(meReq).execute().use { resp ->
             if (resp.isSuccessful) {
                 val id = runCatching { JSONObject(resp.body?.string().orEmpty()).optString("Id").trim() }.getOrDefault("")
                 if (id.isNotBlank()) return@use id
             }
         }
-        val req = Request.Builder().url("$base/Users").header("X-Emby-Token", apiKey).build()
+        val req = Request.Builder().url("$base/Users").jellyfinAuth(apiKey).build()
         http.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) {
                 FaserfLogger.d("JellyfinHistory", "User resolution HTTP ${resp.code} from $base")
