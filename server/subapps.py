@@ -169,10 +169,14 @@ def load_subapp_config(yaml_subapps: dict[str, Any] | None = None) -> SubAppConf
     if sso_raw and not sso_raw.startswith("."):
         sso_raw = f".{sso_raw}"
     launcher_origin = (
-        os.environ.get("SUBAPP_LAUNCHER_ORIGIN")
-        or str(block.get("launcher_origin") or "")
-        or (f"https://{base_domain}" if base_domain else "")
-    ).strip().rstrip("/")
+        (
+            os.environ.get("SUBAPP_LAUNCHER_ORIGIN")
+            or str(block.get("launcher_origin") or "")
+            or (f"https://{base_domain}" if base_domain else "")
+        )
+        .strip()
+        .rstrip("/")
+    )
     return SubAppConfig(
         base_domain=base_domain,
         domains=domains,
@@ -271,7 +275,9 @@ def inject_subapp_head(index_html: str, spec: SubAppSpec, config: SubAppConfig) 
         f'<link rel="manifest" href="/manifest.webmanifest" />'
         f"<script>window.__FASERF_SUBAPP__={payload};</script>"
     )
-    updated = re.sub(r"<title>.*?</title>", f"<title>{title_esc}</title>", index_html, count=1, flags=re.DOTALL | re.IGNORECASE)
+    updated = re.sub(
+        r"<title>.*?</title>", f"<title>{title_esc}</title>", index_html, count=1, flags=re.DOTALL | re.IGNORECASE
+    )
     if "</head>" in updated:
         return updated.replace("</head>", f"{snippet}\n</head>", 1)
     return f"{snippet}\n{updated}"

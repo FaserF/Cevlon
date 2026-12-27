@@ -247,7 +247,7 @@ def read_json_dict(path: Path) -> dict[str, Any]:
         return {}
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return raw if isinstance(raw, dict) else {}
 

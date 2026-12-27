@@ -46,7 +46,7 @@ object WindowsDisplayMatching {
         val targetHz = pickBestRefreshHz(videoFps, supportedHz) ?: return null
         if (abs(targetHz - current.refreshHz) <= 0.05) return current.refreshHz
         runCatching {
-            recoveryBackend.savePending(current.refreshHz.roundToInt())
+            recoveryBackend.writeDword("RefreshRate", current.refreshHz.roundToInt().toLong())
         }.onFailure { DesktopLog.w(TAG, it) { "Unable to persist display recovery state" } }
         val ok = runCatching { modeApplier(targetHz) }.getOrDefault(false)
         return if (ok) targetHz else null
@@ -58,7 +58,7 @@ object WindowsDisplayMatching {
         modeApplier: (Double) -> Boolean,
     ): Boolean {
         val ok = runCatching { modeApplier(original.refreshHz) }.getOrDefault(false)
-        if (ok) runCatching { recoveryBackend.clearPending() }
+        if (ok) runCatching { recoveryBackend.deleteRecord() }
         return ok
     }
 }

@@ -298,11 +298,13 @@ store:
   pwa_protocol: web+smarthome
   releases_url: https://github.com/FaserF/smarthome-launcher/releases
   my_enabled: true
-  static_mounts:
-    - source: installer-site
-      mount_path: installer
-      files:
-        - "**/*"
+
+static_mounts:
+  - name: installer
+    source_dir: installer-site
+    dist_subdir: dist
+    build_cmd: node build.mjs
+    mount_path: installer
 
 i18n:
   en:

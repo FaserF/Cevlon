@@ -11,6 +11,7 @@ on:
       - "docs/**"
       - "plugins/**"
       - "demo-site/**"
+      - "installer-site/**"
       - "web/**"
       - "scripts/generate_launcher_demo.mjs"
       - ".github/workflows/pages.yml"

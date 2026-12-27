@@ -50,12 +50,10 @@ import de.faserf.desktop.linux.LinuxTvRuntime
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.style.DesktopWallpaperStyleStore
-import de.faserf.desktop.ui.CinemaView
-import de.faserf.desktop.ui.DesktopAgentsPanel
-import de.faserf.desktop.ui.DesktopGoogleHomePanel
 import de.faserf.desktop.ui.DesktopPlayerOverlay
-import de.faserf.desktop.ui.HermesHubView
-import de.faserf.desktop.ui.MusicView
+import de.faserf.desktop.ui.DesktopRouteContent
+import de.faserf.desktop.ui.RemoteAgentPanelCallbacks
+import de.faserf.desktop.ui.RemoteAgentPanelState
 import de.faserf.tvshell.TvOobeState
 import de.faserf.tvshell.TvShellTab
 import de.faserf.wallpaperstyle.WallpaperCatalogRegistry
@@ -180,13 +178,25 @@ fun TvOsShell(
                         onOpenSettings = { showSettings = true },
                     )
                     TvShellTab.MOVIES, TvShellTab.SERIES, TvShellTab.COLLECTIONS, TvShellTab.SEERR, TvShellTab.LIVE_TV -> {
-                        LaunchedEffect(Unit) { controller.navigate(DesktopRoute.CINEMA) }
-                        CinemaView(controller = controller)
+                        LaunchedEffect(activeTab) { controller.navigate(DesktopRoute.CINEMA) }
+                        DesktopRouteContent(state, controller, androidx.compose.runtime.rememberCoroutineScope(), { showSettings = true }, RemoteAgentPanelState(), RemoteAgentPanelCallbacks())
                     }
-                    TvShellTab.MUSIC -> MusicView(controller = controller)
-                    TvShellTab.HOME_ASSISTANT -> DesktopGoogleHomePanel(controller = controller)
-                    TvShellTab.HERMES -> HermesHubView(controller = controller)
-                    TvShellTab.AGENTS -> DesktopAgentsPanel(controller = controller)
+                    TvShellTab.MUSIC -> {
+                        LaunchedEffect(activeTab) { controller.navigate(DesktopRoute.MUSIC) }
+                        DesktopRouteContent(state, controller, androidx.compose.runtime.rememberCoroutineScope(), { showSettings = true }, RemoteAgentPanelState(), RemoteAgentPanelCallbacks())
+                    }
+                    TvShellTab.HOME_ASSISTANT -> {
+                        LaunchedEffect(activeTab) { controller.navigate(DesktopRoute.GOOGLE_HOME) }
+                        DesktopRouteContent(state, controller, androidx.compose.runtime.rememberCoroutineScope(), { showSettings = true }, RemoteAgentPanelState(), RemoteAgentPanelCallbacks())
+                    }
+                    TvShellTab.HERMES -> {
+                        LaunchedEffect(activeTab) { controller.navigate(DesktopRoute.HUB) }
+                        DesktopRouteContent(state, controller, androidx.compose.runtime.rememberCoroutineScope(), { showSettings = true }, RemoteAgentPanelState(), RemoteAgentPanelCallbacks())
+                    }
+                    TvShellTab.AGENTS -> {
+                        LaunchedEffect(activeTab) { controller.navigate(DesktopRoute.AGENTS) }
+                        DesktopRouteContent(state, controller, androidx.compose.runtime.rememberCoroutineScope(), { showSettings = true }, RemoteAgentPanelState(), RemoteAgentPanelCallbacks())
+                    }
                     TvShellTab.STORE -> TvStoreScreen(
                         controller = controller,
                         linuxRuntime = linuxRuntime,

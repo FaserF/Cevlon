@@ -1,80 +1,33 @@
-import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import test from "node:test";
+// SPDX-License-Identifier: GPL-3.0-only
+import { describe, expect, it, beforeEach } from "vitest";
+import { normalizeUiMode, readStoredUiMode, resolveUiMode, saveUiMode } from "./uiMode";
 
-import { readStoredUiMode, resolveUiMode, applyUiMode } from "../src/lib/uiMode.ts";
+describe("uiMode", () => {
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      value: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => { store.set(k, v); },
+        removeItem: (k: string) => { store.delete(k); },
+      },
+    });
+  });
 
-// Mock the DOM environment
-globalThis.document = {
-  createElement: () => ({
-    style: {},
-    setAttribute: () => {},
-    addEventListener: () => {},
-    removeEventListener: () => {},
-    focus: () => {},
-    blur: () => {},
-    classList: { add: () => {}, remove: () => {} }
-  }),
-  documentElement: {
-    style: {},
-    setAttribute: () => {},
-    dataset: {},
-    getAttribute: () => {}
-  },
-  body: {
-    dataset: {}
-  }
-};
+  it("defaults to auto and normalizes aliases", () => {
+    expect(readStoredUiMode()).toBe("auto");
+    expect(normalizeUiMode("couch")).toBe("tv");
+    expect(normalizeUiMode("phone")).toBe("mobile");
+    expect(normalizeUiMode("pc")).toBe("desktop");
+    expect(normalizeUiMode("invalid")).toBe("auto");
+  });
 
-globalThis.localStorage = {
-  getItem: () => null,
-  setItem: () => {}
-};
-
-globalThis.sessionStorage = {
-  getItem: () => null,
-  setItem: () => {}
-};
-
-test("readStoredUiMode returns 'auto' when nothing stored", () => {
-  const mode = readStoredUiMode();
-  assert.strictEqual(mode, "auto");
-});
-
-test("resolveUiMode returns 'auto' when nothing stored", () => {
-  const mode = resolveUiMode();
-  assert.strictEqual(mode, "auto");
-});
-
-test("applyUiMode sets data-ui-mode attribute", () => {
-  applyUiMode("tv");
-  const mode = document.documentElement.dataset.uiMode;
-  assert.strictEqual(mode, "tv");
-});
-
-test("applyUiMode sets tap-min size for TV", () => {
-  applyUiMode("tv");
-  const tapMin = document.documentElement.style.getPropertyValue("--faserf-tap-min");
-  assert.strictEqual(tapMin, "48px");
-});
-
-test("applyUiMode sets tap-min size for desktop", () => {
-  applyUiMode("desktop");
-  const tapMin = document.documentElement.style.getPropertyValue("--faserf-tap-min");
-  assert.strictEqual(tapMin, "44px");
-});
-
-test("readStoredUiMode respects stored value", () => {
-  localStorage.setItem("uiMode", "tv");
-  const mode = readStoredUiMode();
-  assert.strictEqual(mode, "tv");
-});
-
-test("resolveUiMode detects TV environment", () => {
-  // Mock TV detection
-  globalThis.navigator = { userAgent: "Linux TV" };
-  const mode = resolveUiMode();
-  // Should detect TV mode
-  assert.ok(mode === "tv" || mode === "auto");
+  it("persists explicit modes and resolves deterministically", () => {
+    saveUiMode("tv");
+    expect(readStoredUiMode()).toBe("tv");
+    expect(resolveUiMode("tv")).toBe("tv");
+    expect(resolveUiMode("desktop")).toBe("desktop");
+    expect(resolveUiMode("mobile")).toBe("mobile");
+  });
 });

@@ -1,101 +1,110 @@
-import { useEffect, useState } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
+// SPDX-License-Identifier: GPL-3.0-only
+import { useCallback, useEffect, useState } from "react";
 
-/**
- * Adaptive UI Mode Manager
- * Handles reading, resolving, and applying UI mode preferences
- * for TV, mobile, desktop, and web environments.
- */
+/** Shared adaptive UI surface mode matching `de.faserf.tvshell.AdaptiveUiMode`. */
+export type AdaptiveUiMode = "auto" | "mobile" | "desktop" | "tv";
+export type ResolvedSurfaceMode = "mobile" | "desktop" | "tv";
 
-export type AdaptiveUiMode = 'auto' | 'mobile' | 'desktop' | 'tv';
+const UI_MODE_KEY = "smarthome_launcher_ui_mode";
 
-export const readStoredUiMode = (): AdaptiveUiMode => {
-  // Check localStorage first
-  const storedMode = localStorage.getItem('uiMode');
-  if (storedMode) {
-    return storedMode as AdaptiveUiMode;
+export function normalizeUiMode(raw: string | null | undefined): AdaptiveUiMode {
+  switch (raw?.trim().toLowerCase()) {
+    case "tv":
+    case "couch":
+    case "television":
+      return "tv";
+    case "mobile":
+    case "phone":
+      return "mobile";
+    case "desktop":
+    case "pc":
+      return "desktop";
+    default:
+      return "auto";
   }
+}
 
-  // Fallback to sessionStorage
-  const storedSessionMode = sessionStorage.getItem('uiMode');
-  if (storedSessionMode) {
-    return storedSessionMode as AdaptiveUiMode;
+export function readStoredUiMode(): AdaptiveUiMode {
+  try {
+    return normalizeUiMode(globalThis.localStorage?.getItem(UI_MODE_KEY));
+  } catch {
+    return "auto";
   }
+}
 
-  // Default to 'auto'
-  return 'auto';
-};
+export function resolveUiMode(requested: AdaptiveUiMode = readStoredUiMode()): ResolvedSurfaceMode {
+  if (requested === "tv" || requested === "mobile" || requested === "desktop") return requested;
+  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
+  if (/\b(TV|SmartTV|AndroidTV|GoogleTV|Web0S|Tizen|BRAVIA|AFTB|AFTT|Nintendo Switch)\b/i.test(ua)) {
+    return "tv";
+  }
+  const width = typeof window !== "undefined" ? window.innerWidth : 1280;
+  if (width < 768) return "mobile";
+  return "desktop";
+}
 
-export const resolveUiMode = (): AdaptiveUiMode => {
-  const storedMode = readStoredUiMode();
-  if (storedMode !== 'auto') return storedMode;
+export function applyUiMode(mode: AdaptiveUiMode = readStoredUiMode()): ResolvedSurfaceMode {
+  const resolved = resolveUiMode(mode);
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.uiMode = resolved;
+    document.documentElement.dataset.uiModePref = mode;
+    document.documentElement.style.setProperty("--faserf-tap-min", resolved === "tv" ? "48px" : "44px");
+    if (resolved === "tv") {
+      document.documentElement.style.setProperty("--faserf-focus-ring", "3px solid var(--faserf-accent, #38bdf8)");
+    } else {
+      document.documentElement.style.removeProperty("--faserf-focus-ring");
+    }
+  }
+  return resolved;
+}
 
-  // Detect environment
-  const isMobile = typeof window !== 'undefined' && /mobile/i.test(window.navigator.userAgent);
-  const isTv = typeof window !== 'undefined' && /tv/i.test(window.navigator.userAgent) || 
-               typeof window !== 'undefined' && window.matchMedia('(max-width: 1024px) and (height: 720px)').matches;
+export function saveUiMode(mode: AdaptiveUiMode): ResolvedSurfaceMode {
+  try {
+    globalThis.localStorage?.setItem(UI_MODE_KEY, mode);
+  } catch {
+    // Storage unavailable
+  }
+  return applyUiMode(mode);
+}
 
-  // TV mode: large focus targets, 10-ft interaction
-  if (isTv) return 'tv';
-
-  // Mobile mode: touch-friendly UI
-  if (isMobile) return 'mobile';
-
-  // Desktop mode: default
-  return 'desktop';
-};
-
-export const applyUiMode = (mode: AdaptiveUiMode) => {
-  if (typeof document === 'undefined') return;
-
-  // Apply mode-specific styles
-  document.documentElement.dataset.uiMode = mode;
-  
-  // Set minimum tap target size based on mode
-  const tapMinSizes = {
-    auto: '44px',
-    mobile: '44px',
-    desktop: '44px',
-    tv: '48px' // Larger for TV 10-ft interaction
+/** Enables keyboard/D-pad spatial focus cycling for 10-ft TV Couch Mode. */
+export function attachTvSpatialFocusHandler(): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (document.documentElement.dataset.uiMode !== "tv") return;
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const tag = (event.target as HTMLElement | null)?.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const focusables = Array.from(
+      document.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusables.length === 0) return;
+    const idx = focusables.indexOf(document.activeElement as HTMLElement);
+    const delta = event.key === "ArrowDown" || event.key === "ArrowRight" ? 1 : -1;
+    const next = focusables[(idx + delta + focusables.length) % focusables.length];
+    next?.focus();
+    event.preventDefault();
   };
+  window.addEventListener("keydown", onKeyDown);
+  return () => window.removeEventListener("keydown", onKeyDown);
+}
 
-  document.documentElement.style.setProperty('--faserf-tap-min', tapMinSizes[mode] || '44px');
-
-  // Apply contrast and focus styles
-  if (mode === 'tv') {
-    document.documentElement.style.setProperty('--faserf-focus-ring', '3px solid var(--faserf-accent)');
-    document.documentElement.style.setProperty('--faserf-focus-offset', '2px');
-  } else {
-    document.documentElement.style.removeProperty('--faserf-focus-ring');
-    document.documentElement.style.removeProperty('--faserf-focus-offset');
-  }
-};
-
-/**
- * Custom hook for managing UI mode
- */
-export const useUiMode = () => {
-  const [uiMode, setUiMode] = useState<AdaptiveUiMode>(() => readStoredUiMode());
-  const [storedMode, setStoredMode] = useLocalStorage<AdaptiveUiMode>('uiMode', 'auto');
+export function useUiMode() {
+  const [uiMode, setUiModeState] = useState<AdaptiveUiMode>(() => readStoredUiMode());
+  const resolved = resolveUiMode(uiMode);
 
   useEffect(() => {
-    // Update localStorage and apply mode
-    setStoredMode(uiMode);
     applyUiMode(uiMode);
-  }, [uiMode, setStoredMode]);
+    if (uiMode === "tv" || resolved === "tv") {
+      return attachTvSpatialFocusHandler();
+    }
+    return undefined;
+  }, [uiMode, resolved]);
 
-  const setMode = (mode: AdaptiveUiMode) => {
-    setUiMode(mode);
-  };
+  const setUiMode = useCallback((mode: AdaptiveUiMode) => {
+    setUiModeState(mode);
+    saveUiMode(mode);
+  }, []);
 
-  return { uiMode, setMode };
-};
-
-/**
- * Initialize UI mode on app load
- */
-export const initializeUiMode = () => {
-  const mode = resolveUiMode();
-  applyUiMode(mode);
-  localStorage.setItem('uiMode', mode);
+  return { uiMode, resolved, setUiMode };
 }

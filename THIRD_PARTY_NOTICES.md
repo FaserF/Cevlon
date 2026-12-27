@@ -124,7 +124,7 @@ SmartHome Launcher is licensed under the **GNU General Public License v3.0 only 
 
 ## Cevlon TV uLaunch
 
-### XorTroll/uLaunch (`unew` branch, GPL-2.0)
+### XorTroll/uLaunch (GPL-2.0)
 
 - **License:** GPL-2.0
 - **Attribution:** XorTroll/uLaunch

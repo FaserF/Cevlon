@@ -180,6 +180,7 @@ private fun CatalogSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
                             ns.selectSection(NexScoreSection.PARTY_DECKS)
                         }
                         GameCategory.DIGITAL -> { ns.selectDigitalGame(entry.id); ns.selectSection(NexScoreSection.DIGITAL) }
+                        else -> { ns.selectScoreboard(entry.id); ns.selectSection(NexScoreSection.SCOREBOARDS) }
                     }
                 }) { Text("Open") }
             }

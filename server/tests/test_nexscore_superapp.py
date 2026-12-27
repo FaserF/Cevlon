@@ -53,24 +53,54 @@ def test_couch_room_hmac_isolation_private_hands_and_vip_spectator(tmp_path) -> 
     assert other["interactionMode"] == "vip_remote_and_spectator"
 
     # Private hand isolation
-    client.post(f"/api/v1/nexscore/couch/rooms/{code}/seat-claim?guest_token={tok}", json={"seat_id": "p1", "display_name": "Alice"})
-    client.post(f"/api/v1/nexscore/couch/rooms/{code}/seat-claim?guest_token={tok}", json={"seat_id": "p2", "display_name": "Bob"})
+    client.post(
+        f"/api/v1/nexscore/couch/rooms/{code}/seat-claim?guest_token={tok}",
+        json={"seat_id": "p1", "display_name": "Alice"},
+    )
+    client.post(
+        f"/api/v1/nexscore/couch/rooms/{code}/seat-claim?guest_token={tok}",
+        json={"seat_id": "p2", "display_name": "Bob"},
+    )
     client.post(
         f"/api/v1/nexscore/couch/rooms/{code}/state",
         json={"public_state": {"round": 2}, "private_seat_states": {"p1": {"hand": ["F12"]}, "p2": {"hand": ["W"]}}},
     )
     p1_info = client.get(f"/api/v1/nexscore/couch/rooms/{code}/guest-info?seat_id=p1&guest_token={tok}").json()
     assert p1_info["privateSeatState"] == {"hand": ["F12"]}
-    assert client.post(f"/api/v1/nexscore/couch/rooms/{code}/action?guest_token={tok}", json={"seat_id": "p1", "action_type": "play_card"}).status_code == 200
+    assert (
+        client.post(
+            f"/api/v1/nexscore/couch/rooms/{code}/action?guest_token={tok}",
+            json={"seat_id": "p1", "action_type": "play_card"},
+        ).status_code
+        == 200
+    )
 
     # VIP vs read-only spectator in Party Deck room
     o_tok = other["guestToken"]
-    vip = client.post(f"/api/v1/nexscore/couch/rooms/{other_code}/seat-claim?guest_token={o_tok}", json={"seat_id": "v1", "display_name": "Host"}).json()
-    spec = client.post(f"/api/v1/nexscore/couch/rooms/{other_code}/seat-claim?guest_token={o_tok}", json={"seat_id": "s1", "display_name": "Guest"}).json()
+    vip = client.post(
+        f"/api/v1/nexscore/couch/rooms/{other_code}/seat-claim?guest_token={o_tok}",
+        json={"seat_id": "v1", "display_name": "Host"},
+    ).json()
+    spec = client.post(
+        f"/api/v1/nexscore/couch/rooms/{other_code}/seat-claim?guest_token={o_tok}",
+        json={"seat_id": "s1", "display_name": "Guest"},
+    ).json()
     assert vip["seat"]["role"] == "vip_controller"
     assert spec["seat"]["role"] == "spectator"
-    assert client.post(f"/api/v1/nexscore/couch/rooms/{other_code}/action?guest_token={o_tok}", json={"seat_id": "v1", "action_type": "next_card"}).status_code == 200
-    assert client.post(f"/api/v1/nexscore/couch/rooms/{other_code}/action?guest_token={o_tok}", json={"seat_id": "s1", "action_type": "next_card"}).status_code == 403
+    assert (
+        client.post(
+            f"/api/v1/nexscore/couch/rooms/{other_code}/action?guest_token={o_tok}",
+            json={"seat_id": "v1", "action_type": "next_card"},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            f"/api/v1/nexscore/couch/rooms/{other_code}/action?guest_token={o_tok}",
+            json={"seat_id": "s1", "action_type": "next_card"},
+        ).status_code
+        == 403
+    )
 
     # Nonce rotation revokes old token immediately
     client.post(f"/api/v1/nexscore/couch/rooms/{code}/rotate-token")

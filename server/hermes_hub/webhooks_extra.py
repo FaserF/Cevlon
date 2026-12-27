@@ -26,8 +26,13 @@ from .webhooks import (
 )
 from .webhooks_extra_helpers import (  # noqa: F401
     _ACTIVE_PR_REVIEWS,
+    _GH_EVENT_DEDUP,
+    _GH_EVENT_DEDUP_TTL_SEC,
+    _forward_whatsapp_to_hermes,
+    _is_bot_sender,
     _komodo_call,
     _run_on_demand_pr_review,
+    _should_dedup_gh_event,
     format_gitguardian_alert,
     format_komodo_webhook_event,
     parse_youtube_webhook_payload,
@@ -36,42 +41,11 @@ from .webhooks_extra_helpers import (  # noqa: F401
 )
 
 log = logging.getLogger("hub.webhooks.extra")
-_HERMES_SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personal", "hermes", "scripts")
+_HERMES_SCRIPTS_DIR = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personal", "hermes", "scripts"
+)
 
 extra_webhook_routes = web.RouteTableDef()
-_GH_EVENT_DEDUP: dict[str, float] = {}
-_GH_EVENT_DEDUP_TTL_SEC = 180.0
-
-
-def _is_bot_sender(payload: dict) -> bool:
-    sender = payload.get("sender") or {}
-    login = str(sender.get("login") or "").lower()
-    stype = str(sender.get("type") or "").lower()
-    return stype == "bot" or login.endswith("[bot]") or login.startswith("app/")
-
-
-def _should_dedup_gh_event(key: str, ttl_sec: float = _GH_EVENT_DEDUP_TTL_SEC) -> bool:
-    now = time.monotonic()
-    expired = [k for k, ts in _GH_EVENT_DEDUP.items() if now - ts > ttl_sec]
-    for k in expired:
-        _GH_EVENT_DEDUP.pop(k, None)
-    if key in _GH_EVENT_DEDUP:
-        return True
-    _GH_EVENT_DEDUP[key] = now
-    return False
-
-
-async def _forward_whatsapp_to_hermes(prompt: str, sender_name: str) -> dict:
-    from .upstream import UpstreamError, upstream
-
-    try:
-        return await upstream.hermes("POST", "/api/sessions/default/chat", {"message": prompt, "source": "whatsapp"})
-    except UpstreamError:
-        sess = await upstream.hermes(
-            "POST", "/api/sessions", {"title": f"WhatsApp: {sender_name}", "source": "whatsapp"}
-        )
-        sid = sess.get("id") or sess.get("session_id") or "default"
-        return await upstream.hermes("POST", f"/api/sessions/{sid}/chat", {"message": prompt, "source": "whatsapp"})
 
 
 @extra_webhook_routes.post("/api/webhook/cloudplow")
@@ -80,11 +54,14 @@ async def cloudplow_webhook(request: web.Request) -> web.Response:
     if err := _check_webhook_guard(request, "cloudplow"):
         return err
     expected_secret = (os.getenv("CLOUDPLOW_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")).strip()
-    provided_secret = (request.headers.get("X-Webhook-Token") or request.headers.get("Authorization", "").removeprefix("Bearer ")).strip()
+    provided_secret = (
+        request.headers.get("X-Webhook-Token") or request.headers.get("Authorization", "").removeprefix("Bearer ")
+    ).strip()
     if expected_secret and not hmac.compare_digest(provided_secret, expected_secret):
         return web.json_response({"error": "unauthorized"}, status=401)
     trigger_file = "/data/cloudplow.trigger"
     try:
+
         def _append_cloudplow() -> None:
             with open(trigger_file, "a", encoding="utf-8") as f:
                 f.write(f"{time.time()}\n")
@@ -174,12 +151,14 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         ):
             if not path:
                 continue
+
             def _append_wa(target: str = path) -> bool:
                 if not os.path.isdir(os.path.dirname(target)):
                     return False
                 with open(target, "a", encoding="utf-8") as fh:
                     fh.write(json.dumps(record, ensure_ascii=False) + "\n")
                 return True
+
             try:
                 if await asyncio.to_thread(_append_wa):
                     logged = True
@@ -406,10 +385,17 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "triggered": False, "deduplicated": True, "repo": repo, "pr": pr_num})
     dispatch_action = trigger_kind or slash_cmd or action or gh_event
     asyncio.create_task(_run_on_demand_pr_review(repo, pr_num, pr_url, action or gh_event, dispatch_action))
-    return web.json_response({
-        "ok": True, "triggered": True, "mode": "on_demand_ephemeral",
-        "repo": repo, "pr": pr_num, "event": gh_event or "manual", "action": dispatch_action,
-    })
+    return web.json_response(
+        {
+            "ok": True,
+            "triggered": True,
+            "mode": "on_demand_ephemeral",
+            "repo": repo,
+            "pr": pr_num,
+            "event": gh_event or "manual",
+            "action": dispatch_action,
+        }
+    )
 
 
 @extra_webhook_routes.post("/api/webhook/openwrt")
@@ -451,7 +437,11 @@ async def youtube_webhook(request: web.Request) -> web.Response:
     if yt_secret:
         sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
         algo, _, provided_hex = sig_hdr.partition("=")
-        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1).hexdigest()
+        expected_hex = hmac.new(
+            yt_secret.encode("utf-8"),
+            raw_body.encode("utf-8"),
+            hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1,
+        ).hexdigest()
         if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
             return web.json_response({"error": "invalid signature"}, status=401)
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
@@ -480,7 +470,11 @@ async def komodo_webhook(request: web.Request) -> web.Response:
     if err := _check_webhook_guard(request, "komodo"):
         return err
     expected = os.getenv("KOMODO_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")
-    token = request.headers.get("Authorization", "").replace("Bearer ", "").strip() or request.headers.get("X-Komodo-Secret", "").strip() or request.query.get("token", "").strip()
+    token = (
+        request.headers.get("Authorization", "").replace("Bearer ", "").strip()
+        or request.headers.get("X-Komodo-Secret", "").strip()
+        or request.query.get("token", "").strip()
+    )
     if expected and (not token or not hmac.compare_digest(token, expected)):
         return web.json_response({"error": "unauthorized"}, status=401)
     try:

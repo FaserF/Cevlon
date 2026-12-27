@@ -13,6 +13,7 @@ from typing import Any
 log = logging.getLogger("hub.webhooks.extra")
 
 _ACTIVE_PR_REVIEWS: set[str] = set()
+_SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def register_paperless_open_loop(data: dict, base_text: str = "") -> str:
@@ -108,12 +109,11 @@ async def _run_on_demand_pr_review(repo: str, pr_num: int, pr_url: str, action: 
             await _komodo_call("execute", "DeployStack", {"stack": stack_id})
 
         import sys
-        from pathlib import Path
 
-        root_scripts = str(Path(__file__).resolve().parent.parent / "scripts")
+        root_scripts = os.path.join(_SERVER_DIR, "scripts")
         if root_scripts not in sys.path:
             sys.path.insert(0, root_scripts)
-        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+        scripts_dir = os.path.join(_SERVER_DIR, "personal", "hermes", "scripts")
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
 
@@ -245,11 +245,7 @@ def format_komodo_webhook_event(data: dict[str, Any]) -> tuple[str, str, str, bo
     """Normalize a Komodo Core alert/deployment webhook into Du-Form HTML and triage tier."""
     event = str(data.get("event") or data.get("type") or "stack_event").strip()
     stack = str(
-        data.get("stack")
-        or data.get("target")
-        or data.get("name")
-        or (data.get("data") or {}).get("name")
-        or "komodo"
+        data.get("stack") or data.get("target") or data.get("name") or (data.get("data") or {}).get("name") or "komodo"
     ).strip()
     status = str(data.get("status") or data.get("state") or data.get("level") or "info").strip()
     message = str(data.get("message") or data.get("detail") or data.get("error") or "").strip()
@@ -259,8 +255,42 @@ def format_komodo_webhook_event(data: dict[str, Any]) -> tuple[str, str, str, bo
     icon = "🚨" if is_critical else "🐳"
     text = (
         f"{icon} <b>Komodo [{html.escape(stack)}]</b> · <code>{html.escape(event)}</code>\n"
-        f"<b>Status:</b> {html.escape(status)}"
-        + (f"\n{html.escape(message[:600])}" if message else "")
+        f"<b>Status:</b> {html.escape(status)}" + (f"\n{html.escape(message[:600])}" if message else "")
     )
     notify = data.get("notify", True) is not False
     return stack, tier, text, notify
+
+
+_GH_EVENT_DEDUP: dict[str, float] = {}
+_GH_EVENT_DEDUP_TTL_SEC = 180.0
+
+
+def _is_bot_sender(payload: dict[str, Any]) -> bool:
+    sender = payload.get("sender") or {}
+    login = str(sender.get("login") or "").lower()
+    stype = str(sender.get("type") or "").lower()
+    return stype == "bot" or login.endswith("[bot]") or login.startswith("app/")
+
+
+def _should_dedup_gh_event(key: str, ttl_sec: float = _GH_EVENT_DEDUP_TTL_SEC) -> bool:
+    now = time.monotonic()
+    expired = [k for k, ts in _GH_EVENT_DEDUP.items() if now - ts > ttl_sec]
+    for k in expired:
+        _GH_EVENT_DEDUP.pop(k, None)
+    if key in _GH_EVENT_DEDUP:
+        return True
+    _GH_EVENT_DEDUP[key] = now
+    return False
+
+
+async def _forward_whatsapp_to_hermes(prompt: str, sender_name: str) -> dict[str, Any]:
+    from .upstream import UpstreamError, upstream
+
+    try:
+        return await upstream.hermes("POST", "/api/sessions/default/chat", {"message": prompt, "source": "whatsapp"})
+    except UpstreamError:
+        sess = await upstream.hermes(
+            "POST", "/api/sessions", {"title": f"WhatsApp: {sender_name}", "source": "whatsapp"}
+        )
+        sid = sess.get("id") or sess.get("session_id") or "default"
+        return await upstream.hermes("POST", f"/api/sessions/{sid}/chat", {"message": prompt, "source": "whatsapp"})

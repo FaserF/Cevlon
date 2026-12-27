@@ -53,9 +53,7 @@ def _is_ws_authorized(websocket: WebSocket, state: Any) -> bool:
     auth_hdr = websocket.headers.get("Authorization", "")
     bearer_tok = auth_hdr[7:].strip() if auth_hdr.startswith("Bearer ") else ""
     query_tok = (websocket.query_params.get("token") or "").strip()
-    cookie_tok = (
-        websocket.cookies.get("hub_session", "") or websocket.cookies.get("mediahub_session", "")
-    ).strip()
+    cookie_tok = (websocket.cookies.get("hub_session", "") or websocket.cookies.get("mediahub_session", "")).strip()
     candidate = bearer_tok or query_tok or cookie_tok
 
     env_tokens = [
@@ -94,9 +92,9 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
     sync_store: NexScoreSyncStore = getattr(state, "nexscore_sync_store", None) or NexScoreSyncStore(
         get_nexscore_data_dir(state) if getattr(state, "data_dir", None) is not None else None
     )
-    gamification: NexScoreGamificationService = (
-        getattr(state, "nexscore_gamification", None) or NexScoreGamificationService(sync_store)
-    )
+    gamification: NexScoreGamificationService = getattr(
+        state, "nexscore_gamification", None
+    ) or NexScoreGamificationService(sync_store)
 
     def _gate() -> JSONResponse | None:
         return None if is_nexscore_enabled(state) else _disabled()
@@ -292,7 +290,9 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
                         sender_id=player_dict["id"],
                         game_id=msg.get("game_id"),
                         version=msg.get("version"),
-                        locked_clients=msg.get("locked_clients") if isinstance(msg.get("locked_clients"), list) else None,
+                        locked_clients=msg.get("locked_clients")
+                        if isinstance(msg.get("locked_clients"), list)
+                        else None,
                     )
                     if envelope is not None:
                         await rooms.broadcast(code, envelope)

@@ -108,7 +108,7 @@ fun TvHomeScreen(
                 TvHeroSpotlight(
                     title = hero?.name ?: if (de) "Willkommen bei Cevlon TV" else "Welcome to Cevlon TV",
                     subtitle = if (hero != null) {
-                        "${hero.year ?: ""} · ${if (de) "Bereit zum Weiterschauen" else "Ready to resume"}"
+                        if (de) "Bereit zum Weiterschauen" else "Ready to resume"
                     } else {
                         if (de) "Dein minimalistisches Mini-OS mit 58 Plugins, Kino, Musik & Home Assistant"
                         else "Your minimal Mini-OS with 58 plugins, Cinema, Music & Home Assistant"
@@ -146,7 +146,7 @@ fun TvHomeScreen(
                     items(state.cinemaItems.take(12), key = { it.id }) { media ->
                         TvGlassCard(
                             title = media.name,
-                            subtitle = media.year?.toString() ?: "Cinema",
+                            subtitle = "Cinema",
                             icon = Icons.Default.PlayArrow,
                             accent = accentColor,
                             onClick = { onOpenTab(TvShellTab.MOVIES) },

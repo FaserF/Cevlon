@@ -119,7 +119,9 @@ def test_session_xp_breakdown_bots_spam_and_idempotency(tmp_path: Path) -> None:
     assert bd["total_xp"] == round((30 + 60) * 1.30 * 1.5) + 50
 
     # Sudoku expert base 150
-    sb = svc.compute_session_xp(game_id="sudoku", rank=1, won=True, player_count=1, play_streak=1, win_streak=1, difficulty="expert")
+    sb = svc.compute_session_xp(
+        game_id="sudoku", rank=1, won=True, player_count=1, play_streak=1, win_streak=1, difficulty="expert"
+    )
     assert sb["base_xp"] == 150
 
     # Rapid spam (<30s) skipped
@@ -161,7 +163,9 @@ def test_streaks_and_md5_anti_repeat_daily_quests(tmp_path: Path) -> None:
     assert {q["id"] for q in q_d1_a}.isdisjoint(q["id"] for q in q_d2)
 
     svc.evaluate_session({"id": "s1", "game_id": "uno", "players": [{"id": "p1", "rank": 1, "won": True}]}, now=day1)
-    r2 = svc.evaluate_session({"id": "s2", "game_id": "uno", "players": [{"id": "p1", "rank": 1, "won": True}]}, now=day2)
+    r2 = svc.evaluate_session(
+        {"id": "s2", "game_id": "uno", "players": [{"id": "p1", "rank": 1, "won": True}]}, now=day2
+    )
     assert r2["awards_by_player"]["p1"]["play_streak"] == 2
     assert r2["awards_by_player"]["p1"]["win_streak"] == 2
 
@@ -184,7 +188,11 @@ def test_five_leaderboard_modes_tie_ranks_and_gdpr_reciprocity(monkeypatch: pyte
     )
     # Give dave high XP then opt him out via preferences cascade
     svc.evaluate_session(
-        {"id": "dave_big", "game_id": "volleyball", "players": [{"id": "dave", "name": "Dave", "rank": 1, "won": True}]},
+        {
+            "id": "dave_big",
+            "game_id": "volleyball",
+            "players": [{"id": "dave", "name": "Dave", "rank": 1, "won": True}],
+        },
         now=now,
     )
     pref_resp = client.patch("/api/v1/nexscore/gamification/preferences/dave", json={"gamification_enabled": False})

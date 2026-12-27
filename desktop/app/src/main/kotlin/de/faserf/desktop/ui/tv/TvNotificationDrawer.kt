@@ -87,7 +87,7 @@ fun TvNotificationDrawer(
                         .background(Color.White.copy(alpha = 0.06f))
                         .padding(14.dp),
                 ) {
-                    Text(n.title.ifBlank { n.appName }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    Text(n.title.ifBlank { n.app }, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     if (n.text.isNotBlank()) {
                         Text(n.text, color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp)
                     }

@@ -15,6 +15,8 @@ import de.faserf.desktop.control.DesktopLogBuffer
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRemoteAgentController
 import de.faserf.desktop.state.DesktopRoute
+import de.faserf.desktop.state.applyBootstrapConfig
+import de.faserf.desktop.state.dispatchTvRemoteAction
 import de.faserf.desktop.style.DesktopWallpaperStyleStore
 import de.faserf.desktop.ui.DesktopShell
 import de.faserf.desktop.ui.LocalDirectCompositionHost
@@ -94,9 +96,8 @@ fun main(args: Array<String>) {
     val controller = DesktopAppController()
     controller.isTvOsSession = cli.tvOs
     cli.uiModeOverride?.let { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.fromWire(it)) }
-    de.faserf.desktop.linux.TvOsBootstrapConfig.load(cli.bootstrapPath)?.let { cfg ->
-        controller.applyBootstrapConfig(cfg)
-    }
+    val bootstrapCfg = de.faserf.desktop.linux.TvOsBootstrapConfig.load(cli.bootstrapPath)
+    if (bootstrapCfg != null) controller.applyBootstrapConfig(bootstrapCfg)
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC & APT OTA).

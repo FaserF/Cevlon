@@ -478,4 +478,3 @@ def test_ws_auth_enforced_when_hub_auth_configured(monkeypatch: pytest.MonkeyPat
     client.cookies.set("hub_session", "good-tok")
     with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws") as ws_cookie:
         assert ws_cookie.receive_json()["type"] == "room_snapshot"
-

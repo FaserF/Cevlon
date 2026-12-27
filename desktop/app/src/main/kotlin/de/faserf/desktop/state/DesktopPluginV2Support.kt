@@ -130,8 +130,8 @@ internal object DesktopPluginV2Support {
             schemaVersion = "2.0",
             builtin = true,
             removable = false,
-            defaultEnabled = true,
-            availability = PluginAvailability.BUILT_IN,
+            defaultEnabled = false,
+            availability = PluginAvailability.OPT_IN,
             kind = PluginKind.VIRTUAL_APP,
             category = "games",
             virtualAppId = "nexscore",
@@ -142,7 +142,7 @@ internal object DesktopPluginV2Support {
                 PluginPlatform.WINDOWS to PluginPlatformMode.NATIVE,
                 PluginPlatform.WEB to PluginPlatformMode.NATIVE,
             ),
-            presetDefaults = mapOf("minimal_standalone" to true, "default" to true, "faserf_default" to true),
+            presetDefaults = mapOf("minimal_standalone" to false, "default" to false, "faserf_default" to false),
         ),
     )
 

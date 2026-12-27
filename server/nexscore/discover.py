@@ -30,7 +30,7 @@ def _load_json_list(path: Path | None) -> list[dict[str, Any]]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, list) else []
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return []
 
 
@@ -50,13 +50,56 @@ def _atomic_write_json_list(path: Path | None, items: list[dict[str, Any]]) -> N
             _LOGGER.debug("Failed removing temp file %s: %s", tmp_name, cleanup_exc)
         raise
 
+
 OPENSOURCE_ANDROID_GAMES: tuple[dict[str, Any], ...] = (
-    {"id": "org.lichess.mobileapp", "title": "Lichess", "platform": "Android", "source": "fdroid", "free": True, "url": "https://lichess.org"},
-    {"id": "com.shatteredpixel.shatteredpixeldungeon", "title": "Shattered Pixel Dungeon", "platform": "Android", "source": "fdroid", "free": True, "url": "https://shatteredpixel.com"},
-    {"id": "org.supertuxkart.stk", "title": "SuperTuxKart", "platform": "Android/PC", "source": "github", "free": True, "url": "https://supertuxkart.net"},
-    {"id": "com.unciv.app", "title": "Unciv", "platform": "Android/PC", "source": "fdroid", "free": True, "url": "https://github.com/yairm210/Unciv"},
-    {"id": "io.anuke.mindustry", "title": "Mindustry", "platform": "Android/PC", "source": "github", "free": True, "url": "https://mindustrygame.github.io"},
-    {"id": "name.boyle.chris.sgtpuzzles", "title": "Simon Tatham's Puzzles", "platform": "Android", "source": "fdroid", "free": True, "url": "https://chris.boyle.name/projects/android-puzzles/"},
+    {
+        "id": "org.lichess.mobileapp",
+        "title": "Lichess",
+        "platform": "Android",
+        "source": "fdroid",
+        "free": True,
+        "url": "https://lichess.org",
+    },
+    {
+        "id": "com.shatteredpixel.shatteredpixeldungeon",
+        "title": "Shattered Pixel Dungeon",
+        "platform": "Android",
+        "source": "fdroid",
+        "free": True,
+        "url": "https://shatteredpixel.com",
+    },
+    {
+        "id": "org.supertuxkart.stk",
+        "title": "SuperTuxKart",
+        "platform": "Android/PC",
+        "source": "github",
+        "free": True,
+        "url": "https://supertuxkart.net",
+    },
+    {
+        "id": "com.unciv.app",
+        "title": "Unciv",
+        "platform": "Android/PC",
+        "source": "fdroid",
+        "free": True,
+        "url": "https://github.com/yairm210/Unciv",
+    },
+    {
+        "id": "io.anuke.mindustry",
+        "title": "Mindustry",
+        "platform": "Android/PC",
+        "source": "github",
+        "free": True,
+        "url": "https://mindustrygame.github.io",
+    },
+    {
+        "id": "name.boyle.chris.sgtpuzzles",
+        "title": "Simon Tatham's Puzzles",
+        "platform": "Android",
+        "source": "fdroid",
+        "free": True,
+        "url": "https://chris.boyle.name/projects/android-puzzles/",
+    },
 )
 
 
@@ -121,7 +164,9 @@ def build_discover_router(state: Any = None, auth_deps: list[Any] | None = None)
                                     "id": str(it.get("id")),
                                     "title": it.get("name"),
                                     "platform": "PC",
-                                    "price": round(price / 100.0, 2) if isinstance(price, (int, float)) and price > 0 else 0.0,
+                                    "price": round(price / 100.0, 2)
+                                    if isinstance(price, (int, float)) and price > 0
+                                    else 0.0,
                                     "currency": it.get("currency", "EUR"),
                                     "discount_percent": int(it.get("discount_percent") or 0),
                                     "cover_url": it.get("header_image") or it.get("large_capsule_image") or "",
@@ -161,9 +206,13 @@ def build_discover_router(state: Any = None, auth_deps: list[Any] | None = None)
                                     "id": str(it.get("id")),
                                     "title": it.get("name"),
                                     "platform": "PC",
-                                    "price": round(final / 100.0, 2) if isinstance(final, (int, float)) and final > 0 else 0.0,
+                                    "price": round(final / 100.0, 2)
+                                    if isinstance(final, (int, float)) and final > 0
+                                    else 0.0,
                                     "currency": price_obj.get("currency", "EUR"),
-                                    "cover_url": str(it.get("tiny_image") or "").replace("capsule_sm_120.jpg", "header.jpg"),
+                                    "cover_url": str(it.get("tiny_image") or "").replace(
+                                        "capsule_sm_120.jpg", "header.jpg"
+                                    ),
                                     "source": "steam",
                                 }
                             )
@@ -227,7 +276,9 @@ def build_discover_router(state: Any = None, auth_deps: list[Any] | None = None)
         url = f"{p_url}/api/v1/search?query={aiohttp.helpers.quote(q.strip())}{cats}&type=search"
         try:
             async with aiohttp.ClientSession() as session:
-                async with session.get(url, headers={"X-Api-Key": p_key}, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                async with session.get(
+                    url, headers={"X-Api-Key": p_key}, timeout=aiohttp.ClientTimeout(total=10)
+                ) as resp:
                     if resp.status != 200:
                         return JSONResponse({"error": f"prowlarr_http_{resp.status}"}, status_code=502)
                     raw = await resp.json()
@@ -270,7 +321,9 @@ def build_discover_router(state: Any = None, auth_deps: list[Any] | None = None)
             try:
                 async with aiohttp.ClientSession() as session:
                     params = {"mode": "addurl", "name": download_url, "cat": cat, "apikey": s_key, "output": "json"}
-                    async with session.get(f"{s_url}/api", params=params, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+                    async with session.get(
+                        f"{s_url}/api", params=params, timeout=aiohttp.ClientTimeout(total=10)
+                    ) as resp:
                         if resp.status == 200 and (await resp.json()).get("status"):
                             dispatched = True
                             status_text = "dispatched_sabnzbd"
