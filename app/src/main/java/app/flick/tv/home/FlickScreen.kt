@@ -301,24 +301,6 @@ fun FlickScreen(
     fun safeLastFocusedByRow(): Map<String, String> = lastFocusedKeyByRow.filterValues { key ->
         key != "home-assistant"
     }
-    val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
-    fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
-        val rowScroll = rowScrollStates[target.rowKey]
-        val startKey = rowStartKey(target.rowKey)
-        val candidateKey = target.focusKey.takeIf { it in requesters } ?: startKey
-        val immediateOk = candidateKey?.let { key ->
-            runCatching { requesters[key]?.requestFocus() }.getOrDefault(false)
-        } == true
-        if (immediateOk) return true
-        // Fallback: scroll vertical list (and horizontal row back to start if unmounted) then focus.
-        shortcutScope.launch {
-            if (rowScroll != null && target.focusKey == startKey) {
-                runCatching { rowScroll.animateScrollToItem(0) }
-            }
-            scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey)
-        }
-        return true
-    }
 
     fun openPanel(destination: HomePanel) {
         moving = null; movePress.cancel()
@@ -341,6 +323,23 @@ fun FlickScreen(
         state.homeText.visibleFor(profile.id, child, state.profileSession.generation)?.text
     } else null
     val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
+    fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
+        val rowScroll = rowScrollStates[target.rowKey]
+        val startKey = rowStartKey(target.rowKey)
+        val candidateKey = target.focusKey.takeIf { it in requesters } ?: startKey
+        val immediateOk = candidateKey?.let { key ->
+            runCatching { requesters[key]?.requestFocus() }.getOrDefault(false)
+        } == true
+        if (immediateOk) return true
+        // Fallback: scroll vertical list (and horizontal row back to start if unmounted) then focus.
+        shortcutScope.launch {
+            if (rowScroll != null && target.focusKey == startKey) {
+                runCatching { rowScroll.animateScrollToItem(0) }
+            }
+            scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey)
+        }
+        return true
+    }
     fun focusTopRowFromHeader() {
         val target = resolveTopRowFocusTarget(visibleRowKeys, lastFocusedKeyByRow, ::rowStartKey) ?: return
         shortcutScope.launch { scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey) }

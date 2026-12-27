@@ -54,7 +54,7 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
   } = input;
 
   const isMedia = route === "media";
-  const isControl = route === "smarthome" || route === "routines";
+  const isControl = route === "smarthome" || route === "routines" || route === "tv_studio";
   const isApps =
     route === "apps" ||
     route === "hermes" ||
@@ -87,6 +87,7 @@ export function buildSidebarNavGroups(input: BuildNavGroupsInput): SidebarNavGro
       ? [
           { id: "smarthome", label: "Devices", icon: <Tv className="h-4 w-4" />, active: route === "smarthome", onClick: () => setRoute("smarthome") },
           { id: "routines", label: t("nav.routines"), icon: <Workflow className="h-4 w-4" />, active: route === "routines", onClick: () => setRoute("routines") },
+          { id: "tv_studio", label: t("nav.tv_studio"), icon: <Tv className="h-4 w-4" />, active: route === "tv_studio", onClick: () => setRoute("tv_studio") },
         ]
       : isApps
         ? [

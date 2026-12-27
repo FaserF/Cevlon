@@ -48,6 +48,7 @@ export function buildAppCommands({
     ...(appsEnabled ? [{ id: "cmd-apps", title: t("nav.apps"), group: "Navigate", onSelect: () => setRoute("apps") }] : []),
     ...(commsEnabled ? [{ id: "cmd-comms", title: t("nav.comms"), group: "Navigate", onSelect: () => setRoute("comms") }] : []),
     { id: "cmd-plugins", title: t("nav.plugins"), group: "Navigate", onSelect: () => setRoute("plugins") },
+    { id: "cmd-tv-studio", title: t("nav.tv_studio"), group: "Navigate", onSelect: () => setRoute("tv_studio") },
     ...(switchcraftEnabled || !hideUnavailableFeatures
       ? [{ id: "cmd-switchcraft", title: t("nav.switchcraft"), group: "Navigate", onSelect: () => setRoute("switchcraft") }]
       : []),

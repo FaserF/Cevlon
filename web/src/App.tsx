@@ -276,7 +276,7 @@ function AppShellInner() {
     [appsEnabled, commsEnabled, goMedia, handleThemeChange, hermesEnabled, hideUnavailableFeatures, mediaEnabled, openHandoffPicker, switchcraftEnabled, t],
   );
 
-  const pageTitle = route === "media" ? t("media.title") : route === "about" ? t("nav.about") : t("app.title");
+  const pageTitle = route === "media" ? t("media.title") : route === "tv_studio" ? t("nav.tv_studio") : route === "about" ? t("nav.about") : t("app.title");
   const hasTrack = mp.currentTrack !== null;
 
   useEffect(() => {
@@ -290,6 +290,7 @@ function AppShellInner() {
       route === "settings" ||
       route === "about" ||
       route === "routines" ||
+      route === "tv_studio" ||
       (route === "media" && mediaEnabled) ||
       (route === "hermes" && hermesEnabled) ||
       (route === "comms" && commsEnabled) ||

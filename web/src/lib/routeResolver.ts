@@ -70,6 +70,7 @@ const ALL_ROUTES: ReadonlySet<string> = new Set([
   "nexscore",
   "settings",
   "about",
+  "tv_studio",
 ]);
 
 const MEDIA_TABS: ReadonlySet<string> = new Set([
@@ -184,7 +185,7 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
   const params = new URLSearchParams(source.search ?? "");
 
   const modeParam = params.get("mode")?.toLowerCase();
-  const viewParam = params.get("view")?.toLowerCase();
+  const viewParam = (params.get("route") ?? params.get("view"))?.toLowerCase();
   const tabParam = params.get("tab")?.toLowerCase() ?? "";
   const explicitMediaTab = MEDIA_TABS.has(tabParam) ? (tabParam as MediaSuiteTab) : null;
 

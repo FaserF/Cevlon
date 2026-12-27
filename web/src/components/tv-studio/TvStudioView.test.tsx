@@ -122,12 +122,12 @@ describe("TV Studio Types", () => {
 describe("TV Studio API Client", () => {
   beforeEach(() => {
     // Mock fetch
-    global.fetch = vi.fn();
+    globalThis.fetch = vi.fn();
   });
 
   describe("fetchDevices", () => {
     it("should fetch devices from API", async () => {
-      (global.fetch as Mock).mockResolvedValueOnce({
+      (globalThis.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           devices: [
@@ -142,7 +142,7 @@ describe("TV Studio API Client", () => {
     });
 
     it("should throw on error", async () => {
-      (global.fetch as Mock).mockResolvedValueOnce({
+      (globalThis.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: "Not Found",
       });
@@ -153,7 +153,7 @@ describe("TV Studio API Client", () => {
 
   describe("fetchDeviceState", () => {
     it("should fetch device state from API", async () => {
-      (global.fetch as Mock).mockResolvedValueOnce({
+      (globalThis.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
           device_id: "tv-1",
@@ -176,7 +176,7 @@ describe("TV Studio API Client", () => {
 
   describe("applyDeviceUpdates", () => {
     it("should apply updates to device", async () => {
-      (global.fetch as Mock).mockResolvedValueOnce({
+      (globalThis.fetch as Mock).mockResolvedValueOnce({
         ok: true,
         json: async () => ({ ok: true, pushed_live: true, saved: true }),
       });
@@ -189,7 +189,7 @@ describe("TV Studio API Client", () => {
     });
 
     it("should throw on error", async () => {
-      (global.fetch as Mock).mockResolvedValueOnce({
+      (globalThis.fetch as Mock).mockResolvedValueOnce({
         ok: false,
         statusText: "Server Error",
       });
