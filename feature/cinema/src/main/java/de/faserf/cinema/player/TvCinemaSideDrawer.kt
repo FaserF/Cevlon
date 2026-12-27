@@ -249,7 +249,7 @@ internal fun TvCinemaSideDrawer(
                                     title = "Stats for Nerds",
                                     detail = if (state.statsVisible) "Visible on screen" else "Hidden",
                                     selected = state.statsVisible,
-                                    onClick = callbacks.onToggleStats,
+                                    onClick = { callbacks.onToggleStats(!state.statsVisible) },
                                 )
                                 TvDrawerOptionRow(
                                     title = "Deinterlace",

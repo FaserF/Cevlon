@@ -43,10 +43,11 @@ import de.faserf.mediahub.controller.updateAudioLab
 @Composable
 fun TvAudioLabParityRow(controller: FaserfPlaybackController, modifier: Modifier = Modifier) {
     val ui by controller.uiState.collectAsState()
-    val abActive = ui.abLoopStartMs != null || ui.abLoopEndMs != null
+    val abLoop = ui.audioLab.abLoop
+    val abActive = abLoop.startMs != null || abLoop.endMs != null
     val abLabel = when {
-        ui.abLoopStartMs != null && ui.abLoopEndMs != null -> "A-B Loop: ON (Reset)"
-        ui.abLoopStartMs != null -> "A-B Start Set (Reset)"
+        abLoop.startMs != null && abLoop.endMs != null -> "A-B Loop: ON (Reset)"
+        abLoop.startMs != null -> "A-B Start Set (Reset)"
         else -> "A-B Reset"
     }
     Row(
