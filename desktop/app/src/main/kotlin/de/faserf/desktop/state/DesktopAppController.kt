@@ -197,8 +197,9 @@ class DesktopAppController(
     fun openHandoff(payload: UniversalHandoffPayload? = null) = universalHandoff.openModal(payload)
 
     fun start(initialDeepLink: String? = null) {
+        val prefs = _state.value.preferences
         warmKnownSecretsAsync()
-        pluginHost.initialize(initialPrefs, ::updatePreferences)
+        pluginHost.initialize(prefs, ::updatePreferences)
         cast.start()
         universalHandoff.start()
         DesktopDeviceMeshFactory.bindHaSync(haSyncClient, deviceMeshBridge)
@@ -213,28 +214,29 @@ class DesktopAppController(
         roomAmbilight.updateConfig(
             DesktopAmbilightConfig(
                 enabled = false,
-                roomProfile = initialPrefs.lightingRoomProfile,
-                lampsJson = initialPrefs.lightingLampsJson,
-                monitorIndex = initialPrefs.lightingMonitorIndex,
-                captureMode = DesktopCaptureMode.fromId(initialPrefs.lightingCaptureMode),
-                dynamicBrightness = initialPrefs.lightingDynamicBrightness,
-                nightMaxBrightness = initialPrefs.lightingNightMaxBrightness,
-                autoTurnOnDark = initialPrefs.lightingAutoTurnOnDark,
+                roomProfile = prefs.lightingRoomProfile,
+                lampsJson = prefs.lightingLampsJson,
+                monitorIndex = prefs.lightingMonitorIndex,
+                captureMode = DesktopCaptureMode.fromId(prefs.lightingCaptureMode),
+                dynamicBrightness = prefs.lightingDynamicBrightness,
+                nightMaxBrightness = prefs.lightingNightMaxBrightness,
+                autoTurnOnDark = prefs.lightingAutoTurnOnDark,
             ),
         )
-        if (initialPrefs.omnideskEnabled && pluginHost.isPluginActive("omnidesk-peripherals")) {
+        if (prefs.omnideskEnabled && pluginHost.isPluginActive("omnidesk-peripherals")) {
             scope.launch { omnideskSidecar.ensureStarted(); refreshOmniDeskStatus() }
         }
         if (pluginHost.isPluginActive("switchcraft")) switchCraft.startAgentLoop(scope)
         scope.launch { reconnectRelay() }
         scope.launch { pollPlaybackLoopImpl() }
-        if (initialPrefs.companionEnabled) startCompanionServer(initialPrefs)
+        if (prefs.companionEnabled) startCompanionServer(prefs)
         scope.launch(Dispatchers.IO) {
             val haSecret = getSecretAsync("ha_device_secret")
             val haTok = getSecretAsync("ha_access_token")
-            if (initialPrefs.haUrl.isNotBlank() && haTok.isNotBlank() && haSecret.isNotBlank()) {
-                val devId = "windows-${initialPrefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
-                haSyncClient.connect(initialPrefs.haUrl, haTok, devId, haSecret)
+            if (prefs.haUrl.isNotBlank() && haTok.isNotBlank() && haSecret.isNotBlank()) {
+                val idPrefix = if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) "linux" else "windows"
+                val devId = "$idPrefix-${prefs.receiverName.lowercase().replace(Regex("[^a-z0-9]+"), "-")}"
+                haSyncClient.connect(prefs.haUrl, haTok, devId, haSecret)
             }
         }
         if (!initialDeepLink.isNullOrBlank()) handleDeepLink(initialDeepLink)

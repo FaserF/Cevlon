@@ -29,6 +29,7 @@ class DesktopCompanionServer(
     private val port: Int = DEFAULT_PORT,
     private val deviceId: String,
     private val deviceName: String = InetAddress.getLocalHost().hostName.ifBlank { "Windows Desktop" },
+    private val deviceClass: String = DEVICE_CLASS,
     private val launcherVersion: String = "8.6.0",
     private val allowLanBind: Boolean = false,
     private val onProvisionHa: (JSONObject) -> Unit = {},
@@ -243,7 +244,7 @@ class DesktopCompanionServer(
                 .put("device_id", deviceId)
                 .put("device_name", deviceName)
                 .put("name", deviceName)
-                .put("device_class", DEVICE_CLASS)
+                .put("device_class", deviceClass)
                 .put("launcher_version", launcherVersion)
                 .put("protocol_version", 2)
                 .put("native_ha_connected", nativeHaConnected)

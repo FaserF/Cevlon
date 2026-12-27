@@ -102,7 +102,9 @@ dependencies {
     implementation("de.faserf:switchcraft-core:12.1.0")
 
     if (isIsolatedDesktopBuild) {
-        implementation("dev.edde746:compose-dcomp-host:0.5.0")
+        implementation("dev.edde746:compose-dcomp-host:0.5.0") {
+            if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
+        }
     }
 
     // Compose Desktop Super-App UI.
@@ -184,7 +186,7 @@ val dcompHost = configurations.create("dcompHost") {
     isTransitive = false
 }
 
-if (isIsolatedDesktopBuild) {
+if (isIsolatedDesktopBuild && isWindows) {
     dependencies {
         dcompShims("dev.edde746:compose-dcomp-shims:0.5.0")
         dcompHost("dev.edde746:compose-dcomp-host:0.5.0")
@@ -276,7 +278,7 @@ val packagedResources = tasks.register<Sync>("packagedResources") {
         include("**/libmpv-2.dll", "**/vulkan-1.dll", "**/libmpv.so.2", "licenses/**")
         into("mpv")
     }
-    if (isIsolatedDesktopBuild) {
+    if (isIsolatedDesktopBuild && isWindows) {
         val dcompArch = (if (isWindows) "windows-" else "linux-") + if (isArm64) "arm64" else "x64"
         val archives = objects.newInstance<Archives>().operations
         from(dcompHost.elements.map { jars -> jars.map { archives.zipTree(it.asFile) } }) {

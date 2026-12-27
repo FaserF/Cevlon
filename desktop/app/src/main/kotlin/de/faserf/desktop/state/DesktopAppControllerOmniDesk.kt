@@ -75,6 +75,11 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
         port = prefs.companionPort,
         deviceId = devId,
         deviceName = prefs.receiverName,
+        deviceClass = when {
+            isTvOsSession -> "linux_tv_os"
+            isLinux -> "linux_desktop"
+            else -> DesktopCompanionServer.DEVICE_CLASS
+        },
         allowLanBind = isTvOsSession || isLinux,
         onRemoteKey = ::dispatchTvRemoteAction,
         onSystemAction = { action, params ->
