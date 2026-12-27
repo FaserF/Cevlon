@@ -230,7 +230,6 @@ class DesktopSwitchCraftTest {
 
             assertTrue(sc.fetchIntuneApps().isSuccess)
             assertTrue(sc.generateIntuneHub(JSONObject().put("action", "list")).isSuccess)
-            assertTrue(sc.fetchEntraGroups().isSuccess)
             assertTrue(sc.searchCommunitySwitches("7zip").isSuccess)
             assertTrue(sc.fetchLibrary().isSuccess)
             assertTrue(sc.fetchStacks().isSuccess)
@@ -240,12 +239,36 @@ class DesktopSwitchCraftTest {
             }
             assertTrue(seenRequests.contains("GET /api/v1/switchcraft/intune/apps"))
             assertTrue(seenRequests.contains("POST /api/v1/switchcraft/intune/apps"))
+            assertFalse(seenRequests.any { it.contains("/entra/") || it.contains("/exchange/") })
             assertTrue(seenRequests.contains("GET /api/v1/switchcraft/community-switches?q=7zip"))
             assertTrue(seenRequests.contains("GET /api/v1/switchcraft/library"))
             assertTrue(seenRequests.contains("GET /api/v1/switchcraft/stacks"))
+            assertTrue(seenRequests.any { it.contains("/windows-agent/tasks/win-test-1?wait_s=25") })
         } finally {
             server.stop(0)
             tempFile.delete()
+        }
+    }
+
+    @Test
+    fun powerShellDetectionRuleAndIncomingInstallerInspectionWork() {
+        val tempExe = Files.createTempFile("sc-mz-", ".exe").toFile()
+        try {
+            tempExe.writeBytes(byteArrayOf(0x4D, 0x5A) + ByteArray(128))
+            val controller = DesktopSwitchCraftController(
+                bridge = WindowsPackagingBridge(FakeRunner(stdout = "ok"), FakeRegistry(), FakeFiles(), isWindows = true),
+                hubBaseUrlProvider = { "https://hub.example.test/" },
+            )
+            val psRes = controller.handleRelayAction(
+                "detect",
+                JSONObject().put("type", "powershell").put("script", "if (Test-Path 'C:\\app.exe') { exit 0 }"),
+            )
+            assertTrue(psRes.getBoolean("ok"), "PowerShell detection failed: $psRes")
+            val summary = controller.setIncomingInstallerPath(tempExe.absolutePath)
+            assertTrue(summary.contains(tempExe.name))
+            assertEquals("https://hub.example.test/?subapp=switchcraft", controller.openCloudStudioUrl())
+        } finally {
+            tempExe.delete()
         }
     }
 

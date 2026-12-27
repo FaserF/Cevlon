@@ -40,6 +40,12 @@ fun DesktopStoreHubView(controller: DesktopAppController) {
                     enableWinget = appStoreWingetEnabled,
                     pairedDevices = pairedPeers.map { it.peerId to it.peerName },
                     onSendRemoteInstall = { target, payload -> controller.relayClient.sendRemoteInstall(target, payload) },
+                    onPackageInSwitchCraft = if (controller.pluginHost.isPluginActive("switchcraft")) {
+                        { wingetId ->
+                            controller.switchCraft.wingetList(wingetId)
+                            controller.navigate(de.faserf.desktop.state.DesktopRoute.SWITCHCRAFT)
+                        }
+                    } else null,
                     onHandoff = {
                         controller.openHandoff(
                             de.faserf.cast.handoff.UniversalHandoffPayload(

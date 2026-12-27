@@ -45,11 +45,19 @@ export interface AiSuggestResult {
 
 export interface IntuneAppItem { id: string; display_name: string; version?: string; platform?: string; assignment_count?: number; }
 export interface IntuneScriptItem { id: string; display_name: string; platform?: string; last_run_status?: string; }
-export interface EntraGroupItem { id: string; display_name: string; description?: string; member_count?: number; }
-export interface EntraMemberItem { id: string; display_name?: string; user_principal_name?: string; mail?: string; }
-
-export type ExchangeMailflowAction =
-  | "test_mail" | "search_messages" | "get_oof" | "set_oof" | "get_delegates" | "traffic_stats";
+export interface IntuneAssignmentItem { id: string; intent?: string; target?: Record<string, unknown>; }
+export interface IntunePermissionCheck { valid_jwt: boolean; roles: string[]; scopes: string[]; missing_recommended: string[]; }
+export interface SwitchCraftArtifactItem { artifact_id: string; filename: string; size_bytes: number; created_at: number; download_url: string; }
+export interface SwitchCraftDashboardData {
+  ok: boolean;
+  totals: { history: number; library: number; stacks: number; artifacts: number; artifact_bytes: number; windows_agents_online: number };
+  installer_breakdown: Record<string, number>;
+  daily_activity: Array<{ date: string; count: number }>;
+  recent_history: Array<Record<string, unknown>>;
+  artifacts: SwitchCraftArtifactItem[];
+}
+export interface AiChatMessage { role: "user" | "assistant"; content: string; source?: string; }
+export interface GistSyncResult { ok: boolean; gist_id?: string; html_url?: string; updated_at?: string; action?: string; error?: string; }
 
 export interface WingetPackage {
   id: string; package_identifier?: string; name: string; version: string; latest_version?: string;
@@ -280,41 +288,82 @@ export const fetchIntuneScripts = async (kind = "powershell"): Promise<IntuneScr
 export const createIntuneScript = (payload: Record<string, unknown>): Promise<Record<string, unknown>> =>
   apiJson("/api/v1/switchcraft/intune/scripts", { method: "POST", body: JSON.stringify(payload) });
 
-export const fetchEntraGroups = async (): Promise<EntraGroupItem[]> =>
-  asArray<EntraGroupItem>((await apiJson<{ groups?: EntraGroupItem[] }>("/api/v1/switchcraft/entra/groups")).groups);
+export const deleteIntuneScript = (scriptId: string, kind = "powershell"): Promise<{ ok: boolean }> =>
+  apiJson(`/api/v1/switchcraft/intune/scripts/${encodeURIComponent(scriptId)}?kind=${encodeURIComponent(kind)}`, { method: "DELETE" });
 
-export async function createEntraGroup(name: string, description = ""): Promise<EntraGroupItem> {
-  const res = await apiJson<{ group?: EntraGroupItem }>("/api/v1/switchcraft/entra/groups", { method: "POST", body: JSON.stringify({ name, description }) });
-  return (res.group ?? res) as EntraGroupItem;
-}
+export const deleteIntuneApp = (appId: string): Promise<{ ok: boolean }> =>
+  apiJson(`/api/v1/switchcraft/intune/apps/${encodeURIComponent(appId)}`, { method: "DELETE" });
 
-export const deleteEntraGroup = async (groupId: string): Promise<void> => {
-  await apiJson(`/api/v1/switchcraft/entra/groups/${encodeURIComponent(groupId)}`, { method: "DELETE" });
-};
+export const fetchIntuneAppAssignments = async (appId: string): Promise<IntuneAssignmentItem[]> =>
+  asArray<IntuneAssignmentItem>((await apiJson<{ assignments?: IntuneAssignmentItem[] }>(`/api/v1/switchcraft/intune/apps/${encodeURIComponent(appId)}/assignments`)).assignments);
 
-export async function fetchGroupMembers(groupId: string): Promise<EntraMemberItem[]> {
-  const res = await apiJson<{ members?: EntraMemberItem[]; items?: EntraMemberItem[] }>(`/api/v1/switchcraft/entra/groups/${encodeURIComponent(groupId)}/members`);
-  return asArray<EntraMemberItem>(res.members ?? res.items);
-}
+export const assignIntuneApp = (appId: string, groupId: string, intent = "required"): Promise<Record<string, unknown>> =>
+  apiJson("/api/v1/switchcraft/intune/apps", { method: "POST", body: JSON.stringify({ action: "assign", app_id: appId, group_id: groupId, intent }) });
 
-export const addGroupMember = async (groupId: string, memberId: string): Promise<void> => {
-  await apiJson(`/api/v1/switchcraft/entra/groups/${encodeURIComponent(groupId)}/members`, { method: "POST", body: JSON.stringify({ member_id: memberId, user_id: memberId }) });
-};
+export const deleteIntuneAppAssignment = (appId: string, assignmentId: string): Promise<{ ok: boolean }> =>
+  apiJson(`/api/v1/switchcraft/intune/apps/${encodeURIComponent(appId)}/assignments/${encodeURIComponent(assignmentId)}`, { method: "DELETE" });
 
-export const removeGroupMember = async (groupId: string, memberId: string): Promise<void> => {
-  await apiJson(
-    `/api/v1/switchcraft/entra/groups/${encodeURIComponent(groupId)}/members?user_id=${encodeURIComponent(memberId)}`,
-    { method: "DELETE" },
-  );
-};
+export const addIntuneSupersedence = (childAppId: string, parentAppId: string, uninstallPrevious = true): Promise<Record<string, unknown>> =>
+  apiJson(`/api/v1/switchcraft/intune/apps/${encodeURIComponent(childAppId)}/supersedence`, {
+    method: "POST", body: JSON.stringify({ parent_app_id: parentAppId, uninstall_previous: uninstallPrevious }),
+  });
 
-export async function searchEntraUsers(query: string): Promise<EntraMemberItem[]> {
-  const res = await apiJson<{ users?: EntraMemberItem[]; items?: EntraMemberItem[] }>(`/api/v1/switchcraft/entra/users?q=${encodeURIComponent(query.trim())}`);
-  return asArray<EntraMemberItem>(res.users ?? res.items);
-}
+export const fetchIntunePermissions = (): Promise<IntunePermissionCheck> =>
+  apiJson<IntunePermissionCheck>("/api/v1/switchcraft/intune/permissions");
 
-export const runExchangeMailflow = (action: ExchangeMailflowAction, payload: Record<string, unknown>): Promise<Record<string, unknown>> =>
-  apiJson<Record<string, unknown>>("/api/v1/switchcraft/exchange/mailflow", { method: "POST", body: JSON.stringify({ action, ...payload }) });
+export const fetchGithubScripts = async (repo = "FaserF/SwitchCraft", path = "scripts"): Promise<Array<Record<string, unknown>>> =>
+  asArray((await apiJson<{ scripts?: Array<Record<string, unknown>> }>(`/api/v1/switchcraft/intune/github-scripts?repo=${encodeURIComponent(repo)}&path=${encodeURIComponent(path)}`)).scripts);
+
+export const fetchIntuneNews = async (limit = 6): Promise<Array<{ title: string; link: string; published: string }>> =>
+  asArray((await apiJson<{ items?: Array<{ title: string; link: string; published: string }> }>(`/api/v1/switchcraft/intune/news?limit=${limit}`)).items);
+
+export const toggleLauncherPlugin = (slug: string, enabled: boolean): Promise<{ ok: boolean; slug: string; enabled: boolean }> =>
+  apiJson(`/api/v1/launcher/plugins/${encodeURIComponent(slug)}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) });
+
+export const fetchSwitchCraftDashboard = (): Promise<SwitchCraftDashboardData> =>
+  apiJson<SwitchCraftDashboardData>("/api/v1/switchcraft/dashboard");
+
+export const analyzeInstallerUrl = (url: string, checkVt = false): Promise<SwitchCraftAnalyzeResult> =>
+  apiJson<SwitchCraftAnalyzeResult>("/api/v1/switchcraft/analyze-url", { method: "POST", body: JSON.stringify({ url, check_vt: checkVt }) });
+
+export const fetchArtifacts = async (): Promise<SwitchCraftArtifactItem[]> =>
+  asArray<SwitchCraftArtifactItem>((await apiJson<{ artifacts?: SwitchCraftArtifactItem[] }>("/api/v1/switchcraft/artifacts")).artifacts);
+
+export const deleteArtifact = (artifactId: string): Promise<{ ok: boolean }> =>
+  apiJson(`/api/v1/switchcraft/artifacts/${encodeURIComponent(artifactId)}`, { method: "DELETE" });
+
+export const hashWingetUrl = (url: string): Promise<{ ok: boolean; sha256: string; size_bytes: number; url: string }> =>
+  apiJson("/api/v1/switchcraft/winget/hash-url", { method: "POST", body: JSON.stringify({ url }) });
+
+export const exportWingetJson = (packageIds: string[]): Promise<{ ok: boolean; export: Record<string, unknown> }> =>
+  apiJson("/api/v1/switchcraft/winget/export", { method: "POST", body: JSON.stringify({ package_ids: packageIds }) });
+
+export const deploySwitchCraftStack = (stackId: string, mode: "script" | "windows_relay" = "script", agentId?: string): Promise<Record<string, unknown>> =>
+  apiJson(`/api/v1/switchcraft/stacks/${encodeURIComponent(stackId)}/deploy`, { method: "POST", body: JSON.stringify({ mode, agent_id: agentId }) });
+
+export const clearSwitchCraftHistory = (): Promise<{ ok: boolean; removed: number }> =>
+  apiJson("/api/v1/switchcraft/history", { method: "DELETE" });
+
+export const sendAiChat = (messages: AiChatMessage[], context?: Record<string, unknown>): Promise<{ ok: boolean; reply: string; source?: string }> =>
+  apiJson("/api/v1/switchcraft/ai/chat", { method: "POST", body: JSON.stringify({ messages, context }) });
+
+export const fetchGistSyncStatus = (): Promise<{ ok: boolean; configured: boolean }> =>
+  apiJson("/api/v1/switchcraft/gist-sync/status");
+
+export const pushGistSync = (token?: string, gistId?: string): Promise<GistSyncResult> =>
+  apiJson("/api/v1/switchcraft/gist-sync/push", { method: "POST", body: JSON.stringify({ token, gist_id: gistId }) });
+
+export const pullGistSync = (token?: string, gistId?: string): Promise<GistSyncResult> =>
+  apiJson("/api/v1/switchcraft/gist-sync/pull", { method: "POST", body: JSON.stringify({ token, gist_id: gistId }) });
+
+export const startGistDeviceFlow = (clientId: string): Promise<Record<string, unknown>> =>
+  apiJson("/api/v1/switchcraft/gist-sync/device-start", { method: "POST", body: JSON.stringify({ client_id: clientId }) });
+
+export const pollGistDeviceFlow = (clientId: string, deviceCode: string): Promise<Record<string, unknown>> =>
+  apiJson("/api/v1/switchcraft/gist-sync/device-poll", { method: "POST", body: JSON.stringify({ client_id: clientId, device_code: deviceCode }) });
+
+export const buildCommunityContribution = (entry: Record<string, unknown>): Promise<{ ok: boolean; title: string; body: string; issue_url: string }> =>
+  apiJson("/api/v1/switchcraft/community-switches/contribute", { method: "POST", body: JSON.stringify(entry) });
 
 export async function searchWingetPackages(query: string): Promise<WingetPackage[]> {
   const res = await apiJson<{ packages?: Array<Record<string, unknown>> }>(`/api/v1/switchcraft/winget/search?q=${encodeURIComponent(query.trim())}`);

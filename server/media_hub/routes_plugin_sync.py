@@ -386,4 +386,35 @@ def build_plugin_sync_router(state: Any, get_user: Any, data_dir: Path) -> APIRo
             await ws_bus.broadcast("extensions_updated", {"reason": "plugin_sync", "user_id": principal.user_id})
         return merged
 
+    @router.post("/api/v1/launcher/plugins/{slug}/toggle", dependencies=user_auth)
+    async def toggle_launcher_plugin(
+        slug: str,
+        body: dict[str, Any],
+        principal: AuthPrincipal = Depends(get_user),  # noqa: B008
+    ) -> dict[str, Any]:
+        clean_slug = slug.strip().lower()
+        enabled = bool(body.get("enabled", True))
+        ledger = load_ledger(data_dir, principal.user_id)
+        plugins_map = ledger.setdefault("plugins", {})
+        entry = plugins_map.get(clean_slug) if isinstance(plugins_map.get(clean_slug), dict) else {}
+        now_ms = int(time.time() * 1000)
+        plugins_map[clean_slug] = {
+            **entry,
+            "slug": clean_slug,
+            "enabled": enabled,
+            "updatedAtMs": now_ms,
+        }
+        save_ledger(data_dir, principal.user_id, ledger)
+        if hasattr(state, "options") and isinstance(state.options, dict):
+            state.options[f"{clean_slug}_enabled"] = enabled
+        if hasattr(state, "ui_prefs") and isinstance(state.ui_prefs, dict):
+            state.ui_prefs[f"{clean_slug}_enabled"] = enabled
+        ws_bus = getattr(state, "ws_bus", None)
+        if ws_bus is not None and hasattr(ws_bus, "broadcast"):
+            await ws_bus.broadcast(
+                "extensions_updated",
+                {"reason": "plugin_toggle", "slug": clean_slug, "enabled": enabled, "user_id": principal.user_id},
+            )
+        return {"ok": True, "slug": clean_slug, "enabled": enabled, "updatedAtMs": now_ms}
+
     return router

@@ -92,7 +92,28 @@ object VirtualAppCatalogueBuilder {
         } else {
             emptyList()
         }
-        return base + nexScore
+        val switchCraft = if (!isTv && isPluginActive("switchcraft")) {
+            listOfNotNull(
+                androidx.core.content.ContextCompat.getDrawable(
+                    context,
+                    app.flick.tv.R.drawable.ic_virtual_switchcraft,
+                )?.let { icon ->
+                    AppEntry(
+                        packageName = de.faserf.launcherux.VirtualApps.SWITCHCRAFT_PKG,
+                        name = "SwitchCraft",
+                        artwork = icon,
+                        icon = icon,
+                        system = false,
+                        artworkIsBanner = false,
+                        canUninstall = true,
+                        category = android.content.pm.ApplicationInfo.CATEGORY_PRODUCTIVITY,
+                    )
+                },
+            )
+        } else {
+            emptyList()
+        }
+        return base + nexScore + switchCraft
     }
 
     fun isVirtualPackage(packageName: String): Boolean =

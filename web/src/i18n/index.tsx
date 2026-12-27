@@ -1,12 +1,17 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import en from "./en.json";
 import de from "./de.json";
+import switchcraftEn from "./switchcraft.en.json";
+import switchcraftDe from "./switchcraft.de.json";
 
 export type LangMode = "system" | "en" | "de";
 export type ResolvedLang = "en" | "de";
 
 const STORAGE_KEY = "smarthome_launcher_lang";
-const DICTS: Record<ResolvedLang, Record<string, unknown>> = { en, de };
+const DICTS: Record<ResolvedLang, Record<string, unknown>> = {
+  en: { ...en, switchcraft: switchcraftEn },
+  de: { ...de, switchcraft: switchcraftDe },
+};
 
 export function resolveLang(mode: LangMode, navigatorLang?: string): ResolvedLang {
   if (mode === "en" || mode === "de") return mode;

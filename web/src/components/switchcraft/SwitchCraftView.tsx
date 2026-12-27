@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
-import { Monitor, MonitorOff, RefreshCw, Wrench } from "lucide-react";
+import { Monitor, MonitorOff, RefreshCw, Sparkles, Wrench } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import {
   fetchSwitchCraftAgentStatus,
+  toggleLauncherPlugin,
   type SwitchCraftAgentStatus,
   type SwitchCraftAnalyzeResult,
 } from "../../lib/switchcraftApi";
-import { toggleExtensionState } from "../../lib/pluginsApi";
+import { AiHelperDrawer } from "./AiHelperDrawer";
 import { AnalyzerTab } from "./AnalyzerTab";
-import { IntuneExchangeTab } from "./IntuneExchangeTab";
+import { DashboardTab } from "./DashboardTab";
+import { IntunePackagingTab } from "./IntunePackagingTab";
 import { PackagingWizardTab } from "./PackagingWizardTab";
 import { StacksHistoryTab } from "./StacksHistoryTab";
 import { WindowsLocalToolsTab } from "./WindowsLocalToolsTab";
 import { WingetTab } from "./WingetTab";
 
-export type SwitchCraftTabId = "analyzer" | "wizard" | "intune" | "winget" | "stacks" | "windows";
+export type SwitchCraftTabId = "dashboard" | "analyzer" | "wizard" | "intune" | "winget" | "stacks" | "windows";
 
 export interface SwitchCraftViewProps {
   optInDisabled?: boolean;
@@ -26,6 +28,7 @@ export interface SwitchCraftViewProps {
 }
 
 const TABS: Array<{ id: SwitchCraftTabId; labelKey: string }> = [
+  { id: "dashboard", labelKey: "switchcraft.tab_dashboard" },
   { id: "analyzer", labelKey: "switchcraft.tab_analyzer" },
   { id: "wizard", labelKey: "switchcraft.tab_wizard" },
   { id: "intune", labelKey: "switchcraft.tab_intune" },
@@ -48,6 +51,8 @@ export function SwitchCraftView({
   });
   const [analysis, setAnalysis] = useState<SwitchCraftAnalyzeResult | null>(null);
   const [enabling, setEnabling] = useState(false);
+  const [enableError, setEnableError] = useState<string | null>(null);
+  const [aiOpen, setAiOpen] = useState(false);
 
   const refreshAgent = useCallback(async () => {
     setAgent(await fetchSwitchCraftAgentStatus());
@@ -60,13 +65,15 @@ export function SwitchCraftView({
 
   const handleEnable = async () => {
     setEnabling(true);
+    setEnableError(null);
     try {
-      await toggleExtensionState("switchcraft", true);
-    } catch {
-      // Allow local feature flag activation even when offline
+      await toggleLauncherPlugin("switchcraft", true);
+      onEnablePlugin?.();
+      await refreshAgent();
+    } catch (err) {
+      setEnableError(err instanceof Error ? err.message : t("common.error"));
     } finally {
       setEnabling(false);
-      onEnablePlugin?.();
     }
   };
 
@@ -84,20 +91,23 @@ export function SwitchCraftView({
           <span
             data-agent-online={agent.online ? "true" : "false"}
             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium ${
-              agent.online
-                ? "bg-ok-soft text-ok ring-1 ring-ok/30"
-                : "bg-surface-2 text-text-muted ring-1 ring-border"
+              agent.online ? "bg-ok-soft text-ok ring-1 ring-ok/30" : "bg-surface-2 text-text-muted ring-1 ring-border"
             }`}
           >
-            {agent.online ? (
-              <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />
-            )}
+            {agent.online ? <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> : <MonitorOff className="h-3.5 w-3.5" aria-hidden="true" />}
             {agent.online
               ? t("switchcraft.agent_online", { name: agent.agent_name ?? agent.hostname ?? "Windows" })
               : t("switchcraft.agent_offline")}
           </span>
+          <button
+            type="button"
+            disabled={optInDisabled}
+            onClick={() => setAiOpen(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs font-medium text-text hover:border-accent/40 disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+            {t("switchcraft.ai_helper_title")}
+          </button>
           <button
             type="button"
             disabled={optInDisabled}
@@ -133,6 +143,11 @@ export function SwitchCraftView({
               <span className="text-sm font-semibold text-text">{t("switchcraft.opt_in_title")}</span>
             </div>
             <p className="text-xs text-text-muted">{t("switchcraft.opt_in_hint")}</p>
+            {enableError && (
+              <div role="alert" className="mt-1 rounded-lg bg-danger-soft px-2.5 py-1 text-xs text-danger">
+                {enableError}
+              </div>
+            )}
           </div>
           <button
             type="button"
@@ -164,18 +179,15 @@ export function SwitchCraftView({
         ))}
       </div>
 
-      {tab === "analyzer" && (
-        <AnalyzerTab
-          disabled={optInDisabled}
-          result={analysis}
-          onAnalyzed={(res) => setAnalysis(res)}
-        />
-      )}
+      {tab === "dashboard" && <DashboardTab disabled={optInDisabled} />}
+      {tab === "analyzer" && <AnalyzerTab disabled={optInDisabled} result={analysis} onAnalyzed={(res) => setAnalysis(res)} />}
       {tab === "wizard" && <PackagingWizardTab disabled={optInDisabled} analysis={analysis} />}
-      {tab === "intune" && <IntuneExchangeTab disabled={optInDisabled} />}
+      {tab === "intune" && <IntunePackagingTab disabled={optInDisabled} />}
       {tab === "winget" && <WingetTab disabled={optInDisabled} />}
       {tab === "stacks" && <StacksHistoryTab disabled={optInDisabled} />}
       {tab === "windows" && <WindowsLocalToolsTab agent={agent} disabled={optInDisabled} />}
+
+      <AiHelperDrawer open={aiOpen} onClose={() => setAiOpen(false)} analysis={analysis} />
     </div>
   );
 }

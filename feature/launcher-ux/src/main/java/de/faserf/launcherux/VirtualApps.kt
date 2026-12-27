@@ -15,6 +15,7 @@ object VirtualApps {
     const val PLAY_STORE_PKG = "virtual.faserf.playstore"
     const val TV_REMOTE_PKG = "virtual.faserf.tvremote"
     const val AUTOMATIONS_PKG = "virtual.faserf.automations"
+    const val SWITCHCRAFT_PKG = "de.faserf.virtual.switchcraft"
     const val REAL_PLAY_STORE_PKG = "com.android.vending"
 
     data class Spec(val packageName: String, val label: String, val deletable: Boolean = false)

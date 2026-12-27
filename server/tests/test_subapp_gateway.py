@@ -22,10 +22,12 @@ from server.subapps import (
 )
 
 
-def test_catalog_contains_23_virtual_apps_plus_3_plugins() -> None:
-    assert len(SUBAPP_CATALOG) == 26
-    core = [s for s in SUBAPP_CATALOG if s.has_system_alias]
+def test_catalog_contains_25_virtual_apps_plus_3_plugins() -> None:
+    assert len(SUBAPP_CATALOG) == 28
+    core = [s for s in SUBAPP_CATALOG if s.has_system_alias and s.category != "PLUGIN"]
     assert len(core) == 13
+    sc = find_subapp("switchcraft")
+    assert sc is not None and sc.has_system_alias is True and sc.accent_color_hex == "#D64938"
     assert find_subapp("music") is not None
     assert find_subapp("webapps") is not None
     assert find_subapp("webapps").id == "pwa_host"
@@ -80,7 +82,9 @@ async def test_gateway_serves_dynamic_subapp_manifest_icon_sw_and_html(
 ) -> None:
     static_dir = tmp_path / "dist"
     static_dir.mkdir()
-    (static_dir / "index.html").write_text("<html><head><title>Launcher Hub</title></head><body>ok</body></html>", encoding="utf-8")
+    (static_dir / "index.html").write_text(
+        "<html><head><title>Launcher Hub</title></head><body>ok</body></html>", encoding="utf-8"
+    )
     (static_dir / "manifest.webmanifest").write_text(json.dumps({"name": "Launcher Hub"}), encoding="utf-8")
 
     monkeypatch.setenv("SUBAPP_BASE_DOMAIN", "example.com")

@@ -37,6 +37,7 @@ object AliasIconManager {
     const val ALIAS_MESSAGING = "app.flick.tv.MessagingLauncherAlias"
     const val ALIAS_GOOGLE_HOME = "app.flick.tv.GoogleHomeLauncherAlias"
     const val ALIAS_NEXSCORE = "de.faserf.virtualapps.alias.NexScoreAlias"
+    const val ALIAS_SWITCHCRAFT = "de.faserf.virtualapps.alias.SwitchCraftAlias"
     const val EXTRA_START_SURFACE = "faserf.start_surface"
 
     private val aliasMap: Map<String, String> = mapOf(
@@ -57,6 +58,7 @@ object AliasIconManager {
         VirtualAppRegistry.CORE_MESSAGING_HUB to ALIAS_MESSAGING,
         VirtualAppRegistry.CORE_GOOGLE_HOME to ALIAS_GOOGLE_HOME,
         "nexscore" to ALIAS_NEXSCORE,
+        "switchcraft" to ALIAS_SWITCHCRAFT,
     )
 
     fun aliasClassFor(appId: String): String? = aliasMap[appId.trim().lowercase()]
@@ -74,6 +76,7 @@ object AliasIconManager {
         VirtualAppRegistry.CORE_AGENTS, "agy", "antigravity", "coding_fleet" -> R.drawable.ic_virtual_agents
         VirtualAppRegistry.CORE_INTEGRATIONS, "plugins" -> R.drawable.ic_virtual_integrations
         "nexscore" -> R.drawable.ic_virtual_nexscore
+        "switchcraft" -> R.drawable.ic_virtual_switchcraft
         VirtualAppRegistry.CORE_UPDATES, "fleet_updates" -> R.drawable.ic_virtual_updates
         VirtualAppRegistry.CORE_STORE, "plugin_store" -> R.drawable.ic_virtual_store
         VirtualAppRegistry.CORE_MESSAGING_HUB, "messaging", "messages" -> R.drawable.ic_virtual_messaging

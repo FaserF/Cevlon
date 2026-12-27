@@ -397,6 +397,13 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
+        <activity-alias android:name="de.faserf.virtualapps.alias.SwitchCraftAlias" android:targetActivity=".VirtualAppHostActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+            <meta-data android:name="faserf.start_surface" android:value="switchcraft" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
         <receiver
             android:name=".notifications.LauncherNtfyWakeReceiver"
             android:exported="true">

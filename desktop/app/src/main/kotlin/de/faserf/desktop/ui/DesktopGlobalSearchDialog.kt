@@ -100,6 +100,18 @@ fun DesktopGlobalSearchDialog(
                         },
                     )
                 }
+                if (controller.pluginHost.isPluginActive("switchcraft") &&
+                    (q.startsWith("/sc") || q.startsWith("/winget") || "switchcraft".contains(q) || "package".contains(q) || "intune".contains(q))
+                ) {
+                    val hint = q.removePrefix("/winget").removePrefix("/sc").trim()
+                    add(
+                        GlobalSearchHit("SwitchCraft", "SwitchCraft Packaging Studio", if (hint.isNotBlank()) "Package '$hint' or inspect installer" else "Local Companion & Cloud Studio") {
+                            if (hint.isNotBlank()) controller.switchCraft.wingetList(hint)
+                            controller.navigate(DesktopRoute.SWITCHCRAFT)
+                            onDismiss()
+                        },
+                    )
+                }
             }
         }.filter { filterCat == "All" || it.category == filterCat }
     }

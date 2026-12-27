@@ -21,8 +21,6 @@ def register_windows_relay_routes(
 
     @router.post("/windows-agent/register", dependencies=auth_deps)
     async def register_windows_agent(request: Request) -> Any:
-        if (resp := gate_fn()) is not None:
-            return resp
         body = await request.json()
         try:
             rec = agents.register(
@@ -46,6 +44,11 @@ def register_windows_relay_routes(
     async def poll_windows_agent_tasks(agent_id: str, wait_s: float = 0.0) -> Any:
         if (resp := gate_fn()) is not None:
             return resp
+        if not agents.is_registered(agent_id):
+            return JSONResponse(
+                {"ok": False, "error": "agent_unregistered", "agent_id": agent_id},
+                status_code=410,
+            )
         clamped_wait = max(0.0, min(float(wait_s), 25.0))
         tasks = await agents.poll_tasks_async(agent_id, wait_s=clamped_wait)
         return {"ok": True, "agent_id": agent_id, "tasks": tasks}
@@ -87,7 +90,7 @@ def register_windows_relay_routes(
         raw_timeout = payload.get("timeout_s", DEFAULT_RELAY_TIMEOUT_S)
         try:
             timeout_s = max(0.05, min(float(raw_timeout), 60.0))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as _:
             timeout_s = DEFAULT_RELAY_TIMEOUT_S
         status_code, envelope = await agents.dispatch(
             norm_action,

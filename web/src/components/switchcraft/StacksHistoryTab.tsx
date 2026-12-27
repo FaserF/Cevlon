@@ -3,9 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { useI18n } from "../../i18n";
 import {
+  clearSwitchCraftHistory,
   deleteHistoryItem,
   deleteLibraryItem,
   deleteSwitchCraftStack,
+  deploySwitchCraftStack,
   fetchHistory,
   fetchLibrary,
   fetchStacks,
@@ -18,6 +20,7 @@ import {
   type SwitchCraftLibraryItem,
   type SwitchCraftStack,
 } from "../../lib/switchcraftApi";
+import { GistSyncPanel } from "./GistSyncPanel";
 
 export function StacksHistoryTab({ disabled = false }: { disabled?: boolean }) {
   const { t } = useI18n();
@@ -244,7 +247,33 @@ export function StacksHistoryTab({ disabled = false }: { disabled?: boolean }) {
       </section>
 
       <section className="space-y-2 border-t border-border pt-3">
-        <h3 className="text-xs font-semibold text-text">{t("switchcraft.history_list")} ({history.length})</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-xs font-semibold text-text">{t("switchcraft.history_list")} ({history.length})</h3>
+          <div className="flex gap-2">
+            <a
+              href="/api/v1/switchcraft/history/export.csv"
+              className="rounded-lg border border-border px-2.5 py-1 text-[11px] text-text hover:bg-surface-2"
+            >
+              {t("switchcraft.export_csv")}
+            </a>
+            <button
+              type="button"
+              disabled={disabled || history.length === 0}
+              onClick={() => void clearSwitchCraftHistory().then(() => setHistory([]))}
+              className="rounded-lg border border-border px-2.5 py-1 text-[11px] text-danger disabled:opacity-40"
+            >
+              {t("switchcraft.clear_history")}
+            </button>
+            <button
+              type="button"
+              disabled={disabled || stacks.length === 0}
+              onClick={() => stacks[0] && void deploySwitchCraftStack(stacks[0].id, "script").then(() => setNotice("Stack script ready"))}
+              className="rounded-lg bg-accent px-2.5 py-1 text-[11px] font-semibold text-on-accent disabled:opacity-40"
+            >
+              {t("switchcraft.deploy_stack")}
+            </button>
+          </div>
+        </div>
         {history.length === 0 ? (
           <p className="text-xs text-text-muted">{t("switchcraft.none_loaded")}</p>
         ) : (
@@ -264,6 +293,8 @@ export function StacksHistoryTab({ disabled = false }: { disabled?: boolean }) {
           </ul>
         )}
       </section>
+
+      <GistSyncPanel disabled={disabled} />
     </div>
   );
 }

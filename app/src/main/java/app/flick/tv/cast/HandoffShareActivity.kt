@@ -54,18 +54,24 @@ object HandoffShareParser {
                 )
             }
             val host = runCatching { URI(url).host }.getOrNull().orEmpty()
+            val installer = de.faserf.switchcraft.InstallerLinkClassifier.classifyText(url)
             return UniversalHandoffPayload(
                 kind = HandoffContentKind.WEB_URL,
-                title = subject?.takeIf { it.isNotBlank() } ?: host.ifBlank { "Shared Link" },
+                title = installer?.label ?: subject?.takeIf { it.isNotBlank() } ?: host.ifBlank { "Shared Link" },
                 subtitle = url,
                 webUrl = url,
+                virtualAppId = if (installer != null) "switchcraft" else null,
+                virtualAppRoute = if (installer != null) "/analyzer" else null,
             )
         }
+        val textInstaller = de.faserf.switchcraft.InstallerLinkClassifier.classifyText(text)
         return UniversalHandoffPayload(
             kind = HandoffContentKind.CLIPBOARD_TEXT,
-            title = subject?.takeIf { it.isNotBlank() } ?: text.take(42).ifBlank { "Clipboard Text" },
-            subtitle = "Clipboard snippet",
+            title = textInstaller?.label ?: subject?.takeIf { it.isNotBlank() } ?: text.take(42).ifBlank { "Clipboard Text" },
+            subtitle = if (textInstaller != null) "SwitchCraft Installer" else "Clipboard snippet",
             clipboardText = text,
+            virtualAppId = if (textInstaller != null) "switchcraft" else null,
+            virtualAppRoute = if (textInstaller != null) "/analyzer" else null,
         )
     }
 
@@ -73,16 +79,21 @@ object HandoffShareParser {
         fileName: String,
         mimeType: String,
         downloadUrl: String,
-    ): UniversalHandoffPayload = UniversalHandoffPayload(
-        kind = HandoffContentKind.SHARED_FILE,
-        title = fileName.ifBlank { "Shared File" },
-        subtitle = mimeType.ifBlank { "application/octet-stream" },
-        fileName = fileName,
-        fileMimeType = mimeType,
-        fileTransferUrl = downloadUrl,
-        streamUrl = downloadUrl,
-        contentType = mimeType,
-    )
+    ): UniversalHandoffPayload {
+        val installer = de.faserf.switchcraft.InstallerLinkClassifier.classifyFile(fileName, mimeType, downloadUrl)
+        return UniversalHandoffPayload(
+            kind = HandoffContentKind.SHARED_FILE,
+            title = fileName.ifBlank { "Shared File" },
+            subtitle = mimeType.ifBlank { "application/octet-stream" },
+            fileName = fileName,
+            fileMimeType = mimeType,
+            fileTransferUrl = downloadUrl,
+            streamUrl = downloadUrl,
+            contentType = mimeType,
+            virtualAppId = if (installer != null) "switchcraft" else null,
+            virtualAppRoute = if (installer != null) "/analyzer" else null,
+        )
+    }
 }
 
 /**

@@ -208,6 +208,7 @@ class VirtualAppHostActivity : ComponentActivity() {
             "private_dns", "privatedns", "dns" -> "Private DNS"
             "issue_reporter", "diagnostics" -> "Issue Reporter"
             "nexscore" -> "NexScore"
+            "switchcraft" -> "SwitchCraft"
             else -> manifest?.title ?: getString(R.string.app_name)
         }
         val iconRes = AliasIconManager.iconResFor(rawId)
@@ -277,6 +278,10 @@ class VirtualAppHostActivity : ComponentActivity() {
             "nexscore" -> EcosystemOverlay.NexScore(
                 initialGameId = intent?.getStringExtra("game"),
                 initialRoomCode = intent?.getStringExtra("room"),
+            )
+            "switchcraft" -> EcosystemOverlay.SwitchCraft(
+                initialQuery = intent?.getStringExtra("q"),
+                initialRoute = intent?.getStringExtra("route"),
             )
             else -> EcosystemOverlay.VirtualApp(rawId)
         }

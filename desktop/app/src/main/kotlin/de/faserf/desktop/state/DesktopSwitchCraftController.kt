@@ -12,6 +12,7 @@ import de.faserf.desktop.windows.SapPackageCommand
 import de.faserf.desktop.windows.WindowsPackagingBridge
 import de.faserf.desktop.windows.WingetScope
 import de.faserf.desktop.windows.WsbConfig
+import de.faserf.switchcraft.PeAndMsiBinaryHeaderInspector
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -50,6 +51,8 @@ data class SwitchCraftUiState(
     val lastStacksJson: String = "",
     val lastIntuneJson: String = "",
     val helpCaptures: List<HelpSwitchCapture> = emptyList(),
+    val incomingInstallerPath: String = "",
+    val localBinaryHeaderSummary: String = "",
     val agentRunning: Boolean = false,
     val agentRegistered: Boolean = false,
     val agentId: String = "",
@@ -66,6 +69,7 @@ class DesktopSwitchCraftController(
     private val http: OkHttpClient = OkHttpClient(),
     private val hubBaseUrlProvider: () -> String = { "" },
     private val hubTokenProvider: () -> String = { "" },
+    private val companionEndpointProvider: () -> String? = { null },
 ) {
     private val _state = MutableStateFlow(SwitchCraftUiState())
     val state: StateFlow<SwitchCraftUiState> = _state.asStateFlow()
@@ -132,6 +136,37 @@ class DesktopSwitchCraftController(
     fun runNwSapSetupAdmin(command: SapPackageCommand, executablePath: String = WindowsPackagingBridge.DEFAULT_SAP_ADMIN_EXE): PackagingResult<CommandExecutionResult> =
         bridge.runNwSapSetupAdmin(command, executablePath).also { recordResult("runNwSapSetupAdmin", it, ::formatCommandResult) }
 
+    fun setIncomingInstallerPath(path: String): String {
+        val clean = path.trim()
+        val summary = if (clean.isNotEmpty() && File(clean).isFile) {
+            val info = PeAndMsiBinaryHeaderInspector.inspect(File(clean))
+            buildString {
+                append("${info.fileName} · ${info.format}")
+                info.installerFramework?.let { append(" ($it)") }
+                info.architecture?.let { append(" · $it") }
+                info.productName?.let { append("\nProduct: $it") }
+                (info.productVersion ?: info.fileVersion)?.let { append(" · v$it") }
+                info.companyName?.let { append("\nPublisher: $it") }
+                if (info.isSigned) append("\nSigned: yes")
+                if (info.silentDisabled) append("\nWarning: silent mode disabled")
+                if (info.isCorrupted) append("\nWarning: ${info.corruptionReason ?: "corrupted header"}")
+            }
+        } else ""
+        _state.update { it.copy(incomingInstallerPath = clean, localBinaryHeaderSummary = summary, lastOutput = summary.ifBlank { it.lastOutput }, lastError = null) }
+        return summary
+    }
+
+    fun openCloudStudioUrl(): String? {
+        val base = hubBaseUrlProvider().trim().trimEnd('/')
+        return if (base.isEmpty()) null else "$base/?subapp=switchcraft"
+    }
+
+    fun factoryResetLocalCache(baseDir: Path): Boolean = runCatching {
+        if (java.nio.file.Files.exists(baseDir)) baseDir.toFile().deleteRecursively()
+        _state.update { it.copy(incomingInstallerPath = "", localBinaryHeaderSummary = "", lastOutput = "", lastWsbPath = "", lastError = null, helpCaptures = emptyList()) }
+        true
+    }.getOrDefault(false)
+
     // --- Hub Windows-Agent Registration & HTTP Task Polling Loop ---
 
     suspend fun registerWindowsAgent(
@@ -142,16 +177,18 @@ class DesktopSwitchCraftController(
     ): Result<JSONObject> {
         val body = JSONObject().put("agent_id", agentId).put("hostname", hostname)
             .put("platform", "windows").put("version", version).put("capabilities", JSONArray(capabilities))
+        companionEndpointProvider()?.trim()?.takeIf { it.isNotEmpty() }?.let { body.put("endpoint", it) }
         return hubPost("/api/v1/switchcraft/windows-agent/register", body, updateBusy = false)
             .onSuccess { _state.update { s -> s.copy(agentRegistered = true, agentId = agentId, lastError = null) } }
             .onFailure { err -> _state.update { s -> s.copy(agentRegistered = false, lastError = err.message ?: "Agent registration failed") } }
     }
 
-    suspend fun pollAndExecuteAgentTasks(agentId: String = defaultAgentId()): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun pollAndExecuteAgentTasks(agentId: String = defaultAgentId(), waitSeconds: Int = 25): Result<Int> = withContext(Dispatchers.IO) {
         val base = hubBaseUrlProvider().trim().trimEnd('/')
         if (base.isEmpty()) return@withContext Result.failure(IllegalStateException("Hub URL is not configured"))
         runCatching {
-            val pollReq = Request.Builder().url("$base/api/v1/switchcraft/windows-agent/tasks/${encodeSeg(agentId)}").get().applyHubAuth().build()
+            val query = if (waitSeconds > 0) "?wait_s=${waitSeconds.coerceIn(1, 60)}" else ""
+            val pollReq = Request.Builder().url("$base/api/v1/switchcraft/windows-agent/tasks/${encodeSeg(agentId)}$query").get().applyHubAuth().build()
             val raw = http.newCall(pollReq).execute().use { resp ->
                 if (!resp.isSuccessful) error("Hub HTTP ${resp.code}")
                 resp.body?.string().orEmpty()
@@ -193,7 +230,11 @@ class DesktopSwitchCraftController(
                     }
                     pollAndExecuteAgentTasks(agentId).onFailure { err ->
                         _state.update { it.copy(lastError = err.message ?: "Agent poll failed") }
-                        if (err.message?.contains("404") == true) registered = false
+                        val msg = err.message.orEmpty()
+                        if (msg.contains("404") || msg.contains("410")) {
+                            registered = false
+                            _state.update { it.copy(agentRegistered = false) }
+                        }
                     }
                     delay(pollIntervalMs.coerceAtLeast(250L))
                 }
@@ -238,10 +279,6 @@ class DesktopSwitchCraftController(
 
     suspend fun generateIntuneHub(payload: JSONObject): Result<JSONObject> =
         hubPost("/api/v1/switchcraft/intune/apps", payload)
-            .onSuccess { j -> _state.update { it.copy(lastIntuneJson = j.toString(2)) } }
-
-    suspend fun fetchEntraGroups(filterQuery: String? = null): Result<JSONObject> =
-        hubGet("/api/v1/switchcraft/entra/groups${querySuffix("filter_query", filterQuery)}")
             .onSuccess { j -> _state.update { it.copy(lastIntuneJson = j.toString(2)) } }
 
     suspend fun searchCommunitySwitches(query: String): Result<JSONObject> =

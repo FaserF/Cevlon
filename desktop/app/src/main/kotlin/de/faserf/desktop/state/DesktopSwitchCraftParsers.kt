@@ -6,35 +6,41 @@ import de.faserf.desktop.windows.SapPackageCommand
 import de.faserf.desktop.windows.WindowsRegistry
 import de.faserf.desktop.windows.WsbConfig
 import de.faserf.desktop.windows.WsbMappedFolder
+import de.faserf.switchcraft.RelayDetectionSpec
+import de.faserf.switchcraft.SwitchCraftRelayCodec
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Pure JSON decoders for incoming SwitchCraft `switchcraft_relay` requests. */
+/** Pure JSON decoders for incoming SwitchCraft `switchcraft_relay` requests backed by `switchcraft-core`. */
 internal object DesktopSwitchCraftParsers {
     fun parseDetectionRule(obj: JSONObject): DetectionRule? {
         val src = obj.optJSONObject("rule") ?: obj
-        return when (src.optString("type").lowercase()) {
-            "file" -> DetectionRule.FileDetectionRule(
-                path = src.optString("path"),
-                exactVersion = src.optString("exact_version").ifBlank { null },
-                minVersion = src.optString("min_version").ifBlank { null },
+        return when (val spec = SwitchCraftRelayCodec.parseDetection(src)) {
+            is RelayDetectionSpec.File -> DetectionRule.FileDetectionRule(
+                path = spec.path,
+                exactVersion = spec.exactVersion,
+                minVersion = spec.minVersion,
             )
-            "registry" -> {
-                val root = when (src.optString("root").uppercase()) {
+            is RelayDetectionSpec.Registry -> {
+                val root = when (spec.hive.uppercase()) {
                     "HKCU", "CURRENT_USER" -> WindowsRegistry.Root.CURRENT_USER
                     "HKCR", "CLASSES_ROOT" -> WindowsRegistry.Root.CLASSES_ROOT
                     else -> WindowsRegistry.Root.LOCAL_MACHINE
                 }
                 DetectionRule.RegistryDetectionRule(
                     root = root,
-                    keyPath = src.optString("key_path"),
-                    valueName = src.optString("value_name"),
-                    expectedValue = src.optString("expected_value").ifBlank { null },
-                    checkExistsOnly = src.optBoolean("check_exists_only", false),
+                    keyPath = spec.keyPath,
+                    valueName = spec.valueName,
+                    expectedValue = spec.expectedValue,
+                    checkExistsOnly = spec.checkExistsOnly,
                 )
             }
-            "msi" -> DetectionRule.MsiProductCodeRule(src.optString("product_code"))
-            else -> null
+            is RelayDetectionSpec.Msi -> DetectionRule.MsiProductCodeRule(spec.productCode)
+            is RelayDetectionSpec.PowerShell -> DetectionRule.PowerShellDetectionRule(
+                script = spec.script,
+                timeoutMillis = spec.timeoutMillis,
+            )
+            null -> null
         }
     }
 

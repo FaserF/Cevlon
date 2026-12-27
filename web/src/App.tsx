@@ -273,12 +273,14 @@ function AppShellInner() {
         hermesEnabled,
         appsEnabled,
         commsEnabled,
+        switchcraftEnabled,
+        hideUnavailableFeatures,
         setRoute,
         goMedia,
         onOpenHandoff: () => openHandoffPicker(),
         onThemeChange: handleThemeChange,
       }),
-    [appsEnabled, commsEnabled, goMedia, handleThemeChange, hermesEnabled, mediaEnabled, openHandoffPicker, t],
+    [appsEnabled, commsEnabled, goMedia, handleThemeChange, hermesEnabled, hideUnavailableFeatures, mediaEnabled, openHandoffPicker, switchcraftEnabled, t],
   );
 
   const pageTitle = route === "media" ? t("media.title") : route === "about" ? t("nav.about") : t("app.title");

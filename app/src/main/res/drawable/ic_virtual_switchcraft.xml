@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108">
+                <item android:color="#FF2B120E" android:offset="0.0" />
+                <item android:color="#FF1A0A08" android:offset="0.55" />
+                <item android:color="#FF0E0504" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,0h108v108h-108z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="32" android:centerY="26" android:gradientRadius="78">
+                <item android:color="#66D64938" android:offset="0.0" />
+                <item android:color="#00000000" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Isometric installer package cube -->
+    <path android:fillColor="#FFD64938" android:fillAlpha="0.34"
+        android:pathData="M54,24 L80,38 L80,68 L54,84 L28,68 L28,38 Z" />
+    <path android:strokeColor="#FFFDF2F0" android:strokeWidth="3.0" android:strokeLineJoin="round"
+        android:pathData="M54,24 L80,38 L80,68 L54,84 L28,68 L28,38 Z" />
+    <path android:strokeColor="#FFFDF2F0" android:strokeWidth="2.6"
+        android:pathData="M28,38 L54,52 L80,38 M54,52 L54,84" />
+    <!-- Silent switch lightning toggle glyph -->
+    <path android:fillColor="#FFFF8C7A"
+        android:pathData="M56,33 L44,47 L53,47 L50,59 L64,43 L54,43 Z" />
+</vector>

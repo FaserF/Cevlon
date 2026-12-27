@@ -223,11 +223,9 @@ class DesktopAppController(
             ),
         )
         if (initialPrefs.omnideskEnabled && pluginHost.isPluginActive("omnidesk-peripherals")) {
-            scope.launch {
-                omnideskSidecar.ensureStarted()
-                refreshOmniDeskStatus()
-            }
+            scope.launch { omnideskSidecar.ensureStarted(); refreshOmniDeskStatus() }
         }
+        if (pluginHost.isPluginActive("switchcraft")) switchCraft.startAgentLoop(scope)
         scope.launch { reconnectRelay() }
         scope.launch { pollPlaybackLoopImpl() }
         if (initialPrefs.companionEnabled) startCompanionServer(initialPrefs)

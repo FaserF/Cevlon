@@ -21,3 +21,6 @@ secrets:
   virustotal_api_key:
     name: VirusTotal-API-Schlüssel
     description: Optionaler API-Schlüssel für VirusTotal-Reputationsprüfungen von Installern.
+  github_gist_token:
+    name: GitHub-Gist-Token
+    description: Optionales GitHub-Token für Cloud-Sync von SwitchCraft-Bibliothek/Stacks per Gist und Community-Switch-IssueOps.

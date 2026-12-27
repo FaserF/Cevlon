@@ -1006,10 +1006,12 @@
       "category": "packaging",
       "virtual_app_id": "switchcraft",
       "platforms": [
+        "android_phone",
         "windows",
         "web"
       ],
       "platform_capabilities": {
+        "android_phone": "remote_relay",
         "windows": "native",
         "web": "remote_relay"
       },

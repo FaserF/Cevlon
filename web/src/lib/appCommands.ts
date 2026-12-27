@@ -9,6 +9,8 @@ export interface BuildAppCommandsInput {
   hermesEnabled: boolean;
   appsEnabled: boolean;
   commsEnabled: boolean;
+  switchcraftEnabled?: boolean;
+  hideUnavailableFeatures?: boolean;
   setRoute: (route: AppRouteId) => void;
   goMedia: (tab: MediaSuiteTab) => void;
   onOpenHandoff: () => void;
@@ -21,6 +23,8 @@ export function buildAppCommands({
   hermesEnabled,
   appsEnabled,
   commsEnabled,
+  switchcraftEnabled = false,
+  hideUnavailableFeatures = false,
   setRoute,
   goMedia,
   onOpenHandoff,
@@ -44,7 +48,9 @@ export function buildAppCommands({
     ...(appsEnabled ? [{ id: "cmd-apps", title: t("nav.apps"), group: "Navigate", onSelect: () => setRoute("apps") }] : []),
     ...(commsEnabled ? [{ id: "cmd-comms", title: t("nav.comms"), group: "Navigate", onSelect: () => setRoute("comms") }] : []),
     { id: "cmd-plugins", title: t("nav.plugins"), group: "Navigate", onSelect: () => setRoute("plugins") },
-    { id: "cmd-switchcraft", title: t("nav.switchcraft"), group: "Navigate", onSelect: () => setRoute("switchcraft") },
+    ...(switchcraftEnabled || !hideUnavailableFeatures
+      ? [{ id: "cmd-switchcraft", title: t("nav.switchcraft"), group: "Navigate", onSelect: () => setRoute("switchcraft") }]
+      : []),
     { id: "cmd-nexscore", title: t("nav.nexscore"), group: "Navigate", onSelect: () => setRoute("nexscore") },
     { id: "cmd-settings", title: t("nav.settings"), group: "Navigate", onSelect: () => setRoute("settings") },
     { id: "cmd-about", title: t("nav.about"), group: "Navigate", onSelect: () => setRoute("about") },

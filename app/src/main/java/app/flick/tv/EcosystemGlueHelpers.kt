@@ -395,6 +395,7 @@ internal object EcosystemGlueHelpers {
         VirtualApps.AUTOMATIONS_PKG, "de.faserf.virtual.automations" -> "automations"
         "de.faserf.virtual.hermes.agy" -> "agents"
         "de.faserf.virtual.nexscore" -> "nexscore"
+        "de.faserf.virtual.switchcraft" -> "switchcraft"
         VirtualApps.TV_REMOTE_PKG -> "tv_remote"
         else -> null
     }

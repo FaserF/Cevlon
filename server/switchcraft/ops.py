@@ -4,14 +4,19 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
 import os
 import re
+import socket
 import tempfile
+import time
+import urllib.request
 import uuid
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from fastapi import HTTPException, UploadFile
 
@@ -47,14 +52,113 @@ def _artifacts_dir(state: Any = None) -> Path:
     return get_switchcraft_data_dir(state) / "artifacts"
 
 
+def prune_old_artifacts(
+    state: Any = None,
+    *,
+    max_age_s: float = 86_400.0,
+    max_total_bytes: int = 2 * 1024 * 1024 * 1024,
+) -> int:
+    """Remove expired or over-quota ``.intunewin`` artifacts."""
+    folder = _artifacts_dir(state)
+    if not folder.is_dir():
+        return 0
+    now = time.time()
+    removed = 0
+    files: list[tuple[float, int, Path]] = []
+    for item in folder.glob("*.intunewin"):
+        try:
+            st = item.stat()
+        except OSError:
+            continue
+        if max_age_s > 0 and (now - st.st_mtime) > max_age_s:
+            item.unlink(missing_ok=True)
+            removed += 1
+        else:
+            files.append((st.st_mtime, st.st_size, item))
+    total_bytes = sum(sz for _, sz, _ in files)
+    if total_bytes > max_total_bytes:
+        for _mtime, sz, item in sorted(files, key=lambda t: t[0]):
+            if total_bytes <= max_total_bytes:
+                break
+            item.unlink(missing_ok=True)
+            total_bytes -= sz
+            removed += 1
+    return removed
+
+
+def list_artifacts(state: Any = None) -> list[dict[str, Any]]:
+    """Return metadata for stored ``.intunewin`` artifacts."""
+    prune_old_artifacts(state)
+    folder = _artifacts_dir(state)
+    if not folder.is_dir():
+        return []
+    items: list[dict[str, Any]] = []
+    for path in sorted(folder.glob("*.intunewin"), key=lambda p: p.stat().st_mtime, reverse=True):
+        st = path.stat()
+        aid = path.stem
+        items.append(
+            {
+                "artifact_id": aid,
+                "filename": path.name,
+                "size_bytes": st.st_size,
+                "created_at": st.st_mtime,
+                "download_url": f"/api/v1/switchcraft/artifacts/{aid}",
+            }
+        )
+    return items
+
+
+def delete_artifact(artifact_id: str, state: Any = None) -> bool:
+    """Delete a stored ``.intunewin`` artifact by ID."""
+    path = resolve_artifact_path(artifact_id, state)
+    if path is None:
+        return False
+    path.unlink(missing_ok=True)
+    return True
+
+
 def save_intunewin_artifact(raw_bytes: bytes, state: Any = None) -> tuple[str, Path]:
     """Persist built ``.intunewin`` bytes under ``DATA_DIR/switchcraft/artifacts/<id>.intunewin``."""
+    prune_old_artifacts(state)
     artifact_id = str(uuid.uuid4())
     folder = _artifacts_dir(state)
     folder.mkdir(parents=True, exist_ok=True)
     target = folder / f"{artifact_id}.intunewin"
     target.write_bytes(raw_bytes)
     return artifact_id, target
+
+
+def validate_public_https_url(raw_url: str) -> str:
+    """Validate that ``raw_url`` is HTTPS and resolves strictly to public IP addresses."""
+    parsed = urlparse(raw_url.strip())
+    if parsed.scheme.lower() != "https" or not parsed.hostname:
+        raise ValueError("Only public HTTPS URLs are permitted")
+    host = parsed.hostname
+    if host.lower() in {"localhost", "localhost.localdomain"}:
+        raise ValueError("Loopback URL is blocked")
+    infos = socket.getaddrinfo(host, parsed.port or 443, type=socket.SOCK_STREAM)
+    for info in infos:
+        addr = ipaddress.ip_address(info[4][0])
+        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast or addr.is_reserved:
+            raise ValueError("Non-public target address is blocked")
+    return raw_url.strip()
+
+
+def download_url_limited(raw_url: str, dest_path: Path, max_bytes: int) -> str:
+    """Download an SSRF-validated HTTPS installer to ``dest_path`` with size cap."""
+    safe_url = validate_public_https_url(raw_url)
+    req = urllib.request.Request(safe_url, headers={"User-Agent": "SwitchCraft-Hub/12.0"})
+    total = 0
+    with urllib.request.urlopen(req, timeout=30) as resp, dest_path.open("wb") as out:  # noqa: S310
+        while chunk := resp.read(_UPLOAD_CHUNK):
+            total += len(chunk)
+            if total > max_bytes:
+                raise HTTPException(
+                    status_code=413,
+                    detail={"error": "file_too_large", "max_bytes": max_bytes},
+                )
+            out.write(chunk)
+    return Path(urlparse(safe_url).path).name or "installer.bin"
 
 
 def resolve_artifact_path(artifact_id: str, state: Any = None) -> Path | None:
@@ -202,8 +306,14 @@ def analyze_installer_file(
     detection_hints = analysis_dict.get("detection_hints") or []
     installer_type = str(analysis_dict.get("installer_type") or "Unknown")
     product_version = str(analysis_dict.get("product_version") or "")
-    silent_install = " ".join(str(s) for s in install_switches) if isinstance(install_switches, list) else str(install_switches)
-    silent_uninstall = " ".join(str(s) for s in uninstall_switches) if isinstance(uninstall_switches, list) else str(uninstall_switches)
+    silent_install = (
+        " ".join(str(s) for s in install_switches) if isinstance(install_switches, list) else str(install_switches)
+    )
+    silent_uninstall = (
+        " ".join(str(s) for s in uninstall_switches)
+        if isinstance(uninstall_switches, list)
+        else str(uninstall_switches)
+    )
     detection_hint = str(detection_hints[0]) if isinstance(detection_hints, list) and detection_hints else ""
 
     result: dict[str, Any] = {
@@ -260,10 +370,11 @@ async def build_intunewin_from_uploads(
 
         resolved_setup = Path(setup_file).name if setup_file else primary_name
         resolved_out = Path(output_filename).name if output_filename else None
-        pkg = build_intunewin(
-            source_dir=src_dir,
-            setup_file=resolved_setup,
-            output_dir=out_dir,
+        pkg = await asyncio.to_thread(
+            build_intunewin,
+            src_dir,
+            resolved_setup,
+            out_dir,
             package_name=package_name,
             output_filename=resolved_out,
         )
@@ -309,7 +420,7 @@ def _parse_ai_fields(suggestion: str) -> dict[str, str]:
                         parsed[key] = str(raw[key]).strip()
                 return parsed
         except ValueError as exc:
-            logging.getLogger(__name__).debug("Ignored expected fallback error: %s", exc)
+            _LOGGER.debug("Ignoring non-JSON AI suggestion payload: %s", exc)
     for line in suggestion.splitlines():
         low = line.strip().lower()
         if low.startswith("install:") or low.startswith("silent install:"):

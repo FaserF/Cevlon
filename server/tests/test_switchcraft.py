@@ -81,7 +81,10 @@ def test_disabled_gate(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert "winget_list" in data["relay_actions"]
     assert "winget_list" in RELAY_ACTIONS
 
-    assert client.post("/api/v1/switchcraft/generate/ps", json={"app_name": "Demo", "installer_file": "d.exe"}).status_code == 503
+    assert (
+        client.post("/api/v1/switchcraft/generate/ps", json={"app_name": "Demo", "installer_file": "d.exe"}).status_code
+        == 503
+    )
     assert client.get("/api/v1/switchcraft/history").status_code == 503
     assert client.post("/api/v1/switchcraft/windows-relay/detect", json={}).status_code == 503
 
@@ -96,9 +99,21 @@ def test_analyze_pe_msi_and_msix_flat_and_nested(monkeypatch: pytest.MonkeyPatch
     ).json()
     assert pe_data["ok"] is True
     for key in (
-        "filename", "file_name", "engine", "installer_type", "sha256",
-        "product_name", "product_version", "version", "silent_install",
-        "silent_uninstall", "detection_hint", "osv_status", "vt_status", "security", "analysis",
+        "filename",
+        "file_name",
+        "engine",
+        "installer_type",
+        "sha256",
+        "product_name",
+        "product_version",
+        "version",
+        "silent_install",
+        "silent_uninstall",
+        "detection_hint",
+        "osv_status",
+        "vt_status",
+        "security",
+        "analysis",
     ):
         assert key in pe_data
     assert pe_data["filename"] == pe_data["file_name"] == "setup.exe"
@@ -163,9 +178,15 @@ def test_generators_winget_community_and_ai(monkeypatch: pytest.MonkeyPatch, tmp
         def search_packages(self, query: str, *, take: int = 10) -> list[Any]:
             return [
                 SimpleNamespace(
-                    package_identifier="7zip.7zip", name="7-Zip", publisher="Igor Pavlov",
-                    latest_version="24.09", description="Archiver", homepage="https://example.com",
-                    license="LGPL", tags=["archive"], source="winget.run",
+                    package_identifier="7zip.7zip",
+                    name="7-Zip",
+                    publisher="Igor Pavlov",
+                    latest_version="24.09",
+                    description="Archiver",
+                    homepage="https://example.com",
+                    license="LGPL",
+                    tags=["archive"],
+                    source="winget.run",
                 )
             ]
 
@@ -176,21 +197,38 @@ def test_generators_winget_community_and_ai(monkeypatch: pytest.MonkeyPatch, tmp
 
     client, state = _build_app(tmp_path, switchcraft_winget_client=_FakeWinget())
 
-    ps = client.post("/api/v1/switchcraft/generate/ps", json={"app_name": "DemoApp", "installer_file": "demo.msi"}).json()
+    ps = client.post(
+        "/api/v1/switchcraft/generate/ps", json={"app_name": "DemoApp", "installer_file": "demo.msi"}
+    ).json()
     assert ps["ok"] and ps["content"] and ps["filename"] == "install.ps1" and "install.ps1" in ps["files"]
 
-    psadt = client.post("/api/v1/switchcraft/generate/psadt", json={"app_name": "DemoApp", "installer_file": "demo.exe"}).json()
+    psadt = client.post(
+        "/api/v1/switchcraft/generate/psadt", json={"app_name": "DemoApp", "installer_file": "demo.exe"}
+    ).json()
     assert psadt["ok"] and "Open-ADTSession" in psadt["content"] and psadt["files"]
 
-    mac = client.post("/api/v1/switchcraft/generate/macos", json={"file_path": "Demo.pkg", "include_mobileconfig": True}).json()
+    mac = client.post(
+        "/api/v1/switchcraft/generate/macos", json={"file_path": "Demo.pkg", "include_mobileconfig": True}
+    ).json()
     assert mac["ok"] and "#!/bin/bash" in mac["content"] and "profile.mobileconfig" in mac["files"]
 
     wg = client.post(
         "/api/v1/switchcraft/generate/winget-manifest",
         json={
-            "package_identifier": "Contoso.DemoApp", "package_version": "1.0.0", "publisher": "Contoso",
-            "package_name": "DemoApp", "short_description": "Demo", "license_name": "MIT",
-            "installers": [{"architecture": "x64", "installer_url": "https://example.com/demo.exe", "installer_sha256": "a" * 64, "installer_type": "inno"}],
+            "package_identifier": "Contoso.DemoApp",
+            "package_version": "1.0.0",
+            "publisher": "Contoso",
+            "package_name": "DemoApp",
+            "short_description": "Demo",
+            "license_name": "MIT",
+            "installers": [
+                {
+                    "architecture": "x64",
+                    "installer_url": "https://example.com/demo.exe",
+                    "installer_sha256": "a" * 64,
+                    "installer_type": "inno",
+                }
+            ],
         },
     ).json()
     assert wg["ok"] and len(wg["files"]) == 3 and wg["content"] and wg["filename"]
@@ -220,7 +258,13 @@ def test_generators_winget_community_and_ai(monkeypatch: pytest.MonkeyPatch, tmp
     monkeypatch.setattr("server.switchcraft.ops.omniroute_chat_text", _fake_chat)
     state.options["omniroute_url"] = "https://omni.example.test/v1"
     ai_on = client.post("/api/v1/switchcraft/ai/suggest", json={"prompt": "flags?"}).json()
-    assert ai_on["ok"] and ai_on["silent_install"] == "/S" and ai_on["detection_key"] and ai_on["rationale"] and ai_on["suggestion"]
+    assert (
+        ai_on["ok"]
+        and ai_on["silent_install"] == "/S"
+        and ai_on["detection_key"]
+        and ai_on["rationale"]
+        and ai_on["suggestion"]
+    )
 
 
 def test_graph_full_routes_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -239,44 +283,27 @@ def test_graph_full_routes_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
         def list_scripts(self, token: str, kind: str = "powershell") -> list[dict[str, Any]]:
             return [{"id": "scr-1", "kind": kind}]
 
-        def list_groups(self, token: str, filter_query: str | None = None) -> list[dict[str, Any]]:
-            return [{"id": "grp-1", "displayName": "Pkg-Users"}]
+        def list_app_assignments(self, token: str, app_id: str) -> list[dict[str, Any]]:
+            return [{"id": "asg-1", "intent": "required"}]
 
-        def create_group(self, token: str, name: str, desc: str, group_types: Any = None) -> dict[str, Any]:
-            return {"id": "grp-2", "displayName": name}
-
-        def list_group_members(self, token: str, group_id: str) -> list[dict[str, Any]]:
-            return [{"id": "usr-1", "displayName": "Alice"}]
-
-        def add_group_member(self, token: str, group_id: str, user_id: str) -> bool:
+        def delete_app_assignment(self, token: str, app_id: str, assignment_id: str) -> bool:
             return True
 
-        def remove_group_member(self, token: str, group_id: str, user_id: str) -> bool:
-            return True
+        def add_supersedence(
+            self, token: str, child_id: str, parent_id: str, uninstall_previous: bool = True
+        ) -> dict[str, Any]:
+            return {"sourceId": child_id, "targetId": parent_id}
 
-        def search_users(self, token: str, query: str) -> list[dict[str, Any]]:
-            return [{"id": "usr-1", "displayName": f"Match {query}"}]
+        @staticmethod
+        def verify_token_permissions(token: str) -> dict[str, Any]:
+            return {
+                "valid_jwt": True,
+                "roles": ["DeviceManagementApps.ReadWrite.All"],
+                "scopes": [],
+                "missing_recommended": [],
+            }
 
-    class _FakeExchange:
-        def send_test_email(self, token: str, sender: str, recipient: str, **kwargs: Any) -> bool:
-            return True
-
-        def search_messages(self, token: str, mailbox: str, query: str | None = None, top: int = 20) -> list[dict[str, Any]]:
-            return [{"id": "msg-1"}]
-
-        def get_oof_settings(self, token: str, mailbox: str) -> dict[str, Any]:
-            return {"status": "disabled"}
-
-        def set_oof_settings(self, token: str, mailbox: str, oof_data: dict[str, Any]) -> bool:
-            return True
-
-        def get_delegates(self, token: str, mailbox: str) -> list[dict[str, Any]]:
-            return [{"user": "bob@example.com"}]
-
-        def get_mail_traffic_stats(self, token: str, period: str = "D7") -> list[dict[str, Any]]:
-            return [{"period": period, "sent": 42}]
-
-    client, _ = _build_app(tmp_path, switchcraft_intune_client=_FakeIntune(), switchcraft_exchange_client=_FakeExchange())
+    client, _ = _build_app(tmp_path, switchcraft_intune_client=_FakeIntune())
     hdr = {"X-Graph-Token": "tok"}
 
     up = client.post(
@@ -286,22 +313,71 @@ def test_graph_full_routes_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
         data={"app_info": '{"displayName": "Demo"}'},
     )
     assert up.status_code == 200 and up.json()["app_id"] == "msi-app-1"
+    assert (
+        client.get("/api/v1/switchcraft/intune/apps/app-1/assignments", headers=hdr).json()["assignments"][0]["id"]
+        == "asg-1"
+    )
+    assert client.delete("/api/v1/switchcraft/intune/apps/app-1/assignments/asg-1", headers=hdr).json()["ok"] is True
+    assert (
+        client.post(
+            "/api/v1/switchcraft/intune/apps/app-1/supersedence", json={"token": "tok", "parent_app_id": "app-0"}
+        ).json()["ok"]
+        is True
+    )
+    assert client.get("/api/v1/switchcraft/intune/permissions", headers=hdr).json()["valid_jwt"] is True
 
-    assert client.get("/api/v1/switchcraft/entra/groups/grp-1/members", headers=hdr).json()["members"][0]["id"] == "usr-1"
-    assert client.post("/api/v1/switchcraft/entra/groups/grp-1/members", json={"token": "tok", "user_id": "usr-2"}).json()["ok"] is True
-    assert client.delete("/api/v1/switchcraft/entra/groups/grp-1/members?user_id=usr-2", headers=hdr).json()["ok"] is True
-    assert client.get("/api/v1/switchcraft/entra/users?q=alice", headers=hdr).json()["users"][0]["id"] == "usr-1"
+    # CUSM deduplication: Entra & Exchange endpoints must NOT exist on SwitchCraft router
+    assert client.get("/api/v1/switchcraft/entra/groups", headers=hdr).status_code == 404
+    assert (
+        client.post("/api/v1/switchcraft/exchange/mailflow", json={"token": "tok", "action": "test_mail"}).status_code
+        == 404
+    )
 
-    for payload in (
-        {"token": "tok", "action": "test_mail", "sender": "a@e.com", "recipient": "b@e.com"},
-        {"token": "tok", "action": "search_messages", "mailbox": "a@e.com"},
-        {"token": "tok", "action": "get_oof", "mailbox": "a@e.com"},
-        {"token": "tok", "action": "set_oof", "mailbox": "a@e.com", "oof_data": {"status": "disabled"}},
-        {"token": "tok", "action": "get_delegates", "mailbox": "a@e.com"},
-        {"token": "tok", "action": "traffic_stats", "period": "D7"},
-    ):
-        resp = client.post("/api/v1/switchcraft/exchange/mailflow", json=payload)
-        assert resp.status_code == 200 and resp.json()["ok"] is True
+
+def test_studio_endpoints_and_unregistered_agent_410(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    async def _mock_ai_offline(_state: Any, _body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        return 503, {"ok": False, "error": "omniroute_not_configured"}
+
+    monkeypatch.setenv("SWITCHCRAFT_ENABLED", "false")
+    client, state = _build_app(tmp_path, enabled=False)
+
+    # Registration must succeed even while SwitchCraft is disabled so Desktop stays discoverable
+    reg = client.post("/api/v1/switchcraft/windows-agent/register", json={"agent_id": "win-pre", "hostname": "pc"})
+    assert reg.status_code == 200 and state.switchcraft_agents.is_registered("win-pre") is True
+
+    # Enable live via options (same path as /api/v1/launcher/plugins/switchcraft/toggle)
+    state.options["switchcraft_enabled"] = True
+    assert client.get("/api/v1/switchcraft/status").json()["enabled"] is True
+
+    # Unknown/expired agent receives 410 Gone so Desktop immediately re-registers
+    gone = client.get("/api/v1/switchcraft/windows-agent/tasks/missing-agent")
+    assert gone.status_code == 410 and gone.json()["error"] == "agent_unregistered"
+
+    # Dashboard, Stack deploy script, History CSV, AI Chat fallback, Gist status, IssueOps
+    stack = client.post("/api/v1/switchcraft/stacks", json={"name": "Base", "packages": ["7zip.7zip"]}).json()["item"]
+    dep = client.post(f"/api/v1/switchcraft/stacks/{stack['id']}/deploy", json={"mode": "script"}).json()
+    assert dep["ok"] is True and "7zip.7zip" in dep["script"]
+
+    dash = client.get("/api/v1/switchcraft/dashboard").json()
+    assert dash["ok"] is True and dash["totals"]["stacks"] == 1
+
+    csv_resp = client.get("/api/v1/switchcraft/history/export.csv")
+    assert csv_resp.status_code == 200 and "stack_deploy" in csv_resp.text
+
+    monkeypatch.setenv("OMNIROUTE_URL", "")
+    monkeypatch.setenv("OMNIROUTE_BASE_URL", "")
+    monkeypatch.setattr("server.switchcraft.routes_studio.request_ai_suggestion", _mock_ai_offline)
+    ai_resp = client.post(
+        "/api/v1/switchcraft/ai/chat", json={"messages": [{"role": "user", "content": "exit code 1603"}]}
+    )
+    assert ai_resp.status_code == 200 and ai_resp.json()["source"] == "offline_heuristic"
+
+    assert client.get("/api/v1/switchcraft/gist-sync/status").json()["configured"] is False
+    issue = client.post(
+        "/api/v1/switchcraft/community-switches/contribute", json={"name": "Demo", "silent_switches": ["/S"]}
+    ).json()
+    assert issue["ok"] is True and "switchcraft-db" in issue["issue_url"]
+    assert client.get("/api/v1/switchcraft/artifacts").json()["ok"] is True
 
 
 def test_long_poll_relay_round_trip_and_timeout(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -323,7 +399,9 @@ def test_long_poll_relay_round_trip_and_timeout(monkeypatch: pytest.MonkeyPatch,
         transport = httpx.ASGITransport(app=app)
         async with httpx.AsyncClient(transport=transport, base_url="http://test") as ac:
             relay_task = asyncio.create_task(
-                ac.post("/api/v1/switchcraft/windows-relay/winget_list", json={"agent_id": "win-lp-1", "timeout_s": 5.0})
+                ac.post(
+                    "/api/v1/switchcraft/windows-relay/winget_list", json={"agent_id": "win-lp-1", "timeout_s": 5.0}
+                )
             )
             await asyncio.sleep(0.05)
             polled = await ac.get("/api/v1/switchcraft/windows-agent/tasks/win-lp-1")
@@ -360,7 +438,10 @@ def test_crud_and_health_feature_flags(monkeypatch: pytest.MonkeyPatch, tmp_path
         assert created.status_code == 201 and created.json()["item"]["name"] == f"{col}-ü-item"
         item_id = created.json()["item"]["id"]
         assert client.get(f"/api/v1/switchcraft/{col}").json()["items"][0]["id"] == item_id
-        assert client.put(f"/api/v1/switchcraft/{col}/{item_id}", json={"name": "updated"}).json()["item"]["name"] == "updated"
+        assert (
+            client.put(f"/api/v1/switchcraft/{col}/{item_id}", json={"name": "updated"}).json()["item"]["name"]
+            == "updated"
+        )
         assert client.delete(f"/api/v1/switchcraft/{col}/{item_id}").status_code == 200
 
     async def _check_health() -> None:

@@ -2,7 +2,11 @@
 import { useRef, useState } from "react";
 import { Copy, FileUp, ShieldAlert, ShieldCheck, X } from "lucide-react";
 import { useI18n } from "../../i18n";
-import { analyzeInstaller, type SwitchCraftAnalyzeResult } from "../../lib/switchcraftApi";
+import {
+  analyzeInstaller,
+  analyzeInstallerUrl,
+  type SwitchCraftAnalyzeResult,
+} from "../../lib/switchcraftApi";
 
 export interface AnalyzerTabProps {
   disabled?: boolean;
@@ -31,6 +35,7 @@ export function AnalyzerTab({ disabled = false, result, onAnalyzed }: AnalyzerTa
   const [checkVt, setCheckVt] = useState(false);
   const [checkOsv, setCheckOsv] = useState(false);
   const [osvInput, setOsvInput] = useState("");
+  const [urlInput, setUrlInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -44,6 +49,21 @@ export function AnalyzerTab({ disabled = false, result, onAnalyzed }: AnalyzerTa
         check_vt: checkVt,
         osv_packages: checkOsv ? parseOsvInput(osvInput) ?? osvInput.trim() : undefined,
       });
+      onAnalyzed(analyzed);
+    } catch {
+      setError(t("common.error"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUrlAnalyze = async () => {
+    const clean = urlInput.trim();
+    if (!clean || disabled) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const analyzed = await analyzeInstallerUrl(clean, checkVt);
       onAnalyzed(analyzed);
     } catch {
       setError(t("common.error"));
@@ -113,6 +133,25 @@ export function AnalyzerTab({ disabled = false, result, onAnalyzed }: AnalyzerTa
         >
           <X className="h-3.5 w-3.5" aria-hidden="true" />
           Clear
+        </button>
+      </div>
+
+      <div className="flex flex-wrap gap-2 rounded-2xl border border-border bg-surface/40 px-4 py-3">
+        <input
+          type="url"
+          value={urlInput}
+          disabled={disabled || busy}
+          onChange={(e) => setUrlInput(e.target.value)}
+          placeholder="https://example.org/installer.exe"
+          className="min-w-[220px] flex-1 rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs text-text"
+        />
+        <button
+          type="button"
+          disabled={disabled || busy || !urlInput.trim()}
+          onClick={() => void handleUrlAnalyze()}
+          className="rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent disabled:opacity-50"
+        >
+          {t("switchcraft.analyze_url_btn")}
         </button>
       </div>
 

@@ -35,7 +35,7 @@ def _list_device_backups(data_dir: Path, device_id: str) -> list[dict[str, Any]]
             meta = json.loads(meta_path.read_text(encoding="utf-8"))
             if (dev_dir / f"{meta['backup_id']}.zip").is_file():
                 out.append(meta)
-        except (OSError, ValueError, KeyError):
+        except (OSError, ValueError, KeyError) as _:
             continue
     return out
 
@@ -67,7 +67,10 @@ def register_launcher_and_ecosystem_tools(core: Any, state: Any) -> None:
                 queue_mode=str(args.get("queue_mode") or "open_guest"),
             )
             return {"ok": True, "room": room.to_dict()}
-        return {"together_rooms": state.together_rooms.list_rooms(), "group_sessions": list(state.group_sessions.sessions.keys())}
+        return {
+            "together_rooms": state.together_rooms.list_rooms(),
+            "group_sessions": list(state.group_sessions.sessions.keys()),
+        }
 
     @core.tool(
         "media_handoff_transfer",
@@ -110,15 +113,28 @@ def register_launcher_and_ecosystem_tools(core: Any, state: Any) -> None:
                 r.raise_for_status()
                 return {
                     "configured": True,
-                    "libraries": [{"id": f.get("ItemId"), "name": f.get("Name"), "type": f.get("CollectionType")} for f in (r.json() or [])],
+                    "libraries": [
+                        {"id": f.get("ItemId"), "name": f.get("Name"), "type": f.get("CollectionType")}
+                        for f in (r.json() or [])
+                    ],
                 }
-            r = await client.get(f"{jf_url}/Items", headers=headers, params={"SearchTerm": query, "Recursive": "true", "Limit": limit})
+            r = await client.get(
+                f"{jf_url}/Items", headers=headers, params={"SearchTerm": query, "Recursive": "true", "Limit": limit}
+            )
             r.raise_for_status()
             items = (r.json() or {}).get("Items") or []
             return {
                 "configured": True,
                 "query": query,
-                "items": [{"id": it.get("Id"), "name": it.get("Name"), "type": it.get("Type"), "year": it.get("ProductionYear")} for it in items],
+                "items": [
+                    {
+                        "id": it.get("Id"),
+                        "name": it.get("Name"),
+                        "type": it.get("Type"),
+                        "year": it.get("ProductionYear"),
+                    }
+                    for it in items
+                ],
             }
 
     @core.tool(
@@ -172,7 +188,10 @@ def register_launcher_and_ecosystem_tools(core: Any, state: Any) -> None:
     @core.tool(
         "media_launcher_backup_restore",
         "Return verified restore download metadata for a specific or latest launcher backup snapshot.",
-        {"type": "object", "properties": {"device_id": {"type": "string", "default": "default"}, "backup_id": {"type": "string"}}},
+        {
+            "type": "object",
+            "properties": {"device_id": {"type": "string", "default": "default"}, "backup_id": {"type": "string"}},
+        },
         read_only=False,
         category="launcher",
     )
@@ -203,3 +222,64 @@ def register_launcher_and_ecosystem_tools(core: Any, state: Any) -> None:
             "capabilities": state.extensions.private_capabilities_status(),
             "extensions": state.extensions.list_extensions_summary(),
         }
+
+    @core.tool(
+        "switchcraft_winget_search",
+        "Search Winget packages via SwitchCraft's 3-tier lookup (winget.run / winget-pkgs / offline catalog).",
+        {
+            "type": "object",
+            "properties": {"query": {"type": "string"}, "take": {"type": "integer", "default": 10}},
+            "required": ["query"],
+        },
+        read_only=True,
+        category="switchcraft",
+    )
+    async def _sc_winget_search(args: dict[str, Any]) -> dict[str, Any]:
+        from server.switchcraft.core_loader import is_switchcraft_enabled, load_packaging_core
+
+        if not is_switchcraft_enabled(state):
+            return {"ok": False, "error": "switchcraft_disabled"}
+        if not load_packaging_core():
+            return {"ok": False, "error": "packaging_core_unavailable"}
+        from faserf_packaging.clients.winget_client import WingetClient
+
+        pkgs = WingetClient().search_packages(str(args.get("query") or ""), take=int(args.get("take") or 10))
+        return {
+            "ok": True,
+            "packages": [
+                {"id": p.package_identifier, "name": p.name, "version": p.latest_version, "source": p.source}
+                for p in pkgs
+            ],
+        }
+
+    @core.tool(
+        "switchcraft_windows_relay",
+        "Dispatch a packaging action to a paired Windows Companion node (approval required for sign/install/sandbox).",
+        {
+            "type": "object",
+            "properties": {"action": {"type": "string"}, "payload": {"type": "object"}, "agent_id": {"type": "string"}},
+            "required": ["action"],
+        },
+        read_only=False,
+        category="switchcraft",
+    )
+    async def _sc_windows_relay(args: dict[str, Any]) -> dict[str, Any]:
+        from server.switchcraft.core_loader import is_switchcraft_enabled
+
+        if not is_switchcraft_enabled(state):
+            return {"ok": False, "error": "switchcraft_disabled"}
+        action = str(args.get("action") or "").strip().lower()
+        if action in {"sign", "winget_install", "launch_sandbox", "sap_admin"}:
+            return {
+                "ok": False,
+                "approval_required": True,
+                "action": action,
+                "message": f"Action '{action}' requires explicit user approval.",
+            }
+        agents = getattr(state, "switchcraft_agents", None)
+        if agents is None:
+            return {"ok": False, "error": "windows_agent_registry_unavailable"}
+        code, env = await agents.dispatch(
+            action, dict(args.get("payload") or {}), preferred_agent_id=args.get("agent_id")
+        )
+        return {"status_code": code, **env}

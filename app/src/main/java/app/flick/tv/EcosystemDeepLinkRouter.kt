@@ -164,6 +164,12 @@ internal object EcosystemDeepLinkRouter {
                 ecosystem.openOverlay(EcosystemOverlay.NexScore(initialGameId = gameId, initialRoomCode = roomCode), standalone)
                 true
             }
+            "switchcraft" -> {
+                val q = uri.getQueryParameter("q")?.takeIf { it.isNotBlank() }
+                val route = uri.getQueryParameter("route")?.takeIf { it.isNotBlank() } ?: firstSeg.takeIf { it.isNotBlank() }
+                ecosystem.openOverlay(EcosystemOverlay.SwitchCraft(initialQuery = q, initialRoute = route), standalone)
+                true
+            }
             "pc-remote", "pc_remote", "pcremote", "windows-remote", "windows_remote" -> {
                 val targetHost = uri.getQueryParameter("host")?.takeIf { it.isNotBlank() }
                     ?: firstSeg.takeIf { it.isNotBlank() }

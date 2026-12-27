@@ -19,9 +19,11 @@ preset_defaults:
   faserf_default: true
 engine: native:switchcraft
 platforms:
+  - android_phone
   - windows
   - web
 platform_capabilities:
+  android_phone: remote_relay
   windows: native
   web: remote_relay
 companion_requirements:
@@ -51,3 +53,4 @@ schema:
 secrets:
   - intune_client_secret
   - virustotal_api_key
+  - github_gist_token

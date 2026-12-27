@@ -107,6 +107,7 @@ fun DesktopAppStorePanel(
     enableWinget: Boolean = true,
     pairedDevices: List<Pair<String, String>> = emptyList(),
     onSendRemoteInstall: (suspend (targetDeviceId: String, payloadJson: String) -> Result<String>)? = null,
+    onPackageInSwitchCraft: ((String) -> Unit)? = null,
     onHandoff: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -201,6 +202,9 @@ fun DesktopAppStorePanel(
                     app = app,
                     enableWinget = enableWinget,
                     canPushRemote = selectedTargetDevice.isNotBlank() && onSendRemoteInstall != null,
+                    onPackageInSwitchCraft = if (onPackageInSwitchCraft != null && !app.wingetId.isNullOrBlank()) {
+                        { onPackageInSwitchCraft(app.wingetId!!) }
+                    } else null,
                     onInstallLocal = {
                         scope.launch {
                             val wingetId = app.wingetId
@@ -258,6 +262,7 @@ private fun DesktopAppCard(
     app: StoreAppListing,
     enableWinget: Boolean,
     canPushRemote: Boolean,
+    onPackageInSwitchCraft: (() -> Unit)? = null,
     onInstallLocal: () -> Unit,
     onUpgradeLocal: () -> Unit,
     onPushRemote: () -> Unit,
@@ -279,6 +284,9 @@ private fun DesktopAppCard(
             }
             Spacer(Modifier.width(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onPackageInSwitchCraft != null) {
+                    OutlinedButton(onClick = onPackageInSwitchCraft) { Text("SwitchCraft") }
+                }
                 if (canPushRemote) {
                     OutlinedButton(onClick = onPushRemote) { Text(tr("desk_app_store_push")) }
                 }

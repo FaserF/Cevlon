@@ -455,6 +455,11 @@ internal fun FaserfOverlayHost(
                         onOpenPluginSettings = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialTab = "plugins")) },
                     )
                 }
+                is EcosystemOverlay.SwitchCraft -> SwitchCraftPhoneHostScreen(
+                    context = context, ecoCfg = ecoCfg, isTv = isTv,
+                    initialQuery = target.initialQuery, initialRoute = target.initialRoute,
+                    onBack = dismissOverlay, onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
+                )
                 EcosystemOverlay.None -> Unit
                 else -> FaserfUtilityOverlayRoute(
                     context = context, target = target, ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv,

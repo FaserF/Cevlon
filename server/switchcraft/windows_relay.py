@@ -27,6 +27,7 @@ RELAY_ACTIONS: frozenset[str] = frozenset(
 
 DEFAULT_HEARTBEAT_TTL_S = 120.0
 DEFAULT_RELAY_TIMEOUT_S = 25.0
+DEFAULT_RESULT_TTL_S = 300.0
 
 
 @dataclass
@@ -60,10 +61,35 @@ class WindowsAgentRegistry:
         self._lock = threading.Lock()
         self._agents: dict[str, WindowsAgentRecord] = {}
         self._pending: dict[str, list[dict[str, Any]]] = {}
-        self._results: dict[str, dict[str, Any]] = {}
+        self._results: dict[str, tuple[float, dict[str, Any]]] = {}
         self._result_waiters: dict[str, tuple[asyncio.AbstractEventLoop, asyncio.Event]] = {}
         self._task_waiters: dict[str, list[tuple[asyncio.AbstractEventLoop, asyncio.Event]]] = {}
         self._dispatcher: Callable[[WindowsAgentRecord, str, dict[str, Any]], Any] | None = None
+        self._ws_publisher: Callable[[dict[str, Any]], Any] | None = None
+
+    def set_ws_publisher(self, publisher: Callable[[dict[str, Any]], Any] | None) -> None:
+        """Attach optional async/sync WS broadcast publisher for instant relay push."""
+        self._ws_publisher = publisher
+
+    def is_registered(self, agent_id: str) -> bool:
+        """Return True if ``agent_id`` is currently registered and within heartbeat TTL."""
+        cutoff = time.time() - self._ttl_s
+        with self._lock:
+            rec = self._agents.get(agent_id)
+            if rec is None:
+                return False
+            if rec.last_seen < cutoff:
+                self._agents.pop(agent_id, None)
+                self._pending.pop(agent_id, None)
+                self._task_waiters.pop(agent_id, None)
+                return False
+            return True
+
+    def _evict_expired_results_locked(self) -> None:
+        cutoff = time.time() - DEFAULT_RESULT_TTL_S
+        stale = [tid for tid, (ts, _val) in self._results.items() if ts < cutoff]
+        for tid in stale:
+            self._results.pop(tid, None)
 
     def set_dispatcher(
         self,
@@ -161,7 +187,8 @@ class WindowsAgentRegistry:
     def submit_result(self, task_id: str, result: dict[str, Any]) -> bool:
         """Store ``result`` for ``task_id`` and wake any awaiting relay caller."""
         with self._lock:
-            self._results[task_id] = dict(result)
+            self._evict_expired_results_locked()
+            self._results[task_id] = (time.time(), dict(result))
             waiter = self._result_waiters.pop(task_id, None)
         if waiter is not None:
             loop, event = waiter
@@ -190,9 +217,7 @@ class WindowsAgentRegistry:
                     "ok": False,
                     "error": "paired_windows_required",
                     "action": action,
-                    "message": (
-                        f"Action '{action}' requires an online paired Windows Companion node."
-                    ),
+                    "message": (f"Action '{action}' requires an online paired Windows Companion node."),
                 },
             )
 
@@ -230,15 +255,23 @@ class WindowsAgentRegistry:
         event = asyncio.Event()
         with self._lock:
             self._result_waiters[task_id] = (loop, event)
-            self._pending.setdefault(agent.agent_id, []).append(
-                {
-                    "task_id": task_id,
-                    "action": action,
-                    "payload": dict(payload),
-                    "created_at": time.time(),
-                }
-            )
+            task_item = {
+                "task_id": task_id,
+                "action": action,
+                "payload": dict(payload),
+                "created_at": time.time(),
+            }
+            self._pending.setdefault(agent.agent_id, []).append(task_item)
             self._notify_task_waiters_locked(agent.agent_id)
+        if self._ws_publisher is not None:
+            try:
+                pub_res = self._ws_publisher({"type": "switchcraft_relay", "agent_id": agent.agent_id, **task_item})
+                if inspect.isawaitable(pub_res):
+                    await pub_res
+            except Exception as exc:  # noqa: BLE001
+                import logging
+
+                logging.getLogger("hub.switchcraft.relay").debug("WS relay publish failed: %s", exc)
 
         try:
             await asyncio.wait_for(event.wait(), timeout=max(0.05, float(timeout_s)))
@@ -259,7 +292,8 @@ class WindowsAgentRegistry:
             )
 
         with self._lock:
-            result_data = self._results.pop(task_id, {})
+            entry = self._results.pop(task_id, None)
+            result_data = entry[1] if isinstance(entry, tuple) and len(entry) == 2 else (entry or {})
         return (
             200,
             {

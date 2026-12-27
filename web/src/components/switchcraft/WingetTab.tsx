@@ -8,6 +8,7 @@ import {
   downloadTextFile,
   fetchWingetPackageDetail,
   generateWingetManifest,
+  hashWingetUrl,
   searchWingetPackages,
   type WingetManifestBundle,
   type WingetPackage,
@@ -193,9 +194,19 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
           <input value={installerUrl} onChange={(e) => setInstallerUrl(e.target.value)} disabled={disabled} placeholder="https://example.invalid/setup.exe" className="rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs text-text" />
           <input value={sha256} onChange={(e) => setSha256(e.target.value)} disabled={disabled} placeholder="SHA-256" className="rounded-xl border border-border bg-bg/70 px-3 py-2 font-mono text-xs text-text" />
         </div>
-        <button type="submit" disabled={disabled || busy || !pkgId.trim() || !name.trim()} className="rounded-xl bg-ok px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-ok/90 disabled:opacity-50">
-          {t("switchcraft.winget_generate")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="submit" disabled={disabled || busy || !pkgId.trim() || !name.trim()} className="rounded-xl bg-ok px-3.5 py-2 text-xs font-semibold text-on-accent hover:bg-ok/90 disabled:opacity-50">
+            {t("switchcraft.winget_generate")}
+          </button>
+          <button
+            type="button"
+            disabled={disabled || busy || !installerUrl.trim()}
+            onClick={() => void hashWingetUrl(installerUrl.trim()).then((r) => { setSha256(r.sha256); setNotice(`SHA-256: ${r.sha256.slice(0, 12)}…`); }).catch(() => setNotice(t("common.error")))}
+            className="rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs font-medium text-text disabled:opacity-50"
+          >
+            {t("switchcraft.auto_hash_btn")}
+          </button>
+        </div>
       </form>
 
       {notice && <p className="text-xs font-medium text-accent-text">{notice}</p>}

@@ -35,6 +35,12 @@ internal fun DesktopAppController.createDesktopClipboardSync(
     onBlockedByPrivacy = { res -> _state.update { it.copy(toast = "Clipboard blocked (${res.reason})") } },
     onFileDropped = { files ->
         val f = files.firstOrNull() ?: return@DesktopClipboardSync
+        if (de.faserf.switchcraft.InstallerLinkClassifier.isInstallerFile(f.name) && pluginHost.isPluginActive("switchcraft")) {
+            switchCraft.setIncomingInstallerPath(f.absolutePath)
+            navigate(DesktopRoute.SWITCHCRAFT)
+            _state.update { it.copy(toast = "SwitchCraft: inspecting ${f.name}") }
+            return@DesktopClipboardSync
+        }
         scope.launch {
             val up = clipboardSync.uploadDropFile(
                 baseUrl = _state.value.preferences.launcherAccountBaseUrl.ifBlank { _state.value.preferences.mediaHubBaseUrl },
@@ -129,6 +135,7 @@ internal fun resolveDesktopRouteForVirtualApp(appId: String, route: String?): De
         hint.contains("remote") || hint.contains("tv") -> DesktopRoute.TV_REMOTE
         hint.contains("omni") || hint.contains("light") -> DesktopRoute.OMNIDESK
         hint.contains("switchcraft") || hint.contains("packaging") -> DesktopRoute.SWITCHCRAFT
+        hint.contains("nexscore") -> DesktopRoute.NEXSCORE
         hint.contains("setting") -> DesktopRoute.SETTINGS
         else -> DesktopRoute.HUB
     }

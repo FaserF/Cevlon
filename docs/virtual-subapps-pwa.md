@@ -36,7 +36,7 @@ Every **Smart Home Launcher** Virtual App (**13 Core** + **12 Hermes Domain**) a
 | `omnidesk` | OmniDesk | `omnidesk` | Shortcut/Recents | `vapp_omnidesk` | — | — |
 | `pwa_host` | Web Apps | `webapps` | Shortcut/Recents | `vapp_pwa_host` | — | — |
 | `nexscore` | NexScore | `nexscore` | Plugin | `vapp_nexscore` | — | — |
-| `switchcraft` | SwitchCraft | `switchcraft` | Plugin | `vapp_switchcraft` | — | — |
+| `switchcraft` | SwitchCraft | `switchcraft` | Plugin (Phone Alias) | `vapp_switchcraft` | — | Yes |
 | `morphe` | Morphe | `morphe` | Plugin | `vapp_morphe` | — | — |
 
 ---

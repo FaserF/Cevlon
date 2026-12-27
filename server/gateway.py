@@ -33,14 +33,7 @@ from server.config import (
     get_upstream_hub_url,
 )
 from server.subapps import (
-    build_public_subapp_config,
-    build_subapp_manifest,
-    find_subapp,
-    inject_subapp_head,
     load_subapp_config,
-    render_subapp_icon_svg,
-    render_subapp_sw,
-    resolve_subapp_from_host,
     rewrite_sso_set_cookie,
 )
 
@@ -227,7 +220,9 @@ def create_gateway_app(
     resolved_hermes = (
         hermes_url or os.environ.get("HERMES_HUB_INTERNAL_URL", f"http://127.0.0.1:{DEFAULT_HERMES_INTERNAL_PORT}")
     ).rstrip("/")
-    resolved_static = static_dir or Path(os.environ.get("HUB_STATIC_DIR", str(Path(__file__).resolve().parent.parent / "web" / "dist")))
+    resolved_static = static_dir or Path(
+        os.environ.get("HUB_STATIC_DIR", str(Path(__file__).resolve().parent.parent / "web" / "dist"))
+    )
 
     app = web.Application(client_max_size=260 * 1024 * 1024)
     app[KEY_MEDIA_URL] = resolved_media
@@ -288,7 +283,9 @@ def create_gateway_app(
             ws_client = await session.ws_connect(ws_target, headers=headers, heartbeat=25)
         except aiohttp.WSServerHandshakeError as exc:
             if exc.status >= 500:
-                log.warning("Upstream WS %s rejected handshake (%s): %s", _redact_url(ws_target), exc.status, exc.message)
+                log.warning(
+                    "Upstream WS %s rejected handshake (%s): %s", _redact_url(ws_target), exc.status, exc.message
+                )
             else:
                 log.debug("Upstream WS %s rejected handshake (%s): %s", _redact_url(ws_target), exc.status, exc.message)
             return web.json_response({"error": exc.message or "upstream rejected websocket"}, status=exc.status)
@@ -300,7 +297,7 @@ def create_gateway_app(
             ws_server = web.WebSocketResponse(heartbeat=25)
             try:
                 await ws_server.prepare(request)
-            except (ConnectionResetError, OSError):
+            except (ConnectionResetError, OSError) as _:
                 log.debug("Client disconnected before WS upgrade completed for %s", request.rel_url)
                 return web.Response(status=499)
 
@@ -369,7 +366,9 @@ def create_gateway_app(
                     skip_resp |= {"content-encoding", "content-length"}
                 resp_headers = {k: v for k, v in upstream_resp.headers.items() if k.lower() not in skip_resp}
                 if request.path.startswith("/api/v1/stream/"):
-                    resp_headers.setdefault("Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length")
+                    resp_headers.setdefault(
+                        "Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length"
+                    )
                 stream = web.StreamResponse(status=upstream_resp.status, headers=resp_headers)
                 subapp_cfg = load_subapp_config(get_subapp_yaml_config())
                 for cookie_val in upstream_resp.headers.getall("Set-Cookie", []):
@@ -386,7 +385,11 @@ def create_gateway_app(
                     await stream.write_eof()
                 except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, RuntimeError) as exc:
                     msg = str(exc).lower()
-                    if isinstance(exc, RuntimeError) and "closing transport" not in msg and "client disconnected" not in msg:
+                    if (
+                        isinstance(exc, RuntimeError)
+                        and "closing transport" not in msg
+                        and "client disconnected" not in msg
+                    ):
                         raise
                     log.debug("Client disconnected during proxied %s stream (%s)", service, _redact_url(target_url))
                 return stream
@@ -394,85 +397,14 @@ def create_gateway_app(
             log.warning("Upstream %s unavailable (%s): %s", service, _redact_url(target_url), exc)
             return web.json_response({"error": "upstream_unavailable", "service": service}, status=502)
 
-    def _active_subapp(request: web.Request):
-        cfg = load_subapp_config(get_subapp_yaml_config())
-        host_hdr = request.headers.get("X-Forwarded-Host") or request.host
-        return cfg, resolve_subapp_from_host(host_hdr, cfg)
-
-    async def handle_subapp_config(request: web.Request) -> web.Response:
-        cfg, active = _active_subapp(request)
-        payload = build_public_subapp_config(cfg)
-        payload["activeSubAppId"] = active.id if active else None
-        return web.json_response(payload)
-
-    async def handle_subapp_icon(request: web.Request) -> web.Response:
-        app_id = request.match_info.get("app_id", "").strip().lower()
-        spec = find_subapp(app_id)
-        if spec is None:
-            return web.json_response({"error": "unknown_subapp"}, status=404)
-        return web.Response(
-            text=render_subapp_icon_svg(spec),
-            content_type="image/svg+xml",
-            headers={"Cache-Control": "public, max-age=86400"},
-        )
-
-    async def handle_manifest(request: web.Request) -> web.StreamResponse:
-        _, active = _active_subapp(request)
-        if active is not None:
-            return web.json_response(
-                build_subapp_manifest(active),
-                content_type="application/manifest+json",
-                headers={"Cache-Control": "no-cache"},
-            )
-        manifest_file = resolved_static / "manifest.webmanifest"
-        if manifest_file.is_file():
-            return web.FileResponse(manifest_file)
-        return web.json_response({"name": identity.display_name, "short_name": identity.short_name, "start_url": "./"}, content_type="application/manifest+json")
-
-    async def handle_sw(request: web.Request) -> web.StreamResponse:
-        _, active = _active_subapp(request)
-        if active is not None:
-            return web.Response(
-                text=render_subapp_sw(active),
-                content_type="application/javascript",
-                headers={"Cache-Control": "no-cache", "Service-Worker-Allowed": "/"},
-            )
-        sw_file = resolved_static / "sw.js"
-        if sw_file.is_file():
-            return web.FileResponse(sw_file)
-        return web.Response(text="", content_type="application/javascript")
-
-    async def handle_spa(request: web.Request) -> web.StreamResponse:
-        rel = request.match_info.get("tail", "").lstrip("/")
-        if rel and rel != "index.html":
-            candidate = (resolved_static / rel).resolve()
-            if resolved_static.resolve() in candidate.parents and candidate.is_file():
-                return web.FileResponse(candidate)
-        index = resolved_static / "index.html"
-        if index.is_file():
-            cfg, active = _active_subapp(request)
-            if active is not None:
-                raw_html = await asyncio.to_thread(index.read_text, encoding="utf-8")
-                return web.Response(
-                    text=inject_subapp_head(raw_html, active, cfg),
-                    content_type="text/html",
-                    charset="utf-8",
-                    headers={"Cache-Control": "no-cache"},
-                )
-            return web.FileResponse(index)
-        return web.json_response({"service": identity.service_id, "canonical_name": identity.slug, "status": "spa_not_built"}, status=200)
+    from server.gateway_subapps import register_subapp_routes
 
     app.router.add_get("/api/health", handle_health)
-    app.router.add_get("/api/v1/subapps/config", handle_subapp_config)
-    app.router.add_get("/subapp-icon/{app_id}.svg", handle_subapp_icon)
-    app.router.add_get("/manifest.webmanifest", handle_manifest)
-    app.router.add_get("/sw.js", handle_sw)
     app.router.add_route("*", "/api/{tail:.*}", handle_proxy)
     app.router.add_route("*", "/a2a/{tail:.*}", handle_proxy)
     app.router.add_route("*", "/ws/{tail:.*}", handle_proxy)
     app.router.add_route("*", "/v2/{tail:.*}", handle_proxy)
-    app.router.add_get("/", handle_spa)
-    app.router.add_get("/{tail:.*}", handle_spa)
+    register_subapp_routes(app, resolved_static, identity, get_subapp_yaml_config)
     return app
 
 

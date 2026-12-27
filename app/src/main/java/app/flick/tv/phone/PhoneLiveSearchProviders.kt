@@ -115,7 +115,17 @@ object PhoneLiveSearchEngine {
                 }
             } else null
             val storeDef = if (phoneCfg.liveSearchStore) {
-                async { withTimeoutOrNull(1800L) { fetchFDroidHits(q) }.orEmpty() }
+                async {
+                    val isScCmd = q.startsWith("/winget ", ignoreCase = true) || q.startsWith("/sc ", ignoreCase = true)
+                    val hubBase = ecoCfg.hermesHubUrl.ifBlank { ecoCfg.mediaHubUrl }.trim().trimEnd('/')
+                    val scActive = de.faserf.common.minios.MiniOsProviderBridge.isPluginActive("switchcraft")
+                    if (isScCmd && hubBase.isNotBlank() && scActive) {
+                        val term = q.substringAfter(' ').trim()
+                        withTimeoutOrNull(1500L) { fetchSwitchCraftWingetHits(hubBase, term) }.orEmpty()
+                    } else {
+                        withTimeoutOrNull(1800L) { fetchFDroidHits(q) }.orEmpty()
+                    }
+                }
             } else null
 
             LiveSearchBundle(
@@ -192,6 +202,27 @@ object PhoneLiveSearchEngine {
         FaserfLogger.d("LiveSearch", "F-Droid search skipped: ${err.message}")
     }.getOrDefault(emptyList())
 
+    private fun fetchSwitchCraftWingetHits(hubBase: String, query: String): List<LiveStoreSearchHit> = runCatching {
+        val enc = URLEncoder.encode(query, "UTF-8")
+        val req = Request.Builder().url("$hubBase/api/v1/switchcraft/winget/search?q=$enc").build()
+        http.newCall(req).execute().use { res ->
+            if (!res.isSuccessful) return emptyList()
+            val arr = JSONObject(res.body?.string().orEmpty()).optJSONArray("results") ?: return emptyList()
+            (0 until minOf(arr.length(), 5)).mapNotNull { idx ->
+                val obj = arr.optJSONObject(idx) ?: return@mapNotNull null
+                val id = obj.optString("id").ifBlank { obj.optString("package_identifier") }.takeIf(String::isNotBlank) ?: return@mapNotNull null
+                LiveStoreSearchHit(
+                    packageName = "switchcraft:$id",
+                    name = obj.optString("name", id),
+                    summary = "${obj.optString("version")} · SwitchCraft WinGet".trim(' ', '·'),
+                    sourceLabel = "SwitchCraft",
+                )
+            }
+        }
+    }.onFailure { err ->
+        FaserfLogger.d("LiveSearch", "SwitchCraft WinGet search skipped: ${err.message}")
+    }.getOrDefault(emptyList())
+
     fun openSpotifySearch(context: Context, query: String) {
         val enc = URLEncoder.encode(query, "UTF-8")
         val appIntent = Intent(Intent.ACTION_VIEW, Uri.parse("spotify:search:$enc")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -205,6 +236,12 @@ object PhoneLiveSearchEngine {
 
     /** Prefers Aurora Store if installed, then Play Store / market://, then F-Droid web page. */
     fun openInStoreOrAurora(context: Context, packageName: String, query: String) {
+        if (packageName.startsWith("switchcraft:")) {
+            val id = packageName.removePrefix("switchcraft:")
+            val scUri = Uri.parse("faserf-app://switchcraft?q=${URLEncoder.encode(id, "UTF-8")}")
+            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, scUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
+        }
         val hasAurora = runCatching { context.packageManager.getPackageInfo("com.aurora.store", 0); true }.getOrDefault(false)
         val marketUri = if (packageName.isNotBlank()) Uri.parse("market://details?id=$packageName")
         else Uri.parse("market://search?q=${URLEncoder.encode(query, "UTF-8")}")

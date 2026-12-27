@@ -97,6 +97,7 @@ dependencies {
     implementation("de.faserf:device-mesh-core:11.3.0")
     implementation("de.faserf:config-backup-core:11.3.0")
     implementation("de.faserf:notify-core:11.2.0")
+    implementation("de.faserf:switchcraft-core:12.1.0")
 
     if (isIsolatedDesktopBuild) {
         implementation("dev.edde746:compose-dcomp-host:0.5.0")

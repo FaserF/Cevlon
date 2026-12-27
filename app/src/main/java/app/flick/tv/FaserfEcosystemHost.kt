@@ -444,6 +444,7 @@ class FaserfEcosystemHost(private val context: Context) {
             VirtualAppRegistry.CORE_VIRTUAL_ANDROID, "virtual-android", "cloud_android", "cloud-android" -> EcosystemOverlay.VirtualAndroid()
             "agents", "agy", "antigravity", "agy_headless", "coding_fleet" -> EcosystemOverlay.Agents()
             "nexscore" -> EcosystemOverlay.NexScore()
+            "switchcraft" -> EcosystemOverlay.SwitchCraft()
             else -> {
                 val manifest = VirtualAppRegistry.findById(id) ?: return false
                 EcosystemOverlay.VirtualApp(manifest.id)
