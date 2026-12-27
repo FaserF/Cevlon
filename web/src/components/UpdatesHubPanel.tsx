@@ -9,6 +9,7 @@ import {
   fetchUpdateSettings,
   installManagedUpdateItem,
   refreshManagedUpdateItem,
+  runUpdateProviderAction,
   saveUpdateSettings,
   skipManagedUpdateItem,
   triggerUpdateEngineCheck,
@@ -233,6 +234,27 @@ export function UpdatesHubPanel() {
                       </a>
                     ) : null;
                   })()}
+                  {item.phase === "RESTART_REQUIRED" && (
+                    <span className="rounded-lg bg-warn/20 px-2 py-1 text-[10px] font-semibold text-warn">
+                      Restart required
+                    </span>
+                  )}
+                  {item.phase === "RESTART_REQUIRED" && item.provider_id === "update-source-jellyfin" && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void runUpdateProviderAction(item.provider_id, "restart_server", {
+                          server_id: item.metadata?.server_id || "",
+                        }).then((res) => {
+                          setFeedback(res.ok ? res.message || "Jellyfin restart requested" : res.error || "Restart failed");
+                          void load();
+                        })
+                      }
+                      className="rounded-lg bg-warn px-2.5 py-1 font-semibold text-on-accent hover:bg-warn/90"
+                    >
+                      Restart Jellyfin
+                    </button>
+                  )}
                   {item.has_update && item.supports_remote_trigger && (
                     <button
                       type="button"

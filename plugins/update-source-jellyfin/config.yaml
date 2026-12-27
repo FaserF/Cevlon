@@ -1,0 +1,50 @@
+slug: update-source-jellyfin
+name: Jellyfin Updates
+version: 1.0.0
+schema_version: "2.0"
+author: FaserF
+description: Monitors Jellyfin plugin updates (and optional server release checks) across all configured Jellyfin servers with restart-aware install and Home Assistant export.
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-jellyfin
+kind: update_source
+category: jellyfin
+virtual_app_id:
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+preset_defaults:
+  minimal_standalone: false
+  default: true
+  faserf_default: true
+engine: native:update-source-jellyfin
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - update_source
+capabilities:
+  - update_source
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains: []
+options:
+  enabled: true
+  check_server_update: true
+  auto_restart_after_update: false
+  include_up_to_date: false
+  plugin_exclude_globs: ""
+  jellyfin_url_override: ""
+schema:
+  enabled: bool
+  check_server_update: bool
+  auto_restart_after_update: bool
+  include_up_to_date: bool
+  plugin_exclude_globs: str
+  jellyfin_url_override: url
+secrets:
+  - api_key_override

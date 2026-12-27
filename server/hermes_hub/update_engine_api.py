@@ -29,6 +29,9 @@ def _create_default_engine() -> Any:
         GitHubReleaseUpdateProvider,
         HaUpdateProviderConfig,
         HomeAssistantUpdateProvider,
+        JellyfinServerConfig,
+        JellyfinUpdateProvider,
+        JellyfinUpdateProviderConfig,
         OsUpdateProvider,
         PluginsCatalogUpdateProvider,
         UpdateChecker,
@@ -74,6 +77,54 @@ def _create_default_engine() -> Any:
         HomeAssistantUpdateProvider(
             session_factory=lambda: upstream.http,
             config_provider=_ha_cfg,
+            on_item_update=engine.upsert_item,
+        )
+    )
+
+    def _jf_cfg() -> JellyfinUpdateProviderConfig:
+        servers: list[JellyfinServerConfig] = []
+        try:
+            from server.bootstrap_config import load_server_config_state
+            from server.media_hub.cinema_watch_party import configured_cinema_servers
+
+            state_obj = type("S", (), {"options": load_server_config_state()})()
+            for srv in configured_cinema_servers(state_obj):
+                if srv.get("type") == "jellyfin" and srv.get("url") and srv.get("api_key"):
+                    servers.append(
+                        JellyfinServerConfig(
+                            server_id=str(srv.get("id") or "primary"),
+                            name=str(srv.get("name") or "Jellyfin"),
+                            url=str(srv["url"]),
+                            api_key=str(srv["api_key"]),
+                        )
+                    )
+        except (ImportError, OSError, ValueError, RuntimeError) as exc:
+            log.debug("Failed loading cinema servers for Jellyfin updates: %s", exc)
+        env_url = (os.getenv("JELLYFIN_URL") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip()
+        env_key = os.getenv("JELLYFIN_API_KEY", "").strip()
+        if env_url and env_key:
+            servers.append(
+                JellyfinServerConfig(
+                    server_id="jellyfin-env",
+                    name=os.getenv("JELLYFIN_NAME", "Jellyfin").strip() or "Jellyfin",
+                    url=env_url,
+                    api_key=env_key,
+                )
+            )
+        globs_raw = os.getenv("JELLYFIN_UPDATE_EXCLUDE_GLOBS", "").strip()
+        globs = [g.strip() for g in globs_raw.split(",") if g.strip()]
+        return JellyfinUpdateProviderConfig(
+            servers=servers,
+            check_server_update=os.getenv("JELLYFIN_UPDATE_CHECK_SERVER", "true").lower() in ("1", "true", "yes"),
+            auto_restart_after_update=os.getenv("JELLYFIN_UPDATE_AUTO_RESTART", "false").lower() in ("1", "true", "yes"),
+            include_up_to_date=os.getenv("JELLYFIN_UPDATE_INCLUDE_UP_TO_DATE", "false").lower() in ("1", "true", "yes"),
+            plugin_exclude_globs=globs,
+        )
+
+    engine.register_provider(
+        JellyfinUpdateProvider(
+            session_factory=lambda: upstream.http,
+            config_provider=_jf_cfg,
             on_item_update=engine.upsert_item,
         )
     )
@@ -223,6 +274,29 @@ async def api_release_notes_update_item(request: web.Request) -> web.Response:
     engine = await get_update_engine()
     notes = await engine.fetch_release_notes(request.match_info["item_id"])
     return web.json_response({"ok": True, "item_id": request.match_info["item_id"], "release_notes": notes or ""})
+
+
+@update_engine_routes.post("/api/v1/updates/providers/{provider_id}/action")
+async def api_provider_action(request: web.Request) -> web.Response:
+    if not request_user(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    provider_id = request.match_info["provider_id"]
+    body: dict[str, Any] = {}
+    if request.can_read_body:
+        try:
+            body = await request.json()
+        except (ValueError, TypeError) as _exc:
+            body = {}
+    action_id = str(body.get("action") or "").strip()
+    if not action_id:
+        return web.json_response({"ok": False, "error": "missing_action"}, status=400)
+    params = body.get("params") if isinstance(body.get("params"), dict) else {}
+    engine = await get_update_engine()
+    if hasattr(engine, "execute_provider_action"):
+        res = await engine.execute_provider_action(provider_id, action_id, params)
+    else:
+        return web.json_response({"ok": False, "error": "unsupported"}, status=400)
+    return web.json_response(res.to_dict(), status=200 if res.ok else 400)
 
 
 @update_engine_routes.get("/api/v1/updates/settings")

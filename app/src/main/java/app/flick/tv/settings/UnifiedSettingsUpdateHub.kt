@@ -359,7 +359,11 @@ internal fun buildUnifiedUpdateHubGroups(
         }
 
     val fleetHaEntries = buildList {
-        pendingFleet.filter { it.categoryId == UpdateCategoryIds.HOME_ASSISTANT || it.categoryId == UpdateCategoryIds.CUSTOM }.forEach { item ->
+        pendingFleet.filter {
+            it.categoryId == UpdateCategoryIds.HOME_ASSISTANT ||
+                it.categoryId == UpdateCategoryIds.JELLYFIN ||
+                it.categoryId == UpdateCategoryIds.CUSTOM
+        }.forEach { item ->
             add(
                 SettingsEntry.Action(
                     id = "upd_fleet_${item.id}",

@@ -301,6 +301,11 @@ class FaserfEcosystemHost(private val context: Context) {
         de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsApplier = { patch ->
             app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).applySyncPatch(patch)
         }
+        de.faserf.hamqtt.FleetUpdateOrchestrator.globalJellyfinServersProvider = {
+            cinemaVaultManager.vault.value.servers
+                .filter { it.kind == de.faserf.cinemaproto.vault.MediaServerKind.JELLYFIN && it.isAuthenticated && it.primaryBaseUrl.isNotBlank() && !it.token.isNullOrBlank() }
+                .map { de.faserf.updater.JellyfinServerEndpoint(it.id, it.name.ifBlank { "Jellyfin" }, it.primaryBaseUrl, it.token.orEmpty()) }
+        }
         if (!bridgeStarted) {
             bridgeStarted = true
             FaserfLogger.i("EcosystemHost", "Starting HA MQTT bridge & centralized Cast receiver")

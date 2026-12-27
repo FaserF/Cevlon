@@ -1569,6 +1569,37 @@
       "channel": "stable"
     },
     {
+      "slug": "update-source-jellyfin",
+      "name": "Jellyfin Updates",
+      "version": "1.0.0",
+      "description": "Monitors Jellyfin plugin updates (and optional server release checks) across all configured Jellyfin servers with restart-aware install and Home Assistant export.",
+      "path": "update-source-jellyfin",
+      "engine": "native:update-source-jellyfin",
+      "kind": "update_source",
+      "category": "jellyfin",
+      "virtual_app_id": "",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "update_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable"
+    },
+    {
       "slug": "action-loop-assistant",
       "name": "Action Loop Assistant",
       "path": "action-loop-assistant",

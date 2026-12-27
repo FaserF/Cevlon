@@ -1,0 +1,23 @@
+configuration:
+  enabled:
+    name: Enable Jellyfin Updates
+    description: Show Jellyfin plugin and server updates inside the central updater.
+  check_server_update:
+    name: Check Jellyfin Server Update
+    description: Compare each Jellyfin server version against latest official Jellyfin releases on GitHub.
+  auto_restart_after_update:
+    name: Auto-Restart After Update
+    description: Automatically trigger POST /System/Restart after installing a plugin update.
+  include_up_to_date:
+    name: Include Up-to-Date Plugins
+    description: Show installed Jellyfin plugins that currently have no pending update.
+  plugin_exclude_globs:
+    name: Exclude Plugin Globs
+    description: Comma-separated plugin name or ID glob patterns to exclude.
+  jellyfin_url_override:
+    name: Jellyfin URL Override
+    description: Optional override URL; leave empty to monitor all configured Cinema Jellyfin servers.
+secrets:
+  api_key_override:
+    name: API Key Override
+    description: Optional Jellyfin API key override; leave empty to reuse configured server credentials.

@@ -250,6 +250,7 @@ export interface ManagedUpdateItem {
   supports_backup?: boolean;
   supports_skip?: boolean;
   supports_release_notes?: boolean;
+  metadata?: Record<string, string>;
 }
 
 export async function fetchManagedUpdateItems(): Promise<{ items: ManagedUpdateItem[] }> {
@@ -277,6 +278,20 @@ export async function clearSkipUpdateItem(itemId: string): Promise<{ ok: boolean
 
 export async function refreshManagedUpdateItem(itemId: string): Promise<{ ok: boolean }> {
   return apiJson<{ ok: boolean }>(`/api/v1/updates/items/${encodeURIComponent(itemId)}/refresh`, { method: "POST" });
+}
+
+export async function runUpdateProviderAction(
+  providerId: string,
+  action: string,
+  params: Record<string, unknown> = {},
+): Promise<{ ok: boolean; message?: string; error?: string }> {
+  return apiJson<{ ok: boolean; message?: string; error?: string }>(
+    `/api/v1/updates/providers/${encodeURIComponent(providerId)}/action`,
+    {
+      method: "POST",
+      body: JSON.stringify({ action, params }),
+    },
+  );
 }
 
 export async function fetchUpdateItemReleaseNotes(itemId: string): Promise<{ release_notes: string }> {

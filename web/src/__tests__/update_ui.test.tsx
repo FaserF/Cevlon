@@ -18,6 +18,19 @@ vi.mock("../lib/ecosystemApi", () => ({
         supports_release_notes: true,
         supports_skip: true,
       },
+      {
+        id: "jellyfin:home:plugin:streamhub",
+        provider_id: "update-source-jellyfin",
+        category: "jellyfin",
+        title: "StreamHub",
+        installed_version: "1.2.3.0",
+        latest_version: "1.2.3.0",
+        has_update: false,
+        phase: "RESTART_REQUIRED",
+        supports_release_notes: false,
+        supports_skip: true,
+        metadata: { server_id: "home" },
+      },
     ],
   }),
   fetchUpdateSettings: vi.fn().mockResolvedValue({
@@ -53,6 +66,7 @@ vi.mock("../lib/ecosystemApi", () => ({
   skipManagedUpdateItem: vi.fn(),
   clearSkipUpdateItem: vi.fn(),
   refreshManagedUpdateItem: vi.fn(),
+  runUpdateProviderAction: vi.fn().mockResolvedValue({ ok: true, message: "Restart requested" }),
   triggerUpdateEngineCheck: vi.fn(),
 }));
 
@@ -87,5 +101,12 @@ describe("UpdatesHubPanel", () => {
     await waitFor(() => {
       expect(screen.getByText(/Saved: dev · 4h/)).toBeTruthy();
     });
+  });
+
+  it("displays Jellyfin restart-required badge and restart action", async () => {
+    render(<UpdatesHubPanel />);
+    expect(await screen.findByText("StreamHub")).toBeTruthy();
+    expect(screen.getByText("Restart required")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Restart Jellyfin" })).toBeTruthy();
   });
 });

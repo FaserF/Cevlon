@@ -7,6 +7,7 @@ from aiohttp.test_utils import AioHTTPTestCase
 from faserf_update_core import (
     CATEGORY_APPS,
     CATEGORY_HOME_ASSISTANT,
+    CATEGORY_JELLYFIN,
     ManagedUpdateItem,
     UpdateActionResult,
     UpdateCategoryMeta,
@@ -78,6 +79,25 @@ class TestUpdateEngineApi(AioHTTPTestCase):
                 ],
             )
         )
+        engine.register_provider(
+            _FakeProvider(
+                "update-source-jellyfin",
+                "jellyfin",
+                [
+                    ManagedUpdateItem(
+                        "jellyfin:home:plugin:intro",
+                        "jellyfin_home",
+                        "Home JF",
+                        "Intro Skipper",
+                        category=CATEGORY_JELLYFIN,
+                        origin="jellyfin",
+                        has_update=True,
+                        supports_release_notes=True,
+                        supports_skip=True,
+                    )
+                ],
+            )
+        )
         await engine.check_all({})
         update_engine_api.set_update_engine(engine)
 
@@ -95,12 +115,12 @@ class TestUpdateEngineApi(AioHTTPTestCase):
             resp = await self.client.get("/api/v1/updates/items")
             assert resp.status == 200
             data = await resp.json()
-            assert {i["id"] for i in data["items"]} == {"smarttube", "update.ha_core"}
+            assert {i["id"] for i in data["items"]} == {"smarttube", "update.ha_core", "jellyfin:home:plugin:intro"}
 
             export_resp = await self.client.get("/api/v1/updates/items?exclude_ha=true")
             assert export_resp.status == 200
             export_data = await export_resp.json()
-            assert [i["id"] for i in export_data["items"]] == ["smarttube"]
+            assert {i["id"] for i in export_data["items"]} == {"smarttube", "jellyfin:home:plugin:intro"}
 
     async def test_release_notes_and_unauthenticated_install_guard(self) -> None:
         from unittest.mock import patch

@@ -71,6 +71,7 @@ object BuiltinPluginConfigMappings {
     const val SLUG_UPDATE_APPS = "update-source-apps"
     const val SLUG_UPDATE_MORPHE = "update-source-morphe"
     const val SLUG_UPDATE_HOME_ASSISTANT = "update-source-homeassistant"
+    const val SLUG_UPDATE_JELLYFIN = "update-source-jellyfin"
 
     /** Fallback metadata used when binding runtime before bundled YAML assets finish parsing. */
     data class OfficialPluginFallback(
@@ -146,6 +147,7 @@ object BuiltinPluginConfigMappings {
         OfficialPluginFallback(SLUG_UPDATE_APPS, "Apps & Stores Updater", PluginKind.UPDATE_SOURCE, "apps"),
         OfficialPluginFallback(SLUG_UPDATE_MORPHE, "Morphe Updates", PluginKind.UPDATE_SOURCE, "morphe", TV_PHONE),
         OfficialPluginFallback(SLUG_UPDATE_HOME_ASSISTANT, "Home Assistant Updates", PluginKind.UPDATE_SOURCE, "home_assistant"),
+        OfficialPluginFallback(SLUG_UPDATE_JELLYFIN, "Jellyfin Updates", PluginKind.UPDATE_SOURCE, "jellyfin"),
         OfficialPluginFallback(SLUG_ACTION_LOOP_ASSISTANT, "Action Loop Assistant", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", engine = "js:action-loop-assistant"),
         OfficialPluginFallback(SLUG_NOISE_JANITOR_DIGEST, "Noise Janitor & Digest", PluginKind.AUTONOMOUS_ASSISTANT, "wellbeing", engine = "js:noise-janitor-digest"),
         OfficialPluginFallback(SLUG_OTP_PARCEL_EXTRACTOR, "OTP & Parcel Extractor", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", PHONE_WIN_WEB, engine = "js:otp-parcel-extractor"),

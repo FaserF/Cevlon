@@ -2140,6 +2140,21 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-homeassistant",
       "app_link": "faserf-app://store/plugin/update-source-homeassistant"
     },
+    "update-source-jellyfin": {
+      "slug": "update-source-jellyfin",
+      "version": "1.0.0",
+      "path": "update-source-jellyfin",
+      "updated_at": "",
+      "created_at": "",
+      "commit_count": 0,
+      "changelog": [],
+      "store_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-jellyfin",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20update-source-jellyfin%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=update-source-jellyfin",
+      "app_link": "faserf-app://store/plugin/update-source-jellyfin"
+    },
     "update-source-launcher-ota": {
       "slug": "update-source-launcher-ota",
       "version": "1.0.0",

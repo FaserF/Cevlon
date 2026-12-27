@@ -9,6 +9,8 @@ import de.faserf.hamqtt.updates.AndroidSystemUpdateProvider
 import de.faserf.hamqtt.updates.AppsUpdateProvider
 import de.faserf.hamqtt.updates.HomeAssistantNativeUpdateProvider
 import de.faserf.hamqtt.updates.HomeAssistantUpdaterOptions
+import de.faserf.hamqtt.updates.JellyfinNativeUpdateProvider
+import de.faserf.hamqtt.updates.JellyfinUpdaterOptions
 import de.faserf.hamqtt.updates.LauncherOtaUpdateProvider
 import de.faserf.hamqtt.updates.LauncherPluginsUpdateProvider
 import de.faserf.hamqtt.updates.MorpheUpdateProvider
@@ -19,6 +21,7 @@ import de.faserf.updater.ForgejoReleaseSource
 import de.faserf.updater.HomeAssistantUpdateProvider
 import de.faserf.updater.HybridStoreSource
 import de.faserf.updater.InstalledAppSummary
+import de.faserf.updater.JellyfinServerEndpoint
 import de.faserf.updater.ManagedUpdateItem
 import de.faserf.updater.MorpheBuildRunStatus
 import de.faserf.updater.MorphePortalSource
@@ -96,6 +99,8 @@ class FleetUpdateOrchestrator(
     val morpheLastRun: StateFlow<MorpheBuildRunStatus?> = _morpheLastRun.asStateFlow()
 
     var haOptionsProvider: () -> HomeAssistantUpdaterOptions = { HomeAssistantUpdaterOptions() }
+    var jellyfinOptionsProvider: () -> JellyfinUpdaterOptions = { JellyfinUpdaterOptions() }
+    var jellyfinServersProvider: () -> List<JellyfinServerEndpoint> = { emptyList() }
 
     val allItems: StateFlow<List<ManagedUpdateItem>> get() = engine.allItems
     val categories: StateFlow<List<UpdateCategoryMeta>> get() = engine.categories
@@ -128,6 +133,14 @@ class FleetUpdateOrchestrator(
                 http = http,
                 excludedDeviceIdsProvider = { remoteSnapshots.keys + configStore.current.deviceId },
                 optionsProvider = { haOptionsProvider() },
+            ),
+        )
+        engine.registerProvider(
+            JellyfinNativeUpdateProvider.create(
+                configStore = configStore,
+                http = http,
+                serversProvider = { jellyfinServersProvider().ifEmpty { globalJellyfinServersProvider() } },
+                optionsProvider = { jellyfinOptionsProvider() },
             ),
         )
     }
@@ -313,5 +326,10 @@ class FleetUpdateOrchestrator(
                 }
             }
         }
+    }
+
+    companion object {
+        @Volatile
+        var globalJellyfinServersProvider: () -> List<JellyfinServerEndpoint> = { emptyList() }
     }
 }
