@@ -79,6 +79,7 @@ jobs:
       force_full: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_call' || (github.event_name == 'workflow_dispatch' && inputs.apk_targets == 'all') }}
       enable_gradle: true
       template_ref: "v12"
+      scope: ${{ inputs.lint_only && 'lint' || 'build' }}
 
   unit-tests:
     needs: [changes]
