@@ -67,6 +67,7 @@ fun NotificationBlockerScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val store = remember { NotificationHiderStore.get(context) }
     val rules by store.rules.collectAsState()
     val history by store.history.collectAsState()
@@ -109,7 +110,7 @@ fun NotificationBlockerScreen(
                 val swept = LauncherNotificationListenerService.sweepHiddenNotifications()
                 showRuleDialog = false
                 editingRule = null
-                onMessage(context.getString(R.string.notif_blocker_saved_swept, swept))
+                onMessage(resources.getString(R.string.notif_blocker_saved_swept, swept))
             },
             onDismiss = {
                 showRuleDialog = false
@@ -255,7 +256,7 @@ fun NotificationBlockerScreen(
                     shape = LauncherShapeTokens.Pill,
                     onClick = {
                         val swept = LauncherNotificationListenerService.sweepHiddenNotifications()
-                        onMessage(context.getString(R.string.notif_blocker_swept_count, swept))
+                        onMessage(resources.getString(R.string.notif_blocker_swept_count, swept))
                     },
                 ) {
                     Icon(Icons.Rounded.CleaningServices, contentDescription = null)
@@ -279,7 +280,7 @@ fun NotificationBlockerScreen(
                         onClick = {
                             store.upsertRule(preset)
                             val swept = LauncherNotificationListenerService.sweepHiddenNotifications()
-                            onMessage(context.getString(R.string.notif_blocker_saved_swept, swept))
+                            onMessage(resources.getString(R.string.notif_blocker_saved_swept, swept))
                         },
                         shape = LauncherShapeTokens.Pill,
                         label = { Text(preset.label, color = Color.White, maxLines = 1) },

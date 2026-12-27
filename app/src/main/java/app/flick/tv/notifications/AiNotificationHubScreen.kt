@@ -84,6 +84,7 @@ fun AiNotificationHubScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val coordinator = remember { NotificationDigestCoordinator.get(context) }
     val clusters by coordinator.clusters.collectAsState()
     val config by coordinator.config.collectAsState()
@@ -298,7 +299,7 @@ fun AiNotificationHubScreen(
                         shape = LauncherShapeTokens.Pill,
                         onClick = {
                             coordinator.clearAll(context)
-                            onMessage(context.getString(R.string.ai_notif_cleared_all))
+                            onMessage(resources.getString(R.string.ai_notif_cleared_all))
                         },
                     ) {
                         Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -458,7 +459,7 @@ fun AiNotificationHubScreen(
                     },
                     onCycleMode = { nextMode ->
                         coordinator.setAppShadeMode(cluster.packageName, nextMode)
-                        onMessage(context.getString(R.string.ai_notif_mode_updated, cluster.appLabel, modeLabel(context, nextMode)))
+                        onMessage(resources.getString(R.string.ai_notif_mode_updated, cluster.appLabel, modeLabel(context, nextMode)))
                     },
                     onOpenApp = { openPackage(context, cluster.packageName) },
                     onClear = { coordinator.clearCluster(context, cluster.clusterKey) },

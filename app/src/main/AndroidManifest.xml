@@ -178,7 +178,7 @@
         <service android:name=".notifications.NotificationService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled Home Assistant connection for TV notifications over other apps." />
         </service>
-        <service android:name="de.faserf.feature.pixelai.FaserfSystemAppFunctionService" android:exported="true" android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
+        <service android:name="de.faserf.feature.pixelai.FaserfSystemAppFunctionService" android:exported="true" android:permission="android.permission.BIND_APP_FUNCTION_SERVICE" tools:targetApi="36">
             <intent-filter>
                 <action android:name="android.app.appfunctions.AppFunctionService" />
             </intent-filter>

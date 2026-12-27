@@ -54,6 +54,7 @@ fun ConnectedPcOmniDeskSheet(
     val scope = rememberCoroutineScope()
     val http = omniDeskHttp
     val context = androidx.compose.ui.platform.LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val readyLabel = stringResource(R.string.omnidesk_ready)
     var statusText by remember { mutableStateOf(readyLabel) }
     var telemetry by remember { mutableStateOf<JSONObject?>(null) }
@@ -61,7 +62,7 @@ fun ConnectedPcOmniDeskSheet(
 
     fun sendCommand(action: String, params: JSONObject = JSONObject()) {
         val target = endpoint ?: run {
-            statusText = context.getString(R.string.omnidesk_no_pc)
+            statusText = resources.getString(R.string.omnidesk_no_pc)
             return
         }
         scope.launch {
@@ -75,9 +76,9 @@ fun ConnectedPcOmniDeskSheet(
                         .post(body)
                         .build()
                     http.newCall(req).execute().use { resp ->
-                        if (resp.isSuccessful) context.getString(R.string.omnidesk_sent_fmt, action) else "HTTP ${resp.code}: $action"
+                        if (resp.isSuccessful) resources.getString(R.string.omnidesk_sent_fmt, action) else "HTTP ${resp.code}: $action"
                     }
-                }.getOrElse { context.getString(R.string.omnidesk_error_fmt, it.message.orEmpty()) }
+                }.getOrElse { resources.getString(R.string.omnidesk_error_fmt, it.message.orEmpty()) }
             }
             statusText = res
         }

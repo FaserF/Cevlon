@@ -146,6 +146,7 @@ internal fun AppUpdatedOverlayContent(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val isTv = remember(context, ecoCfg.formFactorOverride) {
         BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
@@ -200,7 +201,7 @@ internal fun AppUpdatedOverlayContent(
             scope.launch {
                 val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
                 val ok = res.values.count { it }
-                autoGrantStatus = context.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
+                autoGrantStatus = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
                 snapshot = inspectLauncherPermissions(context, isTv)
                 autoGrantBusy = false
             }

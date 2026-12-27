@@ -30,6 +30,7 @@ fun PermissionHealthWizardContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val isTv = remember(context) {
@@ -64,7 +65,7 @@ fun PermissionHealthWizardContent(
             scope.launch {
                 val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
                 val ok = res.values.count { it }
-                statusMsg = context.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
+                statusMsg = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
                 snapshot = inspectLauncherPermissions(context, isTv)
                 busy = false
             }

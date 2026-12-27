@@ -97,6 +97,7 @@ fun RoutineStudioScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val engine = remember(context) { AutomationRuntimeBridge.ensureInitialized(context) }
     val ecoCfg by EcosystemConfigStore.get(context).state.collectAsState()
     val isTv = remember(context, ecoCfg.formFactorOverride) {
@@ -157,7 +158,7 @@ fun RoutineStudioScreen(
                 engine.upsertRule(updated)
                 AutomationRuntimeBridge.syncMonitors()
                 editingRule = null
-                statusBanner = context.getString(R.string.routine_saved_fmt, updated.name)
+                statusBanner = resources.getString(R.string.routine_saved_fmt, updated.name)
             },
             onCancel = { editingRule = null },
             modifier = modifier,
@@ -173,7 +174,7 @@ fun RoutineStudioScreen(
                     engine.upsertRule(updated)
                     AutomationRuntimeBridge.syncMonitors()
                     wizardRule = null
-                    statusBanner = context.getString(R.string.routine_saved_fmt, updated.name)
+                    statusBanner = resources.getString(R.string.routine_saved_fmt, updated.name)
                 },
                 onCancel = { wizardRule = null },
             )
@@ -223,11 +224,11 @@ fun RoutineStudioScreen(
                 onClick = {
                     editingRule = AutomationRule(
                         id = "custom_${System.currentTimeMillis()}",
-                        name = context.getString(R.string.routine_new_default),
+                        name = resources.getString(R.string.routine_new_default),
                         domain = AutomationDomain.DEVICE,
                         enabled = true,
                         triggers = listOf(TriggerSpec.QuickTileTapped(1)),
-                        actions = listOf(ActionSpec.LocalOrTvNotice(context.getString(R.string.routine_started_notice))),
+                        actions = listOf(ActionSpec.LocalOrTvNotice(resources.getString(R.string.routine_started_notice))),
                     )
                 },
                 modifier = Modifier.size(48.dp).clip(CircleShape).let { if (isTv) it.faserfFocus(CircleShape) else it },
@@ -286,7 +287,7 @@ fun RoutineStudioScreen(
                     onTest = { rule ->
                         scope.launch {
                             val res = engine.testRun(rule.id)
-                            statusBanner = context.getString(
+                            statusBanner = resources.getString(
                                 if (res?.allSucceeded == true) R.string.routine_test_ok_fmt else R.string.routine_test_done_fmt,
                                 rule.name,
                             )

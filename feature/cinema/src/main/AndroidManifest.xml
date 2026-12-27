@@ -17,26 +17,7 @@
             android:launchMode="singleTop"
             android:process=":player"
             android:supportsPictureInPicture="true"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="cinema"
-                    android:pathPrefix="/play"
-                    android:scheme="faserf-app" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data
-                    android:host="cinema"
-                    android:pathPrefix="/live"
-                    android:scheme="faserf-app" />
-            </intent-filter>
-        </activity>
+            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

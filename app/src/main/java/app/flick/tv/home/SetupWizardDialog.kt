@@ -82,6 +82,7 @@ fun SetupWizardDialog(
     tuningStore: TuningConfigStore? = null,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val ecoCfg by configStore.state.collectAsState()
@@ -155,12 +156,12 @@ fun SetupWizardDialog(
     val essentialTotal = snapshot.items.count { it.id.isEssential }
     val allEssentialReady = essentialGranted >= essentialTotal
 
-    val stepSpecs = remember(step, selectedPreset, essentialGranted, essentialTotal, snapshot.grantedCount, snapshot.totalCount, isDe, ecoCfg.hermesUrl, ecoCfg.haToken) {
+    val stepSpecs = remember(step, selectedPreset, essentialGranted, essentialTotal, snapshot.grantedCount, snapshot.totalCount, isDe, ecoCfg.hermesUrl, ecoCfg.haToken, resources) {
         listOf(
             SetupWizardStepSpec(
                 id = SetupStep.WELCOME.name,
-                title = context.getString(R.string.setup_welcome_title),
-                subtitle = context.getString(R.string.setup_welcome_body),
+                title = resources.getString(R.string.setup_welcome_title),
+                subtitle = resources.getString(R.string.setup_welcome_body),
                 iconKey = "home",
                 completed = step.ordinal > SetupStep.WELCOME.ordinal,
             ),
@@ -177,7 +178,7 @@ fun SetupWizardDialog(
             ),
             SetupWizardStepSpec(
                 id = SetupStep.PERMISSIONS.name,
-                title = context.getString(R.string.setup_perms_title),
+                title = resources.getString(R.string.setup_perms_title),
                 subtitle = if (isDe) {
                     "$essentialGranted/$essentialTotal wichtig · ${snapshot.grantedCount}/${snapshot.totalCount} gesamt · aktualisiert automatisch."
                 } else {
@@ -188,15 +189,15 @@ fun SetupWizardDialog(
             ),
             SetupWizardStepSpec(
                 id = SetupStep.PAIR_HUB.name,
-                title = context.getString(R.string.setup_pair_title),
-                subtitle = context.getString(R.string.setup_pair_body),
+                title = resources.getString(R.string.setup_pair_title),
+                subtitle = resources.getString(R.string.setup_pair_body),
                 iconKey = "qr",
                 completed = configStore.current.hermesConfigured || step.ordinal > SetupStep.PAIR_HUB.ordinal,
             ),
             SetupWizardStepSpec(
                 id = SetupStep.READY.name,
-                title = context.getString(R.string.setup_ready_title),
-                subtitle = context.getString(R.string.setup_ready_body),
+                title = resources.getString(R.string.setup_ready_title),
+                subtitle = resources.getString(R.string.setup_ready_body),
                 iconKey = "check",
                 completed = false,
             ),
@@ -272,7 +273,7 @@ fun SetupWizardDialog(
                     scope.launch {
                         val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
                         val ok = res.values.count { it }
-                        statusMessage = context.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
+                        statusMessage = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
                         snapshot = inspectLauncherPermissions(context, isTv)
                         autoGrantBusy = false
                     }

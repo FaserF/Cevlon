@@ -88,6 +88,7 @@ internal fun FaserfOverlayHost(
     onChooseWallpaperFolder: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val cinemaSettings by ecosystem.cinemaSettingsStore.settings.collectAsStateWithLifecycle()
     val updateState by (updateController?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(app.flick.tv.updates.UpdateState()) }).collectAsStateWithLifecycle()
@@ -325,7 +326,7 @@ internal fun FaserfOverlayHost(
                             }
                             runCatching { context.startActivity(Intent.createChooser(share, "$slug-config.json").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                 .onFailure { FaserfLogger.w("OverlayHost", "Share sheet failed for plugin JSON", it) }
-                            onMessage(context.getString(R.string.store_export_copied, slug))
+                            onMessage(resources.getString(R.string.store_export_copied, slug))
                         },
                         appsTabContent = {
                             val appStorePlugin = ecosystem.pluginRuntime.appStorePlugin
@@ -358,7 +359,7 @@ internal fun FaserfOverlayHost(
                                     opts["gplayapi_tos_accepted"] = true
                                     opts["enable_gplayapi"] = true
                                     ecosystem.pluginStoreController.savePluginConfig(m.slug, opts)
-                                    onMessage(context.getString(R.string.store_gplay_tos_accepted))
+                                    onMessage(resources.getString(R.string.store_gplay_tos_accepted))
                                 },
                             )
                         },

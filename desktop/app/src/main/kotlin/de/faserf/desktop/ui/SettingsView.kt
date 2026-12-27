@@ -195,7 +195,9 @@ fun SettingsView(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            for (pillar in SettingsTopPillarSpec.unifiedDesktopGroups.sortedBy { it.id.order }) {
+            val osShortcut = SettingsTopPillarSpec.desktopPillars.firstOrNull { it.id == DesktopSettingsPillarId.OS_SETTINGS }
+            val renderedPillars = listOfNotNull(osShortcut) + SettingsTopPillarSpec.unifiedDesktopGroups.sortedBy { it.id.order }
+            for (pillar in renderedPillars) {
                 val selected = activePillar == pillar.id
                 if (selected) {
                     Button(

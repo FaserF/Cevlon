@@ -57,6 +57,7 @@ internal fun UpdatesOverlayContent(
     onMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val prefs = remember(context) { UpdatePreferencesStore(context) }
     val fleet = HaMqttBridgeService.fleetUpdaterOrNull()
     val items by (fleet?.allItems ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
@@ -116,7 +117,8 @@ internal fun UpdatesOverlayContent(
         }
     }
 
-    val isGerman = remember(context) { context.resources.configuration.locales[0].language.equals("de", ignoreCase = true) }
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val isGerman = remember(configuration) { configuration.locales[0].language.equals("de", ignoreCase = true) }
     val sizeLabel = updateState.release?.let { Formatter.formatShortFileSize(context, it.size) }
     val permNeeded = updateState.phase == UpdatePhase.Ready && !context.packageManager.canRequestPackageInstalls()
     val fleetPending = items.count { it.hasUpdate }
@@ -165,7 +167,7 @@ internal fun UpdatesOverlayContent(
                         runCatching { fleet.haClient.callUpdateService("cancel", item.id) }
                             .onFailure { FaserfLogger.w("UpdatesOverlay", "Cancel update failed for ${item.id}", it) }
                     }
-                    onMessage(context.getString(R.string.update_cancelled, item.title))
+                    onMessage(resources.getString(R.string.update_cancelled, item.title))
                 },
                 onSkipItem = { item -> scope.launch { fleet.skipItem(item) } },
                 onClearSkipItem = { item -> scope.launch { fleet.clearSkipItem(item) } },
