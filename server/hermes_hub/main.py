@@ -99,7 +99,6 @@ from .timers import timer_routes
 from .topology import topology_routes
 from .trading_webhooks import trading_routes
 from .tv_launcher_wallpaper import tv_launcher_wallpaper_routes
-from .tv_remote_adb import tv_adb_routes
 from .tv_remote_v1_routes import tv_remote_v1_routes
 from .tv_screensaver import tv_screensaver_routes
 from .update_engine_api import update_engine_routes
@@ -411,7 +410,6 @@ def create_app() -> web.Application:
     app.router.add_routes(smarthome_routes)
     app.router.add_routes(tv_screensaver_routes)
     app.router.add_routes(tv_launcher_wallpaper_routes)
-    app.router.add_routes(tv_adb_routes)
     app.router.add_routes(teams_routes)
     app.router.add_routes(voice_routes)
     app.router.add_routes(voice_gateway_routes)

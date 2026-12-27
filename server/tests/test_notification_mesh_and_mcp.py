@@ -1,8 +1,7 @@
-"""Unit tests for Wave 3 Notification Mesh, AI Assistant, Wellbeing, Redroid, ADB lease & MCP."""
+"""Unit tests for Wave 3 Notification Mesh, AI Assistant, Wellbeing, Redroid, Launcher MCP."""
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 from typing import Any
@@ -14,6 +13,7 @@ import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer, make_mocked_request
 from server.hermes_hub import (
+    launcher_bridge,
     mcp_fleet_server,
     mcp_fleet_tools,
     mobile_link_events,
@@ -22,7 +22,6 @@ from server.hermes_hub import notification_ai_assistant as ai_assistant
 from server.hermes_hub import notification_mesh as mesh
 from server.hermes_hub import notification_vector_learner as learner
 from server.hermes_hub import redroid_notifications as redroid
-from server.hermes_hub import tv_remote_adb as adb
 from server.hermes_hub import wellbeing_routes as wellbeing
 
 
@@ -37,10 +36,6 @@ def _clean_state(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     # Disable real PG/ONNX HTTP calls during unit tests
     monkeypatch.setattr(learner, "ensure_schema", AsyncMock(return_value=False))
     monkeypatch.setattr(learner, "embed_text", AsyncMock(return_value=None))
-    adb._ADB_LEASE_REFCOUNTS.clear()
-    for t in list(adb._ADB_LEASE_TIMERS.values()):
-        t.cancel()
-    adb._ADB_LEASE_TIMERS.clear()
 
 
 class _FakeWS:
@@ -308,22 +303,19 @@ async def test_redroid_isolation_rules_and_roundtrip() -> None:
 
 
 @pytest.mark.asyncio
-async def test_adb_ephemeral_lease_auto_disconnects() -> None:
-    calls: list[list[str]] = []
+async def test_launcher_bridge_routes_without_direct_adb() -> None:
+    seen: list[tuple[str, dict[str, Any]]] = []
 
-    async def _fake_run_adb(args: list[str], timeout: float = 10.0) -> tuple[int, str, str]:
-        calls.append(args)
-        return 0, "ok", ""
+    async def _fake_call(short_tool: str, arguments: dict[str, Any] | None = None, **_kw: Any) -> dict[str, Any]:
+        seen.append((short_tool, dict(arguments or {})))
+        return {"ok": True, "tool": short_tool}
 
-    with patch.object(adb, "_run_adb", side_effect=_fake_run_adb):
-        async with adb.with_adb_lease("127.0.0.1:5555", ttl_seconds=0.05, connect=True):
-            assert calls == [["connect", "127.0.0.1:5555"]]
-            assert adb.active_adb_leases()["127.0.0.1:5555"] == 1
-        # Still before idle disconnect
-        assert all(c[0] != "devices" for c in calls)
-        await asyncio.sleep(0.12)
-        assert ["disconnect", "127.0.0.1:5555"] in calls
-        assert adb.active_adb_leases() == {}
+    with patch.object(launcher_bridge, "_call_launcher_mcp", side_effect=_fake_call):
+        res = await launcher_bridge.dispatch_launcher_command("Virtual Android", "tv_list_apps", {})
+        assert res["ok"] is True
+        res2 = await launcher_bridge.dispatch_launcher_command("Virtual Android", "tv_tweak", {"tweak": "screenshot"})
+        assert res2["ok"] is True
+    assert [name for name, _ in seen] == ["launcher_list_apps", "launcher_screenshot"]
 
 
 @pytest.mark.asyncio
@@ -370,7 +362,10 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                 "jsonrpc": "2.0",
                 "id": 3,
                 "method": "tools/call",
-                "params": {"name": "launcher_device_shell", "arguments": {"device_id": "pixel-10-pro", "command": "id"}},
+                "params": {
+                    "name": "launcher_device_shell",
+                    "arguments": {"device_id": "pixel-10-pro", "command": "id"},
+                },
             },
         )
         shell_payload = json.loads((await r_shell.json())["result"]["content"][0]["text"])
@@ -405,11 +400,14 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
         assert children[1]["text"] == "[REDACTED]"
         assert children[2]["text"] == "Regular button label"
 
-        # Screenshot falls back to 15s ADB lease if Companion fails
+        # Screenshot falls back to Launcher MCP if Companion fails (zero direct ADB)
         with (
-            patch.object(mcp_fleet_tools, "dispatch_mobile_command", AsyncMock(return_value={"ok": False, "offline": True})),
-            patch.object(mcp_fleet_tools, "dispatch_adb_tv_command", AsyncMock(return_value={"ok": True, "image_b64": "abc"})),
-            patch.object(adb, "_run_adb", AsyncMock(return_value=(0, "ok", ""))),
+            patch.object(
+                mcp_fleet_tools, "dispatch_mobile_command", AsyncMock(return_value={"ok": False, "offline": True})
+            ),
+            patch.object(
+                mcp_fleet_tools, "dispatch_launcher_command", AsyncMock(return_value={"ok": True, "image_b64": "abc"})
+            ),
         ):
             r_shot = await client.post(
                 "/api/mcp",
@@ -418,12 +416,15 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                     "jsonrpc": "2.0",
                     "id": 5,
                     "method": "tools/call",
-                    "params": {"name": "launcher_screenshot", "arguments": {"device_id": "tv-1", "adb_serial": "127.0.0.1:5555"}},
+                    "params": {
+                        "name": "launcher_screenshot",
+                        "arguments": {"device_id": "tv-1", "device": "Wohnzimmer TV"},
+                    },
                 },
             )
         shot_res = json.loads((await r_shot.json())["result"]["content"][0]["text"])
         assert shot_res["ok"] is True
-        assert shot_res["transport"] == "adb_lease_15s"
+        assert shot_res["transport"] == "launcher_mcp"
 
     # Loopback-only fallback rejects proxied requests when token is unset
     monkeypatch.delenv("MCP_TOKEN_SMARTHOME_LAUNCHER", raising=False)

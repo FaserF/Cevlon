@@ -151,11 +151,11 @@ ON_DEMAND_STACKS: dict[str, dict[str, Any]] = {
         "id": os.getenv("ANDROID_VIRTUAL_STACK_ID", "oracle-android-virtual"),
         "backend": "oracle_vm",
         "host": ORACLE_HOST,
-        "adb_target": f"{ORACLE_HOST}:5555",
+        "companion_url": f"http://{ORACLE_HOST}:8765",
         "scrcpy_url": f"http://{ORACLE_HOST}:8008",
         "idle_timeout_minutes": 20,
-        "description": "Android 15 Virtual Testbed on Remote VM (Redroid & Web-Scrcpy)",
-        "service_ports": [5555, 8008],
+        "description": "Android 15 Virtual Testbed on Remote VM (Cevlon Companion & Web-Scrcpy)",
+        "service_ports": [8765, 8008],
     },
     "video-factory": {
         "id": "6ad9b9e4768c68b25fa75e1a",
@@ -214,6 +214,22 @@ async def _komodo_request(endpoint: str, payload: dict) -> dict:
             return await resp.json()
 
 
+def _android_status_payload(
+    name: str, sid: str, cfg: dict[str, Any], status: str, booted: bool, **extra: Any
+) -> dict[str, Any]:
+    return {
+        "name": name,
+        "id": sid,
+        "description": cfg["description"],
+        "status": status,
+        "booted": booted,
+        "companion_url": extra.pop("companion_url", cfg.get("companion_url")),
+        "scrcpy_url": extra.pop("scrcpy_url", cfg.get("scrcpy_url")),
+        "idle_timeout_minutes": cfg["idle_timeout_minutes"],
+        **extra,
+    }
+
+
 async def get_stack_status(name: str) -> dict[str, Any]:
     _init_state()
     cfg = ON_DEMAND_STACKS.get(name)
@@ -223,51 +239,50 @@ async def get_stack_status(name: str) -> dict[str, Any]:
     sid = cfg["id"]
     if cfg.get("backend") == "oracle_vm":
         host = str(cfg.get("host") or ORACLE_HOST)
-        adb_up = _tcp_up(host, 5555, 1.5)
+        companion_up = _tcp_up(host, 8765, 1.5)
         try:
             res = await _dell_android_ctl(host, "status", timeout_sec=10)
-            status = str(res.get("status") or ("running" if adb_up else "stopped"))
+            status = str(res.get("status") or ("running" if companion_up else "stopped"))
             _STACK_STATE[name]["status"] = status
-            return {
-                "name": name,
-                "id": sid,
-                "host": host,
-                "description": cfg["description"],
-                "status": status,
-                "booted": bool(res.get("booted", adb_up)),
-                "adb_target": res.get("adb_target", cfg.get("adb_target")),
-                "scrcpy_url": res.get("scrcpy_url", cfg.get("scrcpy_url")),
-                "last_activity": res.get("last_activity", _STACK_STATE[name]["last_activity"]),
-                "idle_timeout_minutes": cfg["idle_timeout_minutes"],
-            }
+            return _android_status_payload(
+                name,
+                sid,
+                cfg,
+                status,
+                bool(res.get("booted", companion_up)),
+                host=host,
+                companion_url=res.get("companion_url", cfg.get("companion_url")),
+                scrcpy_url=res.get("scrcpy_url", cfg.get("scrcpy_url")),
+                last_activity=res.get("last_activity", _STACK_STATE[name]["last_activity"]),
+            )
         except Exception as exc:
-            status = "running" if adb_up else "stopped"
+            status = "running" if companion_up else "stopped"
             _STACK_STATE[name]["status"] = status
-            return {
-                "name": name,
-                "id": sid,
-                "host": host,
-                "description": cfg["description"],
-                "status": status,
-                "booted": adb_up,
-                "adb_target": cfg.get("adb_target"),
-                "scrcpy_url": cfg.get("scrcpy_url"),
-                "error": str(exc),
-                "idle_timeout_minutes": cfg["idle_timeout_minutes"],
-            }
+            return _android_status_payload(name, sid, cfg, status, companion_up, host=host, error=str(exc))
     if cfg.get("backend") == "dell_ssh":
         if not _tcp_up(cfg.get("host", DELL_HOST), 22, 1.5) and not _tcp_up(DELL_LAN_HOST, 22, 1.5):
             _STACK_STATE[name]["status"] = "sleeping"
-            return {"name": name, "id": sid, "description": cfg["description"], "status": "sleeping", "booted": False, "adb_target": cfg.get("adb_target"), "scrcpy_url": cfg.get("scrcpy_url"), "last_activity": _STACK_STATE[name]["last_activity"], "idle_timeout_minutes": cfg["idle_timeout_minutes"]}
+            return _android_status_payload(
+                name, sid, cfg, "sleeping", False, last_activity=_STACK_STATE[name]["last_activity"]
+            )
         host = DELL_HOST if _tcp_up(DELL_HOST, 22, 1.5) else DELL_LAN_HOST
         try:
             res = await _dell_android_ctl(host, "status", timeout_sec=15)
             status = str(res.get("status") or "unknown")
             _STACK_STATE[name]["status"] = status
-            return {"name": name, "id": sid, "description": cfg["description"], "status": status, "booted": bool(res.get("booted")), "adb_target": res.get("adb_target", cfg.get("adb_target")), "scrcpy_url": res.get("scrcpy_url", cfg.get("scrcpy_url")), "last_activity": res.get("last_activity", _STACK_STATE[name]["last_activity"]), "idle_timeout_minutes": cfg["idle_timeout_minutes"]}
+            return _android_status_payload(
+                name,
+                sid,
+                cfg,
+                status,
+                bool(res.get("booted")),
+                companion_url=res.get("companion_url", cfg.get("companion_url")),
+                scrcpy_url=res.get("scrcpy_url", cfg.get("scrcpy_url")),
+                last_activity=res.get("last_activity", _STACK_STATE[name]["last_activity"]),
+            )
         except Exception as exc:
             logger.warning("Error querying Dell %s: %s", name, exc)
-            return {"name": name, "id": sid, "description": cfg["description"], "status": "unknown", "error": str(exc), "idle_timeout_minutes": cfg["idle_timeout_minutes"]}
+            return _android_status_payload(name, sid, cfg, "unknown", False, error=str(exc))
     try:
         data = await _komodo_request("/read", {"type": "ListStacks", "params": {}})
         stacks = data if isinstance(data, list) else data.get("data", [])

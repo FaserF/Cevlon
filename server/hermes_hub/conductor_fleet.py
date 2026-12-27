@@ -11,7 +11,7 @@ COWORKER_ROUTES: dict[str, list[str]] = {
     "code-architect": ["compute-workers", "github", "docs"],
     "smarthome-media": ["home-assistant", "media-arr", "jellyfin"],
     "qa-inspector": ["playwright"],
-    "devices-worker": ["workstation", "android-adb", "mobile-link"],
+    "devices-worker": ["workstation", "smarthome-launcher"],
 }
 
 _DEFAULT_RUNNERS = [

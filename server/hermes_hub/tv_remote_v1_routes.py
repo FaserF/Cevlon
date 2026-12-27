@@ -8,7 +8,7 @@ import re
 from aiohttp import web
 
 from .auth import request_user
-from .tv_remote_adb import _DEBLOAT_CATALOG, _PROTECTED_PACKAGES, dispatch_adb_tv_command
+from .launcher_bridge import _DEBLOAT_CATALOG, _PROTECTED_PACKAGES, dispatch_launcher_command
 
 tv_remote_v1_routes = web.RouteTableDef()
 
@@ -36,7 +36,7 @@ async def v1_tv_list_apps(request: web.Request) -> web.Response:
     serial = _target_serial(request)
     if not serial:
         return web.json_response({"ok": True, "apps": [], "connected": False})
-    res = await dispatch_adb_tv_command(serial, "tv_list_apps", {})
+    res = await dispatch_launcher_command(serial, "tv_list_apps", {})
     return web.json_response(res)
 
 
@@ -61,7 +61,7 @@ async def v1_tv_launch_app(request: web.Request) -> web.Response:
     serial = _target_serial(request, body)
     if not serial:
         return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
-    res = await dispatch_adb_tv_command(serial, "tv_control_app", {"action": "launch", "package": pkg})
+    res = await dispatch_launcher_command(serial, "tv_control_app", {"action": "launch", "package": pkg})
     return web.json_response(res)
 
 
@@ -89,7 +89,7 @@ async def v1_tv_debloat_apply(request: web.Request) -> web.Response:
     serial = _target_serial(request, body)
     if not serial:
         return web.json_response({"ok": False, "error": "no_tv_device_connected"}, status=409)
-    res = await dispatch_adb_tv_command(serial, "tv_debloat_run", {"packages": raw_pkgs})
+    res = await dispatch_launcher_command(serial, "tv_debloat_run", {"packages": raw_pkgs})
     return web.json_response(res)
 
 

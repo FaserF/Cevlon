@@ -13,10 +13,10 @@ from aiohttp import web
 from .auth import request_user
 from .device_settings import _assert_device_owner
 from .devices import _DEVICES
+from .launcher_bridge import dispatch_launcher_command
 from .live_sync import publish_sync_event
 from .mobile_link import dispatch_mobile_command, is_session_approved
 from .mobile_link_helpers import is_verified_owner_request, is_windows_device_target
-from .tv_remote_adb import dispatch_adb_tv_command
 from .users import has_perm
 from .webhooks import TOPIC_OFFICE, _send_telegram
 
@@ -48,7 +48,7 @@ async def api_start_remote_webrtc(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
 
     target_id = str(body.get("target_device_id") or "").strip()
@@ -117,7 +117,7 @@ async def api_relay_webrtc_signal(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
 
     session_id = str(body.get("session_id") or "").strip()
@@ -179,7 +179,9 @@ async def api_get_latest_webrtc_frame(request: web.Request) -> web.Response:
     frame = _LATEST_FRAMES.get(session_id)
     if not frame:
         return web.json_response({"ok": True, "session_id": session_id, "has_frame": False, "status": sess["status"]})
-    return web.json_response({"ok": True, "session_id": session_id, "has_frame": True, "status": sess["status"], **frame})
+    return web.json_response(
+        {"ok": True, "session_id": session_id, "has_frame": True, "status": sess["status"], **frame}
+    )
 
 
 @webrtc_remote_routes.post("/api/v1/remote/input")
@@ -190,7 +192,7 @@ async def api_remote_input_fallback(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     target_id = str(body.get("target_device_id") or "").strip()
     action = str(body.get("action") or "").strip()
@@ -200,7 +202,7 @@ async def api_remote_input_fallback(request: web.Request) -> web.Response:
         if not has_perm(uid, "manage_users"):
             return web.json_response({"error": "forbidden"}, status=403)
         params = body.get("params") if isinstance(body.get("params"), dict) else {}
-        res = await dispatch_adb_tv_command(target_id[4:], action, params)
+        res = await dispatch_launcher_command(target_id[4:], action, params)
         return web.json_response(res, status=403 if res.get("blocked") else 200)
 
     if not _assert_device_owner(uid, target_id):

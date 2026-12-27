@@ -9,16 +9,14 @@ from typing import Any
 from . import notification_ai_assistant as ai_assistant
 from . import notification_mesh as mesh
 from . import wellbeing_routes as wellbeing
+from .launcher_bridge import dispatch_launcher_command, list_launcher_devices
 from .mobile_link import dispatch_mobile_command, get_all_devices
 from .mobile_link_events import classify_mobile_action
 from .notification_router import route_user_notification
-from .tv_remote_adb import dispatch_adb_tv_command, list_adb_devices, with_adb_lease
 
 log = logging.getLogger("hub.mcp_fleet_tools")
 
-_SENSITIVE_TEXT_RE = re.compile(
-    r"(?i)\b(?:password|passwd|pin|otp|cvv|iban|secret|token|bearer|sk-[a-z0-9_-]{8,})\b"
-)
+_SENSITIVE_TEXT_RE = re.compile(r"(?i)\b(?:password|passwd|pin|otp|cvv|iban|secret|token|bearer|sk-[a-z0-9_-]{8,})\b")
 _CARD_OR_OTP_RE = re.compile(r"\b(?:\d{4}[\s-]?){3}\d{4}\b|\b\d{6}\b")
 
 
@@ -44,26 +42,153 @@ def redact_ui_tree(node: Any) -> Any:
 
 
 TOOL_SPECS: list[dict[str, Any]] = [
-    {"name": "launcher_devices_list", "description": "List connected Companion & ADB devices.", "inputSchema": {"type": "object", "properties": {}}},
-    {"name": "launcher_device_vitals", "description": "Fetch battery, network, and telemetry vitals for a device.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}}, "required": ["device_id"]}},
-    {"name": "launcher_ui_tree", "description": "Read AccessibilityService UI tree (zero-ADB) with secret redaction.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}}, "required": ["device_id"]}},
-    {"name": "launcher_ui_action", "description": "Perform an AccessibilityService UI action on a device.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}, "action": {"type": "string"}, "params": {"type": "object"}}, "required": ["device_id", "action"]}},
-    {"name": "launcher_screenshot", "description": "Capture screenshot (Companion first, 15s ephemeral ADB lease fallback).", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}, "adb_serial": {"type": "string"}}, "required": ["device_id"]}},
-    {"name": "launcher_app_control", "description": "Launch, stop, enable, or disable an app on a device.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}, "package": {"type": "string"}, "action": {"type": "string"}}, "required": ["device_id", "package", "action"]}},
-    {"name": "launcher_device_shell", "description": "Execute a shell command gated by classify_mobile_action.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}, "command": {"type": "string"}, "session_id": {"type": "string"}}, "required": ["device_id", "command"]}},
-    {"name": "launcher_files_transfer", "description": "List, push, or pull files on a connected device.", "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}, "operation": {"type": "string"}, "path": {"type": "string"}, "content": {"type": "string"}}, "required": ["device_id", "operation"]}},
-    {"name": "launcher_notifications_query", "description": "Query cross-device Notification Mesh items.", "inputSchema": {"type": "object", "properties": {"tab": {"type": "string"}, "source": {"type": "string"}, "limit": {"type": "integer"}}}},
-    {"name": "launcher_notifications_send", "description": "Route and send a notification across devices.", "inputSchema": {"type": "object", "properties": {"user_id": {"type": "string"}, "title": {"type": "string"}, "body": {"type": "string"}, "category": {"type": "string"}, "priority": {"type": "integer"}, "target_device": {"type": "string"}}, "required": ["title", "body"]}},
-    {"name": "launcher_notifications_act", "description": "Act on a mesh notification (dismiss, restore, send_draft, reflex).", "inputSchema": {"type": "object", "properties": {"notification_id": {"type": "string"}, "action": {"type": "string"}, "mode": {"type": "string"}, "text": {"type": "string"}, "pattern": {"type": "string"}}, "required": ["notification_id", "action"]}},
-    {"name": "launcher_wellbeing_control", "description": "Read, ack, or snooze cross-device wellbeing reminders.", "inputSchema": {"type": "object", "properties": {"user_id": {"type": "string"}, "action": {"type": "string"}, "reminder_type": {"type": "string"}, "minutes": {"type": "integer"}}, "required": ["action"]}},
-    {"name": "launcher_assistant_run", "description": "Run the 3-tier notification/message AI triage assistant.", "inputSchema": {"type": "object", "properties": {"title": {"type": "string"}, "body": {"type": "string"}, "package_name": {"type": "string"}, "can_reply": {"type": "boolean"}, "allow_llm": {"type": "boolean"}}}},
+    {
+        "name": "launcher_devices_list",
+        "description": "List connected Companion & ADB devices.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "launcher_device_vitals",
+        "description": "Fetch battery, network, and telemetry vitals for a device.",
+        "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}}, "required": ["device_id"]},
+    },
+    {
+        "name": "launcher_ui_tree",
+        "description": "Read AccessibilityService UI tree (zero-ADB) with secret redaction.",
+        "inputSchema": {"type": "object", "properties": {"device_id": {"type": "string"}}, "required": ["device_id"]},
+    },
+    {
+        "name": "launcher_ui_action",
+        "description": "Perform an AccessibilityService UI action on a device.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"device_id": {"type": "string"}, "action": {"type": "string"}, "params": {"type": "object"}},
+            "required": ["device_id", "action"],
+        },
+    },
+    {
+        "name": "launcher_screenshot",
+        "description": "Capture screenshot (Companion first, 15s ephemeral ADB lease fallback).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"device_id": {"type": "string"}, "adb_serial": {"type": "string"}},
+            "required": ["device_id"],
+        },
+    },
+    {
+        "name": "launcher_app_control",
+        "description": "Launch, stop, enable, or disable an app on a device.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "device_id": {"type": "string"},
+                "package": {"type": "string"},
+                "action": {"type": "string"},
+            },
+            "required": ["device_id", "package", "action"],
+        },
+    },
+    {
+        "name": "launcher_device_shell",
+        "description": "Execute a shell command gated by classify_mobile_action.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "device_id": {"type": "string"},
+                "command": {"type": "string"},
+                "session_id": {"type": "string"},
+            },
+            "required": ["device_id", "command"],
+        },
+    },
+    {
+        "name": "launcher_files_transfer",
+        "description": "List, push, or pull files on a connected device.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "device_id": {"type": "string"},
+                "operation": {"type": "string"},
+                "path": {"type": "string"},
+                "content": {"type": "string"},
+            },
+            "required": ["device_id", "operation"],
+        },
+    },
+    {
+        "name": "launcher_notifications_query",
+        "description": "Query cross-device Notification Mesh items.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"tab": {"type": "string"}, "source": {"type": "string"}, "limit": {"type": "integer"}},
+        },
+    },
+    {
+        "name": "launcher_notifications_send",
+        "description": "Route and send a notification across devices.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "user_id": {"type": "string"},
+                "title": {"type": "string"},
+                "body": {"type": "string"},
+                "category": {"type": "string"},
+                "priority": {"type": "integer"},
+                "target_device": {"type": "string"},
+            },
+            "required": ["title", "body"],
+        },
+    },
+    {
+        "name": "launcher_notifications_act",
+        "description": "Act on a mesh notification (dismiss, restore, send_draft, reflex).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "notification_id": {"type": "string"},
+                "action": {"type": "string"},
+                "mode": {"type": "string"},
+                "text": {"type": "string"},
+                "pattern": {"type": "string"},
+            },
+            "required": ["notification_id", "action"],
+        },
+    },
+    {
+        "name": "launcher_wellbeing_control",
+        "description": "Read, ack, or snooze cross-device wellbeing reminders.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "user_id": {"type": "string"},
+                "action": {"type": "string"},
+                "reminder_type": {"type": "string"},
+                "minutes": {"type": "integer"},
+            },
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "launcher_assistant_run",
+        "description": "Run the 3-tier notification/message AI triage assistant.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string"},
+                "body": {"type": "string"},
+                "package_name": {"type": "string"},
+                "can_reply": {"type": "boolean"},
+                "allow_llm": {"type": "boolean"},
+            },
+        },
+    },
 ]
 
 
 async def call_fleet_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     """Dispatch an MCP tool call by name and return a structured result dict."""
     if name == "launcher_devices_list":
-        return {"ok": True, "companion_devices": get_all_devices(), "adb_devices": await list_adb_devices()}
+        return {"ok": True, "companion_devices": get_all_devices(), "launcher_devices": await list_launcher_devices()}
 
     if name == "launcher_device_vitals":
         dev_id = str(args.get("device_id") or "")
@@ -88,12 +213,11 @@ async def call_fleet_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         comp = await dispatch_mobile_command("ui_take_screenshot", {"_owner_authenticated": True}, device_id=dev_id)
         if comp.get("ok"):
             return {"ok": True, "transport": "companion", "result": comp.get("result")}
-        serial = str(args.get("adb_serial") or dev_id.removeprefix("adb:")).strip()
-        if not serial:
+        target = str(args.get("device") or dev_id.removeprefix("adb:")).strip()
+        if not target:
             return comp
-        async with with_adb_lease(serial, connect=True):
-            adb_res = await dispatch_adb_tv_command(serial, "tv_tweak", {"tweak": "screenshot"})
-        return {"ok": bool(adb_res.get("ok")), "transport": "adb_lease_15s", "result": adb_res}
+        res = await dispatch_launcher_command(target, "tv_tweak", {"tweak": "screenshot"})
+        return {"ok": bool(res.get("ok")), "transport": "launcher_mcp", "result": res}
 
     if name == "launcher_app_control":
         dev_id = str(args.get("device_id") or "")
@@ -151,7 +275,9 @@ async def call_fleet_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         if act == "reflex":
             from . import notification_vector_learner as learner
 
-            rule = await learner.save_reflex_playbook(str(args.get("package_name") or "*"), str(args.get("pattern") or mid), action="allow")
+            rule = await learner.save_reflex_playbook(
+                str(args.get("package_name") or "*"), str(args.get("pattern") or mid), action="allow"
+            )
             return {"ok": True, "reflex": rule}
         return {"ok": False, "error": f"unsupported notification action: {act}"}
 

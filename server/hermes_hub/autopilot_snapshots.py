@@ -73,7 +73,7 @@ MCPHUB_DOMAIN_SERVERS = {
         "viral-assets",
         "google-news",
     ],
-    "devices_and_vision": ["gaming-pc", "windows-mcp", "mobile-link", "android-adb", "playwright"],
+    "devices_and_vision": ["gaming-pc", "windows-mcp", "smarthome-launcher", "playwright"],
     "vector_and_data": ["postgres", "sqlite", "blackboard", "tavily", "brave-search"],
 }
 
@@ -224,11 +224,31 @@ def _load_mail_and_office_snapshot() -> dict[str, Any]:
     )
     return {
         "mail_providers": [
-            {"id": "m365_primary", "account": os.getenv("MAIL_M365_ACCOUNT", "user@example.com"), "mode": "Graph Webhook + Poll"},
-            {"id": "m365_agent", "account": os.getenv("MAIL_AGENT_ACCOUNT", "assistant@example.com"), "mode": "Dedicated AI Inbox"},
-            {"id": "gmail", "account": os.getenv("MAIL_GMAIL_ACCOUNT", "user@example.com"), "mode": "Pub/Sub Push + Poll"},
-            {"id": "imap", "account": os.getenv("MAIL_IMAP_ACCOUNT", "user@example.com"), "mode": "IMAP Dedup Supervisor"},
-            {"id": "ha_newsletter", "account": os.getenv("MAIL_NEWSLETTER_SENSOR", "sensor.newsletter_mail"), "mode": "HA Deal/Newsletter Watcher"},
+            {
+                "id": "m365_primary",
+                "account": os.getenv("MAIL_M365_ACCOUNT", "user@example.com"),
+                "mode": "Graph Webhook + Poll",
+            },
+            {
+                "id": "m365_agent",
+                "account": os.getenv("MAIL_AGENT_ACCOUNT", "assistant@example.com"),
+                "mode": "Dedicated AI Inbox",
+            },
+            {
+                "id": "gmail",
+                "account": os.getenv("MAIL_GMAIL_ACCOUNT", "user@example.com"),
+                "mode": "Pub/Sub Push + Poll",
+            },
+            {
+                "id": "imap",
+                "account": os.getenv("MAIL_IMAP_ACCOUNT", "user@example.com"),
+                "mode": "IMAP Dedup Supervisor",
+            },
+            {
+                "id": "ha_newsletter",
+                "account": os.getenv("MAIL_NEWSLETTER_SENSOR", "sensor.newsletter_mail"),
+                "mode": "HA Deal/Newsletter Watcher",
+            },
         ],
         "gmail_pubsub_active": bool(gmail_watch.get("active", True)) if isinstance(gmail_watch, dict) else True,
         "pending_reply_drafts_count": len(drafts) if isinstance(drafts, dict) else 0,

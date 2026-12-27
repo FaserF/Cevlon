@@ -37,7 +37,7 @@ def create_hmas_enterprise() -> tuple[HermesCEO, CompanyHeartbeatLoop]:
     worker_devices = WorkerAgent(
         agent_id="devices-worker",
         name="Hermes · Devices & Gaming PC",
-        domain_tag="gaming-pc,android-adb,mobile-link,windows,phone",
+        domain_tag="gaming-pc,smarthome-launcher,windows,phone",
     )
     worker_code = WorkerAgent(
         agent_id="code-architect",
