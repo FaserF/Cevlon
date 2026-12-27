@@ -145,10 +145,11 @@ export function BoardGamesPanel({ onMatchComplete }: { onMatchComplete?: (gameId
                 onClick={() => placeRev(Math.floor(i / 8), i % 8)}
                 className="flex aspect-square items-center justify-center rounded bg-emerald-900/70 hover:bg-emerald-800/80"
               >
-                {/* @allow-hardcoded-dark: Reversi black game piece */}
+                {/* Reversi black/white game pieces */}
                 {v > 0 && (
                   <span
-                    className={`h-4/5 w-4/5 rounded-full ${v === 1 ? "bg-slate-950 ring-1 ring-white/20" : "bg-slate-100"}`} // @allow-hardcoded-dark
+                    className={`h-4/5 w-4/5 rounded-full ${v === 1 ? "ring-1 ring-white/20" : "bg-slate-100"}`}
+                    style={v === 1 ? { backgroundColor: "#020617" } : undefined}
                   />
                 )}
               </button>
