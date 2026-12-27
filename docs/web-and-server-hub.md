@@ -1,6 +1,6 @@
 # Web PWA & Unified Server Hub
 
-The **Smart Home Launcher Super-App Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/smarthome-launcher-hub:latest`) and a Home Assistant Add-on (`media-hub`).
+The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`media-hub`).
 
 ---
 
@@ -127,7 +127,7 @@ docker run -d --name smarthome-launcher-hub \
   -v smarthome-hub-data:/data \
   -e HUB_ENABLE_MEDIA=true \
   -e HUB_ENABLE_HERMES=true \
-  ghcr.io/faserf/smarthome-launcher-hub:latest
+  ghcr.io/faserf/cevlon-hub:latest
 ```
 
 Verify health:
@@ -156,6 +156,6 @@ python3 -m server.entrypoint
 ## Related Documentation
 
 - [Architecture Overview](../ARCHITECTURE.md)
-- [Super-App Architecture & Cutover](super-app-architecture.md)
+- [Unified Hub Architecture & Cutover](super-app-architecture.md)
 - [Streaming & FFmpeg Offload Guide](STREAMING_OFFLOAD.md)
 - [Integrations & Interfaces](integrations-and-interfaces.md)

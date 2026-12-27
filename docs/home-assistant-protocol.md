@@ -4,7 +4,7 @@ Protocol 1 uses Home Assistant's authenticated WebSocket API (`flick_tv/*` compa
 
 ## Pairing
 
-Smart Home Launcher generates a stable device ID, a random 32-byte device secret and a six-digit code. The secret
+Cevlon generates a stable device ID, a random 32-byte device secret and a six-digit code. The secret
 is encrypted in Android Keystore storage and bound to the canonical Home Assistant origin. It is
 never shown in the UI. The code lasts five minutes and is not saved as a launcher preference.
 

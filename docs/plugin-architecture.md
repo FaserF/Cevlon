@@ -1,6 +1,6 @@
-# Plugin Architecture — Mini-OS Kernel & 58 Official Plugins
+# Plugin Architecture — Core Runtime & Official Plugins
 
-SmartHome Launcher uses a **Mini-OS Kernel + Modular Plugin** architecture (`schema_version: "2.0"`).
+Cevlon uses a **Core Runtime + Modular Plugin** architecture (`schema_version: "2.0"`).
 Instead of shipping a monolithic launcher, the host runtime provides only the core shell, navigation chrome,
 security vault, sandboxed JS engines, and the **core-protected** `app-store` plugin. Every other virtual app,
 external connector, and OS system feature ships as a modular, configurable, soft-uninstallable built-in plugin.

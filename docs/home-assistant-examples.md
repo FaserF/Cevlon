@@ -1,8 +1,8 @@
-# Home Assistant on Smart Home Launcher
+# Home Assistant on Cevlon
 
 Use the built-in **Home Assistant** drawer and **Routine Studio** to control lights, switches, scripts, sensors, and HLS cameras over REST and **MQTT Auto-Discovery**. Add the optional WebSocket TV integration (`flick_tv` compatible) when you also want rich TV notifications and remote launcher management from Home Assistant.
 
-![Sample Home Assistant controls in Smart Home Launcher](screenshots/home-assistant.png)
+![Sample Home Assistant controls in Cevlon](screenshots/home-assistant.png)
 
 > See [Integrations & Interfaces](integrations-and-interfaces.md) for all three Home Assistant transports (MQTT, REST, WebSocket) plus Google Home & Matter.
 

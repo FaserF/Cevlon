@@ -1,13 +1,13 @@
-# Windows Desktop (`SmartHomeLauncher.exe`)
+# Windows Desktop (`Cevlon.exe`)
 
-Smart Home Launcher Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose Desktop Super-App for Windows (`x86_64` and `aarch64`, with Linux dev-host compatibility), targeting **JDK 17–21** and Kotlin `2.0.21` with **zero `--enable-preview` flags**.
+Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose Desktop client for Windows (`x86_64` and `aarch64`, with Linux dev-host compatibility), targeting **JDK 17–21** and Kotlin `2.0.21` with no `--enable-preview` flags.
 
 ## Architecture
 
 - **UI shell**: Adaptive Compose Desktop Material 3 shell (`de.faserf.desktop.ui.DesktopShell`) with a persistent navigation rail, **Force 10-ft TV Mode**, customizable hotkey bindings (`DesktopHotkeyConfig`), and `XInput` controller navigation.
 - **Core views**:
   - **Cinema**: Discover, Libraries, interactive **Live TV 2D EPG grid**, **Seerr 4K/per-season requests**, background **Offline Downloads queue**, **Cross-server search**, Jellyfin & Emby auth (password/API token/Quick-Connect), Cast button, and native `DesktopMpvHost` video overlay with interactive Shader/HDR/WASAPI chips.
-  - **Music**: 100% native multi-provider hub (Spotify, YouTube Music, Jellyfin/Emby, SoundCloud, Radio) via `DesktopMusicApi` with Range-stream URLs, SponsorBlock auto-skip, active-line synced lyrics, Queue drawer, and Cast Queue handoff.
+  - **Music**: Native multi-provider hub (Spotify, YouTube Music, Jellyfin/Emby, SoundCloud, Radio) via `DesktopMusicApi` with Range-stream URLs, SponsorBlock auto-skip, active-line synced lyrics, Queue drawer, and Cast Queue handoff.
   - **Unified Hubs & First-Class Routes**: **Store** (Unified Apps/WinGet/Fleet + Launcher Plugins + Audio Extensions + AI Studio), **Streaming**, **Messaging** (dual-transport `DesktopRelayClient` + DPAPI 50-message ring buffer), **Google Home** (`Merged | Google Home | Home Assistant`), **Agents** (`DesktopAgentsPanel`), and **Hermes Chat** (`DesktopHermesChatView`).
   - **TV Remote**: Companion client targeting paired Android TVs on LAN port `:8765`.
   - **Hub**: Virtual Apps launcher linking directly to all core and Wave-2 surfaces.

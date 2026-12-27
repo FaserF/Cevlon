@@ -5,7 +5,7 @@ Lifecycle split: **1 core OS** (`app-store`, `core_protected: true`, `removable:
 
 | Plugin | Slug | Kind | Availability | Platforms | Removable | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Media Hub** | `media-hub` | `hybrid` | `default_on` | android_tv, android_phone, windows, web | Yes | 100% native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock). |
+| **Media Hub** | `media-hub` | `hybrid` | `default_on` | android_tv, android_phone, windows, web | Yes | Native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock). |
 | **Jellyfin & Emby** | `jellyfin` | `hybrid` | `default_on` | android_tv, android_phone, windows, web | Yes | Native V3 libmpv Cinema client with multi-server Jellyfin and Emby vault, Live TV EPG, offline sync, and HDR/DV. |
 | **Seerr** | `seerr` | `virtual_app` | `default_on` | android_tv, android_phone, windows, web | Yes | Discover movies and series with 1-click and advanced 4K or per-season requests tied to connected libraries. |
 | **Home Assistant** | `homeassistant` | `hybrid` | `default_on` | android_tv, android_phone, windows, web | Yes | Smart home dashboard, MQTT discovery bridge, and LAN/VPN companion remote integration. |

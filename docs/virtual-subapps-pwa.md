@@ -1,6 +1,6 @@
 # Virtual Sub-Apps & Subdomain PWA Guide
 
-Every **Smart Home Launcher** Virtual App (**13 Core** + **12 Hermes Domain**) and **3 optional Plugin Sub-Apps** (`nexscore`, `switchcraft`, `morphe`) operates as a **first-class standalone Sub-App** across **Android 18 Beta 1**, **Android TV**, and **Subdomain-Aware Web PWAs**.
+Every **Cevlon** Virtual App (**13 Core** + **12 Hermes Domain**) and **3 optional Plugin Sub-Apps** (`nexscore`, `switchcraft`, `morphe`) operates as a **first-class standalone Sub-App** across **Android 18 Beta 1**, **Android TV**, and **Subdomain-Aware Web PWAs**.
 
 > **Single Source of Truth (SSoT):** `FaserF/repo-template/contracts/virtual-subapps.v1.json` (mirrored at `server/subapps_catalog.json`), consumed by `de.faserf:virtual-apps-core`, `de.faserf:notify-android`, `@faserf/pwa-core`, and `server/subapps.py`.
 

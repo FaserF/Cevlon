@@ -1,6 +1,6 @@
 # Android 16–18 Automation (`AppFunctions`) & App Tasks Guide
 
-Smart Home Launcher integrates natively with Android 16–18's **Automation** (`AppFunctionService`) and **App Tasks** (`shortcuts.xml` capabilities + `LocusId`) so the system's Default Digital Assistant (e.g., Google / Gemini) can invoke launcher actions safely and predictably.
+Cevlon integrates natively with Android 16–18's **Automation** (`AppFunctionService`) and **App Tasks** (`shortcuts.xml` capabilities + `LocusId`) so the system's Default Digital Assistant (e.g., Google / Gemini) can invoke launcher actions safely and predictably.
 
 ## Architecture
 
@@ -46,7 +46,7 @@ Dynamic shortcuts and `LocusId` context hints (`locus:smarthome`, `locus:media`,
 
 ## Pixel Setup & Verification
 
-1. Open **Settings → Apps → Smart Home Launcher → Automation**.
+1. Open **Settings → Apps → Cevlon → Automation**.
 2. Verify **Default digital assistant** (e.g., Google) shows **Allowed**.
 3. Use `LauncherAppFunctionsBridge.openAndroidAutomationSettings(context)` to jump straight to App Info / Automation settings.
 

@@ -1,6 +1,6 @@
 # Architecture
 
-**Smart Home Launcher** (`de.fabiseitz.launcher`, `GPL-3.0-only`) is a multi-surface **Home Control Center & Super-App Hub** — **not just a launcher** — uniting **Android TV (`TV_TONAL_GLASS`)**, **Smartphones (M3 Expressive)**, **Windows Desktop (`SmartHomeLauncher.exe`)**, **Web PWA / Telegram Mini App**, and a **supervised FastAPI + aiohttp Hub Backend (`:8198`)**.
+**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) is a multi-surface smart home, media, and device control hub uniting **Android TV (`TV_TONAL_GLASS`)**, **Smartphones (M3 Expressive)**, **Windows Desktop (`Cevlon.exe`)**, **Web PWA / Telegram Mini App**, and a **supervised FastAPI + aiohttp Hub Backend (`:8198`)**.
 
 ```mermaid
 flowchart LR
@@ -41,7 +41,7 @@ flowchart LR
 | `:feature:launcher-ux` | VirtualApps specs, managed-icon suppression, `TvRemoteScreen`, backup sync |
 | `:feature:nexscore` | Opt-in NexScore plugin (`nexscore`): tabletop scoreboards, Volleyball DVV/BVV/Beach PDF reports, AI-bot card games, party decks, Sudoku & Hub multiplayer |
 | `:feature:tv-remote` | Dual-transport TV remote (`:8765` WebSocket + Wireless ADB), companion actions & Windows PC remote bridge |
-| `:app-desktop` (`desktop/app`) | Compose Desktop super-app: MPV Cinema, Music, Unified Hubs, `DesktopRelayClient`, `winget`, Rhino sandbox, `PluginFleetSyncEngine`, DPAPI |
+| `:app-desktop` (`desktop/app`) | Compose Desktop client: MPV Cinema, Music, Unified Hubs, `DesktopRelayClient`, `winget`, Rhino sandbox, `PluginFleetSyncEngine`, DPAPI |
 | `server/` | Supervised `gateway.py` (`:8198`), `media_hub` FastAPI (`:8199`), `hermes_hub` aiohttp (`:8091`), Node.js 24 `sandbox_host.mjs`, opt-in `switchcraft` / `morphe` / `nexscore` routes |
 | `web/` | React 19 + TypeScript + Vite PWA & Telegram Mini App (`Overview`, `Media`, `SmartHome`, `RoutineStudio`, `Hermes`, `Comms`, `Antigravity`, `PluginsSync`, `SwitchCraft`, `NexScore`, `Morphe`, `PwaApps`, `Settings`) |
 

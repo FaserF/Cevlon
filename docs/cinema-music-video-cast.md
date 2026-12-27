@@ -1,6 +1,6 @@
 # Cinema, Music, Video, Cast & Per-ABI Packaging
 
-SmartHome Launcher (`GPL-3.0-only`) unifies media playback, streaming music, YouTube-family video,
+Cevlon (`GPL-3.0-only`) unifies media playback, streaming music, YouTube-family video,
 cross-device casting, and smart-home control across Android TV, Android smartphones/tablets, and
 Windows Desktop.
 
@@ -89,7 +89,7 @@ Cinema is built on the native V3 `libmpv` stack (`edde746/mpv-build`, pinned in
 
 ## Music (`:feature:media-hub-ecosystem`)
 
-Music is a **100% native** multi-provider audio hub backed by `de.faserf:media-core:11.x` and
+Music is a native multi-provider audio hub backed by `de.faserf:media-core:11.x` and
 `de.faserf:cinema-protocol-core:11.x` across Android and Desktop. External Spotify and YouTube Music app launches are removed.
 
 - **Unified Providers:** Filterable shelves and search across **All**, **Spotify**, **YouTube Music**,
