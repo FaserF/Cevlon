@@ -45,7 +45,7 @@ def test_gateway_routes_all_media_hub_prefixes() -> None:
     media = "http://127.0.0.1:8199"
     hermes = "http://127.0.0.1:8091"
     for path in (
-        "/api/mcp",
+        "/api/mcp/capabilities",
         "/api/v1/auth/native-claim",
         "/api/v1/playback/command",
         "/api/v1/audio/stream",
@@ -63,6 +63,7 @@ def test_gateway_routes_all_media_hub_prefixes() -> None:
     ):
         svc, _url = resolve_upstream(path, media, hermes)
         assert svc == "media_hub", f"Expected media_hub for {path}, got {svc}"
+    assert resolve_upstream("/api/mcp", media, hermes) == ("hermes_hub", hermes)
 
     # Verify hermes_hub routes are NOT hijacked
     for path in ("/api/v1/accounts", "/api/v1/chats/threads", "/api/v1/chat", "/api/v1/tv/screensaver"):

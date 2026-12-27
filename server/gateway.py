@@ -178,7 +178,7 @@ def _build_proxy_headers(request: web.Request, *, drop_ws: bool = False) -> dict
 
 def resolve_upstream(path: str, media_url: str, hermes_url: str) -> tuple[str, str]:
     """Return ``(service_name, base_url)`` for a given request path."""
-    if path == "/api/mcp/music" or path.startswith("/api/mcp/music/"):
+    if path == "/api/mcp" or path == "/api/mcp/music" or path.startswith("/api/mcp/music/"):
         return ("hermes_hub", hermes_url.rstrip("/"))
     if path.startswith(("/api/v1/shorts/vector/", "/api/v1/shorts/wellbeing/")):
         return ("hermes_hub", hermes_url.rstrip("/"))
