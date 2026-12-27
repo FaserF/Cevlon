@@ -367,7 +367,7 @@ jobs:
 
   e2e-coverage-report:
     needs: [desktop-e2e, android-phone-e2e, android-tv-e2e, web-hub-e2e]
-    if: always() && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
