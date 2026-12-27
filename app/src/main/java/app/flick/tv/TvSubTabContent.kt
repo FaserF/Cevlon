@@ -164,8 +164,10 @@ internal fun TvSubTabContent(
                         onOpenRemote = { ecosystem.openOverlay(EcosystemOverlay.TvRemote) },
                         onSnoozeAlert = { eid -> HaAlertInterpreter.snooze(eid); onMessage("Alert snoozed for 2 hours") },
                         onOpenHermes = { onSelectTab(LauncherTab.Hermes) },
+                        onPrevMedia = { ecosystem.playbackController.skipPrevious() },
                         onToggleMedia = { ecosystem.playbackController.togglePlayPause() },
                         onNextMedia = { ecosystem.playbackController.skipNext() },
+                        weather = state.weather,
                         topContentInset = subTabTopInset,
                     )
                 }

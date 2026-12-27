@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
@@ -33,29 +34,37 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import app.flick.tv.R
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import app.flick.tv.R
+import app.flick.tv.home.SmartWidgetId
+import app.flick.tv.home.WidgetDataRepository
+import app.flick.tv.home.widgetFallbackSubtitle
+import app.flick.tv.home.widgetFallbackTitle
+import app.flick.tv.home.widgetHealthAccent
+import app.flick.tv.home.widgetIconFor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.math.ceil
 
 /**
@@ -106,7 +115,9 @@ private fun EditBarButton(icon: ImageVector, label: String, onClick: () -> Unit)
 }
 
 /**
- * Searchable bottom-sheet Android AppWidget Picker grouped by provider package.
+ * Unified bottom-sheet Widget Picker with 2 tabs:
+ * 1) Smart Launcher Widgets (all 18 native widgets with live snapshot previews)
+ * 2) System App Widgets (searchable OS AppWidgetProviderInfo list)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,8 +127,14 @@ fun PhoneWidgetPickerSheet(
     gridRows: Int,
     onPickWidget: (AppWidgetProviderInfo, spanX: Int, spanY: Int) -> Unit,
     onDismiss: () -> Unit,
+    onPickSmartWidget: ((widgetId: String, spanX: Int, spanY: Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val german = LocalConfiguration.current.locales.get(0)?.language == "de"
+    val board by WidgetDataRepository.state.collectAsState()
+    var activeTab by remember(initialFilterPackage, onPickSmartWidget) {
+        mutableIntStateOf(if (onPickSmartWidget != null && initialFilterPackage.isNullOrBlank()) 0 else 1)
+    }
     var query by remember(initialFilterPackage) { mutableStateOf(initialFilterPackage.orEmpty()) }
     val providers by produceState(initialValue = emptyList<AppWidgetProviderInfo>(), context) {
         value = withContext(Dispatchers.IO) {
@@ -126,12 +143,20 @@ fun PhoneWidgetPickerSheet(
                 .sortedBy { it.loadLabel(context.packageManager).lowercase() }
         }
     }
-    val filtered = remember(providers, query) {
+    val filteredOs = remember(providers, query) {
         val q = query.trim()
         if (q.isBlank()) providers
         else providers.filter {
             it.loadLabel(context.packageManager).contains(q, ignoreCase = true) ||
                 it.provider.packageName.contains(q, ignoreCase = true)
+        }
+    }
+    val filteredSmart = remember(query, german) {
+        val q = query.trim()
+        if (q.isBlank()) SmartWidgetId.entries
+        else SmartWidgetId.entries.filter {
+            widgetFallbackTitle(it, german).contains(q, ignoreCase = true) ||
+                it.name.contains(q, ignoreCase = true)
         }
     }
 
@@ -146,6 +171,22 @@ fun PhoneWidgetPickerSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.phone_widgets_title), fontSize = 20.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+            if (onPickSmartWidget != null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    PickerTabPill(
+                        label = if (german) "Smart Widgets (${SmartWidgetId.entries.size})" else "Smart Widgets (${SmartWidgetId.entries.size})",
+                        selected = activeTab == 0,
+                        onClick = { activeTab = 0 },
+                        modifier = Modifier.weight(1f),
+                    )
+                    PickerTabPill(
+                        label = if (german) "System-Widgets (${providers.size})" else "System Widgets (${providers.size})",
+                        selected = activeTab == 1,
+                        onClick = { activeTab = 1 },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -173,54 +214,113 @@ fun PhoneWidgetPickerSheet(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                items(filtered, key = { it.provider.flattenToShortString() }) { info ->
-                    val label = remember(info) { info.loadLabel(context.packageManager) }
-                    val appName = remember(info) {
-                        runCatching {
-                            val ai = context.packageManager.getApplicationInfo(info.provider.packageName, 0)
-                            context.packageManager.getApplicationLabel(ai).toString()
-                        }.getOrDefault(info.provider.packageName)
-                    }
-                    val spanX = remember(info, gridColumns) {
-                        ceil((info.minWidth / 72f)).toInt().coerceIn(1, gridColumns)
-                    }
-                    val spanY = remember(info, gridRows) {
-                        ceil((info.minHeight / 86f)).toInt().coerceIn(1, gridRows)
-                    }
-                    val previewBmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, info) {
-                        value = withContext(Dispatchers.IO) {
-                            runCatching {
-                                info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
-                                    ?.toBitmap(120, 72)?.asImageBitmap()
-                            }.getOrNull()
+                if (activeTab == 0 && onPickSmartWidget != null) {
+                    items(filteredSmart, key = { "smart_${it.name}" }) { id ->
+                        val snap = board.snapshots[id]
+                        val accent = snap?.let { widgetHealthAccent(it.health) } ?: scheme.primary
+                        val defaultSpanX = (if (id == SmartWidgetId.AT_A_GLANCE) gridColumns else if (gridColumns >= 4) 2 else gridColumns).coerceIn(1, gridColumns)
+                        val defaultSpanY = if (id in setOf(SmartWidgetId.HOME_CONTROLS, SmartWidgetId.JELLYFIN_PICKS, SmartWidgetId.DBF_DEPARTURES, SmartWidgetId.WEATHER)) 2 else 1
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(scheme.surfaceContainerHigh)
+                                .clickable { onPickSmartWidget(id.name, defaultSpanX, defaultSpanY); onDismiss() }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.size(40.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
+                                contentAlignment = Alignment.Center,
+                            ) { Icon(widgetIconFor(id), null, tint = accent, modifier = Modifier.size(20.dp)) }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(widgetFallbackTitle(id, german), color = scheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(
+                                    snap?.headline?.takeIf(String::isNotBlank) ?: widgetFallbackSubtitle(id, german),
+                                    color = scheme.onSurfaceVariant,
+                                    fontSize = 11.5.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                "${defaultSpanX}×$defaultSpanY",
+                                color = accent,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(accent.copy(alpha = 0.16f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                            )
                         }
                     }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(18.dp))
-                            .background(scheme.surfaceContainer)
-                            .clickable { onPickWidget(info, spanX, spanY); onDismiss() }
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        val bmp = previewBmp
-                        if (bmp != null) {
-                            Image(bitmap = bmp, contentDescription = label, modifier = Modifier.size(64.dp, 42.dp).clip(RoundedCornerShape(10.dp)))
-                        } else {
-                            Box(Modifier.size(64.dp, 42.dp).clip(RoundedCornerShape(10.dp)).background(scheme.secondaryContainer), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Rounded.Widgets, null, tint = scheme.onSecondaryContainer)
+                } else {
+                    items(filteredOs, key = { it.provider.flattenToShortString() }) { info ->
+                        val label = remember(info) { info.loadLabel(context.packageManager) }
+                        val appName = remember(info) {
+                            runCatching {
+                                val ai = context.packageManager.getApplicationInfo(info.provider.packageName, 0)
+                                context.packageManager.getApplicationLabel(ai).toString()
+                            }.getOrDefault(info.provider.packageName)
+                        }
+                        val spanX = remember(info, gridColumns) { ceil((info.minWidth / 72f)).toInt().coerceIn(1, gridColumns) }
+                        val spanY = remember(info, gridRows) { ceil((info.minHeight / 86f)).toInt().coerceIn(1, gridRows) }
+                        val previewBmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, info) {
+                            value = withContext(Dispatchers.IO) {
+                                runCatching {
+                                    info.loadPreviewImage(context, context.resources.displayMetrics.densityDpi)
+                                        ?.toBitmap(120, 72)?.asImageBitmap()
+                                }.getOrNull()
                             }
                         }
-                        Column(Modifier.weight(1f)) {
-                            Text(label, color = scheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text("$appName · ${spanX}×${spanY}", color = scheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) // i18n-ignore
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(scheme.surfaceContainerHigh)
+                                .clickable { onPickWidget(info, spanX, spanY); onDismiss() }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            if (previewBmp != null) {
+                                Image(bitmap = previewBmp!!, contentDescription = label, modifier = Modifier.size(width = 72.dp, height = 44.dp).clip(RoundedCornerShape(10.dp)))
+                            } else {
+                                Box(modifier = Modifier.size(width = 48.dp, height = 44.dp).clip(RoundedCornerShape(10.dp)).background(scheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                                    Icon(Icons.Rounded.Widgets, null, tint = scheme.primary, modifier = Modifier.size(20.dp))
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(label, color = scheme.onSurface, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(appName, color = scheme.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                            Text("${spanX}×$spanY", color = scheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         }
-                        Icon(Icons.Rounded.Add, null, tint = scheme.primary)
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PickerTabPill(label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .height(38.dp)
+            .clip(RoundedCornerShape(999.dp))
+            .background(if (selected) scheme.primaryContainer else scheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp),
+    ) {
+        Text(
+            text = label,
+            color = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

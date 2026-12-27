@@ -18,6 +18,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.flick.tv.EcosystemOverlay
+import app.flick.tv.home.SmartWidgetId
 import app.flick.tv.weather.WeatherReading
 import app.flick.tv.weather.icon
 import de.faserf.common.FaserfRuntimeConfig
@@ -87,11 +88,18 @@ object PhoneSmartWidgetHelpers {
         "JELLYFIN_PICKS" -> "media_hub"
         "HERMES_AI" -> "hermes"
         "AT_A_GLANCE" -> "at_a_glance"
-        "WEATHER", "DBF_DEPARTURES", "CALENDAR", "FINANCE_HUB", "LIVE_UPDATES" -> "discover"
+        "LIVE_UPDATES" -> "notifications"
+        "PRIVATE_DNS" -> "private_dns"
+        "TAILSCALE" -> "tailscale"
+        "DBF_DEPARTURES" -> "dbf"
+        "WEATHER", "CALENDAR" -> "discover"
         "FLEET_STATUS" -> "agents"
-        "PAPERLESS_NGX", "SHIELD_DNS", "PRIVATE_DNS", "OPENWRT", "TAILSCALE" -> "settings"
+        "FINANCE_HUB", "PAPERLESS_NGX", "SHIELD_DNS", "OPENWRT", "AEGIS_BOT" -> "integrations"
         else -> "discover"
     }
+
+    internal fun parseSmartWidgetId(raw: String): SmartWidgetId? =
+        SmartWidgetId.entries.firstOrNull { it.name.equals(raw, ignoreCase = true) }
 
     private fun domainSortOrder(domain: String): Int = when (domain) {
         "light" -> 0
@@ -129,7 +137,7 @@ internal fun resolveGenericWidgetMeta(
     "CALENDAR" -> GenericWidgetMeta(if (german) "Kalender" else "Calendar", if (german) "Nächste Termine & Timer" else "Upcoming schedule & timers", Icons.Rounded.CalendarMonth, Color(0xFFFB7185))
     "FINANCE_HUB" -> GenericWidgetMeta("Finance Hub", if (german) "Portfolio & Watchlist" else "Portfolio & watchlist summary", Icons.Rounded.Savings, Color(0xFF4ADE80))
     "PAPERLESS_NGX" -> GenericWidgetMeta("Paperless", if (german) "Letzte Dokumente" else "Recent inbox documents", Icons.Rounded.Description, Color(0xFF2DD4BF))
-    "SHIELD_DNS", "PRIVATE_DNS" -> GenericWidgetMeta("ShieldDNS", eco.shieldDnsDotHost.ifBlank { if (german) "Privater DNS-Schutz" else "Private DNS protection" }, Icons.Rounded.Security, Color(0xFF22D3EE))
+    "SHIELD_DNS", "PRIVATE_DNS" -> GenericWidgetMeta("Private DNS", eco.shieldDnsDotHost.ifBlank { if (german) "Privater DNS-Schutz" else "Private DNS protection" }, Icons.Rounded.Security, Color(0xFF22D3EE))
     "OPENWRT" -> GenericWidgetMeta("OpenWrt", if (german) "Router-Status & WoL" else "Router telemetry & WoL", Icons.Rounded.Router, Color(0xFFFBBF24))
     "TAILSCALE" -> GenericWidgetMeta("Tailscale", if (german) "Mesh-Netzwerkstatus" else "Encrypted mesh status", Icons.Rounded.Dns, Color(0xFF818CF8))
     "LIVE_UPDATES" -> GenericWidgetMeta("Live Updates", if (german) "Hinweise, Pakete & Timer" else "Alerts, packages & timers", Icons.Rounded.NotificationsActive, Color(0xFFFB923C))
@@ -145,6 +153,11 @@ internal fun routeSmartWidgetTap(widgetId: String, ctx: PhoneSmartWidgetContext)
         "hermes" -> ctx.onOpenHermes()
         "at_a_glance" -> ctx.onOpenAtAGlance()
         "agents" -> ctx.onOpenOverlay(EcosystemOverlay.Agents())
+        "notifications" -> ctx.onOpenOverlay(EcosystemOverlay.AiNotificationHub())
+        "private_dns" -> ctx.onOpenOverlay(EcosystemOverlay.PrivateDns)
+        "tailscale" -> ctx.onOpenOverlay(EcosystemOverlay.Tailscale)
+        "dbf" -> ctx.onOpenOverlay(EcosystemOverlay.DbfDepartures)
+        "integrations" -> ctx.onOpenOverlay(EcosystemOverlay.IntegrationsHub)
         "settings" -> ctx.onOpenSettings()
         else -> ctx.onOpenDiscover()
     }

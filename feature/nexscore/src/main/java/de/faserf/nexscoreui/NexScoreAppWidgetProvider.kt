@@ -1,44 +1,116 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.nexscoreui
 
-import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.appwidget.updateAll
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
+import de.faserf.common.widgets.WidgetDesignSpec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
-/** Home-screen widget showing NexScore quick-launch & active career/save status. */
-class NexScoreAppWidgetProvider : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, widgetIds: IntArray) {
-        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val subtitle = prefs.getString(KEY_SUBTITLE, null)?.takeIf { it.isNotBlank() }
+/** Modern Jetpack Glance 1.1.1 NexScore widget (migrated from legacy RemoteViews XML). */
+class NexScoreGlanceWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
+        val prefs = context.getSharedPreferences(NexScoreAppWidgetProvider.PREFS_NAME, Context.MODE_PRIVATE)
+        val subtitle = prefs.getString(NexScoreAppWidgetProvider.KEY_SUBTITLE, null)?.takeIf { it.isNotBlank() }
             ?: "29 Games · Couch Party · Career"
-        val cta = prefs.getString(KEY_CTA, null)?.takeIf { it.isNotBlank() } ?: "Play"
-        val deepLink = prefs.getString(KEY_DEEP_LINK, null)?.takeIf { it.isNotBlank() }
+        val cta = prefs.getString(NexScoreAppWidgetProvider.KEY_CTA, null)?.takeIf { it.isNotBlank() } ?: "Play"
+        val deepLink = prefs.getString(NexScoreAppWidgetProvider.KEY_DEEP_LINK, null)?.takeIf { it.isNotBlank() }
             ?: "faserf-app://nexscore"
-
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink))
+        val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse(deepLink))
             .setPackage(context.packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        val pi = PendingIntent.getActivity(
-            context,
-            4043,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val accent = Color(0xFF8B5CF6)
 
-        widgetIds.forEach { id ->
-            val views = RemoteViews(context.packageName, R.layout.widget_nexscore_layout).apply {
-                setTextViewText(R.id.nexscore_widget_subtitle, subtitle)
-                setTextViewText(R.id.nexscore_widget_cta, cta)
-                setOnClickPendingIntent(R.id.nexscore_widget_root, pi)
-                setOnClickPendingIntent(R.id.nexscore_widget_cta, pi)
+        provideContent {
+            GlanceTheme {
+                Row(
+                    modifier = GlanceModifier
+                        .fillMaxSize()
+                        .background(GlanceTheme.colors.widgetBackground)
+                        .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                        .clickable(actionStartActivity(launchIntent)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = GlanceModifier.size(40.dp).background(accent.copy(alpha = 0.22f)).cornerRadius(14.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            provider = ImageProvider(R.drawable.ic_widget_trophy),
+                            contentDescription = null,
+                            colorFilter = ColorFilter.tint(ColorProvider(accent)),
+                            modifier = GlanceModifier.size(22.dp),
+                        )
+                    }
+                    Spacer(GlanceModifier.width(12.dp))
+                    Column(modifier = GlanceModifier.defaultWeight()) {
+                        Text(
+                            text = "NEXSCORE",
+                            style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = subtitle,
+                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(GlanceModifier.width(8.dp))
+                    Box(
+                        modifier = GlanceModifier
+                            .background(ColorProvider(accent))
+                            .cornerRadius(999.dp)
+                            .padding(horizontal = 14.dp, vertical = 7.dp),
+                    ) {
+                        Text(
+                            text = cta,
+                            style = TextStyle(color = ColorProvider(Color.White), fontSize = 12.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                    }
+                }
             }
-            manager.updateAppWidget(id, views)
         }
     }
+}
+
+class NexScoreAppWidgetProvider : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = NexScoreGlanceWidget()
 
     companion object {
         const val PREFS_NAME = "nexscore_widget_prefs"
@@ -53,10 +125,11 @@ class NexScoreAppWidgetProvider : AppWidgetProvider() {
                 .putString(KEY_DEEP_LINK, deepLink)
                 .apply()
             val mgr = AppWidgetManager.getInstance(context)
-            val cn = android.content.ComponentName(context, NexScoreAppWidgetProvider::class.java)
-            val ids = mgr.getAppWidgetIds(cn)
+            val ids = mgr.getAppWidgetIds(ComponentName(context, NexScoreAppWidgetProvider::class.java))
             if (ids.isNotEmpty()) {
-                NexScoreAppWidgetProvider().onUpdate(context, mgr, ids)
+                CoroutineScope(Dispatchers.IO).launch {
+                    runCatching { NexScoreGlanceWidget().updateAll(context.applicationContext) }
+                }
             }
         }
     }

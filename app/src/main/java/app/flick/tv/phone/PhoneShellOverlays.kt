@@ -334,6 +334,23 @@ fun PhoneShellOverlays(
             gridRows = phoneCfg.gridRows,
             onPickWidget = onPickWidget,
             onDismiss = onDismissWidgetPicker,
+            onPickSmartWidget = { widgetId, spanX, spanY ->
+                workspaceStore.update { st ->
+                    val sx = spanX.coerceIn(1, phoneCfg.gridColumns)
+                    val sy = spanY.coerceIn(1, phoneCfg.gridRows)
+                    val (targetPage, cx, cy) = PhoneWorkspaceOps.findFirstFreeSlot(st, sx, sy, phoneCfg.gridColumns, phoneCfg.gridRows, currentWorkspacePage)
+                    val newItem = PhoneGridItem.SmartWidgetTile(
+                        id = "sw_${System.currentTimeMillis()}_${widgetId.lowercase()}",
+                        widgetId = widgetId,
+                        page = targetPage,
+                        cellX = cx,
+                        cellY = cy,
+                        spanX = sx,
+                        spanY = sy,
+                    )
+                    st.copy(items = st.items + newItem, pageCount = maxOf(st.pageCount, targetPage + 1))
+                }
+            },
         )
     }
     SharedContainerMorphHost(visible = showLockOptIn, predictiveBackProgress = sheetBackProgress, maxScrimAlpha = 0.45f) {

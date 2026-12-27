@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: MIT
+package app.flick.tv.home
+
+import android.content.Context
+import androidx.compose.runtime.Immutable
+import de.faserf.common.EcosystemConfigStore
+import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.common.widgets.WidgetSnapshot
+import de.faserf.common.widgets.WidgetSnapshotCache
+import de.faserf.feature.privatedns.PrivateDnsTileController
+import de.faserf.integration.IntegrationId
+import de.faserf.integration.transit.TransitLocationResolver
+import de.faserf.integrations.IntegrationsRegistryFactory
+import de.faserf.integrations.tailscale.TailscaleMonitor
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+@Immutable
+internal data class WidgetBoardState(
+    val snapshots: Map<SmartWidgetId, WidgetSnapshot> = emptyMap(),
+    val dbfState: DbfWidgetState? = null,
+    val isRefreshing: Boolean = false,
+    val hasLoadedOnce: Boolean = false,
+    val lastRefreshEpochMs: Long = 0L,
+    val actionFeedback: String = "",
+)
+
+/**
+ * Single shared coordinator for all launcher widget surfaces:
+ * - Warm-starts instantly from [WidgetSnapshotCache]
+ * - Performs single-flight refreshes across OS, connectors, HA, Hermes, Jellyfin, Fleet, Updates & DBF
+ * - Executes inline quick actions (DNS cycle, Tailscale toggle, OpenWrt WoL/Guest Wi-Fi, DBF refresh)
+ */
+internal object WidgetDataRepository {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val refreshMutex = Mutex()
+    private val _state = MutableStateFlow(WidgetBoardState())
+    val state: StateFlow<WidgetBoardState> = _state.asStateFlow()
+
+    @Volatile
+    private var hydratedFromDisk = false
+
+    fun hydrateFromCache(context: Context) {
+        if (hydratedFromDisk) return
+        hydratedFromDisk = true
+        val cached = WidgetSnapshotCache.loadAll(context)
+            .entries
+            .associate { (k, v) -> SmartWidgetId.fromSnapshotId(k) to v }
+        val lastMs = WidgetSnapshotCache.lastRefreshEpochMs(context)
+        if (cached.isNotEmpty() || lastMs > 0L) {
+            _state.update {
+                it.copy(
+                    snapshots = cached,
+                    lastRefreshEpochMs = lastMs,
+                    hasLoadedOnce = cached.isNotEmpty(),
+                )
+            }
+        }
+    }
+
+    suspend fun refresh(context: Context, german: Boolean, force: Boolean = false) {
+        val appCtx = context.applicationContext
+        hydrateFromCache(appCtx)
+        val now = System.currentTimeMillis()
+        val age = now - _state.value.lastRefreshEpochMs
+        if (!force && _state.value.hasLoadedOnce && age < WidgetDesignSpec.AUTO_REFRESH_INTERVAL_MS / 2) {
+            return
+        }
+        refreshMutex.withLock {
+            _state.update { it.copy(isRefreshing = true) }
+            try {
+                val ecoCfg = EcosystemConfigStore.get(appCtx).current
+                val freshSnapshots = loadLiveIntegrationSnapshots(appCtx, german, now)
+                val stationEntry = TransitLocationResolver
+                    .parseStationConfigs(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes)
+                    .firstOrNull()
+                val station = stationEntry?.name.orEmpty()
+                val walkMinutes = stationEntry?.walkMinutes ?: ecoCfg.dbfWalkTimeMinutes
+                val baseUrl = ecoCfg.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
+                val freshDbf = if (station.isNotBlank()) loadDbfWidgetBoard(baseUrl, station, walkMinutes, german) else null
+
+                val merged = LinkedHashMap(_state.value.snapshots)
+                merged.putAll(freshSnapshots)
+                if (station.isNotBlank()) {
+                    val depCount = freshDbf?.displayDepartures?.size ?: 0
+                    merged[SmartWidgetId.DBF_DEPARTURES] = WidgetSnapshot(
+                        id = SmartWidgetId.DBF_DEPARTURES.toSnapshotId(),
+                        title = station,
+                        headline = freshDbf?.displayDepartures?.firstOrNull()?.let { "${it.train} → ${it.destination}" }.orEmpty(),
+                        subtitle = if (depCount > 0) {
+                            if (german) "$depCount erreichbare Abfahrten" else "$depCount reachable departures"
+                        } else {
+                            if (german) "Keine Live-Abfahrten verfügbar" else "Live departures unavailable"
+                        },
+                        badge = if (depCount > 0) "LIVE" else (if (german) "OFFLINE" else "OFFLINE"),
+                        heroValue = depCount.toString(),
+                        health = if (depCount > 0) de.faserf.common.widgets.WidgetHealth.OK else de.faserf.common.widgets.WidgetHealth.OFFLINE,
+                        updatedAtEpochMs = now,
+                        isConfigured = true,
+                        category = SmartWidgetId.DBF_DEPARTURES.category(),
+                        defaultSpan = SmartWidgetId.DBF_DEPARTURES.defaultSpanHint(),
+                    )
+                }
+
+                WidgetSnapshotCache.saveAll(appCtx, merged.mapKeys { it.key.toSnapshotId() }, now)
+                _state.update {
+                    it.copy(
+                        snapshots = merged,
+                        dbfState = freshDbf ?: it.dbfState,
+                        isRefreshing = false,
+                        hasLoadedOnce = true,
+                        lastRefreshEpochMs = now,
+                    )
+                }
+            } finally {
+                _state.update { it.copy(isRefreshing = false) }
+            }
+        }
+    }
+
+    fun requestRefreshAsync(context: Context, german: Boolean, force: Boolean = true) {
+        scope.launch { refresh(context, german, force) }
+    }
+
+    fun clearFeedback() {
+        _state.update { it.copy(actionFeedback = "") }
+    }
+
+    suspend fun executeQuickAction(
+        context: Context,
+        widgetId: SmartWidgetId,
+        actionId: String,
+        german: Boolean,
+    ): String {
+        val appCtx = context.applicationContext
+        val feedback = runCatching {
+            when {
+                widgetId == SmartWidgetId.PRIVATE_DNS && actionId == "cycle_dns" -> {
+                    PrivateDnsTileController.create(appCtx).toggleNext()
+                    if (german) "Private DNS gewechselt" else "Private DNS cycled"
+                }
+                widgetId == SmartWidgetId.TAILSCALE && actionId == "toggle" -> {
+                    TailscaleMonitor(appCtx).toggle()
+                    if (german) "Tailscale umgeschaltet" else "Tailscale toggled"
+                }
+                widgetId == SmartWidgetId.DBF_DEPARTURES && actionId == "refresh" -> {
+                    refresh(appCtx, german, force = true)
+                    if (german) "Abfahrten aktualisiert" else "Departures refreshed"
+                }
+                else -> {
+                    val integrationId = when (widgetId) {
+                        SmartWidgetId.TAILSCALE -> IntegrationId.TAILSCALE
+                        SmartWidgetId.SHIELD_DNS -> IntegrationId.SHIELD_DNS
+                        SmartWidgetId.AEGIS_BOT -> IntegrationId.AEGIS_BOT
+                        SmartWidgetId.PAPERLESS_NGX -> IntegrationId.PAPERLESS_NGX
+                        SmartWidgetId.FINANCE_HUB -> IntegrationId.FINANCE_HUB
+                        SmartWidgetId.OPENWRT -> IntegrationId.OPENWRT
+                        else -> null
+                    } ?: return@runCatching ""
+                    val registry = IntegrationsRegistryFactory.build(appCtx, EcosystemConfigStore.get(appCtx))
+                    val conn = registry.get(integrationId) ?: return@runCatching ""
+                    conn.executeQuickAction(actionId).getOrElse { it.message.orEmpty() }
+                }
+            }
+        }.getOrElse { err -> err.message ?: (if (german) "Aktion fehlgeschlagen" else "Action failed") }
+
+        if (feedback.isNotBlank()) {
+            _state.update { it.copy(actionFeedback = feedback) }
+        }
+        refresh(appCtx, german, force = true)
+        return feedback
+    }
+}

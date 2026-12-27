@@ -47,7 +47,11 @@ class PhoneSmartWidgetHelpersTest {
         assertEquals("media_hub", PhoneSmartWidgetHelpers.resolveTapTargetKey("JELLYFIN_PICKS"))
         assertEquals("hermes", PhoneSmartWidgetHelpers.resolveTapTargetKey("HERMES_AI"))
         assertEquals("agents", PhoneSmartWidgetHelpers.resolveTapTargetKey("FLEET_STATUS"))
-        assertEquals("settings", PhoneSmartWidgetHelpers.resolveTapTargetKey("OPENWRT"))
+        assertEquals("integrations", PhoneSmartWidgetHelpers.resolveTapTargetKey("OPENWRT"))
+        assertEquals("notifications", PhoneSmartWidgetHelpers.resolveTapTargetKey("LIVE_UPDATES"))
+        assertEquals("private_dns", PhoneSmartWidgetHelpers.resolveTapTargetKey("PRIVATE_DNS"))
+        assertEquals("tailscale", PhoneSmartWidgetHelpers.resolveTapTargetKey("TAILSCALE"))
+        assertEquals("dbf", PhoneSmartWidgetHelpers.resolveTapTargetKey("DBF_DEPARTURES"))
         assertEquals("discover", PhoneSmartWidgetHelpers.resolveTapTargetKey("WEATHER"))
         assertTrue(PhoneSmartWidgetHelpers.isEntityActive(entity("media_player.tv", "media_player", "TV", "playing")))
     }

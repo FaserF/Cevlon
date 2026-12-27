@@ -49,4 +49,31 @@ class SmartWidgetModelsTest {
         assertEquals("night", greetingResKey(23))
         assertEquals("night", greetingResKey(2))
     }
+
+    @Test fun partitionsUnconfiguredIntegrationsAndHonorsPins() {
+        val ordered = rankSmartWidgets(SmartWidgetContext(hourOfDay = 14))
+        val part = partitionSmartWidgets(
+            orderedIds = ordered,
+            configuredIds = setOf(SmartWidgetId.OPENWRT),
+            pinnedIds = setOf(SmartWidgetId.TAILSCALE),
+        )
+        assertTrue(SmartWidgetId.AT_A_GLANCE in part.active)
+        assertTrue(SmartWidgetId.OPENWRT in part.active)
+        assertTrue(SmartWidgetId.TAILSCALE in part.active)
+        assertTrue(SmartWidgetId.PAPERLESS_NGX in part.unconfigured)
+        assertFalse(SmartWidgetId.PAPERLESS_NGX in part.active)
+    }
+
+    @Test fun fallbackLabelsNeverExposeRawEnumNamesOrEmptySubtitles() {
+        for (id in SmartWidgetId.entries) {
+            val enTitle = widgetFallbackTitle(id, german = false)
+            val deTitle = widgetFallbackTitle(id, german = true)
+            val enSub = widgetFallbackSubtitle(id, german = false)
+            val deSub = widgetFallbackSubtitle(id, german = true)
+            assertFalse("Raw enum title for $id", enTitle.contains('_'))
+            assertFalse("Raw enum DE title for $id", deTitle.contains('_'))
+            assertTrue("Empty EN subtitle for $id", enSub.isNotBlank())
+            assertTrue("Empty DE subtitle for $id", deSub.isNotBlank())
+        }
+    }
 }

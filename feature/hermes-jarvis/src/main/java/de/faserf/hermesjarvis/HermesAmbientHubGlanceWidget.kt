@@ -1,34 +1,54 @@
+// SPDX-License-Identifier: MIT
 package de.faserf.hermesjarvis
 
-import android.app.PendingIntent
-import android.appwidget.AppWidgetManager
-import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
-import android.view.View
-import android.widget.RemoteViews
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
+import androidx.glance.GlanceId
+import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.action.ActionParameters
+import androidx.glance.action.clickable
+import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetReceiver
+import androidx.glance.appwidget.action.ActionCallback
+import androidx.glance.appwidget.action.actionRunCallback
+import androidx.glance.appwidget.action.actionStartActivity
+import androidx.glance.appwidget.cornerRadius
+import androidx.glance.appwidget.provideContent
+import androidx.glance.background
+import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
+import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
+import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.fillMaxWidth
+import androidx.glance.layout.height
+import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
+import androidx.glance.text.FontWeight
+import androidx.glance.text.Text
+import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.common.OsDateTimeFormat
+import de.faserf.common.widgets.WidgetDesignSpec
 
 /**
- * Lightweight Android 17 Glanceable Hub / Lockscreen & Home Screen [AppWidgetProvider]
- * backed by [ChargingAmbientPriorityBuilder] (zero extra Glance runtime dependencies).
+ * Jetpack Glance 1.1.1 Ambient Hub AppWidget (migrated from legacy RemoteViews XML).
+ * Retains class name [HermesAmbientHubGlanceWidget] as the receiver for seamless upgrades.
  */
-class HermesAmbientHubGlanceWidget : AppWidgetProvider() {
-    override fun onUpdate(
-        context: Context,
-        appWidgetManager: AppWidgetManager,
-        appWidgetIds: IntArray,
-    ) {
-        appWidgetIds.forEach { appWidgetId ->
-            appWidgetManager.updateAppWidget(appWidgetId, buildRemoteViews(context))
-        }
-    }
-
-    private fun buildRemoteViews(context: Context): RemoteViews {
-        val views = RemoteViews(context.packageName, R.layout.widget_ambient_hub)
+class HermesAmbientHubAppWidget : GlanceAppWidget() {
+    override suspend fun provideGlance(context: Context, id: GlanceId) {
         val batteryIntent = runCatching {
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         }.getOrNull()
@@ -36,8 +56,7 @@ class HermesAmbientHubGlanceWidget : AppWidgetProvider() {
         val scale = (batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100).coerceAtLeast(1)
         val batteryPct = if (level >= 0) ((level * 100f) / scale).toInt().coerceIn(0, 100) else 0
         val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING ||
-            status == BatteryManager.BATTERY_STATUS_FULL
+        val isCharging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
         val source = when (batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) {
             BatteryManager.BATTERY_PLUGGED_AC -> "AC"
             BatteryManager.BATTERY_PLUGGED_USB -> "USB"
@@ -62,34 +81,88 @@ class HermesAmbientHubGlanceWidget : AppWidgetProvider() {
                 mediaArtist = snap?.artist.orEmpty(),
             ),
         )
-
-        views.setTextViewText(R.id.hub_widget_clock, OsDateTimeFormat.formatTime(context))
-        views.setTextViewText(R.id.hub_widget_battery, display.batteryLine)
-
         val summary = if (display.isMinimalIdle) {
             context.getString(R.string.widget_ambient_hub_idle)
         } else {
-            display.priorityItems.joinToString("  ·  ") { "${it.icon} ${it.label}" }
+            display.priorityItems.joinToString("  ·  ") { it.label }
         }
-        views.setTextViewText(R.id.hub_widget_priority, summary)
+        val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val batteryAccent = if (isCharging) Color(0xFF34D399) else Color(0xFF38BDF8)
 
-        if (display.mediaLine != null) {
-            views.setViewVisibility(R.id.hub_widget_media, View.VISIBLE)
-            views.setTextViewText(R.id.hub_widget_media, display.mediaLine)
-        } else {
-            views.setViewVisibility(R.id.hub_widget_media, View.GONE)
-        }
+        provideContent {
+            GlanceTheme {
+                val rootMod = GlanceModifier
+                    .fillMaxSize()
+                    .background(GlanceTheme.colors.widgetBackground)
+                    .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                    .padding(14.dp)
+                    .let { m -> if (launchIntent != null) m.clickable(actionStartActivity(launchIntent)) else m }
 
-        context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { launch ->
-            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            val pi = PendingIntent.getActivity(
-                context,
-                0,
-                launch,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-            views.setOnClickPendingIntent(R.id.hub_widget_root, pi)
+                Column(modifier = rootMod, verticalAlignment = Alignment.CenterVertically) {
+                    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = OsDateTimeFormat.formatTime(context),
+                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 26.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                            modifier = GlanceModifier.defaultWeight(),
+                        )
+                        Box(
+                            modifier = GlanceModifier
+                                .background(batteryAccent.copy(alpha = 0.20f))
+                                .cornerRadius(999.dp)
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = "$batteryPct%${if (isCharging) " · $source" else ""}".trimEnd(' ', '·'),
+                                style = TextStyle(color = ColorProvider(batteryAccent), fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                                maxLines = 1,
+                            )
+                        }
+                        Spacer(GlanceModifier.width(6.dp))
+                        Box(
+                            modifier = GlanceModifier
+                                .size(30.dp)
+                                .background(GlanceTheme.colors.surfaceVariant)
+                                .cornerRadius(15.dp)
+                                .clickable(actionRunCallback<RefreshAmbientHubAction>()),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                provider = ImageProvider(R.drawable.ic_widget_refresh),
+                                contentDescription = "Refresh",
+                                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant),
+                                modifier = GlanceModifier.size(16.dp),
+                            )
+                        }
+                    }
+                    Spacer(GlanceModifier.height(6.dp))
+                    Text(
+                        text = summary,
+                        style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp),
+                        maxLines = 2,
+                    )
+                    if (display.mediaLine != null) {
+                        Spacer(GlanceModifier.height(6.dp))
+                        Text(
+                            text = display.mediaLine,
+                            style = TextStyle(color = ColorProvider(Color(0xFF93C5FD)), fontSize = 11.sp, fontWeight = FontWeight.Medium),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
         }
-        return views
     }
+}
+
+class RefreshAmbientHubAction : ActionCallback {
+    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+        HermesAmbientHubAppWidget().update(context, glanceId)
+    }
+}
+
+class HermesAmbientHubGlanceWidget : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = HermesAmbientHubAppWidget()
 }

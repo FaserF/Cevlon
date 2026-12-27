@@ -12,7 +12,7 @@
         </service>
         <receiver
             android:name=".NexScoreAppWidgetProvider"
-            android:exported="false"
+            android:exported="true"
             android:label="NexScore">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />

@@ -90,6 +90,8 @@ fun PhoneSmartHomeSheet(
     onOpenHermes: () -> Unit,
     onOpenMedia: () -> Unit,
     onDismiss: () -> Unit,
+    weather: app.flick.tv.weather.WeatherReading? = null,
+    smartFeedCards: List<de.faserf.common.SmartFeedCard> = emptyList(),
 ) {
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(SmartHomeTab.PINNED) }
@@ -209,10 +211,29 @@ fun PhoneSmartHomeSheet(
             }
 
             if (activeTab == SmartHomeTab.WIDGETS) {
+                val eco = remember(context) {
+                    (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
+                }
+                val liveFeed = remember(smartFeedCards, cfg, entities) {
+                    if (smartFeedCards.isNotEmpty()) smartFeedCards
+                    else de.faserf.common.SmartFeedEngine.buildLocalFeed(cfg, isPhone = true)
+                }
                 PixelPhoneWidgetsPage(
+                    cards = liveFeed,
+                    weather = weather,
                     onOpenHa = { onDismiss(); onOpenFullHa() },
                     onOpenMedia = { onDismiss(); onOpenMedia() },
+                    onOpenRemote = {
+                        onDismiss()
+                        eco?.openOverlay(app.flick.tv.EcosystemOverlay.TvRemote)
+                    },
+                    onSnoozeAlert = { eid ->
+                        de.faserf.common.HaAlertInterpreter.snooze(eid)
+                    },
                     onOpenHermes = { onDismiss(); onOpenHermes() },
+                    onPrevMedia = { eco?.playbackController?.skipPrevious() },
+                    onToggleMedia = { eco?.playbackController?.togglePlayPause() },
+                    onNextMedia = { eco?.playbackController?.skipNext() },
                     modifier = Modifier.weight(1f),
                 )
             } else if (!cfg.haConfigured && filtered.isEmpty()) {

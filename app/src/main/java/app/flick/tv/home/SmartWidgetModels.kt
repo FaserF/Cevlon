@@ -1,4 +1,9 @@
+// SPDX-License-Identifier: MIT
 package app.flick.tv.home
+
+import de.faserf.common.widgets.WidgetCategory
+import de.faserf.common.widgets.WidgetSnapshotId
+import de.faserf.common.widgets.WidgetSpanHint
 
 internal enum class SmartWidgetId {
     AT_A_GLANCE,
@@ -18,7 +23,39 @@ internal enum class SmartWidgetId {
     HERMES_AI,
     JELLYFIN_PICKS,
     LIVE_UPDATES,
-    FLEET_STATUS,
+    FLEET_STATUS;
+
+    fun toSnapshotId(): WidgetSnapshotId = WidgetSnapshotId.valueOf(name)
+
+    fun category(): WidgetCategory = when (this) {
+        AT_A_GLANCE, WEATHER, CALENDAR, QUICK_ACTIONS -> WidgetCategory.ESSENTIALS
+        HOME_CONTROLS, MEDIA_NOW_PLAYING, JELLYFIN_PICKS -> WidgetCategory.HOME_AND_MEDIA
+        HERMES_AI, FLEET_STATUS, LIVE_UPDATES -> WidgetCategory.AI_AND_FLEET
+        DBF_DEPARTURES, PRIVATE_DNS, TAILSCALE, OPENWRT -> WidgetCategory.COMMUTE_AND_NETWORK
+        FINANCE_HUB, SHIELD_DNS, AEGIS_BOT, PAPERLESS_NGX -> WidgetCategory.INTEGRATIONS
+    }
+
+    fun defaultSpanHint(): WidgetSpanHint = when (this) {
+        AT_A_GLANCE -> WidgetSpanHint.HERO
+        WEATHER, HOME_CONTROLS, MEDIA_NOW_PLAYING, JELLYFIN_PICKS, DBF_DEPARTURES, HERMES_AI -> WidgetSpanHint.WIDE
+        else -> WidgetSpanHint.COMPACT
+    }
+
+    /** Always-available local widgets (never collapsed into "Available to Connect"). */
+    fun isAlwaysAvailable(): Boolean = when (this) {
+        AT_A_GLANCE, WEATHER, CALENDAR, QUICK_ACTIONS, MEDIA_NOW_PLAYING, LIVE_UPDATES, PRIVATE_DNS -> true
+        else -> false
+    }
+
+    companion object {
+        fun fromSnapshotId(id: WidgetSnapshotId): SmartWidgetId = valueOf(id.name)
+    }
+}
+
+internal enum class SmartWidgetSizeOverride {
+    AUTO,
+    COMPACT,
+    WIDE,
 }
 
 internal data class SmartWidgetContext(
@@ -27,18 +64,31 @@ internal data class SmartWidgetContext(
     val hasUpcomingEvent: Boolean = false,
     val isMediaPlaying: Boolean = false,
     val activeLightsCount: Int = 0,
+    val unreadUpdatesCount: Int = 0,
 )
 
 internal data class SmartWidgetPrefs(
     val pinnedIds: Set<SmartWidgetId> = emptySet(),
     val hiddenIds: Set<SmartWidgetId> = emptySet(),
     val manualOrder: List<SmartWidgetId> = emptyList(),
+    val sizeOverrides: Map<SmartWidgetId, SmartWidgetSizeOverride> = emptyMap(),
+) {
+    fun effectiveSpan(id: SmartWidgetId): WidgetSpanHint = when (sizeOverrides[id]) {
+        SmartWidgetSizeOverride.WIDE -> if (id == SmartWidgetId.AT_A_GLANCE) WidgetSpanHint.HERO else WidgetSpanHint.WIDE
+        SmartWidgetSizeOverride.COMPACT -> WidgetSpanHint.COMPACT
+        SmartWidgetSizeOverride.AUTO, null -> id.defaultSpanHint()
+    }
+}
+
+internal data class PartitionedSmartWidgets(
+    val active: List<SmartWidgetId>,
+    val unconfigured: List<SmartWidgetId>,
 )
 
 /**
- * Context-aware ranking engine for Pixel-style Smart Widgets:
+ * Context-aware ranking engine for M3 Expressive Bento Smart Widgets:
  * - Honors hidden widgets and explicit user pinning/manual order first.
- * - Dynamically boosts alerts, live playback, upcoming events, and evening lighting.
+ * - Dynamically boosts alerts, live playback, upcoming events, commute windows, and evening lighting.
  */
 internal fun rankSmartWidgets(
     ctx: SmartWidgetContext,
@@ -55,6 +105,29 @@ internal fun rankSmartWidgets(
             .thenByDescending { contextualPriorityScore(it, ctx) }
             .thenBy { it.ordinal },
     )
+}
+
+/**
+ * Separates configured/active widgets from unconfigured integrations so the main deck
+ * stays dense and live-first while unconfigured ones remain discoverable in a collapsible tray.
+ */
+internal fun partitionSmartWidgets(
+    orderedIds: List<SmartWidgetId>,
+    configuredIds: Set<SmartWidgetId>,
+    pinnedIds: Set<SmartWidgetId> = emptySet(),
+): PartitionedSmartWidgets {
+    if (configuredIds.isEmpty()) {
+        val active = orderedIds.filter { it.isAlwaysAvailable() || it in pinnedIds }
+        val unconfigured = orderedIds.filterNot { it.isAlwaysAvailable() || it in pinnedIds }
+        return PartitionedSmartWidgets(active, unconfigured)
+    }
+    val active = mutableListOf<SmartWidgetId>()
+    val unconfigured = mutableListOf<SmartWidgetId>()
+    for (id in orderedIds) {
+        if (id.isAlwaysAvailable() || id in pinnedIds || id in configuredIds) active.add(id)
+        else unconfigured.add(id)
+    }
+    return PartitionedSmartWidgets(active, unconfigured)
 }
 
 internal fun contextualPriorityScore(id: SmartWidgetId, ctx: SmartWidgetContext): Int = when (id) {
@@ -82,7 +155,11 @@ internal fun contextualPriorityScore(id: SmartWidgetId, ctx: SmartWidgetContext)
     SmartWidgetId.PAPERLESS_NGX -> 28
     SmartWidgetId.HERMES_AI -> 52
     SmartWidgetId.JELLYFIN_PICKS -> if (ctx.hourOfDay in 19..23) 68 else 30
-    SmartWidgetId.LIVE_UPDATES -> if (ctx.hasActiveAlert) 84 else 58
+    SmartWidgetId.LIVE_UPDATES -> when {
+        ctx.hasActiveAlert -> 84
+        ctx.unreadUpdatesCount > 0 -> 66
+        else -> 58
+    }
     SmartWidgetId.FLEET_STATUS -> 40
 }
 

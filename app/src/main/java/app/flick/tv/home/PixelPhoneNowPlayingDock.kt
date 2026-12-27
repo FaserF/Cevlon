@@ -73,6 +73,7 @@ internal fun PixelPhoneSmartHomeAndCompanionOverlays(
             onOpenHermes = onOpenHermes,
             onOpenMedia = onOpenMediaHub,
             onDismiss = onDismissSmartHome,
+            weather = weather,
         )
     }
     if (ecosystem != null) {

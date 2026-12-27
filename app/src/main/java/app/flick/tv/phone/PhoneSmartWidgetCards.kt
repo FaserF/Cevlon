@@ -38,9 +38,13 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -56,17 +60,18 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.EcosystemOverlay
-import app.flick.tv.weather.WeatherReading
+import app.flick.tv.home.SmartWidgetId
+import app.flick.tv.home.WidgetDataRepository
+import app.flick.tv.home.widgetHealthAccent
 import coil.compose.AsyncImage
 import de.faserf.common.EcosystemConfigStore
-import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.JellyfinRecItem
 import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.NowPlayingDreamBus
-import de.faserf.common.OsDateTimeFormat
+import de.faserf.common.widgets.WidgetSnapshot
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.mediahub.controller.FaserfPlaybackController
-import java.util.Date
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -79,21 +84,31 @@ fun SmartWidgetM3Card(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val view = LocalView.current
     val german = LocalConfiguration.current.locales.get(0)?.language == "de"
     val eco = EcosystemConfigStore.get(context).current
+    val board by WidgetDataRepository.state.collectAsState()
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(24.dp)
+
+    LaunchedEffect(context, german) {
+        WidgetDataRepository.hydrateFromCache(context)
+        WidgetDataRepository.refresh(context, german, force = false)
+    }
+
+    val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(tile.widgetId)
+    val snapshot = smartId?.let { board.snapshots[it] }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .padding(5.dp)
             .clip(shape)
-            .background(cs.surfaceContainerHigh.copy(alpha = 0.80f))
+            .background(cs.surfaceContainerHigh.copy(alpha = 0.85f))
             .border(
                 width = if (isResizing) 2.dp else 1.dp,
-                color = if (isResizing) cs.primary else cs.outlineVariant.copy(alpha = 0.30f),
+                color = if (isResizing) cs.primary else cs.outlineVariant.copy(alpha = 0.34f),
                 shape = shape,
             )
             .combinedClickable(
@@ -119,12 +134,28 @@ fun SmartWidgetM3Card(
                 onOpenHub = widgetContext.onOpenMediaHub,
             )
             "HERMES_AI" -> HermesAiWidgetContent(
-                tile = tile, german = german, isResizing = isResizing,
+                tile = tile, snapshot = snapshot, german = german, isResizing = isResizing,
                 onAsk = widgetContext.onOpenHermes,
                 onOpenSmartHome = widgetContext.onOpenSmartHome,
                 onOpenFleet = { widgetContext.onOpenOverlay(EcosystemOverlay.Agents()) },
             )
-            else -> GenericSmartWidgetContent(tile = tile, eco = eco, weather = widgetContext.weather, german = german)
+            else -> LivePhoneSmartWidgetContent(
+                tile = tile,
+                eco = eco,
+                weather = widgetContext.weather,
+                snapshot = snapshot,
+                dbfState = board.dbfState,
+                german = german,
+                isResizing = isResizing,
+                onQuickAction = { wId, action ->
+                    PhoneHaptics.tick(view)
+                    scope.launch { WidgetDataRepository.executeQuickAction(context, wId, action.id, german) }
+                },
+                onRefresh = {
+                    PhoneHaptics.tick(view)
+                    scope.launch { WidgetDataRepository.refresh(context, german, force = true) }
+                },
+            )
         }
     }
 }
@@ -287,7 +318,7 @@ private fun NowPlayingWidgetContent(
                 if (artist.isNotBlank()) Text(artist, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (controller != null && tile.spanX >= 3) {
-                IconButton(onClick = { if (!isResizing) controller.skipPrevious() }, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { if (!isResizing) controller.skipPrevious() }, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Rounded.SkipPrevious, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
@@ -295,11 +326,11 @@ private fun NowPlayingWidgetContent(
                 FilledTonalIconButton(
                     onClick = { if (!isResizing) controller.togglePlayPause() },
                     colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
-                    modifier = Modifier.size(36.dp),
-                ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp)) }
+                    modifier = Modifier.size(40.dp),
+                ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(22.dp)) }
             }
             if (controller != null && tile.spanX >= 3) {
-                IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(32.dp)) {
+                IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(36.dp)) {
                     Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
@@ -315,8 +346,22 @@ private fun JellyfinPicksWidgetContent(
     onOpenItem: (JellyfinRecItem) -> Unit,
     onOpenHub: () -> Unit,
 ) {
+    val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    val picks = remember { JellyfinRecommendationEngine.peekCached().take(if (tile.spanX >= 3) 3 else 2) }
+    val maxCount = if (tile.spanX >= 3) 3 else 2
+    var picks by remember { mutableStateOf(JellyfinRecommendationEngine.peekCached().take(maxCount)) }
+
+    LaunchedEffect(context, maxCount) {
+        if (picks.isEmpty()) {
+            val eco = EcosystemConfigStore.get(context).current
+            if (eco.jellyfinUrl.isNotBlank() && eco.jellyfinApiKey.isNotBlank()) {
+                picks = runCatching {
+                    JellyfinRecommendationEngine.fetchRecommendations(eco, forceRefresh = false, limit = 6)
+                }.getOrDefault(emptyList()).take(maxCount)
+            }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WidgetCardHeader(
             icon = Icons.Rounded.Movie, title = tile.titleOverride.ifBlank { "Jellyfin Picks" }, accent = cs.secondary,
@@ -336,7 +381,7 @@ private fun JellyfinPicksWidgetContent(
                     Box(modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenItem(item) }) {
                         if (item.backdropUrl.isNotBlank()) AsyncImage(model = item.backdropUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xBB000000)))))
-                        Text(item.title, color = Color.White, fontSize = 9.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
+                        Text(item.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
                     }
                 }
             }
@@ -347,6 +392,7 @@ private fun JellyfinPicksWidgetContent(
 @Composable
 private fun HermesAiWidgetContent(
     tile: PhoneGridItem.SmartWidgetTile,
+    snapshot: WidgetSnapshot?,
     german: Boolean,
     isResizing: Boolean,
     onAsk: () -> Unit,
@@ -354,8 +400,21 @@ private fun HermesAiWidgetContent(
     onOpenFleet: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
+    val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.tertiary
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        WidgetCardHeader(icon = Icons.Rounded.AutoAwesome, title = tile.titleOverride.ifBlank { "Hermes AI" }, accent = cs.tertiary)
+        WidgetCardHeader(
+            icon = Icons.Rounded.AutoAwesome,
+            title = tile.titleOverride.ifBlank { "Hermes AI" },
+            accent = accent,
+            trailing = {
+                snapshot?.badge?.takeIf(String::isNotBlank)?.let { b ->
+                    Text(b, color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(accent.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
+            },
+        )
+        snapshot?.headline?.takeIf { it.isNotBlank() && tile.spanY >= 2 }?.let { snippet ->
+            Text(snippet, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(cs.tertiaryContainer.copy(alpha = 0.85f))
                 .clickable(enabled = !isResizing) { onAsk() }.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -371,29 +430,5 @@ private fun HermesAiWidgetContent(
                 Text("Fleet", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenFleet() }.padding(horizontal = 9.dp, vertical = 3.dp))
             }
         }
-    }
-}
-
-@Composable
-private fun GenericSmartWidgetContent(
-    tile: PhoneGridItem.SmartWidgetTile,
-    eco: FaserfRuntimeConfig,
-    weather: WeatherReading?,
-    german: Boolean,
-) {
-    val context = LocalContext.current
-    val cs = MaterialTheme.colorScheme
-    val id = tile.widgetId.uppercase()
-    val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-    val subtitle = if (id == "AT_A_GLANCE") {
-        listOf(OsDateTimeFormat.formatShortDate(context, Date()), weather?.let { "${it.temperature}°" }.orEmpty()).filter(String::isNotBlank).joinToString(" · ")
-    } else meta.subtitle
-
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        WidgetCardHeader(icon = meta.icon, title = tile.titleOverride.ifBlank { meta.title }, accent = meta.accent)
-        if (id == "WEATHER" && weather != null) {
-            Text("${weather.temperature}°", color = cs.onSurface, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-        Text(subtitle, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

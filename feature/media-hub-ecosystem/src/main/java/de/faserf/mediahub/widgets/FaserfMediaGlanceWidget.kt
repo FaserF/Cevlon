@@ -7,11 +7,12 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.view.KeyEvent
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
@@ -45,94 +46,128 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.NowPlayingDreamBus
-import de.faserf.designsystem.tokens.FaserfDarkColors
+import de.faserf.common.widgets.WidgetDesignSpec
+import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * Resizable M3-inspired Glance Home AppWidget wired to live [NowPlayingDreamBus] state,
- * album artwork loading, real Prev/Play-Pause/Next [ActionCallback] controls, and [refreshAll].
+ * Modern M3 Glance Home AppWidget wired to live [NowPlayingDreamBus] state,
+ * album artwork, crisp vector transport controls (zero emojis), and [GlanceTheme] colors.
  */
 class FaserfMediaGlanceWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = NowPlayingDreamBus.state.value
+        val isPlaying = snap?.isPlaying == true
         val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://music")).apply {
             setPackage(context.packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }.takeIf { it.resolveActivity(context.packageManager) != null }
             ?: context.packageManager.getLaunchIntentForPackage(context.packageName)
-        val badge = if (snap?.isPlaying == true) "NOW PLAYING" else "MEDIA HUB"
+        val badge = if (isPlaying) "NOW PLAYING" else "MEDIA HUB"
         val title = snap?.title?.takeIf { it.isNotBlank() } ?: "Ready to play"
         val subtitle = snap?.artist?.takeIf { it.isNotBlank() } ?: "Tap to open Media Hub"
-        val glyph = if (snap?.isPlaying == true) "⏸" else "▶"
         val accent = M3ExpressiveTokens.AccentPrimary
         val artBitmap = loadArtworkBitmap(context, snap?.artworkUrl.orEmpty())
 
         provideContent {
-            val rootMod = GlanceModifier
-                .fillMaxSize()
-                .background(FaserfDarkColors.Surface)
-                .cornerRadius(24.dp)
-                .padding(horizontal = 14.dp, vertical = 12.dp)
-                .let { mod ->
-                    if (launchIntent != null) mod.clickable(actionStartActivity(launchIntent)) else mod
+            GlanceTheme {
+                val rootMod = GlanceModifier
+                    .fillMaxSize()
+                    .background(GlanceTheme.colors.widgetBackground)
+                    .cornerRadius(WidgetDesignSpec.CORNER_GLANCE_DP.dp)
+                    .padding(horizontal = 14.dp, vertical = 12.dp)
+                    .let { mod -> if (launchIntent != null) mod.clickable(actionStartActivity(launchIntent)) else mod }
+                Row(modifier = rootMod, verticalAlignment = Alignment.CenterVertically) {
+                    if (artBitmap != null) {
+                        Image(
+                            provider = ImageProvider(artBitmap),
+                            contentDescription = title,
+                            modifier = GlanceModifier.size(50.dp).cornerRadius(14.dp),
+                        )
+                    } else {
+                        Box(
+                            modifier = GlanceModifier.size(50.dp).background(accent.copy(alpha = 0.22f)).cornerRadius(14.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Image(
+                                provider = ImageProvider(R.drawable.ic_widget_play),
+                                contentDescription = null,
+                                colorFilter = ColorFilter.tint(ColorProvider(accent)),
+                                modifier = GlanceModifier.size(24.dp),
+                            )
+                        }
+                    }
+                    Spacer(GlanceModifier.width(12.dp))
+                    Column(modifier = GlanceModifier.defaultWeight()) {
+                        Text(
+                            text = badge,
+                            style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = title,
+                            style = TextStyle(color = GlanceTheme.colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        Text(
+                            text = subtitle,
+                            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 11.5.sp),
+                            maxLines = 1,
+                        )
+                    }
+                    Spacer(GlanceModifier.width(6.dp))
+                    VectorTransportButton(
+                        iconRes = R.drawable.ic_widget_prev,
+                        description = "Previous track",
+                        bg = GlanceTheme.colors.surfaceVariant,
+                        tint = GlanceTheme.colors.onSurface,
+                        action = actionRunCallback<PrevTrackAction>(),
+                    )
+                    Spacer(GlanceModifier.width(4.dp))
+                    VectorTransportButton(
+                        iconRes = if (isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play,
+                        description = if (isPlaying) "Pause" else "Play",
+                        bg = ColorProvider(accent.copy(alpha = 0.24f)),
+                        tint = ColorProvider(accent),
+                        action = actionRunCallback<TogglePlayPauseAction>(),
+                    )
+                    Spacer(GlanceModifier.width(4.dp))
+                    VectorTransportButton(
+                        iconRes = R.drawable.ic_widget_next,
+                        description = "Next track",
+                        bg = GlanceTheme.colors.surfaceVariant,
+                        tint = GlanceTheme.colors.onSurface,
+                        action = actionRunCallback<NextTrackAction>(),
+                    )
                 }
-            Row(modifier = rootMod, verticalAlignment = Alignment.CenterVertically) {
-                if (artBitmap != null) {
-                    Image(
-                        provider = ImageProvider(artBitmap),
-                        contentDescription = title,
-                        modifier = GlanceModifier.size(48.dp).cornerRadius(12.dp),
-                    )
-                    Spacer(GlanceModifier.width(10.dp))
-                }
-                Column(modifier = GlanceModifier.defaultWeight()) {
-                    Text(
-                        text = badge,
-                        style = TextStyle(color = ColorProvider(accent), fontSize = 10.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = title,
-                        style = TextStyle(color = ColorProvider(FaserfDarkColors.Text), fontSize = 14.sp, fontWeight = FontWeight.Bold),
-                        maxLines = 1,
-                    )
-                    Text(
-                        text = subtitle,
-                        style = TextStyle(color = ColorProvider(M3ExpressiveTokens.OnSurfaceMuted), fontSize = 11.sp),
-                        maxLines = 1,
-                    )
-                }
-                Spacer(GlanceModifier.width(4.dp))
-                WidgetTransportButton(glyph = "⏮", description = "Previous track", bg = FaserfDarkColors.Surface2, action = actionRunCallback<PrevTrackAction>())
-                Spacer(GlanceModifier.width(4.dp))
-                WidgetTransportButton(glyph = glyph, description = if (snap?.isPlaying == true) "Pause" else "Play", bg = accent.copy(alpha = 0.28f), action = actionRunCallback<TogglePlayPauseAction>())
-                Spacer(GlanceModifier.width(4.dp))
-                WidgetTransportButton(glyph = "⏭", description = "Next track", bg = FaserfDarkColors.Surface2, action = actionRunCallback<NextTrackAction>())
             }
         }
     }
 
     @androidx.compose.runtime.Composable
-    private fun WidgetTransportButton(
-        glyph: String,
+    private fun VectorTransportButton(
+        iconRes: Int,
         description: String,
-        bg: Color,
+        bg: ColorProvider,
+        tint: ColorProvider,
         action: androidx.glance.action.Action,
     ) {
         Box(
             modifier = GlanceModifier
-                .size(48.dp)
+                .size(42.dp)
                 .background(bg)
-                .cornerRadius(24.dp)
+                .cornerRadius(21.dp)
                 .semantics { contentDescription = description }
                 .clickable(action),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                text = glyph,
-                style = TextStyle(color = ColorProvider(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+            Image(
+                provider = ImageProvider(iconRes),
+                contentDescription = description,
+                colorFilter = ColorFilter.tint(tint),
+                modifier = GlanceModifier.size(20.dp),
             )
         }
     }
@@ -142,11 +177,7 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
         if (clean.isBlank()) return null
         return withContext(Dispatchers.IO) {
             runCatching {
-                val req = ImageRequest.Builder(context)
-                    .data(clean)
-                    .size(160, 160)
-                    .allowHardware(false)
-                    .build()
+                val req = ImageRequest.Builder(context).data(clean).size(160, 160).allowHardware(false).build()
                 ((context.imageLoader.execute(req) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
             }.getOrNull()
         }
