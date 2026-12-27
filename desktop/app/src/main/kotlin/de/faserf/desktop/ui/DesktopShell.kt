@@ -169,6 +169,7 @@ fun DesktopShell(
                 omniDeskPluginActive = controller.pluginHost.isPluginActive("omnidesk-peripherals"),
                 switchCraftPluginActive = controller.pluginHost.isPluginActive("switchcraft"),
                 nexScorePluginActive = controller.pluginHost.isPluginActive("nexscore"),
+                activeRoute = state.route,
             )
 
             fun dispatchShellHotkey(action: String): Boolean {
@@ -304,21 +305,31 @@ fun DesktopShell(
                         }
                     },
                     topBar = {
-                        Column {
-                            DesktopContinuityDock(
-                                controller = controller,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            )
-                            DesktopActiveHandoffBar(
-                                handoff = controller.universalHandoff,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                            )
-                            de.faserf.desktop.ui.phonelink.IncomingCallBanner(
-                                alert = phoneLinkState.incomingCall,
-                                client = controller.phoneLink,
-                                autoMuteOnCall = state.preferences.autoMuteOnCall,
-                                onDismiss = { controller.phoneLink.clearIncomingCall() },
-                            )
+                        val activeRemote by controller.universalHandoff.activeRemoteSession.collectAsState()
+                        val syncBanner by controller.universalHandoff.virtualAppSyncBanner.collectAsState()
+                        val proximity by controller.universalHandoff.proximitySuggestion.collectAsState()
+                        val handoffActive = activeRemote != null || syncBanner != null || proximity != null
+                        when {
+                            phoneLinkState.incomingCall != null -> {
+                                de.faserf.desktop.ui.phonelink.IncomingCallBanner(
+                                    alert = phoneLinkState.incomingCall,
+                                    client = controller.phoneLink,
+                                    autoMuteOnCall = state.preferences.autoMuteOnCall,
+                                    onDismiss = { controller.phoneLink.clearIncomingCall() },
+                                )
+                            }
+                            handoffActive -> {
+                                DesktopActiveHandoffBar(
+                                    handoff = controller.universalHandoff,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                )
+                            }
+                            else -> {
+                                DesktopContinuityDock(
+                                    controller = controller,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                            }
                         }
                     },
                     bottomAccessory = {

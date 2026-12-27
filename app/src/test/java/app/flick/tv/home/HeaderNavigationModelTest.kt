@@ -9,28 +9,28 @@ class HeaderNavigationModelTest {
     private val allTabs = LauncherTab.entries.toList()
 
     @Test
-    fun `smart grouping compresses all 11 tabs into 6 focused slots and 5 resting slots keeping More visible`() {
+    fun `smart grouping compresses all 11 tabs into 4 v12_3 primary slots`() {
         val focusedSlots = computeHeaderSlots(allTabs, selected = LauncherTab.ForYou, groupingEnabled = true, headerFocused = true)
-        assertEquals(6, focusedSlots.size)
+        assertEquals(4, focusedSlots.size)
         assertEquals(
-            listOf("Start", "Media", "Music", "Home", "Hermes", "More"),
+            listOf("Home", "Media", "Control", "Apps"),
             focusedSlots.map { it.label },
         )
         val restingSlots = computeHeaderSlots(allTabs, selected = LauncherTab.ForYou, groupingEnabled = true, headerFocused = false)
         assertEquals(
-            listOf("Start", "Media", "Music", "Home", "More"),
+            listOf("Home", "Media", "Control", "Apps"),
             restingSlots.map { it.label },
         )
         val hermesSelectedResting = computeHeaderSlots(allTabs, selected = LauncherTab.Hermes, groupingEnabled = true, headerFocused = false)
-        assertTrue(hermesSelectedResting.any { it.primaryTab == LauncherTab.Hermes })
+        assertTrue(hermesSelectedResting.any { it.id == "hub_more" && it.isActive })
 
         val media = focusedSlots.first { it.kind == HeaderSlotKind.MEDIA_HUB }
         assertEquals(
-            listOf(LauncherTab.Movies, LauncherTab.Series, LauncherTab.Collections, LauncherTab.Seerr, LauncherTab.LiveTv),
+            listOf(LauncherTab.Movies, LauncherTab.Series, LauncherTab.Collections, LauncherTab.Seerr, LauncherTab.LiveTv, LauncherTab.Music),
             media.subTabs,
         )
-        val more = focusedSlots.first { it.kind == HeaderSlotKind.OVERFLOW }
-        assertEquals(listOf(LauncherTab.Agents, LauncherTab.Widgets), more.subTabs)
+        val apps = focusedSlots.first { it.kind == HeaderSlotKind.OVERFLOW }
+        assertEquals(listOf(LauncherTab.Hermes, LauncherTab.Agents, LauncherTab.Widgets), apps.subTabs)
     }
 
     @Test
@@ -60,8 +60,8 @@ class HeaderNavigationModelTest {
     fun `grouping respects disabled modular tabs and omits empty hubs`() {
         val subset = listOf(LauncherTab.ForYou, LauncherTab.Music, LauncherTab.HomeAssistant)
         val slots = computeHeaderSlots(subset, selected = LauncherTab.Music, groupingEnabled = true)
-        assertEquals(listOf("Start", "Music", "Home"), slots.map { it.label })
-        assertTrue(slots.none { it.kind == HeaderSlotKind.MEDIA_HUB })
+        assertEquals(listOf("Home", "Media", "Control"), slots.map { it.label })
+        assertTrue(slots.first { it.kind == HeaderSlotKind.MEDIA_HUB }.isActive)
         assertTrue(slots.none { it.kind == HeaderSlotKind.OVERFLOW })
     }
 

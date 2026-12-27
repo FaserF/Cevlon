@@ -118,4 +118,10 @@ class TvHomeChannelsConfigTest {
         assertFalse(restored.showProgress)
         assertFalse(restored.hideWhenEmpty)
     }
+
+    @Test
+    fun defaultVisibleTvHomeChannelsCapToHeroPlusThreeRows() {
+        val defaults = TvHomeChannelsCodec.resetDefaults(emptyList())
+        assertEquals(4, defaults.count { it.visible })
+    }
 }

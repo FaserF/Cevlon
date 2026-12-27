@@ -57,12 +57,8 @@ import java.awt.Frame
 import java.io.File
 
 /**
- * Unified Desktop Settings organized by the canonical 5 pillars from [SettingsTopPillarSpec]:
- * 1. Windows Settings (`ms-settings:` deep links, permissions, autostart)
- * 2. Launcher Settings (wallpaper style, language, TV/display/HDR/audio/mpv, hotkeys, backup)
- * 3. In-App Settings (Media Hub, Seerr, Account Sync, MQTT, Cast peers, Plugin Store)
- * 4. Updates (Appcast updater & GitHub releases link)
- * 5. About (Version, Release Date, Repo & Docs links via `FaserfGithubLinks`)
+ * Unified Desktop Settings organized by the v12.3 4 groups (+ optional OS Settings):
+ * General, Appearance, Connections, Advanced, and Windows Settings (`ms-settings:`).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -114,7 +110,7 @@ fun SettingsView(
             remoteSession.stop()
         }
     }
-    var activePillar by remember { mutableStateOf(DesktopSettingsPillarId.OS_SETTINGS) }
+    var activePillar by remember { mutableStateOf(DesktopSettingsPillarId.GENERAL) }
     var mediaHubUrl by remember(state.preferences.mediaHubBaseUrl) { mutableStateOf(state.preferences.mediaHubBaseUrl) }
     var accountUrl by remember(state.preferences.launcherAccountBaseUrl) { mutableStateOf(state.preferences.launcherAccountBaseUrl) }
     var accountToken by remember { mutableStateOf(controller.getSecret("launcher_bearer_token")) }
@@ -193,13 +189,13 @@ fun SettingsView(
             return@FaserfScrollableColumn
         }
 
-        // Canonical 5-pillar top navigation from SettingsTopPillarSpec.
+        // v12.3 unified 4-group Settings (+ OS Settings shortcut).
         FlowRow(
             modifier = Modifier.fillMaxWidth().testTag("settings/pillars"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            for (pillar in SettingsTopPillarSpec.desktopPillars.sortedBy { it.id.order }) {
+            for (pillar in SettingsTopPillarSpec.unifiedDesktopGroups.sortedBy { it.id.order }) {
                 val selected = activePillar == pillar.id
                 if (selected) {
                     Button(
@@ -221,9 +217,7 @@ fun SettingsView(
                 WindowsPermissionsPanel(preferences = state.preferences, controller = controller)
             }
 
-            DesktopSettingsPillarId.LAUNCHER_SETTINGS -> {
-                de.faserf.desktop.style.DesktopWallpaperStylePanel()
-
+            DesktopSettingsPillarId.GENERAL, DesktopSettingsPillarId.LAUNCHER_SETTINGS -> {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -284,28 +278,6 @@ fun SettingsView(
                 }
 
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(tr("desk_display_engine_audio"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
-                        ToggleRow(tr("desk_toggle_tv_mode"), state.preferences.forceTvMode, tag = "setting/forceTvMode") { controller.toggleForceTvMode() }
-                        ToggleRow(tr("desk_toggle_afr"), cinema.autoFrameRate, tag = "setting/cinema.autoFrameRate") { v -> controller.updateCinemaSettings { it.copy(autoFrameRate = v) } }
-                        ToggleRow(tr("desk_toggle_res"), cinema.matchDisplayResolution, tag = "setting/cinema.matchDisplayResolution") { v -> controller.updateCinemaSettings { it.copy(matchDisplayResolution = v) } }
-                        ToggleRow(tr("desk_toggle_dv"), cinema.dolbyVisionEnabled, tag = "setting/cinema.dolbyVisionEnabled") { v -> controller.updateCinemaSettings { it.copy(dolbyVisionEnabled = v) } }
-                        ToggleRow(tr("desk_toggle_tonemap"), cinema.hdrToSdrToneMapping, tag = "setting/cinema.hdrToSdrToneMapping") { v -> controller.updateCinemaSettings { it.copy(hdrToSdrToneMapping = v) } }
-                        ToggleRow(tr("desk_toggle_passthrough"), cinema.audioPassthroughEnabled, tag = "setting/cinema.audioPassthroughEnabled") { v -> controller.updateCinemaSettings { it.copy(audioPassthroughEnabled = v) } }
-                        ToggleRow(tr("desk_toggle_downmix"), cinema.downmixNormalize, tag = "setting/cinema.downmixNormalize") { v -> controller.updateCinemaSettings { it.copy(downmixNormalize = v) } }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            for (preset in ShaderPreset.entries) {
-                                ProviderPill(preset.label, selected = cinema.shaderPreset == preset) {
-                                    controller.updateCinemaSettings { it.copy(shaderPreset = preset) }
-                                }
-                            }
-                        }
-                        OutlinedTextField(value = mpvConf, onValueChange = { mpvConf = it }, label = { Text(tr("desk_custom_mpv_conf")) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
-                        Button(onClick = { controller.updateCinemaSettings { it.copy(mpvCustomConfig = mpvConf) } }) { Text(tr("desk_save_mpv")) }
-                    }
-                }
-
-                GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tr("desk_hotkeys_presets"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
                         val hk = state.preferences.hotkeys
@@ -328,11 +300,33 @@ fun SettingsView(
                         OutlinedButton(onClick = { controller.updatePreferences { it.copy(hotkeys = DesktopHotkeyConfig()) } }) { Text(tr("desk_reset_hotkeys")) }
                     }
                 }
-
-                DesktopBackupRestoreCard(state = state, controller = controller)
             }
 
-            DesktopSettingsPillarId.IN_APP_SETTINGS -> {
+            DesktopSettingsPillarId.APPEARANCE -> {
+                de.faserf.desktop.style.DesktopWallpaperStylePanel()
+
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(tr("desk_display_engine_audio"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                        ToggleRow(tr("desk_toggle_tv_mode"), state.preferences.forceTvMode, tag = "setting/forceTvMode") { controller.toggleForceTvMode() }
+                        ToggleRow(tr("desk_toggle_afr"), cinema.autoFrameRate, tag = "setting/cinema.autoFrameRate") { v -> controller.updateCinemaSettings { it.copy(autoFrameRate = v) } }
+                        ToggleRow(tr("desk_toggle_res"), cinema.matchDisplayResolution, tag = "setting/cinema.matchDisplayResolution") { v -> controller.updateCinemaSettings { it.copy(matchDisplayResolution = v) } }
+                        ToggleRow(tr("desk_toggle_dv"), cinema.dolbyVisionEnabled, tag = "setting/cinema.dolbyVisionEnabled") { v -> controller.updateCinemaSettings { it.copy(dolbyVisionEnabled = v) } }
+                        ToggleRow(tr("desk_toggle_tonemap"), cinema.hdrToSdrToneMapping, tag = "setting/cinema.hdrToSdrToneMapping") { v -> controller.updateCinemaSettings { it.copy(hdrToSdrToneMapping = v) } }
+                        ToggleRow(tr("desk_toggle_passthrough"), cinema.audioPassthroughEnabled, tag = "setting/cinema.audioPassthroughEnabled") { v -> controller.updateCinemaSettings { it.copy(audioPassthroughEnabled = v) } }
+                        ToggleRow(tr("desk_toggle_downmix"), cinema.downmixNormalize, tag = "setting/cinema.downmixNormalize") { v -> controller.updateCinemaSettings { it.copy(downmixNormalize = v) } }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (preset in ShaderPreset.entries) {
+                                ProviderPill(preset.label, selected = cinema.shaderPreset == preset) {
+                                    controller.updateCinemaSettings { it.copy(shaderPreset = preset) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            DesktopSettingsPillarId.CONNECTIONS, DesktopSettingsPillarId.IN_APP_SETTINGS -> {
                 RemoteAgentSettingsPanel(
                     state = remoteAgentState,
                     callbacks = remoteAgentCallbacks,
@@ -347,25 +341,15 @@ fun SettingsView(
                         OutlinedTextField(value = seerrUrl, onValueChange = { seerrUrl = it }, label = { Text(tr("desk_seerr_url")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = accountUrl, onValueChange = { accountUrl = it }, label = { Text(tr("desk_account_sync_url")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         OutlinedTextField(value = accountToken, onValueChange = { accountToken = it }, label = { Text(tr("desk_account_bearer_token")) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = mqttHost, onValueChange = { mqttHost = it }, label = { Text(tr("desk_mqtt_host")) }, singleLine = true, modifier = Modifier.weight(0.5f))
-                            OutlinedTextField(value = mqttPort, onValueChange = { mqttPort = it }, label = { Text(tr("desk_mqtt_port")) }, singleLine = true, modifier = Modifier.weight(0.2f))
-                            OutlinedTextField(value = mqttUser, onValueChange = { mqttUser = it }, label = { Text(tr("desk_username")) }, singleLine = true, modifier = Modifier.weight(0.3f))
-                        }
-                        OutlinedTextField(value = mqttPass, onValueChange = { mqttPass = it }, label = { Text(tr("desk_mqtt_password")) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                         Button(onClick = {
                             controller.updatePreferences {
                                 it.copy(
                                     mediaHubBaseUrl = mediaHubUrl.trim(),
                                     seerrBaseUrl = seerrUrl.trim(),
                                     launcherAccountBaseUrl = accountUrl.trim(),
-                                    mqttHost = mqttHost.trim(),
-                                    mqttPort = mqttPort.toIntOrNull()?.coerceIn(1, 65535) ?: 1883,
-                                    mqttUsername = mqttUser.trim(),
                                 )
                             }
                             controller.saveSecret("launcher_bearer_token", accountToken)
-                            controller.saveSecret("mqtt_password", mqttPass)
                             scope.launch { controller.reconnectRelay() }
                         }) { Text(tr("desk_save_url")) }
                     }
@@ -390,11 +374,33 @@ fun SettingsView(
                 PluginStoreView(controller = controller)
             }
 
-            DesktopSettingsPillarId.UPDATES -> {
+            DesktopSettingsPillarId.ADVANCED, DesktopSettingsPillarId.UPDATES, DesktopSettingsPillarId.ABOUT -> {
+                GlassCard(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("Advanced Connections & Player", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(value = mqttHost, onValueChange = { mqttHost = it }, label = { Text(tr("desk_mqtt_host")) }, singleLine = true, modifier = Modifier.weight(0.5f))
+                            OutlinedTextField(value = mqttPort, onValueChange = { mqttPort = it }, label = { Text(tr("desk_mqtt_port")) }, singleLine = true, modifier = Modifier.weight(0.2f))
+                            OutlinedTextField(value = mqttUser, onValueChange = { mqttUser = it }, label = { Text(tr("desk_username")) }, singleLine = true, modifier = Modifier.weight(0.3f))
+                        }
+                        OutlinedTextField(value = mqttPass, onValueChange = { mqttPass = it }, label = { Text(tr("desk_mqtt_password")) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = mpvConf, onValueChange = { mpvConf = it }, label = { Text(tr("desk_custom_mpv_conf")) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
+                        Button(onClick = {
+                            controller.updatePreferences {
+                                it.copy(
+                                    mqttHost = mqttHost.trim(),
+                                    mqttPort = mqttPort.toIntOrNull()?.coerceIn(1, 65535) ?: 1883,
+                                    mqttUsername = mqttUser.trim(),
+                                )
+                            }
+                            controller.saveSecret("mqtt_password", mqttPass)
+                            controller.updateCinemaSettings { it.copy(mpvCustomConfig = mpvConf) }
+                            scope.launch { controller.reconnectRelay() }
+                        }) { Text(tr("desk_save_url")) }
+                    }
+                }
+                DesktopBackupRestoreCard(state = state, controller = controller)
                 DesktopUpdatesPanel(controller = controller)
-            }
-
-            DesktopSettingsPillarId.ABOUT -> {
                 AboutPillarCard()
             }
         }

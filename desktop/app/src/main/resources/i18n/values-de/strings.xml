@@ -4,7 +4,7 @@
     <string name="desk_route_music">Musik</string>
     <string name="desk_route_streaming">Streaming</string>
     <string name="desk_route_messaging">Nachrichten</string>
-    <string name="desk_route_google_home">Google Home</string>
+    <string name="desk_route_google_home">Steuerung</string>
     <string name="desk_route_store">Store</string>
     <string name="desk_route_agents">Agents</string>
     <string name="desk_route_hermes_chat">Hermes</string>

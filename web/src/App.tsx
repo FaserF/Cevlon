@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bot, Compass, Disc3, Home, Library, MoreHorizontal, Radio, Search, Share2, Tv } from "lucide-react";
+import { Disc3, Home, LayoutGrid, Search, Settings, Share2, Tv } from "lucide-react";
 import {
   LiquidMeshBackdrop,
   ResponsiveAppShell,
@@ -11,7 +11,7 @@ import { useI18n } from "./i18n";
 import { fetchHealth, type HubHealth } from "./lib/api";
 import { useBootstrapState } from "./lib/useBootstrapState";
 import { formatRouteHash, parseHashRoute, resolveInitialShellContext, type AppRouteId, type MediaSuiteTab } from "./lib/routeResolver";
-import { payloadFromActivity, resolveRouteFromPayload } from "./lib/appShellHelpers";
+import { resolveRouteFromPayload } from "./lib/appShellHelpers";
 import { buildSidebarNavGroups } from "./lib/appNavBuilder";
 import { buildAppCommands } from "./lib/appCommands";
 import { useTelegramMiniApp } from "./lib/useTelegramMiniApp";
@@ -20,11 +20,8 @@ import { useHandoffBus } from "./lib/useHandoffBus";
 import { useClipboardSync } from "./lib/useClipboardSync";
 import type { ProximitySuggestion, UniversalHandoffPayload } from "./lib/handoffTypes";
 import { AppRouteContent } from "./components/AppRouteContent";
-import { ActiveHandoffBar } from "./components/handoff/ActiveHandoffBar";
-import { ContinuityDockBar } from "./components/handoff/ContinuityDockBar";
-import { ProximityHandoffBanner } from "./components/handoff/ProximityHandoffBanner";
-import { PwaInstallBanner } from "./components/PwaInstallBanner";
-import { PwaStatusBanners } from "./components/pwa/PwaStatusBanners";
+import { buildStatusItems } from "./components/buildStatusItems";
+import { StatusPillHub } from "./components/StatusPillHub";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
 import { isEditableTarget, matchesShortcutEvent } from "@faserf/pwa-core";
 import { NotificationCenterHost } from "./components/NotificationCenterHost";
@@ -233,23 +230,18 @@ function AppShellInner() {
   const flatNavItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups]);
 
   const dockTabs: DockTabItem<string>[] = useMemo(() => {
-    if (mediaEnabled && (shellMode === "music" || route === "media")) {
-      return [
-        { id: "media:discover", label: "Listen", icon: <Compass className="h-5 w-5" />, activeMatch: route === "media" && mediaTab === "discover" },
-        { id: "media:search", label: "Search", icon: <Search className="h-5 w-5" />, activeMatch: route === "media" && mediaTab === "search" },
-        { id: "media:library", label: "Library", icon: <Library className="h-5 w-5" />, activeMatch: route === "media" && mediaTab === "library" },
-        { id: "media:radio", label: "Radio", icon: <Radio className="h-5 w-5" />, activeMatch: route === "media" && mediaTab === "radio" },
-        { id: "more", label: "Hub", icon: <MoreHorizontal className="h-5 w-5" />, activeMatch: route !== "media" },
-      ];
-    }
+    const isMedia = route === "media";
+    const isControl = route === "smarthome" || route === "routines";
+    const isApps = ["apps", "hermes", "antigravity", "comms", "plugins", "switchcraft", "nexscore"].includes(route);
     return [
       { id: "home", label: t("nav.home"), icon: <Home className="h-5 w-5" />, activeMatch: route === "home" },
-      ...(mediaEnabled ? [{ id: "media", label: t("nav.media"), icon: <Disc3 className="h-5 w-5" />, activeMatch: false }] : []),
-      { id: "smarthome", label: t("nav.smarthome"), icon: <Tv className="h-5 w-5" />, activeMatch: route === "smarthome" },
-      ...(hermesEnabled ? [{ id: "hermes", label: t("nav.hermes"), icon: <Bot className="h-5 w-5" />, activeMatch: route === "hermes" }] : []),
-      { id: "more", label: "More", icon: <MoreHorizontal className="h-5 w-5" />, activeMatch: ["apps", "plugins", "comms", "settings"].includes(route) },
+      ...(mediaEnabled || !hideUnavailableFeatures
+        ? [{ id: "media", label: t("nav.media"), icon: <Disc3 className="h-5 w-5" />, activeMatch: isMedia }]
+        : []),
+      { id: "smarthome", label: "Control", icon: <Tv className="h-5 w-5" />, activeMatch: isControl },
+      { id: "apps", label: t("nav.apps"), icon: <LayoutGrid className="h-5 w-5" />, activeMatch: isApps },
     ];
-  }, [hermesEnabled, mediaEnabled, mediaTab, route, shellMode, t]);
+  }, [hideUnavailableFeatures, mediaEnabled, route, t]);
 
   const handleDockSelect = useCallback(
     (id: string) => {
@@ -310,7 +302,7 @@ function AppShellInner() {
   const activeRequirement = routeRequirement[route] ?? null;
   const shellBackdrop = (
     <LiquidMeshBackdrop
-      enabled={mp.appearance.meshEnabled}
+      enabled={false}
       amoledBlack={mp.appearance.amoledBlack}
       dominantHex={mp.artworkPalette.dominant}
       vibrantHex={mp.artworkPalette.vibrant}
@@ -318,27 +310,25 @@ function AppShellInner() {
       intensity={mp.appearance.animationIntensity}
     />
   );
-  const shellBanners = (
-    <>
-      <PwaInstallBanner />
-      <ProximityHandoffBanner
-        suggestion={handoff.proximitySuggestion}
-        onAccept={(s) => void handleAcceptProximity(s)}
-        onDismiss={handoff.dismissProximity}
-        onToggleAutoSwitch={(r, tid, en) => void handoff.setRoomAutoSwitch(r, tid, en)}
-      />
-      <ActiveHandoffBar
-        session={handoff.activeSession}
-        onControl={(action, extra) => void handoff.sendControl(action, extra)}
-        onPullHere={(targetId) => void handoff.pullHere(targetId)}
-        onSyncVirtualApp={(s) => setRoute(resolveRouteFromPayload(s.payload))}
-        onDisconnect={handoff.disconnectSession}
-      />
-    </>
-  );
+  const statusItems = buildStatusItems({
+    activeSession: handoff.activeSession,
+    proximitySuggestion: handoff.proximitySuggestion,
+    liveActivities: handoff.liveActivities,
+    connected: handoff.connected,
+    pwaRuntime,
+    clipboard,
+    onControl: (action, extra) => void handoff.sendControl(action as never, extra),
+    onPullHere: (targetId, payload) => void handoff.pullHere(targetId, payload),
+    onDisconnect: handoff.disconnectSession,
+    onAcceptProximity: (s) => void handleAcceptProximity(s),
+    onDismissProximity: handoff.dismissProximity,
+    onSetRoomAutoSwitch: (r, tid, en) => void handoff.setRoomAutoSwitch(r, tid, en),
+    onSetRoute: setRoute,
+    onOpenHandoffPicker: openHandoffPicker,
+  });
+  const shellBanners = undefined;
   const shellBody = (
         <div className="mx-auto w-full max-w-6xl space-y-6">
-          <PwaStatusBanners runtime={pwaRuntime} />
           {activeRequirement && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-text">
               <span>{t("nav.unavailable_banner", { requirement: activeRequirement })}</span>
@@ -374,29 +364,6 @@ function AppShellInner() {
             onAskHermes={(p) => setPendingHermesPrompt(p)}
             onClearHermesPrompt={() => setPendingHermesPrompt(null)}
           />
-
-          {route !== "media" && (
-            <ContinuityDockBar
-              activities={handoff.liveActivities}
-              clipboardEntries={clipboard.entries}
-              filterWarning={clipboard.filterWarning}
-              lastCopiedId={clipboard.lastCopiedId}
-              connected={handoff.connected}
-              onPullActivity={(act) => act.device_id && void handoff.pullHere(act.device_id, payloadFromActivity(act))}
-              onPushActivity={(act) => openHandoffPicker(payloadFromActivity(act))}
-              onCoUseActivity={(act) =>
-                openHandoffPicker({
-                  ...payloadFromActivity(act),
-                  together_room_id: act.id.slice(0, 8).toUpperCase(),
-                })
-              }
-              onCopyClip={(entry) => void clipboard.copyEntry(entry)}
-              onPushClipText={(text) => void clipboard.pushText(text)}
-              onDeleteClip={(id) => void clipboard.removeEntry(id)}
-              onClearClip={() => void clipboard.clearAll()}
-              onSendClipToPicker={(p) => openHandoffPicker(p)}
-            />
-          )}
         </div>
   );
 
@@ -424,12 +391,16 @@ function AppShellInner() {
         pageTitle={pageTitle} amoled={mp.appearance.amoledBlack} density={mp.appearance.density} backdrop={shellBackdrop}
         headerActions={
           <div className="flex items-center gap-1.5">
-            <button type="button" onClick={() => setPaletteOpen(true)} className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] backdrop-blur-xl transition hover:bg-[var(--faserf-glass-surface-3)]">
-              <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>
-              <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-glass-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
+            <StatusPillHub items={statusItems} />
+            <button type="button" onClick={() => setPaletteOpen(true)} className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
+              <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">Search</span>
+              <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
             </button>
             <NotificationCenterHost />
-            <button type="button" onClick={() => openHandoffPicker()} aria-label={t("handoff.button")} title={t("handoff.button")} className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text)] backdrop-blur-xl transition hover:border-[var(--faserf-accent)]/50">
+            <button type="button" onClick={() => setRoute("settings")} aria-label={t("nav.settings")} title={t("nav.settings")} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
+              <Settings className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">{t("nav.settings")}</span>
+            </button>
+            <button type="button" onClick={() => openHandoffPicker()} aria-label={t("handoff.button")} title={t("handoff.button")} className="grid min-h-[40px] min-w-[40px] place-items-center rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] transition hover:border-[var(--faserf-accent)]/50">
               <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>

@@ -15,7 +15,7 @@ export function useBootstrapState(refreshHealth: () => void) {
   const [setupStatus, setSetupStatus] = useState<SetupConfig | null>(null);
   const [bootstrap, setBootstrap] = useState<ClientBootstrapPayload | null>(null);
   const [activePreset, setActivePreset] = useState<PresetId>("default");
-  const [hideUnavailableFeatures, setHideUnavailableFeatures] = useState<boolean>(readHideUnavailable);
+  const [hideUnavailableFeatures, setHideUnavailableFeatures] = useState<boolean>(true);
   const [wizardDismissed, setWizardDismissed] = useState(false);
   const [wizardOpen, setWizardOpen] = useState(false);
 

@@ -12,10 +12,12 @@ internal val MEDIA_GROUP_TABS: Set<LauncherTab> = setOf(
     LauncherTab.Collections,
     LauncherTab.Seerr,
     LauncherTab.LiveTv,
+    LauncherTab.Music,
 )
 
-/** Secondary tabs placed inside the compact "More" overflow menu when smart grouping is enabled. */
+/** Secondary app/assistant tabs placed cleanly under the single "Apps" top-bar hub. */
 internal val OVERFLOW_GROUP_TABS: Set<LauncherTab> = setOf(
+    LauncherTab.Hermes,
     LauncherTab.Agents,
     LauncherTab.Widgets,
 )
@@ -40,8 +42,8 @@ internal data class HeaderSlot(
 internal fun isMediaTab(tab: LauncherTab): Boolean = tab in MEDIA_GROUP_TABS
 
 /**
- * Pure, testable header slot builder keeping the TV top bar crisp (max 5–6 slots)
- * so Notifications, Settings, and Clock + Weather are NEVER pushed off-screen.
+ * Pure, testable header slot builder enforcing the v12.3 4-destination TV top bar
+ * (`Home · Media · Control · Apps`) so Search, Settings, and Clock stay crisp and visible.
  */
 internal fun computeHeaderSlots(
     visibleTabs: List<LauncherTab>,
@@ -64,7 +66,7 @@ internal fun computeHeaderSlots(
     }
 
     val mediaTabs = visibleTabs.filter { it in MEDIA_GROUP_TABS }
-    val overflowTabs = visibleTabs.filter { it in OVERFLOW_GROUP_TABS }
+    val appsTabs = visibleTabs.filter { it in OVERFLOW_GROUP_TABS }
     val primaryMediaTarget = when {
         selected in mediaTabs -> selected
         lastMediaTab != null && lastMediaTab in mediaTabs -> lastMediaTab
@@ -92,7 +94,30 @@ internal fun computeHeaderSlots(
                 }
             }
             tab in OVERFLOW_GROUP_TABS -> Unit
-            tab == LauncherTab.Hermes && !headerFocused && selected != LauncherTab.Hermes -> Unit
+            tab == LauncherTab.ForYou -> {
+                slots.add(
+                    HeaderSlot(
+                        id = "tab_${tab.name}",
+                        label = "Home",
+                        icon = tab.icon,
+                        kind = HeaderSlotKind.SINGLE,
+                        primaryTab = tab,
+                        isActive = tab == selected,
+                    ),
+                )
+            }
+            tab == LauncherTab.HomeAssistant -> {
+                slots.add(
+                    HeaderSlot(
+                        id = "tab_${tab.name}",
+                        label = "Control",
+                        icon = tab.icon,
+                        kind = HeaderSlotKind.SINGLE,
+                        primaryTab = tab,
+                        isActive = tab == selected,
+                    ),
+                )
+            }
             else -> {
                 slots.add(
                     HeaderSlot(
@@ -107,15 +132,15 @@ internal fun computeHeaderSlots(
             }
         }
     }
-    if (overflowTabs.isNotEmpty()) {
+    if (appsTabs.isNotEmpty()) {
         slots.add(
             HeaderSlot(
                 id = "hub_more",
-                label = "More",
+                label = "Apps",
                 icon = Icons.Default.GridView,
                 kind = HeaderSlotKind.OVERFLOW,
-                primaryTab = if (selected in overflowTabs) selected else overflowTabs.first(),
-                subTabs = overflowTabs,
+                primaryTab = if (selected in appsTabs) selected else appsTabs.first(),
+                subTabs = appsTabs,
                 isActive = selected in OVERFLOW_GROUP_TABS,
             ),
         )

@@ -228,7 +228,7 @@ private fun QwixxScoreboardBody(controller: NexScoreController, ids: List<String
                             QwixxColor.RED -> NexScorePalette.Rose
                             QwixxColor.YELLOW -> NexScorePalette.Amber
                             QwixxColor.GREEN -> NexScorePalette.Emerald
-                            QwixxColor.BLUE -> NexScorePalette.Sky
+                            QwixxColor.BLUE -> NexScorePalette.Cyan
                         }
                         NexScoreFocusButton(
                             if (crossed) "✕" else "$num",

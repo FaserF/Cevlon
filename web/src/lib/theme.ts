@@ -28,28 +28,28 @@ export interface EcosystemLookMeta {
 export const ECOSYSTEM_LOOKS: Record<EcosystemLook, EcosystemLookMeta> = {
   liquid_glass: {
     id: "liquid_glass",
-    label: "Liquid Glass",
+    label: "Standard",
     supportsLiveBlur: true,
     usesAmbientMesh: false,
     isOledPure: false,
   },
   immersive_mesh: {
     id: "immersive_mesh",
-    label: "Immersive Mesh",
-    supportsLiveBlur: true,
-    usesAmbientMesh: true,
+    label: "Tinted",
+    supportsLiveBlur: false,
+    usesAmbientMesh: false,
     isOledPure: false,
   },
   oled_blackout: {
     id: "oled_blackout",
-    label: "OLED Blackout",
+    label: "Pure Black (OLED)",
     supportsLiveBlur: false,
     usesAmbientMesh: false,
     isOledPure: true,
   },
   classic_expressive: {
     id: "classic_expressive",
-    label: "Classic Expressive",
+    label: "Solid",
     supportsLiveBlur: false,
     usesAmbientMesh: false,
     isOledPure: false,
@@ -117,11 +117,11 @@ export function readStoredSpatialDepth(): SpatialDepthMode {
   } catch {
     // Storage unavailable
   }
-  return "subtle";
+  return "off";
 }
 
 export function applySpatialDepth(mode: SpatialDepthMode): SpatialDepthMode {
-  const safe: SpatialDepthMode = mode === "off" || mode === "cinema" ? mode : "subtle";
+  const safe: SpatialDepthMode = mode === "subtle" || mode === "cinema" ? mode : "off";
   if (typeof document !== "undefined") {
     document.documentElement.dataset.spatialDepth = safe;
   }

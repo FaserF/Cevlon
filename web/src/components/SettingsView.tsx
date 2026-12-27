@@ -14,8 +14,8 @@ import type { HubHealth, PresetId } from "../lib/api";
 import { saveRuntimeFeatureFlag } from "../lib/ecosystemApi";
 import {
   FaserfGithubLinks,
-  WEB_PWA_SETTINGS_PILLARS,
-  type SettingsTopPillarId,
+  UNIFIED_WEB_SETTINGS_GROUPS,
+  type UnifiedSettingsGroupId,
 } from "../lib/faserfCoreBridge";
 import { fetchPluginSyncState, pushPluginSync } from "../lib/pluginsApi";
 import { applySpatialDepth, applyTheme, readStoredSpatialDepth, readStoredTheme, type SpatialDepthMode, type ThemeMode } from "../lib/theme";
@@ -71,7 +71,7 @@ export function SettingsView({
     lastSyncedAt: null,
   });
   const [syncing, setSyncing] = useState(false);
-  const [activePillar, setActivePillar] = useState<SettingsTopPillarId>("launcher_settings");
+  const [activePillar, setActivePillar] = useState<UnifiedSettingsGroupId>("general");
   const localWebDevice: RemoteDeviceDescriptor = {
     deviceId: "web_local",
     name: APP_IDENTITY.displayName || "Web App",
@@ -154,20 +154,20 @@ export function SettingsView({
   const docsUrl = FaserfGithubLinks.docsUrl(APP_IDENTITY.repoSlug, "docs");
   const releasesUrl = FaserfGithubLinks.releasesUrl(APP_IDENTITY.repoSlug);
 
-  const pillarIcon = (id: SettingsTopPillarId) => {
+  const pillarIcon = (id: UnifiedSettingsGroupId) => {
     switch (id) {
-      case "launcher_settings":
+      case "general":
         return <Sliders className="h-3.5 w-3.5" aria-hidden="true" />;
-      case "in_app_settings":
+      case "appearance":
         return <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />;
-      case "updates":
+      case "connections":
         return <ArrowUpCircle className="h-3.5 w-3.5" aria-hidden="true" />;
       default:
         return <Info className="h-3.5 w-3.5" aria-hidden="true" />;
     }
   };
 
-  const jumpToPillar = (id: SettingsTopPillarId) => {
+  const jumpToPillar = (id: UnifiedSettingsGroupId) => {
     setActivePillar(id);
     const el = document.getElementById(`settings-pillar-${id}`);
     const reduceMotion =
@@ -192,10 +192,10 @@ export function SettingsView({
   ];
 
   const themes: Array<{ id: ThemeMode; label: string; icon: React.ReactNode }> = [
-    { id: "system", label: t("settings.theme_system"), icon: <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "dark", label: t("settings.theme_dark"), icon: <Moon className="h-3.5 w-3.5" aria-hidden="true" /> },
     { id: "light", label: t("settings.theme_light"), icon: <Sun className="h-3.5 w-3.5" aria-hidden="true" /> },
-    { id: "oled", label: "OLED", icon: <Moon className="h-3.5 w-3.5" aria-hidden="true" /> },
+    { id: "dark", label: t("settings.theme_dark"), icon: <Moon className="h-3.5 w-3.5" aria-hidden="true" /> },
+    { id: "oled", label: "Pure Black (OLED)", icon: <Moon className="h-3.5 w-3.5" aria-hidden="true" /> },
+    { id: "system", label: t("settings.theme_system"), icon: <Monitor className="h-3.5 w-3.5" aria-hidden="true" /> },
   ];
 
   const handleTheme = (next: ThemeMode) => {
@@ -264,12 +264,12 @@ export function SettingsView({
         <p className="mt-1 text-[0.8125rem] text-[var(--faserf-text-muted)]">{t("settings.subtitle")}</p>
       </div>
 
-      {/* Canonical 4-Pillar Web/PWA Navigation (omits OS Settings) */}
+      {/* Canonical 4-Group Settings Navigation */}
       <nav
-        aria-label="Settings pillars"
-        className="flex flex-wrap gap-2 rounded-full bg-[var(--faserf-surface-2)] p-1.5"
+        aria-label="Settings groups"
+        className="flex flex-wrap gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] p-1.5"
       >
-        {WEB_PWA_SETTINGS_PILLARS.map((pillar) => {
+        {UNIFIED_WEB_SETTINGS_GROUPS.map((pillar) => {
           const active = activePillar === pillar.id;
           return (
             <button
@@ -280,7 +280,7 @@ export function SettingsView({
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
                 active
                   ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
-                  : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)] hover:text-[var(--faserf-text)]"
+                  : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-surface-3)] hover:text-[var(--faserf-text)]"
               }`}
             >
               {pillarIcon(pillar.id)}
@@ -290,11 +290,11 @@ export function SettingsView({
         })}
       </nav>
 
-      {/* Pillar 1: Launcher Settings */}
-      <section id="settings-pillar-launcher_settings" className="space-y-4 scroll-mt-4">
+      {/* Group 1: General */}
+      <section id="settings-pillar-general" className="space-y-4 scroll-mt-4">
         <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
           <Sliders className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
-          Launcher Settings
+          General
         </h2>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
@@ -311,7 +311,7 @@ export function SettingsView({
                   className={`min-h-[40px] rounded-full px-4 text-sm font-semibold transition ${
                     mode === l.id
                       ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
-                      : "border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
+                      : "border border-[var(--faserf-border)] bg-[var(--faserf-surface)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
                   }`}
                 >
                   {l.label}
@@ -319,29 +319,7 @@ export function SettingsView({
               ))}
             </div>
           </div>
-
-          <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
-            <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.theme")}</h3>
-            <div className="flex flex-wrap gap-2">
-              {themes.map((th) => (
-                <button
-                  key={th.id}
-                  type="button"
-                  onClick={() => handleTheme(th.id)}
-                  aria-pressed={theme === th.id}
-                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
-                    theme === th.id
-                      ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
-                      : "border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
-                  }`}
-                >
-                  {th.icon}
-                  <span>{th.label}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5 lg:col-span-2">
+          <div className="space-y-3 rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className="text-sm font-semibold text-[var(--faserf-text)]">{t("settings.preset_title")}</h3>
@@ -374,7 +352,7 @@ export function SettingsView({
                     className={`rounded-2xl border p-3 text-left transition ${
                       selected
                         ? "border-[var(--faserf-accent)] bg-[var(--faserf-accent)]/10"
-                        : "border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] hover:bg-[var(--faserf-glass-surface-3)]"
+                        : "border-[var(--faserf-border)] bg-[var(--faserf-surface)] hover:bg-[var(--faserf-surface-3)]"
                     }`}
                   >
                     <div className="text-xs font-semibold text-[var(--faserf-text)]">{preset.title}</div>
@@ -383,7 +361,7 @@ export function SettingsView({
                 );
               })}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--faserf-glass-border)] pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--faserf-border)] pt-3">
               <div>
                 <div className="text-xs font-semibold text-[var(--faserf-text)]">{t("settings.hide_unavailable")}</div>
                 <div className="text-[11px] text-[var(--faserf-text-muted)]">{t("settings.hide_unavailable_desc")}</div>
@@ -404,24 +382,39 @@ export function SettingsView({
               </button>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div className="lg:col-span-2">
-            <BackupRestoreCard
-              language={mode}
-              activePreset={activePreset}
-              hideUnavailableFeatures={hideUnavailableFeatures}
-              featureOverrides={featureOverrides}
-              onLanguageChange={setMode}
-              onPresetChange={onPresetChange}
-              onHideUnavailableChange={onHideUnavailableChange}
-              onFeatureChange={onFeatureChange}
-            />
-          </div>
-
-          <div className="space-y-2 border-t border-[var(--faserf-glass-border)] pt-4">
-            <div className="text-xs font-semibold uppercase tracking-wider text-[var(--faserf-text-muted)]">
-              {t("settings.spatial_depth")}
+      {/* Group 2: Appearance */}
+      <section id="settings-pillar-appearance" className="space-y-4 scroll-mt-4">
+        <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
+          <Sparkles className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
+          Appearance
+        </h2>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
+            <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.theme")}</h3>
+            <div className="flex flex-wrap gap-2">
+              {themes.map((th) => (
+                <button
+                  key={th.id}
+                  type="button"
+                  onClick={() => handleTheme(th.id)}
+                  aria-pressed={theme === th.id}
+                  className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
+                    theme === th.id
+                      ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
+                      : "border border-[var(--faserf-border)] bg-[var(--faserf-surface)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
+                  }`}
+                >
+                  {th.icon}
+                  <span>{th.label}</span>
+                </button>
+              ))}
             </div>
+          </div>
+          <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
+            <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.spatial_depth")}</h3>
             <div className="flex flex-wrap gap-2">
               {([
                 { id: "off", label: t("settings.spatial_off") },
@@ -436,7 +429,7 @@ export function SettingsView({
                   className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
                     spatialDepth === sp.id
                       ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
-                      : "border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
+                      : "border border-[var(--faserf-border)] bg-[var(--faserf-surface)] text-[var(--faserf-text-muted)] hover:text-[var(--faserf-text)]"
                   }`}
                 >
                   <span>{sp.label}</span>
@@ -447,37 +440,50 @@ export function SettingsView({
         </div>
       </section>
 
-      {/* Pillar 2: In-App Settings */}
-      <section id="settings-pillar-in_app_settings" className="space-y-4 scroll-mt-4">
+      {/* Group 3: Connections */}
+      <section id="settings-pillar-connections" className="space-y-4 scroll-mt-4">
         <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
-          <Sparkles className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
-          In-App Settings
+          <ArrowUpCircle className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
+          Connections
         </h2>
-
-      <HaExclusionsCard />
-
-      <SettingsPluginCards
-        syncSummary={syncSummary}
-        syncing={syncing}
-        onSyncNow={() => void handleSyncNow()}
-        onOpenPlugins={onOpenPlugins}
-        features={features}
-        onToggleFeature={(id) => void handleToggleFeature(id)}
-        t={t}
-      />
-
-        <PermissionsCapabilitiesPanel />
-
+        <HaExclusionsCard />
+        <SettingsPluginCards
+          syncSummary={syncSummary}
+          syncing={syncing}
+          onSyncNow={() => void handleSyncNow()}
+          onOpenPlugins={onOpenPlugins}
+          features={features}
+          onToggleFeature={(id) => void handleToggleFeature(id)}
+          t={t}
+        />
         <MediaHubSettingsSection />
       </section>
 
-      <SettingsUpdatesAboutSections
-        appVersion={APP_VERSION}
-        releaseDate={APP_RELEASE_DATE}
-        releasesUrl={releasesUrl}
-        repoUrl={repoUrl}
-        docsUrl={docsUrl}
-      />
+      {/* Group 4: Advanced */}
+      <section id="settings-pillar-advanced" className="space-y-4 scroll-mt-4">
+        <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
+          <Info className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
+          Advanced
+        </h2>
+        <BackupRestoreCard
+          language={mode}
+          activePreset={activePreset}
+          hideUnavailableFeatures={hideUnavailableFeatures}
+          featureOverrides={featureOverrides}
+          onLanguageChange={setMode}
+          onPresetChange={onPresetChange}
+          onHideUnavailableChange={onHideUnavailableChange}
+          onFeatureChange={onFeatureChange}
+        />
+        <PermissionsCapabilitiesPanel />
+        <SettingsUpdatesAboutSections
+          appVersion={APP_VERSION}
+          releaseDate={APP_RELEASE_DATE}
+          releasesUrl={releasesUrl}
+          repoUrl={repoUrl}
+          docsUrl={docsUrl}
+        />
+      </section>
         </>
       )}
     </div>

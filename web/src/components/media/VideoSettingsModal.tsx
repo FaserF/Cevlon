@@ -321,7 +321,7 @@ export function VideoSettingsModal({
               <KeyRound className="h-3.5 w-3.5 text-ok" /> Experience &amp; YouTube OAuth Sync
             </h4>
             <div className="grid gap-2 sm:grid-cols-2">
-              <ToggleRow label="Liquid Glass Surfaces" checked={settings.liquidGlassEnabled} onToggle={(v) => update({ liquidGlassEnabled: v })} />
+              <ToggleRow label="Translucent Surfaces" checked={settings.liquidGlassEnabled} onToggle={(v) => update({ liquidGlassEnabled: v })} />
               <ToggleRow label="Auto-Enter PiP" hint="Enter Picture-in-Picture when tab hides" checked={settings.pipAutoEnter} onToggle={(v) => update({ pipAutoEnter: v })} />
               <ToggleRow label="Incognito Mode" hint="Do not record local/synced history" checked={settings.incognitoMode} onToggle={(v) => update({ incognitoMode: v })} />
               <ToggleRow label="Cross-Device Auth Sync" hint="Share YouTube OAuth session across fleet" checked={settings.syncAuthAcrossDevices} onToggle={(v) => update({ syncAuthAcrossDevices: v })} />
