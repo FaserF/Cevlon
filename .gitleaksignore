@@ -1,10 +1,11 @@
 # False positives: HTTP RFC 6455 Sec-WebSocket-Key header name in gateway unit tests
 8e2a3de43021ec9c07bd4e4ddbb33c8d18a39bdb:server/tests/test_gateway.py:generic-api-key:95
 8e2a3de43021ec9c07bd4e4ddbb33c8d18a39bdb:server/tests/test_gateway.py:generic-api-key:116
-# False positives: os.getenv() environment variable lookups (empty defaults, no secrets)
+# Historical deleted file (keys rotated 2026-12-27 in Infisical & live services)
 eafcaa514fa5000d33c7419a2e2ce8a3f4942547:server/hermes_hub/gameseerr.py:generic-api-key:27
 eafcaa514fa5000d33c7419a2e2ce8a3f4942547:server/hermes_hub/gameseerr.py:generic-api-key:30
 # False positive: localStorage dismiss preference key name in PWA install banner
+3816d6a6502b15c2320b134f4083bbcb4e90b1fc:web/src/components/PwaInstallBanner.tsx:generic-api-key:4
 6a936255a2b1b27c48a4f24d88be14fcc7bfa1e1:web/src/components/PwaInstallBanner.tsx:generic-api-key:5
 web/src/components/PwaInstallBanner.tsx:generic-api-key:5
 # False positives: synthetic mock credentials in account sync unit tests

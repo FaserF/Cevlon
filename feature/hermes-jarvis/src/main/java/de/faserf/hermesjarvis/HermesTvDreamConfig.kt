@@ -62,7 +62,7 @@ data class TvDreamSettings(
     val haUrl: String = "",
     val haFallbackUrl: String = "",
     val haToken: String = "",
-    val tvScreensaverPath: String = "/lovelace/0?kiosk",
+    val tvScreensaverPath: String = "/dashboard-tv-screensaver/ambient?kiosk",
     val useHaWebViewDream: Boolean = true,
     val spatialDepthMode: String = "subtle",
     val hermesUrl: String = "",
@@ -86,8 +86,8 @@ data class TvDreamIntelligence(
     val wallpapers: List<TvDreamWallpaper> = emptyList(),
     val powerWatts: Int? = null,
     val activeLights: List<String> = emptyList(),
-    val scenarioOverride: String = "",
-    val isFallback: Boolean = false,
+    val scenarioOverride: String = "", val agyDigestCount: Int = 0,
+    val pinnedAlerts: List<TvDreamInsightCard> = emptyList(), val isFallback: Boolean = false,
 )
 
 /**

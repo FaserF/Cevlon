@@ -54,10 +54,16 @@ internal fun buildDreamSpotlightStage(
         )
     }
     val fleetPill = if (intelligence.activeAgents > 0) "🤖 ${intelligence.activeAgents} active" else ""
+    val digestPills = buildList {
+        addAll(intelligence.kpis.mapIndexed { idx, lbl -> AmbientStatusPill("kpi_$idx", lbl) })
+        if (intelligence.agyDigestCount > 0) {
+            add(AmbientStatusPill("agy_digest", "✅ AGY ${intelligence.agyDigestCount}"))
+        }
+    }
     return UnifiedSurfaceFeedEngine.selectScreensaverStage(
         notices = LauncherNotificationHub.inbox.activeForSharedScreen(toggles.livingRoomChatPrivacy),
         extraItems = extraItems,
-        statusPills = intelligence.kpis.mapIndexed { idx, lbl -> AmbientStatusPill("kpi_$idx", lbl) },
+        statusPills = digestPills,
         fleetPillLabel = fleetPill,
         toggles = toggles,
         rotationIndex = LauncherNotificationHub.rotation.index,

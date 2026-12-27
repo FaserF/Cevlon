@@ -118,6 +118,41 @@ class HermesTvDreamParityTest {
         assertEquals("Jellyfin", playingModel!!.sourceBadge)
         assertEquals("PLAYING", playingModel.statusLabel)
         assertTrue(playingModel.isPlaying)
+    }
+
+    @Test fun parseAmbientSnapshotExtractsAgyPinnedAlertsAndGreenDigest() {
+        val json = JSONObject()
+            .put("ok", true)
+            .put("spotlight_stage", JSONObject().put("agy_digest_count", 3))
+            .put(
+                "active_notices",
+                JSONArray()
+                    .put(
+                        JSONObject()
+                            .put("id", "agy:s1")
+                            .put("topic", "antigravity")
+                            .put("triage_tier", "urgent")
+                            .put("badge", "AGY FRAGE")
+                            .put("title", "AGY Rückfrage (Oracle)")
+                            .put("message", "Deploy freigeben?")
+                            .put("accent_hex", "#F59E0B"),
+                    )
+                    .put(
+                        JSONObject()
+                            .put("id", "agy_digest:done")
+                            .put("replace_tag", "agy_digest:done")
+                            .put("topic", "antigravity")
+                            .put("triage_tier", "low")
+                            .put("occurrence_count", 4)
+                            .put("accent_hex", "#10B981"),
+                    ),
+            )
+        val parsed = HermesTvDreamSnapshotParser.parseAmbientSnapshot(json, TvDreamSettings())
+        assertEquals(4, parsed.agyDigestCount)
+        assertEquals(1, parsed.pinnedAlerts.size)
+        assertEquals("#F59E0B", parsed.pinnedAlerts.first().accentHex)
+        assertEquals("AGY FRAGE", parsed.pinnedAlerts.first().category)
+    }
         assertEquals("Hans Zimmer • Original Soundtrack", playingModel.subtitle)
         assertEquals(0.5f, playingModel.progressFraction, 0.01f)
         assertEquals("1:05", playingModel.positionLabel)
