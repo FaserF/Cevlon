@@ -186,11 +186,23 @@ object TvCompanionQaRoutes {
 
     private suspend fun crashCheck(body: JSONObject, actions: TvCompanionActions): JSONObject {
         val clearLogcat = body.optBoolean("clear_logcat", false)
-        val crashes = actions.runShell("dumpsys activity crashes").optString("output").take(8192)
+        val exitInfo = actions.runShell("dumpsys activity exit-info | grep -E \"process=|reason=|status=\" | head -n 40").optString("output").take(8192)
+        val lastAnr = actions.runShell("dumpsys activity lastanr | head -n 30").optString("output").take(4096)
         val dropbox = actions.runShell("dumpsys dropbox --print SYSTEM_APP_CRASH | tail -n 60").optString("output").take(8192)
         val errLog = actions.runShell("logcat -d -t 80 *:E").optString("output").take(12_288)
         if (clearLogcat) actions.runShell("logcat -c")
-        val hasCrash = crashes.contains("Process:") || dropbox.contains("Process:") || errLog.contains("FATAL EXCEPTION")
+        val crashes = buildString {
+            if (exitInfo.isNotBlank()) append(exitInfo.trim()).append('\n')
+            if (lastAnr.isNotBlank() && !lastAnr.contains("no ANR has occurred")) {
+                append("--- ANR ---\n").append(lastAnr.trim())
+            }
+        }.trim()
+        val hasCrash =
+            exitInfo.contains("APP CRASH") ||
+                exitInfo.contains("ANR") ||
+                (lastAnr.isNotBlank() && !lastAnr.contains("no ANR has occurred")) ||
+                dropbox.contains("Process:") ||
+                errLog.contains("FATAL EXCEPTION")
         return JSONObject()
             .put("ok", true)
             .put("has_crash", hasCrash)
