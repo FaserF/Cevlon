@@ -42,6 +42,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import app.flick.tv.apps.AndroidCatalogue
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.ui.components.TvFocusSurface
 import app.flick.tv.ui.theme.TvLayout
@@ -69,7 +70,7 @@ internal fun AppCard(
     var lazyIsBanner by remember(app.packageName) { mutableStateOf(app.artworkIsBanner) }
     androidx.compose.runtime.LaunchedEffect(app.packageName, app.artwork) {
         if (app.artwork == null && lazyArtwork == null && !app.packageName.startsWith("de.faserf.")) {
-            val (loaded, isBanner) = app.flick.tv.apps.AndroidCatalogue.loadTileArtwork(ctx, app.packageName, preferBanner = true)
+            val (loaded, isBanner) = AndroidCatalogue.loadTileArtwork(ctx, app.packageName, preferBanner = true)
             if (loaded != null) {
                 lazyArtwork = loaded
                 lazyIsBanner = isBanner
