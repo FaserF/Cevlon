@@ -49,6 +49,9 @@ class DesktopCompanionServer(
     var onMeshHandoff: ((JSONObject) -> JSONObject)? = null,
     var onMeshFileDrop: ((JSONObject) -> JSONObject)? = null,
     private val onOmniDeskStatus: () -> JSONObject = { JSONObject().put("ok", true) },
+    private val onWakeRequest: (String) -> JSONObject = { JSONObject().put("ok", true) },
+    private val onExclusiveAppsList: () -> JSONObject = { JSONObject().put("ok", true).put("apps", JSONArray()) },
+    private val onExclusiveAppLaunch: (JSONObject) -> JSONObject = { JSONObject().put("ok", false) },
     private val onOmniDeskCommand: (String, JSONObject) -> JSONObject = { action, _ ->
         JSONObject().put("ok", false).put("action", action)
     },
@@ -431,6 +434,25 @@ class DesktopCompanionServer(
                     return
                 }
                 ex.responseHeaders.set("Content-Type", "image/jpeg")
+                ex.sendResponseHeaders(200, bytes.size.toLong())
+                ex.responseBody.use { it.write(bytes) }
+            }
+            method == "POST" && path == "/api/v1/wake" ->
+                sendJson(ex, 200, onWakeRequest("companion-api"))
+            method == "GET" && path == "/api/v1/exclusive-apps" ->
+                sendJson(ex, 200, onExclusiveAppsList())
+            method == "POST" && path == "/api/v1/exclusive-apps/launch" -> {
+                val res = onExclusiveAppLaunch(readJson(ex))
+                sendJson(ex, if (res.optBoolean("ok", false)) 200 else 400, res)
+            }
+            method == "GET" && path == "/api/v1/exclusive-apps/stream" -> {
+                val bytes = de.faserf.desktop.windows.WindowsInputInjector.captureScreenJpeg()
+                if (bytes == null) {
+                    sendJson(ex, 501, JSONObject().put("ok", false).put("error", "Live frame stream unavailable"))
+                    return
+                }
+                ex.responseHeaders.set("Content-Type", "image/jpeg")
+                ex.responseHeaders.set("Cache-Control", "no-store")
                 ex.sendResponseHeaders(200, bytes.size.toLong())
                 ex.responseBody.use { it.write(bytes) }
             }

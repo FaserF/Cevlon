@@ -142,12 +142,20 @@ data class DesktopPreferences(
     val autoMuteOnCall: Boolean = true,
     val mutedNotificationApps: Set<String> = emptySet(),
     val autoBackupEnabled: Boolean = true,
+    val tvWallpaperId: String = "alpine-dusk",
+    val tvHomeLayoutStyle: String = "google_tv_tabs",
+    val idleSleepMinutes: Int = 5,
+    val tvExclusiveAppsDisabledCsv: String = "",
 ) {
     fun exportJson(): String = JSONObject().apply {
         put("schemaVersion", 1)
         put("cinema", cinema.toJson())
         put("forceTvMode", forceTvMode)
         put("uiMode", uiMode)
+        put("tvWallpaperId", tvWallpaperId)
+        put("tvHomeLayoutStyle", tvHomeLayoutStyle)
+        put("idleSleepMinutes", idleSleepMinutes)
+        put("tvExclusiveAppsDisabledCsv", tvExclusiveAppsDisabledCsv)
         put("language", language)
         put("mediaHubBaseUrl", mediaHubBaseUrl)
         put("tvCompanionHost", tvCompanionHost)
@@ -209,6 +217,10 @@ data class DesktopPreferences(
                 cinema = cinema,
                 forceTvMode = obj.optBoolean("forceTvMode", false),
                 uiMode = obj.optString("uiMode", "").ifBlank { if (obj.optBoolean("forceTvMode", false)) "tv" else "auto" },
+                tvWallpaperId = obj.optString("tvWallpaperId", "alpine-dusk").ifBlank { "alpine-dusk" },
+                tvHomeLayoutStyle = obj.optString("tvHomeLayoutStyle", "google_tv_tabs").ifBlank { "google_tv_tabs" },
+                idleSleepMinutes = obj.optInt("idleSleepMinutes", 5).coerceIn(0, 120),
+                tvExclusiveAppsDisabledCsv = obj.optString("tvExclusiveAppsDisabledCsv", ""),
                 language = obj.optString("language", "system").ifBlank { "system" },
                 mediaHubBaseUrl = obj.optString("mediaHubBaseUrl", ""),
                 tvCompanionHost = obj.optString("tvCompanionHost", ""),

@@ -41,8 +41,11 @@ rootProject.name = "SmartHomeLauncherDesktop"
 
 include(":app")
 include(":core:ambilight-core")
+include(":shared:tv-ui-desktop")
 project(":core").projectDir = file("../core")
 project(":core:ambilight-core").projectDir = file("../core/ambilight-core")
+project(":shared").projectDir = file("../shared")
+project(":shared:tv-ui-desktop").projectDir = file("../shared/tv-ui-desktop")
 
 val localPackagesDir = providers.environmentVariable("REPO_TEMPLATE_PACKAGES_DIR")
     .orNull
@@ -102,6 +105,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:desktop-shell-core")).using(project(":desktop-shell-core"))
             substitute(module("de.faserf:desktop-windows-core")).using(project(":desktop-windows-core"))
             substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
+            substitute(module("de.faserf:tv-ui-core-desktop")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
         }
     }

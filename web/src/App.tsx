@@ -36,12 +36,15 @@ import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
 import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
+import { useUiMode } from "./lib/uiMode";
+import { WebTvShell } from "./components/WebTvShell";
 import pkg from "../package.json";
 
 export type RouteId = AppRouteId;
 
 function AppShellInner() {
   const { t } = useI18n();
+  const uiModeState = useUiMode();
   const mp = useMediaPlayer();
   const initialCtx = useMemo(() => resolveInitialShellContext(), []);
 
@@ -96,7 +99,7 @@ function AppShellInner() {
     refreshHealth();
     void loadBootstrapState();
     const id = window.setInterval(refreshHealth, 30000);
-    return () => window.clearInterval(id);
+  return () => window.clearInterval(id);
   }, [loadBootstrapState, refreshHealth]);
 
   useEffect(() => {
@@ -112,7 +115,7 @@ function AppShellInner() {
     };
     window.addEventListener("hashchange", onHashChange);
     window.addEventListener("popstate", onHashChange);
-    return () => {
+  return () => {
       window.removeEventListener("hashchange", onHashChange);
       window.removeEventListener("popstate", onHashChange);
     };
@@ -138,7 +141,7 @@ function AppShellInner() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const handleThemeChange = useCallback((next: ThemeMode) => {
@@ -400,6 +403,7 @@ function AppShellInner() {
         </div>
   );
 
+  if (uiModeState.resolved === "tv") return <WebTvShell onNavigate={(tab) => setRoute(tab as RouteId)} onExitTvMode={() => uiModeState.setUiMode("desktop")} />;
   return (
     <>
       {activeSubApp ? (

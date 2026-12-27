@@ -75,6 +75,7 @@ if (isIsolatedDesktopBuild) {
 dependencies {
     // Pure Kotlin/JVM shared protocol, Ambilight & Cast modules.
     implementation(project(":core:ambilight-core"))
+    implementation(project(":shared:tv-ui-desktop"))
     implementation("de.faserf:cinema-protocol-core:12.0.4")
     implementation("de.faserf:app-control-core:11.2.0")
     implementation("de.faserf:cast-core:11.2.0")

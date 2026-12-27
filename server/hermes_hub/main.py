@@ -32,6 +32,7 @@ from .config import (
 from .device_settings import device_settings_routes
 from .devices import update_routes
 from .endpoints import endpoints_routes
+from .exclusive_apps_mesh import register_exclusive_apps_routes
 from .finance_engine import finance_routes, init_finance_db
 from .finance_market import finance_market_routes, init_finance_market_db
 from .ha_exec import ha_exec_routes
@@ -182,9 +183,9 @@ async def index(_request: web.Request) -> web.FileResponse:
 async def static_root(request: web.Request) -> web.StreamResponse:
     fname = request.path.lstrip("/")
     fpath = os.path.join(STATIC, fname)
-    if not os.path.isfile(fpath) and fname in ("favicon.ico", "favicon.png"):
+    if not await asyncio.to_thread(os.path.isfile, fpath) and fname in ("favicon.ico", "favicon.png"):
         fpath = os.path.join(STATIC, "logo.png")
-    if os.path.isfile(fpath):
+    if await asyncio.to_thread(os.path.isfile, fpath):
         no_cache = ("sw.js", "flutter_service_worker.js", "flutter_bootstrap.js", "version.json")
         headers = {"Cache-Control": "no-cache"} if fname in no_cache else {}
         return web.FileResponse(fpath, headers=headers)
@@ -461,6 +462,7 @@ def create_app() -> web.Application:
     app.router.add_routes(media_converter_routes)
     app.router.add_routes(media_gateway_routes)
     register_media_music_routes(app)
+    register_exclusive_apps_routes(app)
     app.router.add_routes(account_routes)
     for prefix, sub in (
         ("/assets/", "assets"),

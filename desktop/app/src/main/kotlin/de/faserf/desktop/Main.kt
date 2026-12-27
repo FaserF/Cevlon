@@ -105,6 +105,8 @@ fun main(args: Array<String>) {
         val linuxRuntime = de.faserf.desktop.linux.LinuxTvRuntime(
             onRemoteAction = { action -> controller.dispatchTvRemoteAction(action) },
             kioskBrowser = cli.kioskBrowser,
+            idleSleepMinutes = bootstrapCfg?.idleSleepMinutes ?: controller.state.value.preferences.idleSleepMinutes,
+            isPlaybackActive = { controller.state.value.playback != null },
         )
         controller.linuxTvRuntime = linuxRuntime
         val linuxWindow = LinuxAppWindow(
@@ -123,6 +125,7 @@ fun main(args: Array<String>) {
             linuxWindow.run {
                 LaunchedEffect(cli.link) {
                     linuxRuntime.start()
+                    linuxRuntime.powerManager.start(appScope)
                     controller.start(initialDeepLink = cli.link)
                 }
                 DisposableEffect(Unit) { onDispose { closeLinux() } }

@@ -53,6 +53,10 @@ if (file("desktop/app/build.gradle.kts").exists()) {
     include(":app-desktop")
     project(":app-desktop").projectDir = file("desktop/app")
 }
+if (file("shared/tv-ui-android/build.gradle.kts").exists()) {
+    include(":shared:tv-ui-android")
+    project(":shared:tv-ui-android").projectDir = file("shared/tv-ui-android")
+}
 
 val localPackagesDir = providers.environmentVariable("REPO_TEMPLATE_PACKAGES_DIR")
     .orNull
@@ -73,6 +77,7 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:settings-ui")).using(project(":settings-ui"))
             substitute(module("de.faserf:tv-remote-core")).using(project(":tv-remote-core"))
             substitute(module("de.faserf:tv-shell-core")).using(project(":tv-shell-core"))
+            substitute(module("de.faserf:tv-ui-core")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:hermes-virtual-apps")).using(project(":hermes-virtual-apps"))
             substitute(module("de.faserf:automation-core")).using(project(":automation-core"))
             substitute(module("de.faserf:cast-core")).using(project(":cast-core"))
@@ -122,6 +127,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:desktop-shell-core")).using(project(":desktop-shell-core"))
             substitute(module("de.faserf:desktop-windows-core")).using(project(":desktop-windows-core"))
             substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
+            substitute(module("de.faserf:tv-ui-core-desktop")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
         }
     }

@@ -194,6 +194,7 @@ composeCompiler {
 
 dependencies {
     implementation(project(":core:ambilight-core"))
+    implementation(project(":shared:tv-ui-android"))
     implementation(project(":core:faserf-common"))
     implementation(project(":core:cinema-engine"))
     implementation(project(":core:video-engine"))

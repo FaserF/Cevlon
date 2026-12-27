@@ -26,6 +26,9 @@ data class TvOsBootstrapConfig(
     val language: String = "",
     val skipOobe: Boolean = false,
     val allowLanCompanion: Boolean = true,
+    val enableCec: Boolean = true,
+    val idleSleepMinutes: Int = 5,
+    val logLevel: String = "info",
 ) {
     val isProvisioned: Boolean
         get() = hubUrl.isNotBlank() || haUrl.isNotBlank() || mqttHost.isNotBlank()
@@ -54,6 +57,9 @@ data class TvOsBootstrapConfig(
                     language = obj.optString("language", "").trim(),
                     skipOobe = obj.optBoolean("skip_oobe", obj.optBoolean("skipOobe", false)),
                     allowLanCompanion = obj.optBoolean("allow_lan_companion", obj.optBoolean("allowLanCompanion", true)),
+                    enableCec = obj.optBoolean("enable_cec", obj.optBoolean("enableCec", true)),
+                    idleSleepMinutes = obj.optInt("idle_sleep_minutes", obj.optInt("idleSleepMinutes", 5)).coerceIn(0, 120),
+                    logLevel = obj.optString("log_level", obj.optString("logLevel", "info")).ifBlank { "info" },
                 )
             }.onFailure { err ->
                 DesktopLog.w("TvOsBootstrap", err) { "Failed to parse bootstrap file at $candidate" }

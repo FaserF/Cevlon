@@ -82,6 +82,35 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
         },
         allowLanBind = isTvOsSession || isLinux,
         onRemoteKey = ::dispatchTvRemoteAction,
+        onWakeRequest = { reason ->
+            linuxTvRuntime?.wake(reason)
+            JSONObject().put("ok", true).put("reason", reason)
+        },
+        onExclusiveAppsList = {
+            val disabled = _state.value.preferences.tvExclusiveAppsDisabledCsv
+                .split(',').map { it.trim() }.filter { it.isNotBlank() }.associateWith { false }
+            de.faserf.desktop.ui.tv.DesktopExclusiveAppsCatalog.toJsonPayload(
+                deviceId = devId,
+                deviceName = prefs.receiverName,
+                enabledOverrides = disabled,
+            )
+        },
+        onExclusiveAppLaunch = { body ->
+            val appId = body.optString("app_id").trim()
+            val mode = body.optString("mode", "stream").trim().lowercase()
+            linuxTvRuntime?.wake("exclusive-launch:$appId")
+            when {
+                appId == "linux-mpv-vaapi" -> navigate(DesktopRoute.CINEMA)
+                appId == "linux-hermes-desk" -> navigate(DesktopRoute.HERMES_CHAT)
+                appId.isNotBlank() -> linuxTvRuntime?.openWebApp(appId)
+            }
+            JSONObject()
+                .put("ok", appId.isNotBlank())
+                .put("app_id", appId)
+                .put("mode", mode)
+                .put("stream_url", "http://127.0.0.1:${prefs.companionPort}/api/v1/exclusive-apps/stream")
+                .put("hdmi_input", "hdmi2")
+        },
         onSystemAction = { action, params ->
             if (isLinux) {
                 linuxTvRuntime?.systemControl?.executeAction(action, params)

@@ -65,5 +65,18 @@ class TvModeWiringTest {
         assertEquals("auto", defaultPrefs.uiMode)
         assertFalse(defaultPrefs.forceTvMode)
         assertEquals(AdaptiveUiMode.AUTO, AdaptiveUiMode.fromWire(defaultPrefs.uiMode))
+        assertEquals("alpine-dusk", defaultPrefs.tvWallpaperId)
+        assertEquals("google_tv_tabs", defaultPrefs.tvHomeLayoutStyle)
+        assertEquals(5, defaultPrefs.idleSleepMinutes)
+    }
+
+    @Test
+    fun `exclusive linux apps catalog excludes switchcraft and respects overrides`() {
+        val all = de.faserf.desktop.ui.tv.DesktopExclusiveAppsCatalog.buildCurated()
+        assertTrue(all.isNotEmpty())
+        assertFalse(all.any { it.id.contains("switchcraft", ignoreCase = true) })
+        val firstId = all.first().id
+        val filtered = de.faserf.desktop.ui.tv.DesktopExclusiveAppsCatalog.buildCurated(mapOf(firstId to false))
+        assertFalse(filtered.any { it.id == firstId })
     }
 }

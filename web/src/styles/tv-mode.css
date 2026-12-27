@@ -1,0 +1,258 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* 1:1 Web PWA TV Mode visual parity with Android TV / Linux TV OS (Alpine Dusk + minimal top bar + floating dock + 320px drawer). */
+
+[data-ui-mode="tv"] .cevlon-tv-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  color: #f3f6fb;
+  background: #060a12 url("/wallpapers/flick_alpine_dusk.jpg") center / cover no-repeat;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  z-index: 50;
+}
+
+.cevlon-tv-scrim-v {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(2, 6, 23, 0.69) 0%,
+    rgba(2, 6, 23, 0.13) 18%,
+    rgba(2, 6, 23, 0.16) 40%,
+    rgba(2, 6, 23, 0.78) 62%,
+    rgba(2, 6, 23, 0.96) 100%
+  );
+}
+
+.cevlon-tv-scrim-h {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to right,
+    rgba(2, 6, 23, 0.72) 0%,
+    rgba(2, 6, 23, 0.22) 45%,
+    rgba(2, 6, 23, 0.28) 100%
+  );
+}
+
+.cevlon-tv-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 22px 40px;
+}
+
+.cevlon-tv-tabs {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.cevlon-tv-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: #c8d3e3;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.cevlon-tv-tab[data-active="true"] {
+  color: #fff;
+  font-weight: 600;
+}
+
+.cevlon-tv-tab[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 2px;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  transform: translateX(-50%);
+  background: #7cb7ff;
+}
+
+.cevlon-tv-tab:focus-visible,
+.cevlon-tv-tab:hover {
+  outline: none;
+  background: rgba(255, 255, 255, 0.2);
+  border-color: rgba(255, 255, 255, 0.65);
+  color: #fff;
+  transform: scale(1.05);
+}
+
+.cevlon-tv-action {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: rgba(22, 28, 39, 0.55);
+  color: #f3f6fb;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.cevlon-tv-action:focus-visible,
+.cevlon-tv-action:hover {
+  outline: none;
+  background: #f5f7fb;
+  color: #0b101a;
+  transform: scale(1.12);
+}
+
+.cevlon-tv-clock-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+}
+
+.cevlon-tv-date {
+  font-size: 12px;
+  font-weight: 500;
+  color: #eaf0f8;
+  text-align: right;
+}
+
+.cevlon-tv-clock {
+  font-size: 44px;
+  line-height: 48px;
+  font-weight: 300;
+  letter-spacing: -1.2px;
+  color: #fff;
+}
+
+.cevlon-tv-body {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 40px 44px;
+  gap: 24px;
+}
+
+.cevlon-tv-hero-title {
+  font-size: 38px;
+  line-height: 44px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.cevlon-tv-hero-sub {
+  font-size: 16px;
+  color: rgba(228, 236, 248, 0.85);
+  margin: 6px 0 0;
+  max-width: 620px;
+}
+
+.cevlon-tv-dock {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  overflow-x: auto;
+  padding: 8px 4px;
+}
+
+.cevlon-tv-tile {
+  width: 132px;
+  aspect-ratio: 16 / 9;
+  border-radius: 20px;
+  border: 2px solid transparent;
+  background: #1f2b3f;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.cevlon-tv-tile:focus-visible,
+.cevlon-tv-tile:hover {
+  outline: none;
+  transform: scale(1.07);
+  border-color: #f5f7fb;
+  z-index: 10;
+}
+
+.cevlon-tv-badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  font-size: 9px;
+  font-weight: 600;
+  color: #7cb7ff;
+  background: rgba(11, 16, 26, 0.82);
+  padding: 2px 5px;
+  border-radius: 6px;
+}
+
+.cevlon-tv-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 320px;
+  background: rgba(11, 16, 25, 0.96);
+  z-index: 60;
+  padding: 22px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.cevlon-tv-drawer-title {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 8px 12px;
+}
+
+.cevlon-tv-row {
+  width: 100%;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: #f3f6fb;
+  text-align: left;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.cevlon-tv-row:focus-visible,
+.cevlon-tv-row:hover {
+  outline: none;
+  background: #f5f7fb;
+  color: #0b101a;
+  font-weight: 600;
+}

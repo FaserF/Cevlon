@@ -12,15 +12,42 @@ import java.nio.file.Path
  * APT/Flatpak app catalog, and unified OTA updater.
  */
 class LinuxTvRuntime(
-    private val onRemoteAction: (TvRemoteAction) -> Unit,
+    @Volatile var onRemoteAction: (TvRemoteAction) -> Unit,
     kioskBrowser: Path? = null,
+    idleSleepMinutes: Int = 5,
+    allowSystemSuspend: Boolean = System.getenv("CEVLON_IMAGE_MODE") == "1",
+    private val isPlaybackActive: () -> Boolean = { false },
 ) : Closeable {
     val systemControl = LinuxSystemControl()
     val appCatalog = LinuxAppCatalog(systemControl = systemControl)
     val otaUpdater = LinuxOtaUpdater(systemControl = systemControl)
     val webKiosk = LinuxWebKioskLauncher(preferredBinary = kioskBrowser?.toString())
-    private val gamepads = LinuxGamepadInput(onAction = onRemoteAction)
-    private val cecBridge = LinuxCecBridge(onAction = onRemoteAction)
+    private val cecBridge: LinuxCecBridge
+    val powerManager: LinuxPowerManager
+
+    init {
+        lateinit var cecRef: LinuxCecBridge
+        val pm = LinuxPowerManager(
+            idleSleepMinutes = idleSleepMinutes,
+            allowSystemSuspend = allowSystemSuspend,
+            isPlaybackActive = isPlaybackActive,
+            onClaimActiveSource = { cecRef.claimActiveSource() },
+        )
+        cecRef = LinuxCecBridge(
+            onAction = { act ->
+                pm.recordActivity("cec-key")
+                onRemoteAction(act)
+            },
+            onTvWake = { pm.wake("cec-active-source") },
+            onTvStandby = { pm.onTvStandby() },
+        )
+        cecBridge = cecRef
+        powerManager = pm
+    }
+    private val gamepads = LinuxGamepadInput(onAction = { act ->
+        powerManager.recordActivity("gamepad")
+        onRemoteAction(act)
+    })
 
     fun start() {
         if (!LinuxPlatform.isLinux()) return
@@ -28,12 +55,28 @@ class LinuxTvRuntime(
         val cecStarted = cecBridge.start()
         val profile = LinuxPlatform.detectProfile()
         DesktopLog.i("LinuxTvRuntime") {
-            "Started Linux TV runtime (profile=${profile.wire}, opengl=${LinuxPlatform.shouldUseOpenGlFallback(profile)}, cec=$cecStarted, widevine=${webKiosk.hasWidevineCdm()})"
+            "Started Linux TV runtime (profile=${profile.wire}, opengl=${LinuxPlatform.shouldUseOpenGlFallback(profile)}, cec=${cecBridge.detectBackend()} (started=$cecStarted), widevine=${webKiosk.hasWidevineCdm()})"
         }
     }
 
+    fun cecStatusSummary(): String = when (val b = cecBridge.detectBackend()) {
+        "none" -> "Software bridge (HA / :8765)"
+        "usb-cec" -> "USB-CEC active"
+        else -> "Native $b"
+    }
+
+    fun wake(reason: String = "companion") = powerManager.wake(reason)
+
     fun launchWebApp(url: String, tvKiosk: Boolean = true): Result<Unit> =
         webKiosk.launch(url, kiosk = tvKiosk)
+
+    fun openWebApp(appId: String) {
+        val url = when (appId) {
+            "linux-ha-admin" -> "http://homeassistant.local:8123"
+            else -> "https://duckduckgo.com"
+        }
+        launchWebApp(url, tvKiosk = true)
+    }
 
     fun closeWebAppIfRunning(): Boolean {
         if (!webKiosk.isRunning()) return false
@@ -42,6 +85,7 @@ class LinuxTvRuntime(
     }
 
     override fun close() {
+        runCatching { powerManager.close() }
         runCatching { webKiosk.closeActive() }
         runCatching { cecBridge.close() }
         runCatching { gamepads.close() }

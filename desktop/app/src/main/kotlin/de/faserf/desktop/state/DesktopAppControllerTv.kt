@@ -64,3 +64,17 @@ fun DesktopAppController.dispatchTvRemoteAction(action: TvRemoteAction): Boolean
     }
     else -> onTvRemoteAction?.invoke(action) ?: false
 }
+
+fun DesktopAppController.recordTvUserActivity(source: String = "ui") {
+    linuxTvRuntime?.powerManager?.recordActivity(source)
+}
+
+fun DesktopAppController.openMediaById(itemId: String) {
+    val item = _state.value.cinemaItems.firstOrNull { it.id == itemId } ?: return
+    val server = _state.value.vault.activeServer ?: return
+    playVideo(item.name, buildAuthenticatedStreamUrl(server, item.id))
+}
+
+fun DesktopAppController.clearNotifications() {
+    _state.value = _state.value.copy(toast = null)
+}

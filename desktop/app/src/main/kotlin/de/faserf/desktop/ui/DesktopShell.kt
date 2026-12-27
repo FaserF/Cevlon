@@ -78,7 +78,7 @@ fun DesktopShell(
     val reqMode = de.faserf.tvshell.UiModePolicy.fromLegacyForceTvMode(state.preferences.forceTvMode, state.preferences.uiMode)
     val resolvedMode = de.faserf.tvshell.UiModePolicy.resolve(reqMode, de.faserf.tvshell.DeviceCapabilities(isTvOsSession = controller.isTvOsSession, isDesktopOs = true))
     if (resolvedMode == de.faserf.tvshell.ResolvedSurfaceMode.TV) {
-        de.faserf.desktop.ui.tv.TvOsShell(controller, controller.linuxTvRuntime, forceOobe, onToggleFullscreen) { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.DESKTOP) }
+        de.faserf.desktop.ui.tv.DesktopTvShellHost(controller, controller.linuxTvRuntime, forceOobe, onToggleFullscreen) { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.DESKTOP) }
         return
     }
     val senderState by controller.cast.senderState.collectAsState()
