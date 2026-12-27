@@ -62,25 +62,38 @@ internal fun AppCard(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
 ) {
+    val tvTier = de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier.current
+    val ctx = androidx.compose.ui.platform.LocalContext.current
     var focused by remember { mutableStateOf(false) }
+    var lazyArtwork by remember(app.packageName) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    var lazyIsBanner by remember(app.packageName) { mutableStateOf(app.artworkIsBanner) }
+    androidx.compose.runtime.LaunchedEffect(app.packageName, app.artwork) {
+        if (app.artwork == null && lazyArtwork == null && !app.packageName.startsWith("de.faserf.")) {
+            val (loaded, isBanner) = app.flick.tv.apps.AndroidCatalogue.loadTileArtwork(ctx, app.packageName, preferBanner = true)
+            if (loaded != null) {
+                lazyArtwork = loaded
+                lazyIsBanner = isBanner
+            }
+        }
+    }
+    val artwork = app.artwork ?: lazyArtwork
+    val isBanner = if (app.artwork != null) app.artworkIsBanner else lazyIsBanner
     val surfaceContent: @Composable BoxScope.() -> Unit = {
-        val artwork = app.artwork
         if (artwork is android.graphics.drawable.BitmapDrawable && artwork.bitmap != null && !artwork.bitmap.isRecycled) {
             val imgBitmap = remember(app.packageName, artwork.bitmap) { artwork.bitmap.asImageBitmap() }
             androidx.compose.foundation.Image(
                 bitmap = imgBitmap,
                 contentDescription = app.name,
-                contentScale = if (app.artworkIsBanner) ContentScale.Crop else ContentScale.Fit,
+                contentScale = if (isBanner) ContentScale.Crop else ContentScale.Fit,
                 filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
-                modifier = if (app.artworkIsBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
+                modifier = if (isBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
             )
         } else if (artwork != null) {
-            val ctx = androidx.compose.ui.platform.LocalContext.current
-            val iconReq = remember(app.packageName, artwork, app.artworkIsBanner, ctx) {
+            val iconReq = remember(app.packageName, artwork, isBanner, ctx) {
                 coil.request.ImageRequest.Builder(ctx)
                     .data(artwork)
-                    .memoryCacheKey("app_art:${app.packageName}:${app.artworkIsBanner}")
-                    .size(if (app.artworkIsBanner) 360 else 112, if (app.artworkIsBanner) 202 else 112)
+                    .memoryCacheKey("app_art:${app.packageName}:$isBanner")
+                    .size(if (isBanner) 360 else 112, if (isBanner) 202 else 112)
                     .crossfade(false)
                     .allowHardware(true)
                     .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
@@ -89,8 +102,8 @@ internal fun AppCard(
             AsyncImage(
                 model = iconReq,
                 contentDescription = app.name,
-                contentScale = if (app.artworkIsBanner) ContentScale.Crop else ContentScale.Fit,
-                modifier = if (app.artworkIsBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
+                contentScale = if (isBanner) ContentScale.Crop else ContentScale.Fit,
+                modifier = if (isBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
             )
         } else {
             Column(
@@ -113,11 +126,17 @@ internal fun AppCard(
         if (moving) Icon(Icons.Default.SwapHoriz, "Moving ${app.name}", Modifier.align(Alignment.BottomCenter).padding(6.dp))
     }
 
-    val labelAlpha by animateFloatAsState(
-        targetValue = if (showFocusedLabel && focused) 1f else 0f,
-        animationSpec = tween(140),
-        label = "appCardLabelAlpha",
-    )
+    val labelAlpha = if (!showFocusedLabel) {
+        0f
+    } else if (!tvTier.supportsFocusGlow) {
+        if (focused) 1f else 0f
+    } else {
+        animateFloatAsState(
+            targetValue = if (focused) 1f else 0f,
+            animationSpec = tween(140),
+            label = "appCardLabelAlpha",
+        ).value
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(5.dp),
@@ -130,8 +149,8 @@ internal fun AppCard(
             focusedScale = focusedScale,
             focusedBorderColor = Color.White,
             focusedBorderWidth = 2.5.dp,
-            focusedGlowColor = M3Theme.colorScheme.primary.copy(alpha = 0.40f),
-            focusedGlowElevation = 14.dp,
+            focusedGlowColor = if (tvTier.supportsFocusGlow) M3Theme.colorScheme.primary.copy(alpha = 0.40f) else Color.Transparent,
+            focusedGlowElevation = if (tvTier.supportsFocusGlow) 14.dp else 0.dp,
             modifier = modifier.width(tileWidth).aspectRatio(16f / 9f),
             content = surfaceContent,
         )

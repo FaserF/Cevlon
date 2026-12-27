@@ -285,3 +285,6 @@ fun IntegrationsHubScreen(
         }
     }
 }
+
+private fun integrationFeatureIdForSlug(slug: String): String =
+    FeatureAvailabilityResolver.featureIdForVirtualApp(slug)

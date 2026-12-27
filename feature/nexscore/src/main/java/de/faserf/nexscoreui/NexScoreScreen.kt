@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.designsystem.game.FaserfAchievementPillToast
 import de.faserf.designsystem.game.FaserfCareerToast
+import de.faserf.designsystem.game.FaserfCouchJoinQrStage
 import de.faserf.designsystem.game.FaserfToastKind
 import de.faserf.nexscore.core.GameCatalogEntry
 import de.faserf.nexscore.core.GameCategory

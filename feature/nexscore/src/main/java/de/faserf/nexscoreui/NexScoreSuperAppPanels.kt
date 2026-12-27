@@ -226,7 +226,7 @@ internal fun DoppelkopfScoreboardBody(playerIds: List<String>, playerName: (Stri
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 NexScoreFocusButton("Record Round", {
-                    val gt = if (reIds.size == 1) DoppelkopfGameType.SOLO_TRUMP else DoppelkopfGameType.NORMAL
+                    val gt = if (reIds.size == 1) DoppelkopfGameType.FARBSOLO else DoppelkopfGameType.NORMAL
                     engine.addRound(
                         DoppelkopfRound(
                             roundIndex = engine.state.rounds.size + 1,

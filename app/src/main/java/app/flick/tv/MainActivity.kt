@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (::model.isInitialized) {
             model.setActive(true)
-            runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
+            if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
             resumeRefreshJob = lifecycleScope.launch {
@@ -288,7 +288,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
-        runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
+        if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
         if (::model.isInitialized) { model.setActive(false); runtime.pause(); runtime.homeAssistant.pause(); runtime.bridge.pause() }
         ecosystem.onForegroundChanged(false)
         scheduleAliasSync()

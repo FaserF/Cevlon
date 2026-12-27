@@ -38,6 +38,7 @@ dependencies {
     api("de.faserf:updater-core:11.2.0")
     implementation("de.faserf:updater-shizuku:11.2.0")
     implementation("de.faserf:updater-root:11.2.0")
+    implementation("de.faserf:virtual-apps-core:11.2.0")
     implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.media:media:1.7.0")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
