@@ -178,13 +178,14 @@ jobs:
     secrets: inherit
 
   e2e-gate:
-    needs: [resolve-version, build-artifacts]
+    needs: [resolve-version, build-artifacts, docker-gate]
     if: ${{ needs.resolve-version.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
     uses: ./.github/workflows/e2e.yml
     with:
       installer_artifact_name: "cevlon-windows-x64" # @identity:windowsArtifactName
       apk_phone_artifact_name: "apk-shard-arm64"
       apk_tv_artifact_name: "apk-shard-arm64"
+      hub_image: ghcr.io/faserf/cevlon-hub:sha-${{ github.sha }}
       profile: "mock"
       strict: true
       tier: "release"

@@ -60,6 +60,10 @@ on:
         description: "Explicitly run macOS Compose Desktop smoke tests (disabled by default)"
         type: boolean
         default: false
+      hub_image:
+        description: "Optional prebuilt Hub image for desktop E2E"
+        type: string
+        default: ""
 
 concurrency:
   group: e2e-${{ github.workflow }}-${{ github.ref }}
@@ -83,6 +87,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          PREFER_PRIVATE_HEAVY: "true"
         run: |
           set -euo pipefail
           mkdir -p /tmp/tpl
@@ -119,7 +124,13 @@ jobs:
         with:
           cache-read-only: false
 
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Setup OmniDesk Rust Sidecar (Cached)
+        id: omnidesk-rust
+        uses: FaserF/repo-template/.github/actions/setup-rust-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
+        with:
+          manifest_path: smarthome-launcher/desktop/omnidesk
+          binary_cache_path: smarthome-launcher/desktop/app/omnidesk/gamakay-daemon.exe
+          binary_cache_key: omnidesk-win-x64-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
 
       - name: Build OmniDesk sidecar & Windows Desktop Installer for E2E
         working-directory: smarthome-launcher
@@ -127,12 +138,15 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NEEDS_RUST_BUILD: ${{ steps.omnidesk-rust.outputs.needs-build }}
         run: |
-          cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $sidecarDst = "desktop/app/omnidesk"
-          New-Item -ItemType Directory -Path $sidecarDst -Force | Out-Null
-          Copy-Item -LiteralPath "desktop/omnidesk/target/release/gamakay-daemon.exe" -Destination (Join-Path $sidecarDst "gamakay-daemon.exe") -Force
+          if ($env:NEEDS_RUST_BUILD -eq "true") {
+            cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $sidecarDst = "desktop/app/omnidesk"
+            New-Item -ItemType Directory -Path $sidecarDst -Force | Out-Null
+            Copy-Item -LiteralPath "desktop/omnidesk/target/release/gamakay-daemon.exe" -Destination (Join-Path $sidecarDst "gamakay-daemon.exe") -Force
+          }
           $appVersion = "0.8.2"
           $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
           if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("([^"]+)"\)') { $appVersion = $Matches[1] }
@@ -233,6 +247,7 @@ jobs:
       desktop_dir: "desktop"
       java_version: "25"
       docker_compose_file: "e2e/fixtures/docker-compose.yml"
+      hub_image: ${{ inputs.hub_image }}
       run_windows: true
       run_linux: true
       run_macos: ${{ inputs.run_macos == true }}
@@ -325,11 +340,11 @@ jobs:
           node demo-site/build.mjs
           node --test demo-site/demo-site.test.mjs
 
-      - name: Install Hub Server & Playwright Dependencies
-        run: |
-          pip install --quiet -r server/requirements.txt
-          npm install --no-save playwright @axe-core/playwright
-          npx playwright install --with-deps chromium
+      - name: Setup Hub Server & Playwright (Cached)
+        uses: FaserF/repo-template/.github/actions/setup-playwright-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
+        with:
+          browsers: chromium
+          requirements_file: server/requirements.txt
 
       - name: Run Mini-OS, Cast, Demo-Site & SPA Crawler E2E against Live Hub
         env:

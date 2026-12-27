@@ -112,7 +112,7 @@ jobs:
 
       - name: Setup Android SDK 37.1
         if: needs.changes.outputs.run_android_checks == 'true'
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
@@ -190,10 +190,10 @@ jobs:
         with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: {cache-read-only: true}
+        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
 
       - name: Setup Android SDK 37.1
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
@@ -217,11 +217,7 @@ jobs:
       needs.changes.outputs.run_android_apk == 'true' &&
       (github.event_name != 'workflow_dispatch' || inputs.apk_targets != 'none')
     runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
-    timeout-minutes: 25
-    strategy:
-      fail-fast: ${{ !startsWith(github.ref, 'refs/tags/v') }}
-      matrix:
-        include: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_call' || inputs.apk_targets == 'all') && fromJSON('[{"shard":"arm64"},{"shard":"armv7-tv"}]') || fromJSON('[{"shard":"arm64"},{"shard":"armv7-tv-smoke"}]') }}
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {path: smarthome-launcher}
@@ -236,10 +232,10 @@ jobs:
         with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: {cache-read-only: true}
+        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
 
       - name: Setup Android SDK 37.1
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
@@ -263,15 +259,16 @@ jobs:
             echo "HAS_KEYSTORE=false" >> "$GITHUB_ENV"
           fi
 
-      - name: Build & Verify Shard (${{ matrix.shard }})
+      - name: Build & Verify APKs (warm Gradle daemon)
+        id: build-apks
         working-directory: smarthome-launcher
         env:
           KS_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KS_ALIAS_FALLBACK: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           KS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          SHARD: ${{ matrix.shard }}
           BUILD_VERSION: ${{ inputs.build_version }}
+          IS_FULL_APK: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_call' || inputs.apk_targets == 'all' }}
         run: |
           set -euo pipefail
           EFF_ALIAS="${KS_ALIAS:-$KS_ALIAS_FALLBACK}"
@@ -283,7 +280,7 @@ jobs:
           else
             APK_SUFFIX="-unsigned"
           fi
-          mkdir -p out-apks
+          mkdir -p out-apks/arm64 out-apks/armv7-tv out-apks/armv7-tv-smoke
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
           APP_VER="$(grep -oE 'versionName\s*=.*"[0-9][^"]*"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/' || true)"
           APP_PREFIX="$(python3 -c "import json; d=json.load(open('app-identity.json', encoding='utf-8')); print(d.get('artifactPrefix') or d.get('exeName') or 'Cevlon')")"
@@ -291,9 +288,7 @@ jobs:
           APP_CODE="$(python3 -c "import json; print(json.load(open('app-identity.json', encoding='utf-8')).get('versionCode', 8009))")"
           VERSION_PROPS=()
           EFF_VER="${BUILD_VERSION#v}"
-          if [ -z "$EFF_VER" ] && [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
-            EFF_VER="${GITHUB_REF_NAME#v}"
-          fi
+          if [ -z "$EFF_VER" ] && [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then EFF_VER="${GITHUB_REF_NAME#v}"; fi
           if [ -n "$EFF_VER" ]; then
             APP_VER="$EFF_VER"
             if [[ "$EFF_VER" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
@@ -303,37 +298,41 @@ jobs:
             VERSION_PROPS=("-PoverrideVersionName=${APP_VER}" "-PoverrideVersionCode=${APP_CODE}")
           fi
 
-          if [ "$SHARD" = "arm64" ]; then
-            env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache \
-              "${VERSION_PROPS[@]}" -PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease
-            cp "app/build/outputs/apk/fullFleet/release/app-fullFleet-release${APK_SUFFIX}.apk" "out-apks/${APP_PREFIX}-${APP_VER}-arm64-fullfleet.apk"
-            "$BT/aapt2" dump badging "out-apks/${APP_PREFIX}-${APP_VER}-arm64-fullfleet.apk" | grep -E "uses-feature-not-required:( name=)?'android\.software\.leanback'"
-          elif [ "$SHARD" = "armv7-tv-smoke" ]; then
-            sh ./gradlew --parallel --build-cache -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardDebug
-            cp "app/build/outputs/apk/standard/debug/app-standard-debug.apk" "out-apks/${APP_PREFIX}-${APP_VER}-tv-armv7-debug.apk"
-            "$BT/aapt2" dump badging "out-apks/${APP_PREFIX}-${APP_VER}-tv-armv7-debug.apk" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
-          else
-            env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache \
-              "${VERSION_PROPS[@]}" -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardRelease
-            cp "app/build/outputs/apk/standard/release/app-standard-release${APK_SUFFIX}.apk" "out-apks/${APP_PREFIX}-${APP_VER}-tv-armv7.apk"
-            "$BT/aapt2" dump badging "out-apks/${APP_PREFIX}-${APP_VER}-tv-armv7.apk" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
-          fi
+          # 1. ARM64 Phone/Full-Fleet release APK
+          env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache "${VERSION_PROPS[@]}" -PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease
+          ARM64_APK="out-apks/arm64/${APP_PREFIX}-${APP_VER}-arm64-fullfleet.apk"
+          cp "app/build/outputs/apk/fullFleet/release/app-fullFleet-release${APK_SUFFIX}.apk" "$ARM64_APK"
+          "$BT/aapt2" dump badging "$ARM64_APK" | grep -E "uses-feature-not-required:( name=)?'android\.software\.leanback'"
 
-          for apk in out-apks/*.apk; do
-            if [ "$HAS_KEYSTORE" = "true" ] && [ "$SHARD" != "armv7-tv-smoke" ]; then
-              "$BT/apksigner" verify --print-certs "$apk"
-            fi
+          # 2. ARMv7 TV release (main/tag/call/all) or debug smoke (PR)
+          if [ "$IS_FULL_APK" = "true" ]; then
+            env "${SIGN_ENV[@]}" sh ./gradlew --parallel --build-cache "${VERSION_PROPS[@]}" -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardRelease
+            TV_APK="out-apks/armv7-tv/${APP_PREFIX}-${APP_VER}-tv-armv7.apk"
+            cp "app/build/outputs/apk/standard/release/app-standard-release${APK_SUFFIX}.apk" "$TV_APK"
+            echo "tv_release=true" >> "$GITHUB_OUTPUT"
+          else
+            sh ./gradlew --parallel --build-cache -PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardDebug
+            TV_APK="out-apks/armv7-tv-smoke/${APP_PREFIX}-${APP_VER}-tv-armv7-debug.apk"
+            cp "app/build/outputs/apk/standard/debug/app-standard-debug.apk" "$TV_APK"
+            echo "tv_release=false" >> "$GITHUB_OUTPUT"
+          fi
+          "$BT/aapt2" dump badging "$TV_APK" | grep -E "uses-feature:( name=)?'android\.software\.leanback'"
+
+          for apk in "$ARM64_APK" "$TV_APK"; do
+            if [ "$HAS_KEYSTORE" = "true" ] && [[ "$apk" != *-debug.apk ]]; then "$BT/apksigner" verify --print-certs "$apk"; fi
             "$BT/zipalign" -c -P 16 -v 4 "$apk" | tail -n 5
             python3 scripts/check-16kb-alignment.py "$apk"
           done
-          ls -lh out-apks/
+          ls -lh out-apks/*/*.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: apk-shard-${{ matrix.shard }}
-          path: smarthome-launcher/out-apks/*.apk
-          if-no-files-found: error
-          retention-days: 5
+        with: {name: apk-shard-arm64, path: smarthome-launcher/out-apks/arm64/*.apk, if-no-files-found: error, retention-days: 5}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.build-apks.outputs.tv_release == 'true'
+        with: {name: apk-shard-armv7-tv, path: smarthome-launcher/out-apks/armv7-tv/*.apk, if-no-files-found: error, retention-days: 5}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: steps.build-apks.outputs.tv_release != 'true'
+        with: {name: apk-shard-armv7-tv-smoke, path: smarthome-launcher/out-apks/armv7-tv-smoke/*.apk, if-no-files-found: error, retention-days: 5}
 
   windows-desktop:
     needs: [changes]
@@ -359,18 +358,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
 
-      - name: Cache OmniDesk Rust sidecar
-        id: omnidesk-cache
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Setup OmniDesk Rust Sidecar (Cached)
+        id: omnidesk-rust
+        uses: FaserF/repo-template/.github/actions/setup-rust-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
-          path: smarthome-launcher/desktop/app/omnidesk/gamakay-daemon.exe
-          key: omnidesk-win-x64-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
-
-      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v') || inputs.build_version != ''
+          manifest_path: smarthome-launcher/desktop/omnidesk
+          binary_cache_path: smarthome-launcher/desktop/app/omnidesk/gamakay-daemon.exe
+          binary_cache_key: omnidesk-win-x64-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
 
       - name: Test & Build OmniDesk sidecar (gamakay-daemon.exe)
-        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v') || inputs.build_version != ''
+        if: steps.omnidesk-rust.outputs.needs-build == 'true'
         working-directory: smarthome-launcher
         shell: pwsh
         run: |

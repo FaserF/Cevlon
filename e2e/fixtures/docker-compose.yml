@@ -45,6 +45,7 @@ services:
       retries: 15
 
   media-hub:
+    image: ${CEVLON_HUB_IMAGE:-cevlon-hub:local}
     build:
       context: ../..
       dockerfile: Dockerfile
