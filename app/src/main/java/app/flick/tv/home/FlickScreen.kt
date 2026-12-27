@@ -324,9 +324,11 @@ fun FlickScreen(
         onClosePanel = ::closePanel, onOpenPanel = ::openPanel, onClearMoving = { moving = null },
         onClearPanelState = { hadPanel = false; retainedPanel = null },
         onInitialAppsAligned = { initialAppsAligned = true },
-        onFirstAppFocused = { firstKey -> focusState.activeRowKey = "your_apps"; focusState.focusedIndexInRow = 0; focusState.returnFocus = firstKey },
+        onFirstAppFocused = { firstKey -> focusState.commitActiveRow("your_apps", visibleRowKeys); focusState.focusedIndexInRow = 0; focusState.returnFocus = firstKey },
         onLastHomeShortcutAtMs = { lastHomeShortcutAtMs = it },
         hasActiveHomeFocus = hasActiveHomeFocus,
+        userHasNavigated = focusState.userHasNavigated,
+        onInitialHomeFocusConsumed = { initialHomeFocusPending = false },
     )
 
     val moveToHeaderWithTopScroll: (() -> Unit)? = onMoveToHeader?.let { move ->
@@ -396,7 +398,7 @@ fun FlickScreen(
             tvInputs = resolvedTvInputs, appsScroll = appsScroll, tvInputsScroll = tvInputsScroll, continueScroll = continueScroll, jellyfinRecsScroll = jellyfinRecsScroll, seerrHomeScroll = seerrHomeScroll, channelScroll = channelScroll,
             homeListState = homeListState, headerBottomPx = 0, channels = effectiveChannels,
             reorderingChannelId = reorderingChannelId, heroBrowse = heroBrowse, customAppsByChannel = customAppsByChannel,
-            homeFocus = homeFocus, onActiveRowChange = { focusState.activeRowKey = it }, onOpenPanel = ::openPanel,
+            homeFocus = homeFocus, onActiveRowChange = { focusState.commitActiveRow(it, visibleRowKeys) }, onOpenPanel = ::openPanel,
             onSaveMove = { actions.reorderApps(profile.id, moveOrder); moving = null },
             onSmartFeedClick = onSmartFeedClick, onSmartFeedLongPressQr = onSmartFeedLongPressQr, onSmartFeedQuickAction = onSmartFeedQuickAction,
             onContinueFocus = onContinueFocus, onJellyfinRecClick = onJellyfinRecClick, onSeerrItemClick = onSeerrItemClick,

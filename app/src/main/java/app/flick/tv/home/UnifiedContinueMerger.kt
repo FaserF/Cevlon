@@ -25,6 +25,23 @@ data class UnifiedMinusOneMediaItem(
  * Music Hub recent tracks, and Android `TvContract` Watch Next items for both TV Home and Phone Minus-One.
  */
 object UnifiedContinueMerger {
+    fun stableContinueItemId(kind: String, stableKey: String): Long {
+        val normalized = "${kind.trim().lowercase()}:${stableKey.trim().lowercase()}"
+        var hash = -3750763034362895579L // FNV-1a 64-bit offset basis
+        for (ch in normalized) {
+            hash = (hash xor ch.code.toLong()) * 1099511628211L
+        }
+        val positive = hash and Long.MAX_VALUE
+        val bucketOffset = when (kind.trim().lowercase()) {
+            "cinema" -> 9_000_000_000L
+            "video" -> 9_100_000_000L
+            "music" -> 9_200_000_000L
+            "game" -> 9_300_000_000L
+            else -> 9_400_000_000L
+        }
+        return bucketOffset + (positive % 90_000_000L)
+    }
+
     fun mergeForTv(
         cinemaEntries: List<UnifiedContinueEntry>,
         videoHistory: List<VideoHubItem>,
@@ -42,17 +59,18 @@ object UnifiedContinueMerger {
             if (seenKeys.add(key.lowercase())) out.add(item)
         }
 
-        cinemaEntries.forEachIndexed { idx, entry ->
+        cinemaEntries.forEach { entry ->
             val rem = if (entry.durationMs > entry.positionMs && entry.durationMs > 0L) {
                 ((entry.durationMs - entry.positionMs) / 60_000L).toInt().coerceAtLeast(1)
             } else 0
             val uri = entry.deepLinkUri.ifBlank {
                 "faserf-app://cinema/play?id=${URLEncoder.encode(entry.id, "UTF-8")}&server=${URLEncoder.encode(entry.serverId, "UTF-8")}&startMs=${entry.positionMs}"
             }
+            val stableId = entry.id.ifBlank { entry.title }
             addIfUnique(
                 "cinema:${entry.title.trim()}",
                 ContinueItem(
-                    id = 9_000_000L + idx,
+                    id = stableContinueItemId("cinema", "${entry.serverId}:$stableId"),
                     packageName = ownPackage,
                     title = entry.title,
                     artwork = entry.imageUrl.takeIf { it.isNotBlank() },
@@ -71,12 +89,12 @@ object UnifiedContinueMerger {
             )
         }
 
-        videoHistory.take(6).forEachIndexed { idx, vid ->
+        videoHistory.take(6).forEach { vid ->
             val vidId = vid.videoId.ifBlank { vid.id }
             addIfUnique(
                 "video:${vid.title.trim()}",
                 ContinueItem(
-                    id = 9_100_000L + idx,
+                    id = stableContinueItemId("video", vidId.ifBlank { vid.title }),
                     packageName = ownPackage,
                     title = vid.title,
                     artwork = vid.thumbnailUrl,
@@ -92,18 +110,18 @@ object UnifiedContinueMerger {
             addIfUnique("tv:${item.title.trim()}", item)
         }
 
-        gameContinueItems.take(4).forEachIndexed { idx, item ->
+        gameContinueItems.take(4).forEach { item ->
             addIfUnique(
                 "game:${item.title.trim()}",
-                if (item.id == 0L) item.copy(id = 9_300_000L + idx, sourceKind = "game") else item,
+                if (item.id == 0L) item.copy(id = stableContinueItemId("game", item.intentUri.ifBlank { item.title }), sourceKind = "game") else item,
             )
         }
 
-        recentTracks.take(4).forEachIndexed { idx, track ->
+        recentTracks.take(4).forEach { track ->
             addIfUnique(
                 "music:${track.title.trim()}",
                 ContinueItem(
-                    id = 9_200_000L + idx,
+                    id = stableContinueItemId("music", "${track.source}:${track.id.ifBlank { track.title }}"),
                     packageName = ownPackage,
                     title = track.title,
                     artwork = track.artworkUrl.takeIf { it.isNotBlank() },
