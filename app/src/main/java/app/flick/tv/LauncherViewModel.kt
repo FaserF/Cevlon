@@ -53,7 +53,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val weather = WeatherRepository()
     private val homeAssistant = runtime.homeAssistant
     private val wallpapers = runtime.wallpapers
-    private val backups = runtime.backups
+    private val backups get() = runtime.backups
     private val mutable = MutableStateFlow(HomeState(settings = store.state.value, profileSession = runtime.profileSession.state.value))
     val state = mutable.asStateFlow()
     private val delegates = LauncherViewModelDelegates(viewModelScope, runtime, mutable, wallpapers, ThemeDocuments(application))
@@ -72,7 +72,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     init {
         viewModelScope.launch {
-            val cachedMeta = catalogue.readCachedMetadata()
+            val initialPinned = HomePolicy.homeAppPackages(store.state.value, emptyList()).toSet()
+            val cachedMeta = catalogue.readCachedMetadata(initialPinned)
             if (cachedMeta.isNotEmpty() && allApps.isEmpty()) {
                 allApps = VirtualAppCatalogueBuilder.sortCatalogueAlpha(cachedMeta + ecosystem.virtualEntries(cachedMeta))
                 updateCatalogue()
@@ -105,7 +106,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 }
             }
         }
-        viewModelScope.launch { backups.state.collect { v -> mutable.update { it.copy(backup = v) } } }
+        viewModelScope.launch {
+            kotlinx.coroutines.delay(2_500L)
+            launch { backups.state.collect { v -> mutable.update { it.copy(backup = v) } } }
+            launch { runtime.updates.state.collect { u -> mutable.update { it.copy(update = u) } } }
+        }
         viewModelScope.launch {
             runtime.profileSession.state.collect { session ->
                 mutable.update { it.copy(profileSession = session, profileError = null, profileErrorTarget = null) }
@@ -132,7 +137,6 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
         }
         viewModelScope.launch { store.requiresRecovery.collect { req -> mutable.update { it.copy(recoveryRequired = req) } } }
-        viewModelScope.launch { runtime.updates.state.collect { u -> mutable.update { it.copy(update = u) } } }
         viewModelScope.launch { homeAssistant.configuration.collect { v -> mutable.update { it.copy(haConfiguration = v) } } }
         viewModelScope.launch { homeAssistant.connectionState.collect { v -> mutable.update { it.copy(haConnectionState = v) } } }
         viewModelScope.launch { homeAssistant.controls.collect { v -> mutable.update { it.copy(homeControls = v) } } }

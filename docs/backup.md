@@ -1,6 +1,6 @@
 # Backup, Declarative Config & Sync (v2)
 
-Smart Home Launcher uses the centralized **`faserf.launcher.config` v2** format (defined in `FaserF/repo-template/contracts/launcher-config-v2.schema.json`) across **Android TV**, **Android Smartphone**, **Windows Desktop**, and **Web PWA**.
+Cevlon uses the centralized **`faserf.launcher.config` v2** format (defined in `FaserF/repo-template/contracts/launcher-config-v2.schema.json`) across **Android TV**, **Android Smartphone**, **Windows Desktop**, and **Web PWA**.
 
 ## Features
 

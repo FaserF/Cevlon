@@ -71,9 +71,9 @@ class FaserfEcosystemHost(private val context: Context) {
             context = context.applicationContext,
         )
     }
-    val mediaTabRepo: MediaTabRepository by lazy {
-        MediaTabRepository(context.applicationContext, configStore)
-    }
+    private val _isMediaTabRepoInitialized = MutableStateFlow(false)
+    val isMediaTabRepoInitialized: StateFlow<Boolean> = _isMediaTabRepoInitialized.asStateFlow()
+    val mediaTabRepo: MediaTabRepository by lazy { _isMediaTabRepoInitialized.value = true; MediaTabRepository(context.applicationContext, configStore) }
     val hermesDomainClient: HermesDomainClient by lazy {
         HermesDomainClient(
             hub = HermesHubClient({ configStore.current.hermesHubUrl.ifBlank { configStore.current.hermesUrl } }, { configStore.current.hermesToken }),
@@ -142,14 +142,14 @@ class FaserfEcosystemHost(private val context: Context) {
             context, configStore, playbackController, meshWsClient, universalHandoff,
         )
     }
+    private val _isUniversalHandoffInitialized = MutableStateFlow(false)
+    val isUniversalHandoffInitialized: StateFlow<Boolean> = _isUniversalHandoffInitialized.asStateFlow()
     val universalHandoff: UniversalHandoffCoordinator by lazy {
+        _isUniversalHandoffInitialized.value = true
         UniversalHandoffCoordinator(
-            context = context.applicationContext,
-            configStore = configStore,
-            faserfDiscovery = castDiscovery,
-            googleCastBridge = googleCastBridge,
-            haLiveRepo = haLiveRepo,
-            peerStore = castPeerStore,
+            context = context.applicationContext, configStore = configStore,
+            faserfDiscovery = castDiscovery, googleCastBridge = googleCastBridge,
+            haLiveRepo = haLiveRepo, peerStore = castPeerStore,
             onPauseLocalMedia = { if (playbackController.uiState.value.isPlaying) playbackController.togglePlayPause() },
         ).also { de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = it }
     }
@@ -179,7 +179,10 @@ class FaserfEcosystemHost(private val context: Context) {
         de.faserf.mediahub.controller.FaserfPlaybackController.getOrCreate(context, configStore, castDiscovery = castDiscovery, castPairedPeerStore = castPeerStore)
     }
 
+    private val _isEyeCareInitialized = MutableStateFlow(false)
+    val isEyeCareInitialized: StateFlow<Boolean> = _isEyeCareInitialized.asStateFlow()
     val eyeCare: app.flick.tv.eyecare.EyeCareEcosystemCoordinator by lazy {
+        _isEyeCareInitialized.value = true
         app.flick.tv.eyecare.EyeCareEcosystemCoordinator(context = context.applicationContext, ecosystem = this)
     }
 
@@ -196,6 +199,9 @@ class FaserfEcosystemHost(private val context: Context) {
     }
 
     fun isPluginActive(slug: String): Boolean = pluginRuntime.isPluginActive(slug)
+    fun isPluginActiveFast(slug: String): Boolean =
+        if (bundledPluginsBootstrapped.get()) pluginRuntime.isPluginActive(slug)
+        else EcosystemGlueHelpers.isPluginActiveByConfig(slug, configStore.current, tuning.current.ambilightEnabled)
 
     /** Schedules bundled YAML plugin manifest loading on [Dispatchers.IO] without blocking the main thread. */
     fun bootstrapBundledPlugins() {
@@ -213,19 +219,10 @@ class FaserfEcosystemHost(private val context: Context) {
         }
     }
 
-    val castPeerStore: JsonFileCastPairedPeerStore by lazy {
-        JsonFileCastPairedPeerStore(File(context.applicationContext.filesDir, "cast_paired_peers.json"))
-    }
+    val castPeerStore: JsonFileCastPairedPeerStore by lazy { JsonFileCastPairedPeerStore(File(context.applicationContext.filesDir, "cast_paired_peers.json")) }
     val castDiscovery: NsdCastDiscovery by lazy { NsdCastDiscovery(context.applicationContext) }
     private val castHost: app.flick.tv.cast.EcosystemCastHost by lazy {
-        app.flick.tv.cast.EcosystemCastHost(
-            context = context,
-            host = this,
-            configStore = configStore,
-            castPeerStore = castPeerStore,
-            castDiscovery = castDiscovery,
-            googleCastBridge = googleCastBridge,
-        )
+        app.flick.tv.cast.EcosystemCastHost(context, this, configStore, castPeerStore, castDiscovery, googleCastBridge)
     }
     val pairedCastPeers: StateFlow<List<CastPairedPeer>> get() = castHost.pairedCastPeers
     val castBoundPort: StateFlow<Int> get() = castHost.castBoundPort
@@ -472,7 +469,7 @@ class FaserfEcosystemHost(private val context: Context) {
     fun virtualEntries(installed: List<AppEntry>): List<AppEntry> {
         val cfg = configStore.current
         val isPhone = !BuildConfig.TV_ONLY && de.faserf.common.DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride)
-        val registryEntries = app.flick.tv.apps.VirtualAppCatalogueBuilder.buildAll(context, cfg, isTv = !isPhone, isPluginActive = ::isPluginActive)
+        val registryEntries = app.flick.tv.apps.VirtualAppCatalogueBuilder.buildAll(context, cfg, isTv = !isPhone, isPluginActive = ::isPluginActiveFast)
         val all = registryEntries + SystemLauncherBridge.buildVirtualEntry(context) + PwaLauncherBridge.buildAppEntries(context)
         return all.distinctBy { it.packageName }
     }

@@ -143,14 +143,17 @@ internal fun MainActivityRootContent(
             }
         }
         val baseDensity = LocalDensity.current
-        val eyeCareTarget by ecosystem.eyeCare.targetState.collectAsStateWithLifecycle()
+        val eyeCareReady by ecosystem.isEyeCareInitialized.collectAsStateWithLifecycle()
+        val mediaTabReady by ecosystem.isMediaTabRepoInitialized.collectAsStateWithLifecycle()
+        val zeroEyeCareFlow = remember { kotlinx.coroutines.flow.MutableStateFlow(0) }
+        val readingScale = if (eyeCareReady) ecosystem.eyeCare.targetState.collectAsStateWithLifecycle().value.readingScaleMultiplier else 1.0f
         val localizedContext = remember(activity, ecoCfg.appLanguage) { activity.withAppLocale(ecoCfg.appLanguage) }
         val isPhoneDevice = remember(activity, ecoCfg.formFactorOverride) {
             DeviceModeHelper.isPhoneMode(activity, ecoCfg.formFactorOverride)
         }
         // Apply TV viewing-distance text scaling only on TV; Phone keeps native 1.0x M3 Expressive scale.
         val baseTextScale = if (isPhoneDevice) 1.0f else tuning.uiTextScale
-        val effectiveTextScale = (baseTextScale * eyeCareTarget.readingScaleMultiplier).coerceIn(0.8f, 1.75f)
+        val effectiveTextScale = (baseTextScale * readingScale).coerceIn(0.8f, 1.75f)
         val scaledDensity = remember(baseDensity, effectiveTextScale) {
             Density(baseDensity.density, baseDensity.fontScale * effectiveTextScale)
         }
@@ -162,6 +165,7 @@ internal fun MainActivityRootContent(
             }
         }
         var activeGlassTier by remember(detectedGlassTier) { mutableStateOf(detectedGlassTier) }
+        val resolvedTvTier = remember(activeGlassTier) { de.faserf.designsystem.tv.TvGraphicsCapabilityTier.fromGlassTier(activeGlassTier) }
         val frameGovernor = remember(detectedGlassTier) { FrameTimeGovernor(initialTier = detectedGlassTier) }
         val morphOrigins = remember { MorphOriginRegistry() }
         val overlayBackProgress = remember { mutableFloatStateOf(0f) }
@@ -219,6 +223,7 @@ internal fun MainActivityRootContent(
             LocalContext provides localizedContext,
             LocalConfiguration provides localizedContext.resources.configuration,
             LocalFaserfGlassTier provides activeGlassTier,
+            de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier provides resolvedTvTier,
             LocalFaserfSpatialDepthMode provides SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode),
             LocalMorphOriginRegistry provides morphOrigins,
         ) {
@@ -235,7 +240,7 @@ internal fun MainActivityRootContent(
                             val context = LocalContext.current
                             val isPhoneMode = remember(ecoCfg.formFactorOverride) { DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride) }
                             val unifiedWall by UnifiedWallpaperStore.state.collectAsStateWithLifecycle()
-                            val mediaTabSnapForHero by ecosystem.mediaTabRepo.state.collectAsStateWithLifecycle()
+                            val jfRecsForHero = if (mediaTabReady) ecosystem.mediaTabRepo.state.collectAsStateWithLifecycle().value.jfRecs else emptyList()
                             val heroBrowse = rememberHeroWallpaperController(
                                 ecoCfg = ecoCfg,
                                 sourceMode = unifiedWall.sourceMode,
@@ -244,7 +249,7 @@ internal fun MainActivityRootContent(
                                 currentFallbackUrl = unifiedWall.currentUrl,
                                 currentFallbackTitle = unifiedWall.currentTitle,
                                 currentFallbackCredit = unifiedWall.currentCredit,
-                                jellyfinRecs = mediaTabSnapForHero.jfRecs,
+                                jellyfinRecs = jfRecsForHero,
                                 isIdle = !isPhoneMode && isTvIdle,
                             )
                             val backdropFocus = remember { TvBackdropFocusState() }
@@ -371,7 +376,7 @@ internal fun MainActivityRootContent(
                         FaserfHoistedPipAndRemoteCluster(!isPhoneDevice, ecoOverlay, ecosystem)
                         if (!isPhoneDevice) {
                             TvInWindowFilterAndIdleDimOverlay(
-                                eyeCareArgbFlow = ecosystem.eyeCare.inWindowOverlayArgb,
+                                eyeCareArgbFlow = if (eyeCareReady) ecosystem.eyeCare.inWindowOverlayArgb else zeroEyeCareFlow,
                                 isIdle = isTvIdle && ecoOverlay == EcosystemOverlay.None && !isPlayingMediaOnTv,
                             )
                         }

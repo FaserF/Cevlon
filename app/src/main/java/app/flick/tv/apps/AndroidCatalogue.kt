@@ -59,31 +59,27 @@ class AndroidCatalogue(context: Context) {
         context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .mapTo(mutableSetOf()) { it.activityInfo.packageName }
 
-    suspend fun readCachedMetadata(): List<AppEntry> = withContext(Dispatchers.IO) {
+    suspend fun readCachedMetadata(pinnedPackages: Set<String> = emptySet()): List<AppEntry> = withContext(Dispatchers.IO) {
         val file = File(context.filesDir, "app_catalogue_meta_v1.json")
         if (!file.exists()) return@withContext emptyList()
-        val homes = homePackages()
         val ownPkg = context.packageName
         runCatching {
             val arr = JSONArray(file.readText(Charsets.UTF_8))
             val list = mutableListOf<AppEntry>()
+            val decodeLimit = if (pinnedPackages.isEmpty()) 12 else Int.MAX_VALUE
+            var decodedCount = 0
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
                 val pkg = o.optString("p")
-                if (pkg.isBlank() || shouldExcludeLauncherPackage(pkg, ownPkg, homes)) continue
+                if (pkg.isBlank() || pkg == ownPkg) continue
                 val isBanner = o.optBoolean("b", false)
                 val vc = o.optLong("vc", -1L)
                 val lut = o.optLong("lut", 0L)
-                val cachedArtwork = if (vc >= 0L) {
+                val shouldDecode = vc >= 0L && (if (pinnedPackages.isEmpty()) decodedCount < decodeLimit else pkg in pinnedPackages)
+                val cachedArtwork = if (shouldDecode) {
+                    decodedCount++
                     TvAndPhoneDiskArtworkCache.getCachedDrawable(context, pkg, vc, lut, isBanner)
-                } else {
-                    null
-                }
-                val cachedIcon = if (isBanner && vc >= 0L) {
-                    TvAndPhoneDiskArtworkCache.getCachedDrawable(context, pkg, vc, lut, isBanner = false) ?: cachedArtwork
-                } else {
-                    cachedArtwork
-                }
+                } else null
                 list.add(
                     AppEntry(
                         packageName = pkg,
@@ -92,7 +88,7 @@ class AndroidCatalogue(context: Context) {
                         system = o.optBoolean("s", false),
                         artworkIsBanner = isBanner,
                         canUninstall = o.optBoolean("u", false),
-                        icon = cachedIcon,
+                        icon = cachedArtwork,
                         category = o.optInt("c", -1),
                         userSerial = o.optLong("us", 0L),
                         componentName = o.optString("cn", ""),
@@ -352,6 +348,40 @@ class AndroidCatalogue(context: Context) {
 
         fun resolveAppLabel(context: Context, pkg: String): String =
             AndroidCatalogueLabels.resolveAppLabel(context, pkg)
+
+        /** Lazily hydrates artwork for a single visible tile from disk cache first, then PackageManager. */
+        suspend fun loadTileArtwork(
+            context: Context,
+            packageName: String,
+            preferBanner: Boolean = true,
+        ): Pair<android.graphics.drawable.Drawable?, Boolean> = withContext(Dispatchers.IO) {
+            if (packageName.isBlank()) return@withContext null to false
+            val appCtx = context.applicationContext
+            val ver = TvAndPhoneDiskArtworkCache.readPackageVersionMeta(appCtx, packageName)
+            if (ver.first >= 0L) {
+                if (preferBanner) {
+                    TvAndPhoneDiskArtworkCache.getCachedDrawable(appCtx, packageName, ver.first, ver.second, isBanner = true)
+                        ?.let { return@withContext it to true }
+                }
+                TvAndPhoneDiskArtworkCache.getCachedDrawable(appCtx, packageName, ver.first, ver.second, isBanner = false)
+                    ?.let { return@withContext it to false }
+            }
+            val pm = appCtx.packageManager
+            val banner = if (preferBanner) {
+                runCatching { pm.getApplicationBanner(packageName) }.getOrNull()
+                    ?: runCatching {
+                        pm.getLeanbackLaunchIntentForPackage(packageName)?.component?.let { cn ->
+                            pm.getActivityBanner(cn)
+                        }
+                    }.getOrNull()
+            } else null
+            val drawable = banner ?: runCatching { pm.getApplicationIcon(packageName) }.getOrNull()
+            val isBanner = banner != null
+            if (drawable != null && ver.first >= 0L) {
+                TvAndPhoneDiskArtworkCache.putAsync(appCtx, packageName, ver.first, ver.second, drawable, isBanner)
+            }
+            drawable to isBanner
+        }
     }
 
     fun launch(entry: AppEntry, tvOnly: Boolean = false) {

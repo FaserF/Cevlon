@@ -99,7 +99,7 @@ internal fun TvShellCoordinator(
     heroBrowse: app.flick.tv.home.HeroWallpaperController? = null,
 ) {
     val context = LocalContext.current
-    val tvTier = rememberTvGraphicsCapabilityTier()
+    val tvTier = LocalFaserfTvGraphicsTier.current
     val tvPipMode = remember(context) { TvPipController.detectMode(context) }
     var cameraPipCorner by remember { mutableStateOf(TvPipCorner.TOP_RIGHT) }
     val scope = rememberCoroutineScope()
@@ -173,9 +173,11 @@ internal fun TvShellCoordinator(
         installedPackages = pkgSet,
         playbackController = if (playbackReady) ecosystem.playbackController else null,
     )
-    val mediaTabSnap by ecosystem.mediaTabRepo.state.collectAsStateWithLifecycle()
-    val jellyfinRecs = mediaTabSnap.jfRecs
-    val seerrTrending = mediaTabSnap.seerrTrending
+    val mediaTabReady by ecosystem.isMediaTabRepoInitialized.collectAsStateWithLifecycle()
+    val handoffReady by ecosystem.isUniversalHandoffInitialized.collectAsStateWithLifecycle()
+    val mediaTabSnap = if (mediaTabReady) ecosystem.mediaTabRepo.state.collectAsStateWithLifecycle().value else null
+    val jellyfinRecs = mediaTabSnap?.jfRecs.orEmpty()
+    val seerrTrending = mediaTabSnap?.seerrTrending.orEmpty()
     var videoState by remember { mutableStateOf(de.faserf.videohub.VideoHubUiState()) }
     var unifiedContinue by remember { mutableStateOf<List<de.faserf.cinema.state.UnifiedContinueEntry>>(emptyList()) }
     val rowOrder = remember(ecoCfg.homeRowOrder) { ecoCfg.homeRowOrder.split(',').map { it.trim() }.filter { it.isNotBlank() } }
@@ -431,7 +433,7 @@ internal fun TvShellCoordinator(
         val hideUnavail = ecoCfg.hideUnavailableFeatures
         val tabAvailHints = remember(ecoCfg, isDe) { resolveTvHeaderTabHints(ecoCfg, isDe) }
         val tabAvailOk: (String) -> Boolean = { fid -> isTvHeaderTabAvailable(ecoCfg, fid) }
-        val pActive: (String) -> Boolean = ecosystem::isPluginActive
+        val pActive: (String) -> Boolean = ecosystem::isPluginActiveFast
         if (!(selectedTab == LauncherTab.ForYou && homePanelOpen)) {
             GoogleTvTopTabs(
                 selected = selectedTab, onSelect = navigateLauncherTab,
@@ -474,7 +476,7 @@ internal fun TvShellCoordinator(
         app.flick.tv.search.TvGoogleSearchOverlayHost(showGoogleTvSearch, ecosystem, ecoCfg, state.apps, actions.launchApp) {
             showGoogleTvSearch = false; markUserActivity()
         }
-        app.flick.tv.cast.HandoffOverlayCluster(ecosystem.universalHandoff, { b -> ecosystem.openSurfaceById(b.appId) }, onMessage)
+        if (handoffReady) app.flick.tv.cast.HandoffOverlayCluster(ecosystem.universalHandoff, { b -> ecosystem.openSurfaceById(b.appId) }, onMessage)
         TvShellCameraPipAndPrompt(
             activeCameraPip, tvPipMode, cameraPipCorner, cameraPipPlaying, tvTier, configurePromptTarget,
             onOpenHomeCamera, { cameraPipPlaying = !cameraPipPlaying }, { cameraPipCorner = cameraPipCorner.next() },

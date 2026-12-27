@@ -1,12 +1,12 @@
-# SmartHome Launcher Plugins & Unified Store
+# Cevlon Plugins & Unified Store
 
-[![Open Store in SmartHome Launcher](https://img.shields.io/badge/Open%20Store-Smart%20Home%20Launcher-0284c7?style=for-the-badge)](https://faserf.github.io/smarthome-launcher/my/?redirect=store)
+[![Open Store in Cevlon](https://img.shields.io/badge/Open%20Store-Cevlon-0284c7?style=flat-square)](https://faserf.github.io/cevlon/my/?redirect=store)
 
-> **Live Marketplace & Docs (Single SSoT):** Browse all **58 plugins**, audio extensions, SDK examples, **Custom GitHub Repos**, changelogs, and formatted docs at **[faserf.github.io/smarthome-launcher/store/](https://faserf.github.io/smarthome-launcher/store/)**.
-> **Universal App Links (`/my/`):** Share plugin & custom-repo install links via **[faserf.github.io/smarthome-launcher/my/](https://faserf.github.io/smarthome-launcher/my/)** (canonical scheme: `faserf-app://`).
+> **Live Marketplace & Docs (Single SSoT):** Browse all plugins, audio extensions, SDK examples, **Custom GitHub Repos**, changelogs, and formatted docs at **[faserf.github.io/cevlon/store/](https://faserf.github.io/cevlon/store/)**.
+> **Universal App Links (`/my/`):** Share plugin & custom-repo install links via **[faserf.github.io/cevlon/my/](https://faserf.github.io/cevlon/my/)** (canonical scheme: `faserf-app://`).
 > **Centralized Tooling (`v12.0.0`):** Validation, git-log changelog generation, scaffolding, and starter templates live in `FaserF/repo-template` (`reusable-plugins.yml@v12.0.0`, `templates/launcher-plugin/`). Schema `v1.0` is no longer supported.
 
-SmartHome Launcher (`GPL-3.0-only`) is built on a **Mini-OS Kernel + Modular Plugin** architecture
+Cevlon (`GPL-3.0-only`) is built on a **Core Runtime + Modular Plugin** architecture
 (`schema_version: "2.0"`) spanning **Android TV**, **Android Phones & Tablets**, **Windows Desktop**,
 and **Web PWA / Hub Server**.
 
@@ -93,7 +93,7 @@ python3 scripts/scaffold-plugin.py --self-test
 
 ## Developer & Architecture Documentation
 
-- [Plugin Architecture](plugin-architecture.md) — Mini-OS kernel, 58 plugins, tombstones & E2EE secrets
+- [Plugin Architecture](plugin-architecture.md) — Core runtime, modular plugins, tombstones & E2EE secrets
 - [Plugin Developer Guide](plugin-developer-guide.md) — Scaffolding, sandbox rules, testing & publishing
 - [Plugin SPI v2.0 Reference](plugin-spi-reference.md) — Schema fields, `availability`, `preset_defaults`, `platform_capabilities`, `companion_requirements` & 6 facets
 - [Built-In Plugins Catalog](reference/plugins-catalog.md) — Full listing of all 58 official plugins & 4 examples

@@ -1,6 +1,6 @@
-# Smart Home Launcher — Unified Super-App Architecture
+# Cevlon — Unified Hub Architecture
 
-Smart Home Launcher consolidates all launcher, media, smart home, connector, and AI hub surfaces into a single public source of truth (`FaserF/smarthome-launcher`).
+Cevlon consolidates its launcher, media, smart home, connector, and assistant hub surfaces into a single repository (`FaserF/cevlon`).
 
 ## Components
 
@@ -10,7 +10,7 @@ Smart Home Launcher consolidates all launcher, media, smart home, connector, and
 | **Windows Desktop App** | `desktop/app/` | Compose Desktop + `libmpv-2.dll` + JNA (`windows-desktop` job in `build.yml`) |
 | **Unified Web App & Telegram Mini App** | `web/` | React 19 + TypeScript + Vite + Tailwind v4 PWA (`base: "./"` for HA Ingress) |
 | **Unified Hub Backend** | `server/` | Supervised `gateway.py` (`:8198`) routing `media_hub` (FastAPI `:8199`) & `hermes_hub` (aiohttp `:8091`) |
-| **Multi-Arch Docker Image** | `Dockerfile` | `ghcr.io/faserf/smarthome-launcher-hub:latest` (`linux/amd64`, `linux/arm64`) |
+| **Multi-Arch Docker Image** | `Dockerfile` | `ghcr.io/faserf/cevlon-hub:latest` (`linux/amd64`, `linux/arm64`) |
 | **Home Assistant Add-on** | `FaserF/hassio-addons/media-hub` | Thin wrapper pulling the GHCR image, keeping slug `media-hub` |
 
 ## Feature Flags (Backend & Add-on)
@@ -44,7 +44,7 @@ Every client surface defaults to English with live switching (`system` / `en` / 
 ### Cutover Checklist
 
 1. Build & test `web/` (`npm install && npx tsc --noEmit && npm run build && npm test`) and `server/` (`pytest server/tests`).
-2. Push `FaserF/smarthome-launcher` to trigger `build.yml` (Android + Windows) and `docker.yml` (GHCR multi-arch image).
+2. Push `FaserF/cevlon` to trigger `build.yml` (Android + Windows) and `docker.yml` (GHCR multi-arch image).
 3. Update `FaserF/hassio-addons/media-hub` on Home Assistant and verify `/api/health` and Ingress UI.
 4. Repoint external reverse proxy / tunnel hostname to the HA Add-on (`:8198`) and verify with Playwright E2E in EN and DE.
 5. Keep private compose stacks, MCPs, and secret-sync scripts in your private docs repository.

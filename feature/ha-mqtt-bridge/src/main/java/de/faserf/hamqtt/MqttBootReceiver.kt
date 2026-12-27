@@ -13,24 +13,35 @@ class MqttBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             val isTv = context.packageManager.hasSystemFeature("android.software.leanback")
+            if (isTv) {
+                // On Android TV, MainActivity.onStart() starts HaMqttBridgeService after the settle
+                // window so Home gets full CPU/I/O immediately after boot.
+                if (DefaultHomePersistence.isConfigured(context) && !DefaultHomePersistence.isHomeRoleOrDefaultHeld(context)) {
+                    val pending = goAsync()
+                    val appCtx = context.applicationContext
+                    CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+                        try {
+                            DefaultHomePersistence.attemptPrivilegedRestore(context = appCtx)
+                        } finally {
+                            pending.finish()
+                        }
+                    }
+                }
+                return
+            }
             val alwaysOn = EcosystemConfigStore.readFastBootstrap(context).alwaysOnFleetBridge
-            if (isTv || alwaysOn) {
+            if (alwaysOn) {
                 runCatching { HaMqttBridgeService.start(context) }
             }
             if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-                runCatching {
-                    AutomationRuntimeBridge.ensureInitialized(context)
-                    AutomationRuntimeBridge.dispatchBootCompleted()
-                }
-            }
-            if (isTv && DefaultHomePersistence.isConfigured(context) && !DefaultHomePersistence.isHomeRoleOrDefaultHeld(context)) {
                 val pending = goAsync()
                 val appCtx = context.applicationContext
                 CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
                     try {
-                        DefaultHomePersistence.attemptPrivilegedRestore(
-                            context = appCtx,
-                        )
+                        runCatching {
+                            AutomationRuntimeBridge.ensureInitialized(appCtx)
+                            AutomationRuntimeBridge.dispatchBootCompleted()
+                        }
                     } finally {
                         pending.finish()
                     }

@@ -4,6 +4,9 @@ HSPLapp/flick/tv/FlickApplication;->onCreate()V
 HSPLapp/flick/tv/MainActivity;->onCreate(Landroid/os/Bundle;)V
 HSPLapp/flick/tv/MainActivity;->onStart()V
 HSPLapp/flick/tv/MainActivityRootContentKt;->MainActivityRootContent**(**)V
+HSPLapp/flick/tv/FlickRuntime;-><init>(Landroid/content/Context;)V
+HSPLapp/flick/tv/LauncherViewModel;-><init>(Landroid/app/Application;)V
+HSPLapp/flick/tv/settings/SettingsStore;-><init>(Landroid/content/Context;Z)V
 HSPLapp/flick/tv/FaserfEcosystemHost;-><init>(Landroid/content/Context;)V
 HSPLapp/flick/tv/FaserfOverlayHostKt;->FaserfOverlayHost**(**)V
 HSPLapp/flick/tv/LauncherBackdropHostKt;->LauncherBackdropHost**(**)V
@@ -72,5 +75,8 @@ HSPLde/faserf/common/DeviceModeHelper;->isPhoneMode**(**)V
 HSPLde/faserf/designsystem/adaptive/AdaptiveViewportCalculator;->compute**(**)V
 HSPLde/faserf/designsystem/motion/SharedContainerMorphHostKt;->SharedContainerMorphHost**(**)V
 HSPLde/faserf/designsystem/motion/ContainerMorphMath;->computeFrame**(**)V
+HSPLde/faserf/designsystem/tv/TvGraphicsCapabilityTier;->**(**)
+HSPLde/faserf/designsystem/glass/GlassSurfaceKt;->**(**)
+HSPLde/faserf/designsystem/glass/FrameTimeGovernor;->**(**)
 HSPLde/faserf/designsystem/dpad/DpadFocusHaloKt;->**(**)V
 HSPLde/faserf/hamqtt/HaMqttBridgeService;->onCreate()V

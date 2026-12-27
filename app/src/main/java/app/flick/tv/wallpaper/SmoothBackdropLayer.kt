@@ -81,6 +81,7 @@ fun SmoothBackdropLayer(
     browseDirection: Int = 1,
     driftEnabled: Boolean = true,
     durationMs: Int = SMOOTH_BACKDROP_DURATION_MS,
+    useModulateAlpha: Boolean = true,
     cornerSpotlight: Boolean = false,
     tvScrimMode: Int = 0, // 0=none, 1=static scrim+dim, 2=dynamic vertical+horizontal scrim
     dimAmount: Float = 0f,
@@ -185,7 +186,9 @@ fun SmoothBackdropLayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                        if (useModulateAlpha) {
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
                         alpha = progress.value
                         if (driftEnabled) {
                             val inShift = computeBackdropDriftFraction(progress.value, incomingDir, true)

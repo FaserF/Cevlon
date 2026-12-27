@@ -1,8 +1,16 @@
 # Contributing
 
-> **Project Notice:** Smart Home Launcher is **vibe-coded** and built for Fabian's own private Smart Home. Feel free to use, fork, and let your own AI customize or extend it. **No support and no feature requests are offered** — only clean, universal Pull Requests are accepted.
+Thank you for your interest in **Cevlon**. Clean, focused pull requests that work across standard setups are welcome.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. Development requires JDK 21 and Android SDK 35.
+
+## Automated PR & Issue Commands
+
+Interact with `faserf-hermes-agent[bot]` in issues and pull requests:
+
+- `@faserf-hermes-agent review` — Automated code review
+- `@faserf-hermes-agent resolve` — Automated investigation and fix PR
+- `@faserf-hermes-agent help` — Supported commands
 
 ## Checks
 
@@ -44,7 +52,7 @@ fails the build. Signed output is `app-release.apk`.
 Updates must use the installed app's signing identity and a higher version code.
 Before publishing, verify the APK with Android's `apksigner`, check the package and
 version, and compare its certificate fingerprint with the previous release. Publish
-only that verified APK as `Smart-Home-Launcher-<version>.apk`, with its SHA-256 checksum. GitHub's
+only that verified APK as `Cevlon-<version>.apk`, with its SHA-256 checksum. GitHub's
 release-asset digest is also checked by the updater. Never publish a CI artifact
 or a development APK as an update.
 
@@ -55,7 +63,7 @@ as Latest. Keep earlier releases, tags and downloads available so users can refe
 notes or download the original build. Keep release notes short and describe the changes users will
 see, including any steps they need to take after updating.
 
-Smart Home Launcher uses `de.fabiseitz.launcher` and looks up releases from `FaserF/smarthome-launcher`.
+Cevlon uses `de.fabiseitz.launcher` and looks up releases from `FaserF/cevlon`.
 Older Flick builds using `app.flick` or `app.flick.tv` require a one-time backup and
 restore when migrating. See [Setup](SETUP.md#moving-from-flick-0232-or-earlier).
 

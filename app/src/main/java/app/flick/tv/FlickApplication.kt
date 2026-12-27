@@ -71,12 +71,16 @@ class FlickApplication : Application(), ImageLoaderFactory {
         // Defer non-critical background initialization past the first rendered frame.
         // Foreground services (HaMqttBridgeService) are started strictly from MainActivity.onStart()
         // so Android 12-16 background starts never crash with ForegroundServiceStartNotAllowedException.
+        val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         appScope.launch {
-            delay(1_200L)
-            if (ecosystem.tuning.current.ambilightEnabled && ecosystem.isPluginActive("ambilight-spatial")) {
+            delay(if (isTv) 6_000L else 1_200L)
+            if (isTv) {
+                app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@FlickApplication, 2_500L)
+            }
+            if (ecosystem.tuning.current.ambilightEnabled && ecosystem.isPluginActiveFast("ambilight-spatial")) {
                 runCatching { ecosystem.ensureAmbilight() }
             }
-            if (ecosystem.isPluginActive("eye-care-wellbeing")) {
+            if (ecosystem.isPluginActiveFast("eye-care-wellbeing")) {
                 runCatching { ecosystem.eyeCare.start() }
             }
             runCatching { CinemaWatchNextSyncWorker.schedulePeriodic(this@FlickApplication) }
@@ -84,7 +88,6 @@ class FlickApplication : Application(), ImageLoaderFactory {
             runCatching { app.flick.tv.diagnostics.LauncherIssueReporterBridge.processPendingAsync(this@FlickApplication) }
             runCatching { PwaLauncherBridge.startMediaBridge(appScope) }
             runCatching {
-                val isTv = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
                 if (!isTv) app.flick.tv.style.DynamicLockscreenWallpaperController.start(this@FlickApplication)
             }
             runCatching { bindAppFunctionsHost() }

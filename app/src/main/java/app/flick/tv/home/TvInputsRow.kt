@@ -304,11 +304,6 @@ internal fun rememberConnectedTvInputs(): List<TvInputItem> {
     val context = LocalContext.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var inputs by remember(context) { mutableStateOf<List<TvInputItem>>(emptyList()) }
-    androidx.compose.runtime.LaunchedEffect(context) {
-        inputs = kotlinx.coroutines.withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
-            queryConnectedTvInputs(context)
-        }
-    }
     DisposableEffect(context) {
         val tim = context.getSystemService(Context.TV_INPUT_SERVICE) as? TvInputManager
         if (tim == null) return@DisposableEffect onDispose { }
@@ -324,10 +319,15 @@ internal fun rememberConnectedTvInputs(): List<TvInputItem> {
             override fun onInputRemoved(inputId: String) { refresh() }
             override fun onTvInputInfoUpdated(inputInfo: TvInputInfo) { refresh() }
         }
-        val handler = android.os.Handler(android.os.Looper.getMainLooper())
-        runCatching { tim.registerCallback(callback, handler) }
-            .onFailure { err -> FaserfLogger.d("TvInputsRow", "registerCallback failed: ${err.message}") }
+        val initJob = scope.launch(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
+            kotlinx.coroutines.delay(400L)
+            inputs = queryConnectedTvInputs(context)
+            val handler = android.os.Handler(android.os.Looper.getMainLooper())
+            runCatching { tim.registerCallback(callback, handler) }
+                .onFailure { err -> FaserfLogger.d("TvInputsRow", "registerCallback failed: ${err.message}") }
+        }
         onDispose {
+            initJob.cancel()
             runCatching { tim.unregisterCallback(callback) }
         }
     }

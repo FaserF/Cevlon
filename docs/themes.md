@@ -6,12 +6,12 @@ Imported themes appear beside the built-in choices. You can keep up to eight imp
 remove a selected import to return to Midnight.
 
 Use **Export theme** to save a JSON file, or **Import theme** to choose one edited on another
-device. The palette is copied into Smart Home Launcher, so the original file is not needed afterward.
+device. The palette is copied into Cevlon, so the original file is not needed afterward.
 Theme files contain a name and colours, without account information or launcher settings.
 Importing an identical theme selects the existing one. To import a changed palette under the
 same name, remove the old import first or give the edited file a different theme name.
 
-The [example theme](https://github.com/FaserF/smarthome-launcher/blob/main/docs/examples/graphite.theme.json) can be edited in a text editor:
+The [example theme](https://github.com/FaserF/cevlon/blob/main/docs/examples/graphite.theme.json) can be edited in a text editor:
 
 ```json
 {

@@ -1,6 +1,6 @@
 # Native Android Capabilities & Packaging
 
-Beyond its UI surfaces, **Smart Home Launcher** integrates directly into Android OS subsystems — Quick Settings, Home Widgets, Power Menu Device Controls, Digital Assistant, Live Wallpaper, Screensavers, Android Auto, AppFunctions, Share Sheet, Shizuku, and NFC Handoff.
+Beyond its UI surfaces, **Cevlon** integrates directly into Android OS subsystems — Quick Settings, Home Widgets, Power Menu Device Controls, Digital Assistant, Live Wallpaper, Screensavers, Android Auto, AppFunctions, Share Sheet, Shizuku, and NFC Handoff.
 
 > **Verified against:** `app/src/main/AndroidManifest.xml` and `feature/*/src/main/AndroidManifest.xml`.
 

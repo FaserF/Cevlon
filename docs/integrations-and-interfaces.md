@@ -1,6 +1,6 @@
 # Integrations, Connectors & Interfaces
 
-Smart Home Launcher acts as a **central protocol & interface hub** for the home. Every connector, media bridge, smart-home protocol, and remote transport can be configured independently at runtime — credentials are never hardcoded and are encrypted per platform.
+Cevlon acts as a **central protocol & interface hub** for the home. Every connector, media bridge, smart-home protocol, and remote transport can be configured independently at runtime — credentials are never hardcoded and are encrypted per platform.
 
 ---
 
@@ -47,7 +47,7 @@ Smart Home Launcher acts as a **central protocol & interface hub** for the home.
 | :--- | :--- | :--- |
 | **Jellyfin & Emby** | Multi-server encrypted vault, UDP LAN discovery (`7359`), Quick Connect | Native `libmpv` playback (`:player` process), HDR10/HLG/Dolby Vision, AFR, 13 GLSL shaders (Anime4K, ArtCNN, NVScaler), audio passthrough, Live TV 2D EPG, offline `WorkManager` downloads |
 | **Seerr** | REST API linked to Jellyfin/Emby | Trending, Popular, Watchlist, local library matching, 1-click & advanced 4K/per-season requests |
-| **Music Hub** | `media_hub` FastAPI + Jellyfin/Emby range streams | 100% native Spotify, YouTube Music, Jellyfin/Emby, SoundCloud & Radio; dual-deck gapless playback, synced lyrics, SponsorBlock, Android Auto |
+| **Music Hub** | `media_hub` FastAPI + Jellyfin/Emby range streams | Native Spotify, YouTube Music, Jellyfin/Emby, SoundCloud & Radio; dual-deck gapless playback, synced lyrics, SponsorBlock, Android Auto |
 | **4-Tier Video Bridge** | Android intents + `VideoContentProvider` + TV Preview Channels | Priority: `SmartTube → Morphe YouTube → ReVanced YouTube → Official YouTube` with signed-in search and `finish_on_ended=true` trailers |
 | **Streaming Hub** | TMDB / Seerr regional watch providers + `TvContractCompat` | Unified Disney+, Prime Video & Netflix discovery, Watch-Next sync, persisted `MediaSession` continuity |
 | **Shorts Hub** | Native vertical player + wellbeing rules | YouTube Shorts, Instagram Reels & TikTok deep-link routing with focus limits |

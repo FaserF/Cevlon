@@ -59,6 +59,7 @@ internal fun LauncherBackdropHost(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val tvTier = de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier.current
     val glassTier = LocalFaserfGlassTier.current
     val isOledZeroBlur = glassTier == FaserfGlassTier.OLED_ZERO_BLUR
 
@@ -133,13 +134,14 @@ internal fun LauncherBackdropHost(
                 model = activeUrl,
                 targetSize = targetSize,
                 browseDirection = browseDirection,
-                driftEnabled = !isOledZeroBlur,
-                durationMs = if (isOledZeroBlur) 0 else SMOOTH_BACKDROP_DURATION_MS,
+                driftEnabled = if (isPhoneMode) !isOledZeroBlur else tvTier.supportsBackdropDrift,
+                durationMs = if (isPhoneMode) (if (isOledZeroBlur) 0 else SMOOTH_BACKDROP_DURATION_MS) else tvTier.backdropCrossfadeMs,
+                useModulateAlpha = if (isPhoneMode) !isOledZeroBlur else tvTier.useModulateAlphaCrossfade,
                 cornerSpotlight = !isPhoneMode && cornerSpotlight && debouncedDynamic != null,
                 tvScrimMode = if (!isPhoneMode) (if (debouncedDynamic != null) 2 else 1) else 0,
                 dimAmount = if (!isPhoneMode) dimAmount else 0f,
                 fallbackColor = if (isPhoneMode) Color.Transparent else Color(0xFF0A0F18),
-                prefetchModels = prefetchUrls,
+                prefetchModels = if (!isPhoneMode && (isLowRamTv || !tvTier.supportsBackdropDrift)) prefetchUrls.take(1) else prefetchUrls,
                 modifier = Modifier
                     .fillMaxSize()
                     .let { base ->

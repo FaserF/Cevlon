@@ -1,6 +1,6 @@
 # Features & Virtual Apps Catalog
 
-**Smart Home Launcher** (`de.fabiseitz.launcher`, `GPL-3.0-only`) is a **Mini-OS Control Center & Super-App Hub** spanning **25 registered Virtual Apps**, **38 modular official plugins** (`1` core OS, `33` default-on, `4` opt-in: `omnidesk-peripherals`, `switchcraft`, `morphe`, `nexscore`), **9 home/network/cloud connectors**, Generic PWA Host (`pwa-apps`), and **native OS services** across Android TV, Android smartphones/tablets, Windows Desktop, and the React Web PWA.
+**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) provides **25 registered Virtual Apps**, modular plugins (`1` core OS, `33` default-on, `4` opt-in: `omnidesk-peripherals`, `switchcraft`, `morphe`, `nexscore`), **9 home/network/cloud connectors**, Generic PWA Host (`pwa-apps`), and **native OS services** across Android TV, Android smartphones/tablets, Windows Desktop, and the React Web PWA.
 
 > **Source of truth:** `VirtualAppRegistry.kt` (`de.faserf:virtual-apps-core`), `EcosystemDeepLinkRouter.kt`, and `EcosystemOverlay.kt`.
 
@@ -28,7 +28,7 @@ Virtual Apps behave like native installed apps inside the launcher drawer, home 
 | `settings` | **Settings** | `de.faserf.virtual.settings` | `faserf-app://settings` | Phone + TV | Yes | Unified adaptive settings (OS, Launcher, ~49 Cinema options, Video Bridge, Cast, Servers, Plugins, Credits). Alias: `central_settings` |
 | `tv_remote` | **Remote** | `de.faserf.virtual.tvremote` | `faserf-app://tv_remote` | Phone (+ TV host) | Yes | Dual-transport TV companion (`:8765` WS + Wireless ADB): D-Pad/Touchpad/Keyboard, Apps, Cast/Files/APK sideload, Safety Rule 1 debloat & tweaks. Aliases: `remote_devices`, `remote` |
 | `media` | **Media** | `de.faserf.virtual.media` | `faserf-app://media` | Phone + TV | Yes | Unified hub combining **Cinema (`libmpv`)**, **Video (4-tier YT bridge)**, **Streaming Hub**, **Live TV EPG**, **Seerr**, and **Offline Downloads**. Requires `media_hub`. Aliases: `cinema`, `video`, `streaming_hub`, `media_hub` |
-| `music` | **Music** | `de.faserf.virtual.music` | `faserf-app://music` | Phone + TV | No | 100% native multi-provider audio (Spotify, YT Music, Jellyfin/Emby, SoundCloud, Radio) with dual-deck playback, synced karaoke lyrics, SponsorBlock, and Cast Queue. Requires `media_hub` |
+| `music` | **Music** | `de.faserf.virtual.music` | `faserf-app://music` | Phone + TV | No | Native multi-provider audio (Spotify, YT Music, Jellyfin/Emby, SoundCloud, Radio) with dual-deck playback, synced karaoke lyrics, SponsorBlock, and Cast Queue. Requires `media_hub` |
 | `shorts` | **Shorts** | `de.faserf.virtual.shorts` | `faserf-app://shorts` | Phone | No | Vertical feed for YouTube Shorts, Instagram Reels, and TikTok with focus/wellbeing limits. Aliases: `shorts_hub`, `reels`, `short_video` |
 | `hermes` | **Hermes** | `de.faserf.virtual.hermes` | `faserf-app://hermes` | Phone + TV | Yes | Command Center & launcher for all 12 Hermes domain apps, quick AI chips, and device vitals |
 | `agents` | **Agents** | `de.faserf.virtual.hermes.agy` | `faserf-app://agents` | Phone + TV | No | Antigravity fleet control center, native chat, smart quota failover, Android 17 AVF node control, and Zero-G companion. Requires `home_assistant`. Aliases: `agy_headless`, `agy`, `antigravity` |
@@ -51,7 +51,7 @@ Virtual Apps behave like native installed apps inside the launcher drawer, home 
 | `team_agora` | **Agora** | `de.faserf.virtual.hermes.agora` | Assistant | No | — | Specialist agents, Council threads & Kanban tasks |
 | `knowledge_memory` | **Memory** | `de.faserf.virtual.hermes.memory` | Knowledge | Yes | — | Hybrid RAG search, notes & action receipts |
 | `finance` | **Finance** | `de.faserf.virtual.hermes.finance` | Lifestyle | No | — | Portfolio X-Ray, cashflow & savings analytics |
-| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming super-app: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub`, `gameseerr`, `game_seerr` |
+| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming hub: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub`, `gameseerr`, `game_seerr` |
 | `shop_studio` | **Shop Studio** | `de.faserf.virtual.hermes.shop` | Lifestyle | No | `shop_studio` | Digital product drafts & publish queue |
 | `omnidesk` | **OmniDesk** | `de.faserf.virtual.hermes.omnidesk` | Fleet | Yes | `omnidesk` | 8000 Hz keyboard control, Desk Glow & Ambilight tuning |
 | `pwa_host` | **Web Apps** | `de.faserf.virtual.hermes.pwa` | Web | Yes | — | Self-hosted web panels & pinned PWA shortcuts |

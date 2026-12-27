@@ -38,6 +38,20 @@ internal object EcosystemGlueHelpers {
     private const val META_ENTRY = "ecosystem_redacted.json"
     private const val MAX_ENTRY_BYTES = 2 * 1024 * 1024
 
+    /** Lock-free, Keystore-free plugin availability derived from runtime config defaults. */
+    fun isPluginActiveByConfig(slug: String, cfg: FaserfRuntimeConfig, ambilightEnabled: Boolean): Boolean =
+        when (slug.trim().lowercase()) {
+            "homeassistant" -> cfg.tvHomeTabEnabled
+            "hermes-ai" -> cfg.tvHermesTabEnabled
+            "antigravity" -> cfg.agyPluginEnabled
+            "media-hub" -> cfg.mediaHubNativeEnabled
+            "jellyfin" -> cfg.modularNav.moviesTabEnabled || cfg.modularNav.seriesTabEnabled ||
+                cfg.modularNav.collectionsTabEnabled || cfg.modularNav.liveTvTabEnabled
+            "seerr" -> cfg.modularNav.seerrTabEnabled
+            "ambilight-spatial" -> ambilightEnabled
+            else -> true
+        }
+
     /**
      * Resolves a real LAN or Tailscale IPv4 address for mDNS Cast advertisement.
      * Prefers RFC 1918 site-local addresses, then carrier-grade/mesh IPv4 (e.g. VPN),

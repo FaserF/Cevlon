@@ -1,22 +1,22 @@
-# Setup Guide — Smart Home Launcher
+# Setup Guide — Cevlon
 
-**Smart Home Launcher** (`de.fabiseitz.launcher`, `GPL-3.0-only`) runs across **Android TV / Google TV (Android 8.0+)**, **Android Phones & Tablets**, **Windows 10/11 Desktop**, and **Docker / Home Assistant Add-on** (`:8198`).
+**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) runs across **Android TV / Google TV (Android 8.0+)**, **Android Phones & Tablets**, **Windows 10/11 Desktop**, and **Docker / Home Assistant Add-on** (`:8198`).
 
 ---
 
 ## 1. Install on Android TV & Smartphones
 
-1. Download the right signed APK from [GitHub Releases](https://github.com/FaserF/smarthome-launcher/releases/latest) (verify with `SHA256SUMS.txt`):
-   - `SmartHomeLauncher-v*-arm64.apk` — **Recommended**: Phones, tablets & modern 64-bit Android TV
-   - `SmartHomeLauncher-v*-arm64-fullfleet.apk` — Optional: SMS/call fleet automation & `gplayapi` Store backend
-   - `SmartHomeLauncher-v*-tv-armv7.apk` — Legacy 32-bit Android TV (`leanback required="true"`)
-2. Install via Android's installer or ADB: `adb install SmartHomeLauncher-v*-arm64.apk`.
-3. Open **Smart Home Launcher** from the app list, then select it as Android's default **Home** app.
+1. Download the right signed APK from [GitHub Releases](https://github.com/FaserF/cevlon/releases/latest) (verify with `SHA256SUMS.txt`):
+   - `Cevlon-v*-arm64.apk` — **Recommended**: Phones, tablets & modern 64-bit Android TV
+   - `Cevlon-v*-arm64-fullfleet.apk` — Optional: SMS/call fleet automation & `gplayapi` Store backend
+   - `Cevlon-v*-tv-armv7.apk` — Legacy 32-bit Android TV (`leanback required="true"`)
+2. Install via Android's installer or ADB: `adb install Cevlon-v*-arm64.apk`.
+3. Open **Cevlon** from the app list, then select it as Android's default **Home** app.
 4. Check Home, Back, app launch, and return with your remote or gestures. Keep the stock launcher installed so you can switch back anytime. Root and accessibility services are **not required**.
 
 > Updates must use the same signing certificate as the installed app. Unsigned CI artifacts are for inspection only.
 
-### Runtime Configuration via ADB (Zero Hardcoded Secrets)
+### Runtime Configuration via ADB
 
 Inject MQTT, Home Assistant, or ecosystem settings dynamically via `FaserfConfigReceiver` (protected by `android.permission.DUMP`):
 
@@ -34,7 +34,7 @@ See [ADB Settings Reference](docs/adb-settings.md) for all commands (`get`, `set
 
 ## 2. Install on Windows Desktop
 
-1. Download `SmartHomeLauncher-windows-x64.exe` (Inno Setup installer registering `faserf-app://`) or `SmartHomeLauncher-windows-{x64,arm64}-portable.zip` from [Releases](https://github.com/FaserF/smarthome-launcher/releases/latest).
+1. Download `Cevlon-windows-x64.exe` (Inno Setup installer registering `cevlon://`) or `Cevlon-windows-{x64,arm64}-portable.zip` from [Releases](https://github.com/FaserF/cevlon/releases/latest).
 2. Run the app; `libmpv-2.dll` and Vulkan loader are bundled. Credentials are encrypted via Windows **DPAPI**.
 3. See [Windows Desktop Guide](docs/windows-desktop.md) for HDR matching, `XInput` gamepads, hotkeys, and Cast setup.
 
@@ -42,9 +42,9 @@ See [ADB Settings Reference](docs/adb-settings.md) for all commands (`get`, `set
 
 ## 3. Deploy the Unified Web PWA & Backend Hub (Standalone & Presets)
 
-Smart Home Launcher runs **standalone** with no personal endpoints required. On first start, `HUB_SESSION_SECRET` is automatically generated and saved at `/data/.session_secret`.
+Cevlon can run standalone without external services. On first start, `HUB_SESSION_SECRET` is automatically generated and saved at `/data/.session_secret`.
 
-### Friend Quickstart (Docker Compose)
+### Docker Compose Quickstart
 
 ```bash
 mkdir -p ./data/import

@@ -1,6 +1,6 @@
 # Media Hub Plugin Documentation
 
-Media Hub powers the **100% native** multi-provider Music Hub inside SmartHome Launcher without
+Media Hub powers the native multi-provider Music Hub inside Cevlon without
 launching external Spotify or YouTube Music applications.
 
 ## Configuration Options

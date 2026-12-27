@@ -1,6 +1,6 @@
 # Plugin Developer Guide
 
-Build, test, validate, and publish a `schema_version: "2.0"` SmartHome Launcher plugin that runs across
+Build, test, validate, and publish a `schema_version: "2.0"` Cevlon plugin that runs across
 **Android TV**, **Android Phone**, **Windows Desktop**, and **Web / Hub Server**.
 
 ---
@@ -167,6 +167,6 @@ Host one or more plugins in any public GitHub repository with a root `repository
 }
 ```
 
-Users add your repository URL inside **App Store → GitHub Plugins**. On install, SmartHome Launcher prompts once
+Users add your repository URL inside **App Store → GitHub Plugins**. On install, Cevlon prompts once
 for any requested `allowed_domains`, validates the bundle, persists it under `thirdPartyStorageDir/<slug>/`,
 and syncs it across paired devices via `PluginFleetSyncEngine`.

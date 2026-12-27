@@ -1,6 +1,6 @@
 # Set Up a TV Home for Kids
 
-Smart Home Launcher can give a child a short list of allowed apps and keep adult profiles behind a 4-digit PIN.
+Cevlon can give a child a short list of allowed apps and keep adult profiles behind a 4-digit PIN.
 It does not create a separate Android user or change the account inside an external streaming app.
 Set the content limits in each streaming app as well as the app access in the launcher. (Messaging Hub automatically blocks access when a child profile is active.)
 
@@ -23,7 +23,7 @@ that stays awake when the television turns off, see [Profiles & Kids Mode](../SE
 
 ## Why an app can still open as the adult
 
-Android normally gives an installed app one data area per Android user. A Smart Home Launcher profile
+Android normally gives an installed app one data area per Android user. A Cevlon profile
 changes the launcher, while Plex, Jellyfin and SmartTube retain their own saved session.
 Two shortcuts to the same installed app still open the same app data.
 
@@ -53,7 +53,7 @@ two copies can coexist.
 1. Keep the existing adult app and its accounts.
 2. Install the separate official edition, if the project publishes one for your device.
 3. Sign in to the child copy using only the child's account. Configure its content limits.
-4. In Smart Home Launcher, allow the child copy for the child and leave the adult copy off their allowlist.
+4. In Cevlon, allow the child copy for the child and leave the adult copy off their allowlist.
 5. Close and reopen the child app. Check its selected account, visible library and playback.
 6. Switch back to an adult profile and check the original app still has its own account.
 
@@ -103,7 +103,7 @@ Before handing over the remote, check startup, wake, Home, Back, app return, acc
 and any dedicated remote buttons. Confirm adult profiles require their PIN and each child
 app opens with the intended account and catalogue. Repeat those checks after app updates.
 
-Smart Home Launcher's allowlist controls the apps available through the launcher. Android Settings, another
+Cevlon's allowlist controls the apps available through the launcher. Android Settings, another
 launcher, external intents and system shortcuts remain part of the device's own security model.
 
 [Back to README](../README.md) | [Full setup guide](../SETUP.md)

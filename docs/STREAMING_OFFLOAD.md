@@ -5,7 +5,7 @@ caching should run **outside Home Assistant Core** for predictable CPU/RAM usage
 
 ## Recommended Topology
 
-- **Hub & Web PWA (Single SSoT):** `ghcr.io/faserf/smarthome-launcher-hub:latest`
+- **Hub & Web PWA (Single SSoT):** `ghcr.io/faserf/cevlon-hub:latest`
   (Docker Compose on a dedicated server/VM, exposed on port `8090`/`8198`).
 - **Stream / rclone / FFmpeg Offload:** `FaserF/hassio-addons/nginx`
   (`stream_gateway` enabled on port `8097`) or a dedicated reverse proxy.
