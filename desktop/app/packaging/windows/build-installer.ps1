@@ -300,7 +300,14 @@ $ResolvedOutput = (Resolve-Path $OutputDir).Path
 $SetupScript = Join-Path $ResolvedOutput "setup.iss"
 $Utf8Bom = New-Object System.Text.UTF8Encoding($true)
 
-$SetupIcon = Join-Path $DesktopRoot "icons\SmartHomeLauncher.ico"
+$RepoRootPath = (Resolve-Path (Join-Path $PSScriptRoot "..\..\..\..")).Path
+$IdentityFile = Join-Path $RepoRootPath "app-identity.json"
+$SetupIconName = "Cevlon.ico"
+if (Test-Path -LiteralPath $IdentityFile -PathType Leaf) {
+    $SetupIdent = Get-Content -LiteralPath $IdentityFile -Raw | ConvertFrom-Json
+    if ($SetupIdent.exeName) { $SetupIconName = "$($SetupIdent.exeName).ico" }
+}
+$SetupIcon = Join-Path $DesktopRoot "icons\$SetupIconName"
 
 if ($EmitScriptOnly) {
     [System.IO.File]::WriteAllText($SetupScript, (New-InnoSetupScript -Version $Version -AppDirs $AppDirs -SetupIconFile $SetupIcon), $Utf8Bom)

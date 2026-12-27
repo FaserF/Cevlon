@@ -32,7 +32,6 @@ import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.ui.miniapps.MiniAppAutomationsPanel
 import de.faserf.desktop.ui.miniapps.MiniAppCodingFleetPanel
 import de.faserf.desktop.ui.miniapps.MiniAppFinancePanel
-import de.faserf.desktop.ui.miniapps.MiniAppGameSeerrPanel
 import de.faserf.desktop.ui.miniapps.MiniAppKnowledgePanel
 import de.faserf.desktop.ui.miniapps.MiniAppMonitorPanel
 import de.faserf.desktop.ui.miniapps.MiniAppNewsPanel
@@ -62,7 +61,7 @@ private val AllMiniApps = listOf(
     MiniAppTile("knowledge_memory", "Knowledge & Memory", "Hybrid RAG search & action receipts"),
     MiniAppTile("finance", "Wealth & Finance", "Net worth, cashflow & bank sync"),
     MiniAppTile("shop_studio", "Shop Studio", "Digital product drafts & publishing"),
-    MiniAppTile("game_seerr", "GameSeerr", "PC/Switch discovery & requests"),
+    MiniAppTile("nexscore", "NexScore", "Games, couch boards, party decks, discovery & career", DesktopRoute.NEXSCORE),
     MiniAppTile("omnidesk", "OmniDesk", "8000 Hz keyboard, Ambilight & Desk Glow", DesktopRoute.OMNIDESK),
 )
 
@@ -88,7 +87,6 @@ fun HermesHubView(controller: DesktopAppController) {
                 "knowledge_memory" -> MiniAppKnowledgePanel(controller.hubApi)
                 "finance" -> MiniAppFinancePanel(controller.hubApi)
                 "shop_studio" -> MiniAppShopStudioPanel(controller.hubApi)
-                "game_seerr" -> MiniAppGameSeerrPanel(controller.hubApi)
             }
         }
         return

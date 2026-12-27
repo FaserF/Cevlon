@@ -127,7 +127,6 @@ class LauncherPresetEngineTest {
             "omnidesk-peripherals",
             "switchcraft",
             "morphe",
-            "nexscore",
             "ha-mydealz-deals",
             "ha-foodsharing-alerts",
             "ha-mail-hub-notify",
@@ -137,5 +136,8 @@ class LauncherPresetEngineTest {
             assertEquals(false, default[slug])
             assertEquals(true, faserf[slug])
         }
+        assertEquals(true, minimal["nexscore"])
+        assertEquals(true, default["nexscore"])
+        assertEquals(true, faserf["nexscore"])
     }
 }

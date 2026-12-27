@@ -115,6 +115,9 @@ class DesktopMpvHost(
             if (audioOnly) {
                 setOption(lib, ctx, "vid", "no")
                 setOption(lib, ctx, "vo", "null")
+            } else if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
+                val linuxOpts = de.faserf.desktop.linux.LinuxPlatform.mpvOptionsFor()
+                linuxOpts.forEach { (k, v) -> setOption(lib, ctx, k, v) }
             } else {
                 if (hwnd != 0L) setOption(lib, ctx, "wid", hwnd.toString())
                 setOption(lib, ctx, "vo", "gpu-next")

@@ -379,6 +379,30 @@ async def handle_ha_notify_failover(request: web.Request) -> web.Response:
                 {**ab_res, "success": True, "tag": effective_tag or None, "occurrence_count": occ_count}, status=200
             )
 
+    if resolve_aegisbot_config()[0]:
+        ab_res = await send_via_aegisbot(
+            formatted_text,
+            chat_id=str(chat_val),
+            thread_id=thread_id or None,
+            topic_slug=topic_slug,
+            tag=tag,
+            replace_tag=replace_tag,
+            triage_tier=triage_tier,
+            expandable_details=expandable or "",
+            reply_markup=markup,
+            disable_notification=bool(data.get("disable_notification", triage_tier == "digest")),
+            parse_mode="HTML",
+            is_emergency=False,
+            message_id=edit_id,
+        )
+        if ab_res.get("ok"):
+            mid = int(ab_res.get("message_id") or (ab_res.get("result") or {}).get("message_id") or edit_id or 0)
+            if effective_tag and mid > 0:
+                upsert_tag(effective_tag, chat_id=str(chat_val), topic_id=thread_id, message_id=mid, text=formatted_text, occurrence_count=occ_count)
+            if mid > 0:
+                await record_semantic_sent(scope_key=f"ha:{chat_val}:{thread_id}", message_id=mid, text=message, tag=effective_tag or None)
+            return web.json_response({**ab_res, "success": True, "tag": effective_tag or None, "occurrence_count": occ_count}, status=200)
+
     bot_token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
     if not bot_token:
         return web.json_response(

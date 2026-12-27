@@ -72,6 +72,18 @@ object LauncherAppFunctionsBridge {
         reg("dns.toggle_private_dns") { o -> actionHost.togglePrivateDns(o.optString("mode", "toggle").trim()) }
         reg("launcher.open_surface") { o -> actionHost.openSurface(o.optString("surface", "settings").trim()) }
         reg("launcher.search_apps") { o -> actionHost.searchApps(o.optString("query").trim()) }
+        reg("nexscore.open") { o ->
+            val tab = o.optString("tab").trim()
+            actionHost.openSurface(if (tab.isNotBlank()) "nexscore?tab=$tab" else "nexscore")
+        }
+        reg("nexscore.start_game") { o ->
+            val gameId = o.optString("game_id").trim()
+            val roomCode = o.optString("room_code").trim()
+            if (gameId.isEmpty()) Result.failure(IllegalArgumentException("Missing game_id"))
+            else actionHost.startNexScoreGame(gameId, roomCode)
+        }
+        reg("nexscore.resume_game") { actionHost.openSurface("nexscore?resume=1") }
+        reg("nexscore.get_career") { actionHost.getNexScoreCareer() }
     }
 
     suspend fun executeFunction(

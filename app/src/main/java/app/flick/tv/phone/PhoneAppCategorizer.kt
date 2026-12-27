@@ -128,7 +128,11 @@ object PhoneAppCategorizer {
         overrides: Map<String, PhoneAppCategory> = emptyMap(),
     ): PhoneAppCategory {
         if (VirtualAppCatalogueBuilder.isVirtualPackage(app.packageName)) {
-            return PhoneAppCategory.INTEGRATED
+            return if (app.category == ApplicationInfo.CATEGORY_GAME) {
+                PhoneAppCategory.GAMES
+            } else {
+                PhoneAppCategory.INTEGRATED
+            }
         }
         overrides[app.packageName]?.takeIf {
             it != PhoneAppCategory.ALL && it != PhoneAppCategory.INTEGRATED

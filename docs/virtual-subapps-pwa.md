@@ -31,7 +31,7 @@ Every **Smart Home Launcher** Virtual App (**13 Core** + **12 Hermes Domain**) a
 | `team_agora` | Agora | `agora` | Shortcut/Recents | `vapp_team_agora` | — | — |
 | `knowledge_memory` | Memory | `memory` | Shortcut/Recents | `vapp_knowledge_memory` | — | — |
 | `finance` | Finance | `finance` | Shortcut/Recents | `vapp_finance` | — | — |
-| `gameseerr` | GameSeerr | `gameseerr` | Shortcut/Recents | `vapp_gameseerr` | — | — |
+| `nexscore` | NexScore | `nexscore` | System Alias/Recents | `vapp_nexscore` | Live Updates | — |
 | `shop_studio` | Shop Studio | `shop` | Shortcut/Recents | `vapp_shop_studio` | — | — |
 | `omnidesk` | OmniDesk | `omnidesk` | Shortcut/Recents | `vapp_omnidesk` | — | — |
 | `pwa_host` | Web Apps | `webapps` | Shortcut/Recents | `vapp_pwa_host` | — | — |

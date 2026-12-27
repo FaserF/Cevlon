@@ -157,6 +157,9 @@ export function DigitalGamesPanel({
               {(["sauspiel", "wenz", "geier", "solo_herz", "ramsch"] as SchafkopfContract[]).map((c) => (
                 <button key={c} type="button" onClick={() => applyMove((s) => performDigitalHumanMove(s, { kind: "declare_contract", contract: c, rufsauSuit: "Eichel" }))} className="rounded-lg bg-accent-soft px-2.5 py-1 font-semibold capitalize text-accent-text">{c.replace("_", " ")}</button>
               ))}
+              {(["Gras", "Schellen"] as const).map((suit) => (
+                <button key={suit} type="button" onClick={() => applyMove((s) => performDigitalHumanMove(s, { kind: "declare_contract", contract: "sauspiel", rufsauSuit: suit }))} className="rounded-lg border border-border bg-surface px-2.5 py-1 text-text">Sauspiel {suit}</button>
+              ))}
             </div>
           )}
 
@@ -211,7 +214,9 @@ export function DigitalGamesPanel({
                         }
                         if (gameId === "romme" && human.melded && !isSelected) {
                           setSelectedIds([card.id]);
+                          return;
                         }
+                        setSelectedIds([]);
                         applyMove((s) => performDigitalHumanMove(s, isRommeLike ? { kind: "discard", cardId: card.id } : { kind: "play_card", cardId: card.id }));
                       }}
                       className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${isSelected ? "border-warn bg-warn-soft text-text" : canClick ? "border-accent/60 bg-accent-soft text-text hover:bg-accent/35" : "border-border bg-surface/50 text-text-muted opacity-50"}`}>

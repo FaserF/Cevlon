@@ -49,7 +49,7 @@ def _build_env(tmp_path: Path) -> tuple[TestClient, NexScoreSyncStore, NexScoreG
 def test_catalog_coverage_and_quadratic_curve(tmp_path: Path) -> None:
     _, _, svc = _build_env(tmp_path)
     assert EXP_FACTOR == 250
-    assert len(SCOREBOARD_GAMES) == 11
+    assert len(SCOREBOARD_GAMES) == 13
     assert len(DIGITAL_GAMES) == 7
     assert len(PARTY_DECK_GAMES) == 4
     assert len(SUDOKU_VARIANTS) == 4

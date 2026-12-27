@@ -37,9 +37,11 @@ import de.faserf.agy.model.AgyAccountQuota
 import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
 import de.faserf.agy.model.AgyExecutionMode
+import de.faserf.agy.model.AgyFleetCounts
 import de.faserf.agy.model.AgyPaseoWorker
 import de.faserf.agy.model.AgyRelayFallback
 import de.faserf.agy.model.AgySnapshot
+import de.faserf.agy.model.AgyTriageState
 import de.faserf.desktop.i18n.LocalDesktopI18n
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.LocalFaserfPalette
@@ -55,6 +57,11 @@ import de.faserf.tokens.FaserfEcoAccents
 @Composable
 internal fun DesktopAgentsSessionsTab(
     sessions: List<AgyChatSession>,
+    fleetCounts: AgyFleetCounts = AgyFleetCounts(),
+    triageFilter: String = "all",
+    sourceFilter: String = "all",
+    onTriageFilterChange: (String) -> Unit = {},
+    onSourceFilterChange: (String) -> Unit = {},
     paseoWorkers: List<AgyPaseoWorker>,
     activeSessionId: String?,
     messages: List<AgyChatMessage>,
@@ -65,6 +72,8 @@ internal fun DesktopAgentsSessionsTab(
     onExecModeChange: (AgyExecutionMode) -> Unit,
     onRelayFallbackChange: (AgyRelayFallback) -> Unit,
     onSelectSession: (String) -> Unit,
+    onAnswerOption: (AgyChatSession, Int, String) -> Unit = { _, _, _ -> },
+    onApproveSession: (AgyChatSession, Boolean) -> Unit = { _, _ -> },
     onNewSession: () -> Unit,
     onSendPrompt: (String) -> Unit,
     onStopWorker: (String) -> Unit,
@@ -75,12 +84,25 @@ internal fun DesktopAgentsSessionsTab(
     val agentAccentText = if (palette.isDark) Color(FaserfEcoAccents.Jellyfin.accentTextDark) else Color(FaserfEcoAccents.Jellyfin.accentTextLight)
     var draft by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
-    val filtered = remember(sessions, search) {
-        if (search.isBlank()) sessions else sessions.filter { it.title.contains(search, true) }
+    val filtered = remember(sessions, search, triageFilter, sourceFilter) {
+        sessions.filter { s ->
+            val arch = s.archived || s.triageState == AgyTriageState.ARCHIVED
+            val matchTriage = when (triageFilter) {
+                "archived" -> arch
+                "needs_attention" -> !arch && s.triageState.needsAttention
+                "running" -> !arch && s.triageState == AgyTriageState.RUNNING
+                "swarms" -> !arch && (s.swarmRole != null || s.childSessionIds.isNotEmpty())
+                "done" -> !arch && s.triageState == AgyTriageState.DONE
+                else -> !arch
+            }
+            val matchSrc = sourceFilter == "all" || s.source.wireValue.equals(sourceFilter, true)
+            val matchSearch = search.isBlank() || s.title.contains(search, true) || s.summary1l.contains(search, true)
+            matchTriage && matchSrc && matchSearch
+        }
     }
 
     Row(modifier = Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Column(modifier = Modifier.weight(0.36f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.weight(0.38f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = search,
@@ -90,6 +112,18 @@ internal fun DesktopAgentsSessionsTab(
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = onNewSession) { Text("New") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                ProviderPill("All (${fleetCounts.total})", triageFilter == "all") { onTriageFilterChange("all") }
+                ProviderPill("Attention (${fleetCounts.attentionTotal})", triageFilter == "needs_attention") { onTriageFilterChange("needs_attention") }
+                ProviderPill("Run (${fleetCounts.running})", triageFilter == "running") { onTriageFilterChange("running") }
+                ProviderPill("Done (${fleetCounts.done})", triageFilter == "done") { onTriageFilterChange("done") }
+                ProviderPill("Arch (${fleetCounts.archived})", triageFilter == "archived") { onTriageFilterChange("archived") }
+            }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (src in listOf("all", "agy", "swarm", "paseo", "hermes")) {
+                    ProviderPill(if (src == "all") "All" else src.uppercase(), sourceFilter == src) { onSourceFilterChange(src) }
+                }
             }
             LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (paseoWorkers.isNotEmpty()) {
@@ -119,9 +153,23 @@ internal fun DesktopAgentsSessionsTab(
                         border = BorderStroke(1.dp, if (selected) agentAccent else palette.hairline),
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(s.title.ifBlank { s.id.take(12) }, color = palette.text, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            if (s.project.isNotBlank()) Text(s.project, color = palette.textMuted, fontSize = 11.sp)
+                            Text("${s.source.wireValue.uppercase()}${if (s.nodeName.isNotBlank()) " · ${s.nodeName}" else ""} · ${s.triageState.wireValue}", color = palette.textMuted, fontSize = 10.sp)
+                            if (s.summary1l.isNotBlank()) Text(s.summary1l, color = palette.textMuted, fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val q = s.pendingQuestion
+                            if (q != null) {
+                                Text(q.prompt, color = agentAccentText, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 2)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    q.options.take(3).forEach { opt ->
+                                        OutlinedButton(onClick = { onAnswerOption(s, opt.index, opt.label) }) { Text(opt.label, fontSize = 10.sp) }
+                                    }
+                                    if (q.kind == "plan_approval" || q.kind == "permission") {
+                                        Button(onClick = { onApproveSession(s, true) }) { Text("Approve", fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { onApproveSession(s, false) }) { Text("Reject", fontSize = 10.sp) }
+                                    }
+                                }
+                            }
                         }
                     }
                 }

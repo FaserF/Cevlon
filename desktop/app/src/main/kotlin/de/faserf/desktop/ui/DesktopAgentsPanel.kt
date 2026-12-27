@@ -28,9 +28,11 @@ import de.faserf.agy.client.HaAgyWsClient
 import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
 import de.faserf.agy.model.AgyExecutionMode
+import de.faserf.agy.model.AgyFleetCounts
 import de.faserf.agy.model.AgyPaseoWorker
 import de.faserf.agy.model.AgyRelayFallback
 import de.faserf.agy.model.AgySnapshot
+import de.faserf.agy.model.AgyTriageState
 import de.faserf.agy.quota.AgyQuotaSmartRanker
 import de.faserf.desktop.state.DesktopHubApiClient
 import de.faserf.desktop.state.DesktopPluginHost
@@ -60,6 +62,9 @@ fun DesktopAgentsPanel(
     var activeTab by remember { mutableStateOf("sessions") }
     var snapshot by remember { mutableStateOf(AgySnapshot()) }
     var sessions by remember { mutableStateOf<List<AgyChatSession>>(emptyList()) }
+    var fleetCounts by remember { mutableStateOf(AgyFleetCounts()) }
+    var triageFilter by remember { mutableStateOf("all") }
+    var sourceFilter by remember { mutableStateOf("all") }
     var activeSessionId by remember { mutableStateOf<String?>(null) }
     var messages by remember { mutableStateOf<List<AgyChatMessage>>(emptyList()) }
     var paseoWorkers by remember { mutableStateOf<List<AgyPaseoWorker>>(emptyList()) }
@@ -106,8 +111,13 @@ fun DesktopAgentsPanel(
             wsClient.fetchSnapshot(haUrl, haToken).onSuccess { snap ->
                 snapshot = snap
                 haOk = true
-                snap.instances.firstOrNull()?.entryId?.let { eid ->
-                    wsClient.fetchSessions(haUrl, haToken, eid).onSuccess { sessions = it }
+                wsClient.fetchFleetSessions(haUrl, haToken, includeArchived = true).onSuccess { fleet ->
+                    sessions = fleet.sessions
+                    fleetCounts = fleet.counts
+                }.onFailure {
+                    snap.instances.firstOrNull()?.entryId?.let { eid ->
+                        wsClient.fetchSessions(haUrl, haToken, eid).onSuccess { sessions = it }
+                    }
                 }
             }.onFailure { status = it.message.orEmpty() }
         }
@@ -169,6 +179,11 @@ fun DesktopAgentsPanel(
         when (activeTab) {
             "sessions" -> DesktopAgentsSessionsTab(
                 sessions = sessions,
+                fleetCounts = fleetCounts,
+                triageFilter = triageFilter,
+                sourceFilter = sourceFilter,
+                onTriageFilterChange = { triageFilter = it },
+                onSourceFilterChange = { sourceFilter = it },
                 paseoWorkers = paseoWorkers,
                 activeSessionId = activeSessionId,
                 messages = messages,
@@ -181,6 +196,20 @@ fun DesktopAgentsPanel(
                 onSelectSession = { sid ->
                     activeSessionId = sid
                     if (haConfigured) scope.launch { wsClient.fetchSessionHistory(haUrl, haToken, sid, activeNode?.entryId).onSuccess { messages = it } }
+                },
+                onAnswerOption = { s, idx, label ->
+                    scope.launch {
+                        wsClient.answerSession(haUrl, haToken, s.id, s.nodeEntryId.ifBlank { null }, s.source.wireValue, text = label, optionIndices = listOf(idx))
+                            .onSuccess { status = "Answered '$label'"; refreshAll() }
+                            .onFailure { status = it.message.orEmpty() }
+                    }
+                },
+                onApproveSession = { s, ok ->
+                    scope.launch {
+                        wsClient.answerSession(haUrl, haToken, s.id, s.nodeEntryId.ifBlank { null }, s.source.wireValue, approve = ok)
+                            .onSuccess { status = if (ok) "Approved" else "Rejected"; refreshAll() }
+                            .onFailure { status = it.message.orEmpty() }
+                    }
                 },
                 onNewSession = { activeSessionId = null; messages = emptyList() },
                 onSendPrompt = { txt ->

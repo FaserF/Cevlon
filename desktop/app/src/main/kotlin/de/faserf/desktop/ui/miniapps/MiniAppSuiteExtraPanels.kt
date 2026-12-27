@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Finance, Shop Studio, Team Agora & Kanban, GameSeerr, and Smart Home Mini-Apps on Desktop. */
+/** Finance, Shop Studio, Team Agora & Kanban, and Smart Home Mini-Apps on Desktop. */
 @Composable
 fun MiniAppFinancePanel(api: DesktopHubApiClient) {
     val scope = rememberCoroutineScope()
@@ -187,61 +187,6 @@ fun MiniAppTeamAgoraPanel(api: DesktopHubApiClient) {
                 items(projects, key = { p -> "proj:${p.optString("id").ifBlank { p.optString("title", p.optString("topic")) }}" }) { p ->
                     GlassCard(modifier = Modifier.fillMaxWidth()) {
                         Text("Agora: ${p.optString("title", p.optString("topic"))}", modifier = Modifier.padding(12.dp), color = DesktopColors.TextMuted)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun MiniAppGameSeerrPanel(api: DesktopHubApiClient) {
-    val scope = rememberCoroutineScope()
-    var query by remember { mutableStateOf("") }
-    var games by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var loading by remember { mutableStateOf(true) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    suspend fun load(q: String = "") {
-        loading = true
-        errorMsg = null
-        runCatching {
-            val res = if (q.isBlank()) api.getJson("/api/games/discover") else api.getJson("/api/games/search?q=${java.net.URLEncoder.encode(q, Charsets.UTF_8)}")
-            val arr = res.optJSONArray("games") ?: res.optJSONArray("results") ?: JSONArray()
-            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-        }.onSuccess { games = it }
-            .onFailure { errorMsg = it.message ?: "Failed to load games" }
-        loading = false
-    }
-
-    LaunchedEffect(Unit) { load() }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = query, onValueChange = { query = it }, placeholder = { Text(tr("desk_pl_search_pc_switch_games")) }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(onClick = { scope.launch { load(query.trim()) } }) { Text(tr("desk_pl_search")) }
-        }
-        when {
-            loading -> repeat(3) { FaserfDesktopSkeleton(modifier = Modifier.fillMaxWidth().height(56.dp)) }
-            errorMsg != null -> GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(errorMsg.orEmpty(), color = DesktopColors.Danger, modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = { scope.launch { load(query.trim()) } }) { Text(tr("desk_retry")) }
-                }
-            }
-            games.isEmpty() -> GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
-            }
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(games, key = { g -> "game:${g.optString("id").ifBlank { g.optString("title", g.optString("name")) }}" }) { g ->
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(g.optString("title", g.optString("name")), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                                Text(g.optString("platform", g.optString("release_date")), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-                            }
-                            OutlinedButton(onClick = { scope.launch { api.postJson("/api/games/request", JSONObject().put("title", g.optString("title", g.optString("name")))) } }) { Text(tr("desk_pl_request")) }
-                        }
                     }
                 }
             }

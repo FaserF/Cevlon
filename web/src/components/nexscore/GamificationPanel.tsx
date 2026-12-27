@@ -11,6 +11,7 @@ import {
 
 const LEADERBOARD_MODES: Array<{ id: GamificationLeaderboardMode; label: string }> = [
   { id: "alltime", label: "All-Time" },
+  { id: "elo", label: "Elo" },
   { id: "season", label: "Season" },
   { id: "recent30d", label: "30d" },
   { id: "efficiency", label: "Efficiency" },

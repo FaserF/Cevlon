@@ -101,6 +101,7 @@ class TvCompanionActions(
     fun listAppsJson(): JSONObject {
         val pm = context.packageManager
         val arr = JSONArray()
+        TvCompanionVirtualApps.appendVirtualApps(arr)
         val intents = listOf(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER),
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER),
@@ -121,6 +122,7 @@ class TvCompanionActions(
 
     fun launchApp(pkg: String): JSONObject {
         val cleanPkg = pkg.trim()
+        TvCompanionVirtualApps.tryLaunchVirtualApp(context, cleanPkg)?.let { return it }
         if (!PACKAGE_NAME_RE.matches(cleanPkg)) return JSONObject().put("ok", false).put("error", "Invalid package name")
         val pm = context.packageManager
         val intent = pm.getLeanbackLaunchIntentForPackage(cleanPkg) ?: pm.getLaunchIntentForPackage(cleanPkg)

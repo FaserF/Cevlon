@@ -37,6 +37,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.faserf.designsystem.game.FaserfAchievementPillToast
+import de.faserf.designsystem.game.FaserfCareerToast
+import de.faserf.designsystem.game.FaserfToastKind
 import de.faserf.nexscore.core.GameCatalogEntry
 import de.faserf.nexscore.core.GameCategory
 import de.faserf.nexscore.core.Player
@@ -121,6 +124,8 @@ fun NexScoreScreen(
                 when (state.activeTab) {
                     NexScoreHubTab.HUB -> HubCatalogGrid(controller, state, isTv)
                     NexScoreHubTab.PLAYERS -> PlayersPanel(controller, state, isTv)
+                    NexScoreHubTab.DISCOVER -> DiscoverGamesPanel(isTv)
+                    NexScoreHubTab.LIBRARY -> InstalledGamesLibraryPanel(isTv)
                     NexScoreHubTab.HISTORY -> HistoryPanel(controller, state, isTv)
                     NexScoreHubTab.LEADERBOARD -> LeaderboardPanel(state, isTv)
                     NexScoreHubTab.CAREER -> CareerPanel(controller, state, isTv)
@@ -133,6 +138,26 @@ fun NexScoreScreen(
             "phase10_digital", "romme_digital", "schafkopf_digital",
             -> NexScoreDigitalScreen(gameId = gameId, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
             "volleyball", "volleyball_beach" -> VolleyballScoreboardView(controller, state, isTv, onBack = { controller.openGame(null) })
+            "skyjo" -> Column(modifier = Modifier.fillMaxSize()) {
+                NexScoreTopBar(title = "Skyjo", isTv = isTv, onBack = { controller.openGame(null) })
+                SkyjoScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("skyjo", scores) }
+            }
+            "doppelkopf" -> Column(modifier = Modifier.fillMaxSize()) {
+                NexScoreTopBar(title = "Doppelkopf", isTv = isTv, onBack = { controller.openGame(null) })
+                DoppelkopfScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("doppelkopf", scores) }
+            }
+            "connect4", "checkers", "reversi", "ultimate_ttt" -> Column(modifier = Modifier.fillMaxSize()) {
+                NexScoreTopBar(
+                    title = state.activeGameId.orEmpty().replace("_", " ").replaceFirstChar { it.uppercase() },
+                    isTv = isTv,
+                    onBack = { controller.openGame(null) },
+                )
+                NexScoreBoardGameScreen(
+                    gameId = gameId,
+                    isTv = isTv,
+                    onMatchFinish = { scores -> controller.recordSession(gameId, scores) },
+                )
+            }
             else -> NexScoreScoreboardScreen(gameId = gameId, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
         }
     }
@@ -148,6 +173,18 @@ fun NexScoreScreen(
     }
     WinnerConfettiOverlay(trigger = state.confettiTrigger)
     state.pendingXpAward?.let { award ->
+        Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 16.dp, end = 16.dp)) {
+            FaserfAchievementPillToast(
+                toast = FaserfCareerToast(
+                    id = "${award.gameId}_${award.newLevel}_${award.breakdown.totalXp}",
+                    kind = if (award.leveledUp) FaserfToastKind.LEVEL_UP else FaserfToastKind.ACHIEVEMENT,
+                    title = if (award.leveledUp) "Level ${award.newLevel}!" else "Match Complete",
+                    subtitle = award.unlockedAchievements.firstOrNull()?.title ?: "Career XP Updated",
+                    xpReward = award.breakdown.totalXp,
+                ),
+                onDismiss = {},
+            )
+        }
         GameEndXpOverlay(award = award, isTv = isTv, onDismiss = controller::dismissXpAward)
     }
     if (showRules) InAppRulesDialog(gameId = state.activeGameId, onDismiss = { showRules = false })
@@ -164,6 +201,8 @@ private fun HubTabBar(
 ) {
     val tabs = listOf(
         NexScoreHubTab.HUB to stringResource(R.string.nexscore_tab_hub),
+        NexScoreHubTab.DISCOVER to "Discover",
+        NexScoreHubTab.LIBRARY to "Installed",
         NexScoreHubTab.PLAYERS to stringResource(R.string.nexscore_tab_players),
         NexScoreHubTab.HISTORY to stringResource(R.string.nexscore_tab_history),
         NexScoreHubTab.LEADERBOARD to stringResource(R.string.nexscore_tab_leaderboard),
@@ -220,6 +259,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
             item { NexScoreFocusButton(stringResource(R.string.nexscore_cat_scoreboards), { selectedCategory = GameCategory.SCOREBOARD }, isTv = isTv, outlined = selectedCategory != GameCategory.SCOREBOARD) }
             item { NexScoreFocusButton(stringResource(R.string.nexscore_cat_digital), { selectedCategory = GameCategory.DIGITAL }, isTv = isTv, outlined = selectedCategory != GameCategory.DIGITAL) }
             item { NexScoreFocusButton(stringResource(R.string.nexscore_cat_decks), { selectedCategory = GameCategory.PARTY_DECK }, isTv = isTv, outlined = selectedCategory != GameCategory.PARTY_DECK) }
+            item { NexScoreFocusButton("Boards", { selectedCategory = GameCategory.BOARD_GAME }, isTv = isTv, outlined = selectedCategory != GameCategory.BOARD_GAME) }
             item { NexScoreFocusButton(stringResource(R.string.nexscore_cat_sudoku), { selectedCategory = GameCategory.SUDOKU }, isTv = isTv, outlined = selectedCategory != GameCategory.SUDOKU) }
         }
         LazyVerticalGrid(
@@ -234,6 +274,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
                     GameCategory.SCOREBOARD -> NexScorePalette.Accent
                     GameCategory.DIGITAL -> NexScorePalette.Cyan
                     GameCategory.PARTY_DECK -> NexScorePalette.Rose
+                    GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.SUDOKU -> NexScorePalette.Emerald
                 }
                 val isFav = entry.id in state.favorites
@@ -324,7 +365,17 @@ private fun PlayersPanel(controller: NexScoreController, state: NexScoreUiState,
         }
         items(state.groups, key = { it.id }) { grp ->
             val names = grp.playerIds.joinToString(", ") { controller.playerName(it) }
-            NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
+            if (state.room.roomCode.isNotBlank()) {
+            val base = state.room.hubWsUrl.ifBlank { "http://localhost:8090" }
+                .replaceFirst("wss://", "https://").replaceFirst("ws://", "http://").trimEnd('/')
+            FaserfCouchJoinQrStage(
+                roomCode = state.room.roomCode,
+                joinUrl = "$base/?nexscore_room=${state.room.roomCode}",
+                title = "Jackbox Couch Party — Scan to Join",
+                compact = !isTv,
+            )
+        }
+        NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text("${grp.name} · ${grp.playerIds.size} members", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.SemiBold)
@@ -403,57 +454,6 @@ private fun LeaderboardPanel(state: NexScoreUiState, isTv: Boolean) {
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun MultiplayerRoomPanel(controller: NexScoreController, state: NexScoreUiState, isTv: Boolean) {
-    var codeInput by remember { mutableStateOf("") }
-    var wsInput by remember { mutableStateOf(state.room.hubWsUrl) }
-    Column(
-        modifier = Modifier.fillMaxSize().padding(if (isTv) 28.dp else 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
-            Text("5-Digit Hub Room Sync", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
-            Text("Status: ${state.room.status.name}  |  Code: ${state.room.roomCode.ifBlank { "—" }}", color = NexScorePalette.Emerald, fontWeight = FontWeight.SemiBold)
-            if (state.room.peers.isNotEmpty()) {
-                Text("Peers: ${state.room.peers.joinToString(", ")}", color = NexScorePalette.TextPrimary, fontSize = 12.sp)
-            }
-            if (state.room.lastEvent.isNotBlank()) {
-                Text(state.room.lastEvent, color = NexScorePalette.TextSecondary, fontSize = 12.sp)
-            }
-        }
-        OutlinedTextField(
-            value = wsInput,
-            onValueChange = { wsInput = it },
-            label = { Text("Hub Base or WS URL (https://... or wss://...)") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            colors = nexScoreTextFieldColors(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            NexScoreFocusButton(stringResource(R.string.nexscore_room_host), { controller.hostRoom(wsInput) }, isTv = isTv, containerColor = NexScorePalette.Emerald)
-            OutlinedTextField(
-                value = codeInput,
-                onValueChange = { if (it.length <= 5 && it.all(Char::isDigit)) codeInput = it },
-                label = { Text(stringResource(R.string.nexscore_room_code_hint)) },
-                singleLine = true,
-                modifier = Modifier.weight(1f),
-                colors = nexScoreTextFieldColors(),
-            )
-            NexScoreFocusButton(stringResource(R.string.nexscore_room_join), { controller.joinRoom(codeInput, wsInput) }, isTv = isTv)
-            NexScoreFocusButton("Hub Sync", controller::syncWithHub, isTv = isTv, outlined = true)
-            if (state.room.roomCode.isNotBlank()) {
-                NexScoreFocusButton("Push State", {
-                    controller.broadcastStateSummary("volleyball", mapOf("teamA" to state.volleyball.currentSet.scoreA, "teamB" to state.volleyball.currentSet.scoreB))
-                }, isTv = isTv, outlined = true)
-                NexScoreFocusButton(stringResource(R.string.nexscore_room_leave), controller::leaveRoom, isTv = isTv, outlined = true)
-            }
-        }
-        if (state.hubSyncStatus.isNotBlank()) {
-            NexScoreBadge("Sync: ${state.hubSyncStatus}", NexScorePalette.Cyan)
         }
     }
 }

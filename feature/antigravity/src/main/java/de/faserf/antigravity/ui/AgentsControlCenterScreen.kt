@@ -289,4 +289,35 @@ fun AgentsControlCenterScreen(
             onEquipHat = { controller.equipHat(it) }, onDismiss = { controller.setWardrobeOpen(false) },
         )
     }
+
+    val hudSession = state.tvHudSession
+    if (isTv && hudSession != null && !state.cinemaPlaying) {
+        Box(
+            modifier = Modifier.fillMaxSize().padding(20.dp),
+            contentAlignment = androidx.compose.ui.Alignment.TopEnd,
+        ) {
+            AgyTvCornerHudPill(
+                session = hudSession,
+                de = lang.startsWith("de", ignoreCase = true),
+                onAnswer = { controller.openQuickAnswer(hudSession) },
+                onDismiss = { controller.dismissTvHud() },
+            )
+        }
+    }
+
+    val qaSession = state.quickAnswerSession
+    if (qaSession != null) {
+        AgyTvQuickAnswerModal(
+            session = qaSession,
+            de = lang.startsWith("de", ignoreCase = true),
+            onAnswerOption = { idx, label -> controller.answerSession(qaSession, text = label, optionIndices = listOf(idx)) },
+            onApprove = { ok -> controller.answerSession(qaSession, approve = ok) },
+            onSendReply = { txt -> controller.answerSession(qaSession, text = txt) },
+            onContinueOnPhone = {
+                controller.avfController.openExternalUrl(HaAgyServiceClient.buildPhoneHandoffUri(qaSession.nodeEntryId, qaSession.id))
+                controller.openQuickAnswer(null)
+            },
+            onDismiss = { controller.openQuickAnswer(null) },
+        )
+    }
 }

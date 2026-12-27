@@ -22,6 +22,8 @@ from .core import (
     list_decks,
     load_deck,
 )
+from .couch_routes import build_couch_router
+from .discover import build_discover_router
 from .gamification import NexScoreGamificationService
 from .rooms import NexScoreRoomManager
 from .sync_store import SYNC_COLLECTIONS, NexScoreSyncStore
@@ -418,6 +420,29 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         except (ValueError, TypeError) as exc:
             return JSONResponse({"error": "invalid_preferences", "message": str(exc)}, status_code=400)
 
+    @router.post("/gamification/ecosystem-event", dependencies=auth_deps)
+    async def post_ecosystem_event(request: Request) -> Any:
+        blocked = _gamification_gate()
+        if blocked is not None:
+            return blocked
+        try:
+            body = await request.json()
+        except ValueError:
+            return JSONResponse({"error": "invalid_json"}, status_code=400)
+        pid = str(body.get("player_id") or "").strip()
+        domain = str(body.get("domain") or "").strip()
+        if not pid or not domain:
+            return JSONResponse({"error": "missing_player_or_domain"}, status_code=400)
+        try:
+            return gamification.award_ecosystem_event(
+                pid,
+                domain,
+                minutes=int(body.get("minutes") or 0),
+                event_id=str(body["event_id"]) if body.get("event_id") else None,
+            )
+        except (ValueError, TypeError) as exc:
+            return JSONResponse({"error": "invalid_ecosystem_event", "message": str(exc)}, status_code=400)
+
     @router.post("/volleyball/pdf", dependencies=auth_deps)
     async def export_volleyball_pdf(request: Request) -> Any:
         blocked = _gate()
@@ -439,4 +464,6 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
             headers={"Content-Disposition": f'attachment; filename="volleyball-{safe_id}.pdf"'},
         )
 
+    router.include_router(build_discover_router(state=state, auth_deps=auth_deps))
+    router.include_router(build_couch_router(state=state, auth_deps=auth_deps))
     return router

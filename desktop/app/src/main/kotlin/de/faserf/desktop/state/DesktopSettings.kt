@@ -97,6 +97,7 @@ data class DesktopHotkeyConfig(
 data class DesktopPreferences(
     val cinema: CinemaSettings = CinemaSettings(),
     val forceTvMode: Boolean = false,
+    val uiMode: String = "auto",
     val language: String = "system",
     val mediaHubBaseUrl: String = "",
     val tvCompanionHost: String = "",
@@ -146,6 +147,7 @@ data class DesktopPreferences(
         put("schemaVersion", 1)
         put("cinema", cinema.toJson())
         put("forceTvMode", forceTvMode)
+        put("uiMode", uiMode)
         put("language", language)
         put("mediaHubBaseUrl", mediaHubBaseUrl)
         put("tvCompanionHost", tvCompanionHost)
@@ -206,6 +208,7 @@ data class DesktopPreferences(
             return DesktopPreferences(
                 cinema = cinema,
                 forceTvMode = obj.optBoolean("forceTvMode", false),
+                uiMode = obj.optString("uiMode", "").ifBlank { if (obj.optBoolean("forceTvMode", false)) "tv" else "auto" },
                 language = obj.optString("language", "system").ifBlank { "system" },
                 mediaHubBaseUrl = obj.optString("mediaHubBaseUrl", ""),
                 tvCompanionHost = obj.optString("tvCompanionHost", ""),

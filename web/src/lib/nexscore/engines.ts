@@ -221,6 +221,8 @@ export function getScoreboardRuleSummary(id: ScoreboardId): string {
     case "qwixx": return "Per-player tabbed sheets, classic/mixedColors/mixedNumbers, triangular sum & lock bonus.";
     case "romme": return "Leftover hand values; double if winner had Hand-Rommé.";
     case "phase10": return "Complete Phases 1–10 (Classic, Masters, Level Up, Duel or custom) keeping points lowest.";
+    case "skyjo": return "Lowest total score wins; ender gets ×2 round points if not strictly lowest; ends at 100.";
+    case "doppelkopf": return "Zero-sum Re vs. Kontra scoring with Solo, Ansagen, Sonderpunkte, Bock ×2 & 5P sit-out.";
     case "generic": return "Custom delta per player, target score & optional lowest-wins ranking.";
   }
 }
@@ -234,6 +236,8 @@ export function getRulesModalEntries(): Array<{ id: string; title: string; rules
     { id: "qwixx", title: "Qwixx", rules: "Cross left-to-right. Passive players may cross white sum. Lock row at end cell with >= 5 crosses (+1 bonus cross). Ends at 2 locked rows or 4 misthrows." },
     { id: "romme", title: "Rommé", rules: "104 cards + 4 Jokers. Initial meld requires >= 40 pts (runs of 3+ or sets of 3+). After melding, lay off onto table melds." },
     { id: "phase10", title: "Phase 10", rules: "108 cards (96 numbered + 8 Wilds + 4 Skips). Complete Phases 1–10 in order; keep leftover card points lowest." },
+    { id: "skyjo", title: "Skyjo", rules: "Lowest score wins at 100-pt limit. If the round ender does not have the strictly lowest positive score, their round score doubles." },
+    { id: "doppelkopf", title: "Doppelkopf", rules: "4-player zero-sum (optional 5P sit-out). Re vs. Kontra base + Ansagen + Sonderpunkte; Bock doubles round value; Solo scores ×3." },
     { id: "sudoku", title: "Sudoku", rules: "Standard, Diagonal, Hyper & Mini 6x6. Unique solution enforced. Play 21-level Campaign, Co-op room sync, or Vs-Bots." },
   ];
 }

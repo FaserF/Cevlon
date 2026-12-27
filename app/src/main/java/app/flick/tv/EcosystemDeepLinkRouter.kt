@@ -157,9 +157,11 @@ internal object EcosystemDeepLinkRouter {
                 ecosystem.openSurfaceById("routines", standalone = standalone)
                 true
             }
-            "nexscore" -> {
+            "nexscore", "games", "games_hub", "gameseerr", "game_seerr" -> {
+                val isLegacyDiscover = host == "gameseerr" || host == "game_seerr"
                 val gameId = uri.getQueryParameter("game")?.takeIf { it.isNotBlank() }
                     ?: firstSeg.takeIf { it.isNotBlank() }
+                    ?: if (isLegacyDiscover) "discover" else null
                 val roomCode = uri.getQueryParameter("room")?.takeIf { it.isNotBlank() }
                 ecosystem.openOverlay(EcosystemOverlay.NexScore(initialGameId = gameId, initialRoomCode = roomCode), standalone)
                 true
@@ -228,6 +230,7 @@ internal object EcosystemDeepLinkRouter {
                     sub.startsWith("hermes") || sub.startsWith("jarvis") -> "hermes"
                     sub.startsWith("media") || sub.startsWith("music") -> "music"
                     sub.startsWith("jellyfin") || sub.startsWith("cinema") -> "cinema"
+                    sub.startsWith("nexscore") || sub.startsWith("game") -> "nexscore"
                     else -> "settings"
                 }
             }

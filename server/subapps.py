@@ -123,11 +123,20 @@ _BY_ID: dict[str, SubAppSpec] = {s.id.lower(): s for s in SUBAPP_CATALOG}
 _BY_SLUG: dict[str, SubAppSpec] = {s.pwa_subdomain_slug.lower(): s for s in SUBAPP_CATALOG}
 
 
+_LEGACY_SUBAPP_ALIASES: dict[str, str] = {
+    "gameseerr": "nexscore",
+    "game_seerr": "nexscore",
+    "games": "nexscore",
+    "games_hub": "nexscore",
+}
+
+
 def find_subapp(id_or_slug: str | None) -> SubAppSpec | None:
     if not id_or_slug:
         return None
     key = id_or_slug.strip().lower()
-    return _BY_ID.get(key) or _BY_SLUG.get(key)
+    canonical = _LEGACY_SUBAPP_ALIASES.get(key, key)
+    return _BY_ID.get(canonical) or _BY_SLUG.get(canonical)
 
 
 def _normalize_host(raw: str | None) -> str:

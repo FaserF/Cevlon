@@ -9,6 +9,7 @@ import html
 import json
 import logging
 import os
+import sys
 import time
 
 import aiohttp
@@ -35,6 +36,7 @@ from .webhooks_extra_helpers import (  # noqa: F401
 )
 
 log = logging.getLogger("hub.webhooks.extra")
+_HERMES_SCRIPTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personal", "hermes", "scripts")
 
 extra_webhook_routes = web.RouteTableDef()
 _GH_EVENT_DEDUP: dict[str, float] = {}
@@ -194,12 +196,8 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
 
     target_number = clean_sender or sender_number
     try:
-        import sys
-        from pathlib import Path
-
-        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
-        if scripts_dir not in sys.path:
-            sys.path.insert(0, scripts_dir)
+        if _HERMES_SCRIPTS_DIR not in sys.path:
+            sys.path.insert(0, _HERMES_SCRIPTS_DIR)
         import world_state_engine
 
         world_state_engine.extract_implicit_intents_from_text(text, source=f"whatsapp:{sender_name}")
@@ -453,8 +451,7 @@ async def youtube_webhook(request: web.Request) -> web.Response:
     if yt_secret:
         sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
         algo, _, provided_hex = sig_hdr.partition("=")
-        digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
-        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), digest_fn).hexdigest()
+        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1).hexdigest()
         if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
             return web.json_response({"error": "invalid signature"}, status=401)
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)
@@ -483,11 +480,7 @@ async def komodo_webhook(request: web.Request) -> web.Response:
     if err := _check_webhook_guard(request, "komodo"):
         return err
     expected = os.getenv("KOMODO_WEBHOOK_SECRET") or os.getenv("HUB_SHARED_SECRET", "")
-    token = (
-        request.headers.get("Authorization", "").replace("Bearer ", "").strip()
-        or request.headers.get("X-Komodo-Secret", "").strip()
-        or request.query.get("token", "").strip()
-    )
+    token = request.headers.get("Authorization", "").replace("Bearer ", "").strip() or request.headers.get("X-Komodo-Secret", "").strip() or request.query.get("token", "").strip()
     if expected and (not token or not hmac.compare_digest(token, expected)):
         return web.json_response({"error": "unauthorized"}, status=401)
     try:

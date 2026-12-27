@@ -1,9 +1,12 @@
 package de.faserf.desktop.secrets
 
 import de.faserf.desktop.DesktopCache
+import de.faserf.desktop.linux.LinuxPlatform
+import de.faserf.desktop.linux.LinuxSecretStore
 import de.faserf.plugin.PluginSecretVault
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -123,4 +126,13 @@ class DesktopPluginSecretVault(
 }
 
 fun launcherSecretStore(directory: Path = DesktopCache.dataDirectory()): SecretStore =
-    desktopSecretStore(directory)
+    if (LinuxPlatform.isLinux()) LinuxSecretStoreAdapter(directory) else desktopSecretStore(directory)
+
+/** Adapts [LinuxSecretStore] (AES-256-GCM keyfile vault in `desktop-linux-core`) to [SecretStore]. */
+private class LinuxSecretStoreAdapter(directory: Path) : SecretStore {
+    private val delegate = LinuxSecretStore(directory.resolve("linux-secrets"))
+    override suspend fun get(key: String): ByteArray? = withContext(Dispatchers.IO) { delegate.get(key) }
+    override suspend fun put(key: String, value: ByteArray) = withContext(Dispatchers.IO) { delegate.put(key, value) }
+    override suspend fun delete(key: String) = withContext(Dispatchers.IO) { delegate.delete(key) }
+    override suspend fun deleteAll(prefix: String) = Unit
+}

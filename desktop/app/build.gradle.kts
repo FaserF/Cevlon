@@ -91,6 +91,8 @@ dependencies {
     implementation("de.faserf:nexscore-core:11.2.0")
     implementation("de.faserf:desktop-shell-core:11.3.0")
     implementation("de.faserf:desktop-windows-core:11.3.0")
+    implementation("de.faserf:desktop-linux-core:12.0.4")
+    implementation("de.faserf:tv-shell-core:12.0.4")
     implementation("de.faserf:desktop-remote-agent:11.1.0")
     implementation("de.faserf:remote-control-core:11.1.0")
     implementation("de.faserf:remote-settings-core:11.3.0")

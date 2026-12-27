@@ -18,6 +18,7 @@ import de.faserf.agy.model.AgyAlertEvent
 import de.faserf.agy.model.AgyChatMessage
 import de.faserf.agy.model.AgyChatSession
 import de.faserf.agy.model.AgyExecutionMode
+import de.faserf.agy.model.AgyFleetCounts
 import de.faserf.agy.model.AgyLocalAndroidStatus
 import de.faserf.agy.model.AgyPaseoWorker
 import de.faserf.agy.model.AgyRelayFallback
@@ -67,9 +68,10 @@ data class AgyUiState(
     val companionMenuOpen: Boolean = false,
     val wardrobeOpen: Boolean = false,
     val weather: ZeroGWeather = ZeroGWeather.CLEAR,
-    val season: ZeroGSeason = ZeroGGreetings.currentSeason(),
-    val timeOfDay: ZeroGTimeOfDay = ZeroGGreetings.currentTimeOfDay(),
-    val aiQuip: String? = null,
+    val season: ZeroGSeason = ZeroGGreetings.currentSeason(), val timeOfDay: ZeroGTimeOfDay = ZeroGGreetings.currentTimeOfDay(),
+    val aiQuip: String? = null, val fleetCounts: AgyFleetCounts = AgyFleetCounts(),
+    val triageFilter: String = "all", val sourceFilter: String = "all",
+    val tvHudSession: AgyChatSession? = null, val quickAnswerSession: AgyChatSession? = null,
 ) {
     val activeNode get() = snapshot.instances.firstOrNull { it.entryId == selectedEntryId }
         ?: snapshot.instances.firstOrNull()
@@ -127,7 +129,14 @@ class AgyFeatureController(
         }
         scope.launch { wsClient.remoteSoulJson.collect { mergeRemoteSoul(it) } }
         scope.launch { wsClient.fleetStateChanged.collect { if (anyBackendConfigured()) refreshSnapshot() } }
+        scope.launch { wsClient.fleetDeltas.collect { d -> val cfg = configProvider(); _state.update { s -> val list = AgyFleetActions.upsertSession(s.sessions, d); val hud = if (AgyFleetActions.shouldShowTvHud(d, s.cinemaPlaying, cfg.agyProactiveAlertsEnabled, true)) d else s.tvHudSession; s.copy(sessions = list, fleetCounts = AgyFleetActions.computeFleetCounts(list), tvHudSession = hud) } } }
+        scope.launch { wsClient.resolvedSessionIds.collect { sid -> _state.update { s -> s.copy(pendingAlert = s.pendingAlert?.takeUnless { it.sessionId == sid }, tvHudSession = s.tvHudSession?.takeUnless { it.id == sid }, quickAnswerSession = s.quickAnswerSession?.takeUnless { it.id == sid }) } } }
     }
+    fun setTriageFilter(filter: String) = _state.update { it.copy(triageFilter = filter) }
+    fun setSourceFilter(filter: String) = _state.update { it.copy(sourceFilter = filter) }
+    fun openQuickAnswer(session: AgyChatSession?) = _state.update { it.copy(quickAnswerSession = session, tvHudSession = null) }
+    fun dismissTvHud() = _state.update { it.copy(tvHudSession = null) }
+    fun answerSession(session: AgyChatSession, text: String? = null, optionIndices: List<Int>? = null, approve: Boolean? = null) { scope.launch { AgyFleetActions.answerSession(wsClient, serviceClient, configProvider(), session, text, optionIndices, approve).onSuccess { _state.update { s -> s.copy(quickAnswerSession = null, tvHudSession = null, toastMessage = "Sent to ${session.title}") } } } }
 
     fun updateMediaContext(musicPlaying: Boolean, cinemaPlaying: Boolean, weatherCondition: String? = null) {
         val nextWeather = if (weatherCondition != null) ZeroGWeather.fromCondition(weatherCondition) else _state.value.weather

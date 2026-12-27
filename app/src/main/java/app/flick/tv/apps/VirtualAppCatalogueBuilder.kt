@@ -47,11 +47,15 @@ object VirtualAppCatalogueBuilder {
                     icon = iconDrawable,
                     system = false,
                     artworkIsBanner = bannerDrawable != null,
-                    canUninstall = true,
-                    category = android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED,
+                    canUninstall = app.id != VirtualAppRegistry.CORE_NEXSCORE,
+                    category = if (app.id == "nexscore") {
+                        android.content.pm.ApplicationInfo.CATEGORY_GAME
+                    } else {
+                        android.content.pm.ApplicationInfo.CATEGORY_UNDEFINED
+                    },
                 )
             }
-        val nexScore = if (isPluginActive("nexscore")) {
+        val nexScore = if (base.none { it.packageName == "de.faserf.virtual.nexscore" } && isPluginActive("nexscore")) {
             val manifest = VirtualAppRegistry.findById("nexscore") ?: de.faserf.virtualapps.VirtualAppManifest(
                 id = "nexscore",
                 virtualPackage = "de.faserf.virtual.nexscore",

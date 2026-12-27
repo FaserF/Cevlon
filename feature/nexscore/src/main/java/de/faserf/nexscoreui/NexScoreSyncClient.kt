@@ -198,21 +198,33 @@ class NexScoreSyncClient(
             return
         }
         val httpBase = NexScoreRoomClient.toHttpBase(rawUrl)
+        val setObjects = JSONArray().apply {
+            report.setScores.forEach { scoreStr ->
+                val parts = scoreStr.split(":").map { it.trim().toIntOrNull() ?: 0 }
+                put(JSONObject().put("score_a", parts.getOrElse(0) { 0 }).put("score_b", parts.getOrElse(1) { 0 }))
+            }
+        }
+        val sigMap = JSONObject().apply {
+            report.signatures.forEach { sig ->
+                val roleKey = sig.signerRole.trim().lowercase().replace(" ", "_")
+                val strokeArray = JSONArray().apply {
+                    sig.points.forEach { pt -> put(JSONArray(listOf(pt.first, pt.second))) }
+                }
+                put(roleKey, JSONArray().apply { if (strokeArray.length() > 0) put(strokeArray) })
+            }
+        }
         val payload = JSONObject()
             .put("ruleset", report.ruleSet.name)
             .put("team_a", report.teamAName)
             .put("team_b", report.teamBName)
             .put("sets_score", report.setsScore)
             .put("set_scores", JSONArray(report.setScores))
+            .put("sets", setObjects)
             .put("competition", metadata.competition)
             .put("venue", metadata.venue)
             .put("referee", metadata.referee)
             .put("summary_text", report.summaryText)
-            .put("signatures", JSONArray().apply {
-                report.signatures.forEach { sig ->
-                    put(JSONObject().put("role", sig.signerRole).put("name", sig.signerName))
-                }
-            })
+            .put("signatures", sigMap)
         val req = Request.Builder()
             .url("$httpBase/api/v1/nexscore/volleyball/pdf")
             .withAuth()

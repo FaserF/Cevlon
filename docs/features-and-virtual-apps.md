@@ -51,7 +51,7 @@ Virtual Apps behave like native installed apps inside the launcher drawer, home 
 | `team_agora` | **Agora** | `de.faserf.virtual.hermes.agora` | Assistant | No | — | Specialist agents, Council threads & Kanban tasks |
 | `knowledge_memory` | **Memory** | `de.faserf.virtual.hermes.memory` | Knowledge | Yes | — | Hybrid RAG search, notes & action receipts |
 | `finance` | **Finance** | `de.faserf.virtual.hermes.finance` | Lifestyle | No | — | Portfolio X-Ray, cashflow & savings analytics |
-| `gameseerr` | **GameSeerr** | `de.faserf.virtual.hermes.gameseerr` | Lifestyle | No | `gameseerr` | Discover PC/Switch games & 1-tap requests. Alias: `game_seerr` |
+| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming super-app: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub`, `gameseerr`, `game_seerr` |
 | `shop_studio` | **Shop Studio** | `de.faserf.virtual.hermes.shop` | Lifestyle | No | `shop_studio` | Digital product drafts & publish queue |
 | `omnidesk` | **OmniDesk** | `de.faserf.virtual.hermes.omnidesk` | Fleet | Yes | `omnidesk` | 8000 Hz keyboard control, Desk Glow & Ambilight tuning |
 | `pwa_host` | **Web Apps** | `de.faserf.virtual.hermes.pwa` | Web | Yes | — | Self-hosted web panels & pinned PWA shortcuts |

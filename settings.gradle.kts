@@ -72,6 +72,7 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:virtual-apps-core")).using(project(":virtual-apps-core"))
             substitute(module("de.faserf:settings-ui")).using(project(":settings-ui"))
             substitute(module("de.faserf:tv-remote-core")).using(project(":tv-remote-core"))
+            substitute(module("de.faserf:tv-shell-core")).using(project(":tv-shell-core"))
             substitute(module("de.faserf:hermes-virtual-apps")).using(project(":hermes-virtual-apps"))
             substitute(module("de.faserf:automation-core")).using(project(":automation-core"))
             substitute(module("de.faserf:cast-core")).using(project(":cast-core"))
@@ -120,6 +121,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
         dependencySubstitution {
             substitute(module("de.faserf:desktop-shell-core")).using(project(":desktop-shell-core"))
             substitute(module("de.faserf:desktop-windows-core")).using(project(":desktop-windows-core"))
+            substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
         }
     }

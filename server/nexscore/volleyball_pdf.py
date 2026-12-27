@@ -297,7 +297,7 @@ def generate_volleyball_pdf(payload: dict[str, Any]) -> bytes:
     y -= 24
     col_x = [_MARGIN + 8, _MARGIN + 64, _MARGIN + 144, _MARGIN + 224, _MARGIN + 314, _MARGIN + 404]
     c.rect(_MARGIN, y, _CONTENT_W, 20, fill_rgb=(0.89, 0.92, 0.97), stroke_rgb=(0.76, 0.81, 0.89))
-    for cx, header in zip(col_x, ("Set", "Team A", "Team B", "Timeouts A/B", "Duration", "Winner")):
+    for cx, header in zip(col_x, ("Set", "Team A", "Team B", "Timeouts A/B", "Duration", "Winner"), strict=True):
         c.text(cx, y + 6, header, size=8.5, bold=True)
 
     if not sets:
@@ -316,7 +316,7 @@ def generate_volleyball_pdf(payload: dict[str, Any]) -> bytes:
             dur = f"{int(s['duration_minutes'])} min" if s.get("duration_minutes") is not None else "-"
             winner = team_a if sa > sb else (team_b if sb > sa else "Draw")
             row_vals = (f"Set {s.get('set_number', idx)}", str(sa), str(sb), f"{to_a} / {to_b}", dur, winner[:20])
-            for cx, val in zip(col_x, row_vals):
+            for cx, val in zip(col_x, row_vals, strict=True):
                 c.text(cx, y + 7, val, size=8.5)
 
     # Timeout & serve summary

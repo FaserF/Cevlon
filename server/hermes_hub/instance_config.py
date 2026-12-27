@@ -120,7 +120,7 @@ def detect_capabilities(user_id: str | None = None) -> dict[str, Any]:
         "jellyseerr": bool(os.getenv("JELLYSEERR_API_KEY") and JELLYSEERR_INTERNAL_URL),
         "spotify": bool(os.getenv("SPOTIFY_CLIENT_ID") or os.getenv("SPOTIFY_REFRESH_TOKEN")),
         "shop_studio": os.getenv("ENABLE_SHOP_STUDIO", "false").lower() == "true",
-        "gameseerr": os.getenv("ENABLE_GAMESEERR", "false").lower() == "true",
+        "nexscore": os.getenv("NEXSCORE_ENABLED", "true").lower() == "true",
         "telegram_auth": bool(BOT_TOKEN),
         "local_auth": cfg["allow_local_auth"],
         "news_ready": True,

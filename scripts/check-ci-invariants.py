@@ -84,7 +84,7 @@ def _iter_first_party_files(root: pathlib.Path) -> list[pathlib.Path]:
 
 
 def _load_line_limit_excludes(root: pathlib.Path) -> set[str]:
-    excludes = {"package-lock.json", "plugins/repository.json"}
+    excludes = {"package-lock.json", "plugins/repository.json", "changelog-cache.json", "subapps_catalog.json"}
     cfg = root / ".github" / "repo-config.yml"
     if cfg.is_file():
         for line in cfg.read_text(encoding="utf-8", errors="replace").splitlines():

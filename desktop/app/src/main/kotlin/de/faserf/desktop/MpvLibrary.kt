@@ -47,6 +47,11 @@ object MpvLibrary {
                     add(root.resolve("resources").resolve("mpv"))
                 }
             }
+            if (!isWindows) {
+                add(Path.of("/usr/lib/x86_64-linux-gnu"))
+                add(Path.of("/usr/lib/aarch64-linux-gnu"))
+                add(Path.of("/usr/lib"))
+            }
         }
         val libraryFile = candidates.firstNotNullOfOrNull { dir -> findLibrary(dir, libName) } ?: return null
         val libDir = libraryFile.parent ?: return null

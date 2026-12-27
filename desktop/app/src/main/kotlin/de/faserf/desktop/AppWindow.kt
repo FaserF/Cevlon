@@ -236,7 +236,7 @@ internal class AppWindow(
                 corner = Win32WindowCorner.ROUND,
                 backdrop = Win32BackdropType.MICA,
             )
-            resolveBrandIconPath("SmartHomeLauncher.ico")?.let { ico ->
+            resolveBrandIconPath("${DesktopProjectIdentity.exeName}.ico")?.let { ico ->
                 Win32DesktopChrome.setWindowIconFromIco(hwnd, ico)
             }
         }
@@ -244,7 +244,7 @@ internal class AppWindow(
     }
 
     private fun applyBgraIconFallback(scope: DirectCompositionWindowScope) {
-        val png = AppWindow::class.java.getResource("/icons/SmartHomeLauncher.png") ?: return
+        val png = AppWindow::class.java.getResource("/icons/${DesktopProjectIdentity.exeName}.png") ?: return
         Thread({
             runCatching {
                 val image = Image.makeFromEncoded(png.readBytes())

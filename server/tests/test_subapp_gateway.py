@@ -22,10 +22,10 @@ from server.subapps import (
 )
 
 
-def test_catalog_contains_25_virtual_apps_plus_3_plugins() -> None:
-    assert len(SUBAPP_CATALOG) == 28
+def test_catalog_contains_25_virtual_apps_plus_2_plugins() -> None:
+    assert len(SUBAPP_CATALOG) == 27
     core = [s for s in SUBAPP_CATALOG if s.has_system_alias and s.category != "PLUGIN"]
-    assert len(core) == 13
+    assert len(core) == 14
     sc = find_subapp("switchcraft")
     assert sc is not None and sc.has_system_alias is True and sc.accent_color_hex == "#D64938"
     assert find_subapp("music") is not None

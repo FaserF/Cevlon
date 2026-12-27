@@ -76,6 +76,13 @@ internal object CastLoadDispatcher {
             "updates", "fleet_updates" -> EcosystemOverlay.Updates
             "private_dns", "privatedns", "dns" -> EcosystemOverlay.PrivateDns
             "integrations", "integrations_hub" -> EcosystemOverlay.IntegrationsHub
+            "nexscore", "games", "games_hub", "gameseerr", "game_seerr" -> EcosystemOverlay.NexScore(
+                initialGameId = state?.optString("gameId")?.takeIf { it.isNotBlank() }
+                    ?: state?.optString("game_id")?.takeIf { it.isNotBlank() },
+                initialRoomCode = state?.optString("roomCode")?.takeIf { it.isNotBlank() }
+                    ?: state?.optString("room_code")?.takeIf { it.isNotBlank() }
+                    ?: state?.optString("room")?.takeIf { it.isNotBlank() },
+            )
             "tailscale" -> EcosystemOverlay.Tailscale
             "dbf", "dbf_departures" -> EcosystemOverlay.DbfDepartures
             else -> EcosystemOverlay.VirtualApp(item.appId)

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useMediaPlayer } from "../../media/MediaPlayerContext";
+import { useMediaPlaybackTime } from "../../media/MediaPlaybackTimeContext";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
@@ -15,6 +16,7 @@ const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
 
 export function MediaRightDrawer() {
   const mp = useMediaPlayer();
+  const { positionSec } = useMediaPlaybackTime();
   useEffect(() => {
     if (!mp.drawerOpen) return;
     const onKey = (ev: KeyboardEvent) => {
@@ -75,7 +77,7 @@ export function MediaRightDrawer() {
         {mp.drawerTab === "lyrics" && (
           <KaraokeLyricsView
             lines={mp.lyrics.synced}
-            positionMs={mp.positionSec * 1000}
+            positionMs={positionSec * 1000}
             offsetMs={mp.lyricsOffsetMs}
             showRomanization={mp.showRomanization}
             showTranslation={mp.showTranslation}
@@ -87,7 +89,7 @@ export function MediaRightDrawer() {
           <AudioLabPanel
             config={mp.audioLab}
             signalPath={mp.signalPath}
-            positionSec={mp.positionSec}
+            positionSec={positionSec}
             sleepRemainingSec={mp.sleepRemainingSec}
             onChange={(next) => mp.setAudioLab(next)}
           />

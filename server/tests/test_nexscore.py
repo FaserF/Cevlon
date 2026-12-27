@@ -269,8 +269,8 @@ def test_gateway_and_presets_wired() -> None:
         "media_hub",
         "http://m:8199",
     )
-    assert get_preset("minimal_standalone")["plugin_defaults"]["nexscore"] is False
-    assert get_preset("default")["plugin_defaults"]["nexscore"] is False
+    assert get_preset("minimal_standalone")["plugin_defaults"]["nexscore"] is True
+    assert get_preset("default")["plugin_defaults"]["nexscore"] is True
     assert get_preset("faserf_default")["plugin_defaults"]["nexscore"] is True
 
 

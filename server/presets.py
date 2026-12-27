@@ -156,7 +156,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "omnidesk-peripherals": False,
             "switchcraft": False,
             "morphe": False,
-            "nexscore": False,
+            "nexscore": True,
         },
         "client_defaults": {
             "common": {
@@ -196,7 +196,7 @@ PRESETS: dict[str, dict[str, Any]] = {
             "omnidesk-peripherals": False,
             "switchcraft": False,
             "morphe": False,
-            "nexscore": False,
+            "nexscore": True,
         },
         "client_defaults": {
             "common": {

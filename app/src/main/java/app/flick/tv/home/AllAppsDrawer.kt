@@ -81,9 +81,9 @@ internal fun categorizeTvAllApps(
     }
     val mediaSet = media.mapTo(HashSet()) { it.packageName }
     val games = apps.filter { app ->
-        app.packageName !in virtualSet && app.packageName !in mediaSet && app.category == ApplicationInfo.CATEGORY_GAME
+        app.packageName !in mediaSet && app.category == ApplicationInfo.CATEGORY_GAME
     }
-    val gameSet = games.mapTo(HashSet()) { it.packageName }
+    val gameSet = games.filterNot { it.packageName in virtualSet }.mapTo(HashSet()) { it.packageName }
     val toolsAndSystem = apps.filter { app ->
         app.packageName !in virtualSet && app.packageName !in mediaSet && app.packageName !in gameSet
     }

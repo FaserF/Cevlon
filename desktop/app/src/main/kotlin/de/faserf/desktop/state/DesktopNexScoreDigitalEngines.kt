@@ -102,7 +102,17 @@ internal class DesktopNexScoreDigitalEngines(seed: Long = 42L) {
             "schafkopf_digital" -> when {
                 actionId.startsWith("contract:") -> {
                     val p = actionId.removePrefix("contract:").split(":")
-                    schafkopfDigState = schafkopfDig.selectContract(schafkopfDigState, schafkopfDigState.currentPlayerId, SchafkopfContract.valueOf(p[0]), p.getOrNull(1)?.takeIf { it.isNotBlank() }?.let(BavarianSuit::valueOf))
+                    val contractName = if (p[0] == "SOLO" && !p.getOrNull(1).isNullOrBlank()) {
+                        "SOLO_${p[1]}"
+                    } else {
+                        p[0]
+                    }
+                    schafkopfDigState = schafkopfDig.selectContract(
+                        schafkopfDigState,
+                        schafkopfDigState.currentPlayerId,
+                        SchafkopfContract.valueOf(contractName),
+                        p.getOrNull(1)?.takeIf { it.isNotBlank() && p[0] == "SAUSPIEL" }?.let(BavarianSuit::valueOf),
+                    )
                 }
                 actionId.startsWith("card:") -> schafkopfDig.legalPlays(schafkopfDigState, schafkopfDigState.currentPlayerId).firstOrNull { it.id == actionId.removePrefix("card:") }?.let { schafkopfDigState = schafkopfDig.playCard(schafkopfDigState, schafkopfDigState.currentPlayerId, it) }
             }
@@ -222,7 +232,13 @@ internal class DesktopNexScoreDigitalEngines(seed: Long = 42L) {
         val st = schafkopfDigState
         val hand = st.hands[st.currentPlayerId].orEmpty()
         val actions = when (st.phase) {
-            SchafkopfPhase.GAME_SELECT -> listOf(DigitalAction("contract:PASS:", "Pass")) + schafkopfDig.callableSauspielSuits(hand).map { DigitalAction("contract:SAUSPIEL:${it.name}", "Sauspiel ${it.displayName}") } + listOf(DigitalAction("contract:WENZ:", "Wenz"), DigitalAction("contract:SOLO:HERZ", "Solo Herz"))
+            SchafkopfPhase.GAME_SELECT -> listOf(DigitalAction("contract:PASS:", "Pass")) + schafkopfDig.callableSauspielSuits(hand).map { DigitalAction("contract:SAUSPIEL:${it.name}", "Sauspiel ${it.displayName}") } + listOf(
+                DigitalAction("contract:WENZ:", "Wenz"),
+                DigitalAction("contract:SOLO_EICHEL:", "Solo Eichel"),
+                DigitalAction("contract:SOLO_GRAS:", "Solo Gras"),
+                DigitalAction("contract:SOLO_HERZ:", "Solo Herz"),
+                DigitalAction("contract:SOLO_SCHELLEN:", "Solo Schellen"),
+            )
             SchafkopfPhase.PLAYING -> schafkopfDig.legalPlays(st, st.currentPlayerId).map { DigitalAction("card:${it.id}", it.shortLabel) }
             SchafkopfPhase.SCORING -> listOf(DigitalAction("next_round", "Next Round"))
         }

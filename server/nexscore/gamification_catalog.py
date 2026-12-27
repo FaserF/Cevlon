@@ -8,6 +8,7 @@ from typing import Any
 
 SCOREBOARD_GAMES: tuple[tuple[str, str], ...] = (
     ("volleyball", "Volleyball"),
+    ("volleyball_beach", "Beach Volleyball"),
     ("doppelkopf", "Doppelkopf"),
     ("skat", "Skat"),
     ("schafkopf", "Schafkopf"),
@@ -18,16 +19,28 @@ SCOREBOARD_GAMES: tuple[tuple[str, str], ...] = (
     ("romme", "Rommé"),
     ("darts", "Darts"),
     ("qwixx", "Qwixx"),
+    ("skyjo", "Skyjo"),
 )
 
 DIGITAL_GAMES: tuple[tuple[str, str], ...] = (
-    ("blackjack", "Blackjack"),
-    ("texas_holdem", "Texas Hold'em"),
-    ("durak", "Durak"),
-    ("schwimmen", "Schwimmen"),
-    ("mau_mau", "Mau-Mau"),
-    ("liars_dice", "Liar's Dice"),
-    ("yatzy_digital", "Digital Yatzy"),
+    ("wizard_digital", "Wizard (Digital)"),
+    ("qwixx_digital", "Qwixx (Digital)"),
+    ("kniffel_digital", "Kniffel (Digital)"),
+    ("arschloch_digital", "Arschloch (Digital)"),
+    ("phase10_digital", "Phase 10 (Digital)"),
+    ("romme_digital", "Rommé (Digital)"),
+    ("schafkopf_digital", "Schafkopf (Digital)"),
+)
+
+BOARD_GAMES: tuple[tuple[str, str], ...] = (
+    ("connect4", "Connect 4"),
+    ("checkers", "Checkers"),
+    ("reversi", "Reversi"),
+    ("ultimate_ttt", "Ultimate Tic-Tac-Toe"),
+)
+
+LEGACY_DIGITAL_ALIASES: frozenset[str] = frozenset(
+    {"blackjack", "texas_holdem", "durak", "schwimmen", "mau_mau", "liars_dice", "yatzy_digital"}
 )
 
 PARTY_DECK_GAMES: tuple[tuple[str, str], ...] = (
@@ -45,8 +58,9 @@ SUDOKU_VARIANTS: tuple[tuple[str, str], ...] = (
 )
 
 PARTY_GAME_IDS: frozenset[str] = frozenset(gid for gid, _ in PARTY_DECK_GAMES)
-DIGITAL_GAME_IDS: frozenset[str] = frozenset(gid for gid, _ in DIGITAL_GAMES)
+DIGITAL_GAME_IDS: frozenset[str] = frozenset(gid for gid, _ in DIGITAL_GAMES) | LEGACY_DIGITAL_ALIASES
 SCOREBOARD_GAME_IDS: frozenset[str] = frozenset(gid for gid, _ in SCOREBOARD_GAMES)
+BOARD_GAME_IDS: frozenset[str] = frozenset(gid for gid, _ in BOARD_GAMES)
 SUDOKU_GAME_IDS: frozenset[str] = frozenset({"sudoku", *(gid for gid, _ in SUDOKU_VARIANTS)})
 
 _ROMANS: tuple[str, ...] = ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X")
@@ -207,6 +221,11 @@ def build_achievement_registry() -> dict[str, AchievementDef]:
     for gid, label in DIGITAL_GAMES:
         _add(AchievementDef(id=f"dg_{gid}_play", title=f"{label} Contender", description=f"Complete a {label} session.", category="Digital", difficulty="Easy", rarity="Easy", exp_reward=100, threshold=1, stat_key=f"game_{gid}_played", game_id=gid))
         _add(AchievementDef(id=f"dg_{gid}_win5", title=f"{label} Shark", description=f"Win 5 {label} sessions.", category="Digital", difficulty="Hard", rarity="Hard", exp_reward=320, threshold=5, stat_key=f"game_{gid}_wins", game_id=gid))
+
+    # 3b. Couch board games (4)
+    for gid, label in BOARD_GAMES:
+        _add(AchievementDef(id=f"bg_{gid}_play", title=f"{label} Challenger", description=f"Finish a {label} match.", category="Board Games", difficulty="Easy", rarity="Easy", exp_reward=100, threshold=1, stat_key=f"game_{gid}_played", game_id=gid))
+        _add(AchievementDef(id=f"bg_{gid}_win5", title=f"{label} Tactician", description=f"Win 5 {label} matches.", category="Board Games", difficulty="Hard", rarity="Hard", exp_reward=320, threshold=5, stat_key=f"game_{gid}_wins", game_id=gid))
 
     # 4. Party decks (4)
     for gid, label in PARTY_DECK_GAMES:

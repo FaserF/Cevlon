@@ -32,6 +32,7 @@ object UnifiedContinueMerger {
         tvWatchNext: List<ContinueItem>,
         ownPackage: String,
         limit: Int = 24,
+        gameContinueItems: List<ContinueItem> = emptyList(),
     ): List<ContinueItem> {
         val out = mutableListOf<ContinueItem>()
         val seenKeys = mutableSetOf<String>()
@@ -89,6 +90,13 @@ object UnifiedContinueMerger {
 
         tvWatchNext.forEach { item ->
             addIfUnique("tv:${item.title.trim()}", item)
+        }
+
+        gameContinueItems.take(4).forEachIndexed { idx, item ->
+            addIfUnique(
+                "game:${item.title.trim()}",
+                if (item.id == 0L) item.copy(id = 9_300_000L + idx, sourceKind = "game") else item,
+            )
         }
 
         recentTracks.take(4).forEachIndexed { idx, track ->

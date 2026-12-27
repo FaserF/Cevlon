@@ -18,6 +18,12 @@ data class Cli(
     val dataDir: Path? = null,
     val ctlCommand: String? = null,
     val ctlArgsJson: String? = null,
+    val tvOs: Boolean = false,
+    val forceOobe: Boolean = false,
+    val fullscreen: Boolean = false,
+    val uiModeOverride: String? = null,
+    val bootstrapPath: Path? = null,
+    val kioskBrowser: Path? = null,
 ) {
     class Error(message: String) : Exception(message)
 
@@ -25,11 +31,17 @@ data class Cli(
         const val SCHEME = "faserf-app"
 
         val USAGE: String = """
-            usage: SmartHomeLauncher [--minimized] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
+            usage: SmartHomeLauncher [--minimized] [--tv-os] [--oobe] [--fullscreen] [--ui-mode auto|tv|desktop] [--bootstrap <file>] [--kiosk-browser <path>] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
                    SmartHomeLauncher [--data-dir <dir>] ctl <cmd> [json]
               <$SCHEME:// link>
                             hand this deep link to the app once it runs; must be the last argument
               --minimized   start hidden in the system tray (used by Windows autostart)
+              --tv-os       start in 10-ft TV OS mode (Google TV shell + LAN companion)
+              --oobe        force first-run Smart Setup (BT/Phone/HA pairing) wizard
+              --fullscreen  open fullscreen borderless window
+              --ui-mode     force UI surface mode (auto, tv, desktop)
+              --bootstrap   one-time JSON bootstrap config (Hub URL, HA MQTT/REST, preset)
+              --kiosk-browser path to Chromium/Chrome binary for hybrid web app kiosk
               --data-dir    override profile data directory (isolated profile for tests)
               --control-api enable localhost-only Control API on optional TCP port (0 = auto)
               ctl <cmd>     send a control command to the running instance and print JSON response
@@ -50,39 +62,57 @@ data class Cli(
             var dataDir: Path? = null
             var ctlCommand: String? = null
             var ctlArgsJson: String? = null
+            var tvOs = false
+            var forceOobe = false
+            var fullscreen = false
+            var uiModeOverride: String? = null
+            var bootstrapPath: Path? = null
+            var kioskBrowser: Path? = null
             var i = 0
             fun value(name: String): String = args.getOrNull(++i) ?: throw Error("$name needs a value")
             while (i < args.size) {
                 if (link != null) throw Error("nothing may follow the $SCHEME:// link, got '${args[i]}'")
                 when (val arg = args[i]) {
                     "--minimized" -> minimized = true
+                    "--tv-os" -> {
+                        tvOs = true
+                        fullscreen = true
+                    }
+                    "--oobe" -> forceOobe = true
+                    "--fullscreen" -> fullscreen = true
+                    "--ui-mode" -> uiModeOverride = value(arg).lowercase()
+                    "--bootstrap" -> bootstrapPath = Path.of(value(arg))
+                    "--kiosk-browser" -> kioskBrowser = Path.of(value(arg))
                     "--data-dir" -> dataDir = Path.of(value(arg))
-                    "--control-api" -> {
-                        controlApiEnabled = true
-                        val next = args.getOrNull(i + 1)
-                        val parsedPort = next?.toIntOrNull()
-                        if (parsedPort != null && parsedPort in 0..65535) {
-                            controlApiPort = parsedPort
-                            i++
-                        }
-                    }
-                    "ctl" -> {
-                        if (ctlCommand != null) throw Error("duplicate 'ctl' subcommand")
-                        ctlCommand = value("ctl")
-                        val maybeJson = args.getOrNull(i + 1)
-                        if (maybeJson != null && !maybeJson.startsWith("--") && !maybeJson.startsWith("$SCHEME:", ignoreCase = true)) {
-                            ctlArgsJson = maybeJson
-                            i++
-                        }
-                    }
-                    "--mpv-log" -> mpvLog = Path.of(value(arg))
-                    "--mpv-opt" -> {
-                        val kv = value(arg)
-                        val eq = kv.indexOf('=')
-                        if (eq <= 0) throw Error("$arg needs <name>=<value>, got '$kv'")
-                        mpvOptions[kv.substring(0, eq)] = kv.substring(eq + 1)
-                    }
                     else -> when {
+                        arg.startsWith("--ui-mode=") -> uiModeOverride = arg.substringAfter('=').lowercase()
+                        arg.startsWith("--bootstrap=") -> bootstrapPath = Path.of(arg.substringAfter('='))
+                        arg.startsWith("--kiosk-browser=") -> kioskBrowser = Path.of(arg.substringAfter('='))
+                        arg == "--control-api" -> {
+                            controlApiEnabled = true
+                            val next = args.getOrNull(i + 1)
+                            val parsedPort = next?.toIntOrNull()
+                            if (parsedPort != null && parsedPort in 0..65535) {
+                                controlApiPort = parsedPort
+                                i++
+                            }
+                        }
+                        arg == "ctl" -> {
+                            if (ctlCommand != null) throw Error("duplicate 'ctl' subcommand")
+                            ctlCommand = value("ctl")
+                            val maybeJson = args.getOrNull(i + 1)
+                            if (maybeJson != null && !maybeJson.startsWith("--") && !maybeJson.startsWith("$SCHEME:", ignoreCase = true)) {
+                                ctlArgsJson = maybeJson
+                                i++
+                            }
+                        }
+                        arg == "--mpv-log" -> mpvLog = Path.of(value(arg))
+                        arg == "--mpv-opt" -> {
+                            val kv = value(arg)
+                            val eq = kv.indexOf('=')
+                            if (eq <= 0) throw Error("$arg needs <name>=<value>, got '$kv'")
+                            mpvOptions[kv.substring(0, eq)] = kv.substring(eq + 1)
+                        }
                         extraOption(arg) { value(arg) } -> Unit
                         arg.startsWith("$SCHEME:", ignoreCase = true) -> link = arg
                         else -> throw Error("unknown argument '$arg'")
@@ -100,6 +130,12 @@ data class Cli(
                 dataDir = dataDir,
                 ctlCommand = ctlCommand,
                 ctlArgsJson = ctlArgsJson,
+                tvOs = tvOs,
+                forceOobe = forceOobe,
+                fullscreen = fullscreen,
+                uiModeOverride = uiModeOverride,
+                bootstrapPath = bootstrapPath,
+                kioskBrowser = kioskBrowser,
             )
         }
     }
