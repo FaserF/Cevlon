@@ -79,10 +79,12 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/tpl
           curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
-          bash /tmp/fetch_tpl.sh v12 /tmp/tpl scripts/ci_runner_selector.py
-          python3 /tmp/tpl/scripts/ci_runner_selector.py --github-output "$GITHUB_OUTPUT" || {
-            echo 'runner_json="ubuntu-latest"' >> "$GITHUB_OUTPUT"
-            echo 'heavy_runner_json="ubuntu-latest"' >> "$GITHUB_OUTPUT"
+          bash /tmp/fetch_tpl.sh v12 /tmp/tpl
+          python3 /tmp/tpl/ci_runner_selector.py --github-output "$GITHUB_OUTPUT" || {
+            {
+              echo 'runner_json="ubuntu-latest"'
+              echo 'heavy_runner_json="ubuntu-latest"'
+            } >> "$GITHUB_OUTPUT"
           }
 
   build-windows-e2e:

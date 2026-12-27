@@ -109,8 +109,8 @@ jobs:
           else
             mkdir -p /tmp/tpl
             curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
-            bash /tmp/fetch_tpl.sh v12 /tmp/tpl scripts/github_api.py scripts/ci_github_ops.py
-            LATEST_TAG="$(python3 /tmp/tpl/scripts/ci_github_ops.py latest-release --repo "$GITHUB_REPOSITORY" --field tag_name)"
+            bash /tmp/fetch_tpl.sh v12 /tmp/tpl
+            LATEST_TAG="$(python3 /tmp/tpl/ci_github_ops.py latest-release --repo "$GITHUB_REPOSITORY" --field tag_name)"
             VER="$(python3 - "$LATEST_TAG" "$BUMP_LEVEL" "$CHANNEL" "$RE_RELEASE" <<'PY'
           import re, sys
           latest_tag, bump, channel, re_rel = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].lower() == "true"
@@ -134,9 +134,11 @@ jobs:
           fi
           IS_PRE="false"
           if [[ "$VER" == *-* ]]; then IS_PRE="true"; fi
-          echo "version=${VER}" >> "$GITHUB_OUTPUT"
-          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "is_prerelease=${IS_PRE}" >> "$GITHUB_OUTPUT"
+          {
+            echo "version=${VER}"
+            echo "tag=${TAG}"
+            echo "is_prerelease=${IS_PRE}"
+          } >> "$GITHUB_OUTPUT"
           echo "Resolved target release: tag=${TAG} version=${VER} prerelease=${IS_PRE}"
 
   build-artifacts:
