@@ -16,6 +16,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -97,7 +98,16 @@
         <package android:name="com.google.android.apps.chromecast.app" />
         <package android:name="com.tailscale.ipn" />
         <package android:name="com.hermesagent.hermes_android" />
-        <package android:name="com.google.antigravity" />
+        <package android:name="com.google.android.apps.antigravity" />
+        <package android:name="app.morphe.manager" />
+        <package android:name="app.morphe.android.apps.photos" />
+        <package android:name="app.revanced.android.gms" />
+        <package android:name="com.aurora.store" />
+        <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="org.fdroid.fdroid" />
+        <package android:name="com.looker.droidify" />
+        <package android:name="dev.imranr.obtainium" />
+        <package android:name="dev.eden.eden_emulator" />
         <package android:name="com.x8bit.bitwarden" />
         <package android:name="com.google.android.calendar" />
         <package android:name="com.google.android.deskclock" />

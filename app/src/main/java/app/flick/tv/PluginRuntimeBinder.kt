@@ -50,6 +50,21 @@ internal class PluginRuntimeBinder(
     @Volatile
     var isKidsProfileProvider: () -> Boolean = { false }
 
+    init {
+        de.faserf.hamqtt.FleetUpdateOrchestrator.auroraDetailsResolver = { pkg ->
+            runCatching {
+                val details = appStorePlugin.powerUser.details(pkg) ?: return@runCatching null
+                de.faserf.updater.StoreLookupResult(
+                    source = de.faserf.updater.CustomSourceType.PLAY,
+                    latestVersion = details.versionName.ifBlank { details.versionCode.toString() },
+                    versionCode = details.versionCode,
+                    manualFallbackUrl = "https://play.google.com/store/apps/details?id=$pkg",
+                    changelog = details.summary,
+                )
+            }.getOrNull()
+        }
+    }
+
     val isTv: Boolean
         get() = BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, ecosystem.configStore.current.formFactorOverride)
 
@@ -142,20 +157,7 @@ internal class PluginRuntimeBinder(
             context = context,
             platform = if (isTv) de.faserf.appstore.StorePlatform.ANDROID_TV else de.faserf.appstore.StorePlatform.ANDROID_PHONE,
             deviceIdProvider = { ecosystem.configStore.current.deviceId.ifBlank { if (isTv) "tv" else "phone" } },
-        ).also { plugin ->
-            de.faserf.hamqtt.FleetUpdateOrchestrator.auroraDetailsResolver = { pkg ->
-                runCatching {
-                    val details = plugin.powerUser.details(pkg) ?: return@runCatching null
-                    de.faserf.updater.StoreLookupResult(
-                        source = de.faserf.updater.CustomSourceType.APKPURE,
-                        latestVersion = details.versionName.ifBlank { details.versionCode.toString() },
-                        versionCode = details.versionCode,
-                        manualFallbackUrl = "https://play.google.com/store/apps/details?id=$pkg",
-                        changelog = details.summary,
-                    )
-                }.getOrNull()
-            }
-        }
+        )
     }
 
     private val haFallbackAdapter: GoogleHomeHaFallback by lazy {
