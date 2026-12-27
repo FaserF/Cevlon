@@ -83,31 +83,22 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: smarthome-launcher
+        with: {path: smarthome-launcher}
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: FaserF/repo-template
-          ref: v12
-          path: repo-template
+        with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         if: needs.changes.outputs.run_android_checks == 'true'
-        with:
-          distribution: temurin
-          java-version: "21"
+        with: {distribution: temurin, java-version: "21"}
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         if: needs.changes.outputs.run_android_checks == 'true'
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: false
+        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         if: needs.changes.outputs.run_android_checks == 'true'
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
 
       - name: Cache Android SDK 37.1
         id: cache-sdk
@@ -181,22 +172,19 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: smarthome-launcher
+        with: {path: smarthome-launcher}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "21"
+        with: {distribution: temurin, java-version: "21"}
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: false
+        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with:
-          cache-read-only: true
+        with: {cache-read-only: true}
 
       - name: Cache Android SDK 37.1
         id: cache-sdk
@@ -234,22 +222,19 @@ jobs:
         include: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_call' || inputs.apk_targets == 'all') && fromJSON('[{"shard":"arm64"},{"shard":"armv7-tv"}]') || fromJSON('[{"shard":"arm64"},{"shard":"armv7-tv-smoke"}]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: smarthome-launcher
+        with: {path: smarthome-launcher}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "21"
+        with: {distribution: temurin, java-version: "21"}
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: false
+        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with:
-          cache-read-only: true
+        with: {cache-read-only: true}
 
       - name: Cache Android SDK 37.1
         id: cache-sdk
@@ -365,17 +350,16 @@ jobs:
       artifact_name: cevlon-windows-x64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: smarthome-launcher
+        with: {path: smarthome-launcher}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "25"
+        with: {distribution: temurin, java-version: "25"}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with:
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
 
       - name: Cache OmniDesk Rust sidecar
         id: omnidesk-cache
