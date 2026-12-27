@@ -71,7 +71,7 @@ jobs:
   checks-and-tests:
     needs: [changes]
     if: needs.changes.outputs.run_fast_gates == 'true' || needs.changes.outputs.run_android_checks == 'true' || needs.changes.outputs.run_desktop == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.runner_json != '' && fromJSON(needs.changes.outputs.runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

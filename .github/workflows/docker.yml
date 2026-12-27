@@ -32,139 +32,30 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') && github.event_name != 'release' }}
 
 permissions:
   contents: read
 
 jobs:
   docker:
-    name: Smoke, Scan & Publish ghcr.io/faserf/cevlon-hub
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
     permissions:
       contents: read
       packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-
-      - name: Collect Project Stats Metadata
-        run: |
-          mkdir -p /tmp/faserf-stats
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/collect_stats.py -o /tmp/faserf-stats/collect_stats.py
-          curl -fsSL --retry 3 https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/stats_meta.py -o /tmp/faserf-stats/stats_meta.py
-          python3 /tmp/faserf-stats/collect_stats.py --repo-root . --json --contributors --deps
-
-      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
-        if: github.event_name != 'pull_request' && !(github.event_name == 'workflow_call' && inputs.push_image == false)
-
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
-
-      - name: Extract Docker metadata
-        id: meta
-        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5
-        with:
-          images: ghcr.io/faserf/cevlon-hub # @identity:imageRepo
-          tags: |
-            type=ref,event=branch
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=raw,value=latest,enable={{is_default_branch}}
-
-      - name: Build local linux/amd64 image for runtime smoke & CVE scan
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          platforms: linux/amd64
-          load: true
-          push: false
-          tags: smarthome-launcher-hub:smoke
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          secrets: |
-            NODE_AUTH_TOKEN=${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-
-      - name: Boot container & verify /api/health and SPA root
-        run: |
-          CID=$(docker run -d --name shl-hub-smoke \
-            -p 127.0.0.1:18198:8198 \
-            -e HUB_ENABLE_MEDIA=true \
-            -e HUB_ENABLE_HERMES=false \
-            -e SWITCHCRAFT_ENABLED=true \
-            -e MORPHE_ENABLED=true \
-            -e NEXSCORE_ENABLED=true \
-            smarthome-launcher-hub:smoke)
-          trap 'docker rm -f "$CID" >/dev/null 2>&1 || true' EXIT
-          READY=false
-          for _ in $(seq 1 40); do
-            if curl -fsS http://127.0.0.1:18198/api/health >/tmp/hub-health.json 2>/dev/null; then
-              READY=true
-              break
-            fi
-            sleep 1
-          done
-          if [ "$READY" != "true" ]; then
-            docker logs --tail 80 "$CID" || true
-            echo "::error::Container failed /api/health smoke check."
-            exit 1
-          fi
-          cat /tmp/hub-health.json
-          BODY=$(curl -fsS http://127.0.0.1:18198/)
-          echo "$BODY" | grep -qi "<!doctype html"
-
-      - name: Install Trivy
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: "v0.72.0"
-
-      - name: Scan Image for CRITICAL Vulnerabilities (fixable)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: "image"
-          image-ref: "smarthome-launcher-hub:smoke"
-          scanners: "vuln"
-          severity: "CRITICAL"
-          ignore-unfixed: true
-          exit-code: "1"
-          skip-setup-trivy: true
-
-      - name: Generate CycloneDX SBOM (Trivy)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          scan-type: "fs"
-          scan-ref: "."
-          format: "cyclonedx"
-          output: "sbom.json"
-          exit-code: "0"
-          skip-setup-trivy: true
-
-      - name: Upload CycloneDX SBOM Artifact
-        if: hashFiles('sbom.json') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: docker-sbom-${{ steps.meta.outputs.version || github.ref_name }}
-          path: sbom.json
-          retention-days: 30
-
-      - name: Log in to GHCR
-        if: github.event_name != 'pull_request' && !(github.event_name == 'workflow_call' && inputs.push_image == false)
-        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Push verified multi-arch image to GHCR
-        if: github.event_name != 'pull_request' && !(github.event_name == 'workflow_call' && inputs.push_image == false)
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          secrets: |
-            NODE_AUTH_TOKEN=${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+    uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@v12
+    with:
+      images: "ghcr.io/faserf/cevlon-hub" # @identity:imageRepo
+      version: ${{ github.ref_name }}
+      release_type: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || '' }}
+      is_latest: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+      platforms: "linux/amd64,linux/arm64"
+      native_multiarch: true
+      push_image: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_call' && inputs.push_image == false) }}
+      cache_scope: "docker"
+      smoke_port: "8198"
+      smoke_health_path: "/api/health"
+      smoke_env_json: '{"HUB_ENABLE_MEDIA":"true","HUB_ENABLE_HERMES":"false","SWITCHCRAFT_ENABLED":"true","MORPHE_ENABLED":"true","NEXSCORE_ENABLED":"true"}'
+      trivy_scan: true
+      generate_sbom: true
+      template_ref: "v12"
+    secrets: inherit

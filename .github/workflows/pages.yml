@@ -12,7 +12,6 @@ on:
       - "plugins/**"
       - "demo-site/**"
       - "installer-site/**"
-      - "web/**"
       - "scripts/generate_launcher_demo.mjs"
       - ".github/workflows/pages.yml"
   release:
@@ -28,11 +27,11 @@ permissions:
 
 concurrency:
   group: "pages-${{ github.ref }}"
-  cancel-in-progress: false
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') && github.event_name != 'release' }}
 
 jobs:
   website:
-    uses: FaserF/repo-template/.github/workflows/reusable-website.yml@4503a6a2a3db6875e27ed3dc0d7eeb1ddfb59593 # v12.2.0
+    uses: FaserF/repo-template/.github/workflows/reusable-website.yml@v12
     with:
       deploy_target: "github-pages"
       config_path: ".website.yml"
