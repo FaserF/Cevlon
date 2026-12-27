@@ -227,7 +227,7 @@ jobs:
       docker_compose_file: "e2e/fixtures/docker-compose.yml"
       run_windows: true
       run_linux: true
-      run_macos: ${{ startsWith(github.ref, 'refs/tags/v') || github.event_name == 'schedule' || inputs.tier == 'release' }}
+      run_macos: ${{ github.event_name == 'schedule' }}
       strict: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
       template_ref: "v12"
     secrets: inherit

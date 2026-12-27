@@ -55,9 +55,13 @@ on:
         description: "Publish release assets directly from build.yml"
         type: boolean
         default: false
+      lint_only:
+        description: "Run only android-lint (decoupled parallel lane)"
+        type: boolean
+        default: false
 
 concurrency:
-  group: android-ci-${{ github.workflow }}-${{ github.ref }}
+  group: android-ci-${{ github.workflow }}-${{ github.ref }}-${{ inputs.lint_only && 'lint' || 'build' }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/v') }}
 
 permissions:
@@ -78,7 +82,7 @@ jobs:
 
   unit-tests:
     needs: [changes]
-    if: needs.changes.outputs.run_fast_gates == 'true' || needs.changes.outputs.run_android_checks == 'true' || needs.changes.outputs.run_desktop == 'true'
+    if: inputs.lint_only != true && (needs.changes.outputs.run_fast_gates == 'true' || needs.changes.outputs.run_android_checks == 'true' || needs.changes.outputs.run_desktop == 'true')
     runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -105,19 +109,14 @@ jobs:
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with: {path: ~/.m2/repository/org/robolectric, key: "robolectric-m2-${{ runner.os }}-${{ hashFiles('smarthome-launcher/gradle/libs.versions.toml') }}", restore-keys: "robolectric-m2-${{ runner.os }}-"}
 
-      - name: Cache Android SDK 37.1
-        id: cache-sdk
+      - name: Setup Android SDK 37.1
         if: needs.changes.outputs.run_android_checks == 'true'
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
         with:
-          path: |
+          cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
             ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
-
-      - name: Install Android SDK 37.1
-        if: needs.changes.outputs.run_android_checks == 'true' && steps.cache-sdk.outputs.cache-hit != 'true'
-        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
 
       - name: Privacy, Zero-Brand, CI Invariants & Scoped Hygiene Gates
         working-directory: smarthome-launcher
@@ -165,6 +164,7 @@ jobs:
   android-lint:
     needs: [changes]
     if: >-
+      inputs.lint_only == true || (
       needs.changes.outputs.run_android_checks == 'true' &&
       needs.changes.outputs.gradle_lint_tasks != '' &&
       (
@@ -172,7 +172,7 @@ jobs:
         startsWith(github.ref, 'refs/tags/v') ||
         (github.event_name == 'workflow_call' && inputs.run_lint == true) ||
         (github.event_name == 'workflow_dispatch' && inputs.run_lint == true)
-      )
+      ))
     runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -191,18 +191,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: {cache-read-only: true}
 
-      - name: Cache Android SDK 37.1
-        id: cache-sdk
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Setup Android SDK 37.1
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
         with:
-          path: |
+          cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
             ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
-
-      - name: Install Android SDK 37.1
-        if: steps.cache-sdk.outputs.cache-hit != 'true'
-        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
 
       - name: Run Android Lint Tasks
         working-directory: smarthome-launcher
@@ -217,6 +212,7 @@ jobs:
   build-apk:
     needs: [changes]
     if: >-
+      inputs.lint_only != true &&
       needs.changes.outputs.run_android_apk == 'true' &&
       (github.event_name != 'workflow_dispatch' || inputs.apk_targets != 'none')
     runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
@@ -241,18 +237,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with: {cache-read-only: true}
 
-      - name: Cache Android SDK 37.1
-        id: cache-sdk
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      - name: Setup Android SDK 37.1
+        uses: FaserF/repo-template/.github/actions/setup-android-sdk@ec360cc26324edb4b02042451989b47cf3a941b9 # v12
         with:
-          path: |
+          cache_paths: |
             ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
             ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
-
-      - name: Install Android SDK 37.1
-        if: steps.cache-sdk.outputs.cache-hit != 'true'
-        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
 
       - name: Decode Release Keystore (if configured)
         working-directory: smarthome-launcher
@@ -346,9 +337,10 @@ jobs:
   windows-desktop:
     needs: [changes]
     if: >-
+      inputs.lint_only != true && (
       needs.changes.outputs.run_desktop == 'true' ||
       (github.event_name == 'workflow_dispatch' && inputs.build_windows == true) ||
-      (github.event_name == 'workflow_call' && inputs.build_windows == true)
+      (github.event_name == 'workflow_call' && inputs.build_windows == true))
     runs-on: windows-latest
     timeout-minutes: 25
     outputs:
@@ -442,9 +434,10 @@ jobs:
   linux-tvos-packages:
     needs: [changes]
     if: >-
+      inputs.lint_only != true && (
       needs.changes.outputs.run_desktop == 'true' ||
       startsWith(github.ref, 'refs/tags/v') ||
-      github.event_name == 'workflow_call'
+      github.event_name == 'workflow_call')
     uses: FaserF/repo-template/.github/workflows/reusable-linux-tvos.yml@v12
     with:
       mode: "packages"
@@ -459,6 +452,7 @@ jobs:
     needs: [changes, unit-tests, android-lint, build-apk, windows-desktop, linux-tvos-packages]
     if: >-
       always() &&
+      inputs.lint_only != true &&
       github.event_name != 'workflow_call' &&
       github.event_name != 'workflow_dispatch' &&
       needs.changes.result == 'success' &&
