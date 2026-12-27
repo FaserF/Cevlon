@@ -29,6 +29,18 @@ on:
         description: "Push multi-arch image to GHCR after smoke & CVE checks"
         type: boolean
         default: false
+      version:
+        description: "Optional version/tag override (e.g. v0.9.0)"
+        type: string
+        default: ""
+      release_type:
+        description: "Optional release type override (e.g. stable)"
+        type: string
+        default: ""
+      is_latest:
+        description: "Mark pushed image as latest"
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -45,9 +57,9 @@ jobs:
     uses: FaserF/repo-template/.github/workflows/reusable-docker-build.yml@v12
     with:
       images: "ghcr.io/faserf/cevlon-hub"
-      version: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || github.ref_name }}
-      release_type: ${{ startsWith(github.ref, 'refs/tags/v') && 'stable' || '' }}
-      is_latest: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
+      version: ${{ inputs.version || github.ref_name }}
+      release_type: ${{ inputs.release_type || (startsWith(github.ref, 'refs/tags/v') && 'stable' || '') }}
+      is_latest: ${{ (github.event_name == 'workflow_call' && inputs.is_latest == true) || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v') }}
       platforms: "linux/amd64,linux/arm64"
       native_multiarch: true
       push_image: ${{ github.event_name != 'pull_request' && !(github.event_name == 'workflow_call' && inputs.push_image == false) }}

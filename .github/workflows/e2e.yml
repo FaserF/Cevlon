@@ -63,6 +63,28 @@ permissions:
   packages: read
 
 jobs:
+  select-runner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      runner_json: ${{ steps.sel.outputs.runner_json }}
+      heavy_runner_json: ${{ steps.sel.outputs.heavy_runner_json }}
+    steps:
+      - name: Select Capacity-Gated Runner
+        id: sel
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/tpl
+          curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
+          bash /tmp/fetch_tpl.sh v12 /tmp/tpl scripts/ci_runner_selector.py
+          python3 /tmp/tpl/scripts/ci_runner_selector.py --github-output "$GITHUB_OUTPUT" || {
+            echo 'runner_json="ubuntu-latest"' >> "$GITHUB_OUTPUT"
+            echo 'heavy_runner_json="ubuntu-latest"' >> "$GITHUB_OUTPUT"
+          }
+
   build-windows-e2e:
     if: ${{ inputs.run_desktop != false && inputs.installer_artifact_name == '' }}
     runs-on: windows-latest
@@ -120,8 +142,9 @@ jobs:
           retention-days: 3
 
   build-android-e2e:
+    needs: [select-runner]
     if: ${{ inputs.run_android != false && inputs.apk_phone_artifact_name == '' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: false
@@ -248,9 +271,10 @@ jobs:
     secrets: inherit
 
   web-hub-e2e:
+    needs: [select-runner]
     if: ${{ inputs.run_web != false }}
     name: Web Mini-OS, Cast, Demo-Site & FastAPI Hub E2E
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -367,7 +391,7 @@ jobs:
 
   e2e-coverage-report:
     needs: [desktop-e2e, android-phone-e2e, android-tv-e2e, web-hub-e2e]
-    if: always() && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    if: always() && (inputs.run_android == true || inputs.run_desktop == true || inputs.tier == 'release' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

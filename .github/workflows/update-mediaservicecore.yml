@@ -36,38 +36,50 @@ jobs:
 
       - name: Check upstream commit SHA against lock file
         id: check
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9
         env:
           FORCE_REBUILD: ${{ inputs.force_rebuild }}
-        with:
-          script: |
-            const fs = require("fs");
-            const lock = JSON.parse(fs.readFileSync(`repo/${process.env.LOCK_FILE}`, "utf8"));
-            const { UPSTREAM_OWNER: owner, UPSTREAM_REPO: repo } = process.env;
-            const { data: meta } = await github.rest.repos.get({ owner, repo });
-            const defaultBranch = meta.default_branch || "master";
-            const { data: c } = await github.rest.repos.getCommit({ owner, repo, ref: defaultBranch });
-            const latestSha = c.sha, shortSha = latestSha.slice(0, 12);
-            const force = process.env.FORCE_REBUILD === "true";
-            const shouldBuild = lock.commit !== latestSha || force;
-            core.setOutput("default_branch", defaultBranch);
-            core.setOutput("latest_sha", latestSha);
-            core.setOutput("short_sha", shortSha);
-            core.setOutput("release_tag", `mediaservicecore-${shortSha}`);
-            core.setOutput("should_build", String(shouldBuild));
-            core.notice(shouldBuild ? `Building MediaServiceCore ${shortSha} (force=${force}).` : `Already at ${shortSha}; skipping.`);
+        run: |
+          set -euo pipefail
+          UPSTREAM_URL="https://github.com/${UPSTREAM_OWNER}/${UPSTREAM_REPO}.git"
+          SYMREF_OUT="$(git ls-remote --symref "$UPSTREAM_URL" HEAD)"
+          DEFAULT_BRANCH="$(printf '%s\n' "$SYMREF_OUT" | awk '/^ref:/ {sub("refs/heads/", "", $2); print $2; exit}')"
+          DEFAULT_BRANCH="${DEFAULT_BRANCH:-master}"
+          LATEST_SHA="$(printf '%s\n' "$SYMREF_OUT" | awk '/\tHEAD$/ {print $1; exit}')"
+          if [ -z "$LATEST_SHA" ]; then
+            LATEST_SHA="$(git ls-remote "$UPSTREAM_URL" "refs/heads/${DEFAULT_BRANCH}" | awk '{print $1; exit}')"
+          fi
+          if [ -z "$LATEST_SHA" ]; then
+            echo "::error::Could not resolve HEAD SHA for ${UPSTREAM_URL}"
+            exit 1
+          fi
+          python3 - "$DEFAULT_BRANCH" "$LATEST_SHA" <<'PY'
+          import json, os, sys
+          default_branch, latest_sha = sys.argv[1], sys.argv[2]
+          short_sha = latest_sha[:12]
+          lock = json.loads(open(f"repo/{os.environ['LOCK_FILE']}", encoding="utf-8").read())
+          force = os.environ.get("FORCE_REBUILD", "false").lower() == "true"
+          should_build = lock.get("commit") != latest_sha or force
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"default_branch={default_branch}\n")
+              out.write(f"latest_sha={latest_sha}\n")
+              out.write(f"short_sha={short_sha}\n")
+              out.write(f"release_tag=mediaservicecore-{short_sha}\n")
+              out.write(f"should_build={str(should_build).lower()}\n")
+          msg = f"Building MediaServiceCore {short_sha} (force={force})." if should_build else f"Already at {short_sha}; skipping."
+          print(f"::notice::{msg}")
+          PY
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         if: steps.check.outputs.should_build == 'true'
-        with: { distribution: temurin, java-version: "17" }
+        with: {distribution: temurin, java-version: "17"}
 
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         if: steps.check.outputs.should_build == 'true'
-        with: { packages: platform-tools, log-accepted-android-sdk-licenses: false }
+        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
 
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         if: steps.check.outputs.should_build == 'true'
-        with: { cache-read-only: false }
+        with: {cache-read-only: false}
 
       - name: Install Android SDK 35
         if: steps.check.outputs.should_build == 'true'
@@ -75,7 +87,7 @@ jobs:
 
       - name: Shallow-clone upstream MediaServiceCore with SharedModules
         if: steps.check.outputs.should_build == 'true'
-        env: { UPSTREAM_SHA: "${{ steps.check.outputs.latest_sha }}", UPSTREAM_BRANCH: "${{ steps.check.outputs.default_branch }}" }
+        env: {UPSTREAM_SHA: "${{ steps.check.outputs.latest_sha }}", UPSTREAM_BRANCH: "${{ steps.check.outputs.default_branch }}"}
         run: |
           set -euo pipefail
           timeout 120 git clone --depth 1 --branch "$UPSTREAM_BRANCH" --recurse-submodules --shallow-submodules \
@@ -282,7 +294,7 @@ jobs:
 
       - name: Verify zero libj2v8.so, 16 KB ELF alignment, and update lock file
         if: steps.check.outputs.should_build == 'true'
-        env: { LATEST_SHA: "${{ steps.check.outputs.latest_sha }}", RELEASE_TAG: "${{ steps.check.outputs.release_tag }}" }
+        env: {LATEST_SHA: "${{ steps.check.outputs.latest_sha }}", RELEASE_TAG: "${{ steps.check.outputs.release_tag }}"}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, shutil, subprocess, sys, tempfile, zipfile
@@ -345,7 +357,11 @@ jobs:
       - name: Open or update lockfile PR
         if: steps.check.outputs.should_build == 'true' && github.event_name != 'pull_request'
         working-directory: repo
-        env: { GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}", SHORT_SHA: "${{ steps.check.outputs.short_sha }}", LATEST_SHA: "${{ steps.check.outputs.latest_sha }}" }
+        env:
+          GH_TOKEN: "${{ secrets.GITHUB_TOKEN }}"
+          GITHUB_REPOSITORY: "${{ github.repository }}"
+          SHORT_SHA: "${{ steps.check.outputs.short_sha }}"
+          LATEST_SHA: "${{ steps.check.outputs.latest_sha }}"
         run: |
           set -euo pipefail
           git diff --quiet -- "$LOCK_FILE" && { echo "::notice::Lock file unchanged; skipping PR."; exit 0; }
@@ -362,7 +378,12 @@ jobs:
           git add -- "$LOCK_FILE"
           git commit -m "chore(video-engine): bump MediaServiceCore to ${SHORT_SHA}"
           git push origin "$PR_BRANCH"
-          if ! gh pr view "$PR_BRANCH" --json number >/dev/null 2>&1; then
-            gh pr create --head "$PR_BRANCH" --title "chore(video-engine): update MediaServiceCore to ${SHORT_SHA}" \
-              --body "Updates \`${LOCK_FILE}\` to \`yuliskov/MediaServiceCore@${LATEST_SHA}\` (no-j2v8 AAR, 16 KB ELF aligned)."
-          fi
+          mkdir -p /tmp/tpl
+          curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
+          bash /tmp/fetch_tpl.sh v12 /tmp/tpl scripts/github_api.py scripts/ci_github_ops.py
+          python3 /tmp/tpl/scripts/ci_github_ops.py upsert-pr \
+            --repo "$GITHUB_REPOSITORY" \
+            --head "$PR_BRANCH" \
+            --base "main" \
+            --title "chore(video-engine): update MediaServiceCore to ${SHORT_SHA}" \
+            --body "Updates \`${LOCK_FILE}\` to \`yuliskov/MediaServiceCore@${LATEST_SHA}\` (no-j2v8 AAR, 16 KB ELF aligned)."

@@ -1,4 +1,5 @@
 use super::*;
+use super::discovery::boost_keyboard_ambilight;
 
 pub fn spawn_usb_hardware_worker(
     cfg: DaemonConfig,

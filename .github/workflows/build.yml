@@ -26,9 +26,13 @@ on:
         type: boolean
         default: false
       run_lint:
-        description: "Run lintStandardRelease/lintFullFleetRelease in checks job"
+        description: "Run lintStandardRelease/lintFullFleetRelease in android-lint job"
         type: boolean
         default: true
+      build_version:
+        description: "Optional version override baked into built artifacts (e.g. 0.9.0)"
+        type: string
+        default: ""
   workflow_call:
     inputs:
       apk_targets:
@@ -43,6 +47,10 @@ on:
         description: "Run Android Lint checks"
         type: boolean
         default: true
+      build_version:
+        description: "Optional version override baked into built artifacts (e.g. 0.9.0)"
+        type: string
+        default: ""
       publish_assets:
         description: "Publish release assets directly from build.yml"
         type: boolean
@@ -68,10 +76,10 @@ jobs:
       enable_gradle: true
       template_ref: "v12"
 
-  checks-and-tests:
+  unit-tests:
     needs: [changes]
     if: needs.changes.outputs.run_fast_gates == 'true' || needs.changes.outputs.run_android_checks == 'true' || needs.changes.outputs.run_desktop == 'true'
-    runs-on: ${{ needs.changes.outputs.runner_json != '' && fromJSON(needs.changes.outputs.runner_json) || 'ubuntu-latest' }}
+    runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -115,15 +123,6 @@ jobs:
         if: needs.changes.outputs.run_android_checks == 'true' && steps.cache-sdk.outputs.cache-hit != 'true'
         run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
 
-      - name: Ensure Gitleaks CLI on PATH
-        if: needs.changes.outputs.run_fast_gates == 'true'
-        run: |
-          if ! command -v gitleaks >/dev/null 2>&1; then
-            GL_VER="8.24.2"
-            curl -fsSL --connect-timeout 10 --max-time 60 --retry 3 --retry-delay 2 "https://github.com/gitleaks/gitleaks/releases/download/v${GL_VER}/gitleaks_${GL_VER}_linux_x64.tar.gz" | tar -xz -C /usr/local/bin gitleaks
-          fi
-          gitleaks version
-
       - name: Privacy, Zero-Brand, CI Invariants & Scoped Hygiene Gates
         working-directory: smarthome-launcher
         env:
@@ -154,38 +153,79 @@ jobs:
           python3 -m pip install --quiet pytest
           pytest -q desktop/app/packaging/windows/test_windows_packaging.py
 
-      - name: Run Affected Android Unit/Robolectric Tests & Lint
+      - name: Run Affected Android Unit/Robolectric Tests
         if: needs.changes.outputs.run_android_checks == 'true' && needs.changes.outputs.gradle_test_tasks != ''
         working-directory: smarthome-launcher
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          RUN_LINT: ${{ inputs.run_lint }}
           TEST_TASKS: ${{ needs.changes.outputs.gradle_test_tasks }}
-          LINT_TASKS: ${{ needs.changes.outputs.gradle_lint_tasks }}
           CHANGE_REASON: ${{ needs.changes.outputs.reason }}
         run: |
           set -euo pipefail
-          echo "Running Gradle tasks (reason=${CHANGE_REASON}):"
-          echo "  tests: ${TEST_TASKS}"
+          echo "Running Gradle unit tests (reason=${CHANGE_REASON}): ${TEST_TASKS}"
           read -r -a TASKS <<< "$TEST_TASKS"
-          if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$RUN_LINT" = "true" ]; then
-            if [ -n "$LINT_TASKS" ]; then
-              echo "  lint:  ${LINT_TASKS}"
-              read -r -a LINT_ARR <<< "$LINT_TASKS"
-              TASKS+=("${LINT_ARR[@]}")
-            fi
-          fi
           sh ./gradlew --parallel --build-cache "${TASKS[@]}"
 
-  build-apk:
-    needs: [changes, checks-and-tests]
+  android-lint:
+    needs: [changes]
     if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.checks-and-tests.result == 'success' || needs.checks-and-tests.result == 'skipped') &&
+      needs.changes.outputs.run_android_checks == 'true' &&
+      needs.changes.outputs.gradle_lint_tasks != '' &&
+      (
+        github.event_name == 'pull_request' ||
+        startsWith(github.ref, 'refs/tags/v') ||
+        (github.event_name == 'workflow_call' && inputs.run_lint == true) ||
+        (github.event_name == 'workflow_dispatch' && inputs.run_lint == true)
+      )
+    runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: smarthome-launcher
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          cache-read-only: true
+
+      - name: Cache Android SDK 37.1
+        id: cache-sdk
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: |
+            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
+            ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
+          key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+
+      - name: Install Android SDK 37.1
+        if: steps.cache-sdk.outputs.cache-hit != 'true'
+        run: sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
+
+      - name: Run Android Lint Tasks
+        working-directory: smarthome-launcher
+        env:
+          LINT_TASKS: ${{ needs.changes.outputs.gradle_lint_tasks }}
+        run: |
+          set -euo pipefail
+          echo "Running Gradle lint tasks: ${LINT_TASKS}"
+          read -r -a LINT_ARR <<< "$LINT_TASKS"
+          sh ./gradlew --parallel --build-cache "${LINT_ARR[@]}"
+
+  build-apk:
+    needs: [changes]
+    if: >-
       needs.changes.outputs.run_android_apk == 'true' &&
       (github.event_name != 'workflow_dispatch' || inputs.apk_targets != 'none')
-    runs-on: ubuntu-latest
+    runs-on: ${{ needs.changes.outputs.heavy_runner_json != '' && fromJSON(needs.changes.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     strategy:
       fail-fast: ${{ !startsWith(github.ref, 'refs/tags/v') }}
@@ -195,12 +235,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: smarthome-launcher
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: FaserF/repo-template
-          ref: v12
-          path: repo-template
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -254,6 +288,7 @@ jobs:
           KS_ALIAS_FALLBACK: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
           KS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SHARD: ${{ matrix.shard }}
+          BUILD_VERSION: ${{ inputs.build_version }}
         run: |
           set -euo pipefail
           EFF_ALIAS="${KS_ALIAS:-$KS_ALIAS_FALLBACK}"
@@ -268,15 +303,17 @@ jobs:
           mkdir -p out-apks
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort -V | tail -n 1)"
           APP_VER="$(grep -oE 'versionName\s*=.*"[0-9][^"]*"' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)"/\1/' || true)"
-          if [ -z "$APP_VER" ]; then APP_VER="0.8.2"; fi
           APP_PREFIX="$(python3 -c "import json; d=json.load(open('app-identity.json', encoding='utf-8')); print(d.get('artifactPrefix') or d.get('exeName') or 'Cevlon')")"
           APP_VER="${APP_VER:-$(python3 -c "import json; print(json.load(open('app-identity.json', encoding='utf-8')).get('version', '0.8.9'))")}"
           APP_CODE="$(python3 -c "import json; print(json.load(open('app-identity.json', encoding='utf-8')).get('versionCode', 8009))")"
           VERSION_PROPS=()
-          if [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
-            TAG_VER="${GITHUB_REF_NAME#v}"
-            APP_VER="$TAG_VER"
-            if [[ "$TAG_VER" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
+          EFF_VER="${BUILD_VERSION#v}"
+          if [ -z "$EFF_VER" ] && [[ "${GITHUB_REF:-}" == refs/tags/v* ]]; then
+            EFF_VER="${GITHUB_REF_NAME#v}"
+          fi
+          if [ -n "$EFF_VER" ]; then
+            APP_VER="$EFF_VER"
+            if [[ "$EFF_VER" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+) ]]; then
               SEMVER_CODE=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3] ))
               if [ "$SEMVER_CODE" -gt "$APP_CODE" ]; then APP_CODE="$SEMVER_CODE"; fi
             fi
@@ -316,30 +353,19 @@ jobs:
           retention-days: 5
 
   windows-desktop:
-    needs: [changes, checks-and-tests]
+    needs: [changes]
     if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.checks-and-tests.result == 'success' || needs.checks-and-tests.result == 'skipped') &&
-      (
-        needs.changes.outputs.run_desktop == 'true' ||
-        (github.event_name == 'workflow_dispatch' && inputs.build_windows == true) ||
-        (github.event_name == 'workflow_call' && inputs.build_windows == true)
-      )
+      needs.changes.outputs.run_desktop == 'true' ||
+      (github.event_name == 'workflow_dispatch' && inputs.build_windows == true) ||
+      (github.event_name == 'workflow_call' && inputs.build_windows == true)
     runs-on: windows-latest
     timeout-minutes: 25
     outputs:
-      artifact_name: smarthome-launcher-windows-x64
+      artifact_name: cevlon-windows-x64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           path: smarthome-launcher
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: FaserF/repo-template
-          ref: v12
-          path: repo-template
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
@@ -358,10 +384,10 @@ jobs:
           key: omnidesk-win-x64-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
 
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
-        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v')
+        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v') || inputs.build_version != ''
 
       - name: Test & Build OmniDesk sidecar (gamakay-daemon.exe)
-        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v')
+        if: needs.changes.outputs.run_desktop_rust == 'true' || steps.omnidesk-cache.outputs.cache-hit != 'true' || startsWith(github.ref, 'refs/tags/v') || inputs.build_version != ''
         working-directory: smarthome-launcher
         shell: pwsh
         run: |
@@ -380,17 +406,16 @@ jobs:
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_VERSION: ${{ inputs.build_version }}
         run: |
           $appVersion = "0.8.2"
           $appBuild = "8002"
           $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
-          if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("([^"]+)"\)') {
-            $appVersion = $Matches[1]
-          }
-          if ($env:GITHUB_REF -and $env:GITHUB_REF.StartsWith("refs/tags/v")) {
-            $tagVer = $env:GITHUB_REF_NAME -replace '^v', ''
-            $appVersion = $tagVer
-            if ($tagVer -match '^(\d+)\.(\d+)\.(\d+)') {
+          if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("([^"]+)"\)') { $appVersion = $Matches[1] }
+          $effVer = if ($env:BUILD_VERSION) { $env:BUILD_VERSION -replace '^v', '' } elseif ($env:GITHUB_REF -and $env:GITHUB_REF.StartsWith("refs/tags/v")) { $env:GITHUB_REF_NAME -replace '^v', '' } else { "" }
+          if ($effVer) {
+            $appVersion = $effVer
+            if ($effVer -match '^(\d+)\.(\d+)\.(\d+)') {
               $semverCode = ([int]$Matches[1] * 1000000) + ([int]$Matches[2] * 1000) + [int]$Matches[3]
               if ($semverCode -gt [int]$appBuild) { $appBuild = "$semverCode" }
             }
@@ -424,32 +449,33 @@ jobs:
           retention-days: 5
 
   linux-tvos-packages:
-    needs: [changes, checks-and-tests]
+    needs: [changes]
     if: >-
-      always() &&
-      needs.changes.result == 'success' &&
-      (needs.checks-and-tests.result == 'success' || needs.checks-and-tests.result == 'skipped') &&
-      (needs.changes.outputs.run_desktop == 'true' || startsWith(github.ref, 'refs/tags/v'))
+      needs.changes.outputs.run_desktop == 'true' ||
+      startsWith(github.ref, 'refs/tags/v') ||
+      github.event_name == 'workflow_call'
     uses: FaserF/repo-template/.github/workflows/reusable-linux-tvos.yml@v12
     with:
       mode: "packages"
       app_slug: "cevlon-launcher"
       session_slug: "cevlon-tv-session"
       app_name: "Cevlon"
-      app_version: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '0.8.9' }}
+      app_version: ${{ inputs.build_version || (startsWith(github.ref, 'refs/tags/v') && github.ref_name) || '0.8.9' }}
       template_ref: "v12"
     secrets: inherit
 
   e2e:
-    needs: [changes, checks-and-tests, build-apk, windows-desktop]
+    needs: [changes, unit-tests, android-lint, build-apk, windows-desktop, linux-tvos-packages]
     if: >-
       always() &&
       github.event_name != 'workflow_call' &&
       github.event_name != 'workflow_dispatch' &&
       needs.changes.result == 'success' &&
-      (needs.checks-and-tests.result == 'success' || needs.checks-and-tests.result == 'skipped') &&
+      (needs.unit-tests.result == 'success' || needs.unit-tests.result == 'skipped') &&
+      (needs.android-lint.result == 'success' || needs.android-lint.result == 'skipped') &&
       (needs.build-apk.result == 'success' || needs.build-apk.result == 'skipped') &&
       (needs.windows-desktop.result == 'success' || needs.windows-desktop.result == 'skipped') &&
+      (needs.linux-tvos-packages.result == 'success' || needs.linux-tvos-packages.result == 'skipped') &&
       (
         needs.changes.outputs.run_e2e_android == 'true' ||
         needs.changes.outputs.run_e2e_desktop == 'true' ||
@@ -457,7 +483,7 @@ jobs:
       )
     uses: ./.github/workflows/e2e.yml
     with:
-      installer_artifact_name: ${{ needs.windows-desktop.result == 'success' && 'smarthome-launcher-windows-x64' || '' }}
+      installer_artifact_name: ${{ needs.windows-desktop.result == 'success' && 'cevlon-windows-x64' || '' }}
       apk_phone_artifact_name: ${{ needs.build-apk.result == 'success' && 'apk-shard-arm64' || '' }}
       apk_tv_artifact_name: ${{ (needs.build-apk.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && 'apk-shard-armv7-tv' || '' }}
       run_android: ${{ needs.changes.outputs.run_e2e_android == 'true' }}

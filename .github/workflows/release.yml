@@ -11,21 +11,13 @@ on:
         required: true
         default: "stable"
         type: choice
-        options:
-          - stable
-          - rc
-          - beta
-          - nightly
+        options: [stable, rc, beta, nightly]
       bump_level:
         description: "Version increment level (patch, minor, major, hotfix)"
         required: true
         default: "patch"
         type: choice
-        options:
-          - patch
-          - minor
-          - major
-          - hotfix
+        options: [patch, minor, major, hotfix]
       version_override:
         description: "Force explicit version (e.g. 1.2.3 or 2026.11.0b1; overrides auto bump)"
         required: false
@@ -46,10 +38,7 @@ on:
         required: false
         default: "auto"
         type: choice
-        options:
-          - auto
-          - "true"
-          - "false"
+        options: [auto, "true", "false"]
       draft:
         description: "Create as draft release"
         required: false
@@ -65,20 +54,13 @@ on:
         required: false
         default: "auto"
         type: choice
-        options:
-          - auto
-          - "true"
-          - "false"
+        options: [auto, "true", "false"]
       verify_mode:
         description: "Release gate mode ('auto': full on stable & fast on pre-release)"
         required: false
         default: "auto"
         type: choice
-        options:
-          - auto
-          - full
-          - fast
-          - skip
+        options: [auto, full, fast, skip]
       skip_gates:
         description: "Emergency hotfix bypass for pre-release gates"
         required: false
@@ -96,26 +78,90 @@ permissions:
   actions: read
 
 jobs:
+  resolve-version:
+    if: ${{ !(github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.actor == 'faserf-hermes-agent[bot]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      is_prerelease: ${{ steps.ver.outputs.is_prerelease }}
+    steps:
+      - name: Resolve Target Release Version
+        id: ver
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          CHANNEL: ${{ inputs.channel || 'stable' }}
+          BUMP_LEVEL: ${{ inputs.bump_level || 'patch' }}
+          VERSION_OVERRIDE: ${{ inputs.version_override || '' }}
+          RE_RELEASE: ${{ inputs.re_release || false }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            TAG="$REF_NAME"
+            VER="${TAG#v}"
+          elif [ -n "$VERSION_OVERRIDE" ]; then
+            VER="${VERSION_OVERRIDE#v}"
+            TAG="v${VER}"
+          else
+            mkdir -p /tmp/tpl
+            curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
+            bash /tmp/fetch_tpl.sh v12 /tmp/tpl scripts/github_api.py scripts/ci_github_ops.py
+            LATEST_TAG="$(python3 /tmp/tpl/scripts/ci_github_ops.py latest-release --repo "$GITHUB_REPOSITORY" --field tag_name)"
+            VER="$(python3 - "$LATEST_TAG" "$BUMP_LEVEL" "$CHANNEL" "$RE_RELEASE" <<'PY'
+          import re, sys
+          latest_tag, bump, channel, re_rel = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4].lower() == "true"
+          raw = latest_tag.lstrip("v") or "0.0.0"
+          if re_rel and latest_tag:
+              print(raw)
+              sys.exit(0)
+          m = re.match(r"^(\d+)\.(\d+)\.(\d+)", raw)
+          maj, mn, pt = (int(m.group(1)), int(m.group(2)), int(m.group(3))) if m else (0, 0, 0)
+          if bump == "major":
+              maj, mn, pt = maj + 1, 0, 0
+          elif bump == "minor":
+              mn, pt = mn + 1, 0
+          else:
+              pt += 1
+          base = f"{maj}.{mn}.{pt}"
+          print(base if channel == "stable" else f"{base}-{channel}.1")
+          PY
+          )"
+            TAG="v${VER}"
+          fi
+          IS_PRE="false"
+          if [[ "$VER" == *-* ]]; then IS_PRE="true"; fi
+          echo "version=${VER}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=${IS_PRE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved target release: tag=${TAG} version=${VER} prerelease=${IS_PRE}"
+
   build-artifacts:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
+    needs: [resolve-version]
+    if: ${{ needs.resolve-version.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
     uses: ./.github/workflows/build.yml
     with:
       apk_targets: "all"
       build_windows: true
       run_lint: true
+      build_version: ${{ needs.resolve-version.outputs.version }}
       publish_assets: false
     secrets: inherit
 
   docker-gate:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
+    needs: [resolve-version]
+    if: ${{ needs.resolve-version.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
     uses: ./.github/workflows/docker.yml
     with:
       push_image: false
     secrets: inherit
 
   e2e-gate:
-    needs: [build-artifacts]
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
+    needs: [resolve-version, build-artifacts]
+    if: ${{ needs.resolve-version.result == 'success' && !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
     uses: ./.github/workflows/e2e.yml
     with:
       installer_artifact_name: "cevlon-windows-x64" # @identity:windowsArtifactName
@@ -127,9 +173,10 @@ jobs:
     secrets: inherit
 
   release:
-    needs: [build-artifacts, docker-gate, e2e-gate]
+    needs: [resolve-version, build-artifacts, docker-gate, e2e-gate]
     if: >-
       always() &&
+      needs.resolve-version.result == 'success' &&
       ((needs.build-artifacts.result == 'success' && needs.docker-gate.result == 'success' && needs.e2e-gate.result == 'success') ||
        (github.event_name == 'workflow_dispatch' && inputs.skip_gates == true))
     uses: FaserF/repo-template/.github/workflows/reusable-release.yml@v12
@@ -137,7 +184,7 @@ jobs:
       tag_name: ${{ github.event_name == 'push' && github.ref_name || '' }}
       channel: ${{ github.event_name == 'workflow_dispatch' && inputs.channel || 'stable' }}
       bump_level: ${{ github.event_name == 'workflow_dispatch' && inputs.bump_level || 'patch' }}
-      version_override: ${{ github.event_name == 'workflow_dispatch' && inputs.version_override || '' }}
+      version_override: ${{ github.event_name == 'workflow_dispatch' && (inputs.version_override || needs.resolve-version.outputs.version) || '' }}
       sync_counterpart: ${{ github.event_name != 'workflow_dispatch' || inputs.sync_counterpart != false }}
       re_release: ${{ github.event_name == 'workflow_dispatch' && inputs.re_release || false }}
       prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || 'auto' }}
@@ -150,10 +197,10 @@ jobs:
     secrets: inherit
 
   publish-docker:
-    needs: [build-artifacts, docker-gate, e2e-gate, release]
+    needs: [resolve-version, build-artifacts, docker-gate, e2e-gate, release]
     if: >-
       always() &&
-      startsWith(github.ref, 'refs/tags/v') &&
+      needs.resolve-version.result == 'success' &&
       needs.release.result == 'success' &&
       needs.build-artifacts.result == 'success' &&
       needs.e2e-gate.result == 'success' &&
@@ -161,14 +208,17 @@ jobs:
     uses: ./.github/workflows/docker.yml
     with:
       push_image: true
+      version: ${{ needs.release.outputs.tag || needs.resolve-version.outputs.tag }}
+      release_type: ${{ !contains(needs.release.outputs.tag || needs.resolve-version.outputs.tag, '-') && 'stable' || '' }}
+      is_latest: ${{ needs.release.outputs.is_latest == 'true' || !contains(needs.release.outputs.tag || needs.resolve-version.outputs.tag, '-') }}
     secrets: inherit
 
   build-linux-tvos-image:
-    needs: [build-artifacts, release]
+    needs: [resolve-version, build-artifacts, release]
     if: >-
       always() &&
-      startsWith(github.ref, 'refs/tags/v') &&
-      !contains(github.ref_name, '-') &&
+      needs.resolve-version.result == 'success' &&
+      !contains(needs.release.outputs.tag || needs.resolve-version.outputs.tag, '-') &&
       needs.release.result == 'success' &&
       needs.build-artifacts.result == 'success'
     uses: FaserF/repo-template/.github/workflows/reusable-linux-tvos.yml@v12
@@ -177,89 +227,30 @@ jobs:
       app_slug: "cevlon-launcher"
       session_slug: "cevlon-tv-session"
       app_name: "Cevlon"
-      app_version: ${{ github.ref_name }}
-      # reusable-linux-tvos strips leading 'v' inside build workflow if needed
+      app_version: ${{ needs.release.outputs.tag || needs.resolve-version.outputs.tag }}
       template_ref: "v12"
       release_repo: ${{ github.repository }}
     secrets: inherit
 
   publish-verified-assets:
-    needs: [build-artifacts, e2e-gate, docker-gate, release, build-linux-tvos-image]
+    needs: [resolve-version, build-artifacts, e2e-gate, docker-gate, release, build-linux-tvos-image]
     if: >-
       always() &&
-      startsWith(github.ref, 'refs/tags/v') &&
+      needs.resolve-version.result == 'success' &&
       needs.release.result == 'success' &&
       needs.build-artifacts.result == 'success' &&
       needs.e2e-gate.result == 'success' &&
       needs.docker-gate.result == 'success' &&
       (needs.build-linux-tvos-image.result == 'success' || needs.build-linux-tvos-image.result == 'skipped')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: FaserF/repo-template
-          ref: v12
-          path: repo-template
-          sparse-checkout: scripts/mcphub_adb_deploy.py
-
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          pattern: apk-shard-*
-          merge-multiple: true
-          path: release-apks
-
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        with:
-          name: cevlon-windows-x64 # @identity:windowsArtifactName
-          path: release-apks
-
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        if: ${{ !contains(github.ref_name, '-') }}
-        with:
-          name: linux-tvos-debs
-          path: release-apks
-
-      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
-        if: ${{ !contains(github.ref_name, '-') }}
-        with:
-          name: linux-tvos-image
-          path: release-apks
-
-      - name: Generate SHA256SUMS.txt
-        working-directory: release-apks
-        run: |
-          rm -f SHA256SUMS.txt
-          shopt -s nullglob
-          ASSETS=(*.apk *.exe *.zip *.msi *.deb *.img.zst *.json)
-          sha256sum -- "${ASSETS[@]}" | LC_ALL=C sort -k2 > SHA256SUMS.txt
-          cat SHA256SUMS.txt
-
-      - name: Publish Verified Release Assets
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
-        with:
-          files: release-apks/*
-
-      - name: Auto-Deploy Release via MCPHub ADB (Pixel & Wohnzimmer TV)
-        working-directory: release-apks
-        env:
-          MCPHUB_URL: ${{ secrets.MCPHUB_URL }}
-          MCPHUB_TOKEN: ${{ secrets.MCPHUB_TOKEN }}
-          HA_WEBHOOK_URL: ${{ secrets.HA_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-          APK_PACKAGE_MAP_JSON: '{"Cevlon":"de.fabiseitz.launcher","cevlon":"de.fabiseitz.launcher","SmartHomeLauncher":"de.fabiseitz.launcher","Smart-Home-Launcher":"de.fabiseitz.launcher","smarthome-launcher":"de.fabiseitz.launcher"}'
-        run: |
-          if [ -z "$MCPHUB_URL" ] || [ -z "$MCPHUB_TOKEN" ]; then
-            echo "::notice::MCPHUB_URL/MCPHUB_TOKEN not configured; skipping CI ADB push."
-            exit 0
-          fi
-          mkdir -p ./deploy-pixel ./deploy-tv
-          cp ./*-arm64-fullfleet.apk ./deploy-pixel/
-          cp ./*-tv-armv7.apk ./deploy-tv/
-          APKS_DIR=./deploy-pixel ADB_DEVICE="pixel" python3 ../repo-template/scripts/mcphub_adb_deploy.py
-          APKS_DIR=./deploy-tv ADB_DEVICE="tv" TELEGRAM_NOTIFY_ENABLED="false" python3 ../repo-template/scripts/mcphub_adb_deploy.py
+    uses: FaserF/repo-template/.github/workflows/reusable-release-assets.yml@v12
+    with:
+      release_tag: ${{ needs.release.outputs.tag || needs.resolve-version.outputs.tag }}
+      apk_pattern: "apk-shard-*"
+      windows_artifact: "cevlon-windows-x64"
+      linux_debs_artifact: "linux-tvos-debs"
+      linux_image_artifact: "linux-tvos-image"
+      include_linux_on_stable_only: true
+      adb_deploy_json: '[{"device":"pixel","glob":"*-arm64-fullfleet.apk","notify":true},{"device":"tv","glob":"*-tv-armv7.apk","notify":false}]'
+      apk_package_map_json: '{"Cevlon":"de.fabiseitz.launcher","cevlon":"de.fabiseitz.launcher","SmartHomeLauncher":"de.fabiseitz.launcher","Smart-Home-Launcher":"de.fabiseitz.launcher","smarthome-launcher":"de.fabiseitz.launcher"}'
+      template_ref: "v12"
+    secrets: inherit
