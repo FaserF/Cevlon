@@ -76,8 +76,12 @@ def get_vapid_keys() -> dict[str, str]:
         except (OSError, json.JSONDecodeError) as exc:
             log.warning("vapid load failed: %s", exc)
 
-    from cryptography.hazmat.primitives import serialization
-    from py_vapid import Vapid
+    try:
+        from cryptography.hazmat.primitives import serialization
+        from py_vapid import Vapid
+    except ImportError as exc:
+        log.warning("VAPID key generation unavailable (optional dependency missing): %s", exc)
+        return {"private_pem": "", "public_key": ""}
 
     vapid = Vapid()
     vapid.generate_keys()
@@ -100,7 +104,7 @@ def load_subscriptions() -> list[dict]:
         with open(SUBS_FILE, encoding="utf-8") as f:
             data = json.load(f)
             return data if isinstance(data, list) else []
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return []
 
 

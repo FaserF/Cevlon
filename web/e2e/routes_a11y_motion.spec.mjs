@@ -49,8 +49,8 @@ function createStrictErrorTracker(page, label) {
   });
   page.on("response", (res) => {
     const url = res.url();
-    if (url.includes("/api/") && res.status() === 404) {
-      errors.push(`[${label}] API 404: ${url}`);
+    if (url.includes("/api/") && (res.status() === 404 || res.status() >= 500)) {
+      errors.push(`[${label}] API ${res.status()}: ${url}`);
     }
   });
   return errors;

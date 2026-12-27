@@ -105,7 +105,13 @@ async def api_list_update_items(request: web.Request) -> web.Response:
     exclude_ha = request.query.get("exclude_ha", "").lower() in ("1", "true", "yes") or (
         request.query.get("export_for_ha", "").lower() in ("1", "true", "yes")
     )
-    engine = await get_update_engine()
+    try:
+        engine = await get_update_engine()
+    except ImportError as exc:
+        log.warning("Update engine unavailable (optional dependency missing): %s", exc)
+        return web.json_response(
+            {"ok": True, "items": [], "categories": [], "providers": [], "errors": {"update_core": str(exc)}}
+        )
     items = engine.all_items(exclude_ha=exclude_ha)
     return web.json_response(
         {
@@ -136,7 +142,13 @@ async def api_check_all_updates(request: web.Request) -> web.Response:
         cfg = get_update_settings()
     except (ImportError, OSError, ValueError, RuntimeError) as exc:
         log.debug("Failed loading update settings: %s", exc)
-    engine = await get_update_engine()
+    try:
+        engine = await get_update_engine()
+    except ImportError as exc:
+        log.warning("Update engine unavailable (optional dependency missing): %s", exc)
+        return web.json_response(
+            {"ok": True, "items": [], "categories": [], "providers": [], "errors": {"update_core": str(exc)}}
+        )
     items = await engine.check_all(
         {
             "device_id": str(body.get("device_id") or "hub_server"),

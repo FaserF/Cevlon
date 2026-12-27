@@ -15,7 +15,8 @@ import {
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import type { HubHealth } from "../lib/api";
-import { apiUrl } from "../lib/api";
+import { apiUrl, isPreviewMode } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { fetchChatThreads, fetchThreadMessages, sendThreadMessage, subscribeThreadStream } from "../lib/chatApi";
 import { CANONICAL_TOPICS, type ChatMessageDTO, type ChatThreadDTO } from "../lib/chatTypes";
 import {
@@ -121,35 +122,44 @@ export function CommsView({
     });
 
     let ws: WebSocket | null = null;
+    let disposed = false;
     if (typeof window !== "undefined" && typeof WebSocket !== "undefined") {
-      try {
-        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        const relPath = apiUrl("/api/v1/sync/ws").replace(/^\.\//, "");
-        const baseDir = window.location.pathname.endsWith("/")
-          ? window.location.pathname
-          : window.location.pathname.replace(/[^/]*$/, "");
-        const wsUrl = `${proto}//${window.location.host}${baseDir}${relPath}`;
-        ws = new WebSocket(wsUrl);
-        ws.onmessage = (ev) => {
+      void Promise.all([isPreviewMode(), hasSessionAuth()])
+        .then(([preview, authed]) => {
+          if (disposed || preview || !authed) return;
           try {
-            const frame = JSON.parse(String(ev.data)) as { type?: string };
-            if (
-              frame.type === "notification.created" ||
-              frame.type === "notification.state_changed" ||
-              frame.type === "notifications.marked_all_read"
-            ) {
-              void loadAll();
-            }
+            const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+            const relPath = apiUrl("/api/v1/sync/ws").replace(/^\.\//, "");
+            const baseDir = window.location.pathname.endsWith("/")
+              ? window.location.pathname
+              : window.location.pathname.replace(/[^/]*$/, "");
+            const wsUrl = `${proto}//${window.location.host}${baseDir}${relPath}`;
+            ws = new WebSocket(wsUrl);
+            ws.onmessage = (ev) => {
+              try {
+                const frame = JSON.parse(String(ev.data)) as { type?: string };
+                if (
+                  frame.type === "notification.created" ||
+                  frame.type === "notification.state_changed" ||
+                  frame.type === "notifications.marked_all_read"
+                ) {
+                  void loadAll();
+                }
+              } catch {
+                // ignore non-JSON frames
+              }
+            };
           } catch {
-            // ignore non-JSON frames
+            // WebSocket unavailable in isolated environments
           }
-        };
-      } catch {
-        // WebSocket unavailable in isolated environments
-      }
+        })
+        .catch(() => {
+          // Skip WS when auth probe fails
+        });
     }
 
     return () => {
+      disposed = true;
       unsubscribeSse();
       if (ws) {
         try {
