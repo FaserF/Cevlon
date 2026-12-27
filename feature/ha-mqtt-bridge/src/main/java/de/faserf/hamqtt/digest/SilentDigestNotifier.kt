@@ -28,12 +28,17 @@ object SilentDigestNotifier {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
+        val isDe = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale()
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "AI Notification Digest",
+            if (isDe) "Stumme Zusammenfassung" else "Silent Digest",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Stumm gebündelte und zusammengefasste Benachrichtigungen (z. B. Snapchat)"
+            description = if (isDe) {
+                "Stumm gebündelte und zusammengefasste Benachrichtigungen (z. B. Snapchat)"
+            } else {
+                "Silently grouped and summarized notifications (e.g. Snapchat)"
+            }
             setShowBadge(true)
             enableLights(false)
             enableVibration(false)
@@ -84,6 +89,14 @@ object SilentDigestNotifier {
             )
             .setNumber(cluster.itemCount.coerceAtLeast(1))
             .setGroup(GROUP_KEY)
+            .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+            .setCategory(
+                when (cluster.category) {
+                    NotificationDigestCategory.MESSAGING -> NotificationCompat.CATEGORY_MESSAGE
+                    NotificationDigestCategory.SOCIAL_NOISE -> NotificationCompat.CATEGORY_SOCIAL
+                    else -> NotificationCompat.CATEGORY_STATUS
+                },
+            )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOnlyAlertOnce(true)
             .setSilent(true)

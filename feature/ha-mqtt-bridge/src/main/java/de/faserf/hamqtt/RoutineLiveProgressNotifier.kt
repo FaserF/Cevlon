@@ -42,6 +42,7 @@ internal data class RoutineSummaryCopy(
  * cohesive failure summary (never flickering or overwriting errors mid-run).
  */
 internal object RoutineLiveProgressNotifier {
+    private const val ROUTINES_GROUP_KEY = "live_updates:routines"
     private const val PROGRESS_TIMEOUT_MS = 45_000L
     private const val FAILURE_SUMMARY_TIMEOUT_MS = 120_000L
     private const val COLOR_OK = 0xFF10B981.toInt()
@@ -221,6 +222,7 @@ internal object RoutineLiveProgressNotifier {
         )
         if (summary == null) {
             runCatching { RichNotificationDispatcher.endLiveUpdate(context, id, cancelAfter = true) }
+            cancelOrphanedGroupSummary(context)
             return
         }
         val openPi = NotificationUxHelpers.deepLinkIntent(context, "faserf-app://routines", id)
@@ -254,6 +256,19 @@ internal object RoutineLiveProgressNotifier {
                     ),
                 ),
             )
+        }
+    }
+
+    private fun cancelOrphanedGroupSummary(context: Context) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+        val hasChildren = runCatching {
+            nm.activeNotifications.any { sbn ->
+                sbn.notification.group == ROUTINES_GROUP_KEY &&
+                    (sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+        }.getOrDefault(false)
+        if (!hasChildren) {
+            runCatching { nm.cancel("group:$ROUTINES_GROUP_KEY", ROUTINES_GROUP_KEY.hashCode()) }
         }
     }
 

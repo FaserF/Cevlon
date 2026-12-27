@@ -20,12 +20,15 @@ interface OnDeviceAiTextSummarizer {
  * Deterministic, zero-latency Kotlin summarizer used everywhere (unit tests, non-Pixel devices,
  * small clusters, or whenever AICore/Gemini Nano is unavailable).
  */
-class HeuristicDigestSummarizer : OnDeviceSummarizer {
+class HeuristicDigestSummarizer(
+    private val isGermanProvider: () -> Boolean = { java.util.Locale.getDefault().language.equals("de", ignoreCase = true) },
+) : OnDeviceSummarizer {
     override suspend fun summarize(
         clusterKey: String,
         items: List<CapturedNotificationItem>,
     ): DigestClusterSummary {
         require(items.isNotEmpty()) { "items must not be empty" }
+        val isDe = isGermanProvider()
         val sorted = items.sortedByDescending { it.timestampMs }
         val latest = sorted.first()
         val totalCount = sorted.sumOf { it.count.coerceAtLeast(1) }
@@ -37,9 +40,9 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
         }
 
         val noiseCount = sorted.filter { it.snapchatType?.isLowValueNoise == true }.sumOf { it.count.coerceAtLeast(1) }
-        val headline = buildHeadline(latest, clusterKey, totalCount, senderCounts.size, isSnapchat)
-        val summaryText = buildSummaryText(sorted, totalCount, senderCounts, isSnapchat, clusterKey)
-        val previewLines = buildPreviewLines(sorted, isSnapchat)
+        val headline = buildHeadline(latest, clusterKey, totalCount, senderCounts.size, isSnapchat, isDe)
+        val summaryText = buildSummaryText(sorted, totalCount, senderCounts, isSnapchat, clusterKey, isDe)
+        val previewLines = buildPreviewLines(sorted, isSnapchat, isDe)
 
         return DigestClusterSummary(
             clusterKey = clusterKey,
@@ -65,10 +68,23 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
         totalCount: Int,
         senderCount: Int,
         isSnapchat: Boolean,
+        isDe: Boolean,
     ): String = when {
-        clusterKey == "snapchat:noise" -> "Snapchat · $totalCount Hinweise gebündelt"
-        clusterKey == "snapchat:direct" -> "Snapchat · $totalCount von $senderCount ${if (senderCount == 1) "Kontakt" else "Kontakten"}"
-        isSnapchat -> "Snapchat · $totalCount"
+        clusterKey == "snapchat:noise" -> if (isDe) {
+            "Snapchat · $totalCount ${if (totalCount == 1) "Hinweis" else "Hinweise"}"
+        } else {
+            "Snapchat · $totalCount ${if (totalCount == 1) "update" else "updates"}"
+        }
+        clusterKey == "snapchat:direct" -> when {
+            totalCount == 1 -> if (isDe) "Snapchat · 1 Nachricht" else "Snapchat · 1 message"
+            senderCount == 1 -> if (isDe) "Snapchat · $totalCount Nachrichten" else "Snapchat · $totalCount messages"
+            else -> if (isDe) {
+                "Snapchat · $totalCount von $senderCount Kontakten"
+            } else {
+                "Snapchat · $totalCount from $senderCount contacts"
+            }
+        }
+        isSnapchat -> if (totalCount > 1) "Snapchat · $totalCount" else "Snapchat"
         totalCount > 1 -> "${latest.appLabel} · $totalCount"
         else -> latest.appLabel
     }
@@ -79,11 +95,12 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
         senderCounts: Map<String, Int>,
         isSnapchat: Boolean,
         clusterKey: String,
+        isDe: Boolean,
     ): String {
         if (clusterKey == "snapchat:noise") {
             val typeCounts = sorted.groupingBy { it.snapchatType ?: SnapchatEventType.OTHER }
                 .fold(0) { acc, item -> acc + item.count.coerceAtLeast(1) }
-            return typeCounts.entries.joinToString(" · ") { (type, c) -> "${snapLabel(type, c)}" }
+            return typeCounts.entries.joinToString(" · ") { (type, c) -> snapLabel(type, c, isDe) }
         }
         if (isSnapchat) {
             val bySender = sorted.groupBy { it.sender.ifBlank { "Snapchat" } }
@@ -93,10 +110,17 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
                 val detail = buildList {
                     if (snaps > 0) add("$snaps ${if (snaps == 1) "Snap" else "Snaps"}")
                     if (chats > 0) add("$chats ${if (chats == 1) "Chat" else "Chats"}")
-                }.joinToString(", ").ifBlank { "${list.sumOf { it.count.coerceAtLeast(1) }} neu" }
+                }.joinToString(", ").ifBlank {
+                    val count = list.sumOf { it.count.coerceAtLeast(1) }
+                    if (isDe) "$count neu" else "$count new"
+                }
                 "$sender ($detail)"
             }
-            val extra = if (bySender.size > 3) " +${bySender.size - 3} weitere" else ""
+            val extra = if (bySender.size > 3) {
+                if (isDe) " +${bySender.size - 3} weitere" else " +${bySender.size - 3} more"
+            } else {
+                ""
+            }
             return parts.joinToString(", ") + extra
         }
         if (senderCounts.size > 1) {
@@ -104,7 +128,7 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
                 if (v > 1) "$k ($v)" else k
             }
             val extra = if (senderCounts.size > 3) " +${senderCounts.size - 3}" else ""
-            return "$totalCount Nachrichten: $top$extra"
+            return if (isDe) "$totalCount Nachrichten: $top$extra" else "$totalCount messages: $top$extra"
         }
         val latest = sorted.first()
         val preview = latest.text.ifBlank { latest.title }.trim()
@@ -114,9 +138,10 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
     private fun buildPreviewLines(
         sorted: List<CapturedNotificationItem>,
         isSnapchat: Boolean,
+        isDe: Boolean,
     ): List<String> = sorted.take(MAX_PREVIEW_LINES).map { item ->
         val prefix = if (isSnapchat && item.snapchatType != null) {
-            "${item.sender.ifBlank { "Snapchat" }} (${snapShortType(item.snapchatType)})"
+            "${item.sender.ifBlank { "Snapchat" }} (${snapShortType(item.snapchatType, isDe)})"
         } else {
             item.sender.ifBlank { item.title.ifBlank { item.appLabel } }
         }
@@ -129,26 +154,42 @@ class HeuristicDigestSummarizer : OnDeviceSummarizer {
         }
     }
 
-    private fun snapLabel(type: SnapchatEventType, count: Int): String = when (type) {
+    private fun snapLabel(type: SnapchatEventType, count: Int, isDe: Boolean): String = when (type) {
         SnapchatEventType.STORY -> "$count ${if (count == 1) "Story" else "Stories"}"
-        SnapchatEventType.MEMORY -> "$count ${if (count == 1) "Erinnerung" else "Erinnerungen"}"
+        SnapchatEventType.MEMORY -> if (isDe) {
+            "$count ${if (count == 1) "Erinnerung" else "Erinnerungen"}"
+        } else {
+            "$count ${if (count == 1) "memory" else "memories"}"
+        }
         SnapchatEventType.STREAK -> "$count ${if (count == 1) "Streak" else "Streaks"}"
-        SnapchatEventType.FRIEND_SUGGESTION -> "$count ${if (count == 1) "Vorschlag" else "Vorschläge"}"
-        SnapchatEventType.PROMO -> "$count Promo"
+        SnapchatEventType.FRIEND_SUGGESTION -> if (isDe) {
+            "$count ${if (count == 1) "Vorschlag" else "Vorschläge"}"
+        } else {
+            "$count ${if (count == 1) "suggestion" else "suggestions"}"
+        }
+        SnapchatEventType.PROMO -> if (isDe) {
+            "$count ${if (count == 1) "Promo" else "Promos"}"
+        } else {
+            "$count ${if (count == 1) "promo" else "promos"}"
+        }
         SnapchatEventType.SNAP -> "$count ${if (count == 1) "Snap" else "Snaps"}"
         SnapchatEventType.CHAT -> "$count ${if (count == 1) "Chat" else "Chats"}"
-        else -> "$count Hinweise"
+        else -> if (isDe) {
+            "$count ${if (count == 1) "Hinweis" else "Hinweise"}"
+        } else {
+            "$count ${if (count == 1) "update" else "updates"}"
+        }
     }
 
-    private fun snapShortType(type: SnapchatEventType): String = when (type) {
+    private fun snapShortType(type: SnapchatEventType, isDe: Boolean): String = when (type) {
         SnapchatEventType.SNAP -> "Snap"
         SnapchatEventType.CHAT -> "Chat"
         SnapchatEventType.STORY -> "Story"
-        SnapchatEventType.MEMORY -> "Erinnerung"
+        SnapchatEventType.MEMORY -> if (isDe) "Erinnerung" else "Memory"
         SnapchatEventType.STREAK -> "Streak"
-        SnapchatEventType.FRIEND_SUGGESTION -> "Vorschlag"
+        SnapchatEventType.FRIEND_SUGGESTION -> if (isDe) "Vorschlag" else "Suggestion"
         SnapchatEventType.PROMO -> "Promo"
-        SnapchatEventType.TYPING -> "Tippt"
+        SnapchatEventType.TYPING -> if (isDe) "Tippt" else "Typing"
         SnapchatEventType.OTHER -> "Info"
     }
 
@@ -222,8 +263,15 @@ class TieredOnDeviceSummarizer(
         if (items.size < MIN_ITEMS_FOR_AI || totalTextChars < MIN_CHARS_FOR_AI) return base
         if (!aiSummarizer.isAvailable()) return base
 
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
         val prompt = buildString {
-            appendLine("Fasse diese Benachrichtigungen kurz auf Deutsch in 1-2 prägnanten Sätzen zusammen:")
+            appendLine(
+                if (isDe) {
+                    "Fasse diese Benachrichtigungen kurz auf Deutsch in 1-2 prägnanten Sätzen zusammen:"
+                } else {
+                    "Summarize these notifications concisely in 1-2 short English sentences:"
+                },
+            )
             items.sortedByDescending { it.timestampMs }.take(MAX_AI_INPUT_ITEMS).forEach { it ->
                 append("- ").append(it.sender.ifBlank { it.appLabel }).append(": ").append(it.text.ifBlank { it.title }).appendLine()
             }
