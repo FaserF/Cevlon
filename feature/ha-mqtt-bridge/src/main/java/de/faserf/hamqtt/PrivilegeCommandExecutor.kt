@@ -15,6 +15,13 @@ enum class PrivilegeMode {
     ROOT,
 }
 
+enum class ShizukuBridgeStatus {
+    GRANTED,
+    NEEDS_PERMISSION,
+    INSTALLED_NOT_RUNNING,
+    NOT_INSTALLED,
+}
+
 data class PrivilegeResult(
     val succeeded: Boolean,
     val output: String,
@@ -27,18 +34,90 @@ data class PrivilegeResult(
  */
 object PrivilegeCommandExecutor {
     private const val TAG = "PrivilegeExec"
+    private val SHIZUKU_PACKAGES = listOf("moe.shizuku.privileged.api", "moe.shizuku.manager")
+    private val SU_PATHS = listOf(
+        "/system/bin/su",
+        "/system/xbin/su",
+        "/sbin/su",
+        "/vendor/bin/su",
+        "/su/bin/su",
+        "/data/adb/ksu/bin/su",
+        "/data/adb/ap/bin/su",
+        "/magisk/.core/bin/su",
+    )
 
-    fun isShizukuAvailable(context: Context): Boolean = runCatching {
+    fun inspectShizukuStatus(context: Context): ShizukuBridgeStatus {
+        val binderAlive = runCatching {
+            val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
+            shizukuCls.getMethod("pingBinder").invoke(null) as? Boolean ?: false
+        }.getOrDefault(false)
+        if (binderAlive) {
+            val granted = runCatching {
+                val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
+                (shizukuCls.getMethod("checkSelfPermission").invoke(null) as? Int) == PackageManager.PERMISSION_GRANTED
+            }.getOrDefault(false)
+            return if (granted) ShizukuBridgeStatus.GRANTED else ShizukuBridgeStatus.NEEDS_PERMISSION
+        }
+        val installed = SHIZUKU_PACKAGES.any { pkg ->
+            runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+        }
+        return if (installed) ShizukuBridgeStatus.INSTALLED_NOT_RUNNING else ShizukuBridgeStatus.NOT_INSTALLED
+    }
+
+    fun isShizukuAvailable(context: Context): Boolean =
+        inspectShizukuStatus(context) == ShizukuBridgeStatus.GRANTED
+
+    /** Requests Shizuku binder permission in-app when Shizuku service is running. Returns `true` if dialog was triggered. */
+    fun requestShizukuPermission(requestCode: Int = 7101, onResult: ((Boolean) -> Unit)? = null): Boolean = runCatching {
         val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
         val pingOk = shizukuCls.getMethod("pingBinder").invoke(null) as? Boolean ?: false
         if (!pingOk) return false
-        val checkPerm = shizukuCls.getMethod("checkSelfPermission").invoke(null) as? Int
-        checkPerm == PackageManager.PERMISSION_GRANTED
-    }.getOrDefault(false)
+        val listenerCls = Class.forName("rikka.shizuku.Shizuku\$OnRequestPermissionResultListener")
+        if (onResult != null) {
+            lateinit var proxy: Any
+            proxy = java.lang.reflect.Proxy.newProxyInstance(
+                listenerCls.classLoader,
+                arrayOf(listenerCls),
+            ) { _, method, args ->
+                if (method.name == "onRequestPermissionResult" && args != null && args.size >= 2) {
+                    val code = args[0] as? Int ?: -1
+                    val grantRes = args[1] as? Int ?: PackageManager.PERMISSION_DENIED
+                    if (code == requestCode) {
+                        runCatching {
+                            shizukuCls.getMethod("removeRequestPermissionResultListener", listenerCls).invoke(null, proxy)
+                        }
+                        onResult(grantRes == PackageManager.PERMISSION_GRANTED)
+                    }
+                }
+                null
+            }
+            shizukuCls.getMethod("addRequestPermissionResultListener", listenerCls).invoke(null, proxy)
+        }
+        shizukuCls.getMethod("requestPermission", Int::class.javaPrimitiveType).invoke(null, requestCode)
+        true
+    }.getOrElse { err ->
+        FaserfLogger.w(TAG, "requestShizukuPermission failed: ${err.message}", err)
+        false
+    }
 
     fun isRootAvailable(): Boolean = runCatching {
-        listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/vendor/bin/su").any { File(it).exists() }
+        if (SU_PATHS.any { File(it).exists() }) return true
+        val pathEnv = System.getenv("PATH").orEmpty()
+        pathEnv.split(File.pathSeparator).any { dir ->
+            dir.isNotBlank() && File(dir, "su").exists()
+        }
     }.getOrDefault(false)
+
+    /** Actively invokes `su -c id` on IO thread to trigger Magisk/KernelSU/APatch Superuser prompt. */
+    suspend fun requestRootAccess(): Boolean = withContext(Dispatchers.IO) {
+        if (!isRootAvailable()) return@withContext false
+        runCatching {
+            val proc = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
+            val out = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+            val exit = proc.waitFor()
+            exit == 0 && out.contains("uid=0")
+        }.getOrDefault(false)
+    }
 
     suspend fun execute(
         context: Context,

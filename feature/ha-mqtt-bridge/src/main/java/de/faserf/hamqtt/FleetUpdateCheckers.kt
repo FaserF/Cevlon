@@ -17,6 +17,7 @@ import de.faserf.updater.HybridStoreSource
 import de.faserf.updater.InstalledAppSummary
 import de.faserf.updater.ManagedUpdateItem
 import de.faserf.updater.MorpheBuildRunStatus
+import de.faserf.updater.MorpheCatalogApp
 import de.faserf.updater.MorphePortalSource
 import de.faserf.updater.PackageAutoMapper
 import de.faserf.updater.UpdateCategoryIds
@@ -43,7 +44,15 @@ internal class FleetUpdateCheckers(
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
     }.getOrDefault("0.0.0")
 
-    private fun missingItem(spec: BuiltInUpdateSpec, state: DetectionState = DetectionState.NOT_DETECTED): ManagedUpdateItem {
+    private fun packageLastUpdateTimeMs(packageName: String): Long = runCatching {
+        context.packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+    }.getOrDefault(0L)
+
+    private fun missingItem(
+        spec: BuiltInUpdateSpec,
+        state: DetectionState = DetectionState.NOT_DETECTED,
+        manualUrl: String = "",
+    ): ManagedUpdateItem {
         val cfg = configStore.current
         return ManagedUpdateItem(
             id = spec.id,
@@ -60,6 +69,8 @@ internal class FleetUpdateCheckers(
             detectionState = state,
             isSplitBundle = spec.isSplitCapable,
             canInstallWhenMissing = spec.canInstallWhenMissing,
+            manualFallbackUrl = manualUrl,
+            releaseUrl = manualUrl,
             updatedAtMs = System.currentTimeMillis(),
         )
     }
@@ -135,12 +146,19 @@ internal class FleetUpdateCheckers(
         )
     }
 
-    suspend fun checkLauncherSelf(channel: UpdateChannel): ManagedUpdateItem {
+    suspend fun checkLauncherSelf(channel: UpdateChannel, bypassCooldown: Boolean = true): ManagedUpdateItem {
         val cfg = configStore.current
         val spec = BuiltInUpdateCatalog.byId(BuiltInUpdateCatalog.ID_LAUNCHER)!!.copy(sourceRef = cfg.launcherRepo)
         val inst = appVersion()
         val res = runCatching {
-            updateRepo.check(cfg.launcherRepo, inst, channel, force = true, abi = Build.SUPPORTED_ABIS?.firstOrNull())
+            updateRepo.check(
+                ownerRepo = cfg.launcherRepo,
+                installedVersion = inst,
+                channel = channel,
+                force = true,
+                abi = Build.SUPPORTED_ABIS?.firstOrNull(),
+                bypassCooldown = bypassCooldown,
+            )
         }.onFailure { err ->
             if (err is CancellationException) throw err
         }.getOrElse { err ->
@@ -150,10 +168,22 @@ internal class FleetUpdateCheckers(
         return mapCheck(spec, context.packageName, inst, 0L, res)
     }
 
-    suspend fun checkGitHubSpec(spec: BuiltInUpdateSpec, byPkg: Map<String, InstalledAppSummary>, channel: UpdateChannel): ManagedUpdateItem {
+    suspend fun checkGitHubSpec(
+        spec: BuiltInUpdateSpec,
+        byPkg: Map<String, InstalledAppSummary>,
+        channel: UpdateChannel,
+        bypassCooldown: Boolean = true,
+    ): ManagedUpdateItem {
         val installed = spec.packageCandidates.firstNotNullOfOrNull { byPkg[it] } ?: return missingItem(spec)
         val res = runCatching {
-            updateRepo.check(spec.sourceRef, installed.versionName, channel, force = true, abi = null)
+            updateRepo.check(
+                ownerRepo = spec.sourceRef,
+                installedVersion = installed.versionName,
+                channel = channel,
+                force = true,
+                abi = null,
+                bypassCooldown = bypassCooldown,
+            )
         }.onFailure { err ->
             if (err is CancellationException) throw err
         }.getOrElse { err ->
@@ -176,14 +206,31 @@ internal class FleetUpdateCheckers(
         return mapCheck(spec, installed.packageName, installed.versionName, installed.versionCode, res)
     }
 
-    suspend fun checkStoreSpec(spec: BuiltInUpdateSpec, byPkg: Map<String, InstalledAppSummary>): ManagedUpdateItem {
+    suspend fun checkStoreSpec(
+        spec: BuiltInUpdateSpec,
+        byPkg: Map<String, InstalledAppSummary>,
+        sourceHint: CustomSourceType = spec.storeSourceHint,
+    ): ManagedUpdateItem {
         val cfg = configStore.current
-        val installed = spec.packageCandidates.firstNotNullOfOrNull { byPkg[it] } ?: return missingItem(spec)
+        val installed = spec.packageCandidates.firstNotNullOfOrNull { byPkg[it] }
+            ?: if (spec.id == BuiltInUpdateCatalog.ID_ANTIGRAVITY) {
+                byPkg.values.firstOrNull { it.packageName.contains("antigravity", ignoreCase = true) }
+            } else {
+                null
+            }
+        if (installed == null) {
+            val manual = when (sourceHint) {
+                CustomSourceType.APKMIRROR -> "https://www.apkmirror.com/apk/${HybridStoreSource.normalizeApkMirrorSlug(spec.sourceRef).ifBlank { spec.sourceRef }}/"
+                CustomSourceType.FDROID -> "https://f-droid.org/packages/${spec.sourceRef}/"
+                else -> ""
+            }
+            return missingItem(spec, manualUrl = manual)
+        }
         val res = runCatching {
             storeSource.lookup(
                 packageName = installed.packageName,
                 slugOrUrl = spec.sourceRef,
-                sourceHint = CustomSourceType.APKMIRROR,
+                sourceHint = sourceHint,
                 arch = Build.SUPPORTED_ABIS?.firstOrNull() ?: "arm64-v8a",
                 hubResolverUrl = cfg.hermesHubUrl,
                 hubAuthToken = cfg.hermesToken,
@@ -201,7 +248,7 @@ internal class FleetUpdateCheckers(
                 packageName = installed.packageName,
                 kind = spec.kind,
                 categoryId = spec.categoryId,
-            categoryLabel = spec.categoryLabel,
+                categoryLabel = spec.categoryLabel,
                 sourceLabel = spec.sourceLabel,
                 sourceRef = spec.sourceRef,
                 detectionState = DetectionState.DETECTED,
@@ -212,12 +259,22 @@ internal class FleetUpdateCheckers(
                 updatedAtMs = System.currentTimeMillis(),
             )
         }
-        val newer = res.latestVersion.isNotBlank() && VersionPrecedence.isNewer(res.latestVersion, installed.versionName)
+        val newer = res.latestVersion.isNotBlank() &&
+            (if (res.versionCode > 0L && installed.versionCode > 0L) res.versionCode > installed.versionCode
+            else VersionPrecedence.isNewer(res.latestVersion, installed.versionName))
+        val manualDownloadOnly = newer && res.downloadUrl.isBlank() && res.manualFallbackUrl.isNotBlank()
+        val subtitle = when {
+            manualDownloadOnly -> "v${res.latestVersion} available on ${res.source.label} · Tap Store to download"
+            newer -> "v${res.latestVersion} ready via ${res.source.label}"
+            res.latestVersion.isNotBlank() -> "Up to date via ${res.source.label}"
+            else -> spec.subtitle
+        }
         return ManagedUpdateItem(
             id = spec.id,
             deviceId = cfg.deviceId,
             deviceName = cfg.deviceName,
             title = spec.title,
+            subtitle = subtitle,
             packageName = installed.packageName,
             kind = spec.kind,
             categoryId = spec.categoryId,
@@ -228,29 +285,33 @@ internal class FleetUpdateCheckers(
             installedVersion = installed.versionName,
             installedVersionCode = installed.versionCode,
             latestVersion = res.latestVersion.ifBlank { installed.versionName },
+            latestVersionCode = res.versionCode,
             hasUpdate = newer,
             downloadUrl = res.downloadUrl,
+            releaseUrl = res.manualFallbackUrl,
+            changelogMarkdown = res.changelog,
             sha256 = res.sha256,
             isSplitBundle = res.isSplitBundle || spec.isSplitCapable,
-            challengeRequired = res.challengeRequired,
+            challengeRequired = res.challengeRequired || manualDownloadOnly,
             manualFallbackUrl = res.manualFallbackUrl,
-            error = if (newer && res.downloadUrl.isBlank()) "Manual store download required" else "",
+            error = if (res.latestVersion.isBlank() && res.error.isNotBlank()) "${res.source.label}: ${res.error}" else "",
             updatedAtMs = System.currentTimeMillis(),
         )
     }
 
     suspend fun checkMorphe(byPkg: Map<String, InstalledAppSummary>): Pair<List<ManagedUpdateItem>, MorpheBuildRunStatus?> {
         val cfg = configStore.current
-        if (!cfg.morpheConfigured) {
+        val effectiveUrl = cfg.morphePortalUrl.trim().ifBlank { cfg.mediaHubUrl.trim() }
+        if (effectiveUrl.isBlank()) {
             val items = BuiltInUpdateCatalog.KNOWN_MORPHE_APPS.map { (slug, pair) ->
-                val inst = byPkg[pair.second]
+                val inst = findInstalledMorphePackage(slug, pair.second, byPkg)
                 ManagedUpdateItem(
                     id = "morphe_$slug",
                     deviceId = cfg.deviceId,
                     deviceName = cfg.deviceName,
                     title = pair.first,
                     subtitle = "Configure Morphe Portal URL in Settings",
-                    packageName = pair.second,
+                    packageName = inst?.packageName ?: pair.second,
                     kind = UpdateTargetKind.MORPHE_APP,
                     categoryId = UpdateCategoryIds.MORPHE,
                     sourceLabel = "Morphe Portal",
@@ -261,26 +322,75 @@ internal class FleetUpdateCheckers(
             }
             return items to null
         }
-        val res = morpheSource.fetchCatalog(cfg.morphePortalUrl, cfg.morphePortalToken).getOrNull() ?: return emptyList<ManagedUpdateItem>() to null
-        val items = res.apps.map { app ->
-            val inst = byPkg[app.packageName]
-            val newer = inst != null && app.versionName.isNotBlank() &&
-                (if (app.versionCode > 0 && inst.versionCode > 0) app.versionCode > inst.versionCode
-                else VersionPrecedence.isNewer(app.versionName, inst.versionName))
+
+        val catalogRes = morpheSource.fetchCatalog(effectiveUrl, cfg.morphePortalToken)
+        val res = catalogRes.getOrElse { err ->
+            FaserfLogger.w("FleetUpdateCheckers", "Morphe catalog fetch failed ($effectiveUrl): ${err.message}", err)
+            val errItems = BuiltInUpdateCatalog.KNOWN_MORPHE_APPS.mapNotNull { (slug, pair) ->
+                val inst = findInstalledMorphePackage(slug, pair.second, byPkg) ?: return@mapNotNull null
+                ManagedUpdateItem(
+                    id = "morphe_$slug",
+                    deviceId = cfg.deviceId,
+                    deviceName = cfg.deviceName,
+                    title = pair.first,
+                    subtitle = "Morphe catalog unreachable",
+                    packageName = inst.packageName,
+                    kind = UpdateTargetKind.MORPHE_APP,
+                    categoryId = UpdateCategoryIds.MORPHE,
+                    sourceLabel = "Morphe",
+                    detectionState = DetectionState.DETECTED,
+                    installedVersion = inst.versionName,
+                    installedVersionCode = inst.versionCode,
+                    latestVersion = inst.versionName,
+                    error = err.message ?: "Catalog fetch failed",
+                    updatedAtMs = System.currentTimeMillis(),
+                )
+            }
+            return errItems to null
+        }
+
+        val deviceAbis = Build.SUPPORTED_ABIS?.toList().orEmpty().ifEmpty { listOf("arm64-v8a", "armeabi-v7a") }
+        val dedupedApps = selectBestArchPerApp(res.apps, deviceAbis)
+        val items = dedupedApps.map { app ->
+            val inst = findInstalledMorphePackage(app.appName, app.packageName, byPkg)
+            val (newer, isPatchRebuild) = if (inst != null) {
+                MorpheBuildPrefs.evaluateUpdate(
+                    catalogApp = app,
+                    installedVersionName = inst.versionName,
+                    installedVersionCode = inst.versionCode,
+                    installedLastUpdateMs = packageLastUpdateTimeMs(inst.packageName),
+                    recordedSha256 = MorpheBuildPrefs.getInstalledSha256(context, inst.packageName),
+                    recordedSignature = MorpheBuildPrefs.getInstalledSignature(context, inst.packageName),
+                )
+            } else {
+                false to false
+            }
+            val latestLabel = when {
+                isPatchRebuild && app.updatedAt.length >= 10 -> "${app.versionName} (patch ${app.updatedAt.take(10)})"
+                isPatchRebuild -> "${app.versionName} (new patch)"
+                else -> app.versionName
+            }
+            val sub = when {
+                isPatchRebuild -> "New Morphe patch build available (${app.arch})"
+                newer -> "Update available from Morphe (${app.arch})"
+                inst != null -> "Patched via ${app.source.ifBlank { "Morphe" }} (${app.arch})"
+                else -> "Available in Morphe catalog (${app.arch})"
+            }
             ManagedUpdateItem(
-                id = "morphe_${app.appName}",
+                id = "morphe_${app.appName.lowercase()}",
                 deviceId = cfg.deviceId,
                 deviceName = cfg.deviceName,
                 title = BuiltInUpdateCatalog.KNOWN_MORPHE_APPS[app.appName.lowercase()]?.first ?: app.appName,
-                packageName = app.packageName,
+                subtitle = sub,
+                packageName = inst?.packageName ?: app.packageName,
                 kind = UpdateTargetKind.MORPHE_APP,
                 categoryId = UpdateCategoryIds.MORPHE,
                 sourceLabel = "Morphe",
-                sourceRef = app.source,
+                sourceRef = app.buildSignature.ifBlank { app.source },
                 detectionState = if (inst != null) DetectionState.DETECTED else DetectionState.NOT_DETECTED,
                 installedVersion = inst?.versionName.orEmpty(),
                 installedVersionCode = inst?.versionCode ?: 0L,
-                latestVersion = app.versionName,
+                latestVersion = latestLabel,
                 latestVersionCode = app.versionCode,
                 hasUpdate = newer,
                 downloadUrl = app.downloadUrl,
@@ -312,13 +422,55 @@ internal class FleetUpdateCheckers(
             packageCandidates = listOfNotNull(matched?.packageName ?: src.packageName.takeIf { it.isNotBlank() }),
             isSplitCapable = kind == UpdateTargetKind.STORE_APP,
             canInstallWhenMissing = true,
+            storeSourceHint = src.sourceType,
         )
         if (matched == null) return missingItem(spec)
         val map = mapOf(matched.packageName to matched)
         return when (src.sourceType) {
             CustomSourceType.GITHUB -> checkGitHubSpec(spec, map, channel)
             CustomSourceType.FORGEJO -> checkForgejoSpec(spec, map, channel)
-            else -> checkStoreSpec(spec, map)
+            else -> checkStoreSpec(spec, map, src.sourceType)
+        }
+    }
+
+    companion object {
+        private val MORPHE_PACKAGE_ALIASES = mapOf(
+            "youtube" to listOf("app.morphe.android.youtube", "morphe.android.youtube", "app.morphe.youtube", "app.revanced.android.youtube"),
+            "youtube-music" to listOf("app.morphe.android.apps.youtube.music", "app.revanced.android.apps.youtube.music"),
+            "google-photos" to listOf("app.morphe.android.apps.photos", "app.revanced.android.apps.photos"),
+            "reddit" to listOf("com.reddit.frontpage", "app.morphe.reddit"),
+            "soundcloud" to listOf("com.soundcloud.android", "app.morphe.soundcloud"),
+        )
+
+        internal fun findInstalledMorphePackage(
+            appName: String,
+            catalogPackage: String,
+            byPkg: Map<String, InstalledAppSummary>,
+        ): InstalledAppSummary? {
+            if (catalogPackage.isNotBlank()) byPkg[catalogPackage]?.let { return it }
+            val aliases = MORPHE_PACKAGE_ALIASES[appName.trim().lowercase()].orEmpty()
+            return aliases.firstNotNullOfOrNull { byPkg[it] }
+        }
+
+        internal fun selectBestArchPerApp(
+            apps: List<MorpheCatalogApp>,
+            supportedAbis: List<String>,
+        ): List<MorpheCatalogApp> {
+            val abiLower = supportedAbis.map { it.lowercase() }
+            return apps
+                .groupBy { it.appName.trim().lowercase() }
+                .values
+                .map { group ->
+                    group.maxByOrNull { app ->
+                        val a = app.arch.trim().lowercase()
+                        val idx = abiLower.indexOf(a)
+                        when {
+                            idx >= 0 -> 100 - idx
+                            a == "universal" || a == "all" || a.isBlank() -> 50
+                            else -> 0
+                        }
+                    } ?: group.first()
+                }
         }
     }
 }

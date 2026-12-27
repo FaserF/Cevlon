@@ -5,6 +5,7 @@ import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.hamqtt.FleetApkInstaller
 import de.faserf.hamqtt.FleetUpdateCheckers
+import de.faserf.hamqtt.InstalledAppUpdateScanner
 import de.faserf.plugin.PluginUpdateActionResult
 import de.faserf.plugin.PluginUpdateSourceCapabilities
 import de.faserf.updater.BuiltInUpdateCatalog
@@ -24,6 +25,7 @@ internal class AppsUpdateProvider(
     private val configStore: EcosystemConfigStore,
     private val checkers: FleetUpdateCheckers,
     private val apkInstaller: FleetApkInstaller,
+    private val installedAppScanner: InstalledAppUpdateScanner? = null,
     private val installedAppsProvider: () -> List<InstalledAppSummary>,
 ) : NativeUpdateProvider {
     override val providerId = "update-source-apps"
@@ -56,11 +58,12 @@ internal class AppsUpdateProvider(
         )
         for (spec in BuiltInUpdateCatalog.specs) {
             if (spec.id in excludedIds) continue
+            if (spec.showOnlyWhenInstalled && spec.packageCandidates.none { it in byPkg }) continue
             runCatching {
-                val item = when (spec.id) {
-                    BuiltInUpdateCatalog.ID_EDEN -> checkers.checkForgejoSpec(spec, byPkg, context.channel)
-                    BuiltInUpdateCatalog.ID_ANTIGRAVITY -> checkers.checkStoreSpec(spec, byPkg)
-                    else -> checkers.checkGitHubSpec(spec, byPkg, context.channel)
+                val item = when {
+                    spec.id == BuiltInUpdateCatalog.ID_EDEN -> checkers.checkForgejoSpec(spec, byPkg, context.channel)
+                    spec.kind == de.faserf.updater.UpdateTargetKind.STORE_APP -> checkers.checkStoreSpec(spec, byPkg, spec.storeSourceHint)
+                    else -> checkers.checkGitHubSpec(spec, byPkg, context.channel, bypassCooldown = context.force)
                 }
                 results += item.copy(providerId = providerId)
             }.onFailure { err ->
@@ -72,6 +75,19 @@ internal class AppsUpdateProvider(
                 results += checkers.checkCustom(src, installed, context.channel).copy(providerId = providerId)
             }.onFailure { err ->
                 FaserfLogger.w(providerId, "Custom update check failed for ${src.id}: ${err.message}", err)
+            }
+        }
+        installedAppScanner?.let { scanner ->
+            val covered = buildSet {
+                BuiltInUpdateCatalog.specs.forEach { addAll(it.packageCandidates) }
+                BuiltInUpdateCatalog.KNOWN_MORPHE_APPS.values.forEach { add(it.second) }
+                results.forEach { if (it.packageName.isNotBlank()) add(it.packageName) }
+            }
+            runCatching {
+                scanner.scanFdroidUpdates(installed, covered, forceRefresh = context.force)
+                    .forEach { results += it.copy(providerId = providerId) }
+            }.onFailure { err ->
+                FaserfLogger.w(providerId, "Installed F-Droid app scan failed: ${err.message}", err)
             }
         }
         return results

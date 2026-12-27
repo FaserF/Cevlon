@@ -12,6 +12,7 @@ import app.flick.tv.FlickApplication
 import app.flick.tv.updates.UpdatePhase
 import app.flick.tv.updates.UpdateState
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.hamqtt.FleetUpdateOrchestrator
 import de.faserf.hamqtt.HaMqttBridgeService
 import de.faserf.settingsui.SettingsBadge
 import de.faserf.settingsui.SettingsCardGroup
@@ -51,10 +52,10 @@ internal fun buildUnifiedUpdateHubGroups(
     onMessage: (String) -> Unit,
 ): List<SettingsCardGroup> {
     val cfg = configStore.current
-    val fleet = HaMqttBridgeService.fleetUpdaterOrNull()
-    val fleetItems = fleet?.allItems?.value.orEmpty()
+    val fleet = FleetUpdateOrchestrator.getOrCreate(context)
+    val fleetItems = fleet.allItems.value
     val pendingFleet = fleetItems.filter { it.hasUpdate }
-    val morpheRun = fleet?.morpheLastRun?.value
+    val morpheRun = fleet.morpheLastRun.value
     val app = context.applicationContext as? FlickApplication
     val otaSettings = LauncherOtaSettings(context)
     val hasLauncherUpdate = updateState.phase == UpdatePhase.Available || updateState.phase == UpdatePhase.Ready

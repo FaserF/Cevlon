@@ -29,8 +29,17 @@ internal class FleetApkInstaller(
     private val http: OkHttpClient,
     private val onProgress: (ManagedUpdateItem) -> Unit,
 ) {
-    suspend fun downloadAndInstall(item: ManagedUpdateItem): Unit = withContext(Dispatchers.IO) {
+    suspend fun downloadAndInstall(item: ManagedUpdateItem): Unit {
+        downloadAndInstallWithResult(item)
+    }
+
+    /** Downloads, SHA-256 verifies, and installs [item]. Returns `true` when installation succeeded. */
+    suspend fun downloadAndInstallWithResult(
+        item: ManagedUpdateItem,
+        silentOnly: Boolean = false,
+    ): Boolean = withContext(Dispatchers.IO) {
         val cfg = configStore.current
+        if (item.downloadUrl.isBlank()) return@withContext false
         val ext = if (item.isSplitBundle) "apkm" else "apk"
         val outDir = File(context.cacheDir, "fleet_updates").apply { mkdirs() }
         val file = File(outDir, "${item.id}.$ext")
@@ -73,7 +82,7 @@ internal class FleetApkInstaller(
             onProgress(item.copy(phase = InstallPhase.FAILED, progressPct = null, subtitle = "Download failed", error = "[download] $errMsg"))
             false
         }
-        if (!ok) return@withContext
+        if (!ok) return@withContext false
 
         val expectedSha = item.sha256.trim().removePrefix("sha256:").lowercase()
         if (expectedSha.length == 64) {
@@ -88,11 +97,24 @@ internal class FleetApkInstaller(
                         error = "[integrity] Expected $expectedSha, got $actualSha",
                     ),
                 )
-                return@withContext
+                return@withContext false
             }
         }
 
-        val method = resolveInstallMethod(cfg)
+        val shizukuLive = PrivilegeCommandExecutor.isShizukuAvailable(context)
+        val rootLive = PrivilegeCommandExecutor.isRootAvailable()
+        val useShizuku = cfg.updateShizukuEnabled || shizukuLive
+        val useRoot = cfg.updateRootEnabled || (silentOnly && rootLive)
+        val method = when {
+            cfg.localAdbEnabled -> "adb"
+            useShizuku && shizukuLive -> "shizuku"
+            useRoot && rootLive -> "root"
+            silentOnly -> {
+                file.delete()
+                return@withContext false
+            }
+            else -> "session"
+        }
         onProgress(item.copy(phase = InstallPhase.INSTALLING, progressPct = 95, subtitle = "Installing via $method...", error = ""))
         val installRes = if (cfg.localAdbEnabled) {
             val splitDir = File(outDir, "splits_${item.id}")
@@ -103,14 +125,21 @@ internal class FleetApkInstaller(
                 .also { if (SplitApkInstaller.isSplitBundle(file)) splitDir.deleteRecursively() }
                 .map { Unit }
         } else {
-            val session = SessionInstaller()
-            val root = RootInstaller(enabled = cfg.updateRootEnabled, fallback = session)
-            val shizuku = ShizukuInstaller(enabled = cfg.updateShizukuEnabled, fallback = root)
+            val noFallback = object : de.faserf.updater.Installer {
+                override suspend fun install(context: Context, apkFile: File): Result<Unit> =
+                    Result.failure(IllegalStateException("Silent installer unavailable"))
+            }
+            val terminal = if (silentOnly) noFallback else SessionInstaller()
+            val root = RootInstaller(enabled = useRoot, fallback = terminal)
+            val shizuku = ShizukuInstaller(enabled = useShizuku, fallback = root)
             shizuku.install(context, file, item.packageName.ifBlank { null })
         }
         file.delete()
 
         if (installRes.isSuccess) {
+            if (item.kind == UpdateTargetKind.MORPHE_APP && item.packageName.isNotBlank()) {
+                MorpheBuildPrefs.recordInstalled(context, item.packageName, item.sha256, item.sourceRef)
+            }
             onProgress(
                 item.copy(
                     installedVersion = item.latestVersion,
@@ -121,6 +150,7 @@ internal class FleetApkInstaller(
                     error = "",
                 ),
             )
+            true
         } else {
             val errMsg = installRes.exceptionOrNull()?.message?.ifBlank { null } ?: "install failed"
             onProgress(
@@ -131,6 +161,7 @@ internal class FleetApkInstaller(
                     error = "[$method] $errMsg",
                 ),
             )
+            false
         }
     }
 

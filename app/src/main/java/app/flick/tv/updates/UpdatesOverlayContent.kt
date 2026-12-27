@@ -21,6 +21,7 @@ import app.flick.tv.BuildConfig
 import app.flick.tv.R
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.FaserfLogger
+import de.faserf.hamqtt.FleetUpdateOrchestrator
 import de.faserf.hamqtt.HaMqttBridgeService
 import de.faserf.notify.android.NotificationPermissionStep
 import de.faserf.notify.android.UpdateNotificationPermissionHelper
@@ -59,12 +60,12 @@ internal fun UpdatesOverlayContent(
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
     val prefs = remember(context) { UpdatePreferencesStore(context) }
-    val fleet = HaMqttBridgeService.fleetUpdaterOrNull()
-    val items by (fleet?.allItems ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
-    val categories by (fleet?.categories ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
-    val checking by (fleet?.isChecking ?: remember { MutableStateFlow(false) }).collectAsState()
-    val morpheRun by (fleet?.morpheLastRun ?: remember { MutableStateFlow(null) }).collectAsState()
-    val installedApps = remember(fleet) { fleet?.installedAppSummaries().orEmpty() }
+    val fleet = remember(context) { FleetUpdateOrchestrator.getOrCreate(context) }
+    val items by fleet.allItems.collectAsState()
+    val categories by fleet.categories.collectAsState()
+    val checking by fleet.isChecking.collectAsState()
+    val morpheRun by fleet.morpheLastRun.collectAsState()
+    val installedApps = remember(fleet) { fleet.installedAppSummaries() }
 
     var interval by remember { mutableStateOf(prefs.scheduleInterval) }
     var bgNotifs by remember { mutableStateOf(prefs.backgroundNotificationsEnabled) }
@@ -147,13 +148,12 @@ internal fun UpdatesOverlayContent(
     val isTv = remember(context, ecoCfg.formFactorOverride) {
         BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
     }
-    val fleetContent: (@Composable () -> Unit)? = if (fleet != null) {
-        {
+    val fleetContent: (@Composable () -> Unit) = {
             CentralizedUpdateScreen(
                 items = items,
                 localDeviceId = ecoCfg.deviceId,
                 isChecking = checking,
-                morpheConfigured = ecoCfg.morpheConfigured,
+                morpheConfigured = ecoCfg.morpheConfigured || ecoCfg.mediaHubUrl.isNotBlank(),
                 morpheLastRun = morpheRun,
                 installedApps = installedApps,
                 isTv = isTv,
@@ -184,8 +184,7 @@ internal fun UpdatesOverlayContent(
                 },
                 onOpenUrl = openDocsUrl,
             )
-        }
-    } else null
+    }
 
     FaserfOtaUpdateScreen(
         model = otaModel,

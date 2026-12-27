@@ -29,6 +29,7 @@ import de.faserf.automation.PermissionDeltaAnalyzer
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.hamqtt.AutomationRuntimeBridge
+import de.faserf.hamqtt.FleetUpdateOrchestrator
 import de.faserf.hamqtt.HaMqttBridgeService
 import de.faserf.updater.AppLaunchEvent
 import de.faserf.updater.AppUpdateLifecycleTracker
@@ -230,8 +231,8 @@ internal fun UpdateAvailableOverlayContent(
     val isTv = remember(context, ecoCfg.formFactorOverride) {
         BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
     }
-    val fleet = HaMqttBridgeService.fleetUpdaterOrNull()
-    val fleetItems by (fleet?.allItems ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
+    val fleet = remember(context) { FleetUpdateOrchestrator.getOrCreate(context) }
+    val fleetItems by fleet.allItems.collectAsState()
     val fleetPending = fleetItems.count { it.hasUpdate }
     val sizeLabel = updateState.release?.let { Formatter.formatShortFileSize(context, it.size) }
     val silentEngine = remember(context, updateState.phase) { updateController?.silentInstallEngine() }

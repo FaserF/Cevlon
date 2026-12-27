@@ -39,7 +39,9 @@ fun PermissionHealthWizardContent(
     var busy by remember { mutableStateOf(false) }
     var statusMsg by remember { mutableStateOf("") }
     var snapshot by remember(isTv) { mutableStateOf(inspectLauncherPermissions(context, isTv)) }
-    val requestGrant = rememberLauncherPermissionRequester {
+    val requestGrant = rememberLauncherPermissionRequester(
+        onStatusMessage = { statusMsg = it },
+    ) {
         snapshot = inspectLauncherPermissions(context, isTv)
     }
 

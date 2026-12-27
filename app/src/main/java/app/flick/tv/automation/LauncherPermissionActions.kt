@@ -1,14 +1,18 @@
-// SPDX-License-Identifier: GPL-3.0-only
+// SPDX-License-Identifier: MIT
 package app.flick.tv.automation
 
 import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import app.flick.tv.BuildConfig
 import de.faserf.automation.AutomationPermissionId
 import de.faserf.automation.PermissionsHealthInspector
@@ -17,6 +21,8 @@ import de.faserf.hamqtt.AutomationDeviceAdminReceiver
 import de.faserf.hamqtt.LauncherAccessibilityService
 import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.hamqtt.PrivilegeCommandExecutor
+import de.faserf.hamqtt.ShizukuBridgeStatus
+import kotlinx.coroutines.launch
 
 internal fun launcherAccessibilityComponent(context: Context): String =
     "${context.packageName}/${LauncherAccessibilityService::class.java.name}"
@@ -41,28 +47,147 @@ internal fun inspectLauncherPermissions(context: Context, isTv: Boolean): Permis
     )
 
 /**
- * Shared Compose permission launcher routing RoleManager prompts, Android runtime dialogs,
- * and direct OS Settings deep links with safe fallbacks for both Mobile and Android TV.
+ * Shared Compose permission launcher routing RoleManager prompts, Device Admin activation,
+ * live Shizuku permission/app launch, Root `su`/manager probes, Shizuku/ADB auto-grant for
+ * `WRITE_SECURE_SETTINGS`, Android runtime dialogs, and OS Settings deep links.
  */
 @Composable
 internal fun rememberLauncherPermissionRequester(
+    onStatusMessage: ((String) -> Unit)? = null,
     onResult: () -> Unit,
 ): (AutomationPermissionId) -> Unit {
     val context = LocalContext.current
-    val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+    val scope = rememberCoroutineScope()
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val isDe = remember(configuration) { (configuration.locales[0]?.language ?: "").equals("de", ignoreCase = true) }
+    val activityLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         onResult()
     }
     val runtimeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         onResult()
     }
 
-    return remember(context, roleLauncher, runtimeLauncher, onResult) {
+    fun reportStatus(en: String, de: String) {
+        val msg = if (isDe) de else en
+        if (onStatusMessage != null) {
+            onStatusMessage(msg)
+        } else {
+            runCatching { Toast.makeText(context, msg, Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    return remember(context, scope, activityLauncher, runtimeLauncher, onStatusMessage, onResult) {
         { id ->
             val roleIntent = PermissionsHealthInspector.buildRoleRequestIntent(context, id)
             when {
                 roleIntent != null -> {
-                    runCatching { roleLauncher.launch(roleIntent) }
+                    runCatching { activityLauncher.launch(roleIntent) }
                         .onFailure { openSettingsFallback(context, id) }
+                }
+                id == AutomationPermissionId.DEVICE_ADMIN -> {
+                    val explanation = if (isDe) {
+                        "Ermöglicht sofortige Bildschirmsperre und Sicherheits-Routinen im Smart Home Launcher."
+                    } else {
+                        "Enables instant screen lock and security automation rules in Smart Home Launcher."
+                    }
+                    val adminIntent = PermissionsHealthInspector.buildDeviceAdminIntent(
+                        packageName = context.packageName,
+                        deviceAdminComponentName = launcherDeviceAdminComponent(context),
+                        explanation = explanation,
+                    )
+                    runCatching { activityLauncher.launch(adminIntent) }
+                        .onFailure { openSettingsFallback(context, id) }
+                }
+                id == AutomationPermissionId.SHIZUKU_BRIDGE -> {
+                    when (PrivilegeCommandExecutor.inspectShizukuStatus(context)) {
+                        ShizukuBridgeStatus.GRANTED -> {
+                            reportStatus("Shizuku is already active and authorized.", "Shizuku ist bereits aktiv und freigegeben.")
+                            onResult()
+                        }
+                        ShizukuBridgeStatus.NEEDS_PERMISSION -> {
+                            val triggered = PrivilegeCommandExecutor.requestShizukuPermission { granted ->
+                                scope.launch {
+                                    if (granted) {
+                                        reportStatus("Shizuku authorized!", "Shizuku freigegeben!")
+                                    } else {
+                                        reportStatus("Shizuku permission denied.", "Shizuku-Berechtigung abgelehnt.")
+                                    }
+                                    onResult()
+                                }
+                            }
+                            if (!triggered) {
+                                runCatching { context.startActivity(PermissionsHealthInspector.buildShizukuActionIntent(context)) }
+                            }
+                        }
+                        ShizukuBridgeStatus.INSTALLED_NOT_RUNNING -> {
+                            reportStatus(
+                                "Opening Shizuku — start the service via Wireless Debugging, then return.",
+                                "Shizuku wird geöffnet — Dienst per WLAN-Debugging starten und zurückkehren.",
+                            )
+                            runCatching { context.startActivity(PermissionsHealthInspector.buildShizukuActionIntent(context)) }
+                        }
+                        ShizukuBridgeStatus.NOT_INSTALLED -> {
+                            reportStatus(
+                                "Shizuku is not installed — opening official download page.",
+                                "Shizuku ist nicht installiert — offizielle Download-Seite wird geöffnet.",
+                            )
+                            runCatching { context.startActivity(PermissionsHealthInspector.buildShizukuActionIntent(context)) }
+                        }
+                    }
+                }
+                id == AutomationPermissionId.ROOT_SHELL -> {
+                    val managerIntent = PermissionsHealthInspector.findRootManagerIntent(context)
+                    if (PrivilegeCommandExecutor.isRootAvailable()) {
+                        scope.launch {
+                            val ok = PrivilegeCommandExecutor.requestRootAccess()
+                            if (ok) {
+                                reportStatus("Root (su) access verified!", "Root-Zugriff (su) erfolgreich bestätigt!")
+                            } else if (managerIntent != null) {
+                                reportStatus(
+                                    "Opening root manager — allow superuser access for Smart Home Launcher.",
+                                    "Root-Manager wird geöffnet — Superuser-Zugriff für Smart Home Launcher erlauben.",
+                                )
+                                runCatching { context.startActivity(managerIntent) }
+                            } else {
+                                reportStatus(
+                                    "su binary found, but superuser access was denied.",
+                                    "su gefunden, aber Superuser-Zugriff wurde verweigert.",
+                                )
+                            }
+                            onResult()
+                        }
+                    } else if (managerIntent != null) {
+                        reportStatus(
+                            "Opening root manager to configure superuser access.",
+                            "Root-Manager wird geöffnet, um Superuser-Zugriff zu konfigurieren.",
+                        )
+                        runCatching { context.startActivity(managerIntent) }
+                    } else {
+                        reportStatus(
+                            "Device is not rooted — Root Shell is optional (use Shizuku instead).",
+                            "Gerät ist nicht gerootet — Root-Shell ist optional (nutze stattdessen Shizuku).",
+                        )
+                    }
+                }
+                id == AutomationPermissionId.WRITE_SECURE_SETTINGS -> {
+                    scope.launch {
+                        val res = PrivilegeCommandExecutor.execute(
+                            context = context,
+                            command = "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS",
+                        )
+                        if (res.succeeded) {
+                            reportStatus(
+                                "WRITE_SECURE_SETTINGS granted via ${res.usedMode.name}!",
+                                "WRITE_SECURE_SETTINGS über ${res.usedMode.name} vergeben!",
+                            )
+                            onResult()
+                        } else {
+                            reportStatus(
+                                "Requires Shizuku, Root, or ADB — expand 'How to grant?' below to copy the ADB command.",
+                                "Benötigt Shizuku, Root oder ADB — klappe „Wie vergeben?“ unten auf, um den ADB-Befehl zu kopieren.",
+                            )
+                        }
+                    }
                 }
                 id == AutomationPermissionId.POST_NOTIFICATIONS && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
@@ -73,7 +198,21 @@ internal fun rememberLauncherPermissionRequester(
                     )
                 }
                 id == AutomationPermissionId.BACKGROUND_LOCATION && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
-                    openSettingsFallback(context, id)
+                    val hasFg = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (!hasFg) {
+                        runtimeLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
+                        )
+                    } else if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q) {
+                        runtimeLauncher.launch(arrayOf(Manifest.permission.ACCESS_BACKGROUND_LOCATION))
+                    } else {
+                        reportStatus(
+                            "Open Permissions → Location → 'Allow all the time'.",
+                            "Öffne Berechtigungen → Standort → „Immer zulassen“.",
+                        )
+                        openSettingsFallback(context, id)
+                    }
                 }
                 id == AutomationPermissionId.ACTIVITY_RECOGNITION && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
                     runtimeLauncher.launch(arrayOf(Manifest.permission.ACTIVITY_RECOGNITION))

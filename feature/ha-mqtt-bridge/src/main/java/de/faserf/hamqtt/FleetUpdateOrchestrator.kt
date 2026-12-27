@@ -48,7 +48,7 @@ class FleetUpdateOrchestrator(
     private val context: Context,
     private val configStore: EcosystemConfigStore,
     private val adb: LoopbackAdbClient,
-    private val mqtt: MqttClientManager,
+    private val mqtt: MqttClientManager? = null,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val http = BridgeHttpClient.newBuilder()
@@ -62,6 +62,13 @@ class FleetUpdateOrchestrator(
 
     private val engine = UpdateEngine(scope)
     private val morpheSource by lazy { MorphePortalSource(http) }
+    private val storeSource by lazy {
+        HybridStoreSource(
+            client = http,
+            auroraDetailsResolver = { pkg -> auroraDetailsResolver?.invoke(pkg) },
+        )
+    }
+    private val installedAppScanner by lazy { InstalledAppUpdateScanner(context, configStore, storeSource) }
     private val sysUpdater by lazy { SystemAndPlayUpdater(context, configStore, adb, http) { engine.upsertItem(it) } }
     private val apkInstaller by lazy {
         FleetApkInstaller(context, configStore, adb, http) {
@@ -77,7 +84,7 @@ class FleetUpdateOrchestrator(
             updateRepo = UpdateRepository(UpdateCacheStore(context), http, context.packageName, ver),
             forgejoSource = ForgejoReleaseSource(http),
             morpheSource = morpheSource,
-            storeSource = HybridStoreSource(http),
+            storeSource = storeSource,
             isTvDevice = isTvDevice,
         )
     }
@@ -102,7 +109,9 @@ class FleetUpdateOrchestrator(
         engine.registerProvider(LauncherOtaUpdateProvider(checkers, apkInstaller))
         engine.registerProvider(AndroidSystemUpdateProvider(sysUpdater))
         engine.registerProvider(LauncherPluginsUpdateProvider(sysUpdater))
-        engine.registerProvider(AppsUpdateProvider(configStore, checkers, apkInstaller) { installedAppSummaries() })
+        engine.registerProvider(
+            AppsUpdateProvider(configStore, checkers, apkInstaller, installedAppScanner) { installedAppSummaries() },
+        )
         engine.registerProvider(
             MorpheUpdateProvider(
                 configStore = configStore,
@@ -143,9 +152,10 @@ class FleetUpdateOrchestrator(
     }.getOrDefault(emptyList())
 
     fun registerMqttSync() {
+        val mqttClient = mqtt ?: return
         val cfg = configStore.current
         val prefix = cfg.topicPrefix
-        mqtt.registerHandler("$prefix/+/updates/snapshot") { topic, payload ->
+        mqttClient.registerHandler("$prefix/+/updates/snapshot") { topic, payload ->
             val senderId = topic.split('/').getOrNull(1) ?: return@registerHandler
             if (senderId == configStore.current.deviceId) return@registerHandler
             runCatching {
@@ -155,13 +165,13 @@ class FleetUpdateOrchestrator(
                 engine.setExternalItems("mqtt:${snap.deviceId}", snap.items.filterNot { it.isHomeAssistantOrigin() })
             }
         }
-        mqtt.registerHandler("$prefix/fleet/updates/custom_sources") { _, payload ->
+        mqttClient.registerHandler("$prefix/fleet/updates/custom_sources") { _, payload ->
             val decoded = CustomUpdateSource.decodeList(payload)
             if (decoded.isNotEmpty() || payload.trim() == "[]") {
                 configStore.update { it.copy(customUpdateSourcesJson = CustomUpdateSource.encodeList(decoded)) }
             }
         }
-        mqtt.registerHandler("$prefix/${cfg.deviceId}/update/+/cmd") { topic, payload ->
+        mqttClient.registerHandler("$prefix/${cfg.deviceId}/update/+/cmd") { topic, payload ->
             val targetId = topic.split('/').dropLast(1).lastOrNull() ?: return@registerHandler
             val cmd = runCatching { JSONObject(payload).optString("action", payload) }.getOrDefault(payload).uppercase()
             scope.launch {
@@ -194,13 +204,47 @@ class FleetUpdateOrchestrator(
     suspend fun runUpdate(item: ManagedUpdateItem, backup: Boolean? = null, version: String? = null) {
         val cfg = configStore.current
         if (!item.isHomeAssistantOrigin() && item.deviceId != cfg.deviceId) {
-            mqtt.publish(
+            mqtt?.publish(
                 "${cfg.topicPrefix}/${item.deviceId}/update/${item.id}/cmd",
                 JSONObject().put("action", "INSTALL").toString(),
             )
             return
         }
         engine.install(item, backup = backup, version = version)
+    }
+
+    /**
+     * Silently downloads and installs eligible local APK updates (Morphe apps, Morphe Manager,
+     * MicroG RE, GitHub/Forgejo/F-Droid APKs with direct download URLs) when a privileged
+     * silent installer backend (Loopback ADB / Shizuku / Root) is active.
+     */
+    suspend fun autoInstallEligibleUpdates(
+        items: List<ManagedUpdateItem>,
+        silentOnly: Boolean = true,
+    ): List<ManagedUpdateItem> = withContext(Dispatchers.IO) {
+        val cfg = configStore.current
+        val eligibleKinds = setOf(
+            de.faserf.updater.UpdateTargetKind.MORPHE_APP,
+            de.faserf.updater.UpdateTargetKind.GITHUB_APP,
+            de.faserf.updater.UpdateTargetKind.FORGEJO_APP,
+            de.faserf.updater.UpdateTargetKind.STORE_APP,
+        )
+        val candidates = items.filter { item ->
+            item.isDetected() &&
+                item.hasUpdate &&
+                item.deviceId == cfg.deviceId &&
+                item.kind in eligibleKinds &&
+                item.downloadUrl.isNotBlank() &&
+                item.skippedVersion != item.latestVersion
+        }
+        val installed = mutableListOf<ManagedUpdateItem>()
+        for (item in candidates) {
+            if (apkInstaller.downloadAndInstallWithResult(item, silentOnly = silentOnly)) {
+                installed += item
+            }
+        }
+        if (installed.isNotEmpty()) publishLocalSnapshot()
+        installed
     }
 
     suspend fun skipItem(item: ManagedUpdateItem) { engine.skip(item) }
@@ -216,10 +260,11 @@ class FleetUpdateOrchestrator(
         val cur = CustomUpdateSource.decodeList(configStore.current.customUpdateSourcesJson)
         val encoded = CustomUpdateSource.encodeList(cur.filterNot { it.id == source.id } + source)
         configStore.update { it.copy(customUpdateSourcesJson = encoded) }
-        mqtt.publish("${configStore.current.topicPrefix}/fleet/updates/custom_sources", encoded, retained = true)
+        mqtt?.publish("${configStore.current.topicPrefix}/fleet/updates/custom_sources", encoded, retained = true)
     }
 
     private fun publishLocalSnapshot() {
+        val mqttClient = mqtt ?: return
         val cfg = configStore.current
         val exportable = localItemsSnapshot().filterNot {
             it.providerId == HomeAssistantUpdateProvider.PROVIDER_ID || it.isHomeAssistantOrigin()
@@ -232,6 +277,41 @@ class FleetUpdateOrchestrator(
             items = exportable,
             morpheLastRun = _morpheLastRun.value,
         )
-        mqtt.publish("${cfg.topicPrefix}/${cfg.deviceId}/updates/snapshot", snap.toJson().toString(), retained = true)
+        mqttClient.publish("${cfg.topicPrefix}/${cfg.deviceId}/updates/snapshot", snap.toJson().toString(), retained = true)
+    }
+
+    companion object {
+        /**
+         * Optional universal Aurora / gplayapi details resolver registered by the host app.
+         * Enables region-aware Play Store update checks & downloads for ANY `STORE_APP` target
+         * when APKMirror/F-Droid cannot supply a direct artifact.
+         */
+        @Volatile
+        var auroraDetailsResolver: (suspend (packageName: String) -> de.faserf.updater.StoreLookupResult?)? = null
+
+        @Volatile
+        private var standaloneInstance: FleetUpdateOrchestrator? = null
+
+        /**
+         * Returns the live [HaMqttBridgeService] orchestrator when running, or a process-wide
+         * standalone instance so the Central Updater and background worker ALWAYS work on Phone
+         * even when HA MQTT Bridge is disabled.
+         */
+        fun getOrCreate(context: Context): FleetUpdateOrchestrator {
+            HaMqttBridgeService.fleetUpdaterOrNull()?.let { return it }
+            standaloneInstance?.let { return it }
+            return synchronized(this) {
+                HaMqttBridgeService.fleetUpdaterOrNull()?.let { return@synchronized it }
+                standaloneInstance ?: run {
+                    val appCtx = context.applicationContext
+                    FleetUpdateOrchestrator(
+                        context = appCtx,
+                        configStore = EcosystemConfigStore.get(appCtx),
+                        adb = LoopbackAdbClient(java.io.File(appCtx.filesDir, "adb")),
+                        mqtt = null,
+                    ).also { standaloneInstance = it }
+                }
+            }
+        }
     }
 }

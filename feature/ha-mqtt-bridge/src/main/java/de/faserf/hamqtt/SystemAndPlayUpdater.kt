@@ -8,11 +8,14 @@ import android.os.Build
 import android.provider.Settings
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.updater.BuiltInUpdateCatalog
+import de.faserf.updater.CustomSourceType
 import de.faserf.updater.DetectionState
+import de.faserf.updater.HybridStoreSource
 import de.faserf.updater.InstallPhase
 import de.faserf.updater.ManagedUpdateItem
 import de.faserf.updater.UpdateCategoryIds
 import de.faserf.updater.UpdateTargetKind
+import de.faserf.updater.VersionPrecedence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -33,6 +36,8 @@ class SystemAndPlayUpdater(
     private val http: OkHttpClient,
     private val onProgress: (ManagedUpdateItem) -> Unit,
 ) {
+    private val storeSource by lazy { HybridStoreSource(http) }
+
     private fun devId(): String = configStore.current.deviceId
     private fun devName(): String = configStore.current.deviceName
 
@@ -148,18 +153,31 @@ class SystemAndPlayUpdater(
         )
     }
 
-    fun checkPlayStoreApp(): ManagedUpdateItem {
+    suspend fun checkPlayStoreApp(): ManagedUpdateItem = withContext(Dispatchers.IO) {
         val info = runCatching {
             context.packageManager.getPackageInfo(BuiltInUpdateCatalog.PKG_PLAY_STORE, 0)
         }.getOrNull()
         val ver = info?.versionName.orEmpty().substringBefore(' ').ifBlank { info?.versionName.orEmpty() }
         val code = info?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: 0L
-        return ManagedUpdateItem(
+        val lookup = if (info != null) {
+            runCatching {
+                storeSource.lookup(
+                    packageName = BuiltInUpdateCatalog.PKG_PLAY_STORE,
+                    slugOrUrl = "google-inc/google-play-store",
+                    sourceHint = CustomSourceType.APKMIRROR,
+                    hubResolverUrl = configStore.current.hermesHubUrl,
+                    hubAuthToken = configStore.current.hermesToken,
+                )
+            }.getOrNull()
+        } else null
+        val latest = lookup?.latestVersion?.takeIf { it.isNotBlank() } ?: ver
+        val newer = info != null && latest.isNotBlank() && VersionPrecedence.isNewer(latest, ver)
+        ManagedUpdateItem(
             id = BuiltInUpdateCatalog.ID_PLAY_STORE_APP,
             deviceId = devId(),
             deviceName = devName(),
             title = "Google Play Store",
-            subtitle = "Play Store client app",
+            subtitle = if (newer) "v$latest available · Tap to update Play Store" else "Play Store client app",
             packageName = BuiltInUpdateCatalog.PKG_PLAY_STORE,
             kind = UpdateTargetKind.PLAY_STORE_APP,
             categoryId = UpdateCategoryIds.SYSTEM_PLAY,
@@ -167,7 +185,10 @@ class SystemAndPlayUpdater(
             detectionState = if (info != null) DetectionState.DETECTED else DetectionState.NOT_DETECTED,
             installedVersion = ver,
             installedVersionCode = code,
-            latestVersion = ver,
+            latestVersion = latest,
+            hasUpdate = newer,
+            manualFallbackUrl = lookup?.manualFallbackUrl.orEmpty(),
+            releaseUrl = lookup?.manualFallbackUrl.orEmpty(),
             updatedAtMs = System.currentTimeMillis(),
         )
     }
@@ -257,27 +278,48 @@ class SystemAndPlayUpdater(
         )
     }
 
-    fun checkAuroraStore(): ManagedUpdateItem {
+    suspend fun checkAuroraStore(): ManagedUpdateItem = withContext(Dispatchers.IO) {
         val info = runCatching {
             context.packageManager.getPackageInfo(BuiltInUpdateCatalog.PKG_AURORA_STORE, 0)
         }.getOrNull()
         val ver = info?.versionName.orEmpty().ifBlank { "not installed" }
         val code = info?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: 0L
-        return ManagedUpdateItem(
+        val lookup = if (info != null) {
+            runCatching {
+                storeSource.lookup(
+                    packageName = BuiltInUpdateCatalog.PKG_AURORA_STORE,
+                    slugOrUrl = BuiltInUpdateCatalog.PKG_AURORA_STORE,
+                    sourceHint = CustomSourceType.FDROID,
+                )
+            }.getOrNull()
+        } else null
+        val latest = lookup?.latestVersion?.takeIf { it.isNotBlank() } ?: if (info != null) ver else ""
+        val newer = info != null && latest.isNotBlank() &&
+            (if ((lookup?.versionCode ?: 0L) > 0L && code > 0L) (lookup?.versionCode ?: 0L) > code
+            else VersionPrecedence.isNewer(latest, ver))
+        ManagedUpdateItem(
             id = BuiltInUpdateCatalog.ID_AURORA_STORE,
             providerId = "update-source-android-system",
             deviceId = devId(),
             deviceName = devName(),
             title = "Aurora Store",
-            subtitle = if (info != null) "Anonymous Play Store updates" else "Not installed on this device",
+            subtitle = when {
+                newer -> "v$latest available via F-Droid"
+                info != null -> "Anonymous Play Store updates"
+                else -> "Not installed on this device"
+            },
             packageName = BuiltInUpdateCatalog.PKG_AURORA_STORE,
             kind = UpdateTargetKind.AURORA_STORE,
             categoryId = UpdateCategoryIds.SYSTEM_PLAY,
-            sourceLabel = "Aurora Store",
+            sourceLabel = if (newer) "F-Droid" else "Aurora Store",
             detectionState = if (info != null) DetectionState.DETECTED else DetectionState.NOT_DETECTED,
             installedVersion = if (info != null) ver else "",
             installedVersionCode = code,
-            latestVersion = if (info != null) ver else "",
+            latestVersion = latest,
+            latestVersionCode = lookup?.versionCode ?: 0L,
+            hasUpdate = newer,
+            downloadUrl = lookup?.downloadUrl.orEmpty(),
+            manualFallbackUrl = lookup?.manualFallbackUrl.orEmpty(),
             updatedAtMs = System.currentTimeMillis(),
         )
     }

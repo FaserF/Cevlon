@@ -8,8 +8,10 @@ import app.flick.tv.BuildConfig
 import app.flick.tv.FlickApplication
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
+import de.faserf.hamqtt.FleetUpdateOrchestrator
 import de.faserf.updater.ApkSafetyChecker
 import de.faserf.updater.AppUpdateCheck
+import de.faserf.updater.BuiltInUpdateCatalog
 import de.faserf.updater.UpdateCacheStore
 import de.faserf.updater.UpdatePreferencesStore
 import de.faserf.updater.UpdateRepository
@@ -17,9 +19,11 @@ import de.faserf.updater.VersionPrecedence
 import java.io.File
 
 /**
- * Background OTA worker executing the configured channel (`stable`/`beta`/`dev`),
- * 3-tier auto-update policy (`check_notify`, `background_download`, `auto_install`),
- * SHA-256 + signature verification, silent install when idle, and OS notifications.
+ * Unified background updater worker executing:
+ * 1. Launcher Self-OTA (`stable`/`beta`/`dev`, 3-tier policy, SHA-256 + signature verification).
+ * 2. Centralized Fleet & Apps check (Morphe, Morphe Manager, MicroG RE, Google Antigravity,
+ *    installed GitHub/F-Droid apps, Custom sources, System/Play, HA) with optional silent
+ *    auto-install via Shizuku/Root/Loopback ADB when idle and grouped actionable OS notifications.
  */
 class LauncherOtaBackgroundWorker(
     appContext: Context,
@@ -32,6 +36,20 @@ class LauncherOtaBackgroundWorker(
         val basePrefs = UpdatePreferencesStore(ctx)
         if (!basePrefs.backgroundNotificationsEnabled) return Result.success()
 
+        val isPlaying = runCatching {
+            (ctx as? FlickApplication)?.ecosystem?.playbackController?.uiState?.value?.isPlaying == true
+        }.getOrDefault(false)
+
+        val otaResult = runLauncherSelfOtaCheck(ctx, ota, isPlaying)
+        runFleetAndMorpheCheck(ctx, ota, isPlaying)
+        return otaResult
+    }
+
+    private suspend fun runLauncherSelfOtaCheck(
+        ctx: Context,
+        ota: LauncherOtaSettings,
+        isPlaying: Boolean,
+    ): Result {
         val ecoCfg = EcosystemConfigStore.get(ctx).current
         val ownerRepo = ecoCfg.launcherRepo.trim().ifBlank { "FaserF/Cevlon" }
         val channel = ota.channel
@@ -70,9 +88,6 @@ class LauncherOtaBackgroundWorker(
         val summary = available.target.body.lineSequence()
             .map { it.trim() }
             .firstOrNull { it.isNotBlank() && !it.startsWith("#") }
-        val isPlaying = runCatching {
-            (ctx as? FlickApplication)?.ecosystem?.playbackController?.uiState?.value?.isPlaying == true
-        }.getOrDefault(false)
 
         val policy = ota.autoUpdatePolicy
         if (policy == LauncherAutoUpdatePolicy.CHECK_NOTIFY) {
@@ -138,6 +153,52 @@ class LauncherOtaBackgroundWorker(
             LauncherUpdateNotifier.notifyAvailable(ctx, version, channel.wire, summary, false, isPlaying)
             Result.retry()
         }
+    }
+
+    private suspend fun runFleetAndMorpheCheck(
+        ctx: Context,
+        ota: LauncherOtaSettings,
+        isPlaying: Boolean,
+    ) {
+        val ecoCfg = EcosystemConfigStore.get(ctx).current
+        val fleet = FleetUpdateOrchestrator.getOrCreate(ctx)
+        val items = runCatching { fleet.checkAll() }.getOrElse { err ->
+            FaserfLogger.w(TAG, "Background Fleet/Morphe check failed: ${err.message}", err)
+            return
+        }
+        val pending = items.filter { item ->
+            item.isDetected() &&
+                item.hasUpdate &&
+                item.id != BuiltInUpdateCatalog.ID_LAUNCHER &&
+                item.skippedVersion != item.latestVersion
+        }
+        if (pending.isEmpty()) {
+            LauncherUpdateNotifier.dismissFleet(ctx)
+            return
+        }
+
+        val hasSilentEngine = ecoCfg.localAdbEnabled || UpdateSilentInstallHelper.detectEngine(ctx) != null
+        val allowSilentAutoInstall = ota.autoUpdatePolicy == LauncherAutoUpdatePolicy.AUTO_INSTALL &&
+            ota.silentInstallEnabled &&
+            !(isPlaying && ota.deferDuringPlayback) &&
+            hasSilentEngine
+
+        val autoInstalled = if (allowSilentAutoInstall) {
+            runCatching { fleet.autoInstallEligibleUpdates(pending, silentOnly = true) }
+                .onFailure { FaserfLogger.w(TAG, "Background auto-install failed: ${it.message}", it) }
+                .getOrDefault(emptyList())
+        } else {
+            emptyList()
+        }
+        val installedIds = autoInstalled.map { it.id }.toSet()
+        val remaining = pending.filterNot { it.id in installedIds }
+
+        LauncherUpdateNotifier.notifyFleetUpdates(
+            context = ctx,
+            pendingItems = remaining,
+            autoInstalledTitles = autoInstalled.map { "${it.title} ${it.latestVersion}".trim() },
+            isMediaPlaying = isPlaying,
+        )
     }
 
     companion object {

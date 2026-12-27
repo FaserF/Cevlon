@@ -36,7 +36,7 @@ internal class MorpheUpdateProvider(
         for (id in listOf(BuiltInUpdateCatalog.ID_MICROG_RE, BuiltInUpdateCatalog.ID_MORPHE_MANAGER)) {
             val spec = BuiltInUpdateCatalog.byId(id) ?: continue
             runCatching {
-                results += checkers.checkGitHubSpec(spec, byPkg, context.channel).copy(providerId = providerId)
+                results += checkers.checkGitHubSpec(spec, byPkg, context.channel, bypassCooldown = context.force).copy(providerId = providerId)
             }
         }
         val (morpheItems, run) = checkers.checkMorphe(byPkg)
@@ -54,9 +54,10 @@ internal class MorpheUpdateProvider(
     override suspend fun executeProviderAction(actionId: String, params: Map<String, Any?>): PluginUpdateActionResult {
         if (actionId != "rebuild") return PluginUpdateActionResult(ok = false, error = "Unknown action '$actionId'")
         val cfg = configStore.current
-        if (!cfg.morpheConfigured) return PluginUpdateActionResult(ok = false, error = "Morphe Portal not configured")
-        morpheSource.triggerRebuild(cfg.morphePortalUrl, cfg.morphePortalToken, forceFullRebuild = false, skipDeploy = true)
-        morpheSource.fetchBuildRuns(cfg.morphePortalUrl, cfg.morphePortalToken).getOrNull()?.firstOrNull()?.let(onRunStatus)
+        val portalUrl = cfg.morphePortalUrl.trim().ifBlank { cfg.mediaHubUrl.trim() }
+        if (portalUrl.isBlank()) return PluginUpdateActionResult(ok = false, error = "Morphe Portal not configured")
+        morpheSource.triggerRebuild(portalUrl, cfg.morphePortalToken, forceFullRebuild = false, skipDeploy = true)
+        morpheSource.fetchBuildRuns(portalUrl, cfg.morphePortalToken).getOrNull()?.firstOrNull()?.let(onRunStatus)
         return PluginUpdateActionResult(ok = true, message = "Morphe rebuild triggered")
     }
 }
