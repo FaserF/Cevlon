@@ -60,9 +60,11 @@ async function verifyPlaybackContracts() {
   );
 
   // Music / Spotify reference resolve must return structured JSON without 500/503.
-  const audio = await fetchJson(
-    "/api/v1/resolve/audio?url=https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
-  );
+  const audio = await fetchJson("/api/v1/resolve/audio", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ uri: "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT" }),
+  });
   assert.ok(
     audio.status !== 500 && audio.status !== 503,
     `Audio resolve returned ${audio.status}: ${audio.text}`,
@@ -75,6 +77,13 @@ async function verifyWebPlayerRoutes() {
     ...(EXECUTABLE_PATH ? { executablePath: EXECUTABLE_PATH } : {}),
   });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+  if (API_TOKEN) {
+    await context.route(`${HUB_URL}/**`, (route) =>
+      route.continue({
+        headers: { ...route.request().headers(), Authorization: `Bearer ${API_TOKEN}` },
+      }),
+    );
+  }
   const page = await context.newPage();
   const errors = [];
   const server503s = [];
