@@ -29,8 +29,9 @@ class WindowsPackagingTest(unittest.TestCase):
     def test_app_image_checks_required_binaries(self) -> None:
         content = APP_IMAGE.read_text(encoding="utf-8")
         for token in (
-            "SmartHomeLauncher.exe",
-            "app\\SmartHomeLauncher.cfg",
+            "app-identity.json",
+            "$ExePrefix.exe",
+            "app\\$ExePrefix.cfg",
             "runtime\\bin\\server\\jvm.dll",
             "libmpv-2.dll",
             "vulkan-1.dll",
@@ -60,7 +61,7 @@ class WindowsPackagingTest(unittest.TestCase):
 
     def test_app_image_supports_ctl_launcher(self) -> None:
         content = APP_IMAGE.read_text(encoding="utf-8")
-        self.assertIn("SmartHomeLauncherCtl.exe", content)
+        self.assertIn("${ExePrefix}Ctl.exe", content)
         self.assertIn("win-console=true", content)
 
     def test_msix_manifest_declares_capabilities_and_protocol(self) -> None:

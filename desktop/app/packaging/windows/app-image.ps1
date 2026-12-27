@@ -61,7 +61,18 @@ function Assert-AppImage {
         [Parameter(Mandatory)][string]$DesktopRoot
     )
 
-    foreach ($Required in @("SmartHomeLauncher.exe", "app\SmartHomeLauncher.cfg", "runtime\bin\server\jvm.dll")) {
+    $ExePrefix = "Cevlon"
+    $IdentityPath = Join-Path (Resolve-Path (Join-Path $DesktopRoot "..")).Path "app-identity.json"
+    if (Test-Path -LiteralPath $IdentityPath -PathType Leaf) {
+        $Ident = Get-Content -LiteralPath $IdentityPath -Raw | ConvertFrom-Json
+        if ($Ident.exeName) { $ExePrefix = [string]$Ident.exeName }
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $AppDir "$ExePrefix.exe") -PathType Leaf) -and
+        (Test-Path -LiteralPath (Join-Path $AppDir "SmartHomeLauncher.exe") -PathType Leaf)) {
+        $ExePrefix = "SmartHomeLauncher"
+    }
+
+    foreach ($Required in @("$ExePrefix.exe", "app\$ExePrefix.cfg", "runtime\bin\server\jvm.dll")) {
         if (-not (Test-Path -LiteralPath (Join-Path $AppDir $Required) -PathType Leaf)) {
             throw "Incomplete $Architecture app image: $AppDir has no $Required"
         }
@@ -85,12 +96,12 @@ function Assert-AppImage {
         throw "The $Architecture app image carries debug or link files that must not ship: $($Forbidden -join ', ')"
     }
 
-    $BinariesToCheck = @((Join-Path $AppDir "SmartHomeLauncher.exe"), (Join-Path $AppDir "runtime\bin\server\jvm.dll"), $Libmpv[0].FullName, $VulkanLoader)
-    $CtlExe = Join-Path $AppDir "SmartHomeLauncherCtl.exe"
+    $BinariesToCheck = @((Join-Path $AppDir "$ExePrefix.exe"), (Join-Path $AppDir "runtime\bin\server\jvm.dll"), $Libmpv[0].FullName, $VulkanLoader)
+    $CtlExe = Join-Path $AppDir "${ExePrefix}Ctl.exe"
     if (Test-Path -LiteralPath $CtlExe -PathType Leaf) {
         $BinariesToCheck += $CtlExe
     } else {
-        Write-Host "Note: $Architecture app image has no optional SmartHomeLauncherCtl.exe yet" -ForegroundColor Yellow
+        Write-Host "Note: $Architecture app image has no optional ${ExePrefix}Ctl.exe yet" -ForegroundColor Yellow
     }
     $OmniDeskExe = Join-Path $AppDir "app\resources\omnidesk\gamakay-daemon.exe"
     if (Test-Path -LiteralPath $OmniDeskExe -PathType Leaf) {

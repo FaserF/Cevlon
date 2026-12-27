@@ -22,7 +22,7 @@ class TvModeWiringTest {
         assertTrue(parsed.fullscreen)
         assertTrue(parsed.forceOobe)
         assertEquals("desktop", parsed.uiModeOverride)
-        assertEquals("/tmp/bs.json", parsed.bootstrapPath?.toString())
+        assertEquals(java.nio.file.Path.of("/tmp/bs.json"), parsed.bootstrapPath)
     }
 
     @Test
