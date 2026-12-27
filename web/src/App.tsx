@@ -392,8 +392,8 @@ function AppShellInner() {
         headerActions={
           <div className="flex items-center gap-1.5">
             <StatusPillHub items={statusItems} />
-            <button type="button" onClick={() => setPaletteOpen(true)} aria-label="Search" title="Search" className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
-              <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">Search</span>
+            <button type="button" onClick={() => setPaletteOpen(true)} title="Search" className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
+              <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>
               <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
             </button>
             <NotificationCenterHost />

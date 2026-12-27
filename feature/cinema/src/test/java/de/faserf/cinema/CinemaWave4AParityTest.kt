@@ -175,7 +175,8 @@ class CinemaWave4AParityTest {
             streamUrl = "https://media.example.invalid/Videos/item-7/stream.mkv",
             authHeaders = emptyMap(),
             beforeExternalIndices = setOf(2),
-            settleDelayMs = 0L,
+            maxWaitMs = 500L,
+            pollIntervalMs = 0L,
             fetchSidecar = { subUrl, _, _ ->
                 fetchedSubUrl = subUrl
                 "/cache/sub_5.srt"
@@ -312,7 +313,7 @@ class CinemaWave4AParityTest {
         assertTrue(wsUrl.startsWith("wss://relay.example.invalid/v2/relay?"))
 
         val peers = (1..8).map { i -> WatchPartyPeer("peer-$i", "User $i", isHost = i == 1) }
-        val room = WatchPartyRoomState(roomCode = "AB12CD", hostPeerId = "peer-1", isLocked = true, maxPeers = 8, peers = peers)
+        val room = WatchPartyRoomState(sessionId = "AB12CD", hostPeerId = "peer-1", isLocked = true, maxPeers = 8, peers = peers)
         assertTrue(room.isFull)
         assertTrue(room.isHost("peer-1"))
         assertFalse(room.isHost("peer-2"))
