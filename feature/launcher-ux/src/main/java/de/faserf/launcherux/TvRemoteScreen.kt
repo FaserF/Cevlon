@@ -419,7 +419,7 @@ fun TvRemoteScreen(
             onCopyShell = { out -> TvRemoteScreenHelpers.copyToClipboard(context, "TV Shell", out); updateState { it.copy(statusMessage = "Copied shell output") } },
             onReportIssue = {
                 val report = tweaks.buildGitHubIssueReport(uiState.hardwareFacts, "1.0", uiState.statusMessage, uiState.shellOutput)
-                val url = tweaks.buildGitHubIssueUrl("FaserF/smarthome-launcher", "TV Remote Report: ${uiState.hardwareFacts.model}", report)
+                val url = tweaks.buildGitHubIssueUrl("FaserF/Cevlon", "TV Remote Report: ${uiState.hardwareFacts.model}", report)
                 TvRemoteScreenHelpers.openUrl(context, url)
             },
             onRescan = { scope.launch { scanner.scan(includeLoopback = isTv, durationMs = 10_000L) } },

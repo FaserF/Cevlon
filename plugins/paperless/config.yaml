@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/paperless
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/paperless
 kind: interface
 category: productivity
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

@@ -4,7 +4,7 @@ version: 1.1.0
 schema_version: "2.0"
 author: FaserF
 description: Checks and installs SmartHome Launcher self-updates from GitHub Releases with SHA-256 verification, channels, auto-update, silent install, and multi-version changelogs across Android, Desktop, and Web.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/update-source-launcher-ota
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-launcher-ota
 kind: update_source
 category: system_play
 virtual_app_id:

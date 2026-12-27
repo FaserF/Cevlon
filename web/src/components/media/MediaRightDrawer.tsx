@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
-import { useMediaPlayer } from "../../media/MediaPlayerContext";
-import { useMediaPlaybackTime } from "../../media/MediaPlaybackTimeContext";
+import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";

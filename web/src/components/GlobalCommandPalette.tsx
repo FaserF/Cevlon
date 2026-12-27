@@ -93,7 +93,16 @@ export function GlobalCommandPalette({
             subtitle: item.series_name || (item.production_year ? String(item.production_year) : item.type),
             group: "Cinema",
             kind: "cinema",
-            onSelect: () => onGoMedia("cinema"),
+            onSelect: () => {
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.set("route", "media");
+                url.searchParams.set("tab", "cinema");
+                url.searchParams.set("item", item.id);
+                window.history.replaceState({}, "", url.toString());
+              }
+              onGoMedia("cinema");
+            },
           });
         }
       }
@@ -105,7 +114,16 @@ export function GlobalCommandPalette({
             subtitle: item.channel_name,
             group: "Video",
             kind: "video",
-            onSelect: () => onGoMedia("video"),
+            onSelect: () => {
+              if (typeof window !== "undefined") {
+                const url = new URL(window.location.href);
+                url.searchParams.set("route", "media");
+                url.searchParams.set("tab", "video");
+                url.searchParams.set("item", item.video_id);
+                window.history.replaceState({}, "", url.toString());
+              }
+              onGoMedia("video");
+            },
           });
         }
       }

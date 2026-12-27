@@ -82,6 +82,33 @@ export function getSettingsPillarsForPlatform(
 export const WEB_PWA_SETTINGS_PILLARS: readonly SettingsTopPillarSpec[] =
   getSettingsPillarsForPlatform("web_pwa");
 
+export type UnifiedSettingsGroupId = "general" | "appearance" | "connections" | "advanced";
+
+export interface UnifiedSettingsGroupSpec {
+  id: UnifiedSettingsGroupId;
+  label: string;
+  order: number;
+}
+
+export const UNIFIED_WEB_SETTINGS_GROUPS: readonly UnifiedSettingsGroupSpec[] = [
+  { id: "general", label: "General", order: 0 },
+  { id: "appearance", label: "Appearance", order: 1 },
+  { id: "connections", label: "Connections", order: 2 },
+  { id: "advanced", label: "Advanced", order: 3 },
+] as const;
+
+export function classifyLegacySectionId(sectionId: string): UnifiedSettingsGroupId {
+  const s = sectionId.trim().toLowerCase();
+  if (s === "appearance" || s === "in_app_settings" || s === "display" || s === "theme") return "appearance";
+  if (s === "connections" || s === "tv_remote" || s === "media_hub" || s === "plugins" || s === "hermes_virtual_apps") {
+    return "connections";
+  }
+  if (s === "advanced" || s === "updates" || s === "updates_about" || s === "about" || s === "diagnostics") {
+    return "advanced";
+  }
+  return "general";
+}
+
 const DEFAULT_GITHUB_WEB_BASE_URL = "https://github.com";
 const OWNER_REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 

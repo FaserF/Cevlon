@@ -218,7 +218,7 @@
     <string name="desk_shortcuts_title">Keyboard Shortcuts</string>
     <string name="desk_route_video">Video</string>
     <string name="desk_video_title">Video Hub</string>
-    <string name="desk_video_subtitle">SmartTube &amp; Morphe parity over Media Hub</string>
+    <string name="desk_video_subtitle">Ad-free video playback via Media Hub</string>
     <string name="desk_video_signin">Sign In</string>
     <string name="desk_video_dearrow">DeArrow</string>
     <string name="desk_video_ryd">RYD</string>
@@ -239,7 +239,7 @@
     <string name="desk_style_local_path">Local image path</string>
     <string name="desk_style_browse">Browse</string>
     <string name="desk_style_set_os_wallpaper">Set OS Wallpaper</string>
-    <string name="desk_vid_settings_title">Video Settings (SmartTube &amp; Morphe Parity)</string>
+    <string name="desk_vid_settings_title">Video Settings</string>
     <string name="desk_vid_quality">Preferred Quality</string>
     <string name="desk_vid_codec">Preferred Codec</string>
     <string name="desk_vid_blocked_kw">Blocked keywords (comma-separated)</string>

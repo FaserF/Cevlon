@@ -133,18 +133,7 @@ fun HeroCarouselRow(
         animationSpec = tween(180),
         label = "heroStageScale",
     )
-    val allowAmbientZoom = !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.MINIMAL
-    val ambientZoom = if (allowAmbientZoom) {
-        val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
-        kenBurns.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.045f,
-            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
-            label = "heroAmbientZoom",
-        ).value
-    } else {
-        1.0f
-    }
+    val allowAmbientZoom = !reducedMotion && !isIdle && isFocused && tvTier != TvGraphicsCapabilityTier.TIER_1_STICK_60FPS
     val accent = remember(activeItem.source) { heroSourceAccent(activeItem.source) }
     val horizontalScrim = remember {
         Brush.horizontalGradient(
@@ -222,13 +211,10 @@ fun HeroCarouselRow(
                         .build()
                 }
                 Box(Modifier.fillMaxSize()) {
-                    AsyncImage(
-                        model = req,
+                    HeroKenBurnsBackdrop(
+                        request = req,
                         contentDescription = current.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { scaleX = ambientZoom; scaleY = ambientZoom },
+                        allowAmbientZoom = allowAmbientZoom,
                     )
                     Box(
                         Modifier.fillMaxSize().drawBehind {
@@ -382,6 +368,32 @@ fun HeroCarouselRow(
             }
         }
     }
+}
+
+@Composable
+private fun HeroKenBurnsBackdrop(
+    request: ImageRequest,
+    contentDescription: String,
+    allowAmbientZoom: Boolean,
+) {
+    val zoomModifier = if (allowAmbientZoom) {
+        val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
+        val zoom by kenBurns.animateFloat(
+            initialValue = 1.0f,
+            targetValue = 1.045f,
+            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
+            label = "heroAmbientZoom",
+        )
+        Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }
+    } else {
+        Modifier
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().then(zoomModifier),
+    )
 }
 
 @Composable

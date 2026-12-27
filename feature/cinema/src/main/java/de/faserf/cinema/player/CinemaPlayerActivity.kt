@@ -260,24 +260,61 @@ class CinemaPlayerActivity : ComponentActivity() {
             val s = controller.settingsStore.current
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { controller.togglePlayPause(); return true }
+                KeyEvent.KEYCODE_MEDIA_PLAY -> { controller.setPaused(false); return true }
+                KeyEvent.KEYCODE_MEDIA_PAUSE -> { controller.setPaused(true); return true }
                 KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { controller.seekByMs(s.seekForwardSeconds * 1000L); return true }
                 KeyEvent.KEYCODE_MEDIA_REWIND -> { controller.seekByMs(-s.seekBackwardSeconds * 1000L); return true }
+                KeyEvent.KEYCODE_MEDIA_NEXT -> {
+                    if (uiState.value.isLive) controller.stepLiveChannel(1)
+                    else controller.advanceToNextEpisode()
+                    return true
+                }
+                KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                    if (uiState.value.isLive) controller.stepLiveChannel(-1)
+                    else controller.seekToMs(0L)
+                    return true
+                }
+                KeyEvent.KEYCODE_MENU -> {
+                    uiState.update {
+                        val next = !it.isOsdVisible
+                        controller.applySubtitleLift(next)
+                        it.copy(isOsdVisible = next)
+                    }
+                    return true
+                }
                 KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                    if (!uiState.value.isOsdVisible) { uiState.update { it.copy(isOsdVisible = true) }; return true }
+                    if (!uiState.value.isOsdVisible) {
+                        controller.applySubtitleLift(true)
+                        uiState.update { it.copy(isOsdVisible = true) }
+                        return true
+                    }
                 }
                 KeyEvent.KEYCODE_DPAD_LEFT -> if (!uiState.value.isOsdVisible) {
-                    controller.seekByMs(-s.seekBackwardSeconds * 1000L); uiState.update { it.copy(isOsdVisible = true) }; return true
+                    controller.seekByMs(-s.seekBackwardSeconds * 1000L)
+                    controller.applySubtitleLift(true)
+                    uiState.update { it.copy(isOsdVisible = true) }
+                    return true
                 }
                 KeyEvent.KEYCODE_DPAD_RIGHT -> if (!uiState.value.isOsdVisible) {
-                    controller.seekByMs(s.seekForwardSeconds * 1000L); uiState.update { it.copy(isOsdVisible = true) }; return true
+                    controller.seekByMs(s.seekForwardSeconds * 1000L)
+                    controller.applySubtitleLift(true)
+                    uiState.update { it.copy(isOsdVisible = true) }
+                    return true
                 }
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (!uiState.value.isOsdVisible) {
-                    uiState.update { it.copy(isOsdVisible = true) }; return true
+                    controller.applySubtitleLift(true)
+                    uiState.update { it.copy(isOsdVisible = true) }
+                    return true
                 }
                 KeyEvent.KEYCODE_CHANNEL_UP -> if (uiState.value.isLive) { controller.stepLiveChannel(1); return true }
                 KeyEvent.KEYCODE_CHANNEL_DOWN -> if (uiState.value.isLive) { controller.stepLiveChannel(-1); return true }
                 KeyEvent.KEYCODE_BACK -> {
-                    if (uiState.value.isOsdVisible) uiState.update { it.copy(isOsdVisible = false) } else exitPlayer()
+                    if (uiState.value.isOsdVisible) {
+                        controller.applySubtitleLift(false)
+                        uiState.update { it.copy(isOsdVisible = false) }
+                    } else {
+                        exitPlayer()
+                    }
                     return true
                 }
             }

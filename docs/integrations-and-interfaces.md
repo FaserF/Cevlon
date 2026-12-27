@@ -4,19 +4,23 @@ Cevlon acts as a **central protocol & interface hub** for the home. Every connec
 
 ---
 
-## All 9 Built-In Ecosystem Connectors (`IntegrationsRegistryFactory.kt`)
+## All 13 Built-In Ecosystem Connectors (`IntegrationsRegistryFactory.kt` + `UnifiedIntegrationsFactory.kt`)
 
 | Connector | Transport / API | Key Capabilities | Widgets / OS Hooks |
 | :--- | :--- | :--- | :--- |
 | **Tailscale** | Local VPN state monitor + optional Tailscale API | Peer status, subnet/exit-node visibility, one-tap VPN toggle | `TailscaleGlanceWidget`, `TailscaleOnDemandTileService` |
-| **DBF Departures** | Direct transit API (`dbfBaseUrl`) | Live departure boards & favorite stations (`dbfFavoriteStations`) | `DbfGlanceWidget`, dedicated `DbfDeparturesScreen` |
-| **FinanceHub** | Authenticated HA panel bridge (`HaPanelAuthBridge`) | Portfolio X-Ray, accounts, cashflow & savings summaries | Accessible via `Integrations` & `Finance` Virtual App |
+| **DBF Departures** | Direct transit API (`dbfBaseUrl`) + pure-JVM `TransitLocationResolver` | Live departure boards, favorite stations (`dbfFavoriteStations`) & `LEAVE_NOW` commute buffer (walk time + delay + rain buffer) | `DbfGlanceWidget`, dedicated `DbfDeparturesScreen` |
+| **FinanceHub** | Authenticated HA panel bridge (`HaPanelAuthBridge`) | Portfolio X-Ray, accounts, cashflow, savings & Beleg-OCR tax classifier | Accessible via `Integrations` & `Finance` Virtual App |
 | **MailHub** | Authenticated HA panel bridge (`HaPanelAuthBridge`) | Unified mail inbox status & badge enrichment | Optional badge integration with Cloud Phone |
 | **OpenWrt** | HA panel bridge + UDP Wake-on-LAN (`wolMac`) | Router status, LAN/Wi-Fi overview & Wake-on-LAN magic packet | One-tap `Wake-on-LAN` in Integrations Hub |
 | **ShieldDNS** | Direct API / HA bridge + `PrivateDnsController` | Ad-block status, temporary pause (`5m` / `15m`), DoT hostname control | Shares controller with Private DNS tile & widget |
 | **AegisBot** | Direct API / HA bridge | Moderation filters, checklists & bot status | Available in Integrations Hub |
-| **Paperless-ngx** | Direct REST client (`paperlessUrl` + token) | OCR archive search, upload & PDF/image tagging | **`PaperlessShareActivity`** OS Share Sheet target |
+| **Paperless-ngx** | Direct REST client (`paperlessUrl` + token) | OCR archive search, upload & PDF/image tagging; triggers best-effort `POST /api/v1/finance/ocr-ingest` | **`PaperlessShareActivity`** OS Share Sheet target |
 | **Cloud Phone (Virtual Android)** | REST API + HA bridge (opt-in) | Remote Android screen stream, apps & notification bridge | Enabled when `virtualAndroidEnabled` or URL is set |
+| **Seerr** | Pure-JVM `UnifiedIntegrationsFactory` direct REST | Request queue status & media discovery health | Integrated with Cinema & Requests |
+| **Jellyfin** | Pure-JVM `UnifiedIntegrationsFactory` direct REST | Public server health & library refresh quick action | Integrated with Cinema & Music |
+| **Private DNS** | Local OS provider (`PrivateDnsController`) | Active DoT hostname inspection & health status | Shares controller with QS tile & auto-switcher |
+| **Gemini** | Pure-JVM `UnifiedIntegrationsFactory` Hub/direct probe | Model probing & AI routing status | Integrated with Hermes & Google Home |
 
 ---
 

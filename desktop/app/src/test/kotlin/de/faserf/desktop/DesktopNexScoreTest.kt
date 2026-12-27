@@ -47,11 +47,13 @@ class DesktopNexScoreTest {
             host.initialize(DesktopPreferences())
             assertTrue("nexscore" in DesktopPluginV2Support.OFFICIAL_SLUGS)
             assertNotNull(host.registry.get("nexscore"))
+            assertTrue(host.isPluginActive("nexscore"))
+            host.setPluginEnabled("nexscore", false)
             assertFalse(host.isPluginActive("nexscore"))
             host.setPluginEnabled("nexscore", true)
             assertTrue(host.isPluginActive("nexscore"))
-            assertTrue(host.softUninstallPlugin("nexscore").isSuccess)
-            assertFalse(host.isPluginActive("nexscore"))
+            assertTrue(host.softUninstallPlugin("nexscore").isFailure)
+            assertTrue(host.isPluginActive("nexscore"))
         } finally {
             dir.toFile().deleteRecursively()
         }

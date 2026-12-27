@@ -30,7 +30,7 @@ def _load_json_list(path: Path | None) -> list[dict[str, Any]]:
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
         return raw if isinstance(raw, list) else []
-    except OSError, ValueError:
+    except (OSError, ValueError):  # fmt: skip
         return []
 
 

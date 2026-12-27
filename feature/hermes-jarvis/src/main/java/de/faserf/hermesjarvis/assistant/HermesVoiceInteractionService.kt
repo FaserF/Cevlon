@@ -25,6 +25,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
+import de.faserf.ecosystem.hermes.HermesDomainClient
+import de.faserf.ecosystem.hermes.HermesHubClient
+import de.faserf.ecosystem.hermes.HermesOfflineCache
+import de.faserf.ecosystem.hermes.sendDuplexVoiceQuery
 import de.faserf.hermesjarvis.HermesIntelligenceClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -268,6 +272,25 @@ private class HermesVoiceSession(context: Context) : VoiceInteractionSession(con
             val answer = runCatching {
                 withContext(Dispatchers.IO) {
                     val cfg = EcosystemConfigStore.get(context).current
+                    val hubBase = cfg.hermesHubUrl.ifBlank { cfg.hermesUrl }
+                    if (hubBase.isNotBlank()) {
+                        val hub = HermesHubClient(
+                            baseUrlProvider = { hubBase },
+                            tokenProvider = { cfg.hermesToken },
+                        )
+                        val talker = HermesDomainClient(hub = hub, cache = HermesOfflineCache()).sendDuplexVoiceQuery(
+                            text = rawQuery,
+                            surface = "android_voice_assistant",
+                        )
+                        if (talker != null && talker.replyText.isNotBlank()) {
+                            return@withContext buildString {
+                                append(talker.replyText.take(420))
+                                talker.receipt?.let { r ->
+                                    if (r.reversible) append("\n[Receipt: ${r.id} · Undo available]")
+                                }
+                            }
+                        }
+                    }
                     val q = rawQuery.lowercase(Locale.ROOT)
                     val insight = when {
                         listOf("light", "licht", "lamp", "lampe", "ambi").any { q.contains(it) } ->

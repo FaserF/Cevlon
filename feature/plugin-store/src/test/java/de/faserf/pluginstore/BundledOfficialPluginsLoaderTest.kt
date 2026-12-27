@@ -50,7 +50,10 @@ class BundledOfficialPluginsLoaderTest {
         assertTrue("Expected bilingual EN/DE plugins", bilingual.isNotEmpty())
         assertTrue(
             "EN and DE translations must stay isolated per locale",
-            bilingual.any { it.translationsEn!!.name != it.translationsDe!!.name || it.translationsEn!!.description != it.translationsDe!!.description },
+            bilingual.any {
+                it.translationsEn!!.locale != it.translationsDe!!.locale &&
+                    it.translationsEn!!.strings != it.translationsDe!!.strings
+            },
         )
     }
 }

@@ -18,6 +18,15 @@ from .download_pipeline import (
     build_tag_pipeline_metadata,
     detect_stream_packaging,
 )
+from .music_spotify_bridge import (
+    is_spotify_ref as _is_spotify_ref,
+)
+from .music_spotify_bridge import (
+    normalize_spotify_track as _normalize_spotify_track,
+)
+from .music_spotify_bridge import (
+    resolve_music_fallback_async as _resolve_music_fallback_async,
+)
 from .source_waterfall import SourceCandidate, resolve_waterfall_async
 from .stream_helpers import cache_stream_headers as _cache_stream_headers
 from .stream_helpers import get_cached_stream_headers as _get_cached_stream_headers
@@ -113,6 +122,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
     @router.post("/api/v1/resolve/stream", dependencies=user_auth)
     @router.post("/api/v1/resolve/audio", dependencies=user_auth)
     async def resolve_audio(track: dict[str, Any]) -> dict[str, Any]:
+        if _is_spotify_ref(track):
+            track = await _normalize_spotify_track(track)
         ans = await asyncio.to_thread(state.extensions.call_ordered, "audio-source", track)
         ext_cand: SourceCandidate | None = None
         if ans and isinstance(ans.get("result"), dict):
@@ -151,6 +162,10 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
                     "headers": {},
                 },
             }
+        if not (ans and isinstance(ans.get("result"), dict) and str(ans["result"].get("url") or "").strip()):
+            fallback = await _resolve_music_fallback_async(state, track)
+            if fallback:
+                ans = fallback
         if ans and isinstance(ans.get("result"), dict):
             url = str(ans["result"].get("url") or "")
             quality = str(ans["result"].get("quality") or "auto")
@@ -229,7 +244,11 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         if url.strip():
             if not _is_safe_public_url(url):
                 raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
-            return RedirectResponse(url=url.strip(), status_code=302) if redirect else await _proxy_resolved_url(url.strip(), request)
+            return (
+                RedirectResponse(url=url.strip(), status_code=302)
+                if redirect
+                else await _proxy_resolved_url(url.strip(), request)
+            )
         tid = (track_id or id).strip()
         if not tid:
             raise HTTPException(status_code=400, detail="track_id (or id/url) query parameter is required")
@@ -275,12 +294,18 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         eff_codec = "flac" if should_remux else codec
         container = {"flac": "flac", "mp3": "mp3", "opus": "ogg", "vorbis": "ogg"}.get(eff_codec, "m4a")
         bitrate_kbps = int(res.get("bitrate") or res.get("bitrate_kbps") or (1411 if eff_codec == "flac" else 320))
-        safe_base = "".join(c if c.isalnum() or c in " -_" else "_" for c in f"{req.artist} - {req.title}").strip() or "track"
+        safe_base = (
+            "".join(c if c.isalnum() or c in " -_" else "_" for c in f"{req.artist} - {req.title}").strip() or "track"
+        )
         filename = f"{safe_base}.{container}"
         remux_mode = (
             packaging["remux_mode"]
             if packaging["needs_remux"]
-            else ("alac_to_flac" if req.remux_to_flac and codec == "alac" else ("dash_to_flac" if req.remux_to_flac else packaging["remux_mode"]))
+            else (
+                "alac_to_flac"
+                if req.remux_to_flac and codec == "alac"
+                else ("dash_to_flac" if req.remux_to_flac else packaging["remux_mode"])
+            )
         )
         tag_pipeline = build_tag_pipeline_metadata(
             payload,
@@ -299,7 +324,9 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
                 "enabled": should_remux,
                 "mode": remux_mode,
                 "target_container": container,
-                "ffmpeg_args": build_ffmpeg_remux_args(stream_url, filename, remux_mode=remux_mode) if stream_url else [],
+                "ffmpeg_args": build_ffmpeg_remux_args(stream_url, filename, remux_mode=remux_mode)
+                if stream_url
+                else [],
             },
             "tag_pipeline": tag_pipeline,
             "download_descriptor": {
@@ -310,7 +337,13 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
                 "bitrate_kbps": bitrate_kbps,
                 "tag_embed": {
                     "strategy": tag_pipeline["active_format"],
-                    "fields": {"title": req.title, "artist": req.artist, "album": req.album, "isrc": req.isrc, "duration_s": req.duration_s},
+                    "fields": {
+                        "title": req.title,
+                        "artist": req.artist,
+                        "album": req.album,
+                        "isrc": req.isrc,
+                        "duration_s": req.duration_s,
+                    },
                     "embed_cover": bool(req.artwork_url),
                     "embed_synced_lyrics": bool(req.embed_lyrics),
                 },

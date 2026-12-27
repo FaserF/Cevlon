@@ -12,7 +12,7 @@
 
 services:
   smarthome-launcher-hub:
-    image: ghcr.io/faserf/smarthome-launcher-hub:latest
+    image: ghcr.io/faserf/cevlon-hub:latest
     container_name: smarthome-launcher-hub
     restart: unless-stopped
     ports:

@@ -61,11 +61,17 @@ class DesktopScreensTest {
         }
         composeRule.waitForIdle()
 
-        for (route in DesktopRoute.entries) {
-            val tag = "route/${route.name.lowercase()}"
+        for (primary in listOf(DesktopRoute.HUB, DesktopRoute.CINEMA, DesktopRoute.GOOGLE_HOME, DesktopRoute.STORE, DesktopRoute.SETTINGS)) {
+            val tag = "route/${primary.name.lowercase()}"
             val navNode = composeRule.onNode(hasTestTag(tag) and hasClickAction())
             navNode.assertExists()
             navNode.performSemanticsAction(SemanticsActions.OnClick)
+            composeRule.waitForIdle()
+            assertEquals(primary, controller.state.value.route)
+            composeRule.onNodeWithTag("route/active/${primary.name.lowercase()}").assertExists()
+        }
+        for (route in DesktopRoute.entries) {
+            controller.navigate(route)
             composeRule.waitForIdle()
             assertEquals(route, controller.state.value.route)
             composeRule.onNodeWithTag("route/active/${route.name.lowercase()}").assertExists()
@@ -84,23 +90,23 @@ class DesktopScreensTest {
         composeRule.onAllNodesWithTag("route/settings").onFirst().assertExists()
         composeRule.onNodeWithTag("route/active/settings").assertExists()
 
-        // Verify all 5 canonical SettingsTopPillarSpec pillars are rendered.
-        for (pillarId in listOf("os_settings", "launcher_settings", "in_app_settings", "updates", "about")) {
+        // Verify v12.3 unified 4-group Settings (+ OS Settings shortcut).
+        for (pillarId in listOf("os_settings", "general", "appearance", "connections", "advanced")) {
             composeRule.onNodeWithTag("pillar/$pillarId").assertExists()
         }
+
+        composeRule.onNodeWithTag("pillar/os_settings").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings/windows_deeplinks").assertExists()
 
-        composeRule.onNodeWithTag("pillar/launcher_settings").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("pillar/appearance").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("setting/forceTvMode").assertExists()
         composeRule.onNodeWithTag("setting/cinema.autoFrameRate").assertExists()
 
-        composeRule.onNodeWithTag("pillar/updates").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("pillar/advanced").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("action/update.check").assertExists()
-
-        composeRule.onNodeWithTag("pillar/about").performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings/about_card").assertExists()
         composeRule.onNodeWithTag("about/repo").assertExists()
         composeRule.onNodeWithTag("about/docs").assertExists()

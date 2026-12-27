@@ -65,7 +65,7 @@ see, including any steps they need to take after updating.
 
 Cevlon uses `de.fabiseitz.launcher` and looks up releases from `FaserF/cevlon`.
 Older Flick builds using `app.flick` or `app.flick.tv` require a one-time backup and
-restore when migrating. See [Setup](SETUP.md#moving-from-flick-0232-or-earlier).
+restore when migrating. See [Setup](SETUP.md).
 
 ## Changes
 

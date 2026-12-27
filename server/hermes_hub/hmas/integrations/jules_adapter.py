@@ -40,7 +40,7 @@ class JulesAdapter:
         target_branch: str = "main",
     ) -> dict[str, Any]:
         """Dispatch a coding task to Jules via MCPHub, falling back to Paseo if disabled or unavailable."""
-        clean_repo = (repo or os.getenv("DEFAULT_CODING_REPO", "FaserF/smarthome-launcher")).strip()
+        clean_repo = (repo or os.getenv("DEFAULT_CODING_REPO", "FaserF/Cevlon")).strip()
         if self.enabled and upstream.http and not upstream.http.closed:
             try:
                 res = await upstream.mcphub_call_tool(

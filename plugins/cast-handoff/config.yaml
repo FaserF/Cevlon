@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/cast-handoff
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff
 kind: system_feature
 category: connectivity
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

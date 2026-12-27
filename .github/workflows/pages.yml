@@ -36,7 +36,7 @@ jobs:
     with:
       deploy_target: "github-pages"
       config_path: ".website.yml"
-      live_url: "https://faserf.github.io/cevlon/" # @identity:pagesUrl
+      live_url: "https://faserf.github.io/Cevlon/" # @identity:pagesUrl
       template_ref: "v12"
       node_version: "26"
     # Inherits LEGAL_IMPRESSUM_ADDRESS and other repository secrets

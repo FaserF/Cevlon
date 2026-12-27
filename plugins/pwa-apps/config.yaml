@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Generic PWA app host installing and launching any web app as a first-class launcher icon or TV tile across all 4 platforms.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/pwa-apps
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps
 kind: system_feature
 category: apps
 virtual_app_id: web_apps

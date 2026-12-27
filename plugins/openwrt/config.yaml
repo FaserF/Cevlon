@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Router status, LAN/Wi-Fi diagnostics, and one-tap Wake-on-LAN magic packet connector.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/openwrt
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/openwrt
 kind: interface
 category: connectivity
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

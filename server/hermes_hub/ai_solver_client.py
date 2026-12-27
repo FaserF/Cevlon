@@ -79,7 +79,7 @@ class AISolverClient:
         }
 
     async def search_conversations(
-        self, page: int = 1, limit: int = 20, repository: str = "FaserF/smarthome-launcher"
+        self, page: int = 1, limit: int = 20, repository: str = "FaserF/Cevlon"
     ) -> list[dict]:
         """Fetch recent `ai-solver.yml` workflow runs as conversation records."""
         headers = self._auth_headers()
@@ -179,7 +179,7 @@ class AISolverClient:
             log.error("Headless OpenHands fallback failed: %s", exc)
             return {"error": 500, "message": str(exc)}
 
-    async def get_conversation(self, conversation_id: str, repository: str = "FaserF/smarthome-launcher") -> dict[str, Any]:
+    async def get_conversation(self, conversation_id: str, repository: str = "FaserF/Cevlon") -> dict[str, Any]:
         """Fetch status for a GitHub Actions workflow run ID."""
         headers = self._auth_headers()
         if not headers or not str(conversation_id).isdigit():

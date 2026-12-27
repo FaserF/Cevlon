@@ -54,7 +54,7 @@ class WindowsPackagingTest(unittest.TestCase):
         self.assertIn("/VERYSILENT", content)
         self.assertIn("/SUPPRESSMSGBOXES", content)
         self.assertIn("/CURRENTUSER", content)
-        self.assertIn("SmartHomeLauncherCtl.exe", content)
+        self.assertIn("${ExePrefix}Ctl.exe", content)
         self.assertIn("CloseApplications=yes", content)
         self.assertIn("uninsdeletekey", content)
 
@@ -68,8 +68,8 @@ class WindowsPackagingTest(unittest.TestCase):
         for token in (
             "FaserF.SmartHomeLauncher",
             "SmartHomeLauncher.exe",
-            'runFullTrust',
-            'privateNetworkClientServer',
+            "runFullTrust",
+            "privateNetworkClientServer",
             'Name="faserf-app"',
             "SignCertThumbprint",
             "UseTestCert",

@@ -155,7 +155,7 @@ fun InlineVideoFocusPreview(
         }
     }
 
-    val allowKenBurns = previewActive && !videoReady && !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.MINIMAL
+    val allowKenBurns = previewActive && !videoReady && !reducedMotion && !isIdle && tvTier != TvGraphicsCapabilityTier.TIER_1_STICK_60FPS
     val zoom = if (allowKenBurns) {
         val motion = rememberInfiniteTransition(label = "inline_preview_kb")
         motion.animateFloat(

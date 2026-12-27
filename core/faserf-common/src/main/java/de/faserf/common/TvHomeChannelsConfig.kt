@@ -87,7 +87,7 @@ data class TvHomeChannelConfig(
 )
 
 object TvHomeChannelsCodec {
-    const val DEFAULT_LEGACY_ROW_ORDER = "hero_carousel,your_apps,continue_watching,smart_feed,jellyfin_recs,channels"
+    const val DEFAULT_LEGACY_ROW_ORDER = "hero_carousel,your_apps,continue_watching,smart_feed,channels"
 
     val DEFAULT_BUILTIN_ORDER = listOf(
         "hero_carousel",
@@ -104,15 +104,9 @@ object TvHomeChannelsCodec {
 
     private val BUILTIN_DEFAULT_VISIBLE = setOf(
         "hero_carousel",
-        "your_apps",
         "continue_watching",
+        "your_apps",
         "smart_feed",
-        "jellyfin_recs",
-        "seerr_trending",
-        "video_subscriptions",
-        "video_recommended",
-        "music_continue",
-        "tv_inputs",
     )
 
     val OWN_PREVIEW_TO_BUILTIN_ROW: Map<String, String> = mapOf(

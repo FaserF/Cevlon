@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -183,9 +185,9 @@ fun TvNowPlayingScreen(
                     Text(
                         ui.track?.title?.ifBlank { "Nothing Playing" } ?: "Nothing Playing",
                         color = Color.White,
-                        fontSize = 26.sp,
+                        fontSize = TvPlayerHudTokens.TITLE_SP.sp,
                         fontWeight = FontWeight.Bold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
@@ -193,8 +195,8 @@ fun TvNowPlayingScreen(
                             ui.track?.artist?.takeIf { it.isNotBlank() },
                             ui.codecBadge.takeIf { it.isNotBlank() },
                         ).joinToString("  •  "),
-                        color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.80f),
-                        fontSize = 15.sp,
+                        color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.85f),
+                        fontSize = TvPlayerHudTokens.ARTIST_SP.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -364,7 +366,7 @@ fun TvNowPlayingScreen(
                 } else {
                     if (ui.lyrics.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(stringResource(R.string.media_synced_lyrics_hint), color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.60f), fontSize = 15.sp)
+                            Text(stringResource(R.string.media_synced_lyrics_hint), color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.72f), fontSize = 18.sp)
                         }
                     } else {
                         TvLiveKaraokeLyrics(controller = controller, lines = ui.lyrics)
@@ -404,7 +406,7 @@ private fun TvLiveKaraokeLyrics(
         lines = lines,
         positionMs = pos,
         onSeekMs = controller::seekToMs,
-        baseFontSize = 26.sp,
+        baseFontSize = 28.sp,
     )
 }
 
@@ -415,22 +417,32 @@ private fun TvTransportBtn(
     onClick: () -> Unit,
     primary: Boolean = false,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (focused) TvPlayerHudTokens.FOCUS_SCALE else 1.0f,
+        animationSpec = tween(durationMillis = 140),
+        label = "tvTransportBtnScale",
+    )
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(CircleShape),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (primary) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.33f),
+            containerColor = if (primary) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.48f),
             contentColor = if (primary) M3ExpressiveTokens.SurfaceBase else Color.White,
             focusedContainerColor = FaserfTvTokens.FocusFill,
             focusedContentColor = FaserfTvTokens.FocusInverseText,
         ),
         border = ClickableSurfaceDefaults.border(
-            focusedBorder = Border(BorderStroke(FaserfTvTokens.FocusBorderDp.dp, Color.White), shape = CircleShape),
+            focusedBorder = Border(BorderStroke(TvPlayerHudTokens.FOCUS_BORDER_DP.dp, Color.White), shape = CircleShape),
         ),
-        modifier = Modifier.size(if (primary) 54.dp else 44.dp),
+        modifier = Modifier
+            .size(if (primary) 60.dp else TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
+            .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .onFocusChanged { focused = it.isFocused },
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Icon(icon, desc, modifier = Modifier.size(if (primary) 26.dp else 20.dp))
+            Icon(icon, desc, modifier = Modifier.size(if (primary) 30.dp else 22.dp))
         }
     }
 }

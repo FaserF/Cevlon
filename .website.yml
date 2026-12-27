@@ -1,7 +1,7 @@
 site:
   title: Cevlon
   description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 58 modular plugins (1 core OS, 47 default-on, 10 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
-  url: https://faserf.github.io/cevlon/
+  url: https://faserf.github.io/Cevlon/
   base_path: /cevlon
   repo_url: https://github.com/FaserF/cevlon
   branch: main
@@ -58,7 +58,7 @@ hero:
   image_alt: Smart Home Launcher Compose TV home screen with apps dock and wallpapers
   actions:
     - label: Download Releases
-      href: https://github.com/FaserF/smarthome-launcher/releases
+      href: https://github.com/FaserF/Cevlon/releases
       variant: primary
       icon: download
       external: true
@@ -67,7 +67,7 @@ hero:
       variant: ghost
       icon: book
     - label: Fork on GitHub
-      href: https://github.com/FaserF/smarthome-launcher
+      href: https://github.com/FaserF/Cevlon
       variant: ghost
       icon: github
       external: true
@@ -79,9 +79,9 @@ notice:
   tone: info
   links:
     - label: Contributing Guidelines
-      href: https://github.com/FaserF/smarthome-launcher/blob/main/CONTRIBUTING.md
+      href: https://github.com/FaserF/Cevlon/blob/main/CONTRIBUTING.md
     - label: GPL-3.0 License
-      href: https://github.com/FaserF/smarthome-launcher/blob/main/LICENSE
+      href: https://github.com/FaserF/Cevlon/blob/main/LICENSE
 
 showcase_tabs:
   heading: Real UI Across TV, Phone & Web Hub
@@ -131,7 +131,7 @@ showcase_tabs:
       icon: bot
       badge: Hermes Super-App
       title: 25 Virtual Apps & Unified Store Hub
-      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
+      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
         - Unified Store with 58 modular plugins & AI Studio
@@ -238,30 +238,30 @@ editions_or_downloads:
       subtitle: Recommended dual APK combining 10-ft TV D-Pad UI and Material 3 Expressive smartphone launcher.
       badge: Recommended
       icon: cpu
-      href: https://github.com/FaserF/smarthome-launcher/releases
+      href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
       meta: [SmartHomeLauncher-vX.Y.Z-arm64.apk, GPL-3.0-only]
     - title: Android Full Fleet (arm64-v8a)
       subtitle: Optional build adding SMS/call automation permissions and opt-in gplayapi Store backend.
       badge: Full Fleet
       icon: download
-      href: https://github.com/FaserF/smarthome-launcher/releases
+      href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
       meta: [SmartHomeLauncher-vX.Y.Z-arm64-fullfleet.apk, Optional]
     - title: Legacy Android TV (armeabi-v7a)
       subtitle: Leanback-required build for 32-bit Android TV / Google TV boxes & older TVs.
       badge: TV Only
       icon: tv
-      href: https://github.com/FaserF/smarthome-launcher/releases
+      href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
       meta: [SmartHomeLauncher-vX.Y.Z-tv-armv7.apk, 32-bit TV]
     - title: Windows Desktop & Docker Hub
       subtitle: Compose Desktop (.exe/.zip with libmpv-2.dll, XInput, DPAPI) plus GHCR multi-arch Hub image (:8198).
       badge: Desktop + Hub
       icon: server
-      href: https://github.com/FaserF/smarthome-launcher/releases
+      href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
-      meta: [windows-x64.exe, ghcr.io/faserf/smarthome-launcher-hub]
+      meta: [windows-x64.exe, ghcr.io/faserf/cevlon-hub]
 
 contact_modal:
   enabled: false
@@ -296,7 +296,7 @@ store:
   app_scheme: faserf-app
   android_package: de.fabiseitz.launcher
   pwa_protocol: web+smarthome
-  releases_url: https://github.com/FaserF/smarthome-launcher/releases
+  releases_url: https://github.com/FaserF/Cevlon/releases
   my_enabled: true
 
 static_mounts:
@@ -354,7 +354,7 @@ i18n:
       phone-apps:
         label: 25 Virtual Apps
         title: 25 Virtual Apps & Unified Store Hub
-        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 11 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, Shop Studio, OmniDesk & Web Apps.
+        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       phone-remote:
         label: TV Remote & ADB
         title: Dual-Transport TV Remote & Phone Link

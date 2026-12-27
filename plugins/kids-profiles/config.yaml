@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: PIN-protected child profiles, app allowlists, screen-time quotas, and Messaging Hub privacy suppression.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/kids-profiles
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles
 kind: system_feature
 category: system
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

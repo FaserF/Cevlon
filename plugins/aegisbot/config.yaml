@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Moderation filter, checklist, and bot health connector for automated chat and household workflows.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/aegisbot
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/aegisbot
 kind: interface
 category: automation
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

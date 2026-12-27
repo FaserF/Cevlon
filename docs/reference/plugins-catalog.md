@@ -61,3 +61,7 @@ Lifecycle split: **1 core OS** (`app-store`, `core_protected: true`, `removable:
 | `custom-audio-provider` | `audio_provider` | `onAudioSearch`, `onAudioResolveStream` |
 | `custom-media-connector` | `media_provider` | `onMediaBrowse`, `onMediaResolveStream`, `onSearch` |
 | `custom-rest-interface` | `interface` | `onConnectorCards`, `onAction` |
+
+## Network Permission Guardrail (`allow_private_network`)
+
+Sandboxed JS plugins (`plugin-core`) block RFC1918 / Tailscale private hosts by default. To access LAN/Tailnet endpoints, a plugin must declare `allow_private_network` in `config.yaml` and receive explicit user approval. Link-local (`169.254.0.0/16`), cloud metadata (`fd00:ec2::254`), and loopback addresses remain permanently blocked.

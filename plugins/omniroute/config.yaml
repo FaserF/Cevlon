@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Configurable LLM routing gateway connector for summarization, fallback chat, and smart launcher suggestions.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/omniroute
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute
 kind: interface
 category: ai
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

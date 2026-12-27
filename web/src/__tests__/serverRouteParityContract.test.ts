@@ -35,16 +35,21 @@ async function loadNodeBuiltins(): Promise<{ fs: FsLike; path: PathLike; url: Ur
   return { fs, path, url };
 }
 
-const RUNTIME_EXTERNAL_PREFIXES = [
-  "/api/hassio_ingress/",
-  "/api/v1/apps",
-  "/api/v1/debloat",
-  "/api/v1/tweaks",
-  "/api/v1/shell",
+const RUNTIME_EXTERNAL_PREFIXES = ["/api/hassio_ingress/"];
+const LEGACY_HERMES_FALLTHROUGH = new Set([
+  "/api/agents",
+  "/api/chat",
   "/api/shop/drafts",
   "/api/games/discover",
-];
-const LEGACY_HERMES_FALLTHROUGH = new Set(["/api/agents", "/api/chat"]);
+]);
+const TV_COMPANION_DIRECT_ROUTES = new Set([
+  "/api/v1/apps",
+  "/api/v1/apps/launch",
+  "/api/v1/debloat",
+  "/api/v1/debloat/apply",
+  "/api/v1/tweaks",
+  "/api/v1/shell",
+]);
 
 function walkFiles(
   fs: FsLike,
@@ -169,6 +174,7 @@ describe("frontend <-> server API route parity contract", () => {
     for (const [endpoint, files] of fePaths.entries()) {
       if (RUNTIME_EXTERNAL_PREFIXES.some((prefix) => endpoint.startsWith(prefix))) continue;
       if (LEGACY_HERMES_FALLTHROUGH.has(endpoint)) continue;
+      if (TV_COMPANION_DIRECT_ROUTES.has(endpoint)) continue;
 
       const normalized = endpoint.replace(/\$\{[^}]+\}/g, "{param}");
       const staticPrefix = normalized.split("{param}")[0].replace(/\/+$/, "");

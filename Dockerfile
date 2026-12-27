@@ -40,7 +40,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
 
 LABEL org.opencontainers.image.title="Smart Home Launcher Super-App Hub" \
       org.opencontainers.image.description="Unified Web PWA, Telegram Mini App, Media Hub & Smart Home Control Center" \
-      org.opencontainers.image.source="https://github.com/FaserF/smarthome-launcher" \
+      org.opencontainers.image.source="https://github.com/FaserF/Cevlon" \
       org.opencontainers.image.licenses="GPL-3.0-only"
 
 RUN apt-get update && apt-get install -y --no-install-recommends \

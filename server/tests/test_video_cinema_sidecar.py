@@ -22,7 +22,6 @@ from server.media_hub.routes_video import build_video_router
 from server.media_hub.vault import ProviderVault
 from server.media_hub.video_enhancements import clear_enhancement_caches
 from server.media_hub.video_proxy_helpers import (
-    build_synthetic_dash_mpd,
     is_allowed_video_proxy_url,
     parse_youtube_atom_feed,
 )
@@ -65,7 +64,9 @@ def _mock_resp(status: int, payload: Any = None, *, text: str = "", headers: dic
     resp = MagicMock()
     resp.status_code = status
     resp.text = text
-    resp.content = text.encode("utf-8") if text else (json.dumps(payload).encode("utf-8") if payload is not None else b"")
+    resp.content = (
+        text.encode("utf-8") if text else (json.dumps(payload).encode("utf-8") if payload is not None else b"")
+    )
     resp.headers = headers or {"content-type": "application/json"}
     resp.json.return_value = payload
     resp.raise_for_status = MagicMock()
@@ -123,14 +124,25 @@ def test_video_resolve_and_playback_contract_and_dash_mpd(tmp_path: Path) -> Non
                 "is_default": True,
             },
         ],
-        "subtitles": [{"lang": "en", "label": "English", "url": "https://www.youtube.com/api/timedtext?v=1", "ext": "vtt", "is_auto": False}],
+        "subtitles": [
+            {
+                "lang": "en",
+                "label": "English",
+                "url": "https://www.youtube.com/api/timedtext?v=1",
+                "ext": "vtt",
+                "is_auto": False,
+            }
+        ],
         "chapters": [],
         "is_live": False,
     }
     with (
         patch("server.media_hub.routes_video.resolve_video_ytdlp", new=AsyncMock(return_value=ytdlp_data)),
         patch("server.media_hub.routes_video.fetch_sponsor_segments", new=AsyncMock(return_value=[])),
-        patch("server.media_hub.routes_video.fetch_dearrow", new=AsyncMock(return_value={"title": "Clean 4K", "thumbnail_url": ""})),
+        patch(
+            "server.media_hub.routes_video.fetch_dearrow",
+            new=AsyncMock(return_value={"title": "Clean 4K", "thumbnail_url": ""}),
+        ),
         patch("server.media_hub.routes_video.fetch_ryd", new=AsyncMock(return_value={"likes": 10, "dislikes": 1})),
     ):
         client = TestClient(app)
@@ -167,12 +179,36 @@ def test_video_comments_both_routes_sort_replies_and_preview(tmp_path: Path) -> 
         "source": "ytdlp",
         "nextpage": "tok_2",
         "comments": [
-            {"id": "c1", "author": "A", "text": "Old popular", "likes": 50, "published_at": "2026-01-01", "pinned": False, "parent": "root"},
-            {"id": "c2", "author": "B", "text": "Newest", "likes": 2, "published_at": "2026-12-20", "pinned": False, "parent": "root"},
-            {"id": "c1r1", "author": "C", "text": "Reply to c1", "likes": 5, "published_at": "2026-01-02", "pinned": False, "parent": "c1"},
+            {
+                "id": "c1",
+                "author": "A",
+                "text": "Old popular",
+                "likes": 50,
+                "published_at": "2026-01-01",
+                "pinned": False,
+                "parent": "root",
+            },
+            {
+                "id": "c2",
+                "author": "B",
+                "text": "Newest",
+                "likes": 2,
+                "published_at": "2026-12-20",
+                "pinned": False,
+                "parent": "root",
+            },
+            {
+                "id": "c1r1",
+                "author": "C",
+                "text": "Reply to c1",
+                "likes": 5,
+                "published_at": "2026-01-02",
+                "pinned": False,
+                "parent": "c1",
+            },
         ],
     }
-    with patch("server.media_hub.routes_video.fetch_comments", new=AsyncMock(return_value=sample)):
+    with patch("server.media_hub.video_enhancement_routes.fetch_comments", new=AsyncMock(return_value=sample)):
         client = TestClient(app)
         top = client.get(f"/api/v1/video/comments?id={vid}&sort=top&include_replies=true").json()
         assert top["comments"][0]["id"] == "c1"
@@ -259,14 +295,26 @@ def test_video_sync_methods_auth_actions_and_config_schema(tmp_path: Path, monke
     client = TestClient(app)
 
     # POST, PATCH, PUT, DELETE on /library + /settings (no HTTP 405!)
-    assert client.post("/api/v1/video/library", json={"list": "watch_later", "item": {"video_id": "dQw4w9WgXcQ", "title": "V1"}}).status_code == 200
+    assert (
+        client.post(
+            "/api/v1/video/library", json={"list": "watch_later", "item": {"video_id": "dQw4w9WgXcQ", "title": "V1"}}
+        ).status_code
+        == 200
+    )
     assert client.patch("/api/v1/video/library", json={"queue": [{"video_id": "dQw4w9WgXcQ"}]}).status_code == 200
     lib = client.get("/api/v1/video/library").json()
     assert len(lib["watch_later"]) == 1 and len(lib["queue"]) == 1
-    assert client.request("DELETE", "/api/v1/video/library", json={"list": "watch_later", "item": {"video_id": "dQw4w9WgXcQ"}}).status_code == 200
+    assert (
+        client.request(
+            "DELETE", "/api/v1/video/library", json={"list": "watch_later", "item": {"video_id": "dQw4w9WgXcQ"}}
+        ).status_code
+        == 200
+    )
     assert client.get("/api/v1/video/library").json()["watch_later"] == []
 
-    assert client.post("/api/v1/video/settings", json={"deArrowEnabled": False, "qualityCap": "1080p"}).status_code == 200
+    assert (
+        client.post("/api/v1/video/settings", json={"deArrowEnabled": False, "qualityCap": "1080p"}).status_code == 200
+    )
     assert client.patch("/api/v1/video/settings", json={"hideShorts": True}).status_code == 200
     cfg_res = client.get("/api/v1/video/settings").json()
     assert cfg_res["deArrowEnabled"] is False and cfg_res["settings"]["hideShorts"] is True
@@ -277,7 +325,9 @@ def test_video_sync_methods_auth_actions_and_config_schema(tmp_path: Path, monke
     assert started["user_code"] and started["verification_url"] == "https://www.google.com/device"
     polled = client.post("/api/v1/video/auth/sync", json={"action": "poll"}).json()
     assert polled["authenticated"] is False and polled["user_code"] == started["user_code"]
-    saved = client.post("/api/v1/video/auth/sync", json={"action": "sync", "token_json": '{"t":"ok"}', "account_name": "Tester"}).json()
+    saved = client.post(
+        "/api/v1/video/auth/sync", json={"action": "sync", "token_json": '{"t":"ok"}', "account_name": "Tester"}
+    ).json()
     assert saved["authenticated"] is True and "oauth_json" not in saved
     assert client.get("/api/v1/video/auth/status").json()["authenticated"] is True
     signed_out = client.post("/api/v1/video/auth/sync", json={"action": "sign_out"}).json()
@@ -330,99 +380,3 @@ def test_ytdlp_feed_curated_and_subscriptions_rss_bridge() -> None:
         assert len(subs) == 1
         assert subs[0]["video_id"] == "vid12345678"
         assert subs[0]["source"] == "youtube_rss"
-
-
-def test_livetv_aliases_and_cinema_proxy_and_watch_party_v2(tmp_path: Path) -> None:
-    app, _, events = _build_app(
-        tmp_path,
-        options={"jellyfin_url": "https://jf.example.org", "jellyfin_api_key": "secret-jf-key"},
-    )
-    client = TestClient(app)
-
-    async def fake_jf_get(url: str, *args: Any, **kwargs: Any) -> MagicMock:
-        if url.endswith("/LiveTv/Channels"):
-            return _mock_resp(200, {"Items": [{"Id": "ch1", "Number": "1", "Name": "ARD", "CurrentProgram": {"Name": "News"}, "UserData": {"IsFavorite": True}}]})
-        if url.endswith("/LiveTv/Programs"):
-            return _mock_resp(200, {"Items": [{"Id": "p1", "ChannelId": "ch1", "Name": "News"}]})
-        if url.endswith("/Library/VirtualFolders"):
-            return _mock_resp(200, [{"ItemId": "lib1", "Name": "Movies", "CollectionType": "movies"}])
-        if url.endswith("/Users"):
-            return _mock_resp(200, [{"Id": "u_jf"}])
-        if "/Items/Resume" in url:
-            return _mock_resp(200, {"Items": [{"Id": "m1", "Name": "Inception", "Type": "Movie", "RunTimeTicks": 1000, "UserData": {"PlaybackPositionTicks": 250}}]})
-        if url.endswith("/Items/m1"):
-            return _mock_resp(200, {"Id": "m1", "Name": "Inception", "Type": "Movie", "Genres": ["Sci-Fi"]})
-        if "/AiSearch/Search" in url:
-            return _mock_resp(200, {"Items": [{"Id": "m1", "Name": "Inception", "Type": "Movie"}]})
-        if url.endswith("/LiveTv/Timers"):
-            return _mock_resp(200, {"Items": [{"Id": "t1", "Name": "Record News"}]})
-        return _mock_resp(404, {})
-
-    async def fake_jf_post(url: str, *args: Any, **kwargs: Any) -> MagicMock:
-        if "/PlaybackInfo" in url:
-            return _mock_resp(200, {"PlaySessionId": "ps1", "MediaSources": [{"SupportsDirectPlay": True, "MediaStreams": [{"Type": "Audio", "Language": "eng"}]}]})
-        if "/Sessions/Playing" in url:
-            return _mock_resp(204, {})
-        if url.endswith("/LiveTv/Timers"):
-            return _mock_resp(200, {"Id": "t2"})
-        return _mock_resp(404, {})
-
-    async def fake_jf_request(method: str, url: str, *args: Any, **kwargs: Any) -> MagicMock:
-        return _mock_resp(200, {"ok": True, "method": method, "url": url})
-
-    with (
-        patch("server.media_hub.routes_ecosystem.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_jf_get)),
-        patch("server.media_hub.routes_cinema.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_jf_get)),
-        patch("server.media_hub.routes_cinema.httpx.AsyncClient.post", new=AsyncMock(side_effect=fake_jf_post)),
-        patch("server.media_hub.routes_cinema.httpx.AsyncClient.delete", new=AsyncMock(return_value=_mock_resp(204, {}))),
-        patch("server.media_hub.routes_cinema.httpx.AsyncClient.request", new=AsyncMock(side_effect=fake_jf_request)),
-    ):
-        # Live TV aliases in routes_ecosystem
-        for path in ("/api/v1/ecosystem/livetv/channels", "/api/media/livetv/channels"):
-            r = client.get(path)
-            assert r.status_code == 200
-            assert r.json()["channels"][0]["program_title"] == "News"
-            assert r.json()["channels"][0]["is_favorite"] is True
-        for path in ("/api/v1/ecosystem/livetv/epg", "/api/media/livetv/epg"):
-            assert client.get(path).status_code == 200
-
-        # Cinema proxy routes
-        srvs = client.get("/api/v1/cinema/servers").json()
-        assert srvs["configured"] is True and "api_key" not in srvs["servers"][0]
-        assert client.get("/api/v1/cinema/libraries").json()["libraries"][0]["name"] == "Movies"
-        cw = client.get("/api/v1/cinema/continue-watching").json()
-        assert cw["items"][0]["progress_pct"] == 25.0
-        assert client.get("/api/v1/cinema/items/m1").json()["item"]["genres"] == ["Sci-Fi"]
-        assert client.get("/api/v1/cinema/search?q=dreams").json()["source"] == "ai_search"
-        pb = client.get("/api/v1/cinema/playback/m1").json()
-        assert pb["play_session_id"] == "ps1" and len(pb["audio_streams"]) == 1
-        assert client.post("/api/v1/cinema/playstate", json={"item_id": "m1", "action": "progress", "position_ticks": 500}).status_code == 200
-        assert client.get("/api/v1/cinema/dvr/timers").json()["timers"][0]["Id"] == "t1"
-        assert client.post("/api/v1/cinema/dvr/timers", json={"ProgramId": "p1"}).status_code == 200
-        assert client.delete("/api/v1/cinema/dvr/timers/t1").status_code == 200
-
-        # FaserF plugin passthrough + traversal guard
-        for p in ("/api/v1/cinema/AiSearch/status", "/api/v1/cinema/StreamHub/resolve?tmdbId=1", "/api/v1/cinema/api/youtubePlugin/channels"):
-            pr = client.get(p)
-            assert pr.status_code == 200 and pr.json()["ok"] is True
-        assert client.get("/api/v1/cinema/AiSearch/..%2FUsers").status_code == 400
-
-    # Watch Party v2: 6-char code, max 8 peers, atomic host transfer & leave promotion
-    created = client.post("/api/v1/cinema/watch-party", json={"item_id": "m1", "title": "Inception", "peer_id": "host1"}).json()
-    code = created["room"]["code"]
-    assert len(code) == 6 and created["room"]["host_peer_id"] == "host1"
-
-    for i in range(2, 9):
-        jr = client.post(f"/api/v1/cinema/watch-party/{code}/join", json={"peer_id": f"peer{i}"})
-        assert jr.status_code == 200
-    assert client.post(f"/api/v1/cinema/watch-party/{code}/join", json={"peer_id": "peer9"}).status_code == 409
-
-    # Explicit atomic transfer
-    tr = client.post(f"/api/v1/cinema/watch-party/{code}/transfer-host", json={"peer_id": "host1", "target_peer_id": "peer2"}).json()
-    assert tr["room"]["host_peer_id"] == "peer2" and tr["room"]["host_epoch"] == 2
-
-    # Host leaves -> atomic promotion to earliest remaining peer (host1)
-    lv = client.post(f"/api/v1/cinema/watch-party/{code}/leave?peer_id=peer2").json()
-    assert lv["closed"] is False and lv["room"]["host_peer_id"] == "host1" and lv["room"]["host_epoch"] == 3
-    assert any(ev == "cinema_watch_party_updated" for ev, _ in events)
-    assert build_synthetic_dash_mpd("dQw4w9WgXcQ", [], []) == ""

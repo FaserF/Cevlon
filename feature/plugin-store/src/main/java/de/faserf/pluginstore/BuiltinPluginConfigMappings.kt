@@ -378,7 +378,7 @@ object BuiltinPluginConfigMappings {
         SLUG_SOUNDSCAPES -> mapOf("enabled" to runtime.launcherSoundscapesEnabled) to emptyMap()
         SLUG_UPDATE_LAUNCHER_OTA -> {
             val ch = runtime.updateChannel.lowercase().takeIf { it in setOf("stable", "beta", "dev") } ?: "stable"
-            val defaultRepo = "FaserF/smarthome-launcher"
+            val defaultRepo = "FaserF/Cevlon"
             mapOf(
                 "enabled" to true,
                 "channel" to ch,
@@ -410,7 +410,7 @@ object BuiltinPluginConfigMappings {
             SLUG_OMNIDESK_PERIPHERALS -> PluginHealthStatus.HEALTHY to "Windows Desktop plugin"
             SLUG_UPDATE_LAUNCHER_OTA -> {
                 val ch = runtime.updateChannel.ifBlank { "stable" }
-                val repo = runtime.launcherRepo.ifBlank { "FaserF/smarthome-launcher" }
+                val repo = runtime.launcherRepo.ifBlank { "FaserF/Cevlon" }
                 PluginHealthStatus.HEALTHY to "Channel: $ch · $repo"
             }
             SLUG_HA_MYDEALZ_DEALS,

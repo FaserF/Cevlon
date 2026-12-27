@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Multi-server Jellyfin and Emby Cinema engine with V3 libmpv playback, Live TV EPG, offline sync, and Music library support.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/jellyfin
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin
 builtin: true
 removable: true
 kind: hybrid

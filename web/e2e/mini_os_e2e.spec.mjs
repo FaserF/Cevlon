@@ -166,6 +166,13 @@ async function verifyHubUi(browser) {
   const context = await browser.newContext({
     viewport: { width: 1440, height: 900 },
   });
+  if (API_TOKEN) {
+    await context.route(`${HUB_URL}/**`, (route) =>
+      route.continue({
+        headers: { ...route.request().headers(), Authorization: `Bearer ${API_TOKEN}` },
+      }),
+    );
+  }
   const page = await context.newPage();
   const errors = trackErrors(page, "hub");
 

@@ -128,6 +128,9 @@ fun TvGoogleSearchScreen(
     val liveApps by rememberUpdatedState(installedApps)
     val liveHaEntities by rememberUpdatedState(haSnap.entities)
 
+    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
+    var pluginHits by remember { mutableStateOf<List<de.faserf.plugin.PluginSearchHit>>(emptyList()) }
+    val livePluginHits by rememberUpdatedState(pluginHits)
     val engine = remember(context, ecosystem, prefsStore, personalizer) {
         LauncherUniversalSearchFactory.build(
             context = context,
@@ -142,10 +145,11 @@ fun TvGoogleSearchScreen(
             onOpenCinemaItem = { id -> onDismiss(); ecosystem.openOverlay(EcosystemOverlay.Cinema(initialItemId = id)) },
             onOpenMusicHub = { onDismiss(); ecosystem.openOverlay(EcosystemOverlay.Music) },
             onClose = onDismiss,
+            pluginHitsProvider = { livePluginHits },
+            onOpenPluginHit = { hit -> onDismiss(); hit.deepLink?.takeIf(String::isNotBlank)?.let { app.flick.tv.dispatchPluginDeepLink(context, ecosystem, it) } },
         )
     }
 
-    var query by remember(initialQuery) { mutableStateOf(initialQuery) }
     var activeScope by remember { mutableStateOf(SearchScope.ALL) }
     var searchState by remember { mutableStateOf(UniversalSearchState()) }
     var recentQueries by remember { mutableStateOf(personalizer.recentQueries()) }
@@ -171,10 +175,8 @@ fun TvGoogleSearchScreen(
     }
 
     LaunchedEffect(query, activeScope, haSnap.lastUpdatedMs) {
-        if (query.isBlank() && activeScope == SearchScope.ALL) {
-            searchState = UniversalSearchState()
-            return@LaunchedEffect
-        }
+        pluginHits = if (query.isBlank()) emptyList() else ecosystem.pluginRuntime.searchAll(query)
+        if (query.isBlank() && activeScope == SearchScope.ALL) { searchState = UniversalSearchState(); return@LaunchedEffect }
         engine.searchStream(query, activeScope).collect { next -> searchState = next }
     }
 

@@ -122,11 +122,15 @@ internal object EcosystemDeepLinkRouter {
             }
             "video" -> dispatchVideo(context, uri, firstSeg, ecosystem, standalone)
             "music", "media_hub" -> {
+                val recognize = uri.getQueryParameter("action").equals("recognize", ignoreCase = true)
                 val trackId = uri.getQueryParameter("trackId")?.takeIf { it.isNotBlank() }
                     ?: uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
                     ?: uri.getQueryParameter("q")?.takeIf { it.isNotBlank() }
-                if (trackId != null) ecosystem.openMusicWithPayload(trackId, standalone)
-                else ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                when {
+                    recognize -> ecosystem.openMusicWithPayload("action:recognize", standalone)
+                    trackId != null -> ecosystem.openMusicWithPayload(trackId, standalone)
+                    else -> ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                }
                 true
             }
             "shorts", "shorts_hub", "reels" -> {
@@ -158,10 +162,8 @@ internal object EcosystemDeepLinkRouter {
                 true
             }
             "nexscore", "games", "games_hub", "gameseerr", "game_seerr" -> {
-                val isLegacyDiscover = host == "gameseerr" || host == "game_seerr"
                 val gameId = uri.getQueryParameter("game")?.takeIf { it.isNotBlank() }
                     ?: firstSeg.takeIf { it.isNotBlank() }
-                    ?: if (isLegacyDiscover) "discover" else null
                 val roomCode = uri.getQueryParameter("room")?.takeIf { it.isNotBlank() }
                 ecosystem.openOverlay(EcosystemOverlay.NexScore(initialGameId = gameId, initialRoomCode = roomCode), standalone)
                 true
@@ -230,7 +232,6 @@ internal object EcosystemDeepLinkRouter {
                     sub.startsWith("hermes") || sub.startsWith("jarvis") -> "hermes"
                     sub.startsWith("media") || sub.startsWith("music") -> "music"
                     sub.startsWith("jellyfin") || sub.startsWith("cinema") -> "cinema"
-                    sub.startsWith("nexscore") || sub.startsWith("game") -> "nexscore"
                     else -> "settings"
                 }
             }

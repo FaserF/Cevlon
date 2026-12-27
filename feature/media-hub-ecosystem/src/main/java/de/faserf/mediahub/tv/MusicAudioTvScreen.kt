@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -450,11 +451,12 @@ private fun TvFloatingMiniPlayerPill(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.78f))
+            .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.82f))
             .faserfFocus(RoundedCornerShape(999.dp), accent = M3ExpressiveTokens.AccentPrimary)
             .clickable(onClick = onOpen)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -464,13 +466,13 @@ private fun TvFloatingMiniPlayerPill(
             },
             contentDescription = track.title,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.size(38.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
+            modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(track.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        IconButton(onClick = onTogglePlay, modifier = Modifier.size(38.dp)) {
+        IconButton(onClick = onTogglePlay, modifier = Modifier.size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)) {
             Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = Color.White)
         }
     }

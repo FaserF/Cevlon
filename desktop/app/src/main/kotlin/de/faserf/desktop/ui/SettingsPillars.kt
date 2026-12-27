@@ -48,7 +48,7 @@ internal data class WindowsSettingsDeepLink(
 )
 
 internal object DesktopAboutMetadata {
-    const val LAUNCHER_REPO = "FaserF/smarthome-launcher"
+    const val LAUNCHER_REPO = "FaserF/Cevlon"
     private const val DEFAULT_VERSION = "0.5.0"
 
     val WINDOWS_DEEP_LINKS: List<WindowsSettingsDeepLink> = listOf(

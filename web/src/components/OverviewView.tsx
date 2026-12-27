@@ -8,12 +8,11 @@ import {
   Disc3,
   LayoutGrid,
   Pause,
-  PhoneCall,
   Play,
-  Settings,
   Tv,
 } from "lucide-react";
 import { HorizontalShelf } from "@faserf/addon-ui";
+import { CommuteBufferCard } from "./miniapps/CommuteBufferCard";
 import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import { useI18n } from "../i18n";
 import { useOptionalMediaPlayer } from "../media/MediaPlayerContext";
@@ -50,12 +49,10 @@ export function OverviewView({
   const track = mp?.currentTrack ?? null;
 
   const actions: Array<{ id: RouteId; label: string; subtitle: string; icon: ReactNode; tint: string }> = [
-    { id: "media", label: t("home.open_media"), subtitle: "Music, Video & Radio", icon: <Disc3 className="h-5 w-5 text-[var(--faserf-accent-text)]" />, tint: "bg-[var(--faserf-accent-soft)]" },
-    { id: "hermes", label: t("home.open_hermes"), subtitle: "AI Assistant & RAG", icon: <Bot className="h-5 w-5 text-[var(--faserf-info)]" />, tint: "bg-[var(--faserf-info-soft)]" },
-    { id: "smarthome", label: t("home.open_smarthome"), subtitle: "Devices & Scenes", icon: <Tv className="h-5 w-5 text-[var(--faserf-ok)]" />, tint: "bg-[var(--faserf-ok-soft)]" },
-    { id: "apps", label: t("nav.apps"), subtitle: "Suite Mini-Apps", icon: <LayoutGrid className="h-5 w-5 text-[var(--faserf-accent-text)]" />, tint: "bg-[var(--faserf-accent-soft)]" },
-    { id: "comms", label: t("nav.comms"), subtitle: "Calls & Messages", icon: <PhoneCall className="h-5 w-5 text-[var(--faserf-warn)]" />, tint: "bg-[var(--faserf-warn-soft)]" },
-    { id: "settings", label: t("home.open_settings"), subtitle: "Display & Sync", icon: <Settings className="h-5 w-5 text-[var(--faserf-text-muted)]" />, tint: "bg-[var(--faserf-surface-3)]" },
+    { id: "media", label: t("home.open_media"), subtitle: "Audio, Video & Radio", icon: <Disc3 className="h-5 w-5 text-[var(--faserf-accent-text)]" />, tint: "bg-[var(--faserf-accent-soft)]" },
+    { id: "smarthome", label: "Control", subtitle: "Devices & Scenes", icon: <Tv className="h-5 w-5 text-[var(--faserf-ok)]" />, tint: "bg-[var(--faserf-ok-soft)]" },
+    { id: "apps", label: t("nav.apps"), subtitle: "Apps & Tools", icon: <LayoutGrid className="h-5 w-5 text-[var(--faserf-accent-text)]" />, tint: "bg-[var(--faserf-accent-soft)]" },
+    { id: "hermes", label: t("home.open_hermes"), subtitle: "Hermes Assistant", icon: <Bot className="h-5 w-5 text-[var(--faserf-info)]" />, tint: "bg-[var(--faserf-info-soft)]" },
   ];
 
   return (
@@ -114,8 +111,10 @@ export function OverviewView({
         </div>
       )}
 
-      {/* Now Playing / Continue Listening Editorial Hero */}
-      <section className="faserf-spatial-hero faserf-spatial-tilt-hover relative overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-5 backdrop-blur-2xl sm:p-7">
+      <CommuteBufferCard />
+
+      {/* Now Playing / Continue Listening Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-[var(--faserf-border)] bg-[var(--faserf-surface)] p-5 sm:p-7">
         {track?.artwork && (
           <img
             src={track.artwork}

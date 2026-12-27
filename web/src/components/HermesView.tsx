@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Pin, RefreshCw, Send } from "lucide-react";
+import { Mic, Pin, RefreshCw, RotateCcw, Send } from "lucide-react";
 import { useI18n } from "../i18n";
-import { fetchAgents, fetchTopology } from "../lib/api";
+import { apiJson, fetchAgents, fetchTopology } from "../lib/api";
+import { MonitorFleetPanel } from "./miniapps/MonitorFleetPanel";
 import {
   fetchChatThreads,
   fetchThreadMessages,
@@ -183,6 +184,40 @@ export function HermesView({
     }
   };
 
+  const [voiceReply, setVoiceReply] = useState<{ text: string; receiptId?: string; action?: string } | null>(null);
+
+  const sendVoiceQuery = async () => {
+    const q = prompt.trim();
+    if (!q || sending) return;
+    setSending(true);
+    setActionError(null);
+    try {
+      const res = await apiJson<{ reply?: string; text?: string; receipt?: { receipt_id?: string; action?: string } }>(
+        "/api/v1/voice/talker",
+        { method: "POST", body: JSON.stringify({ text: q, surface: "web" }) },
+      );
+      setVoiceReply({
+        text: res.reply || res.text || "Done.",
+        receiptId: res.receipt?.receipt_id,
+        action: res.receipt?.action,
+      });
+      setPrompt("");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const undoVoiceReceipt = async (receiptId: string) => {
+    try {
+      await apiJson(`/api/v1/receipts/${encodeURIComponent(receiptId)}/rollback`, { method: "POST" });
+      setVoiceReply(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -227,7 +262,41 @@ export function HermesView({
         <aside className="space-y-1.5 rounded-2xl border border-border bg-surface/60 p-3">
           {threads.map((th) => {
             const active = th.thread_id === activeThread?.thread_id;
-            return (
+            const [voiceReply, setVoiceReply] = useState<{ text: string; receiptId?: string; action?: string } | null>(null);
+
+  const sendVoiceQuery = async () => {
+    const q = prompt.trim();
+    if (!q || sending) return;
+    setSending(true);
+    setActionError(null);
+    try {
+      const res = await apiJson<{ reply?: string; text?: string; receipt?: { receipt_id?: string; action?: string } }>(
+        "/api/v1/voice/talker",
+        { method: "POST", body: JSON.stringify({ text: q, surface: "web" }) },
+      );
+      setVoiceReply({
+        text: res.reply || res.text || "Done.",
+        receiptId: res.receipt?.receipt_id,
+        action: res.receipt?.action,
+      });
+      setPrompt("");
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const undoVoiceReceipt = async (receiptId: string) => {
+    try {
+      await apiJson(`/api/v1/receipts/${encodeURIComponent(receiptId)}/rollback`, { method: "POST" });
+      setVoiceReply(null);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : t("common.error"));
+    }
+  };
+
+  return (
               <button
                 key={th.thread_id}
                 type="button"
@@ -302,6 +371,21 @@ export function HermesView({
             )}
           </div>
 
+          {voiceReply && (
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3 py-2 text-xs text-text">
+              <span>{voiceReply.text}</span>
+              {voiceReply.receiptId && (
+                <button
+                  type="button"
+                  onClick={() => void undoVoiceReceipt(voiceReply.receiptId!)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface px-2 py-0.5 text-[11px] text-text"
+                >
+                  <RotateCcw className="h-3 w-3" aria-hidden="true" /> Undo
+                </button>
+              )}
+            </div>
+          )}
+
           <form onSubmit={(e) => void onSubmit(e)} className="mt-3 flex gap-2">
             <input
               value={prompt}
@@ -310,6 +394,16 @@ export function HermesView({
               placeholder={t("hermes.chat_placeholder")}
               className="flex-1 rounded-xl border border-border bg-surface px-4 py-2.5 text-sm text-text placeholder:text-text-subtle focus:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
             />
+            <button
+              type="button"
+              disabled={sending}
+              onClick={() => void sendVoiceQuery()}
+              aria-label="Run Duplex Voice command"
+              title="Run Duplex Voice command"
+              className="flex items-center gap-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-text hover:border-accent/40 disabled:opacity-50"
+            >
+              <Mic className="h-4 w-4 text-accent" aria-hidden="true" />
+            </button>
             <button
               type="submit"
               disabled={sending}
@@ -325,15 +419,8 @@ export function HermesView({
       </div>
 
       {showFleet && (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-surface/50 p-5">
-            <h2 className="mb-2 text-sm font-semibold text-text">{t("hermes.agents")}</h2>
-            <pre className="max-h-56 overflow-auto text-xs text-text-muted">{agents ?? t("common.offline")}</pre>
-          </div>
-          <div className="rounded-2xl border border-border bg-surface/50 p-5">
-            <h2 className="mb-2 text-sm font-semibold text-text">{t("hermes.topology")}</h2>
-            <pre className="max-h-56 overflow-auto text-xs text-text-muted">{topology ?? t("common.offline")}</pre>
-          </div>
+        <div className="rounded-2xl border border-border bg-surface/50 p-4">
+          <MonitorFleetPanel />
         </div>
       )}
     </div>

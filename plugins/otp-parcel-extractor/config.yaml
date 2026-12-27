@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Extracts 2FA/OTP codes for the active device clipboard and promotes DHL, parcel, and flight updates to Android 18 Live Updates.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/otp-parcel-extractor
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor
 kind: autonomous_assistant
 category: assistant
 virtual_app_id:

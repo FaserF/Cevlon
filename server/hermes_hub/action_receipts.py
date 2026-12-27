@@ -114,6 +114,38 @@ async def execute_rollback(receipt: dict[str, Any]) -> tuple[bool, str]:
             except Exception as exc:
                 return False, f"Komodo rollback failed: {exc}"
 
+    elif handler == "openwiki":
+        repo = str(prev.get("repo") or "").strip()
+        if repo:
+            from .openwiki_routes import _load_wiki_store, _save_wiki_store
+
+            store = _load_wiki_store()
+            if prev.get("page") is None:
+                store.pop(repo, None)
+            else:
+                store[repo] = prev["page"]
+            _save_wiki_store(store)
+            return True, f"Restored OpenWiki page for {repo}"
+
+    elif handler == "memory_note":
+        note_id = str(prev.get("note_id") or "").strip()
+        if note_id:
+            from .api_v1_bridge import _NOTES_FILE, _read_json, _write_json
+
+            notes = _read_json(_NOTES_FILE, [])
+            if isinstance(notes, list):
+                _write_json(_NOTES_FILE, [n for n in notes if str(n.get("id")) != note_id])
+            return True, f"Removed memory note {note_id}"
+
+    elif handler == "agora_kanban":
+        task_id = str(prev.get("task_id") or "").strip()
+        prev_col = str(prev.get("column") or "todo").strip()
+        if task_id:
+            from .api_v1_bridge import move_agora_kanban_local
+
+            move_agora_kanban_local(task_id, prev_col)
+            return True, f"Moved Kanban task {task_id} back to {prev_col}"
+
     return True, f"Rollback logged for action {action}"
 
 
@@ -155,6 +187,7 @@ async def rollback_receipt_route(request: web.Request) -> web.Response:
     if success:
         target["status"] = "rolled_back"
         target["rolled_back_at"] = time.time()
+
         # Persist updated status
         def _persist_receipts() -> None:
             with open(RECEIPTS_FILE, "w", encoding="utf-8") as f:

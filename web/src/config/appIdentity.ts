@@ -32,7 +32,7 @@ const DEFAULT_IDENTITY: AppIdentity = {
   repoSlug: "FaserF/cevlon",
   packageId: "de.fabiseitz.launcher",
   repoUrl: "https://github.com/FaserF/cevlon",
-  pagesUrl: "https://faserf.github.io/cevlon/",
+  pagesUrl: "https://faserf.github.io/Cevlon/",
   releasesUrl: "https://github.com/FaserF/cevlon/releases",
   changelogUrl: "https://github.com/FaserF/cevlon/blob/main/CHANGELOG.md",
   version: "0.8.9-dev0",

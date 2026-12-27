@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.designsystem.game.FaserfAchievementPillToast
 import de.faserf.designsystem.game.FaserfCareerToast
+import de.faserf.designsystem.game.FaserfCouchJoinQrStage
 import de.faserf.designsystem.game.FaserfToastKind
 import de.faserf.nexscore.core.GameCatalogEntry
 import de.faserf.nexscore.core.GameCategory
@@ -273,6 +274,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
                 val accent = when (entry.category) {
                     GameCategory.SCOREBOARD -> NexScorePalette.Accent
                     GameCategory.DIGITAL -> NexScorePalette.Cyan
+                    GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.PARTY_DECK -> NexScorePalette.Rose
                     GameCategory.BOARD_GAME -> NexScorePalette.Amber
                     GameCategory.SUDOKU -> NexScorePalette.Emerald

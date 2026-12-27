@@ -13,7 +13,6 @@ from typing import Any
 log = logging.getLogger("hub.webhooks.extra")
 
 _ACTIVE_PR_REVIEWS: set[str] = set()
-_SERVER_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def register_paperless_open_loop(data: dict, base_text: str = "") -> str:
@@ -109,11 +108,12 @@ async def _run_on_demand_pr_review(repo: str, pr_num: int, pr_url: str, action: 
             await _komodo_call("execute", "DeployStack", {"stack": stack_id})
 
         import sys
+        from pathlib import Path
 
-        root_scripts = os.path.join(_SERVER_DIR, "scripts")
+        root_scripts = str(Path(__file__).resolve().parent.parent / "scripts")
         if root_scripts not in sys.path:
             sys.path.insert(0, root_scripts)
-        scripts_dir = os.path.join(_SERVER_DIR, "personal", "hermes", "scripts")
+        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
 
@@ -265,7 +265,7 @@ _GH_EVENT_DEDUP: dict[str, float] = {}
 _GH_EVENT_DEDUP_TTL_SEC = 180.0
 
 
-def _is_bot_sender(payload: dict[str, Any]) -> bool:
+def _is_bot_sender(payload: dict) -> bool:
     sender = payload.get("sender") or {}
     login = str(sender.get("login") or "").lower()
     stype = str(sender.get("type") or "").lower()
@@ -281,16 +281,3 @@ def _should_dedup_gh_event(key: str, ttl_sec: float = _GH_EVENT_DEDUP_TTL_SEC) -
         return True
     _GH_EVENT_DEDUP[key] = now
     return False
-
-
-async def _forward_whatsapp_to_hermes(prompt: str, sender_name: str) -> dict[str, Any]:
-    from .upstream import UpstreamError, upstream
-
-    try:
-        return await upstream.hermes("POST", "/api/sessions/default/chat", {"message": prompt, "source": "whatsapp"})
-    except UpstreamError:
-        sess = await upstream.hermes(
-            "POST", "/api/sessions", {"title": f"WhatsApp: {sender_name}", "source": "whatsapp"}
-        )
-        sid = sess.get("id") or sess.get("session_id") or "default"
-        return await upstream.hermes("POST", f"/api/sessions/{sid}/chat", {"message": prompt, "source": "whatsapp"})

@@ -218,7 +218,7 @@
     <string name="desk_shortcuts_title">Tastaturkürzel</string>
     <string name="desk_route_video">Video</string>
     <string name="desk_video_title">Video-Hub</string>
-    <string name="desk_video_subtitle">SmartTube- &amp; Morphe-Funktionen über Media Hub</string>
+    <string name="desk_video_subtitle">Werbefreie Videowiedergabe über Media Hub</string>
     <string name="desk_video_signin">Anmelden</string>
     <string name="desk_video_dearrow">DeArrow</string>
     <string name="desk_video_ryd">RYD</string>
@@ -239,7 +239,7 @@
     <string name="desk_style_local_path">Lokaler Bildpfad</string>
     <string name="desk_style_browse">Durchsuchen</string>
     <string name="desk_style_set_os_wallpaper">OS-Hintergrund setzen</string>
-    <string name="desk_vid_settings_title">Video-Einstellungen (SmartTube &amp; Morphe)</string>
+    <string name="desk_vid_settings_title">Video-Einstellungen</string>
     <string name="desk_vid_quality">Bevorzugte Qualität</string>
     <string name="desk_vid_codec">Bevorzugter Codec</string>
     <string name="desk_vid_blocked_kw">Blockierte Stichwörter (kommagetrennt)</string>

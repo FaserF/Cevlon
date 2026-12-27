@@ -151,6 +151,15 @@ internal fun MainActivityRootContent(
         val isPhoneDevice = remember(activity, ecoCfg.formFactorOverride) {
             DeviceModeHelper.isPhoneMode(activity, ecoCfg.formFactorOverride)
         }
+        var didAutoOpenPhoneHub by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(isPhoneDevice) {
+            if (isPhoneDevice && !didAutoOpenPhoneHub && ecoOverlay == EcosystemOverlay.None &&
+                app.flick.tv.phone.detectPhoneEntryMode(activity, activity.intent) == app.flick.tv.phone.PhoneEntryMode.APP_HUB
+            ) {
+                didAutoOpenPhoneHub = true
+                ecosystem.openOverlay(EcosystemOverlay.LauncherThreeWay)
+            }
+        }
         // Apply TV viewing-distance text scaling only on TV; Phone keeps native 1.0x M3 Expressive scale.
         val baseTextScale = if (isPhoneDevice) 1.0f else tuning.uiTextScale
         val effectiveTextScale = (baseTextScale * readingScale).coerceIn(0.8f, 1.75f)

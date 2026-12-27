@@ -22,8 +22,8 @@ from server.subapps import (
 )
 
 
-def test_catalog_contains_25_virtual_apps_plus_2_plugins() -> None:
-    assert len(SUBAPP_CATALOG) == 27
+def test_catalog_contains_24_virtual_apps_plus_2_plugins() -> None:
+    assert len(SUBAPP_CATALOG) == 26
     core = [s for s in SUBAPP_CATALOG if s.has_system_alias and s.category != "PLUGIN"]
     assert len(core) == 14
     sc = find_subapp("switchcraft")

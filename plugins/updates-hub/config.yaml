@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Central update tracker for launcher releases, installed plugins, audio extensions, and fleet devices.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/updates-hub
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub
 kind: virtual_app
 category: system
 virtual_app_id: updates

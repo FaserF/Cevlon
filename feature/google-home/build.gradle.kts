@@ -48,7 +48,7 @@ dependencies {
     api(project(":feature:ha-mqtt-bridge"))
     api(project(":feature:pixel-ai"))
     api("de.faserf:google-home-core:11.2.0")
-    api("de.faserf:plugin-core:12.0.4")
+    api("de.faserf:plugin-core:12.3.0")
     implementation("de.faserf:compose-designsystem:11.2.0")
     implementation("com.google.android.gms:play-services-home:16.0.0")
     // Optional local/private HomeClient & play-services-home-types SDK bindings plug into src/homeSdkEnabled/java.

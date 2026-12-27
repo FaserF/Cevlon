@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Team event and comment translator for HA KaderManager with read_only and full_access capability probing.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-kadermanager-events
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events
 kind: notification_source
 category: sports
 virtual_app_id:

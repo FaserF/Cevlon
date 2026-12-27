@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Smart email-to-notification translator for HA Mail Hub with thread coalescing, newsletter classification, and keepalive alerts.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-mail-hub-notify
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify
 kind: notification_source
 category: communications
 virtual_app_id:

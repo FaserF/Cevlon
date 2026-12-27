@@ -153,6 +153,15 @@ python3 -m server.entrypoint
 
 ---
 
+## Canonical `/api/v1/*` Hub Bridge
+
+- **Unified Bridge (`api_v1_bridge.py`):** Exposes canonical `/api/v1/*` routes matching `HermesEndpoints` (Coding Fleet `Paseo` + restored `JulesAdapter`, Agora Council & Kanban, Memory notes/pins/receipts, Finance OCR/trading alerts, Commute Buffer, News bookmarks, OmniDesk).
+- **OpenWiki (`openwiki_routes.py`):** `/api/v1/memory/wiki*` endpoints for repository wiki browsing and synthesis.
+- **Duplex Voice Talker (`voice_talker_v1.py`):** `POST /api/v1/voice/talker` returning spoken replies and reversible `ActionReceipt` Undo tokens (`action_receipts.py`).
+- **Offline Outbox Sync (`sync_commands_routes.py`):** `POST /api/v1/sync/commands` replaying disk-persisted `HermesPersistentOutbox` mutations.
+- **1-Scan Auto-Discovery:** `GET /api/v1/discovery/bootstrap` provisioning sub-apps, connectors, Voice, Notification Autopilot, and E2EE Plugin Sync.
+- **TV Remote v1 (`tv_remote_v1_routes.py`):** Allowlisted `/api/v1/{apps,apps/launch,debloat,debloat/apply,tweaks,shell}` routes backing the Web `TvRemoteCard`.
+
 ## Related Documentation
 
 - [Architecture Overview](../ARCHITECTURE.md)

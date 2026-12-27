@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Translates Home Assistant persistent notifications, repair issues, and critical alarms into unified mesh items.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-ha-notifications
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications
 kind: notification_source
 category: smart_home
 virtual_app_id:

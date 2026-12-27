@@ -231,7 +231,7 @@ internal object EcosystemGlueHelpers {
             "video", "youtube" -> ecosystem.openVideoOrBridge()
             "hermes", "ai" -> { ecosystem.openOverlay(EcosystemOverlay.HermesAgent); true }
             "agents", "agy" -> { ecosystem.openOverlay(EcosystemOverlay.Agents()); true }
-            "integrations" -> { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()); true }
+            "integrations" -> { ecosystem.openOverlay(EcosystemOverlay.IntegrationsHub); true }
             "updates" -> { ecosystem.openOverlay(EcosystemOverlay.Updates); true }
             "settings" -> { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()); true }
             else -> {

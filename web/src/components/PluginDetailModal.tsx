@@ -25,7 +25,7 @@ export function PluginDetailModal({
   const storeUrl = meta?.store_url || buildPluginStoreUrl(plugin.id);
   const docsUrl = meta?.docs_url || buildPluginDocsUrl(plugin.id);
   const sourceUrl = meta?.source_url || plugin.repo_url || buildPluginSourceUrl(plugin.id);
-  const issuesUrl = meta?.issues_url || `https://github.com/FaserF/smarthome-launcher/issues/new?title=%5BPlugin%3A+${encodeURIComponent(plugin.id)}%5D+&labels=plugin`;
+  const issuesUrl = meta?.issues_url || `https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+${encodeURIComponent(plugin.id)}%5D+&labels=plugin`;
   const myUrl = meta?.my_url || buildPluginMyLink(plugin.id);
   const appLink = meta?.app_link || buildPluginAppLink(plugin.id);
   const changelog = meta?.changelog ?? [];

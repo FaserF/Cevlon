@@ -35,7 +35,6 @@ import de.faserf.desktop.ui.miniapps.MiniAppFinancePanel
 import de.faserf.desktop.ui.miniapps.MiniAppKnowledgePanel
 import de.faserf.desktop.ui.miniapps.MiniAppMonitorPanel
 import de.faserf.desktop.ui.miniapps.MiniAppNewsPanel
-import de.faserf.desktop.ui.miniapps.MiniAppShopStudioPanel
 import de.faserf.desktop.ui.miniapps.MiniAppSmartHomePanel
 import de.faserf.desktop.ui.miniapps.MiniAppTeamAgoraPanel
 
@@ -46,21 +45,21 @@ private data class MiniAppTile(
     val directRoute: DesktopRoute? = null,
 )
 
-/** All 14 former Jarvis Mini-Apps + OmniDesk & ecosystem surfaces on Windows Desktop. */
+/** Active Hermes & Super-App Hub tiles + OmniDesk & ecosystem surfaces on Windows Desktop. */
 private val AllMiniApps = listOf(
     MiniAppTile("chats", "Chats", "Main & specialist Telegram threads", DesktopRoute.HERMES_CHAT),
     MiniAppTile("monitor", "Monitor & Cron", "Live services, watchdogs & scheduled jobs"),
     MiniAppTile("remote_devices", "Remote & Phone Link", "Notifications, SMS, calls, photos, files & screen", DesktopRoute.PHONE_LINK),
-    MiniAppTile("agy_headless", "Antigravity", "Unified sessions, fleet quotas & Code Agents", DesktopRoute.AGENTS),
+    MiniAppTile("agy_headless", "Agents", "Unified fleet, Paseo/Jules Coding & Agora Kanban", DesktopRoute.AGENTS),
     MiniAppTile("automations", "Routine Studio", "Cross-device rules, scenes, Hermes AI & triggers", DesktopRoute.ROUTINES),
     MiniAppTile("briefings_news", "News & Briefings", "Personalized reader & daily briefing"),
     MiniAppTile("central_settings", "Settings & Pairing", "Devices, pairing, themes & updates", DesktopRoute.SETTINGS),
     MiniAppTile("smart_home_media", "Home & Media", "HA rooms, entity toggles & timers"),
-    MiniAppTile("coding_fleet", "Code Agents", "Opens unified Antigravity app (Paseo)", DesktopRoute.AGENTS),
+    MiniAppTile("coding_fleet", "Code Agents", "Opens unified Agents app (Paseo & Jules)", DesktopRoute.AGENTS),
     MiniAppTile("team_agora", "Team Agora", "Specialists, Kanban board & motions"),
-    MiniAppTile("knowledge_memory", "Knowledge & Memory", "Hybrid RAG search & action receipts"),
-    MiniAppTile("finance", "Wealth & Finance", "Net worth, cashflow & bank sync"),
-    MiniAppTile("shop_studio", "Shop Studio", "Digital product drafts & publishing"),
+    MiniAppTile("knowledge_memory", "Memory & OpenWiki", "Hybrid RAG search, OpenWiki & action receipts"),
+    MiniAppTile("finance", "Finance & Tax", "Net worth, Beleg-OCR & trading alerts"),
+    MiniAppTile("integrations", "Integrations (13)", "Tailscale, DBF, Paperless, OpenWrt & more"),
     MiniAppTile("nexscore", "NexScore", "Games, couch boards, party decks, discovery & career", DesktopRoute.NEXSCORE),
     MiniAppTile("omnidesk", "OmniDesk", "8000 Hz keyboard, Ambilight & Desk Glow", DesktopRoute.OMNIDESK),
 )
@@ -86,7 +85,7 @@ fun HermesHubView(controller: DesktopAppController) {
                 "team_agora" -> MiniAppTeamAgoraPanel(controller.hubApi)
                 "knowledge_memory" -> MiniAppKnowledgePanel(controller.hubApi)
                 "finance" -> MiniAppFinancePanel(controller.hubApi)
-                "shop_studio" -> MiniAppShopStudioPanel(controller.hubApi)
+                "integrations" -> MiniAppSmartHomePanel(controller.hubApi)
             }
         }
         return

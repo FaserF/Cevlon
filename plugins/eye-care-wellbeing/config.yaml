@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/eye-care-wellbeing
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing
 kind: system_feature
 category: wellbeing
-virtual_app_id: 
+virtual_app_id:
 builtin: true
 default_enabled: true
 availability: default_on

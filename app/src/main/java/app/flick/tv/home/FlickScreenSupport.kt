@@ -252,6 +252,8 @@ internal fun FlickHomeEffects(
     onFirstAppFocused: (String) -> Unit,
     onLastHomeShortcutAtMs: (Long) -> Unit,
     hasActiveHomeFocus: Boolean = false,
+    userHasNavigated: Boolean = false,
+    onInitialHomeFocusConsumed: () -> Unit = {},
 ) {
     LaunchedEffect(resumeToken, state.homeRequestVersion) {
         if ((resumeToken > 0 || state.homeRequestVersion > 0) && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel) {
@@ -262,26 +264,32 @@ internal fun FlickHomeEffects(
             if (!hasActiveHomeFocus) onFocusEntry()
         }
     }
-    LaunchedEffect(initialHomeFocusPending, homePlaced, windowFocused, panel, backgroundEnabled, hadPanel, displayedApps.size, smartFeed.size, state.loading) {
-        if (initialHomeFocusPending && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel) {
-            if (state.loading && displayedApps.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(initialHomeFocusPending, homePlaced, windowFocused, panel, backgroundEnabled, hadPanel, displayedApps.size, smartFeed.size, state.loading, hasActiveHomeFocus, userHasNavigated) {
+        val hasAny = displayedApps.isNotEmpty() || smartFeed.isNotEmpty() || state.continueItems.isNotEmpty()
+        if (homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel &&
+            shouldRunInitialAutoFocus(initialHomeFocusPending, hasActiveHomeFocus, userHasNavigated, state.loading, hasAny)
+        ) {
             val target = displayedApps.firstOrNull()?.let { "app:${it.packageName}" }
                 ?: smartFeed.firstOrNull()?.let { "feed:${it.id}" }
                 ?: state.continueItems.firstOrNull()?.let { "show:${it.id}" } ?: "all-apps"
             if (target.startsWith("app:")) appsScroll.scrollToItem(0)
-            runCatching { requesters[target]?.requestFocus() }
+            if (runCatching { requesters[target]?.requestFocus() }.isSuccess) {
+                onInitialHomeFocusConsumed()
+            }
         }
     }
     LaunchedEffect(displayedApps.firstOrNull()?.packageName, homePlaced, windowFocused, panel, backgroundEnabled, hadPanel) {
         val firstApp = displayedApps.firstOrNull() ?: return@LaunchedEffect
-        if (!initialAppsAligned && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel) {
+        if (!initialAppsAligned && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel && !hasActiveHomeFocus && !userHasNavigated) {
             onInitialAppsAligned()
             if (returnFocus.isBlank() || returnFocus == "all-apps") {
                 val firstKey = "app:${firstApp.packageName}"
                 onFirstAppFocused(firstKey)
                 appsScroll.scrollToItem(0)
                 withFrameNanos { }
-                runCatching { requesters[firstKey]?.requestFocus() }
+                if (!hasActiveHomeFocus && !userHasNavigated) {
+                    runCatching { requesters[firstKey]?.requestFocus() }
+                }
             }
         }
     }

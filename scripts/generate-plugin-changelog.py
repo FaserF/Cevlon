@@ -11,7 +11,7 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TPL_REF = "v12"
-SITE_URL = "https://faserf.github.io/cevlon"
+SITE_URL = "https://faserf.github.io/Cevlon"
 
 
 def _load_central() -> Any:

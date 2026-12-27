@@ -1,0 +1,162 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Video preview, feed, and search routes extracted from routes_video.py."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import re
+from collections.abc import Callable
+from typing import Any
+from urllib.parse import quote
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query
+
+from .auth import AuthPrincipal
+from .routes_video_sync import (
+    read_user_subscription_channel_ids,
+    read_youtube_oauth_session,
+)
+from .video_proxy_helpers import extract_video_id, normalize_piped_item
+from .video_ytdlp_resolver import fetch_feed_ytdlp, search_ytdlp
+from .youtube_jellyfin_adapter import resolve_youtube_backend, try_plugin_search
+
+_LOGGER = logging.getLogger("media_hub.video_feed_routes")
+_BROWSE_KIND_MAP = {
+    "fewhat_to_watch": "home",
+    "fetrending": "trending",
+    "feexplore": "trending",
+    "fesubscriptions": "subscriptions",
+}
+
+
+def attach_video_feed_routes(
+    router: APIRouter,
+    state: Any,
+    user_auth: list[Any],
+    current_user: Any,
+    piped_bases_fn: Callable[[Any], list[str]],
+) -> None:
+    """Register `/preview`, `/feed`, and `/search` routes on the video router."""
+
+    @router.get("/preview", dependencies=user_auth)
+    @router.get("/preview/{video_id}", dependencies=user_auth)
+    async def video_preview(id: str = Query(""), video_id: str = "") -> dict[str, Any]:
+        vid = extract_video_id(video_id or id)
+        if not vid:
+            raise HTTPException(status_code=400, detail="Invalid video identifier")
+        frames = [f"https://i.ytimg.com/vi/{vid}/{name}" for name in ("hq1.jpg", "hq2.jpg", "hq3.jpg", "hqdefault.jpg")]
+        return {
+            "ok": True,
+            "video_id": vid,
+            "videoId": vid,
+            "kind": "storyboard",
+            "thumbnail_url": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+            "frames": frames,
+            "fallbackFrameUrls": frames,
+            "storyboard": {
+                "tile_width": 480,
+                "tile_height": 360,
+                "cols": 2,
+                "rows": 2,
+                "interval_sec": 2.0,
+                "sprite_urls": frames,
+            },
+            "debounce_ms": 450,
+            "max_duration_ms": 12000,
+            "watch_url": f"https://www.youtube.com/watch?v={vid}",
+        }
+
+    @router.get("/feed", dependencies=user_auth)
+    async def video_feed(
+        kind: str = Query("trending"),
+        region: str = Query("DE"),
+        limit: int = Query(24, ge=1, le=60),
+        browse_id: str = Query(""),
+        principal: AuthPrincipal = current_user,
+    ) -> dict[str, Any]:
+        clean_kind = _BROWSE_KIND_MAP.get(browse_id.strip().lower(), kind.strip().lower() or "trending")
+        clean_region = re.sub(r"[^A-Za-z]", "", region)[:2].upper() or "DE"
+        ext_ans = await asyncio.to_thread(
+            state.extensions.call_ordered, "video-feed", {"kind": clean_kind, "region": clean_region, "limit": limit}
+        )
+        if ext_ans and isinstance(ext_ans.get("result"), dict):
+            ext_items = ext_ans["result"].get("items")
+            if isinstance(ext_items, list) and ext_items:
+                return {"kind": clean_kind, "source": "extension", "items": ext_items[:limit]}
+
+        sub_channels = read_user_subscription_channel_ids(principal) if clean_kind == "subscriptions" else None
+        oauth_tok = (
+            str(read_youtube_oauth_session(state, include_secrets=True).get("access_token") or "")
+            if clean_kind == "subscriptions"
+            else ""
+        )
+        ytdlp_items = await fetch_feed_ytdlp(
+            clean_kind,
+            clean_region,
+            limit,
+            channel_ids=sub_channels,
+            oauth_token=oauth_tok,
+            jellyfin_url=str(state.options.get("jellyfin_url") or ""),
+            jellyfin_api_key=str(state.options.get("jellyfin_api_key") or ""),
+        )
+        if ytdlp_items:
+            return {
+                "kind": clean_kind,
+                "source": str(ytdlp_items[0].get("source") or "ytdlp"),
+                "items": ytdlp_items[:limit],
+            }
+        if clean_kind == "subscriptions":
+            return {"kind": clean_kind, "source": "subscriptions", "items": []}
+
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+            for base in piped_bases_fn(state):
+                try:
+                    resp = await client.get(f"{base}/trending?region={quote(clean_region)}")
+                    if resp.status_code != 200 or not isinstance(resp.json(), list):
+                        continue
+                    norm = [
+                        n
+                        for n in (normalize_piped_item(x, clean_kind) for x in resp.json() if isinstance(x, dict))
+                        if n is not None
+                    ][:limit]
+                    if norm:
+                        return {"kind": clean_kind, "source": "piped", "items": norm}
+                except (httpx.HTTPError, ValueError, TypeError) as exc:
+                    _LOGGER.debug("Piped feed failed via %s: %s", base, exc)
+        return {"kind": clean_kind, "source": "none", "items": []}
+
+    @router.get("/search", dependencies=user_auth)
+    async def video_search(q: str = Query(..., min_length=1), limit: int = Query(24, ge=1, le=60)) -> dict[str, Any]:
+        query = q.strip()
+        if resolve_youtube_backend(state) == "jellyfin_plugin":
+            plugin_items = await try_plugin_search(state, query, limit=limit)
+            if plugin_items is not None:
+                return {"query": query, "source": "jellyfin_plugin", "items": plugin_items[:limit]}
+        ext_ans = await asyncio.to_thread(state.extensions.call_ordered, "video-search", {"q": query, "limit": limit})
+        if ext_ans and isinstance(ext_ans.get("result"), dict):
+            ext_items = ext_ans["result"].get("items")
+            if isinstance(ext_items, list) and ext_items:
+                return {"query": query, "source": "extension", "items": ext_items[:limit]}
+        ytdlp_items = await search_ytdlp(query, limit)
+        if ytdlp_items:
+            return {"query": query, "source": "ytdlp", "items": ytdlp_items[:limit]}
+        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
+            for base in piped_bases_fn(state):
+                try:
+                    resp = await client.get(f"{base}/search?q={quote(query)}&filter=videos")
+                    payload = resp.json() if resp.status_code == 200 else None
+                    raw_items = payload.get("items") if isinstance(payload, dict) else None
+                    if not isinstance(raw_items, list):
+                        continue
+                    norm = [
+                        n
+                        for n in (normalize_piped_item(x, "search") for x in raw_items if isinstance(x, dict))
+                        if n is not None
+                    ][:limit]
+                    if norm:
+                        return {"query": query, "source": "piped", "items": norm}
+                except (httpx.HTTPError, ValueError, TypeError) as exc:
+                    _LOGGER.debug("Piped search failed via %s: %s", base, exc)
+        return {"query": query, "source": "none", "items": []}

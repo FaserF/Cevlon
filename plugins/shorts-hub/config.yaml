@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Native vertical feed for Shorts, Reels, and TikTok with configurable focus limits and wellbeing guardrails.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/shorts-hub
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub
 kind: virtual_app
 category: media
 virtual_app_id: shorts

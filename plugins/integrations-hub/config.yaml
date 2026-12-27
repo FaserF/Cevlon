@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/integrations-hub
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub
 kind: virtual_app
 category: connectivity
 virtual_app_id: integrations

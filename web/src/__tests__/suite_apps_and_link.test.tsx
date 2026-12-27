@@ -11,25 +11,30 @@ vi.stubGlobal(
 );
 
 describe("Jarvis parity Web surfaces", () => {
-  it("exposes all 14 former Jarvis mini-apps plus OmniDesk and routes AGY/Code Agents to Antigravity", () => {
+  it("exposes all active Jarvis mini-apps plus OmniDesk & Integrations and routes AGY/Code Agents to Antigravity", () => {
     expect(ALL_JARVIS_MINI_APPS.length).toBeGreaterThanOrEqual(15);
+    expect(ALL_JARVIS_MINI_APPS.find((a) => a.id === "shop_studio")).toBeUndefined();
+    expect(ALL_JARVIS_MINI_APPS.find((a) => a.id === "game_seerr")).toBeUndefined();
     const agy = ALL_JARVIS_MINI_APPS.find((a) => a.id === "agy_headless");
     const coding = ALL_JARVIS_MINI_APPS.find((a) => a.id === "coding_fleet");
     expect(agy?.route).toBe("antigravity");
     expect(coding?.route).toBe("antigravity");
     render(<SuiteAppsView />);
-    expect(screen.getByText("Wealth & Finance")).toBeTruthy();
+    expect(screen.getByText("Finance & Tax")).toBeTruthy();
     expect(screen.getByText("NexScore")).toBeTruthy();
-    expect(screen.getByText("Shop Studio")).toBeTruthy();
+    expect(screen.getByText("Integrations (13)")).toBeTruthy();
+    expect(screen.getByText("OpenWiki")).toBeTruthy();
     expect(screen.getByText("Remote & Phone Link")).toBeTruthy();
     expect(screen.getByText("OmniDesk")).toBeTruthy();
   });
 
-  it("renders unified 3-tab Antigravity view", () => {
+  it("renders unified Antigravity view with Fleet, Coding, Agora & Node tabs", () => {
     render(<AntigravityView />);
     expect(screen.getByText("Antigravity")).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Sessions/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: /Fleet/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Coding/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Agora/i })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Node" })).toBeTruthy();
   });
 

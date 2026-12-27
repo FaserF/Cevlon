@@ -35,9 +35,9 @@ flowchart LR
 | `:feature:antigravity` | Agent control center, Shizuku AVF onboarding, Zero-G companion & Glance widgets |
 | `:feature:privatedns` | Private DNS switcher, SSID/VPN/metered auto-switch rule editor, `ConnectivityManager` monitor, QS `TileService` & widget |
 | `:feature:pixel-ai` | Local/OmniRoute fallback AI engine, app predictions, suggestion bar & Android AppFunctions |
-| `:feature:integrations` | All 9 connectors (`Tailscale`, `DBF`, `FinanceHub`, `MailHub`, `OpenWrt/WoL`, `ShieldDNS`, `AegisBot`, `Paperless-ngx`, `Cloud Phone`) + Share target & widgets |
+| `:feature:integrations` | All 13 canonical connectors (`Tailscale`, `DBF` + `LEAVE_NOW` commute buffer, `FinanceHub`, `MailHub`, `OpenWrt/WoL`, `ShieldDNS`, `AegisBot`, `Paperless-ngx`, `Cloud Phone`, `Seerr`, `Jellyfin`, `Private DNS`, `Gemini`) + Beleg-OCR Share target & widgets |
 | `:feature:ha-mqtt-bridge` | HA MQTT bridge, `TvCompanionServer` (`:8765`), Phone Link, Device Controls, NotificationListener, Accessibility, 3 Routine QS tiles |
-| `:feature:hermes-jarvis` | `HermesSuperAppScreen`, 12 Hermes domain virtual apps, Voice Assistant, 2 DreamServices, 4 QS tiles, Glance widget |
+| `:feature:hermes-jarvis` | `HermesSuperAppScreen`, 10 active Hermes domain virtual apps (incl. unified `Agents` Super-Hub, OpenWiki & Beleg-OCR), Duplex Voice Talker (`/api/v1/voice/talker`), 2 DreamServices, 4 QS tiles, Glance widget |
 | `:feature:launcher-ux` | VirtualApps specs, managed-icon suppression, `TvRemoteScreen`, backup sync |
 | `:feature:nexscore` | Opt-in NexScore plugin (`nexscore`): tabletop scoreboards, Volleyball DVV/BVV/Beach PDF reports, AI-bot card games, party decks, Sudoku & Hub multiplayer |
 | `:feature:tv-remote` | Dual-transport TV remote (`:8765` WebSocket + Wireless ADB), companion actions & Windows PC remote bridge |
@@ -49,9 +49,9 @@ flowchart LR
 
 `settings.gradle.kts` auto-substitutes `../repo-template/android-packages` via `includeBuild`; standalone builds pull `de.faserf:*:11.x` (`11.2.0`/`11.3.0`) on Android and Desktop from GitHub Packages:
 
-- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity`), `virtual-apps-core` (**25 Virtual Apps** registry), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core`, `mini-os-kernel`, `config-backup-core`, `device-mesh-core`
-- **Hub Domains:** `streaming-hub-core`, `messaging-hub-core`, `app-store-core`, `google-home-core`, `agy-core` (`AgyExecutionMode` / `AgyRelayFallback`), `privatedns-core`, `pixel-ai-core`, `shorts-core`, `wellbeing-core`, `recommendation-core`, `universal-search-core`, `nexscore-core`
-- **Media & Control:** `cast-core`, `cinema-protocol-core`, `video-bridge-core`, `media-core`, `tv-remote-core`, `remote-control-core`, `remote-settings-core`, `app-control-core`, `automation-core`, `hermes-virtual-apps`, `pwa-engine-core`
+- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity` with `allow_private_network` opt-in & link-local/metadata/loopback block), `virtual-apps-model` & `virtual-apps-core` (**23 Virtual Apps** registry), `hermes-domain-core` (`HermesDomainClient`, `HermesPersistentOutbox`, `HermesLiveEventStream`), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core` (all 13 pure-JVM connectors via `UnifiedIntegrationsFactory` + `TransitLocationResolver`), `integration-android-ui`, `mini-os-kernel` (`OfficialPluginCatalog` 58 slugs, `FaserfEcosystemBus`, `FaserfDeepLinkBus`), `config-backup-core`, `device-mesh-core`
+- **Hub Domains:** `streaming-hub-core`, `messaging-hub-core`, `app-store-core`, `google-home-core`, `agy-core` (`AgyExecutionMode` / `AgyRelayFallback`), `privatedns-core`, `pixel-ai-core`, `shorts-core`, `wellbeing-core`, `recommendation-core`, `universal-search-engine` & `universal-search-core`, `nexscore-core`
+- **Media & Control:** `cast-core`, `cinema-protocol-core`, `video-bridge-core`, `media-core`, `tv-remote-core`, `remote-control-core`, `remote-settings-core`, `app-control-core`, `automation-core` (pure-JVM + `LocalAutomationStore`), `hermes-virtual-apps` (`AgentsSuperHubApp` 4-tab consolidation), `pwa-engine-core`
 - **UI & Platform:** `compose-designsystem`, `design-tokens`, `settings-ui`, `wallpaper-style-core`, `notify-core`, `notify-android`, `issue-reporter-core`, `updater-core/-ui/-shizuku/-root`
 - **Desktop (`desktop-packages`):** `desktop-shell-core`, `desktop-windows-core`, `desktop-remote-agent`
 

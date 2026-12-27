@@ -66,39 +66,41 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
     vid = "dQw4w9WgXcQ"
     state = _build_state(
         tmp_path,
-        ext_hook=lambda hook, _p: {
-            "result": {
-                "url": "https://rr1---sn.googlevideo.com/videoplayback?id=1",
-                "mime_type": "video/mp4",
-                "title": "Wave2 Demo",
-                "channel_name": "FaserF",
-                "duration_ms": 120000,
-                "formats": [
-                    {
-                        "format_id": "137",
-                        "url": "https://rr1---sn.googlevideo.com/v1080.mp4",
-                        "mime_type": "video/mp4",
-                        "width": 1920,
-                        "height": 1080,
-                        "tbr": 4500,
-                        "vcodec": "avc1.640028",
-                        "acodec": "none",
-                        "is_muxed": False,
-                        "is_audio_only": False,
-                    }
-                ],
-                "audio_tracks": [
-                    {
-                        "format_id": "251",
-                        "url": "https://rr1---sn.googlevideo.com/a160.webm",
-                        "mime_type": "audio/webm",
-                        "bitrate_kbps": 160,
-                    }
-                ],
+        ext_hook=lambda hook, _p: (
+            {
+                "result": {
+                    "url": "https://rr1---sn.googlevideo.com/videoplayback?id=1",
+                    "mime_type": "video/mp4",
+                    "title": "Wave2 Demo",
+                    "channel_name": "FaserF",
+                    "duration_ms": 120000,
+                    "formats": [
+                        {
+                            "format_id": "137",
+                            "url": "https://rr1---sn.googlevideo.com/v1080.mp4",
+                            "mime_type": "video/mp4",
+                            "width": 1920,
+                            "height": 1080,
+                            "tbr": 4500,
+                            "vcodec": "avc1.640028",
+                            "acodec": "none",
+                            "is_muxed": False,
+                            "is_audio_only": False,
+                        }
+                    ],
+                    "audio_tracks": [
+                        {
+                            "format_id": "251",
+                            "url": "https://rr1---sn.googlevideo.com/a160.webm",
+                            "mime_type": "audio/webm",
+                            "bitrate_kbps": 160,
+                        }
+                    ],
+                }
             }
-        }
-        if hook == "video-source"
-        else None,
+            if hook == "video-source"
+            else None
+        ),
     )
     principal = AuthPrincipal(user_id="alice", role="owner")
     app = FastAPI()
@@ -110,7 +112,10 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
     assert pb.json()["video_id"] == vid
     assert pb.json()["dash_manifest_url"] == f"/api/v1/video/manifest/{vid}.mpd"
 
-    with patch("server.media_hub.routes_video.fetch_comments", new=AsyncMock(return_value={"video_id": vid, "comments": []})):
+    with patch(
+        "server.media_hub.video_enhancement_routes.fetch_comments",
+        new=AsyncMock(return_value={"video_id": vid, "comments": []}),
+    ):
         cm = client.get(f"/api/v1/video/comments/{vid}")
         assert cm.status_code == 200 and cm.json()["video_id"] == vid
 
@@ -120,6 +125,7 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
     cfg = client.get("/api/v1/video/config")
     assert cfg.status_code == 200
     import json as _json
+
     assert _json.loads(cfg.json()["payload"]) == cfg.json()["config"]
     assert cfg.json()["sha256"]
 
@@ -140,7 +146,7 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
     out = client.post("/api/v1/video/auth/sync", json={"action": "sign_out"})
     assert out.status_code == 200 and out.json()["signed_in"] is False
 
-    with patch("server.media_hub.routes_video.fetch_feed_ytdlp", new=AsyncMock(return_value=[])) as mocked_feed:
+    with patch("server.media_hub.video_feed_routes.fetch_feed_ytdlp", new=AsyncMock(return_value=[])) as mocked_feed:
         resp_sub = client.get("/api/v1/video/feed?browse_id=FEsubscriptions")
         assert resp_sub.status_code == 200 and resp_sub.json()["kind"] == "subscriptions"
         assert mocked_feed.await_args.args[0] == "subscriptions"
@@ -213,7 +219,12 @@ def test_cinema_proxy_routes_and_gateway_routing(tmp_path: Path) -> None:
 
     async def fake_get(url: str, **_kwargs: Any) -> MagicMock:
         if "/LiveTv/Channels" in url:
-            return _mock_resp(200, json_data={"Items": [{"Id": "ch1", "Number": "1", "Name": "Das Erste", "CurrentProgram": {"Name": "News"}}]})
+            return _mock_resp(
+                200,
+                json_data={
+                    "Items": [{"Id": "ch1", "Number": "1", "Name": "Das Erste", "CurrentProgram": {"Name": "News"}}]
+                },
+            )
         if "/LiveTv/Programs" in url:
             return _mock_resp(200, json_data={"Items": [{"Id": "p1", "ChannelId": "ch1", "Name": "News"}]})
         if "/LiveTv/Timers" in url:
@@ -225,7 +236,16 @@ def test_cinema_proxy_routes_and_gateway_routing(tmp_path: Path) -> None:
         if "/Items/Resume" in url:
             return _mock_resp(200, json_data={"Items": [{"Id": "it1", "Name": "Movie"}]})
         if "/Items/it1" in url:
-            return _mock_resp(200, json_data={"Id": "it1", "Name": "Movie", "MediaSources": [{"Id": "ms1", "MediaStreams": [{"Type": "Subtitle", "Index": 2, "Language": "de"}]}]})
+            return _mock_resp(
+                200,
+                json_data={
+                    "Id": "it1",
+                    "Name": "Movie",
+                    "MediaSources": [
+                        {"Id": "ms1", "MediaStreams": [{"Type": "Subtitle", "Index": 2, "Language": "de"}]}
+                    ],
+                },
+            )
         if "/Items" in url:
             return _mock_resp(200, json_data={"Items": [{"Id": "it1", "Name": "Movie"}]})
         if "/AiSearch/" in url or "/StreamHub/" in url:
@@ -238,7 +258,19 @@ def test_cinema_proxy_routes_and_gateway_routing(tmp_path: Path) -> None:
     with (
         patch("server.media_hub.routes_cinema.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_get)),
         patch("server.media_hub.routes_ecosystem.httpx.AsyncClient.get", new=AsyncMock(side_effect=fake_get)),
-        patch("server.media_hub.routes_cinema.httpx.AsyncClient.post", new=AsyncMock(return_value=_mock_resp(200, json_data={"MediaSources": [{"Id": "ms1", "MediaStreams": [{"Type": "Subtitle", "Index": 2, "Language": "de"}]}]}))),
+        patch(
+            "server.media_hub.routes_cinema.httpx.AsyncClient.post",
+            new=AsyncMock(
+                return_value=_mock_resp(
+                    200,
+                    json_data={
+                        "MediaSources": [
+                            {"Id": "ms1", "MediaStreams": [{"Type": "Subtitle", "Index": 2, "Language": "de"}]}
+                        ]
+                    },
+                )
+            ),
+        ),
         patch("server.media_hub.routes_cinema.httpx.AsyncClient.request", new=AsyncMock(side_effect=fake_request)),
         patch("server.media_hub.routes_cinema.httpx.AsyncClient.delete", new=AsyncMock(return_value=_mock_resp(204))),
     ):
@@ -251,7 +283,12 @@ def test_cinema_proxy_routes_and_gateway_routing(tmp_path: Path) -> None:
         assert client.get("/api/v1/cinema/search?q=Movie&use_ai=false").json()["items"][0]["id"] == "it1"
         pb_info = client.get("/api/v1/cinema/playback/it1").json()
         assert pb_info["configured"] is True and pb_info["subtitle_streams"][0]["Language"] == "de"
-        assert client.post("/api/v1/cinema/playstate", json={"item_id": "it1", "action": "progress", "position_ticks": 100}).json()["ok"] is True
+        assert (
+            client.post(
+                "/api/v1/cinema/playstate", json={"item_id": "it1", "action": "progress", "position_ticks": 100}
+            ).json()["ok"]
+            is True
+        )
         assert client.get("/api/v1/cinema/dvr/timers").json()["timers"][0]["Id"] == "tm1"
         assert client.post("/api/v1/cinema/dvr/timers", json={"Name": "Rec"}).json()["ok"] is True
         assert client.delete("/api/v1/cinema/dvr/timers/tm1").json()["ok"] is True

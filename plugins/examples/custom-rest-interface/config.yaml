@@ -4,10 +4,10 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Reference connector interface implementing onConnectorCards and onAction.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/examples/custom-rest-interface
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface
 kind: interface
 category: examples
-virtual_app_id: 
+virtual_app_id:
 builtin: false
 default_enabled: true
 core_protected: false

@@ -77,9 +77,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Flagship Pixel 17 Pro+ Smartphone Launcher Shell:
- * - Zero-jank 120Hz state slicing (`collectAsStateWithLifecycle` + `snapshotFlow`)
- * - Floating Liquid-Glass `ImmersiveMiniPlayer` above Hotseat & QSB
+ * Smartphone Launcher Shell:
+ * - State slicing (`collectAsStateWithLifecycle` + `snapshotFlow`)
+ * - Compact `ImmersiveMiniPlayer` above Hotseat & QSB
  * - Drag-to-Dock support + visible editable dock during `editMode`
  * - Touch-native `PhoneSmartHomeSheet` Control Center
  */

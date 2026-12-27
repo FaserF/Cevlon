@@ -53,7 +53,7 @@ def _normalize_strokes(raw_strokes: Any) -> list[list[tuple[float, float]]]:
                     x, y = float(pt[0]), float(pt[1])
                 else:
                     continue
-            except KeyError, TypeError, ValueError:
+            except (KeyError, TypeError, ValueError):  # fmt: skip
                 continue
             pts.append((x, y))
         if pts:

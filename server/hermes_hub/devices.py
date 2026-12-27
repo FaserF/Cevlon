@@ -201,7 +201,7 @@ def _default_repo_slug() -> str:
 @update_routes.get("/api/updates/check")
 @update_routes.get("/api/v1/mobile/updates")
 async def updates_check_proxy(request: web.Request) -> web.Response:
-    """Proxy GitHub releases for FaserF/smarthome-launcher using server GITHUB_TOKEN so clients never hit 404 on private repos."""
+    """Proxy GitHub releases for FaserF/Cevlon using server GITHUB_TOKEN so clients never hit 404 on private repos."""
     now = time.time()
     force = request.query.get("refresh") == "1"
     if not force and _RELEASES_CACHE["data"] and (now - _RELEASES_CACHE["ts"] < 60):
@@ -264,7 +264,7 @@ async def updates_check_proxy(request: web.Request) -> web.Response:
 @update_routes.get("/api/updates/asset/{asset_id}/{filename}")
 @update_routes.get("/api/updates/asset/{asset_id}")
 async def updates_asset_proxy(request: web.Request) -> web.StreamResponse:
-    """Stream a release asset from private GitHub repo FaserF/smarthome-launcher to Android/TV/Desktop clients."""
+    """Stream a release asset from private GitHub repo FaserF/Cevlon to Android/TV/Desktop clients."""
     asset_id = re.sub(r"[^0-9]", "", request.match_info.get("asset_id", ""))
     filename = request.match_info.get("filename", f"asset-{asset_id}.bin")
     if not asset_id:

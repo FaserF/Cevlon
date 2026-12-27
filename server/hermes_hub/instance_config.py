@@ -119,7 +119,6 @@ def detect_capabilities(user_id: str | None = None) -> dict[str, Any]:
         "jellyfin": bool(os.getenv("JELLYFIN_API_KEY") and JELLYFIN_INTERNAL_URL),
         "jellyseerr": bool(os.getenv("JELLYSEERR_API_KEY") and JELLYSEERR_INTERNAL_URL),
         "spotify": bool(os.getenv("SPOTIFY_CLIENT_ID") or os.getenv("SPOTIFY_REFRESH_TOKEN")),
-        "shop_studio": os.getenv("ENABLE_SHOP_STUDIO", "false").lower() == "true",
         "nexscore": os.getenv("NEXSCORE_ENABLED", "true").lower() == "true",
         "telegram_auth": bool(BOT_TOKEN),
         "local_auth": cfg["allow_local_auth"],
@@ -254,7 +253,9 @@ async def update_setup(request: web.Request) -> web.Response:
         return web.json_response({"error": "forbidden"}, status=403)
     try:
         body = await request.json()
-    except ValueError, TypeError:
+    except ValueError:
+        return web.json_response({"error": "invalid json"}, status=400)
+    except TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)

@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Isolated virtual Android (Redroid) notification bridge with per-package mute lists and action/dismiss roundtrips.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/source-redroid
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid
 kind: notification_source
 category: cloud
 virtual_app_id:

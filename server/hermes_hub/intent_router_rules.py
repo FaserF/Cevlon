@@ -31,7 +31,7 @@ ROUTING_PROMPT = """You are Hermes' ultra-fast intent classification Mini-AI.
 Analyze the user's input and classify across:
 1. Category: WEB_SEARCH, SMART_HOME, TIMER, MINI_APP, CODING, DEVICE_CONTROL, MCP_ACTION, CONVERSATIONAL_RAG
    - TIMER: timers, alarms, reminders, listing/cancelling/stopping timers.
-   - MINI_APP: user asks to open, show, or navigate to a Hermes Mini App (smart_home_media, finance, hermes_music, coding_fleet, briefings_news, knowledge_memory, nexscore, shop_studio, automations, control_center, remote_devices, team_agora, omnidesk, central_settings).
+   - MINI_APP: user asks to open, show, or navigate to a Hermes Mini App (smart_home_media, finance, hermes_music, coding_fleet, briefings_news, knowledge_memory, nexscore, automations, control_center, remote_devices, team_agora, omnidesk, central_settings).
 2. Task Category: code_refactoring, sre_diagnostics, smart_home_control, media_streaming, financial_analysis, general_rag
 3. Urgency: sync (interactive response <=10s) or async_dag (heavy background execution)
 4. Hardware Placement: build-worker (heavy Docker/pytest/DinD & cross-repo PRs), gaming-pc (GPU training/Win32/UIA), lenovo-laptop (portable ThinkPad work notebook), ha-agy (Home Assistant & AGY Fleet), primary-node (fast state/RAG/control)

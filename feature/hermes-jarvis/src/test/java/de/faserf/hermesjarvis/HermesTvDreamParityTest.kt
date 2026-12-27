@@ -118,6 +118,22 @@ class HermesTvDreamParityTest {
         assertEquals("Jellyfin", playingModel!!.sourceBadge)
         assertEquals("PLAYING", playingModel.statusLabel)
         assertTrue(playingModel.isPlaying)
+        assertEquals("Hans Zimmer • Original Soundtrack", playingModel.subtitle)
+        assertEquals(0.5f, playingModel.progressFraction, 0.01f)
+        assertEquals("1:05", playingModel.positionLabel)
+        assertEquals("2:10", playingModel.durationLabel)
+        assertEquals("Stay", playingModel.lyricLine)
+
+        val paused = playing.copy(isPlaying = false, playbackStatus = MediaPlaybackStatus.PAUSED)
+        val pausedModel = buildMediaHeroUiModel(paused, enabled = true, showLyrics = false)
+        assertNotNull(pausedModel)
+        assertEquals("PAUSED", pausedModel!!.statusLabel)
+        assertFalse(pausedModel.isPlaying)
+        assertEquals("", pausedModel.lyricLine)
+
+        val stopped = playing.copy(isPlaying = false, playbackStatus = MediaPlaybackStatus.STOPPED)
+        assertNull(buildMediaHeroUiModel(stopped, enabled = true, showLyrics = true))
+        assertNull(buildMediaHeroUiModel(playing, enabled = false, showLyrics = true))
     }
 
     @Test fun parseAmbientSnapshotExtractsAgyPinnedAlertsAndGreenDigest() {
@@ -152,23 +168,6 @@ class HermesTvDreamParityTest {
         assertEquals(1, parsed.pinnedAlerts.size)
         assertEquals("#F59E0B", parsed.pinnedAlerts.first().accentHex)
         assertEquals("AGY FRAGE", parsed.pinnedAlerts.first().category)
-    }
-        assertEquals("Hans Zimmer • Original Soundtrack", playingModel.subtitle)
-        assertEquals(0.5f, playingModel.progressFraction, 0.01f)
-        assertEquals("1:05", playingModel.positionLabel)
-        assertEquals("2:10", playingModel.durationLabel)
-        assertEquals("Stay", playingModel.lyricLine)
-
-        val paused = playing.copy(isPlaying = false, playbackStatus = MediaPlaybackStatus.PAUSED)
-        val pausedModel = buildMediaHeroUiModel(paused, enabled = true, showLyrics = false)
-        assertNotNull(pausedModel)
-        assertEquals("PAUSED", pausedModel!!.statusLabel)
-        assertFalse(pausedModel.isPlaying)
-        assertEquals("", pausedModel.lyricLine)
-
-        val stopped = playing.copy(isPlaying = false, playbackStatus = MediaPlaybackStatus.STOPPED)
-        assertNull(buildMediaHeroUiModel(stopped, enabled = true, showLyrics = true))
-        assertNull(buildMediaHeroUiModel(playing, enabled = false, showLyrics = true))
     }
 
     @Test fun formatMediaTimeHandlesHoursAndMinutes() {

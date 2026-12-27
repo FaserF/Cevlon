@@ -59,8 +59,17 @@ def _guess_mime(fmt: dict[str, Any], *, audio_only: bool = False) -> str:
         return "application/dash+xml"
     ext = str(fmt.get("ext") or "").lower()
     if audio_only:
-        return {"m4a": "audio/mp4", "mp4": "audio/mp4", "webm": "audio/webm", "opus": "audio/webm", "ogg": "audio/ogg", "mp3": "audio/mpeg"}.get(ext, "audio/mp4")
-    return {"mp4": "video/mp4", "webm": "video/webm", "mkv": "video/x-matroska", "m3u8": "application/x-mpegURL"}.get(ext, "video/mp4")
+        return {
+            "m4a": "audio/mp4",
+            "mp4": "audio/mp4",
+            "webm": "audio/webm",
+            "opus": "audio/webm",
+            "ogg": "audio/ogg",
+            "mp3": "audio/mpeg",
+        }.get(ext, "audio/mp4")
+    return {"mp4": "video/mp4", "webm": "video/webm", "mkv": "video/x-matroska", "m3u8": "application/x-mpegURL"}.get(
+        ext, "video/mp4"
+    )
 
 
 def _extract_formats_and_audio(raw_formats: list[Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -105,16 +114,18 @@ def _extract_formats_and_audio(raw_formats: list[Any]) -> tuple[list[dict[str, A
             continue
         seen_audio.add(dedup_key)
         label = note or (f"{lang} (original)" if is_orig and lang else lang or "Default")
-        audio_tracks.append({
-            "format_id": entry["format_id"],
-            "url": url,
-            "language": lang or "und",
-            "label": label,
-            "mime_type": mime,
-            "bitrate_kbps": round(float(raw.get("abr") or raw.get("tbr") or 0.0)),
-            "is_original": is_orig,
-            "is_default": is_orig or lang_pref > 0,
-        })
+        audio_tracks.append(
+            {
+                "format_id": entry["format_id"],
+                "url": url,
+                "language": lang or "und",
+                "label": label,
+                "mime_type": mime,
+                "bitrate_kbps": round(float(raw.get("abr") or raw.get("tbr") or 0.0)),
+                "is_original": is_orig,
+                "is_default": is_orig or lang_pref > 0,
+            }
+        )
 
     audio_tracks.sort(key=lambda t: (not t["is_original"], not t["is_default"], -t["bitrate_kbps"]))
     return formats, audio_tracks
@@ -136,13 +147,15 @@ def _extract_subtitles(info: dict[str, Any]) -> list[dict[str, Any]]:
             sub_url = str(chosen.get("url") or "").strip() if chosen else ""
             if not chosen or not sub_url.startswith(("http://", "https://")):
                 continue
-            out.append({
-                "lang": str(lang),
-                "label": str(chosen.get("name") or lang),
-                "url": sub_url,
-                "ext": str(chosen.get("ext") or "vtt"),
-                "is_auto": is_auto,
-            })
+            out.append(
+                {
+                    "lang": str(lang),
+                    "label": str(chosen.get("name") or lang),
+                    "url": sub_url,
+                    "ext": str(chosen.get("ext") or "vtt"),
+                    "is_auto": is_auto,
+                }
+            )
             if len(out) >= 40:
                 return out
     return out
@@ -153,7 +166,11 @@ def _extract_chapters(info: dict[str, Any]) -> list[dict[str, Any]]:
     if not isinstance(raw, list):
         return []
     return [
-        {"title": str(c.get("title") or "").strip(), "start_sec": float(c.get("start_time") or 0.0), "end_sec": float(c.get("end_time") or 0.0)}
+        {
+            "title": str(c.get("title") or "").strip(),
+            "start_sec": float(c.get("start_time") or 0.0),
+            "end_sec": float(c.get("end_time") or 0.0),
+        }
         for c in raw
         if isinstance(c, dict) and str(c.get("title") or "").strip()
     ]
@@ -228,22 +245,29 @@ def _normalize_entries(info: dict[str, Any] | None, kind: str, limit: int) -> li
         vid, title = str(entry.get("id") or "").strip(), str(entry.get("title") or "").strip()
         if len(vid) != 11 or not title:
             continue
-        out.append({
-            "id": vid,
-            "video_id": vid,
-            "title": title,
-            "channel_name": str(entry.get("channel") or entry.get("uploader") or "").strip(),
-            "channel_id": str(entry.get("channel_id") or "").strip(),
-            "thumbnail_url": str(entry.get("thumbnail") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"),
-            "duration_ms": max(0, round(float(entry.get("duration") or 0.0) * 1000)),
-            "is_live": bool(entry.get("is_live", False)),
-            "watch_url": f"{_WATCH_BASE}{vid}",
-            "kind": kind,
-            "source": "ytdlp",
-        })
+        out.append(
+            {
+                "id": vid,
+                "video_id": vid,
+                "title": title,
+                "channel_name": str(entry.get("channel") or entry.get("uploader") or "").strip(),
+                "channel_id": str(entry.get("channel_id") or "").strip(),
+                "thumbnail_url": str(entry.get("thumbnail") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"),
+                "duration_ms": max(0, round(float(entry.get("duration") or 0.0) * 1000)),
+                "is_live": bool(entry.get("is_live", False)),
+                "watch_url": f"{_WATCH_BASE}{vid}",
+                "kind": kind,
+                "source": "ytdlp",
+            }
+        )
         if len(out) >= limit:
             break
     return out
+
+
+def _get_cookies_file() -> str:
+    raw = os.getenv("YTDLP_COOKIES_FILE", "").strip()
+    return raw if raw and os.path.isfile(raw) else ""
 
 
 def _extract_via_module(target: str, opts: dict[str, Any]) -> dict[str, Any] | None:
@@ -254,7 +278,9 @@ def _extract_via_module(target: str, opts: dict[str, Any]) -> dict[str, Any] | N
         return info if isinstance(info, dict) else None
 
 
-async def _extract_via_cli(target: str, *, pot_base_url: str = "", flat: bool = False, playlist_end: int | None = None) -> dict[str, Any] | None:
+async def _extract_via_cli(
+    target: str, *, pot_base_url: str = "", flat: bool = False, playlist_end: int | None = None
+) -> dict[str, Any] | None:
     binary = shutil.which("yt-dlp")
     if not binary:
         return None
@@ -264,8 +290,14 @@ async def _extract_via_cli(target: str, *, pot_base_url: str = "", flat: bool = 
     if playlist_end is not None:
         cmd.extend(["--playlist-end", str(playlist_end)])
     pot_url = get_pot_base_url(pot_base_url)
+    extractor_args = ["youtube:player_client=tv_embedded,android_vr,web"]
     if pot_url:
-        cmd.extend(["--extractor-args", f"youtubepot-bgutilhttp:base_url={pot_url}"])
+        extractor_args.append(f"youtubepot-bgutilhttp:base_url={pot_url}")
+    for arg in extractor_args:
+        cmd.extend(["--extractor-args", arg])
+    cookies_file = _get_cookies_file()
+    if cookies_file:
+        cmd.extend(["--cookies", cookies_file])
     cmd.append(target)
 
     proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
@@ -277,7 +309,9 @@ async def _extract_via_cli(target: str, *, pot_base_url: str = "", flat: bool = 
         _LOGGER.warning("yt-dlp CLI timed out for %s", target)
         return None
     if proc.returncode != 0:
-        _LOGGER.debug("yt-dlp CLI exited %s for %s: %s", proc.returncode, target, stderr.decode("utf-8", "replace")[:200])
+        _LOGGER.debug(
+            "yt-dlp CLI exited %s for %s: %s", proc.returncode, target, stderr.decode("utf-8", "replace")[:200]
+        )
         return None
     data = json.loads(stdout.decode("utf-8", "replace"))
     return data if isinstance(data, dict) else None
@@ -295,24 +329,41 @@ async def _run_extract(
         return None
     try:
         if importlib.util.find_spec("yt_dlp"):
-            opts: dict[str, Any] = {"quiet": True, "no_warnings": True, "skip_download": True, "noplaylist": True, "socket_timeout": 12}
+            opts: dict[str, Any] = {
+                "quiet": True,
+                "no_warnings": True,
+                "skip_download": True,
+                "noplaylist": True,
+                "socket_timeout": 12,
+            }
             if flat:
                 opts["extract_flat"] = "in_playlist"
             pot_url = get_pot_base_url(pot_base_url)
+            ext_args: dict[str, Any] = {"youtube": {"player_client": ["tv_embedded", "android_vr", "web"]}}
             if pot_url:
-                opts["extractor_args"] = {"youtubepot-bgutilhttp": {"base_url": [pot_url]}}
+                ext_args["youtubepot-bgutilhttp"] = {"base_url": [pot_url]}
+            opts["extractor_args"] = ext_args
+            cookies_file = _get_cookies_file()
+            if cookies_file:
+                opts["cookiefile"] = cookies_file
             if extra:
                 opts.update(extra)
-            return await asyncio.wait_for(asyncio.to_thread(_extract_via_module, target, opts), timeout=_DEFAULT_TIMEOUT_S)
+            return await asyncio.wait_for(
+                asyncio.to_thread(_extract_via_module, target, opts), timeout=_DEFAULT_TIMEOUT_S
+            )
         return await _extract_via_cli(target, pot_base_url=pot_base_url, flat=flat, playlist_end=playlist_end)
     except Exception as exc:  # noqa: BLE001
         _LOGGER.debug("yt-dlp extraction failed for %s: %s", target, exc)
         return None
 
 
-async def resolve_video_ytdlp(video_id: str, *, audio_only: bool = False, max_height: int = 2160, pot_base_url: str = "") -> dict[str, Any] | None:
+async def resolve_video_ytdlp(
+    video_id: str, *, audio_only: bool = False, max_height: int = 2160, pot_base_url: str = ""
+) -> dict[str, Any] | None:
     """Resolve adaptive/muxed stream metadata for a YouTube video via yt-dlp."""
-    fmt = "bestaudio/best" if audio_only else f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]/best"
+    fmt = (
+        "bestaudio/best" if audio_only else f"bestvideo[height<={max_height}]+bestaudio/best[height<={max_height}]/best"
+    )
     info = await _run_extract(f"{_WATCH_BASE}{video_id}", pot_base_url=pot_base_url, extra={"format": fmt})
     if not info:
         return None
@@ -356,21 +407,31 @@ async def fetch_feed_ytdlp(
                 return items
         return []
 
-    info = await _run_extract(f"ytsearch{safe_limit}:{safe_kind} {clean_region}", flat=True, extra={"playlistend": safe_limit}, playlist_end=safe_limit)
+    info = await _run_extract(
+        f"ytsearch{safe_limit}:{safe_kind} {clean_region}",
+        flat=True,
+        extra={"playlistend": safe_limit},
+        playlist_end=safe_limit,
+    )
     return _normalize_entries(info, safe_kind, safe_limit)
 
 
 async def search_ytdlp(query: str, limit: int) -> list[dict[str, Any]]:
     """Search YouTube videos via yt-dlp flat extraction with graceful empty fallback."""
     safe_limit = max(1, min(limit, 60))
-    info = await _run_extract(f"ytsearch{safe_limit}:{query}", flat=True, extra={"playlistend": safe_limit}, playlist_end=safe_limit)
+    info = await _run_extract(
+        f"ytsearch{safe_limit}:{query}", flat=True, extra={"playlistend": safe_limit}, playlist_end=safe_limit
+    )
     return _normalize_entries(info, "search", safe_limit)
 
 
 async def fetch_comments_ytdlp(video_id: str, limit: int = 25) -> list[dict[str, Any]]:
     """Best-effort comment extraction via yt-dlp when installed."""
     safe_limit = max(1, min(limit, 100))
-    info = await _run_extract(f"{_WATCH_BASE}{video_id}", extra={"getcomments": True, "extractor_args": {"youtube": {"max_comments": [str(safe_limit)]}}})
+    info = await _run_extract(
+        f"{_WATCH_BASE}{video_id}",
+        extra={"getcomments": True, "extractor_args": {"youtube": {"max_comments": [str(safe_limit)]}}},
+    )
     raw = info.get("comments") if isinstance(info, dict) else None
     if not isinstance(raw, list):
         return []

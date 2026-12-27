@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Dual-transport TV remote over companion WebSocket and Wireless ADB with D-pad, touchpad, keyboard, and app launcher.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/tv-remote
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote
 kind: virtual_app
 category: control
 virtual_app_id: remote

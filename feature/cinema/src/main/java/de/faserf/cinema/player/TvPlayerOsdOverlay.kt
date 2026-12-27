@@ -1,10 +1,18 @@
 package de.faserf.cinema.player
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -102,6 +110,11 @@ fun TvPlayerOsdOverlay(
         modifier = Modifier
             .fillMaxSize()
             .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu && !state.isInPip) {
+                    showDrawer = !showDrawer
+                    showSplitTracks = false
+                    return@onPreviewKeyEvent true
+                }
                 val isCenter = ev.key == Key.DirectionCenter || ev.key == Key.Enter
                 if (isCenter && !state.isLive && !showDrawer && !showSplitTracks) {
                     if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount >= 2 && !boostActive) {
@@ -283,13 +296,13 @@ fun TvPlayerOsdOverlay(
                             }
                             Spacer(Modifier.width(12.dp))
                         }
-                        IconButton(onClick = { callbacks.onSeekByMs(-10_000L) }) {
+                        IconButton(onClick = { callbacks.onSeekByMs(-10_000L) }, modifier = Modifier.tvOsdTransportFocus()) {
                             Icon(Icons.Rounded.FastRewind, "Rewind 10s", tint = Color.White, modifier = Modifier.size(34.dp))
                         }
                         Spacer(Modifier.width(18.dp))
                         IconButton(
                             onClick = callbacks.onTogglePlayPause,
-                            modifier = Modifier.focusRequester(playFocusRequester),
+                            modifier = Modifier.focusRequester(playFocusRequester).tvOsdTransportFocus(primary = true),
                         ) {
                             Icon(
                                 if (state.isPaused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
@@ -299,7 +312,7 @@ fun TvPlayerOsdOverlay(
                             )
                         }
                         Spacer(Modifier.width(18.dp))
-                        IconButton(onClick = { callbacks.onSeekByMs(30_000L) }) {
+                        IconButton(onClick = { callbacks.onSeekByMs(30_000L) }, modifier = Modifier.tvOsdTransportFocus()) {
                             Icon(Icons.Rounded.FastForward, "Forward 30s", tint = Color.White, modifier = Modifier.size(34.dp))
                         }
                     }
@@ -345,17 +358,12 @@ fun TvPlayerOsdOverlay(
             }
         }
 
-        if (showDrawer && !state.isInPip) {
-            Box(modifier = Modifier.fillMaxSize()) {
-                Box(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    CinemaPlayerSettingsDrawer(
-                        state = state,
-                        callbacks = callbacks,
-                        onDismiss = { showDrawer = false },
-                    )
-                }
-            }
-        }
+        TvCinemaSideDrawer(
+            visible = showDrawer && !state.isInPip,
+            state = state,
+            callbacks = callbacks,
+            onDismiss = { showDrawer = false },
+        )
         if (showFileInfo && !state.isInPip) {
             CinemaFileInfoDialog(state = state, onDismiss = { showFileInfo = false })
         }
@@ -367,4 +375,18 @@ fun TvPlayerOsdOverlay(
             )
         }
     }
+}
+
+@Composable
+private fun Modifier.tvOsdTransportFocus(primary: Boolean = false): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) 1.08f else 1.0f, tween(140), label = "tvOsdFocusScale")
+    val baseSize = if (primary) 64.dp else 52.dp
+    return this
+        .size(baseSize)
+        .graphicsLayer { scaleX = scale; scaleY = scale }
+        .clip(CircleShape)
+        .background(if (focused) Color.White.copy(alpha = 0.24f) else if (primary) Color.White.copy(alpha = 0.14f) else Color.Transparent)
+        .border(BorderStroke(if (focused) 2.dp else 0.dp, if (focused) Color.White else Color.Transparent), CircleShape)
+        .onFocusChanged { focused = it.isFocused }
 }

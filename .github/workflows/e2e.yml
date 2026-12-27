@@ -348,6 +348,7 @@ jobs:
             exit 1
           fi
           NODE_PATH="$(pwd)/node_modules" node web/e2e/mini_os_e2e.spec.mjs
+          NODE_PATH="$(pwd)/node_modules" node web/e2e/player_playback.spec.mjs
           node .faserf-template/scripts/test_ui_e2e.mjs \
             --url http://127.0.0.1:18198 \
             --mode web-spa \

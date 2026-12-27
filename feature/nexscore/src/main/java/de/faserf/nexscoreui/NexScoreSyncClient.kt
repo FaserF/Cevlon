@@ -208,7 +208,7 @@ class NexScoreSyncClient(
             report.signatures.forEach { sig ->
                 val roleKey = sig.signerRole.trim().lowercase().replace(" ", "_")
                 val strokeArray = JSONArray().apply {
-                    sig.points.forEach { pt -> put(JSONArray(listOf(pt.first, pt.second))) }
+                    sig.points.forEach { pt -> put(JSONArray(listOf(pt.x, pt.y))) }
                 }
                 put(roleKey, JSONArray().apply { if (strokeArray.length() > 0) put(strokeArray) })
             }

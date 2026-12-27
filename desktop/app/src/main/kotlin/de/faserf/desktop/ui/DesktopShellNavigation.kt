@@ -99,6 +99,7 @@ internal fun desktopNavSections(
     omniDeskPluginActive: Boolean = true,
     switchCraftPluginActive: Boolean = false,
     nexScorePluginActive: Boolean = false,
+    activeRoute: DesktopRoute = DesktopRoute.HUB,
 ): List<FaserfNavSection> {
     @Composable
     fun buildItems(routes: List<DesktopRoute>): List<FaserfNavItem> = routes.mapNotNull { route ->
@@ -106,28 +107,49 @@ internal fun desktopNavSections(
         if (req == "WinOnly" || (req != null && prefs.hideUnavailableFeatures)) null else navItemFor(route, req)
     }
 
-    return listOf(
-        FaserfNavSection(
-            id = "media",
+    val mediaGroup = listOf(DesktopRoute.CINEMA, DesktopRoute.MUSIC, DesktopRoute.VIDEO, DesktopRoute.STREAMING)
+    val controlGroup = listOf(DesktopRoute.GOOGLE_HOME, DesktopRoute.ROUTINES, DesktopRoute.OMNIDESK, DesktopRoute.TV_REMOTE)
+    val appsGroup = listOf(
+        DesktopRoute.STORE,
+        DesktopRoute.HERMES_CHAT,
+        DesktopRoute.AGENTS,
+        DesktopRoute.PHONE_LINK,
+        DesktopRoute.MESSAGING,
+        DesktopRoute.SWITCHCRAFT,
+        DesktopRoute.NEXSCORE,
+    )
+
+    val primary = FaserfNavSection(
+        id = "primary",
+        title = "Launcher",
+        items = listOf(
+            FaserfNavItem(id = DesktopRoute.HUB.name, label = "Home", icon = Icons.Default.Home, testTag = "route/hub"),
+            FaserfNavItem(id = DesktopRoute.CINEMA.name, label = "Media", icon = Icons.Default.Movie, testTag = "route/cinema"),
+            FaserfNavItem(id = DesktopRoute.GOOGLE_HOME.name, label = tr("desk_route_google_home"), icon = Icons.Default.Apps, testTag = "route/google_home"),
+            FaserfNavItem(id = DesktopRoute.STORE.name, label = "Apps", icon = Icons.Default.Store, testTag = "route/store"),
+        ),
+    )
+
+    val contextual = when (activeRoute) {
+        in mediaGroup -> FaserfNavSection(
+            id = "section_media",
             title = "Media",
-            items = buildItems(listOf(DesktopRoute.CINEMA, DesktopRoute.MUSIC, DesktopRoute.VIDEO, DesktopRoute.STREAMING)),
-        ),
-        FaserfNavSection(
-            id = "smarthome",
-            title = "Smart Home",
-            items = buildItems(listOf(DesktopRoute.GOOGLE_HOME, DesktopRoute.ROUTINES, DesktopRoute.OMNIDESK, DesktopRoute.TV_REMOTE)),
-        ),
-        FaserfNavSection(
-            id = "connectivity",
-            title = "Connectivity",
-            items = buildItems(listOf(DesktopRoute.PHONE_LINK, DesktopRoute.MESSAGING, DesktopRoute.STORE, DesktopRoute.SWITCHCRAFT, DesktopRoute.NEXSCORE)),
-        ),
-        FaserfNavSection(
-            id = "ai_hub",
-            title = "AI & Hub",
-            items = buildItems(listOf(DesktopRoute.HUB, DesktopRoute.HERMES_CHAT, DesktopRoute.AGENTS)),
-        ),
-    ).filter { it.items.isNotEmpty() }
+            items = buildItems(listOf(DesktopRoute.MUSIC, DesktopRoute.VIDEO, DesktopRoute.STREAMING)),
+        )
+        in controlGroup -> FaserfNavSection(
+            id = "section_control",
+            title = tr("desk_route_google_home"),
+            items = buildItems(listOf(DesktopRoute.ROUTINES, DesktopRoute.OMNIDESK, DesktopRoute.TV_REMOTE)),
+        )
+        in appsGroup -> FaserfNavSection(
+            id = "section_apps",
+            title = "Apps",
+            items = buildItems(listOf(DesktopRoute.HERMES_CHAT, DesktopRoute.AGENTS, DesktopRoute.PHONE_LINK, DesktopRoute.MESSAGING, DesktopRoute.SWITCHCRAFT, DesktopRoute.NEXSCORE)),
+        )
+        else -> null
+    }
+
+    return listOfNotNull(primary, contextual?.takeIf { it.items.isNotEmpty() })
 }
 
 @Composable

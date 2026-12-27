@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Finance, Shop Studio, Team Agora & Kanban, and Smart Home Mini-Apps on Desktop. */
+/** Finance, Team Agora & Kanban, and Smart Home Mini-Apps on Desktop. */
 @Composable
 fun MiniAppFinancePanel(api: DesktopHubApiClient) {
     val scope = rememberCoroutineScope()
@@ -69,64 +69,6 @@ fun MiniAppFinancePanel(api: DesktopHubApiClient) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Net Worth: ${overview?.optString("net_worth", "—")}", color = DesktopColors.TextPrimary, fontWeight = FontWeight.Bold)
                     Text("Cashflow: ${overview?.optString("monthly_cashflow", "—")} · Assets: ${overview?.optJSONArray("accounts")?.length() ?: 0}", color = DesktopColors.TextMuted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun MiniAppShopStudioPanel(api: DesktopHubApiClient) {
-    val scope = rememberCoroutineScope()
-    var drafts by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
-    var idea by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(true) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
-
-    suspend fun load() {
-        loading = true
-        errorMsg = null
-        runCatching {
-            val arr = api.getJson("/api/shop/drafts").optJSONArray("drafts") ?: JSONArray()
-            (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
-        }.onSuccess { drafts = it }
-            .onFailure { errorMsg = it.message ?: "Failed to load drafts" }
-        loading = false
-    }
-
-    LaunchedEffect(Unit) { load() }
-
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(value = idea, onValueChange = { idea = it }, placeholder = { Text(tr("desk_pl_generate_digital_product_idea")) }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(enabled = idea.isNotBlank(), onClick = {
-                val p = idea.trim(); idea = ""
-                scope.launch { api.postJson("/api/shop/generate", JSONObject().put("prompt", p)); load() }
-            }) { Text(tr("desk_pl_generate")) }
-        }
-        when {
-            loading -> repeat(2) { FaserfDesktopSkeleton(modifier = Modifier.fillMaxWidth().height(56.dp)) }
-            errorMsg != null -> GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(errorMsg.orEmpty(), color = DesktopColors.Danger, modifier = Modifier.weight(1f))
-                    OutlinedButton(onClick = { scope.launch { load() } }) { Text(tr("desk_retry")) }
-                }
-            }
-            drafts.isEmpty() -> GlassCard(modifier = Modifier.fillMaxWidth()) {
-                Text(tr("desk_empty_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(14.dp))
-            }
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(drafts, key = { d -> "draft:${d.optString("id").ifBlank { d.optString("title") }}" }) { d ->
-                    val id = d.optString("id")
-                    GlassCard(modifier = Modifier.fillMaxWidth()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(d.optString("title", id), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                                Text(d.optString("status"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-                            }
-                            OutlinedButton(onClick = { scope.launch { api.postJson("/api/shop/drafts/$id/publish"); load() } }) { Text(tr("desk_pl_publish")) }
-                        }
-                    }
                 }
             }
         }

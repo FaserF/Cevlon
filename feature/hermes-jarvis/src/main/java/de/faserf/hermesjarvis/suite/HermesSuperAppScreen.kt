@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hermesjarvis.suite
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.PredictiveBackHandler
@@ -25,13 +28,16 @@ import de.faserf.common.FaserfLogger
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
 import de.faserf.designsystem.tokens.FaserfEcoAccents
+import de.faserf.automation.LocalAutomationStore
 import de.faserf.ecosystem.hermes.HermesCapabilities
 import de.faserf.ecosystem.hermes.HermesDomainClient
 import de.faserf.ecosystem.hermes.HermesHubClient
+import de.faserf.ecosystem.hermes.HermesLiveEventStream
 import de.faserf.ecosystem.hermes.HermesOfflineCache
 import de.faserf.hermes.apps.HermesVirtualAppEnv
 import de.faserf.hermes.apps.HermesVirtualAppId
 import de.faserf.hermes.apps.HermesVirtualAppRouter
+import de.faserf.hermes.apps.LauncherFeatureToggleBridge
 import de.faserf.virtualapps.VirtualAppRegistry
 import de.faserf.virtualapps.VirtualAppShortcutBridge
 import de.faserf.virtualapps.VirtualAppsHubGrid
@@ -66,6 +72,28 @@ fun HermesSuperAppScreen(
         )
         val cache = HermesOfflineCache(File(context.filesDir, "hermes_domain_cache.json"))
         HermesDomainClient(hub = hub, cache = cache)
+    }
+    val automationStore = remember(context) {
+        LocalAutomationStore(File(context.filesDir, "local_automations.json"))
+    }
+    val liveEventStream = remember(domainClient) {
+        HermesLiveEventStream(
+            baseUrlProvider = { configStore.current.hermesHubUrl.ifBlank { configStore.current.hermesUrl } },
+            tokenProvider = { configStore.current.hermesToken },
+        )
+    }
+    val togglePrefs = remember(context) {
+        context.getSharedPreferences("hermes_launcher_toggles", Context.MODE_PRIVATE)
+    }
+    val launcherToggleBridge = remember(togglePrefs) {
+        object : LauncherFeatureToggleBridge {
+            override fun loadToggles(): Map<String, Boolean> =
+                togglePrefs.all.mapNotNull { (k, v) -> (v as? Boolean)?.let { k to it } }.toMap()
+
+            override fun setToggle(key: String, enabled: Boolean) {
+                togglePrefs.edit().putBoolean(key, enabled).apply()
+            }
+        }
     }
     val shortcutBridge = remember(context) {
         VirtualAppShortcutBridge(context = context, hostPackage = context.packageName)
@@ -162,6 +190,13 @@ fun HermesSuperAppScreen(
                             }.onFailure {
                                 FaserfLogger.w("HermesSuperApp", "Failed opening URL $url", it)
                             }
+                        },
+                        automationStore = automationStore,
+                        launcherToggleBridge = launcherToggleBridge,
+                        liveEventStream = liveEventStream,
+                        onCopyText = { text ->
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            cm?.setPrimaryClip(ClipData.newPlainText("Hermes", text))
                         },
                     )
                 }

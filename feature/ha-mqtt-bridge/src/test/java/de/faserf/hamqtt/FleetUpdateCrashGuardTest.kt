@@ -38,7 +38,9 @@ class FleetUpdateCrashGuardTest {
             every { current } returns de.faserf.common.FaserfRuntimeConfig()
         }
         val updateRepo = mockk<UpdateRepository> {
-            coEvery { check(any(), any(), any(), any(), any(), any(), any(), any()) } throws IllegalStateException("closed")
+            coEvery {
+                check(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            } throws IllegalStateException("closed")
         }
         val checkers = FleetUpdateCheckers(
             context = context,
@@ -70,7 +72,9 @@ class FleetUpdateCrashGuardTest {
             every { current } returns de.faserf.common.FaserfRuntimeConfig()
         }
         val updateRepo = mockk<UpdateRepository> {
-            coEvery { check(any(), any(), any(), any(), any(), any(), any(), any()) } throws CancellationException("cancelled")
+            coEvery {
+                check(any(), any(), any(), any(), any(), any(), any(), any(), any(), any())
+            } coAnswers { throw CancellationException("cancelled") }
         }
         val checkers = FleetUpdateCheckers(
             context = context,

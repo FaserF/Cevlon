@@ -9,7 +9,6 @@ import html
 import json
 import logging
 import os
-import sys
 import time
 
 import aiohttp
@@ -26,9 +25,6 @@ from .webhooks import (
 )
 from .webhooks_extra_helpers import (  # noqa: F401
     _ACTIVE_PR_REVIEWS,
-    _GH_EVENT_DEDUP,
-    _GH_EVENT_DEDUP_TTL_SEC,
-    _forward_whatsapp_to_hermes,
     _is_bot_sender,
     _komodo_call,
     _run_on_demand_pr_review,
@@ -41,11 +37,21 @@ from .webhooks_extra_helpers import (  # noqa: F401
 )
 
 log = logging.getLogger("hub.webhooks.extra")
-_HERMES_SCRIPTS_DIR = os.path.join(
-    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "personal", "hermes", "scripts"
-)
 
 extra_webhook_routes = web.RouteTableDef()
+
+
+async def _forward_whatsapp_to_hermes(prompt: str, sender_name: str) -> dict:
+    from .upstream import UpstreamError, upstream
+
+    try:
+        return await upstream.hermes("POST", "/api/sessions/default/chat", {"message": prompt, "source": "whatsapp"})
+    except UpstreamError:
+        sess = await upstream.hermes(
+            "POST", "/api/sessions", {"title": f"WhatsApp: {sender_name}", "source": "whatsapp"}
+        )
+        sid = sess.get("id") or sess.get("session_id") or "default"
+        return await upstream.hermes("POST", f"/api/sessions/{sid}/chat", {"message": prompt, "source": "whatsapp"})
 
 
 @extra_webhook_routes.post("/api/webhook/cloudplow")
@@ -175,8 +181,12 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
 
     target_number = clean_sender or sender_number
     try:
-        if _HERMES_SCRIPTS_DIR not in sys.path:
-            sys.path.insert(0, _HERMES_SCRIPTS_DIR)
+        import sys
+        from pathlib import Path
+
+        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
         import world_state_engine
 
         world_state_engine.extract_implicit_intents_from_text(text, source=f"whatsapp:{sender_name}")
@@ -285,7 +295,7 @@ async def github_pr_webhook(request: web.Request) -> web.Response:
 
     gh_event = request.headers.get("X-GitHub-Event", "").strip().lower()
     action = str(payload.get("action") or "").lower()
-    repo = str((payload.get("repository") or {}).get("full_name") or payload.get("repo") or "FaserF/smarthome-launcher")
+    repo = str((payload.get("repository") or {}).get("full_name") or payload.get("repo") or "FaserF/Cevlon")
 
     if gh_event == "workflow_job" and action == "queued":
         job_obj = payload.get("workflow_job") or {}
@@ -437,11 +447,8 @@ async def youtube_webhook(request: web.Request) -> web.Response:
     if yt_secret:
         sig_hdr = (request.headers.get("X-Hub-Signature") or request.headers.get("X-Hub-Signature-256") or "").strip()
         algo, _, provided_hex = sig_hdr.partition("=")
-        expected_hex = hmac.new(
-            yt_secret.encode("utf-8"),
-            raw_body.encode("utf-8"),
-            hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1,
-        ).hexdigest()
+        digest_fn = hashlib.sha256 if algo.lower() == "sha256" else hashlib.sha1
+        expected_hex = hmac.new(yt_secret.encode("utf-8"), raw_body.encode("utf-8"), digest_fn).hexdigest()
         if not provided_hex or not hmac.compare_digest(provided_hex.lower(), expected_hex.lower()):
             return web.json_response({"error": "invalid signature"}, status=401)
     err_kind, parsed = parse_youtube_webhook_payload(raw_body)

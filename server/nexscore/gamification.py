@@ -1,8 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
+# fmt: off
 """CUSM-derived NexScore gamification engine (XP curve, caps, quests, streaks, achievements)."""
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import math
 import time
@@ -10,22 +12,15 @@ from datetime import datetime
 from typing import Any
 
 from .gamification_catalog import (
+    BOARD_GAME_IDS,
+    DAILY_QUEST_TEMPLATES,
+    DIGITAL_GAME_IDS,
+    PARTY_GAME_IDS,
+    SCOREBOARD_GAME_IDS,
+    SUDOKU_GAME_IDS,
     AchievementDef,
     build_achievement_registry,
     get_total_available_exp,
-)
-from .gamification_helpers import (
-    PLACEMENT_BONUS as _PLACEMENT_BONUS,  # noqa: F401
-)
-from .gamification_helpers import (
-    SUDOKU_BASE_XP as _SUDOKU_BASE_XP,  # noqa: F401
-)
-from .gamification_helpers import (
-    compute_session_xp_breakdown,
-    generate_daily_quests,
-)
-from .gamification_helpers import (
-    game_category as _game_category,  # noqa: F401
 )
 from .gamification_views import (
     BOT_ELO_RATINGS,
@@ -49,11 +44,32 @@ EXP_FACTOR = 250
 MIN_SESSION_DURATION_S = 30
 MAX_PROCESSED_SESSIONS = 2000
 MAX_RECENT_XP_EVENTS = 500
-
+_SUDOKU_BASE_XP: dict[str, int] = {
+    "easy": 35,
+    "mini": 35,
+    "medium": 60,
+    "hard": 95,
+    "killer": 120,
+    "expert": 150,
+}
+_PLACEMENT_BONUS: dict[int, int] = {1: 60, 2: 30, 3: 15}
 
 def _is_bot(entry: dict[str, Any]) -> bool:
     return bool(entry.get("is_bot") or entry.get("isBot"))
 
+def _game_category(game_id: str) -> str:
+    gid = game_id.strip().lower()
+    if gid in PARTY_GAME_IDS:
+        return "party"
+    if gid in SUDOKU_GAME_IDS or gid.startswith("sudoku"):
+        return "sudoku"
+    if gid in BOARD_GAME_IDS:
+        return "board"
+    if gid in DIGITAL_GAME_IDS:
+        return "digital"
+    if gid in SCOREBOARD_GAME_IDS:
+        return "scoreboard"
+    return "generic"
 
 class NexScoreGamificationService:
     """Thread-safe gamification engine backed by ``NexScoreSyncStore``."""
@@ -140,7 +156,26 @@ class NexScoreGamificationService:
         now: datetime | None = None,
     ) -> list[dict[str, Any]]:
         """Generate 2 deterministic MD5-seeded daily quests avoiding yesterday's IDs."""
-        return generate_daily_quests(player_id, profile, now=now)
+        today_str = now_utc(now).strftime("%Y-%m-%d")
+        dq = dict(profile.get("daily_quests") or {})
+        by_id = {q["id"]: q for q in DAILY_QUEST_TEMPLATES}
+        if dq.get("date") == today_str and isinstance(dq.get("ids"), list) and len(dq["ids"]) == 2:
+            existing = [by_id[qid] for qid in dq["ids"] if qid in by_id]
+            if len(existing) == 2:
+                return existing
+
+        previous_ids = set(dq.get("ids") or dq.get("previous_ids") or [])
+        candidates = [q for q in DAILY_QUEST_TEMPLATES if q["id"] not in previous_ids]
+        if len(candidates) < 2:
+            candidates = list(DAILY_QUEST_TEMPLATES)
+
+        seed = int(hashlib.md5(f"{player_id}:{today_str}".encode(), usedforsecurity=False).hexdigest(), 16)
+        q1 = candidates[seed % len(candidates)]
+        remaining = [q for q in candidates if q["id"] != q1["id"]]
+        q2 = remaining[(seed // len(candidates)) % len(remaining)]
+        dq.update({"previous_ids": list(previous_ids), "date": today_str, "ids": [q1["id"], q2["id"]], "completed": [], "progress": {}})
+        profile["daily_quests"] = dq
+        return [q1, q2]
 
     def compute_session_xp(
         self,
@@ -154,19 +189,31 @@ class NexScoreGamificationService:
         difficulty: str | None = None,
     ) -> dict[str, Any]:
         """Compute deterministic XP breakdown for a single participant."""
-        return compute_session_xp_breakdown(
-            game_id=game_id,
-            rank=rank,
-            won=won,
-            player_count=player_count,
-            play_streak=play_streak,
-            win_streak=win_streak,
-            difficulty=difficulty,
-        )
+        category = _game_category(game_id)
+        if category == "party":
+            base_xp = 30
+        elif category == "sudoku":
+            base_xp = _SUDOKU_BASE_XP.get(str(difficulty or "medium").strip().lower(), 60)
+        else:
+            base_xp = 40
 
-    def _update_streaks(
-        self, profile: dict[str, Any], *, won: bool, today_str: str, now_dt: datetime
-    ) -> tuple[int, int]:
+        resolved_rank = 1 if (rank is None and won) else rank
+        placement_bonus = _PLACEMENT_BONUS.get(resolved_rank, 0) if resolved_rank else 0
+        multiplayer_scale = 1.30 if player_count >= 4 else (1.15 if player_count >= 2 else 1.0)
+        streak_mult = 1.0 + min(0.5, max(0, play_streak - 1) * 0.05)
+        win_streak_bonus = 10 * min(5, max(0, win_streak - 1)) if won and win_streak >= 2 else 0
+        total = round((base_xp + placement_bonus) * multiplayer_scale * streak_mult) + win_streak_bonus
+        return {
+            "category": category,
+            "base_xp": base_xp,
+            "placement_bonus": placement_bonus,
+            "multiplayer_scale": multiplayer_scale,
+            "play_streak_multiplier": round(streak_mult, 2),
+            "win_streak_bonus": win_streak_bonus,
+            "total_xp": total,
+        }
+
+    def _update_streaks(self, profile: dict[str, Any], *, won: bool, today_str: str, now_dt: datetime) -> tuple[int, int]:
         ps = dict(profile.get("play_streak") or {"current": 0, "best": 0, "last_date": ""})
         last_date = str(ps.get("last_date") or "")
         if last_date == today_str:
@@ -185,9 +232,7 @@ class NexScoreGamificationService:
         ws = dict(profile.get("win_streak") or {"current": 0, "best": 0, "last_win_at": ""})
         if won:
             w_cur = int(ws.get("current", 0) or 0) + 1
-            ws.update(
-                {"current": w_cur, "best": max(int(ws.get("best", 0) or 0), w_cur), "last_win_at": now_dt.isoformat()}
-            )
+            ws.update({"current": w_cur, "best": max(int(ws.get("best", 0) or 0), w_cur), "last_win_at": now_dt.isoformat()})
         else:
             w_cur = 0
             ws["current"] = 0
@@ -198,9 +243,7 @@ class NexScoreGamificationService:
         stats["win_streak_best"] = max(int(stats.get("win_streak_best", 0) or 0), int(ws["best"]))
         return p_cur, w_cur
 
-    def _check_achievements(
-        self, profile: dict[str, Any], *, special_triggers: set[str], now_iso: str
-    ) -> list[dict[str, Any]]:
+    def _check_achievements(self, profile: dict[str, Any], *, special_triggers: set[str], now_iso: str) -> list[dict[str, Any]]:
         unlocked: dict[str, Any] = dict(profile.get("unlocked_achievements") or {})
         stats: dict[str, Any] = profile.get("stats") or {}
         newly: list[dict[str, Any]] = []
@@ -243,13 +286,7 @@ class NexScoreGamificationService:
         if duration_raw is not None:
             try:
                 if float(duration_raw) < MIN_SESSION_DURATION_S:
-                    return {
-                        "ok": True,
-                        "session_id": session_id,
-                        "skipped": True,
-                        "reason": "session_too_short",
-                        "awards_by_player": {},
-                    }
+                    return {"ok": True, "session_id": session_id, "skipped": True, "reason": "session_too_short", "awards_by_player": {}}
             except (TypeError, ValueError) as exc:
                 _LOGGER.debug("Ignoring invalid session duration_s=%r: %s", duration_raw, exc)
 
@@ -261,9 +298,7 @@ class NexScoreGamificationService:
         today_str = now_dt.strftime("%Y-%m-%d")
         now_iso = now_dt.isoformat()
         season = season_key(now_dt)
-        game_id = (
-            str(session.get("game_id") or session.get("gameType") or session.get("game") or "generic").strip().lower()
-        )
+        game_id = str(session.get("game_id") or session.get("gameType") or session.get("game") or "generic").strip().lower()
         difficulty = session.get("difficulty")
         is_room = bool(session.get("is_room") or session.get("room_code"))
         host_id = str(session.get("host_id") or "")
@@ -326,14 +361,7 @@ class NexScoreGamificationService:
             )
             quests = self.get_or_generate_daily_quests(pid, profile, now=now_dt)
             quests_now = advance_daily_quests(
-                profile,
-                quests,
-                game_id=game_id,
-                category=breakdown["category"],
-                won=won,
-                is_room=is_room,
-                is_host=is_host,
-                player_count=player_count,
+                profile, quests, game_id=game_id, category=breakdown["category"], won=won, is_room=is_room, is_host=is_host, player_count=player_count
             )
 
             specials: set[str] = set()
@@ -348,10 +376,7 @@ class NexScoreGamificationService:
             if bool(session.get("cross_platform")) or len({str(x).lower() for x in platforms if x}) >= 2:
                 specials.add("cross_platform")
             if breakdown["category"] == "sudoku" and won:
-                if (
-                    str(difficulty or "").lower() == "expert"
-                    and int(p_entry.get("mistakes", session.get("mistakes", 1)) or 0) == 0
-                ):
+                if str(difficulty or "").lower() == "expert" and int(p_entry.get("mistakes", session.get("mistakes", 1)) or 0) == 0:
                     specials.add("sudoku_expert_flawless")
                 if bool(session.get("time_attack")) or (duration_raw is not None and float(duration_raw) <= 180):
                     specials.add("sudoku_time_attack")
@@ -379,9 +404,7 @@ class NexScoreGamificationService:
             }
         return {"ok": True, "session_id": session_id, "skipped": False, "awards_by_player": awards_by_player}
 
-    def run_retroactive_check(
-        self, player_id: str, *, now: datetime | None = None
-    ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    def run_retroactive_check(self, player_id: str, *, now: datetime | None = None) -> tuple[dict[str, Any], list[dict[str, Any]]]:
         """Backfill missed sessions from ``sessions.json`` and check locked achievements (max 1x/UTC day)."""
         now_dt = now_utc(now)
         today_str = now_dt.strftime("%Y-%m-%d")
@@ -466,17 +489,10 @@ class NexScoreGamificationService:
         )
         if skipped:
             return {"ok": True, "skipped": True, "reason": reason, "xp_gained": 0}
-        self._record_xp_event(
-            profile, now_iso=now_dt.isoformat(), game_id=norm_domain, xp=xp_gain, season=season_key(now_dt)
-        )
+        self._record_xp_event(profile, now_iso=now_dt.isoformat(), game_id=norm_domain, xp=xp_gain, season=season_key(now_dt))
         new_lvl, _ = self._apply_level_with_cap(profile, today_str)
         self._save_profile(profile)
         return {
-            "ok": True,
-            "skipped": False,
-            "domain": norm_domain,
-            "xp_gained": xp_gain,
-            "xp_total": int(profile["xp"]),
-            "level": new_lvl,
-            "external_game_minutes_today": ext_min,
+            "ok": True, "skipped": False, "domain": norm_domain, "xp_gained": xp_gain,
+            "xp_total": int(profile["xp"]), "level": new_lvl, "external_game_minutes_today": ext_min,
         }

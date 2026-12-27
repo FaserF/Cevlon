@@ -4,7 +4,7 @@ version: 1.0.0
 schema_version: "2.0"
 author: FaserF
 description: Translates Home Assistant Foodsharing baskets, pickup slots, and bell notifications into actionable alerts.
-url: https://github.com/FaserF/smarthome-launcher/tree/main/plugins/ha-foodsharing-alerts
+url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts
 kind: notification_source
 category: community
 virtual_app_id:

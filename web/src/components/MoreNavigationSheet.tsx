@@ -18,7 +18,7 @@ export interface MoreNavigationSheetProps {
 }
 
 /**
- * Mobile Liquid Glass overflow sheet for secondary Hub routes & quick display toggles.
+ * Mobile overflow sheet for secondary Hub routes & quick display toggles.
  */
 export function MoreNavigationSheet({
   open,
@@ -96,8 +96,9 @@ export function MoreNavigationSheet({
             <div className="flex gap-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-0.5">
               {([
                 ["system", Monitor, t("settings.theme_system")],
-                ["dark", Moon, t("settings.theme_dark")],
                 ["light", Sun, t("settings.theme_light")],
+                ["dark", Moon, t("settings.theme_dark")],
+                ["oled", Sparkles, "Pure Black (OLED)"],
               ] as const).map(([id, Icon, label]) => (
                 <button
                   key={id}

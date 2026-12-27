@@ -54,7 +54,6 @@ internal fun resolveVirtualAppIdForFeedCard(card: SmartFeedCard): String? {
             VirtualAppRegistry.CORE_GOOGLE_HOME
         key == "alert" || action == "open_notification_hub" || id.startsWith("hub_") ->
             VirtualAppRegistry.CORE_MESSAGING_HUB
-        key == "deal" -> VirtualAppRegistry.HERMES_SHOP_STUDIO
         id.contains("update") -> VirtualAppRegistry.CORE_UPDATES
         id.contains("store") -> VirtualAppRegistry.CORE_STORE
         id.contains("remote") -> VirtualAppRegistry.CORE_TV_REMOTE

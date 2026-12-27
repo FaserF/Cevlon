@@ -59,7 +59,7 @@ describe("Music Pro UI & Bitwarden-style Offline Sync", () => {
 
   it("renders WavyProgress with aria progress", () => {
     render(<WavyProgress progress={0.42} playing />);
-    expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("42");
+    expect(screen.getByRole("slider", { name: "Playback progress" }).getAttribute("aria-valuenow")).toBe("42");
   });
 
   it("supports Classic/Spicy/Karaoke lyrics modes and offset buttons", () => {

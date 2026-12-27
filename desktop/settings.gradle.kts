@@ -67,9 +67,11 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:recommendation-core")).using(project(":recommendation-core"))
             substitute(module("de.faserf:wallpaper-style-core")).using(project(":wallpaper-style-core"))
             substitute(module("de.faserf:design-tokens")).using(project(":design-tokens"))
+            substitute(module("de.faserf:hermes-domain-core")).using(project(":hermes-domain-core"))
             substitute(module("de.faserf:ecosystem-core")).using(project(":ecosystem-core"))
             substitute(module("de.faserf:media-core")).using(project(":media-core"))
             substitute(module("de.faserf:updater-core")).using(project(":updater-core"))
+            substitute(module("de.faserf:virtual-apps-model")).using(project(":virtual-apps-model"))
             substitute(module("de.faserf:virtual-apps-core")).using(project(":virtual-apps-core"))
             substitute(module("de.faserf:tv-remote-core")).using(project(":tv-remote-core"))
             substitute(module("de.faserf:tv-shell-core")).using(project(":tv-shell-core"))
@@ -77,6 +79,7 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:app-control-core")).using(project(":app-control-core"))
             substitute(module("de.faserf:video-bridge-core")).using(project(":video-bridge-core"))
             substitute(module("de.faserf:integration-core")).using(project(":integration-core"))
+            substitute(module("de.faserf:universal-search-engine")).using(project(":universal-search-engine"))
             substitute(module("de.faserf:privatedns-core")).using(project(":privatedns-core"))
             substitute(module("de.faserf:pixel-ai-core")).using(project(":pixel-ai-core"))
             substitute(module("de.faserf:notify-core")).using(project(":notify-core"))
@@ -90,6 +93,7 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:device-mesh-core")).using(project(":device-mesh-core"))
             substitute(module("de.faserf:config-backup-core")).using(project(":config-backup-core"))
             substitute(module("de.faserf:switchcraft-core")).using(project(":switchcraft-core"))
+            substitute(module("de.faserf:hermes-domain-core")).using(project(":hermes-domain-core"))
         }
     }
 }
