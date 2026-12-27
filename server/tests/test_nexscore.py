@@ -163,49 +163,54 @@ def test_rooms_create_join_ws_broadcast_and_cleanup(monkeypatch: pytest.MonkeyPa
     rooms = NexScoreRoomManager(ttl_ms=1_000)
     client, _ = _build_app(tmp_path, enabled=True, rooms=rooms)
 
-    create_resp = client.post(
-        "/api/v1/nexscore/rooms",
-        json={"game_type": "sipdeck", "host_name": "HostPlayer", "initial_state": {"round": 1}},
-    )
-    assert create_resp.status_code == 201
-    room = create_resp.json()["room"]
-    code = room["code"]
-    assert re.fullmatch(r"\d{5}", code)
+    with client:
+        create_resp = client.post(
+            "/api/v1/nexscore/rooms",
+            json={"game_type": "sipdeck", "host_name": "HostPlayer", "initial_state": {"round": 1}},
+        )
+        assert create_resp.status_code == 201
+        room = create_resp.json()["room"]
+        code = room["code"]
+        assert re.fullmatch(r"\d{5}", code)
 
-    fetch = client.get(f"/api/v1/nexscore/rooms/{code}")
-    assert fetch.status_code == 200
-    assert fetch.json()["room"]["game_type"] == "sipdeck"
-    assert client.get("/api/v1/nexscore/rooms/abc").status_code == 404
+        fetch = client.get(f"/api/v1/nexscore/rooms/{code}")
+        assert fetch.status_code == 200
+        assert fetch.json()["room"]["game_type"] == "sipdeck"
+        assert client.get("/api/v1/nexscore/rooms/abc").status_code == 404
 
-    with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=HostPlayer&player_id=h1") as ws_host:
-        snap1 = ws_host.receive_json()
-        assert snap1["type"] == "room_snapshot"
-        assert snap1["you"]["id"] == "h1"
+        with client.websocket_connect(
+            f"/api/v1/nexscore/rooms/{code}/ws?player_name=HostPlayer&player_id=h1"
+        ) as ws_host:
+            snap1 = ws_host.receive_json()
+            assert snap1["type"] == "room_snapshot"
+            assert snap1["you"]["id"] == "h1"
 
-        with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=Guest&player_id=g1") as ws_guest:
-            snap2 = ws_guest.receive_json()
-            assert snap2["type"] == "room_snapshot"
-            assert snap2["room"]["player_count"] >= 2
+            with client.websocket_connect(
+                f"/api/v1/nexscore/rooms/{code}/ws?player_name=Guest&player_id=g1"
+            ) as ws_guest:
+                snap2 = ws_guest.receive_json()
+                assert snap2["type"] == "room_snapshot"
+                assert snap2["room"]["player_count"] >= 2
 
-            joined_msg = ws_host.receive_json()
-            assert joined_msg["type"] == "player_joined"
-            assert joined_msg["player"]["name"] == "Guest"
+                joined_msg = ws_host.receive_json()
+                assert joined_msg["type"] == "player_joined"
+                assert joined_msg["player"]["name"] == "Guest"
 
-            ws_host.send_json({"type": "state_update", "state": {"round": 2, "card_idx": 7}})
-            u_host = ws_host.receive_json()
-            u_guest = ws_guest.receive_json()
-            assert u_host["type"] == "state_updated"
-            assert u_guest["state"] == {"round": 2, "card_idx": 7}
+                ws_host.send_json({"type": "state_update", "state": {"round": 2, "card_idx": 7}})
+                u_host = ws_host.receive_json()
+                u_guest = ws_guest.receive_json()
+                assert u_host["type"] == "state_updated"
+                assert u_guest["state"] == {"round": 2, "card_idx": 7}
 
-            ws_guest.send_json({"type": "event", "event": "buzz", "payload": {"player": "Guest"}})
-            e_host = ws_host.receive_json()
-            e_guest = ws_guest.receive_json()
-            assert e_host["type"] == "event"
-            assert e_guest["event"] == "buzz"
+                ws_guest.send_json({"type": "event", "event": "buzz", "payload": {"player": "Guest"}})
+                e_host = ws_host.receive_json()
+                e_guest = ws_guest.receive_json()
+                assert e_host["type"] == "event"
+                assert e_guest["event"] == "buzz"
 
-        left_msg = ws_host.receive_json()
-        assert left_msg["type"] == "player_left"
-        assert left_msg["player"]["id"] == "g1"
+            left_msg = ws_host.receive_json()
+            assert left_msg["type"] == "player_left"
+            assert left_msg["player"]["id"] == "g1"
 
     # Stale cleanup removes idle room
     future_ms = int(time.time() * 1000) + 5_000
@@ -380,55 +385,56 @@ def test_rooms_list_delete_envelope_and_sudoku_claim(monkeypatch: pytest.MonkeyP
     monkeypatch.delenv("NEXSCORE_ENABLED", raising=False)
     client, _ = _build_app(tmp_path, enabled=True)
 
-    c_resp = client.post(
-        "/api/v1/nexscore/rooms",
-        json={"game_id": "sudoku_coop", "host_name": "Ada", "host_id": "ada", "locked_clients": ["c9"]},
-    )
-    assert c_resp.status_code == 201
-    code = c_resp.json()["room"]["code"]
-    assert c_resp.json()["room"]["game_id"] == "sudoku_coop"
-    assert c_resp.json()["room"]["version"] == 1
+    with client:
+        c_resp = client.post(
+            "/api/v1/nexscore/rooms",
+            json={"game_id": "sudoku_coop", "host_name": "Ada", "host_id": "ada", "locked_clients": ["c9"]},
+        )
+        assert c_resp.status_code == 201
+        code = c_resp.json()["room"]["code"]
+        assert c_resp.json()["room"]["game_id"] == "sudoku_coop"
+        assert c_resp.json()["room"]["version"] == 1
 
-    listed = client.get("/api/v1/nexscore/rooms")
-    assert listed.status_code == 200
-    assert any(r["code"] == code and r["game_id"] == "sudoku_coop" for r in listed.json()["rooms"])
+        listed = client.get("/api/v1/nexscore/rooms")
+        assert listed.status_code == 200
+        assert any(r["code"] == code and r["game_id"] == "sudoku_coop" for r in listed.json()["rooms"])
 
-    with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=Ada&player_id=ada") as ws1:
-        ws1.receive_json()  # snapshot
-        with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=Bob&player_id=bob") as ws2:
-            ws2.receive_json()  # snapshot
-            ws1.receive_json()  # player_joined
+        with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=Ada&player_id=ada") as ws1:
+            ws1.receive_json()  # snapshot
+            with client.websocket_connect(f"/api/v1/nexscore/rooms/{code}/ws?player_name=Bob&player_id=bob") as ws2:
+                ws2.receive_json()  # snapshot
+                ws1.receive_json()  # player_joined
 
-            ws1.send_json({"type": "state_update", "state": {"turn": 2}, "locked_clients": ["bob"]})
-            u1 = ws1.receive_json()
-            u2 = ws2.receive_json()
-            assert u1["type"] == "state_updated"
-            assert u1["game_id"] == "sudoku_coop"
-            assert u1["host_id"] == "ada"
-            assert u1["version"] == 2
-            assert u1["locked_clients"] == ["bob"]
-            assert u2["version"] == 2
+                ws1.send_json({"type": "state_update", "state": {"turn": 2}, "locked_clients": ["bob"]})
+                u1 = ws1.receive_json()
+                u2 = ws2.receive_json()
+                assert u1["type"] == "state_updated"
+                assert u1["game_id"] == "sudoku_coop"
+                assert u1["host_id"] == "ada"
+                assert u1["version"] == 2
+                assert u1["locked_clients"] == ["bob"]
+                assert u2["version"] == 2
 
-            ws2.send_json({"type": "sudoku_cell_claim", "row": 0, "col": 3, "value": 7})
-            claim1 = ws1.receive_json()
-            claim2 = ws2.receive_json()
-            assert claim1["type"] == "sudoku_cell_claim"
-            assert claim1["accepted"] is True
-            assert claim1["cell"] == "0,3"
-            assert claim2["state"]["sudoku_claims"]["0,3"]["value"] == 7
+                ws2.send_json({"type": "sudoku_cell_claim", "row": 0, "col": 3, "value": 7})
+                claim1 = ws1.receive_json()
+                claim2 = ws2.receive_json()
+                assert claim1["type"] == "sudoku_cell_claim"
+                assert claim1["accepted"] is True
+                assert claim1["cell"] == "0,3"
+                assert claim2["state"]["sudoku_claims"]["0,3"]["value"] == 7
 
-            # Another non-host client cannot overwrite Bob's claim (host Ada can)
-            ws1.send_json({"type": "sudoku_cell_claim", "row": 0, "col": 3, "value": 9})
-            override = ws1.receive_json()
-            ws2.receive_json()
-            assert override["accepted"] is True
-            assert override["value"] == 9
+                # Another non-host client cannot overwrite Bob's claim (host Ada can)
+                ws1.send_json({"type": "sudoku_cell_claim", "row": 0, "col": 3, "value": 9})
+                override = ws1.receive_json()
+                ws2.receive_json()
+                assert override["accepted"] is True
+                assert override["value"] == 9
 
-    del_resp = client.delete(f"/api/v1/nexscore/rooms/{code}")
-    assert del_resp.status_code == 200
-    assert del_resp.json()["closed"] is True
-    assert client.get(f"/api/v1/nexscore/rooms/{code}").status_code == 404
-    assert client.delete(f"/api/v1/nexscore/rooms/{code}").status_code == 404
+        del_resp = client.delete(f"/api/v1/nexscore/rooms/{code}")
+        assert del_resp.status_code == 200
+        assert del_resp.json()["closed"] is True
+        assert client.get(f"/api/v1/nexscore/rooms/{code}").status_code == 404
+        assert client.delete(f"/api/v1/nexscore/rooms/{code}").status_code == 404
 
 
 def test_ws_auth_enforced_when_hub_auth_configured(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
