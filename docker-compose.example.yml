@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Ready-to-run self-hosted Compose file for Smart Home Launcher Hub.
+# Ready-to-run self-hosted Compose file for Cevlon Hub.
 #
 # One-time bootstrap config lifecycle:
 #   1. mkdir -p ./data/import
@@ -11,9 +11,9 @@
 # HUB_SESSION_SECRET is auto-generated and persisted at /data/.session_secret if unset.
 
 services:
-  smarthome-launcher-hub:
+  cevlon-hub:
     image: ghcr.io/faserf/cevlon-hub:latest
-    container_name: smarthome-launcher-hub
+    container_name: cevlon-hub
     restart: unless-stopped
     ports:
       - "8198:8198"

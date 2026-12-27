@@ -122,9 +122,9 @@ docker compose -f docker-compose.example.yml up -d
 Or run directly with `docker run`:
 
 ```bash
-docker run -d --name smarthome-launcher-hub \
+docker run -d --name cevlon-hub \
   -p 8198:8198 \
-  -v smarthome-hub-data:/data \
+  -v cevlon-hub-data:/data \
   -e HUB_ENABLE_MEDIA=true \
   -e HUB_ENABLE_HERMES=true \
   ghcr.io/faserf/cevlon-hub:latest

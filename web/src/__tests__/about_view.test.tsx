@@ -22,8 +22,8 @@ describe("AboutView & /about route", () => {
         return new Response(
           JSON.stringify({
             ok: true,
-            service: "smarthome-launcher-hub",
-            app_name: "Smart Home Launcher Hub",
+            service: "cevlon-hub",
+            app_name: "Cevlon Hub",
             repo_slug: "FaserF/Cevlon",
             hub_version: "0.8.0",
             commit_id: "abc1234",

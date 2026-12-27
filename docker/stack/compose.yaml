@@ -55,8 +55,8 @@ services:
       - OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true
       - CLI_ALLOW_CONFIG_WRITES=true
       - CLI_EXTRA_PATHS=${CLI_EXTRA_PATHS:-/usr/local/bin}
-      - CONDUCTOR_HUB_URL=http://jarvis-hub:8090/conductor
-      - CONDUCTOR_SPOKESPERSON_URL=http://jarvis-hub:8090/conductor
+      - CONDUCTOR_HUB_URL=http://cevlon-hub:8090/conductor
+      - CONDUCTOR_SPOKESPERSON_URL=http://cevlon-hub:8090/conductor
     volumes:
       - ${STACK_DATA_DIR:-./data}/omniroute:/app/data
       - ${PASEO_HOME_DIR:-./paseo-home}/.local/bin:${PASEO_CONTAINER_BIN_DIR:-/usr/local/bin}:ro
@@ -64,9 +64,9 @@ services:
       - jarvis-net
     blkio_config:
       weight: 800
-  jarvis-hub:
-    image: ghcr.io/faserf/smarthome-launcher-hub:latest
-    container_name: jarvis-hub
+  cevlon-hub:
+    image: ghcr.io/faserf/cevlon-hub:latest
+    container_name: cevlon-hub
     init: true
     restart: unless-stopped
     security_opt:
@@ -151,8 +151,7 @@ services:
     networks:
       jarvis-net:
         aliases:
-          - smarthome-hub
-          - jarvis-hub
+          - cevlon-hub
       paseo-net: {}
       media-net: {}
   headscale:

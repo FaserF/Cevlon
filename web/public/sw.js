@@ -1,5 +1,5 @@
-/* Ingress-safe Service Worker for Smart Home Launcher Hub PWA (v2 rich push mesh) */
-const CACHE_NAME = "smarthome-launcher-hub-v2";
+/* Ingress-safe Service Worker for Cevlon Hub PWA (v2 rich push mesh) */
+const CACHE_NAME = "cevlon-hub-v2";
 const SHELL_ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./pwa-192.png", "./favicon.png"];
 
 self.addEventListener("install", (event) => {
