@@ -8,10 +8,18 @@
       "slug": "action-loop-assistant",
       "version": "1.0.0",
       "path": "action-loop-assistant",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -40,10 +48,18 @@
       "slug": "aegisbot",
       "version": "1.0.0",
       "path": "aegisbot",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -72,10 +88,18 @@
       "slug": "ambilight-spatial",
       "version": "1.0.0",
       "path": "ambilight-spatial",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -104,10 +128,26 @@
       "slug": "antigravity",
       "version": "1.0.0",
       "path": "antigravity",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 5,
+      "commit_count": 7,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "d9756f428528f95d3649bf0043ad11be2bceb777",
+          "short_sha": "d9756f42",
+          "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d9756f428528f95d3649bf0043ad11be2bceb777"
+        },
         {
           "date": "2026-12-26",
           "sha": "ce4a0db05e636468c1ce0964bc608b13e14ff81a",
@@ -160,10 +200,18 @@
       "slug": "app-store",
       "version": "1.0.0",
       "path": "app-store",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -200,10 +248,18 @@
       "slug": "cast-handoff",
       "version": "1.0.0",
       "path": "cast-handoff",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -232,10 +288,18 @@
       "slug": "dbf-transit",
       "version": "1.0.0",
       "path": "dbf-transit",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -264,10 +328,18 @@
       "slug": "eye-care-wellbeing",
       "version": "1.0.0",
       "path": "eye-care-wellbeing",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -296,10 +368,18 @@
       "slug": "finance-hub",
       "version": "1.0.0",
       "path": "finance-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -328,10 +408,18 @@
       "slug": "google-home",
       "version": "1.0.0",
       "path": "google-home",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -368,10 +456,18 @@
       "slug": "ha-foodsharing-alerts",
       "version": "1.0.0",
       "path": "ha-foodsharing-alerts",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -392,10 +488,18 @@
       "slug": "ha-kadermanager-events",
       "version": "1.0.0",
       "path": "ha-kadermanager-events",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1339d99afdd200f37bea3e9765c1b69b1d1aba37",
@@ -424,10 +528,18 @@
       "slug": "ha-mail-hub-notify",
       "version": "1.0.0",
       "path": "ha-mail-hub-notify",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -448,10 +560,18 @@
       "slug": "ha-mydealz-deals",
       "version": "1.0.0",
       "path": "ha-mydealz-deals",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -472,10 +592,18 @@
       "slug": "hermes-ai",
       "version": "1.0.0",
       "path": "hermes-ai",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -504,10 +632,18 @@
       "slug": "homeassistant",
       "version": "1.0.0",
       "path": "homeassistant",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-23",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -544,10 +680,18 @@
       "slug": "integrations-hub",
       "version": "1.0.0",
       "path": "integrations-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -576,10 +720,18 @@
       "slug": "jellyfin",
       "version": "1.0.0",
       "path": "jellyfin",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-23",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -616,10 +768,18 @@
       "slug": "kids-profiles",
       "version": "1.0.0",
       "path": "kids-profiles",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -648,10 +808,26 @@
       "slug": "media-hub",
       "version": "1.0.0",
       "path": "media-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-23",
-      "commit_count": 3,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "6e15fbf4528cc4cdb2610cbd89d84e3c060645a3",
+          "short_sha": "6e15fbf4",
+          "subject": "docs: overhaul Cevlon README and docs to unified standard",
+          "type": "docs",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/6e15fbf4528cc4cdb2610cbd89d84e3c060645a3"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -688,10 +864,18 @@
       "slug": "messaging-hub",
       "version": "1.0.0",
       "path": "messaging-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -728,10 +912,18 @@
       "slug": "morphe",
       "version": "1.0.0",
       "path": "morphe",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "f60b387823912d264ced565d544c900d4f06ad74",
@@ -760,10 +952,18 @@
       "slug": "mqtt-bridge",
       "version": "1.0.0",
       "path": "mqtt-bridge",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -792,10 +992,26 @@
       "slug": "nexscore",
       "version": "1.0.0",
       "path": "nexscore",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "d9756f428528f95d3649bf0043ad11be2bceb777",
+          "short_sha": "d9756f42",
+          "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/d9756f428528f95d3649bf0043ad11be2bceb777"
+        },
         {
           "date": "2026-12-26",
           "sha": "0ca0ae3b950f451cfa8d827df99b5141b869bf88",
@@ -824,10 +1040,18 @@
       "slug": "noise-janitor-digest",
       "version": "1.0.0",
       "path": "noise-janitor-digest",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -856,10 +1080,18 @@
       "slug": "notification-blocker",
       "version": "1.0.0",
       "path": "notification-blocker",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -888,10 +1120,18 @@
       "slug": "omnidesk-peripherals",
       "version": "1.0.0",
       "path": "omnidesk-peripherals",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "f60b387823912d264ced565d544c900d4f06ad74",
@@ -920,10 +1160,18 @@
       "slug": "omniroute",
       "version": "1.0.0",
       "path": "omniroute",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -952,10 +1200,18 @@
       "slug": "openwrt",
       "version": "1.0.0",
       "path": "openwrt",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -984,10 +1240,18 @@
       "slug": "otp-parcel-extractor",
       "version": "1.0.0",
       "path": "otp-parcel-extractor",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1016,10 +1280,18 @@
       "slug": "paperless",
       "version": "1.0.0",
       "path": "paperless",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1048,10 +1320,18 @@
       "slug": "private-dns",
       "version": "1.0.0",
       "path": "private-dns",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1080,10 +1360,18 @@
       "slug": "pwa-apps",
       "version": "1.0.0",
       "path": "pwa-apps",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1112,10 +1400,18 @@
       "slug": "routines",
       "version": "1.0.0",
       "path": "routines",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1144,10 +1440,18 @@
       "slug": "seerr",
       "version": "1.0.0",
       "path": "seerr",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-23",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1184,10 +1488,18 @@
       "slug": "shielddns",
       "version": "1.0.0",
       "path": "shielddns",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1216,10 +1528,18 @@
       "slug": "shorts-hub",
       "version": "1.0.0",
       "path": "shorts-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1248,10 +1568,18 @@
       "slug": "smart-reply-drafter",
       "version": "1.0.0",
       "path": "smart-reply-drafter",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1280,10 +1608,18 @@
       "slug": "soundscapes",
       "version": "1.0.0",
       "path": "soundscapes",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1312,10 +1648,18 @@
       "slug": "source-android-os",
       "version": "1.0.0",
       "path": "source-android-os",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1336,10 +1680,18 @@
       "slug": "source-ha-notifications",
       "version": "1.0.0",
       "path": "source-ha-notifications",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1360,10 +1712,18 @@
       "slug": "source-redroid",
       "version": "1.0.0",
       "path": "source-redroid",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1384,10 +1744,18 @@
       "slug": "source-system-live",
       "version": "1.0.0",
       "path": "source-system-live",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1408,10 +1776,18 @@
       "slug": "source-wellbeing",
       "version": "1.0.0",
       "path": "source-wellbeing",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1432,10 +1808,18 @@
       "slug": "source-windows-os",
       "version": "1.0.0",
       "path": "source-windows-os",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "1396110522bf8fe2338092fd5645493a7e05f3aa",
@@ -1456,10 +1840,18 @@
       "slug": "streaming-hub",
       "version": "1.0.0",
       "path": "streaming-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1496,10 +1888,26 @@
       "slug": "switchcraft",
       "version": "1.0.0",
       "path": "switchcraft",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "3b54a11089bfc6b35ddc4477aca0cc349d855dab",
+          "short_sha": "3b54a110",
+          "subject": "feat(switchcraft): elevate SwitchCraft to first-class cross-platform packaging studio",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/3b54a11089bfc6b35ddc4477aca0cc349d855dab"
+        },
         {
           "date": "2026-12-26",
           "sha": "f60b387823912d264ced565d544c900d4f06ad74",
@@ -1520,10 +1928,18 @@
       "slug": "tailscale",
       "version": "1.0.0",
       "path": "tailscale",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1552,10 +1968,18 @@
       "slug": "tv-remote",
       "version": "1.0.0",
       "path": "tv-remote",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1584,10 +2008,18 @@
       "slug": "update-source-android-system",
       "version": "1.0.0",
       "path": "update-source-android-system",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "0b2893abab72b704182031dd7d2f77d583690dc2",
@@ -1608,10 +2040,18 @@
       "slug": "update-source-apps",
       "version": "1.0.0",
       "path": "update-source-apps",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "0b2893abab72b704182031dd7d2f77d583690dc2",
@@ -1632,10 +2072,18 @@
       "slug": "update-source-homeassistant",
       "version": "1.0.0",
       "path": "update-source-homeassistant",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "31f578a748c38ecf515941c2f4a502c778ba7be6",
@@ -1664,10 +2112,18 @@
       "slug": "update-source-launcher-ota",
       "version": "1.0.0",
       "path": "update-source-launcher-ota",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "6a15d47b8617e124caa1c0143f63bf80d7e4959c",
@@ -1696,10 +2152,18 @@
       "slug": "update-source-launcher-plugins",
       "version": "1.0.0",
       "path": "update-source-launcher-plugins",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "0b2893abab72b704182031dd7d2f77d583690dc2",
@@ -1720,10 +2184,18 @@
       "slug": "update-source-morphe",
       "version": "1.0.0",
       "path": "update-source-morphe",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "0b2893abab72b704182031dd7d2f77d583690dc2",
@@ -1744,10 +2216,18 @@
       "slug": "updates-hub",
       "version": "1.0.0",
       "path": "updates-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1776,10 +2256,18 @@
       "slug": "video-hub",
       "version": "1.0.0",
       "path": "video-hub",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1808,10 +2296,18 @@
       "slug": "virtual-android",
       "version": "1.0.0",
       "path": "virtual-android",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "bc5fad26dc0bae22d2b01798ea122ce0af8aaac2",
@@ -1987,10 +2483,18 @@
     "custom-audio-provider": {
       "slug": "custom-audio-provider",
       "path": "examples/custom-audio-provider",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "98ad942f3f1ed6ad89db61206b467747d7b1c83c",
@@ -2010,10 +2514,18 @@
     "custom-media-connector": {
       "slug": "custom-media-connector",
       "path": "examples/custom-media-connector",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "98ad942f3f1ed6ad89db61206b467747d7b1c83c",
@@ -2033,10 +2545,18 @@
     "custom-rest-interface": {
       "slug": "custom-rest-interface",
       "path": "examples/custom-rest-interface",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "98ad942f3f1ed6ad89db61206b467747d7b1c83c",
@@ -2056,10 +2576,18 @@
     "hello-virtual-app": {
       "slug": "hello-virtual-app",
       "path": "examples/hello-virtual-app",
-      "updated_at": "2026-12-26",
+      "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 1,
+      "commit_count": 2,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
+          "short_sha": "7f0b52d6",
+          "subject": "chore(repo): update repository links to FaserF/Cevlon",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/7f0b52d67eb80de3691aa0ee83149ff66c5f8e13"
+        },
         {
           "date": "2026-12-26",
           "sha": "98ad942f3f1ed6ad89db61206b467747d7b1c83c",

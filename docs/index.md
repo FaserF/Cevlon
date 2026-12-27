@@ -37,12 +37,12 @@ Try the [Interactive Live Demo](https://faserf.github.io/cevlon/demo/) or start 
 - [Home Assistant Protocol](home-assistant-protocol.md) — Authenticated WebSocket Protocol 1 specification
 - [Screensaver & Dynamic Wallpapers](screensaver-and-dynamic-wallpaper.md) — `DreamService`, `FLAG_LOCK`, native `WallpaperService`, auto-dimming & widgets
 - [ADB Settings Reference](adb-settings.md) — `FaserfConfigReceiver` commands & tuning keys
-- [Android Automation App Tasks](ANDROID_AUTOMATION_APP_TASKS.md) — Automation intents & Tasker/MacroDroid integration examples
+- [Android Automation App Tasks](ANDROID_AUTOMATION_APP_TASKS.md) — Automation intents & Android automation integration examples
 - [Kids Profiles & Streaming Accounts](kids-profiles.md) — PIN lockouts, allowlists & household setup
 - [Themes](themes.md) — Built-in & custom JSON theme palettes (`graphite.theme.json`)
 - [Backup & Restore](backup.md) — Archive format, exclusions & migration
 - [Renaming Guide](RENAMING.md) — Single source of truth (`app-identity.json`)
-- [Screenshots Guide](screenshots/README.md) — Screenshot capture workflow for contributors
+- [Screenshots Guide](https://github.com/FaserF/Cevlon/blob/main/docs/screenshots/README.md) — Screenshot capture workflow for contributors
 
 ---
 

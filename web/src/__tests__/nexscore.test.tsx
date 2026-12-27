@@ -200,7 +200,7 @@ describe("NexScoreView & engines", () => {
       </I18nProvider>,
     );
 
-    expect(SCOREBOARD_DEFINITIONS).toHaveLength(11);
+    expect(SCOREBOARD_DEFINITIONS).toHaveLength(13);
     for (const sb of SCOREBOARD_DEFINITIONS) {
       expect(document.querySelector(`[data-scoreboard-id="${sb.id}"]`)).toBeTruthy();
     }

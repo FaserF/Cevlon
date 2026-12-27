@@ -9,7 +9,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/FaserF/cevlon/ci.yml?label=CI&style=flat-square)](https://github.com/FaserF/cevlon/actions/workflows/ci.yml)
 [![Android & Desktop](https://img.shields.io/github/actions/workflow/status/FaserF/cevlon/build.yml?label=Android%20%26%20Desktop&style=flat-square)](https://github.com/FaserF/cevlon/actions/workflows/build.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/cevlon/releases)
-[![License](https://img.shields.io/github/license/FaserF/cevlon?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/github/license/FaserF/cevlon?style=flat-square)](https://github.com/FaserF/Cevlon/blob/main/LICENSE)
 [![Documentation](https://img.shields.io/badge/docs-Documentation-blue?style=flat-square)](https://faserf.github.io/cevlon/)
 [![Live Demo](https://img.shields.io/badge/demo-Live_Demo-10b981?style=flat-square)](https://faserf.github.io/cevlon/demo/)
 
