@@ -76,7 +76,9 @@ def test_mcp_registers_all_19_tools_and_enforces_read_only() -> None:
         options={},
         status_payload=lambda: {"ok": True},
         playback_state=lambda: {"playing": False},
-        extensions=SimpleNamespace(call_additive=lambda *a, **k: [], private_capabilities_status=dict, list_extensions_summary=list),
+        extensions=SimpleNamespace(
+            call_additive=lambda *a, **k: [], private_capabilities_status=dict, list_extensions_summary=list
+        ),
         together_rooms=SimpleNamespace(list_rooms=list),
         group_sessions=SimpleNamespace(sessions={}),
         pass_receiver=SimpleNamespace(last_transfer=None),
@@ -85,9 +87,11 @@ def test_mcp_registers_all_19_tools_and_enforces_read_only() -> None:
     )
     register_media_tools(core, dummy_state)
     register_launcher_and_ecosystem_tools(core, dummy_state)
-    assert len(core.tool_names) == 19
+    assert len(core.tool_names) == 21
     assert "media_get_status" in core.tool_names
     assert "media_extensions_list" in core.tool_names
+    assert "switchcraft_winget_search" in core.tool_names
+    assert "switchcraft_windows_relay" in core.tool_names
 
     ro_tools = {t["name"] for t in core.list_tools(read_only=True)}
     assert "media_get_status" in ro_tools
@@ -95,7 +99,12 @@ def test_mcp_registers_all_19_tools_and_enforces_read_only() -> None:
 
     blocked = asyncio.run(
         core.handle_jsonrpc(
-            {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "media_control", "arguments": {"action": "pause"}}},
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {"name": "media_control", "arguments": {"action": "pause"}},
+            },
             read_only=True,
         )
     )
@@ -156,7 +165,9 @@ def test_radio_https_validation_and_favorites(tmp_path: Path) -> None:
     assert _is_https_url("https://stream.example.org/radio.mp3") is True
     assert _is_https_url("http://insecure.example.org/radio.mp3") is False
     assert _sanitize_station({"name": "Insecure", "url": "http://bad.example.org/s.mp3"}) is None
-    good = _sanitize_station({"stationuuid": "s1", "name": "Chill FM", "url": "https://radio.example.org/chill.mp3", "bitrate": 192})
+    good = _sanitize_station(
+        {"stationuuid": "s1", "name": "Chill FM", "url": "https://radio.example.org/chill.mp3", "bitrate": 192}
+    )
     assert good is not None
     assert good["codec"] == "MP3"
 
