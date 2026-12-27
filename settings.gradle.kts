@@ -57,6 +57,10 @@ if (file("shared/tv-ui-android/build.gradle.kts").exists()) {
     include(":shared:tv-ui-android")
     project(":shared:tv-ui-android").projectDir = file("shared/tv-ui-android")
 }
+if (file("shared/tv-ui-desktop/build.gradle.kts").exists()) {
+    include(":shared:tv-ui-desktop")
+    project(":shared:tv-ui-desktop").projectDir = file("shared/tv-ui-desktop")
+}
 
 val localPackagesDir = providers.environmentVariable("REPO_TEMPLATE_PACKAGES_DIR")
     .orNull
