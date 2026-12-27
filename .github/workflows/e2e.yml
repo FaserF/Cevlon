@@ -257,7 +257,7 @@ jobs:
     if: always() && inputs.run_android != false && (github.event_name != 'pull_request' || inputs.tier == 'release') && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
-      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-armv7-tv' }}
+      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-arm64' }}
       package_name: de.fabiseitz.launcher
       main_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"

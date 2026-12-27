@@ -168,7 +168,7 @@ jobs:
     with:
       installer_artifact_name: "cevlon-windows-x64" # @identity:windowsArtifactName
       apk_phone_artifact_name: "apk-shard-arm64"
-      apk_tv_artifact_name: "apk-shard-armv7-tv"
+      apk_tv_artifact_name: "apk-shard-arm64"
       profile: "mock"
       strict: true
       tier: "release"
