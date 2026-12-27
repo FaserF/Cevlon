@@ -26,3 +26,15 @@ configuration:
   relay_fallback:
     name: Emergency Relay Fallback
     description: Optional fallback relay target when host quota is low (off, omniroute, agx, paseo).
+  notification_center_enabled:
+    name: Notification Center
+    description: Enable the notification center for agent alerts and quick actions.
+  cinema_defer_to_phone:
+    name: Cinema Defer to Phone
+    description: Defer non-critical notifications to the phone while watching Cinema.
+  inline_reply_notifications_enabled:
+    name: Inline Reply Notifications
+    description: Enable inline reply actions for notifications.
+  tv_hud_enabled:
+    name: TV HUD
+    description: Enable the TV Heads-Up Display for agent interactions.

@@ -9,13 +9,13 @@ kind: virtual_app
 category: games
 virtual_app_id: nexscore
 builtin: true
-default_enabled: false
+default_enabled: true
 core_protected: false
-removable: true
-availability: opt_in
+removable: false
+availability: default_on
 preset_defaults:
-  minimal_standalone: false
-  default: false
+  minimal_standalone: true
+  default: true
   faserf_default: true
 engine: native:nexscore
 platforms:
@@ -40,7 +40,7 @@ permissions:
   - network
 allowed_domains: []
 options:
-  enabled: false
+  enabled: true
   adult_mode_enabled: false
   default_language: en
   enable_tts: true

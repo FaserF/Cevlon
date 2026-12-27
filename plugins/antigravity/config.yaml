@@ -34,6 +34,8 @@ capabilities:
   - automation_actions
   - settings_panel
   - theme_tokens
+  - notification_center
+  - tv_hud
 permissions:
   - network
   - notifications
@@ -50,6 +52,10 @@ options:
   local_android_node_enabled: true
   default_mode: "standard"
   relay_fallback: "off"
+  notification_center_enabled: true
+  cinema_defer_to_phone: true
+  inline_reply_notifications_enabled: true
+  tv_hud_enabled: true
 schema:
   enabled: bool
   agy_skin_mascot_enabled: bool
@@ -60,4 +66,8 @@ schema:
   local_android_node_enabled: bool
   default_mode: list(standard|plan|suite-plan|grill-me|fswarm|swarm-review|ui-review|deep-sharded|bug-fix|investigate|boost|teamwork|goal|relay-omniroute|relay-agx|relay-paseo)
   relay_fallback: list(off|omniroute|agx|paseo)
+  notification_center_enabled: bool
+  cinema_defer_to_phone: bool
+  inline_reply_notifications_enabled: bool
+  tv_hud_enabled: bool
 secrets: []

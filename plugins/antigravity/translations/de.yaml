@@ -26,3 +26,15 @@ configuration:
   relay_fallback:
     name: Notfall-Relay-Fallback
     description: Optionales Fallback-Relay bei niedrigem Kontingent (off, omniroute, agx, paseo).
+  notification_center_enabled:
+    name: Benachrichtigungszentrum
+    description: Aktiviert das Benachrichtigungszentrum für Agenten-Hinweise und schnelle Aktionen.
+  cinema_defer_to_phone:
+    name: Cinema auf Telefon verschieben
+    description: Verschiebt nicht kritische Benachrichtigungen auf das Telefon während des Anschauens von Cinema.
+  inline_reply_notifications_enabled:
+    name: Inline-Antwort-Benachrichtigungen
+    description: Aktiviert Inline-Antwort-Aktionen für Benachrichtigungen.
+  tv_hud_enabled:
+    name: TV-HUD
+    description: Aktiviert das TV-Heads-Up Display für Agenten-Interaktionen.

@@ -1062,15 +1062,15 @@
         "home_shelves"
       ],
       "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
+      "default_enabled": true,
+      "availability": "default_on",
       "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
+        "minimal_standalone": true,
+        "default": true,
         "faserf_default": true
       },
       "core_protected": false,
-      "removable": true,
+      "removable": false,
       "channel": "stable"
     },
     {

@@ -156,9 +156,31 @@ internal object HermesTvDreamSnapshotParser {
                 }
             }
         }
+        var agyDigestCount = json.optJSONObject("spotlight_stage")?.optInt("agy_digest_count", 0) ?: 0
+        val pinnedAlerts = mutableListOf<TvDreamInsightCard>()
         json.optJSONArray("active_notices")?.let { arr ->
             for (i in 0 until arr.length()) {
                 val n = arr.optJSONObject(i) ?: continue
+                val nid = n.optString("id").trim()
+                val rtag = n.optString("replace_tag").trim()
+                if (nid == "agy_digest:done" || rtag == "agy_digest:done") {
+                    val occ = n.optInt("occurrence_count", 1).coerceAtLeast(1)
+                    if (agyDigestCount < occ) agyDigestCount = occ
+                    continue
+                }
+                val tier = n.optString("triage_tier").lowercase()
+                if (tier == "urgent" || tier == "critical") {
+                    pinnedAlerts.add(
+                        TvDreamInsightCard(
+                            category = n.optString("badge").ifBlank { "ALERT" },
+                            icon = if (n.optString("topic").equals("antigravity", true)) "🤖" else "⚠️",
+                            title = n.optString("title"),
+                            subtitle = n.optString("message"),
+                            accentHex = n.optString("accent_hex").ifBlank { if (tier == "critical") "#EF4444" else "#F59E0B" },
+                            qrUrl = n.optString("url").trim(),
+                        ),
+                    )
+                }
                 runCatching {
                     de.faserf.common.notify.LauncherNotificationHub.upsert(
                         de.faserf.notify.NotificationEnvelope.fromJson(n),
@@ -189,12 +211,14 @@ internal object HermesTvDreamSnapshotParser {
             aiNarrative = briefing.optString("narrative").trim(),
             activeAgents = json.optJSONObject("fleet")?.optInt("paseo_running", 0)
                 ?: json.optInt("active_agents", 0),
-            insights = (liveCards + extraAlerts + insights + extraNews).distinctBy { "${it.category}:${it.title}" },
+            insights = (pinnedAlerts + liveCards + extraAlerts + insights + extraNews).distinctBy { "${it.category}:${it.title}" },
             kpis = (liveKpis + kpis).distinct(),
             wallpapers = wallpapers.distinctBy { it.url },
             powerWatts = powerWatts,
             activeLights = activeLights,
             scenarioOverride = json.optString("scenario").trim().lowercase(),
+            agyDigestCount = agyDigestCount,
+            pinnedAlerts = pinnedAlerts,
             isFallback = false,
         )
     }
