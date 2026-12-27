@@ -418,6 +418,3 @@ pub fn spawn_usb_hardware_worker(
         })
         .expect("Failed to spawn USB hardware worker");
 }
-
-/// Spawn a background worker that discovers all connected keyboards (GamaKay, Akko 5075, CM Storm Rapid-i)
-/// and keeps `SharedLightingState::connected_keyboards` updated for REST API & Home Assistant.

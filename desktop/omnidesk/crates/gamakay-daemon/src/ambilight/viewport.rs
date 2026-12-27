@@ -308,6 +308,3 @@ pub unsafe fn sample_display_edges_with_viewport(
         *out_px = sample_rect_avg(x0, glow_y0, x1, glow_y1);
     }
 }
-
-/// Smooth temporal tracker for Prismatik-style black-bar viewport bounds.
-#[derive(Default)]

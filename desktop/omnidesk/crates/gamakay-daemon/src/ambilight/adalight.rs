@@ -135,6 +135,3 @@ impl AdalightStreamer {
         }
     }
 }
-
-/// Spawn the unified Ambilight worker thread that acquires DXGI screen frames,
-/// feeds the WS2812B strip over the configured serial port at 60 FPS, and populates the Hybrid Desk Glow buffer.
