@@ -194,7 +194,7 @@ class TvCompanionServer(
                         .put("android", Build.VERSION.RELEASE)
                         .put("port", port)
                         .put("capabilities", org.json.JSONArray(buildList {
-                            addAll(listOf("remote", "apps", "processes", "screenshot", "updates", "tweaks", "debloat", "sideload", "shell", "settings_sync", "backup", "ha_provision", "files", "learn_sendevent", "ui_tree", "ui_action", "logcat", "phone_rpc"))
+                            addAll(listOf("remote", "apps", "processes", "screenshot", "updates", "tweaks", "debloat", "sideload", "shell", "settings_sync", "backup", "ha_provision", "files", "learn_sendevent", "ui_tree", "ui_action", "logcat", "phone_rpc", "qa_e2e"))
                             if (actions.tclTv.isTclTv()) add("tcl_tv")
                         }))
                     writeJson(output, 200, info.toString())
@@ -325,6 +325,7 @@ class TvCompanionServer(
                     return
                 }
             }
+            path.startsWith("/api/v1/qa/") -> TvCompanionQaRoutes.handle(context, req.method, path, query, { readJsonBody(input, req.contentLength) }, actions) ?: run { writeJson(output, 404, """{"ok":false,"error":"Not found"}"""); return }
             req.method == "POST" && path == "/api/v1/shell" -> actions.runShell(readJsonBody(input, req.contentLength).optString("command"))
             path.startsWith("/api/v1/ui/") || path == "/api/v1/remote/tap" || path == "/api/v1/remote/swipe" || path == "/api/v1/logcat" || path == "/api/v1/phone/rpc" -> {
                 val approved = req.headers["x-telegram-approved"].equals("true", ignoreCase = true)
