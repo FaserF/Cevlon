@@ -28,6 +28,7 @@ Try the [Interactive Live Demo](https://faserf.github.io/Cevlon/demo/) or start 
 - [Plugins Standard & Store Hub](plugins.md) — Unified Store, plugin lifecycle, Mozilla Rhino & Node.js sandboxes, and Fleet Sync
 - [Built-In Plugins Catalog](reference/plugins-catalog.md) — Complete reference of built-in plugins & examples
 - [Windows Desktop (`:app-desktop`)](windows-desktop.md) — Compose Desktop, `libmpv-2.dll`, HDR/display matching, `XInput`, DPAPI & installers
+- [Linux TV OS](linux-tv-os.md) — Minimal Wayland HDMI TV OS image, Debian packages, and Companion remote
 - [Web PWA & Unified Server Hub](web-and-server-hub.md) — React 19 PWA, Telegram Mini App, HA Ingress, gateway, media hub, assistant hub, Docker & flags
 - [Streaming & FFmpeg Offload Guide](STREAMING_OFFLOAD.md) — Offloading remux/transcoding outside Home Assistant Core
 

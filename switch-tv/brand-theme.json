@@ -1,5 +1,7 @@
-name: Cevlon TV Theme
-version: 1.0.0
-description: Cevlon TV theme for uLaunch with dark glass palette and accent #38BDF8
-author: FaserF
-license: GPL-2.0
+{
+  "name": "Cevlon TV Theme",
+  "version": "1.0.0",
+  "description": "Cevlon TV theme for uLaunch with dark glass palette and accent #38BDF8",
+  "author": "FaserF",
+  "license": "GPL-2.0"
+}

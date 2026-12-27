@@ -8,6 +8,11 @@ on:
         required: false
         default: "1.0.0"
         type: string
+      release_tag:
+        description: "Optional GitHub release tag to attach artifacts to (e.g. v0.9.0)"
+        required: false
+        default: ""
+        type: string
   push:
     tags:
       - "v*.0.0"
@@ -25,7 +30,7 @@ jobs:
     uses: FaserF/repo-template/.github/workflows/reusable-switch-ulaunch.yml@v12
     with:
       app_version: ${{ github.event_name == 'workflow_dispatch' && inputs.app_version || github.ref_name }}
-      release_tag: ${{ github.event_name == 'push' && github.ref_name || '' }}
+      release_tag: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
       theme_dir: "switch-tv"
       template_ref: "v12"
     secrets: inherit

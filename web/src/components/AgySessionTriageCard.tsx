@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useState } from "react";
-import { Card, Archive, ChevronDown, ChevronRight, Pin, Send, Square, Volume2, VolumeX } from "@mui/material";
+import { Archive, ChevronDown, ChevronRight, Pin, Send, Square, Volume2, VolumeX } from "lucide-react";
 import type { FleetSessionItem } from "../lib/agyFleetTypes";
 
 interface AgySessionTriageCardProps {
@@ -42,7 +42,9 @@ export function AgySessionTriageCard({
   const isApproval = q?.kind === "plan_approval" || q?.kind === "permission";
 
   return (
-    <Card sx={{ p: 2, mb: 2, border: "1px solid border-border" }}>
+    <div
+      className={`mb-2 space-y-2 rounded-xl border border-border border-l-4 ${ACCENT_BORDER[session.triage_state]} bg-surface p-4`}
+    >
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-center gap-1.5">
@@ -192,6 +194,6 @@ export function AgySessionTriageCard({
           ))}
         </div>
       )}
-</Card>
+    </div>
   );
 }

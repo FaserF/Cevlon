@@ -130,7 +130,7 @@
       "path": "antigravity",
       "updated_at": "2026-12-27",
       "created_at": "2026-12-24",
-      "commit_count": 7,
+      "commit_count": 9,
       "changelog": [
         {
           "date": "2026-12-27",
@@ -147,6 +147,22 @@
           "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
           "type": "feat",
           "commit_url": "https://github.com/FaserF/Cevlon/commit/d9756f428528f95d3649bf0043ad11be2bceb777"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "9b4e07a0aad84178aa4ef3150af9abb18dff8d3f",
+          "short_sha": "9b4e07a0",
+          "subject": "feat(launcher): add nexscore couch party, agy session triage & hermes fleet sync",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/9b4e07a0aad84178aa4ef3150af9abb18dff8d3f"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "db49bd7af26b5e61d041d2c93004b4bdb09d92f6",
+          "short_sha": "db49bd7a",
+          "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/db49bd7af26b5e61d041d2c93004b4bdb09d92f6"
         },
         {
           "date": "2026-12-26",
@@ -810,8 +826,16 @@
       "path": "media-hub",
       "updated_at": "2026-12-27",
       "created_at": "2026-12-23",
-      "commit_count": 5,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-27",
+          "sha": "f6ed7fe6a7eef8685d745a70aa0f9cd15ad1e504",
+          "short_sha": "f6ed7fe6",
+          "subject": "chore(sync): commit pending docs, app-identity, and tv startup perf changes",
+          "type": "chore",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f6ed7fe6a7eef8685d745a70aa0f9cd15ad1e504"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -994,7 +1018,7 @@
       "path": "nexscore",
       "updated_at": "2026-12-27",
       "created_at": "2026-12-26",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
         {
           "date": "2026-12-27",
@@ -1011,6 +1035,14 @@
           "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
           "type": "feat",
           "commit_url": "https://github.com/FaserF/Cevlon/commit/d9756f428528f95d3649bf0043ad11be2bceb777"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "db49bd7af26b5e61d041d2c93004b4bdb09d92f6",
+          "short_sha": "db49bd7a",
+          "subject": "feat(tv-dream): align fallback screensaver with HA ambient card and fix plugin schemas",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/db49bd7af26b5e61d041d2c93004b4bdb09d92f6"
         },
         {
           "date": "2026-12-26",

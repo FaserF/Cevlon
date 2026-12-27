@@ -143,6 +143,7 @@ Download the matching APK or Windows installer from [GitHub Releases](https://gi
 | [Web PWA & Server Hub](docs/web-and-server-hub.md) | Web PWA, hub backend, feature flags, and Docker deployment |
 | [Cinema, Music, Video & Cast](docs/cinema-music-video-cast.md) | Playback pipeline, shaders, HDR/DV, Music Hub, and Cast |
 | [Windows Desktop](docs/windows-desktop.md) | Compose Desktop, `libmpv`, display matching, and packaging |
+| [Linux TV OS](docs/linux-tv-os.md) | Minimal Wayland HDMI TV OS image, Debian packages, and Companion remote |
 | [Plugins & Catalog](docs/plugins.md) | Plugin architecture, developer guide, and built-in catalog |
 | [HA Protocol](docs/home-assistant-protocol.md) · [Examples](docs/home-assistant-examples.md) | WebSocket protocol, notifications, and dashboard examples |
 | [Kids Profiles](docs/kids-profiles.md) · [Themes](docs/themes.md) · [Backup](docs/backup.md) | Household setup, custom themes, and backup archives |
