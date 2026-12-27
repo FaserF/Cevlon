@@ -85,7 +85,10 @@ class VirtualAppHostActivity : ComponentActivity() {
             }
             val isTv = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this@VirtualAppHostActivity)
 
-            androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides scaledDensity) {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalDensity provides scaledDensity,
+                de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
+            ) {
                 FlickTheme(largeText = false, useDynamicColor = ecoCfg.dynamicColorEnabled) {
                     Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0A0F1A)) {
                         FaserfOverlayHost(

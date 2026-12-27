@@ -345,6 +345,7 @@ fun UnifiedMediaVirtualAppScreen(
                             )
                         } else null,
                         initialVideoId = activeVideoId,
+                        embedded = true,
                     )
                     UnifiedMediaTab.STREAMING -> StreamingHubScreen(
                         controller = ecosystem.pluginRuntime.streamingHubController,

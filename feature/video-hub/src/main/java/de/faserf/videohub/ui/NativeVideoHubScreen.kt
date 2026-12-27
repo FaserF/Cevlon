@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -23,14 +23,24 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.VideoLibrary
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +51,11 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.designsystem.components.FaserfEmptyStateCard
+import de.faserf.designsystem.components.FaserfGlassChip
+import de.faserf.designsystem.components.FaserfGlassChipRow
+import de.faserf.designsystem.components.LocalBottomBarInsetDp
+import de.faserf.designsystem.shell.FaserfVirtualAppShell
+import de.faserf.designsystem.shell.FaserfVirtualTab
 import de.faserf.videoengine.VideoPlaylistRef
 import de.faserf.videohub.R
 import de.faserf.videohub.VideoDownloadItem
@@ -72,6 +87,7 @@ fun NativeVideoHubScreen(
     initialVideoId: String? = null,
     finishOnEnded: Boolean = false,
     onVideoEnded: (() -> Unit)? = null,
+    embedded: Boolean = false,
 ) {
     val state by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -158,6 +174,15 @@ fun NativeVideoHubScreen(
                 }
             }
         }
+        val playPhoneItem: (String, Long) -> Unit = { vid, sec ->
+            val allItems = state.recommendedItems + state.subscriptionItems + state.historyItems + state.watchLaterItems
+            val isShort = allItems.any { (it.videoId.ifBlank { it.id }) == vid && it.isShort }
+            if (isShort && state.videoSettings.redirectShortsToShortsApp && onOpenShorts != null) {
+                onOpenShorts(vid)
+            } else {
+                scope.launch { controller.playVideoById(vid, startSeconds = sec) }
+            }
+        }
 
         if (isTv) {
             Row(modifier = Modifier.fillMaxSize()) {
@@ -217,46 +242,58 @@ fun NativeVideoHubScreen(
                     }
                 }
             }
-        } else {
+        } else if (embedded) {
+            val sectionLabels = VideoHubSection.entries.associateWith { stringResource(sectionLabelRes(it)) }
             Column(modifier = Modifier.fillMaxSize()) {
-                VideoHubHeaderBar(
-                    title = stringResource(R.string.video_title),
-                    configVersion = state.runtimeConfigVersion,
-                    incognito = state.incognitoMode,
-                    liquidGlass = liquidGlass,
-                    isSignedIn = state.isSignedIn,
-                    compact = isCompactLandscape,
-                    onBack = onBack,
-                    onToggleIncognito = controller::toggleIncognito,
-                    onToggleGlass = { controller.updateSettings { it.copy(liquidGlassEnabled = !it.liquidGlassEnabled) } },
-                    onOpenAuth = { controller.setAuthModalVisible(true) },
-                    onRefresh = { scope.launch { controller.refreshFeedsSilently() } },
-                    onSettings = onOpenSettings,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    if (onOpenShorts != null) {
+                        TextButton(onClick = { onOpenShorts(null) }) {
+                            Text("Shorts →", color = VideoHubDesign.AccentPurple)
+                        }
+                    } else {
+                        Spacer(Modifier.height(1.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        IconButton(onClick = { controller.selectSection(VideoHubSection.SEARCH) }) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.video_section_search), tint = Color.White)
+                        }
+                        IconButton(onClick = controller::toggleIncognito) {
+                            Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.video_incognito), tint = if (state.incognitoMode) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.72f))
+                        }
+                        IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) {
+                            Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White)
+                        }
+                        IconButton(onClick = { controller.setAuthModalVisible(true) }) {
+                            Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White)
+                        }
+                        IconButton(onClick = onOpenSettings) {
+                            Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.video_settings), tint = Color.White)
+                        }
+                    }
+                }
+                FaserfGlassChipRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
+                    VideoHubSection.entries.forEach { sec ->
+                        FaserfGlassChip(
+                            label = sectionLabels[sec].orEmpty(),
+                            selected = sec == state.activeFilter,
+                            onClick = { controller.selectSection(sec) },
+                            icon = sectionIcon(sec),
+                            accentColor = VideoHubDesign.AccentBrand,
+                        )
+                    }
+                }
                 if (state.activeFilter == VideoHubSection.SEARCH) {
                     VideoHubSearchBar(state.searchQuery, state.isSearching, controller::updateSearchQuery) {
                         scope.launch { controller.search(state.searchQuery) }
                     }
                 }
-                if (!isTv && onOpenShorts != null) {
-                    androidx.compose.material3.TextButton(
-                        onClick = { onOpenShorts(null) },
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    ) {
-                        Text("Shorts →", color = VideoHubDesign.AccentPurple)
-                    }
-                }
                 SectionContent(
                     state = state, isTv = false, compact = isCompactLandscape,
-                    onPlay = { vid, sec ->
-                        val allItems = state.recommendedItems + state.subscriptionItems + state.historyItems + state.watchLaterItems
-                        val isShort = allItems.any { (it.videoId.ifBlank { it.id }) == vid && it.isShort }
-                        if (isShort && state.videoSettings.redirectShortsToShortsApp && onOpenShorts != null) {
-                            onOpenShorts(vid)
-                        } else {
-                            scope.launch { controller.playVideoById(vid, startSeconds = sec) }
-                        }
-                    },
+                    onPlay = playPhoneItem,
                     onPlayPlaylist = { pl -> scope.launch { controller.playPlaylist(pl) } },
                     onPlayOffline = { dl -> controller.playOfflineDownload(dl) },
                     onOpenChannel = openChannel,
@@ -268,16 +305,88 @@ fun NativeVideoHubScreen(
                     onRetry = { scope.launch { controller.loadFeeds(isAutoLoad = false) } },
                     modifier = Modifier.weight(1f),
                 )
-                state.nowPlayingSnapshot?.let { snap ->
-                    VideoHubMiniPlayerBar(
-                        snapshot = snap, liquidGlass = liquidGlass, onExpand = expandMiniPlayer,
-                        onTogglePlayPause = controller::togglePlayPause, onNext = controller::skipNext, onClose = controller::dismissPlayer,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    )
+            }
+        } else {
+            val cleanVersion = state.runtimeConfigVersion.trim().takeIf { it.isNotEmpty() && !it.startsWith("Tier ", ignoreCase = true) }
+            val sectionLabels = VideoHubSection.entries.associateWith { stringResource(sectionLabelRes(it)) }
+            val videoTabs = remember(sectionLabels) {
+                VideoHubSection.entries.map { sec ->
+                    FaserfVirtualTab(id = sec.name, label = sectionLabels[sec].orEmpty(), icon = sectionIcon(sec))
                 }
-                VideoHubPhoneBottomNavBar(
-                    activeSection = state.activeFilter, liquidGlass = liquidGlass, onSelect = controller::selectSection,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = if (isCompactLandscape) 4.dp else 8.dp),
+            }
+            FaserfVirtualAppShell(
+                title = stringResource(R.string.video_title),
+                subtitle = cleanVersion?.let { stringResource(R.string.video_runtime_config_format, it) }.orEmpty(),
+                accentColor = VideoHubDesign.AccentBrand,
+                isTv = false,
+                onBack = onBack,
+                tabs = videoTabs,
+                selectedTabId = state.activeFilter.name,
+                onSelectTab = { id ->
+                    VideoHubSection.entries.firstOrNull { it.name == id }?.let(controller::selectSection)
+                },
+                actions = {
+                    IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) {
+                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White)
+                    }
+                    IconButton(onClick = { controller.setAuthModalVisible(true) }) {
+                        Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White)
+                    }
+                },
+                overflowMenuContent = { dismiss ->
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.VisibilityOff, null) },
+                        text = { Text(stringResource(if (state.incognitoMode) R.string.video_incognito_on else R.string.video_incognito)) },
+                        onClick = { dismiss(); controller.toggleIncognito() },
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.AutoAwesome, null) },
+                        text = { Text(stringResource(R.string.video_glass_mode)) },
+                        onClick = { dismiss(); controller.updateSettings { it.copy(liquidGlassEnabled = !it.liquidGlassEnabled) } },
+                    )
+                    DropdownMenuItem(
+                        leadingIcon = { Icon(Icons.Default.Settings, null) },
+                        text = { Text(stringResource(R.string.video_settings)) },
+                        onClick = { dismiss(); onOpenSettings() },
+                    )
+                },
+                aboveBottomBarSlot = state.nowPlayingSnapshot?.let { snap ->
+                    {
+                        VideoHubMiniPlayerBar(
+                            snapshot = snap, liquidGlass = liquidGlass, onExpand = expandMiniPlayer,
+                            onTogglePlayPause = controller::togglePlayPause, onNext = controller::skipNext, onClose = controller::dismissPlayer,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                        )
+                    }
+                },
+                transparentBackground = true,
+            ) {
+                if (state.activeFilter == VideoHubSection.SEARCH) {
+                    VideoHubSearchBar(state.searchQuery, state.isSearching, controller::updateSearchQuery) {
+                        scope.launch { controller.search(state.searchQuery) }
+                    }
+                }
+                if (onOpenShorts != null) {
+                    TextButton(
+                        onClick = { onOpenShorts(null) },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    ) {
+                        Text("Shorts →", color = VideoHubDesign.AccentPurple)
+                    }
+                }
+                SectionContent(
+                    state = state, isTv = false, compact = isCompactLandscape,
+                    onPlay = playPhoneItem,
+                    onPlayPlaylist = { pl -> scope.launch { controller.playPlaylist(pl) } },
+                    onPlayOffline = { dl -> controller.playOfflineDownload(dl) },
+                    onOpenChannel = openChannel,
+                    onToggleWatchLater = controller::toggleWatchLater,
+                    onDownload = { controller.requestDownload(it, audioOnly = false) },
+                    onDeleteBookmark = controller::deleteBookmark,
+                    onDeleteDownload = controller::deleteDownload,
+                    onLoadMore = { scope.launch { controller.loadMoreActiveSection() } },
+                    onRetry = { scope.launch { controller.loadFeeds(isAutoLoad = false) } },
+                    modifier = Modifier.weight(1f),
                 )
             }
         }
@@ -330,19 +439,22 @@ private fun SectionContent(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val bottomInset = LocalBottomBarInsetDp.current
     Box(modifier = modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         when {
             state.isLoading && !state.hasAnyFeedContent -> CircularProgressIndicator(color = VideoHubDesign.AccentBrand, modifier = Modifier.align(Alignment.Center))
             state.activeFilter == VideoHubSection.PLAYLISTS -> Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                 VideoHubPlaylistsRow(state.playlists, state.downloads, onPlayPlaylist, onPlayOffline, onDeleteDownload)
+                Spacer(Modifier.height(bottomInset + 12.dp))
             }
             state.activeFilter == VideoHubSection.BOOKMARKS -> Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = 8.dp)) {
                 VideoHubBookmarksList(state.bookmarks, onOpen = { bm -> onPlay(bm.videoId, bm.positionMs / 1000L) }, onDelete = onDeleteBookmark)
+                Spacer(Modifier.height(bottomInset + 12.dp))
             }
             state.activeItems.isEmpty() -> {
                 val cleanSubtitle = state.errorMessage?.trim()?.takeIf { it.isNotEmpty() && !it.startsWith("Tier ", ignoreCase = true) }
                 Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = if (compact) 8.dp else 20.dp),
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = if (compact) 8.dp else 20.dp, bottom = bottomInset + 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
                 ) {
                     FaserfEmptyStateCard(
@@ -359,7 +471,7 @@ private fun SectionContent(
             }
             else -> LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = if (isTv) 220.dp else 170.dp),
-                contentPadding = PaddingValues(vertical = 10.dp),
+                contentPadding = PaddingValues(top = 10.dp, bottom = bottomInset + 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

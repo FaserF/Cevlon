@@ -97,6 +97,7 @@ class EcosystemConfigStore(context: Context) {
         seerrApiKey = prefs.getString("seerr_api_key", "") ?: "",
         seerrUserOverride = prefs.getString("seerr_user_override", "") ?: "",
         dynamicColorEnabled = prefs.getBoolean("dynamic_color_enabled", true),
+        autoHideBottomBarEnabled = prefs.getBoolean("auto_hide_bottom_bar_enabled", true),
         phoneHotseatPackages = prefs.getString("phone_hotseat_packages", "").orEmpty(),
         phoneHomePackages = prefs.getString("phone_home_packages", "").orEmpty(),
         phoneThemedIcons = prefs.getBoolean("phone_themed_icons", false),

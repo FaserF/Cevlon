@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
@@ -46,12 +46,21 @@ const appIdentity = {
 };
 
 const faserfNotificationsEntry = resolve(__dirname, "src/lib/faserf-notifications/index.ts");
+const localAddonUiDist = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
+const localAddonUiCss = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
+const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiCss);
 
 export default defineConfig({
   base: "./",
   resolve: {
     alias: {
       "@faserf/notifications": faserfNotificationsEntry,
+      ...(useLocalAddonUi
+        ? {
+            "@faserf/addon-ui/tailwind.css": localAddonUiCss,
+            "@faserf/addon-ui": localAddonUiDist,
+          }
+        : {}),
     },
   },
   define: {

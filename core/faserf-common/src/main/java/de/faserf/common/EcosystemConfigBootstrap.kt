@@ -174,6 +174,7 @@ internal object EcosystemConfigBootstrap {
             s("seerr_api_key", prev.seerrApiKey, next.seerrApiKey)
             s("seerr_user_override", prev.seerrUserOverride, next.seerrUserOverride)
             b("dynamic_color_enabled", prev.dynamicColorEnabled, next.dynamicColorEnabled)
+            b("auto_hide_bottom_bar_enabled", prev.autoHideBottomBarEnabled, next.autoHideBottomBarEnabled)
             s("phone_hotseat_packages", prev.phoneHotseatPackages, next.phoneHotseatPackages)
             s("phone_home_packages", prev.phoneHomePackages, next.phoneHomePackages)
             b("phone_themed_icons", prev.phoneThemedIcons, next.phoneThemedIcons)

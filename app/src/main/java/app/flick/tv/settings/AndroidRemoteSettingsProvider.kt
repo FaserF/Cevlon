@@ -168,6 +168,7 @@ class AndroidRemoteSettingsProvider(
                 null
             }
             "dynamic_color_enabled" -> { configStore.update { it.copy(dynamicColorEnabled = req.boolValue ?: it.dynamicColorEnabled) }; null }
+            "auto_hide_bottom_bar_enabled" -> { configStore.update { it.copy(autoHideBottomBarEnabled = req.boolValue ?: it.autoHideBottomBarEnabled) }; null }
             "apps_only_mode" -> { configStore.update { it.copy(appsOnlyMode = req.boolValue ?: it.appsOnlyMode) }; null }
             "launcher_soundscapes_enabled" -> { configStore.update { it.copy(launcherSoundscapesEnabled = req.boolValue ?: it.launcherSoundscapesEnabled) }; null }
             "launcher_soundscape_volume_pct" -> { configStore.update { it.copy(launcherSoundscapeVolumePct = (req.floatValue ?: 50f).toInt().coerceIn(0, 100)) }; null }
@@ -303,6 +304,7 @@ class AndroidRemoteSettingsProvider(
                 title = "Appearance & Behavior",
                 entries = listOf(
                     RemoteSettingsEntry("dynamic_color_enabled", RemoteSettingsEntryKind.TOGGLE, "Material You Dynamic Color", checked = cfg.dynamicColorEnabled, iconKey = "palette"),
+                    RemoteSettingsEntry("auto_hide_bottom_bar_enabled", RemoteSettingsEntryKind.TOGGLE, "Auto-fade bottom bar on scroll", checked = cfg.autoHideBottomBarEnabled, iconKey = "display"),
                     RemoteSettingsEntry("apps_only_mode", RemoteSettingsEntryKind.TOGGLE, "Apps-Only Mode", checked = cfg.appsOnlyMode, iconKey = "apps"),
                     RemoteSettingsEntry("launcher_soundscapes_enabled", RemoteSettingsEntryKind.TOGGLE, "Launcher Soundscapes", checked = cfg.launcherSoundscapesEnabled, iconKey = "music"),
                     RemoteSettingsEntry("launcher_soundscape_volume_pct", RemoteSettingsEntryKind.SLIDER, "Soundscape Volume", value = cfg.launcherSoundscapeVolumePct.toFloat(), min = 0f, max = 100f, unit = "%"),

@@ -58,6 +58,7 @@ internal object EcosystemConfigPatch {
             seerrApiKey = obj.optString("seerr_api_key", cur.seerrApiKey),
             seerrUserOverride = obj.optString("seerr_user_override", cur.seerrUserOverride),
             dynamicColorEnabled = obj.optBoolean("dynamic_color_enabled", cur.dynamicColorEnabled),
+            autoHideBottomBarEnabled = obj.optBoolean("auto_hide_bottom_bar_enabled", cur.autoHideBottomBarEnabled),
             phoneHotseatPackages = obj.optString("phone_hotseat_packages", cur.phoneHotseatPackages),
             phoneHomePackages = obj.optString("phone_home_packages", cur.phoneHomePackages),
             phoneThemedIcons = obj.optBoolean("phone_themed_icons", cur.phoneThemedIcons),

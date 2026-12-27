@@ -232,6 +232,7 @@ internal fun MainActivityRootContent(
             LocalContext provides localizedContext,
             LocalConfiguration provides localizedContext.resources.configuration,
             LocalFaserfGlassTier provides activeGlassTier,
+            de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
             de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier provides resolvedTvTier,
             LocalFaserfSpatialDepthMode provides SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode),
             LocalMorphOriginRegistry provides morphOrigins,

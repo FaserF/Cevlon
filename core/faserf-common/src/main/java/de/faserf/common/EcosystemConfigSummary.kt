@@ -25,6 +25,7 @@ fun FaserfRuntimeConfig.toRedactedSummaryJson(): JSONObject = JSONObject().apply
     put("seerr_configured", c.seerrConnected)
     put("seerr_user_override", c.seerrUserOverride)
     put("dynamic_color_enabled", c.dynamicColorEnabled)
+    put("auto_hide_bottom_bar_enabled", c.autoHideBottomBarEnabled)
     put("paired_tv_device_id", c.pairedTvDeviceId)
     put("forward_phone_notifications", c.forwardPhoneNotificationsToTv)
     put("local_adb_enabled", c.localAdbEnabled)

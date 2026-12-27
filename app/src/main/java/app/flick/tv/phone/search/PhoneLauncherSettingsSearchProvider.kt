@@ -171,6 +171,14 @@ class PhoneLauncherSettingsSearchProvider(
             toggleState = { configStore.state.value.dynamicColorEnabled },
             onToggle = { configStore.update { it.copy(dynamicColorEnabled = !it.dynamicColorEnabled) } },
         ),
+        SearchableLauncherSetting(
+            "auto_hide_bottom_bar", "Bottom-Bar beim Scrollen ausblenden", "Launcher › Darstellung",
+            listOf("bottom bar", "navigation", "scroll", "fade", "hide", "ios", "ausblenden"),
+            sectionId = SettingsSchema.SECTION_LAUNCHER,
+            entryId = "auto_hide_bottom_bar",
+            toggleState = { configStore.state.value.autoHideBottomBarEnabled },
+            onToggle = { configStore.update { it.copy(autoHideBottomBarEnabled = !it.autoHideBottomBarEnabled) } },
+        ),
         // Drawer & Search
         SearchableLauncherSetting(
             "drawer_auto_kb", "Tastatur automatisch öffnen", "Launcher › App-Drawer & Suche",

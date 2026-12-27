@@ -42,6 +42,7 @@ object EcosystemConfigKeys {
         SettingSpec("seerr_api_key", SettingType.String, "", secret = true, store = "ecosystem"),
         SettingSpec("seerr_user_override", SettingType.String, "", store = "ecosystem"),
         SettingSpec("dynamic_color_enabled", SettingType.Bool, "true", store = "ecosystem"),
+        SettingSpec("auto_hide_bottom_bar_enabled", SettingType.Bool, "true", description = "Auto-minimize & fade bottom navigation bars on scroll", store = "ecosystem"),
         SettingSpec("phone_hotseat_packages", SettingType.String, "", store = "ecosystem"),
         SettingSpec("phone_home_packages", SettingType.String, "", store = "ecosystem"),
         SettingSpec("phone_themed_icons", SettingType.Bool, "false", store = "ecosystem"),
@@ -182,6 +183,7 @@ object EcosystemConfigKeys {
         "seerr_api_key" -> c.seerrApiKey
         "seerr_user_override" -> c.seerrUserOverride
         "dynamic_color_enabled" -> c.dynamicColorEnabled
+        "auto_hide_bottom_bar_enabled" -> c.autoHideBottomBarEnabled
         "phone_hotseat_packages" -> c.phoneHotseatPackages
         "phone_home_packages" -> c.phoneHomePackages
         "phone_themed_icons" -> c.phoneThemedIcons

@@ -155,6 +155,7 @@ internal fun FaserfOverlayHost(
         ecoOverlay !is EcosystemOverlay.Video
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
+        de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
         de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) 84.dp else 0.dp,
     ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {

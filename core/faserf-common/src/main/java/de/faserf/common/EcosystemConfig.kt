@@ -47,6 +47,7 @@ data class FaserfRuntimeConfig(
     val seerrApiKey: String = "",
     val seerrUserOverride: String = "",
     val dynamicColorEnabled: Boolean = true,
+    val autoHideBottomBarEnabled: Boolean = true,
     val phoneHotseatPackages: String = "",
     val phoneHomePackages: String = "",
     val phoneThemedIcons: Boolean = false,

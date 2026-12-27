@@ -253,6 +253,17 @@ internal fun buildOsAndLauncherSections(
                         checked = cfg.appsOnlyMode,
                         onCheckedChange = { v -> configStore.update { it.copy(appsOnlyMode = v) } },
                     ),
+                    SettingsEntry.Toggle(
+                        id = "auto_hide_bottom_bar",
+                        title = "Auto-fade bottom bar on scroll",
+                        summary = "Two-stage iOS-style shrink & fade when scrolling down; returns on scroll up",
+                        iconKey = "display",
+                        iconTint = SettingsTone.PRIMARY,
+                        visibleOn = setOf(de.faserf.settingsui.SettingsFormFactor.PHONE),
+                        keywords = listOf("bottom bar", "navigation", "scroll", "fade", "hide", "ios", "auto"),
+                        checked = cfg.autoHideBottomBarEnabled,
+                        onCheckedChange = { v -> configStore.update { it.copy(autoHideBottomBarEnabled = v) } },
+                    ),
                     SettingsEntry.Action(
                         id = "tv_home_channels_manager",
                         title = "Home Channels & Categories",

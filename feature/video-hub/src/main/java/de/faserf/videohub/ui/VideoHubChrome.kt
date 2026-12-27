@@ -3,8 +3,6 @@ package de.faserf.videohub.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,7 +53,6 @@ import androidx.tv.material3.Surface as TvSurface
 import de.faserf.designsystem.components.FaserfGlassSearchBar
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.glass.GlassSurface
-import de.faserf.designsystem.theme.LocalFaserfEcosystemLook
 import de.faserf.designsystem.tokens.FaserfTvTokens
 import de.faserf.videohub.R
 import de.faserf.videohub.VideoHubDesign
@@ -195,61 +192,7 @@ private fun TvRailItem(icon: ImageVector, label: String, selected: Boolean, onCl
     }
 }
 
-@Composable
-internal fun VideoHubPhoneBottomNavBar(activeSection: VideoHubSection, liquidGlass: Boolean, onSelect: (VideoHubSection) -> Unit, modifier: Modifier = Modifier) {
-    val pillShape = RoundedCornerShape(VideoHubDesign.PillRadius)
-    val cs = MaterialTheme.colorScheme
-    val look = LocalFaserfEcosystemLook.current
-    val bar: @Composable () -> Unit = {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            VideoHubSection.entries.forEach { sec ->
-                val selected = sec == activeSection
-                val contentColor = if (selected) cs.onPrimary else cs.onSurfaceVariant
-                Row(
-                    modifier = Modifier
-                        .clip(pillShape)
-                        .background(if (selected) cs.primary else Color.Transparent)
-                        .then(
-                            if (selected) Modifier.border(1.dp, cs.primary.copy(alpha = 0.65f), pillShape)
-                            else Modifier,
-                        )
-                        .clickable { onSelect(sec) }
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(sectionIcon(sec), contentDescription = null, tint = contentColor, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = stringResource(sectionLabelRes(sec)),
-                        color = contentColor,
-                        fontSize = 11.sp,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
-    if (liquidGlass && look.supportsLiveBlur) {
-        GlassSurface(tier = FaserfGlassTier.TV_TONAL_GLASS, shape = pillShape, modifier = modifier.fillMaxWidth()) { bar() }
-    } else {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(pillShape)
-                .background(cs.surfaceContainerHigh.copy(alpha = look.defaultTintAlpha.coerceIn(0.84f, 1.0f)))
-                .border(1.dp, cs.outlineVariant.copy(alpha = 0.48f), pillShape),
-        ) { bar() }
-    }
-}
-
-private fun sectionIcon(section: VideoHubSection): ImageVector = when (section) {
+internal fun sectionIcon(section: VideoHubSection): ImageVector = when (section) {
     VideoHubSection.RECOMMENDED -> Icons.Default.Home
     VideoHubSection.SUBSCRIPTIONS -> Icons.Default.Subscriptions
     VideoHubSection.HISTORY -> Icons.Default.History
@@ -260,7 +203,7 @@ private fun sectionIcon(section: VideoHubSection): ImageVector = when (section) 
     VideoHubSection.SEARCH -> Icons.Default.Search
 }
 
-private fun sectionLabelRes(section: VideoHubSection): Int = when (section) {
+internal fun sectionLabelRes(section: VideoHubSection): Int = when (section) {
     VideoHubSection.RECOMMENDED -> R.string.video_section_recommended
     VideoHubSection.SUBSCRIPTIONS -> R.string.video_section_subscriptions
     VideoHubSection.HISTORY -> R.string.video_section_history
