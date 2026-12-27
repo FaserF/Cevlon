@@ -38,9 +38,9 @@ export function CommuteBufferCard() {
     void load();
   }, [load]);
 
-  if (!data && !loading) return null;
+  if (!data) return null;
 
-  const leaveNow = Boolean(data?.leave_now);
+  const leaveNow = Boolean(data.leave_now);
 
   return (
     <section
@@ -55,15 +55,13 @@ export function CommuteBufferCard() {
         <div className="flex items-center gap-2">
           <TrainFront className="h-4 w-4 text-accent" aria-hidden="true" />
           <h2 className="text-sm font-semibold text-text">Commute Buffer</h2>
-          {data && (
-            <span
-              className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                leaveNow ? "bg-amber-500/20 text-amber-200" : "bg-surface text-text-muted"
-              }`}
-            >
-              {leaveNow ? "LEAVE NOW" : "On Schedule"}
-            </span>
-          )}
+          <span
+            className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+              leaveNow ? "bg-amber-500/20 text-amber-200" : "bg-surface text-text-muted"
+            }`}
+          >
+            {leaveNow ? "LEAVE NOW" : "On Schedule"}
+          </span>
         </div>
         <button
           type="button"
@@ -76,31 +74,27 @@ export function CommuteBufferCard() {
         </button>
       </div>
 
-      {data ? (
-        <div className="mt-3 space-y-2">
-          <p className="text-xs text-text-muted">{data.advisory_text || "Monitoring delays and weather."}</p>
-          <div className="grid grid-cols-3 gap-2 text-xs">
-            <div className="rounded-xl bg-surface/80 p-2">
-              <div className="flex items-center gap-1 text-text-muted">
-                <Clock className="h-3 w-3" aria-hidden="true" /> Delay
-              </div>
-              <div className="mt-0.5 font-semibold text-text">{data.delay_minutes} min</div>
+      <div className="mt-3 space-y-2">
+        <p className="text-xs text-text-muted">{data.advisory_text || "Monitoring delays and weather."}</p>
+        <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="rounded-xl bg-surface/80 p-2">
+            <div className="flex items-center gap-1 text-text-muted">
+              <Clock className="h-3 w-3" aria-hidden="true" /> Delay
             </div>
-            <div className="rounded-xl bg-surface/80 p-2">
-              <div className="flex items-center gap-1 text-text-muted">
-                <CloudRain className="h-3 w-3" aria-hidden="true" /> Rain
-              </div>
-              <div className="mt-0.5 font-semibold text-text">{data.rain_probability_pct}%</div>
+            <div className="mt-0.5 font-semibold text-text">{data.delay_minutes} min</div>
+          </div>
+          <div className="rounded-xl bg-surface/80 p-2">
+            <div className="flex items-center gap-1 text-text-muted">
+              <CloudRain className="h-3 w-3" aria-hidden="true" /> Rain
             </div>
-            <div className="rounded-xl bg-surface/80 p-2">
-              <div className="text-text-muted">Buffer</div>
-              <div className="mt-0.5 font-semibold text-text">+{data.early_buffer_minutes} min</div>
-            </div>
+            <div className="mt-0.5 font-semibold text-text">{data.rain_probability_pct}%</div>
+          </div>
+          <div className="rounded-xl bg-surface/80 p-2">
+            <div className="text-text-muted">Buffer</div>
+            <div className="mt-0.5 font-semibold text-text">+{data.early_buffer_minutes} min</div>
           </div>
         </div>
-      ) : (
-        <p className="mt-2 text-xs text-text-muted">Checking transit and weather…</p>
-      )}
+      </div>
     </section>
   );
 }
