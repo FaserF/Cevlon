@@ -20,6 +20,7 @@ import {
   type WebPushEnableStatus,
 } from "../lib/notificationsMesh";
 import { WebPushManager as NativePushBridge } from "../lib/faserf-notifications/webPush";
+import { hasSessionAuth } from "../lib/sessionAuth";
 
 const OVERLAY_TIERS = new Set(["nagging", "critical_overlay"]);
 
@@ -96,6 +97,7 @@ export function NotificationCenterHost() {
 
   const loadMesh = useCallback(async () => {
     try {
+      if (!(await hasSessionAuth())) return;
       const next = await fetchMeshNotifications({ includeDismissed: true, limit: 60 });
       setItems(next);
     } catch {

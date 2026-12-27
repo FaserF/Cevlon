@@ -351,7 +351,7 @@ export function SettingsView({
                     onClick={() => onPresetChange?.(preset.id)}
                     className={`rounded-2xl border p-3 text-left transition ${
                       selected
-                        ? "border-[var(--faserf-accent)] bg-[var(--faserf-accent)]/10"
+                        ? "border-[var(--faserf-accent)] bg-[var(--faserf-glass-surface-2)]"
                         : "border-[var(--faserf-border)] bg-[var(--faserf-surface)] hover:bg-[var(--faserf-surface-3)]"
                     }`}
                   >

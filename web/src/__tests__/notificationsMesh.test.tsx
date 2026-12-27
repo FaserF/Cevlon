@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationCenterHost } from "../components/NotificationCenterHost";
+import { resetSessionAuthCache } from "../lib/sessionAuth";
 import { CommsView } from "../components/CommsView";
 import { WebPhoneLinkPanel } from "../components/phonelink/WebPhoneLinkPanel";
 import { I18nProvider } from "../i18n";
@@ -73,7 +74,11 @@ function makeMeshSample() {
 }
 
 describe("notifications mesh & Wave 3 web integration", () => {
+  beforeEach(() => {
+    resetSessionAuthCache(true);
+  });
   afterEach(() => {
+    resetSessionAuthCache(null);
     vi.restoreAllMocks();
   });
 

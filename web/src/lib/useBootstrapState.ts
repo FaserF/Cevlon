@@ -10,6 +10,7 @@ import {
   type PresetId,
   type SetupConfig,
 } from "./api";
+import { hasSessionAuth } from "./sessionAuth";
 
 export function useBootstrapState(refreshHealth: () => void) {
   const [setupStatus, setSetupStatus] = useState<SetupConfig | null>(null);
@@ -20,7 +21,11 @@ export function useBootstrapState(refreshHealth: () => void) {
   const [wizardOpen, setWizardOpen] = useState(false);
 
   const loadBootstrapState = useCallback(async () => {
-    const [setupRes, bootRes] = await Promise.allSettled([fetchSetupStatus(), fetchClientBootstrap()]);
+    const authed = await hasSessionAuth();
+    const [setupRes, bootRes] = await Promise.allSettled([
+      fetchSetupStatus(),
+      authed ? fetchClientBootstrap() : Promise.resolve(null),
+    ]);
     if (setupRes.status === "fulfilled" && setupRes.value) {
       setSetupStatus(setupRes.value);
       if (setupRes.value.preset) setActivePreset(setupRes.value.preset);

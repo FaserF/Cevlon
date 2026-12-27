@@ -149,7 +149,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
                   onClick={() => setPreset(opt.id)}
                   className={`flex w-full items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
                     active
-                      ? "border-[var(--faserf-accent)] bg-[var(--faserf-accent)]/10"
+                      ? "border-[var(--faserf-accent)] bg-[var(--faserf-glass-surface-2)]"
                       : "border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] hover:bg-[var(--faserf-glass-surface-2)]"
                   }`}
                 >

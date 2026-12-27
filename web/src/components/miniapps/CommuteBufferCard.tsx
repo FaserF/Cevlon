@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, TrainFront, CloudRain, Clock } from "lucide-react";
 import { apiJson } from "../../lib/api";
+import { hasSessionAuth } from "../../lib/sessionAuth";
 
 interface CommuteBufferData {
   line?: string;
@@ -20,6 +21,10 @@ export function CommuteBufferCard() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
+      if (!(await hasSessionAuth())) {
+        setData(null);
+        return;
+      }
       const res = await apiJson<CommuteBufferData>("/api/v1/transit/commute-buffer");
       setData(res);
     } catch {
