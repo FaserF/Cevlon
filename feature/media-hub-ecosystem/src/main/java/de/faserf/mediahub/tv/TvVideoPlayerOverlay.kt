@@ -7,8 +7,13 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -170,38 +175,26 @@ fun TvVideoPlayerOverlay(
                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 lastActivityMs = System.currentTimeMillis()
                 val keyCode = ev.nativeKeyEvent.keyCode
-                // Hardware media keys work regardless of overlay visibility.
-                when (keyCode) {
-                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ->
+                when (mapTvPlayerKeyEvent(keyCode, osdVisible = controlsVisible || errorMsg != null, isLive = isLive)) {
+                    TvPlayerKeyAction.TOGGLE_PLAY_PAUSE ->
                         return@onPreviewKeyEvent if (errorMsg == null) { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play(); true } else false
-                    KeyEvent.KEYCODE_MEDIA_PLAY -> { exoPlayer.play(); return@onPreviewKeyEvent true }
-                    KeyEvent.KEYCODE_MEDIA_PAUSE -> { exoPlayer.pause(); return@onPreviewKeyEvent true }
-                    KeyEvent.KEYCODE_MEDIA_REWIND -> { seekBy(-10_000L); return@onPreviewKeyEvent true }
-                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> { seekBy(10_000L); return@onPreviewKeyEvent true }
-                }
-                // When controls or error dialog are visible, let D-Pad navigate focusable buttons normally!
-                if (controlsVisible || errorMsg != null) {
-                    return@onPreviewKeyEvent false
-                }
-                when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
-                        controlsVisible = true
-                        true
-                    }
-                    KeyEvent.KEYCODE_DPAD_LEFT -> {
+                    TvPlayerKeyAction.PLAY -> { exoPlayer.play(); return@onPreviewKeyEvent true }
+                    TvPlayerKeyAction.PAUSE -> { exoPlayer.pause(); return@onPreviewKeyEvent true }
+                    TvPlayerKeyAction.SEEK_BACKWARD -> {
                         controlsVisible = true
                         seekBy(-10_000L)
-                        true
+                        return@onPreviewKeyEvent true
                     }
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                    TvPlayerKeyAction.SEEK_FORWARD -> {
                         controlsVisible = true
                         seekBy(10_000L)
-                        true
+                        return@onPreviewKeyEvent true
                     }
-                    else -> {
+                    TvPlayerKeyAction.SHOW_OSD, TvPlayerKeyAction.TOGGLE_SIDE_DRAWER -> {
                         controlsVisible = true
-                        true
+                        return@onPreviewKeyEvent true
                     }
+                    else -> return@onPreviewKeyEvent false
                 }
             },
     ) {
@@ -273,16 +266,21 @@ private fun OverlayActionBtn(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (focused) TvPlayerHudTokens.FOCUS_SCALE else 1.0f, tween(140), label = "overlayBtnScale")
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier
+            .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-        colors = ClickableSurfaceDefaults.colors(containerColor = if (primary) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.40f), contentColor = if (primary) M3ExpressiveTokens.SurfaceBase else Color.White, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
-        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(999.dp))),
+        colors = ClickableSurfaceDefaults.colors(containerColor = if (primary) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.55f), contentColor = if (primary) M3ExpressiveTokens.SurfaceBase else Color.White, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
+        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(TvPlayerHudTokens.FOCUS_BORDER_DP.dp, Color.White), shape = RoundedCornerShape(999.dp))),
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, label, modifier = Modifier.size(18.dp))
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.padding(horizontal = 18.dp, vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, label, modifier = Modifier.size(20.dp))
+            Text(label, fontSize = TvPlayerHudTokens.CONTROL_LABEL_MIN_SP.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -2,8 +2,14 @@ package de.faserf.mediahub.tv
 
 import de.faserf.mediahub.R
 import androidx.compose.ui.res.stringResource
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,11 +81,21 @@ internal fun MusicProviderFilterBar(
     ) {
         items(MusicProviderFilter.entries, key = { it.name }) { filter ->
             val active = filter == selected
+            var focused by remember { mutableStateOf(false) }
+            val scale by animateFloatAsState(
+                targetValue = if (focused) TvPlayerHudTokens.FOCUS_SCALE else 1.0f,
+                animationSpec = tween(130),
+                label = "musicProviderPillScale",
+            )
             Surface(
                 onClick = { onSelect(filter) },
+                modifier = Modifier
+                    .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
+                    .graphicsLayer { scaleX = scale; scaleY = scale }
+                    .onFocusChanged { focused = it.isFocused },
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
                 colors = ClickableSurfaceDefaults.colors(
-                    containerColor = if (active) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.33f),
+                    containerColor = if (active) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.SurfaceContainerLow.copy(alpha = 0.44f),
                     contentColor = if (active) M3ExpressiveTokens.SurfaceBase else FaserfDarkColors.Text,
                     focusedContainerColor = FaserfTvTokens.FocusFill,
                     focusedContentColor = FaserfTvTokens.FocusInverseText,
@@ -89,13 +105,14 @@ internal fun MusicProviderFilterBar(
                     focusedBorder = Border(BorderStroke(FaserfTvTokens.FocusBorderDp.dp, Color.White), shape = RoundedCornerShape(999.dp)),
                 ),
             ) {
-                Text(
-                    filter.label,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    fontSize = 11.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
+                Box(Modifier.heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp).padding(horizontal = 16.dp, vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(
+                        filter.label,
+                        fontSize = TvPlayerHudTokens.CONTROL_LABEL_MIN_SP.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
