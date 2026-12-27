@@ -223,7 +223,14 @@ object SmartFeedEngine {
             http.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return@use emptyList()
                 val arr = JSONArray(resp.body?.string().orEmpty())
-                SmartContextParser.parseHaStatesToCards(arr, qrBase, cfg.haDashboardPath, isPhone = isPhone)
+                val hiddenIds = HaHiddenEntitiesClient.fetchHiddenEntityIds(http, base, cfg.haToken)
+                SmartContextParser.parseHaStatesToCards(
+                    arr,
+                    qrBase,
+                    cfg.haDashboardPath,
+                    isPhone = isPhone,
+                    hiddenEntityIds = hiddenIds,
+                )
             }
         } catch (e: CancellationException) {
             throw e

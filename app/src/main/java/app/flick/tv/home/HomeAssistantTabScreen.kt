@@ -152,7 +152,7 @@ fun HomeAssistantTabScreen(
             ignoreSyncedAllowlist = filter == HaTabFilter.All || filter == HaTabFilter.Hidden,
             onlyHidden = filter == HaTabFilter.Hidden,
             excludedPatternsCsv = tuning.haExcludedPatterns,
-            isHaHiddenOf = { it.hiddenBy.equals("user", ignoreCase = true) },
+            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         ).take(60)
     }
 

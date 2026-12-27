@@ -21,15 +21,22 @@ internal fun mapHaDiscoveredEntities(
     values: JSONArray,
     domainFor: (String) -> String?,
     include: (JSONObject) -> Boolean,
-): List<HaEntity> = (0 until values.length()).mapNotNull { index ->
-    val item = values.optJSONObject(index) ?: return@mapNotNull null
-    if (!include(item)) return@mapNotNull null
-    val id = item.optString("entity_id")
-    val domain = domainFor(id) ?: return@mapNotNull null
-    val name = HaPolicy.text(item.optJSONObject("attributes")?.optString("friendly_name").orEmpty())
-        .ifEmpty { id.substringAfter('.').replace('_', ' ') }
-    HaEntity(id, name, domain)
-}.distinctBy { it.entityId }.sortedWith(compareBy({ it.domain }, { it.name.lowercase() }))
+    hiddenEntityIds: Set<String> = emptySet(),
+): List<HaEntity> {
+    val hiddenLower = if (hiddenEntityIds.isEmpty()) emptySet() else hiddenEntityIds.mapTo(HashSet(hiddenEntityIds.size)) { it.lowercase() }
+    return (0 until values.length()).mapNotNull { index ->
+        val item = values.optJSONObject(index) ?: return@mapNotNull null
+        if (!include(item)) return@mapNotNull null
+        val id = item.optString("entity_id")
+        if (id.lowercase() in hiddenLower) return@mapNotNull null
+        val attrs = item.optJSONObject("attributes")
+        if (attrs?.optBoolean("restored", false) == true) return@mapNotNull null
+        val domain = domainFor(id) ?: return@mapNotNull null
+        val name = HaPolicy.text(attrs?.optString("friendly_name").orEmpty())
+            .ifEmpty { id.substringAfter('.').replace('_', ' ') }
+        HaEntity(id, name, domain)
+    }.distinctBy { it.entityId }.sortedWith(compareBy({ it.domain }, { it.name.lowercase() }))
+}
 
 internal fun mapHaStateObservation(
     spec: HaControlSpec,
@@ -108,8 +115,22 @@ internal suspend fun discoverHaEntities(
         if (error.authenticationRejected) onHttpResult(false, true)
         throw error
     }
+    val hiddenIds = try {
+        val body = JSONObject().put(
+            "template",
+            "{{ states | map(attribute='entity_id') | select('is_hidden_entity') | list | tojson }}",
+        ).toString()
+        val arr = JSONArray(transport.request(connection, "/api/template", body, maximumBytes = 512 * 1024).trim())
+        buildSet<String>(arr.length()) {
+            for (i in 0 until arr.length()) arr.optString(i).trim().lowercase().takeIf(String::isNotEmpty)?.let(::add)
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        emptySet()
+    }
     onHttpResult(true, false)
-    return mapHaDiscoveredEntities(values, domainFor, include)
+    return mapHaDiscoveredEntities(values, domainFor, include, hiddenIds)
 }
 
 internal suspend fun readHaControlOnce(

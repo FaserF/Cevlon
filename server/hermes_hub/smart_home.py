@@ -89,7 +89,25 @@ async def sync_ha_entities_from_mcp() -> dict[str, str]:
     }
     pairs: list[tuple[str, str, str]] = []
 
-    if HA_DIRECT_TOKEN:
+    template_code = (
+        "{% for s in states %}"
+        "{% if s.domain in ['light', 'cover', 'fan', 'vacuum', 'scene', 'input_boolean', 'input_button', 'switch', 'climate', 'media_player'] "
+        "and not is_hidden_entity(s.entity_id) and not s.attributes.get('restored', False) %}"
+        "{{ s.entity_id }}|||{{ s.name }}|||{{ s.state }}\n"
+        "{% endif %}"
+        "{% endfor %}"
+    )
+    try:
+        rendered = await render_ha_template(template_code, timeout_sec=4.0)
+        for item in rendered.split("\n"):
+            if "|||" in item:
+                parts = item.strip().split("|||")
+                if len(parts) >= 2:
+                    pairs.append((parts[0], parts[1], parts[2] if len(parts) > 2 else "unknown"))
+    except Exception as exc:
+        log.debug("HA template entity sync fallback: %s", exc)
+
+    if not pairs and HA_DIRECT_TOKEN:
         try:
             headers = {"Authorization": f"Bearer {HA_DIRECT_TOKEN}", "Content-Type": "application/json"}
             async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=3.0)) as session:
@@ -107,14 +125,6 @@ async def sync_ha_entities_from_mcp() -> dict[str, str]:
             log.debug("Direct HA REST entity sync fallback: %s", exc)
 
     if not pairs:
-        template_code = (
-            "{% for s in states %}"
-            "{% if s.domain in ['light', 'cover', 'fan', 'vacuum', 'scene', 'input_boolean', 'input_button', 'switch', 'climate', 'media_player'] "
-            "and not is_hidden_entity(s.entity_id) and not s.attributes.get('restored', False) %}"
-            "{{ s.entity_id }}|||{{ s.name }}|||{{ s.state }}\n"
-            "{% endif %}"
-            "{% endfor %}"
-        )
         payload = {
             "jsonrpc": "2.0",
             "id": 1,

@@ -28,6 +28,7 @@ internal object HermesTvDreamAutonomousEnricher {
         settings: TvDreamSettings,
         german: Boolean,
         haStatesArr: JSONArray? = null,
+        hiddenEntityIds: Set<String> = emptySet(),
     ): TvDreamIntelligence {
         val sp = context.getSharedPreferences("faserf_tv_dream_prefs", Context.MODE_PRIVATE)
         val showNews = sp.getBoolean("screensaver_show_news", false)
@@ -42,7 +43,7 @@ internal object HermesTvDreamAutonomousEnricher {
 
         // 1. Smart Home security/window/appliance/energy analysis from HA /api/states
         if (showAlerts && haStatesArr != null && haStatesArr.length() > 0) {
-            val snaps: List<HaEntitySnapshot> = SmartHomeAlertAnalyzer.fromHaStatesJson(haStatesArr)
+            val snaps: List<HaEntitySnapshot> = SmartHomeAlertAnalyzer.fromHaStatesJson(haStatesArr, hiddenEntityIds)
             val analysis = SmartHomeAlertAnalyzer.analyze(snaps, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), german = german)
             if (powerWatts == null && analysis.powerWatts != null) powerWatts = analysis.powerWatts
             if (activeLights.isEmpty() && analysis.activeLights.isNotEmpty()) activeLights = analysis.activeLights

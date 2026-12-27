@@ -200,7 +200,7 @@ fun PhoneAtAGlanceHeader(
     }
 
     val haSnapshot = remember(haEntities, german) {
-        val mapped = haEntities.map { HaEntitySnapshot(it.entityId, it.domain, it.name, it.state, it.detail, it.currentTemp, it.brightness) }
+        val mapped = haEntities.map { HaEntitySnapshot(it.entityId, it.domain, it.name, it.state, it.detail, it.currentTemp, it.brightness, hiddenBy = it.hiddenBy, disabledBy = it.disabledBy, restored = it.restored) }
         SmartHomeAlertAnalyzer.analyze(mapped, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), german = german)
     }
     val haWeather = remember(haEntities) { haEntities.firstOrNull { it.domain == "weather" && it.state.isNotBlank() && it.state != "unavailable" } }

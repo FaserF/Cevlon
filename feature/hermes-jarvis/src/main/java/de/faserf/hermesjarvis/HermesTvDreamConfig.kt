@@ -262,16 +262,16 @@ object HermesTvDreamConfig {
         if (settings.customUrl.startsWith("http")) walls.add(TvDreamWallpaper(settings.customUrl, "Custom Backdrop", "Custom"))
         if (settings.wallpaperSource in listOf("all", "bing")) walls.addAll(fetchBingDirect())
         if (walls.isEmpty() || settings.wallpaperSource in listOf("all", "unsplash")) walls.addAll(FALLBACK_WALLPAPERS)
+        var rawHaStates: org.json.JSONArray? = null
+        var hiddenHaIds: Set<String> = emptySet()
         val haInsights = if (settings.haUrl.startsWith("http") && settings.haToken.isNotBlank()) {
             runCatching {
-                val req = Request.Builder()
-                    .url("${settings.haUrl}/api/states")
-                    .header("Authorization", "Bearer ${settings.haToken}")
-                    .build()
+                val req = Request.Builder().url("${settings.haUrl}/api/states").header("Authorization", "Bearer ${settings.haToken}").build()
                 httpClient.newCall(req).execute().use { resp ->
                     if (!resp.isSuccessful) return@use emptyList()
-                    val arr = org.json.JSONArray(resp.body?.string().orEmpty())
-                    val baseCards = de.faserf.common.SmartContextParser.buildDreamInsights(arr).map { item ->
+                    val arr = org.json.JSONArray(resp.body?.string().orEmpty()).also { rawHaStates = it }
+                    hiddenHaIds = de.faserf.common.HaHiddenEntitiesClient.fetchHiddenEntityIds(httpClient, settings.haUrl, settings.haToken)
+                    val baseCards = de.faserf.common.SmartContextParser.buildDreamInsights(arr, hiddenHaIds).map { item ->
                         val icon = when (item.badge) {
                             "WEATHER" -> "☁️"
                             "LIGHTS ON" -> "💡"
@@ -323,7 +323,7 @@ object HermesTvDreamConfig {
             wallpapers = walls.distinctBy { it.url },
             isFallback = haInsights.isEmpty() && dbfBoard == null,
         )
-        return HermesTvDreamAutonomousEnricher.enrichWithAutonomousFeeds(context, enrichWithDbf(base, dbfBoard, german), settings, german)
+        return HermesTvDreamAutonomousEnricher.enrichWithAutonomousFeeds(context, enrichWithDbf(base, dbfBoard, german), settings, german, rawHaStates, hiddenHaIds)
     }
 
     private fun fetchLiveDbfBoard(context: Context): DbfLiveSnapshot? {

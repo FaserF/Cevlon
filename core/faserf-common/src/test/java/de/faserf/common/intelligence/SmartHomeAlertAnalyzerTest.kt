@@ -121,4 +121,27 @@ class SmartHomeAlertAnalyzerTest {
         assertEquals(1, result.alerts.size)
         assertEquals("Fertig: Waschmaschine", result.alerts.first().title)
     }
+
+    @Test
+    fun excludesHiddenGroupMembersDisabledAndRestoredEntities() {
+        val arr = JSONArray()
+            .put(JSONObject().put("entity_id", "light.floor_lamp").put("state", "on").put("attributes", JSONObject().put("friendly_name", "Floor Lamp")))
+            .put(JSONObject().put("entity_id", "light.floor_lamp_bottom").put("state", "on").put("attributes", JSONObject().put("friendly_name", "Floor Lamp Bottom")))
+            .put(JSONObject().put("entity_id", "light.restored_lamp").put("state", "on").put("attributes", JSONObject().put("friendly_name", "Restored").put("restored", true)))
+        val fromJson = SmartHomeAlertAnalyzer.fromHaStatesJson(arr, hiddenEntityIds = setOf("light.floor_lamp_bottom"))
+        assertEquals(listOf("light.floor_lamp"), fromJson.map { it.entityId })
+
+        val snaps = listOf(
+            HaEntitySnapshot("light.floor_lamp", "light", "Floor Lamp", "on"),
+            HaEntitySnapshot("light.floor_lamp_bottom", "light", "Floor Lamp Bottom", "on", hiddenBy = "integration"),
+            HaEntitySnapshot("light.floor_lamp_top", "light", "Floor Lamp Top", "on", hiddenBy = "user"),
+            HaEntitySnapshot("light.disabled_lamp", "light", "Disabled Lamp", "on", disabledBy = "user"),
+            HaEntitySnapshot("light.restored_lamp", "light", "Restored Lamp", "on", restored = true),
+            HaEntitySnapshot("light.room_all", "light", "Room All", "on"),
+        )
+        val result = SmartHomeAlertAnalyzer.analyze(snaps, german = false)
+        assertEquals(listOf("Floor Lamp"), result.activeLights)
+        assertEquals(1, result.lightsOnCount)
+        assertEquals(listOf("light.floor_lamp"), result.recommendedEntityIds.filterNot { it.endsWith("_all") })
+    }
 }

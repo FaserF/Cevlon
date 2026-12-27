@@ -342,7 +342,7 @@ class FaserfEcosystemHost(private val context: Context) {
             entity.domain in de.faserf.ecosystem.ha.HaLiveStateRepository.INTERACTIVE_DEVICE_DOMAINS &&
                 !entity.restored &&
                 entity.disabledBy.isBlank() &&
-                (t.haShowHidden || (!entity.hiddenBy.equals("user", ignoreCase = true) && !app.flick.tv.home.HaEntityFilter.matchesAnyPattern(entity.entityId, excluded)))
+                (t.haShowHidden || (entity.hiddenBy.isBlank() && !app.flick.tv.home.HaEntityFilter.matchesAnyPattern(entity.entityId, excluded)))
         }
     }
 

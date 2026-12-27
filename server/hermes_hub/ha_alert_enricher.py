@@ -56,9 +56,7 @@ ACTIVE_APPLIANCE_STATES = frozenset(
 DONE_APPLIANCE_STATES = frozenset({"done", "finished", "complete", "completed", "fertig", "beendet"})
 DONE_RECENCY_SECONDS = 45 * 60
 
-SECURITY_DEVICE_CLASSES = frozenset(
-    {"problem", "smoke", "gas", "moisture", "tamper", "carbon_monoxide", "safety"}
-)
+SECURITY_DEVICE_CLASSES = frozenset({"problem", "smoke", "gas", "moisture", "tamper", "carbon_monoxide", "safety"})
 TRIVIAL_DETAILS = frozenset({"on", "off", "problem", "unavailable", "unknown", "none", "null"})
 DETAIL_ATTR_KEYS = (
     "message",
@@ -239,12 +237,20 @@ def _correlate_sibling_detail(entity_id: str, sensors_by_prefix: dict[str, list[
     return " · ".join(parts)
 
 
-def extract_ha_problem_alerts(states: list[dict[str, Any]], max_items: int = 3) -> list[dict[str, Any]]:
+def extract_ha_problem_alerts(
+    states: list[dict[str, Any]],
+    max_items: int = 3,
+    hidden_entity_ids: set[str] | None = None,
+) -> list[dict[str, Any]]:
     """Extract active HA problem/security alerts with human-readable details & sibling context."""
+    hidden_lower = {e.lower() for e in (hidden_entity_ids or set())}
     sensors_by_prefix: dict[str, list[dict[str, Any]]] = {}
     for st in states:
         eid = str(st.get("entity_id") or "")
-        if not eid.startswith("sensor."):
+        if not eid.startswith("sensor.") or eid.lower() in hidden_lower:
+            continue
+        attrs_s = st.get("attributes") if isinstance(st.get("attributes"), dict) else {}
+        if attrs_s.get("restored"):
             continue
         s_val = str(st.get("state") or "").lower()
         if s_val in ("unavailable", "unknown", ""):
@@ -254,11 +260,13 @@ def extract_ha_problem_alerts(states: list[dict[str, Any]], max_items: int = 3) 
     alerts: list[dict[str, Any]] = []
     for st in states:
         eid = str(st.get("entity_id") or "")
-        if not eid.startswith("binary_sensor."):
+        if not eid.startswith("binary_sensor.") or eid.lower() in hidden_lower:
             continue
         if str(st.get("state") or "").lower() != "on":
             continue
         attrs = st.get("attributes") if isinstance(st.get("attributes"), dict) else {}
+        if attrs.get("restored"):
+            continue
         dc = str(attrs.get("device_class") or "").lower()
         if dc not in SECURITY_DEVICE_CLASSES:
             continue
@@ -302,7 +310,21 @@ async def query_live_ha_problem_alerts() -> list[dict[str, Any]]:
             raw_states = await resp.json(content_type=None)
         if not isinstance(raw_states, list):
             return []
-        parsed = extract_ha_problem_alerts(raw_states)
+        hidden_ids: set[str] = set()
+        try:
+            import json
+
+            from .smart_home import render_ha_template
+
+            rendered = await render_ha_template(
+                "{{ states | map(attribute='entity_id') | select('is_hidden_entity') | list | tojson }}",
+                timeout_sec=3.0,
+            )
+            if rendered and rendered.strip().startswith("["):
+                hidden_ids = {str(x).lower() for x in json.loads(rendered) if x}
+        except (OSError, TimeoutError, ValueError, RuntimeError) as exc:
+            log.debug("HA hidden entity lookup skipped: %s", exc)
+        parsed = extract_ha_problem_alerts(raw_states, hidden_entity_ids=hidden_ids)
         _ALERTS_CACHE["ts"] = now
         _ALERTS_CACHE["data"] = parsed
         return list(parsed)

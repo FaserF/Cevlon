@@ -59,15 +59,19 @@ async def query_live_ha_context() -> dict[str, Any]:
 
     pc_entity = os.getenv("DESKTOP_POWER_ENTITY", "input_boolean.desktop_power")
     template = (
-        "{% set on_lights_all = states.light | selectattr('state','eq','on')"
-        " | rejectattr('entity_id','search','_segment_')"
-        " | list %}"
-        "{% set on_lights_vis = on_lights_all | rejectattr('entity_id','is_hidden_entity') | list %}"
-        "{% set on_lights = on_lights_vis | map(attribute='name') | list %}"
-        "{% set on_light_ids = on_lights_vis | map(attribute='entity_id') | list %}"
+        "{% set ns = namespace(lights=[]) %}"
+        "{% for s in states.light | selectattr('state','eq','on') %}"
+        "{% if not is_hidden_entity(s.entity_id) and not s.attributes.get('restored', False)"
+        " and '_segment_' not in s.entity_id and not s.entity_id.endswith('_all') %}"
+        "{% set ns.lights = ns.lights + [s] %}"
+        "{% endif %}"
+        "{% endfor %}"
+        "{% set on_lights = ns.lights | map(attribute='name') | list %}"
+        "{% set on_light_ids = ns.lights | map(attribute='entity_id') | list %}"
         f"{{% set pc = states('{pc_entity}') %}}"
-        "{% set media = states.media_player | selectattr('state','in',['playing','paused']) | map(attribute='name') | list %}"
-        "{% set media_ids = states.media_player | selectattr('state','in',['playing','paused']) | map(attribute='entity_id') | list %}"
+        "{% set media_vis = states.media_player | selectattr('state','in',['playing','paused']) | rejectattr('entity_id','is_hidden_entity') | list %}"
+        "{% set media = media_vis | map(attribute='name') | list %}"
+        "{% set media_ids = media_vis | map(attribute='entity_id') | list %}"
         "lights={{ on_lights | join(';;;') }}|||light_ids={{ on_light_ids | join(';;;') }}|||pc={{ pc }}|||media={{ media | join(';;;') }}|||media_ids={{ media_ids | join(';;;') }}"
     )
 

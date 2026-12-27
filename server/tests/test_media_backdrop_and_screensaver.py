@@ -99,15 +99,61 @@ def test_tv_screensaver_spatial_depth_setting(monkeypatch) -> None:
 
     monkeypatch.setenv("TV_SCREENSAVER_SPATIAL_DEPTH", "CINEMATIC")
     with (
-        patch.object(tv_screensaver, "_fetch_dwd_weather", new=AsyncMock(return_value={"location": "Test", "formatted": "", "subtitle": ""})),
+        patch.object(
+            tv_screensaver,
+            "_fetch_dwd_weather",
+            new=AsyncMock(return_value={"location": "Test", "formatted": "", "subtitle": ""}),
+        ),
         patch.object(tv_screensaver, "query_ha_lifestyle_snapshot", new=AsyncMock(return_value={})),
         patch.object(tv_screensaver, "query_live_ha_context", new=AsyncMock(return_value={})),
         patch.object(tv_screensaver, "get_summary", new=AsyncMock(return_value={})),
         patch.object(tv_screensaver, "_fetch_s6_departures", new=AsyncMock(return_value={})),
         patch.object(tv_screensaver, "fetch_personalized_google_news", new=AsyncMock(return_value=[])),
         patch.object(tv_screensaver, "get_launcher_wallpaper_items", new=AsyncMock(return_value=[])),
-        patch.object(tv_screensaver, "harvest_wallpapers", new=AsyncMock(return_value=[{"url": "https://example.com/1.jpg", "title": "T", "source": "S"}])),
-        patch.object(tv_screensaver, "_synthesize_gemini_ambient_briefing", new=AsyncMock(return_value={"greeting": "", "narrative": ""})),
+        patch.object(
+            tv_screensaver,
+            "harvest_wallpapers",
+            new=AsyncMock(return_value=[{"url": "https://example.com/1.jpg", "title": "T", "source": "S"}]),
+        ),
+        patch.object(
+            tv_screensaver,
+            "_synthesize_gemini_ambient_briefing",
+            new=AsyncMock(return_value={"greeting": "", "narrative": ""}),
+        ),
     ):
         payload = asyncio.run(tv_screensaver._compute_tv_screensaver_payload())
     assert payload["settings"]["spatial_depth_mode"] == "cinema"
+
+
+def test_extract_ha_problem_alerts_filters_hidden_and_restored() -> None:
+    from server.hermes_hub.ha_alert_enricher import extract_ha_problem_alerts
+
+    states = [
+        {
+            "entity_id": "binary_sensor.visible_smoke",
+            "state": "on",
+            "attributes": {"friendly_name": "Smoke Alarm", "device_class": "smoke"},
+        },
+        {
+            "entity_id": "binary_sensor.hidden_member_smoke",
+            "state": "on",
+            "attributes": {"friendly_name": "Hidden Smoke", "device_class": "smoke"},
+        },
+        {
+            "entity_id": "binary_sensor.restored_smoke",
+            "state": "on",
+            "attributes": {"friendly_name": "Restored Smoke", "device_class": "smoke", "restored": True},
+        },
+    ]
+    alerts = extract_ha_problem_alerts(states, hidden_entity_ids={"binary_sensor.hidden_member_smoke"})
+    assert [a["entity_id"] for a in alerts] == ["binary_sensor.visible_smoke"]
+
+
+def test_sync_ha_entities_prefers_template_filtering() -> None:
+    from server.hermes_hub import smart_home
+
+    rendered = "light.floor_lamp|||Floor Lamp|||on\n"
+    with patch.object(smart_home, "render_ha_template", new=AsyncMock(return_value=rendered)) as mock_tpl:
+        aliases = asyncio.run(smart_home.sync_ha_entities_from_mcp())
+    mock_tpl.assert_awaited_once()
+    assert aliases.get("floor lamp") == "light.floor_lamp"

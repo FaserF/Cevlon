@@ -27,9 +27,11 @@ object SmartContextParser {
         haBaseUrl: String,
         haDashboardPath: String,
         isPhone: Boolean = false,
+        hiddenEntityIds: Set<String> = emptySet(),
     ): List<SmartFeedCard> {
         val base = haBaseUrl.trimEnd('/')
         val dummyCfg = FaserfRuntimeConfig(haUrl = base, haDashboardPath = haDashboardPath)
+        val hiddenLower = if (hiddenEntityIds.isEmpty()) emptySet() else hiddenEntityIds.mapTo(HashSet(hiddenEntityIds.size)) { it.lowercase(Locale.ROOT) }
         val activeLightNames = mutableListOf<String>()
         val activeLightIds = mutableListOf<String>()
         var weatherCard: SmartFeedCard? = null
@@ -44,6 +46,7 @@ object SmartContextParser {
             val attrs = obj.optJSONObject("attributes") ?: JSONObject()
             val friendly = attrs.optString("friendly_name", eid).trim()
             val lowerEid = eid.lowercase(Locale.ROOT)
+            if (lowerEid in hiddenLower || attrs.optBoolean("restored", false)) continue
 
             when {
                 // 1. MyDealz intelligent deal extraction (title, temperature°, price/Gratis, merchant, image, QR URL)
@@ -56,9 +59,10 @@ object SmartContextParser {
                     }
                 }
 
-                // 2. Active real lights (ignore router LEDs / unavailable / segments)
+                // 2. Active real lights (ignore router LEDs / unavailable / segments / _all)
                 lowerEid.startsWith("light.") && state == "on" &&
                     !lowerEid.contains("_segment_") &&
+                    !lowerEid.endsWith("_all") &&
                     noisyKeywords.none { it in lowerEid } -> {
                     val clean = friendly.removePrefix("Fernseher ").let { friendly }
                     activeLightNames.add(clean)
@@ -207,8 +211,16 @@ object SmartContextParser {
         return null
     }
 
-    fun buildDreamInsights(arr: JSONArray): List<DreamInsightItem> {
-        val cards = parseHaStatesToCards(arr, haBaseUrl = "", haDashboardPath = "")
+    fun buildDreamInsights(
+        arr: JSONArray,
+        hiddenEntityIds: Set<String> = emptySet(),
+    ): List<DreamInsightItem> {
+        val cards = parseHaStatesToCards(
+            arr,
+            haBaseUrl = "",
+            haDashboardPath = "",
+            hiddenEntityIds = hiddenEntityIds,
+        )
         return cards.map { c ->
             DreamInsightItem(
                 badge = c.badge,

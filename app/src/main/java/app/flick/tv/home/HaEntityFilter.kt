@@ -4,7 +4,7 @@ package app.flick.tv.home
  * Pure filtering and sorting engine for Home Assistant entities across TV, Phone & Search:
  *  - Auto-hides noisy system/router/adaptive-lighting/unavailable entities unless explicitly pinned/shown
  *  - Applies optional `ha_synced_entities` allowlist for a clean curated TV view
- *  - Hides `ha_hidden_entities`, `ha_excluded_patterns` (* / ? globs), and HA `hidden_by="user"` by default
+ *  - Hides `ha_hidden_entities`, `ha_excluded_patterns` (* / ? globs), and HA `hidden_by` (`user` / `integration`) by default
  *  - Sorts `ha_pinned_entities` always to the top
  */
 internal object HaEntityFilter {

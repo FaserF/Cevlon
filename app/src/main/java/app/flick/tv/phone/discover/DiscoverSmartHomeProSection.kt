@@ -74,7 +74,13 @@ internal fun DiscoverSmartHomeProSection(
     var filter by remember { mutableStateOf(ShDomainFilter.ALL) }
 
     val analysis = remember(entities, german) {
-        val snaps = entities.map { HaEntitySnapshot(it.entityId, it.domain, it.name, it.state, it.detail, it.currentTemp, it.brightness) }
+        val snaps = entities.map {
+            HaEntitySnapshot(
+                entityId = it.entityId, domain = it.domain, name = it.name, state = it.state,
+                detail = it.detail, currentTemp = it.currentTemp, brightness = it.brightness,
+                hiddenBy = it.hiddenBy, disabledBy = it.disabledBy, restored = it.restored,
+            )
+        }
         SmartHomeAlertAnalyzer.analyze(snaps, Calendar.getInstance().get(Calendar.HOUR_OF_DAY), german = german, maxFavorites = if (cols >= 3) 6 else 4)
     }
     val scenes = remember(entities, pinnedSceneIds) {

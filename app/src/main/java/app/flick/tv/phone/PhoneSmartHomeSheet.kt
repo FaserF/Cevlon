@@ -110,7 +110,7 @@ fun PhoneSmartHomeSheet(
             hiddenCsv = tuning?.haHiddenEntities.orEmpty(),
             showHidden = tuning?.haShowHidden == true,
             excludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
-            isHaHiddenOf = { it.hiddenBy.equals("user", ignoreCase = true) },
+            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         )
     }
     val filtered = remember(visibleEntities, activeTab) {

@@ -97,4 +97,50 @@ class SmartContextParserTest {
         assertEquals("LIGHTS ON", insights[0].badge)
         assertTrue(insights[0].detail.contains("LED Stehlampe"))
     }
+
+    @Test
+    fun excludesHiddenGroupMembersAndRestoredLights() {
+        val states = JSONArray()
+            .put(
+                JSONObject()
+                    .put("entity_id", "light.floor_lamp")
+                    .put("state", "on")
+                    .put("attributes", JSONObject().put("friendly_name", "Floor Lamp")),
+            )
+            .put(
+                JSONObject()
+                    .put("entity_id", "light.floor_lamp_bottom")
+                    .put("state", "on")
+                    .put("attributes", JSONObject().put("friendly_name", "Floor Lamp Bottom")),
+            )
+            .put(
+                JSONObject()
+                    .put("entity_id", "light.floor_lamp_top")
+                    .put("state", "on")
+                    .put("attributes", JSONObject().put("friendly_name", "Floor Lamp Top")),
+            )
+            .put(
+                JSONObject()
+                    .put("entity_id", "light.restored_old")
+                    .put("state", "on")
+                    .put("attributes", JSONObject().put("friendly_name", "Restored Old").put("restored", true)),
+            )
+            .put(
+                JSONObject()
+                    .put("entity_id", "light.room_all")
+                    .put("state", "on")
+                    .put("attributes", JSONObject().put("friendly_name", "Room All")),
+            )
+        val hidden = setOf("light.floor_lamp_bottom", "light.floor_lamp_top")
+        val cards = SmartContextParser.parseHaStatesToCards(states, "https://ha.example.com", "/lovelace/0", hiddenEntityIds = hidden)
+        val lightCard = cards.firstOrNull { it.id == "ha_lights" }
+        assertNotNull(lightCard)
+        assertEquals("1 light active", lightCard!!.title)
+        assertEquals("Floor Lamp", lightCard.subtitle)
+
+        val insights = SmartContextParser.buildDreamInsights(states, hiddenEntityIds = hidden)
+        assertEquals(1, insights.size)
+        assertEquals("1 light active", insights[0].title)
+        assertEquals("Floor Lamp", insights[0].detail)
+    }
 }

@@ -29,6 +29,9 @@ data class HaEntitySnapshot(
     val unit: String = "",
     val lastChangedMs: Long = 0L,
     val richDetail: String = "",
+    val hiddenBy: String = "",
+    val disabledBy: String = "",
+    val restored: Boolean = false,
 )
 
 data class SmartHomeAlert(
@@ -80,34 +83,43 @@ object SmartHomeAlertAnalyzer {
         "message", "reason", "summary", "detail", "description", "warning", "warnings", "error", "last_error", "status_text",
     )
 
-    fun fromHaStatesJson(arr: JSONArray): List<HaEntitySnapshot> = buildList {
-        for (i in 0 until arr.length()) {
-            val o = arr.optJSONObject(i) ?: continue
-            val eid = o.optString("entity_id").trim()
-            if (eid.isBlank() || '.' !in eid) continue
-            val attrs = o.optJSONObject("attributes")
-            val domain = eid.substringBefore('.')
-            val name = attrs?.optString("friendly_name")?.trim().orEmpty().ifBlank { eid.substringAfter('.') }
-            val temp = attrs?.optDouble("current_temperature", Double.NaN)?.takeIf { it.isFinite() }?.let { "%.1f".format(Locale.ROOT, it) }.orEmpty()
-            val bri = attrs?.optInt("brightness", -1) ?: -1
-            val changedMs = o.optString("last_changed").trim().takeIf { it.isNotBlank() }?.let { raw ->
-                runCatching { Instant.parse(raw).toEpochMilli() }.getOrDefault(0L)
-            } ?: 0L
-            val richDetail = attrs?.let(::extractRichDetail).orEmpty()
-            add(
-                HaEntitySnapshot(
-                    entityId = eid,
-                    domain = domain,
-                    name = name,
-                    state = o.optString("state").trim(),
-                    currentTemp = temp,
-                    brightness = bri,
-                    deviceClass = attrs?.optString("device_class")?.trim().orEmpty(),
-                    unit = attrs?.optString("unit_of_measurement")?.trim().orEmpty(),
-                    lastChangedMs = changedMs,
-                    richDetail = richDetail,
-                ),
-            )
+    fun fromHaStatesJson(
+        arr: JSONArray,
+        hiddenEntityIds: Set<String> = emptySet(),
+    ): List<HaEntitySnapshot> {
+        val hiddenLower = if (hiddenEntityIds.isEmpty()) emptySet() else hiddenEntityIds.mapTo(HashSet(hiddenEntityIds.size)) { it.lowercase(Locale.ROOT) }
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val eid = o.optString("entity_id").trim()
+                if (eid.isBlank() || '.' !in eid) continue
+                val attrs = o.optJSONObject("attributes")
+                val restored = attrs?.optBoolean("restored", false) == true
+                if (restored || eid.lowercase(Locale.ROOT) in hiddenLower) continue
+                val domain = eid.substringBefore('.')
+                val name = attrs?.optString("friendly_name")?.trim().orEmpty().ifBlank { eid.substringAfter('.') }
+                val temp = attrs?.optDouble("current_temperature", Double.NaN)?.takeIf { it.isFinite() }?.let { "%.1f".format(Locale.ROOT, it) }.orEmpty()
+                val bri = attrs?.optInt("brightness", -1) ?: -1
+                val changedMs = o.optString("last_changed").trim().takeIf { it.isNotBlank() }?.let { raw ->
+                    runCatching { Instant.parse(raw).toEpochMilli() }.getOrDefault(0L)
+                } ?: 0L
+                val richDetail = attrs?.let(::extractRichDetail).orEmpty()
+                add(
+                    HaEntitySnapshot(
+                        entityId = eid,
+                        domain = domain,
+                        name = name,
+                        state = o.optString("state").trim(),
+                        currentTemp = temp,
+                        brightness = bri,
+                        deviceClass = attrs?.optString("device_class")?.trim().orEmpty(),
+                        unit = attrs?.optString("unit_of_measurement")?.trim().orEmpty(),
+                        lastChangedMs = changedMs,
+                        richDetail = richDetail,
+                        restored = restored,
+                    ),
+                )
+            }
         }
     }
 
@@ -188,13 +200,18 @@ object SmartHomeAlertAnalyzer {
             .groupBy { entityPrefix(it.entityId) }
 
         for (e in entities) {
+            if (e.hiddenBy.isNotBlank() || e.disabledBy.isNotBlank() || e.restored) continue
             val stLow = e.state.lowercase(Locale.ROOT)
             if (stLow == "unavailable" || stLow == "unknown" || stLow.isBlank()) continue
             val text = "${e.entityId} ${e.name}".lowercase(Locale.ROOT)
             val isNoisy = NOISY_KEYWORDS.any { text.contains(it) }
 
             when (e.domain.lowercase(Locale.ROOT)) {
-                "light" -> if (stLow == "on" && !isNoisy) activeLights.add(e.name)
+                "light" -> if (
+                    stLow == "on" && !isNoisy &&
+                    !e.entityId.endsWith("_all", true) &&
+                    !e.entityId.contains("_segment_", true)
+                ) activeLights.add(e.name)
                 "climate" -> e.currentTemp.toDoubleOrNull()?.let { climateTemps.add(it) }
                 "lock" -> if (stLow == "unlocked") {
                     alerts.add(
@@ -372,6 +389,7 @@ object SmartHomeAlertAnalyzer {
 
     fun rankFavorites(entities: List<HaEntitySnapshot>, hourOfDay: Int, maxItems: Int = 6): List<String> =
         entities.filter { e ->
+            if (e.hiddenBy.isNotBlank() || e.disabledBy.isNotBlank() || e.restored) return@filter false
             val dom = e.domain.lowercase(Locale.ROOT)
             val text = "${e.name} ${e.entityId}".lowercase(Locale.ROOT)
             dom in HOME_FAVORITE_DOMAINS && NOISY_KEYWORDS.none { text.contains(it) }

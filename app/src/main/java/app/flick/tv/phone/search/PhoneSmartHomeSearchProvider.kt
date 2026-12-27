@@ -136,7 +136,7 @@ class PhoneSmartHomeSearchProvider(
             entity.domain in HaLiveStateRepository.INTERACTIVE_DEVICE_DOMAINS &&
                 !entity.restored &&
                 entity.disabledBy.isBlank() &&
-                (showHidden || (!entity.hiddenBy.equals("user", ignoreCase = true) && !app.flick.tv.home.HaEntityFilter.matchesAnyPattern(entity.entityId, excludedPatterns)))
+                (showHidden || (entity.hiddenBy.isBlank() && !app.flick.tv.home.HaEntityFilter.matchesAnyPattern(entity.entityId, excludedPatterns)))
         }
 
         internal fun scoreDevice(entity: HaLiveEntity, ql: String, explicit: Boolean): Int? {
