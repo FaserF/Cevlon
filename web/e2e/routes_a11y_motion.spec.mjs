@@ -166,7 +166,7 @@ async function verifyThemes(page, hubUrl) {
   assert.equal(darkState.theme, "dark", `Expected data-theme="dark", got ${darkState.theme}`);
 
   // OLED mode -> data-theme="oled" + data-faserf-oled attribute
-  const oledBtn = page.getByRole("button", { name: /^OLED$/i }).first();
+  const oledBtn = page.getByRole("button", { name: /OLED/i }).first();
   assert.ok(await oledBtn.isVisible().catch(() => false), "OLED theme button not visible");
   await oledBtn.click({ timeout: 5000 });
   await page.waitForTimeout(200);
