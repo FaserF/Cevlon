@@ -1,10 +1,10 @@
-# Native App Store (Official Plugin)
+# Native App Store
 
-Unified Google TV-style App Store for Android TV, Android Phone, and Windows Desktop.
+Unified Google TV-style native App Store combining Google Play intents, F-Droid, GitHub Releases, Windows WinGet, remote fleet installs, and an optional opt-in gplayapi power-user backend.
 
-- **Standard Backends (Enabled by Default):** Google Play `market://` intents, F-Droid API, GitHub Releases APK/EXE discovery, and Windows `winget`.
-- **Silent Install Escalation:** Supports Android `PackageInstaller` split-APK sessions with optional escalation via Shizuku, Root, or Loopback ADB.
-- **Remote Fleet Installs:** Push install and update requests from Desktop to paired TV or Phone devices via MQTT/Companion (`appstore` relay namespace).
-- **Power-User Mode (Opt-In):** Optional `com.auroraoss:gplayapi` direct backend, strictly blocked unless both `enable_gplayapi` and `gplayapi_tos_accepted` are explicitly enabled.
+- **Kind:** `virtual_app` · **Integration Type:** `virtual_app`
+- **IoT Class:** `local_push` · **Quality Scale:** `internal`
+- **Availability:** `core_os` · **Engine:** `native:app-store`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-**Schema v2.0:** `kind: virtual_app` · `removable: false` · `core_protected: true` · `platforms: android_tv, android_phone, windows, web`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

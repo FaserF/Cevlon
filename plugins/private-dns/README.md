@@ -1,9 +1,10 @@
-# Private DNS (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:private-dns`).
+# Private DNS
 
 Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile.
 
-**Platforms:** android_tv, android_phone, windows
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:private-dns`
+- **Platforms:** `android_tv`, `android_phone`, `windows`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

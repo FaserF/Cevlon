@@ -1,9 +1,10 @@
-# Cast & Handoff (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:cast-handoff`).
+# Cast & Handoff
 
 AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync.
 
-**Platforms:** android_tv, android_phone, windows, web
+- **Kind:** `system_feature` · **Integration Type:** `core_system`
+- **IoT Class:** `local_push` · **Quality Scale:** `internal`
+- **Availability:** `default_on` · **Engine:** `native:cast-handoff`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

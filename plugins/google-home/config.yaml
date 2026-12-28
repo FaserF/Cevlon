@@ -1,18 +1,22 @@
 slug: google-home
 name: Google Home & Gemini
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Google Home structures, devices, Matter commissioning, companion relay for TV/Desktop, and Gemini for Home natural-language control, automations, and Home Brief.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/google-home
-builtin: true
-removable: true
+description: "Google Home structures, devices, Matter commissioning, companion relay for TV/Desktop, and Gemini for Home natural-language control, automations, and Home Brief."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/google-home"
 kind: hybrid
 category: smart_home
 virtual_app_id: google_home
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
+builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
+removable: true
+availability: default_on
+engine: "native:google-home"
 platforms:
   - android_tv
   - android_phone
@@ -22,7 +26,6 @@ facets:
   - home_shelves
   - connector_interface
   - search_provider
-engine: native:google-home
 capabilities:
   - home_shelves
   - search_provider
@@ -34,6 +37,13 @@ permissions:
   - background_sync
   - secrets
 allowed_domains: []
+entities:
+  - "binary_sensor.google_home_ready: Live availability state of Google Home & Gemini"
+actions:
+  google_home.open: Open Google Home & Gemini surface
+  google_home.refresh: Refresh cached state for Google Home & Gemini
+events:
+  - cevlon.google_home_updated
 options:
   enabled: true
   enable_native_sdk: true

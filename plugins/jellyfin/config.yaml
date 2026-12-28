@@ -1,18 +1,22 @@
 slug: jellyfin
 name: Jellyfin & Emby
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Multi-server Jellyfin and Emby Cinema engine with V3 libmpv playback, Live TV EPG, offline sync, and Music library support.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin
-builtin: true
-removable: true
+description: "Multi-server Jellyfin and Emby Cinema engine with V3 libmpv playback, Live TV EPG, offline sync, and Music library support."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/jellyfin"
 kind: hybrid
 category: media
 virtual_app_id: media
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
+builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
+removable: true
+availability: default_on
+engine: "native:cinema"
 platforms:
   - android_tv
   - android_phone
@@ -24,7 +28,6 @@ facets:
   - media_provider
   - audio_provider
   - search_provider
-engine: native:cinema
 capabilities:
   - home_shelves
   - cinema_source
@@ -36,6 +39,13 @@ permissions:
   - secret_storage
   - background_sync
 allowed_domains: []
+entities:
+  - "binary_sensor.jellyfin_ready: Live availability state of Jellyfin & Emby"
+actions:
+  jellyfin.open: Open Jellyfin & Emby surface
+  jellyfin.refresh: Refresh cached state for Jellyfin & Emby
+events:
+  - cevlon.jellyfin_updated
 options:
   enabled: true
   default_player: libmpv
@@ -47,7 +57,7 @@ options:
   auto_skip_credits: false
 schema:
   enabled: bool
-  default_player: list(libmpv|external)
+  default_player: "list(libmpv|external)"
   enable_emby: bool
   enable_live_tv: bool
   enable_offline_sync: bool

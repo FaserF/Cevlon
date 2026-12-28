@@ -1,13 +1,15 @@
 slug: ha-kadermanager-events
 name: KaderManager Events
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Team event and comment translator for HA KaderManager with read_only and full_access capability probing.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events
+description: "Team event and comment translator for HA KaderManager with read_only and full_access capability probing."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-kadermanager-events"
 kind: notification_source
 category: sports
-virtual_app_id:
+integration_type: source
+iot_class: cloud_polling
+quality_scale: gold
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: js:ha-kadermanager-events
+engine: "js:ha-kadermanager-events"
 platforms:
   - android_phone
   - android_tv
@@ -31,6 +33,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.ha_kadermanager_events_events: Count and latest timestamp of ingested notifications"
+actions:
+  ha_kadermanager_events.poll: Trigger immediate notification sync for KaderManager Events
+events:
+  - cevlon.notification_received
 options:
   enabled: false
   access_mode: read_only
@@ -39,7 +47,7 @@ options:
   remind_unanswered: true
 schema:
   enabled: bool
-  access_mode: list(read_only|full_access)
+  access_mode: "list(read_only|full_access)"
   include_events: bool
   include_comments: bool
   remind_unanswered: bool

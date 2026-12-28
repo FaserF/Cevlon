@@ -1,19 +1,21 @@
 slug: noise-janitor-digest
 name: Noise Janitor & Digest
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d, builds an adaptive AI Digest, and learns from Allow next time? reflex feedback.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/noise-janitor-digest
+description: "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d, builds an adaptive AI Digest, and learns from Allow next time? reflex feedback."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/noise-janitor-digest"
 kind: autonomous_assistant
 category: wellbeing
-virtual_app_id:
+integration_type: assistant
+iot_class: calculated
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: js:noise-janitor-digest
+availability: default_on
+engine: "js:noise-janitor-digest"
 platforms:
   - android_phone
   - android_tv
@@ -27,6 +29,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.noise_janitor_digest_actions: Recent extracted items, digests, or draft suggestions"
+actions:
+  noise_janitor_digest.run: Run Noise Janitor & Digest on current notification queue
+events:
+  - cevlon.noise_janitor_digest_completed
 options:
   enabled: true
   soft_dismiss_days: 7

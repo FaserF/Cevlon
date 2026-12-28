@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Diagnostics & Repairs"
+    description: "Enable core system health checks and repairs tracking."
+  redact_sensitive_fields:
+    name: "Redact Sensitive Fields"
+    description: "Always mask tokens, emails, and private endpoints in exports."

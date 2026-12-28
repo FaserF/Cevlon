@@ -74,12 +74,12 @@ flowchart TB
 
 | Area | Highlights |
 | :--- | :--- |
-| **Smart Home & Matter** | Home Assistant MQTT discovery, live entity drawer with room and domain filters, WebSocket notifications, Google Home & Matter support, Routine Studio, Ambilight sync, and Eye Care controls. |
+| **Smart Home & Matter** | Home Assistant MQTT discovery, live entity drawer with room and domain filters, WebSocket notifications, `hass-oidc-server` SSO, Google Home & Matter support, Routine Studio, Ambilight sync, and Eye Care controls. |
 | **Cinema & Live TV** | Native `libmpv` playback with HDR10/HLG/Dolby Vision, frame-rate matching, GLSL upscaling shaders, audio passthrough, multi-server Jellyfin & Emby support, Live TV EPG, Seerr requests, and offline downloads. |
 | **Music & Video** | Multi-provider Music Hub across Spotify, YouTube Music, Jellyfin/Emby, SoundCloud, and Radio (synced lyrics, SponsorBlock, Android Auto), plus Video Bridge, Streaming Hub, and Shorts Hub with focus limits. |
-| **Cross-Device Control** | Encrypted local Cast, dual-transport TV Remote with app management and APK sideloading, clipboard/link handoff (including NFC), and Phone Link for notifications, files, and calls. |
+| **Cross-Device Control** | Encrypted local Cast, dual-transport TV Remote with TV Studio, app management and APK sideloading, clipboard/link handoff (including NFC), and Phone Link for notifications, files, and calls. |
 | **Messaging & Assistants** | Unified WhatsApp, Telegram, and Signal inbox with privacy blur and Kids blocking, optional assistant integrations, notification filtering, and Home Assistant voice/assistant hooks. |
-| **Store & Modular Plugins** | Integrated app and plugin store (`F-Droid`, `GitHub Releases`, `WinGet`), optional third-party plugin repositories, generic PWA app host, and encrypted settings sync across devices. |
+| **Store & Modular Plugins** | Integrated app and plugin store (`F-Droid`, `GitHub Releases`, `WinGet`), optional third-party plugin repositories, generic PWA app host, OTA updates, and encrypted settings sync across devices. |
 
 ---
 
@@ -91,8 +91,8 @@ Cevlon runs on four client platforms plus an optional self-hosted backend. Featu
 | :--- | :--- |
 | **Android TV** | 10-ft D-pad interface, Quick Launch dock, Ambient screensaver, Ambilight sync, Kids profiles, and Home Assistant drawer |
 | **Android Phone & Tablet** | Material 3 interface, Quick Settings tiles, Glance widgets, Android Auto, Device Controls, and TV Remote |
-| **Windows Desktop** | Compose Desktop app with bundled `libmpv`, gamepad navigation, tray integration, and encrypted credential storage |
-| **Web PWA & Server Hub** | React PWA, Telegram Mini App, Home Assistant Ingress support, and optional Docker / HA Add-on backend |
+| **Windows Desktop** | Compose Desktop app with bundled `libmpv`, `CevlonService` headless supervisor, admin installer, gamepad navigation, tray integration, and encrypted credential storage |
+| **Web PWA & Server Hub** | React PWA, Telegram Mini App, Home Assistant Ingress & OIDC SSO support, TV Studio, and optional Docker / `ha-cevlon` Add-on backend |
 
 Explore plugins and developer docs: [Plugins Overview](docs/plugins.md) · [Plugins Catalog](docs/reference/plugins-catalog.md) · [Plugin Architecture](docs/plugin-architecture.md) · [Developer Guide](docs/plugin-developer-guide.md) · [Example Plugins](plugins/examples/) · [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md)
 
@@ -128,6 +128,12 @@ Open `http://127.0.0.1:8198` to complete the first-run Setup Wizard (choose a pr
 
 Download the matching APK or Windows installer from [GitHub Releases](https://github.com/FaserF/cevlon/releases) and follow the first-run Setup Wizard. For runtime provisioning via ADB or building from source, see the [Setup Guide](SETUP.md) and [ADB Settings Reference](docs/adb-settings.md).
 
+### 3. Setup Profiles & Hardware Sizing
+
+- **[Minimum Generic Setup](SETUP.md#minimum-generic-setup):** Zero external services required — run any single client (`minimal_standalone`) or add the single-container Hub (`default`).
+- **[Recommended Setup](SETUP.md#recommended-setup):** Core 10-pillar ecosystem uniting Cevlon Hub, Home Assistant, `hass-oidc-server` SSO, MQTT, Jellyfin/Seerr, Hermes AI, OmniRoute, MCPHub, Tailscale/Headscale, and OpenWrt/ShieldDNS/Paperless-ngx.
+- **[Hardware Recommendations](SETUP.md#hardware-recommendations):** Generic Minimum vs. Recommended specs for the **Self-Hosted Hub Server** and **Android TV / Google TV** clients.
+
 ---
 
 ## 📖 Documentation
@@ -135,12 +141,14 @@ Download the matching APK or Windows installer from [GitHub Releases](https://gi
 | Guide | Contents |
 | :--- | :--- |
 | [Docs Hub](docs/index.md) | Complete categorized documentation index |
-| [Setup Guide](SETUP.md) | Installation, presets, backups, and building from source |
+| [Setup Guide](SETUP.md) | Recommended vs. minimum setups, hardware sizing, HA OIDC SSO, backups & building from source |
 | [Architecture](ARCHITECTURE.md) | Module layout, shared packages, and security policy |
-| [Features & Virtual Apps](docs/features-and-virtual-apps.md) | Virtual apps catalog, deep links, and App Links |
-| [Integrations & Interfaces](docs/integrations-and-interfaces.md) | Network/cloud connectors, Home Assistant, Cast, and Phone Link |
+| [Features & Virtual Apps](docs/features-and-virtual-apps.md) | Virtual apps catalog, navigation, TV Studio, deep links, and App Links |
+| [Integrations & Interfaces](docs/integrations-and-interfaces.md) | Network/cloud connectors, Home Assistant, OIDC SSO, Cast, and Phone Link |
 | [Native Android Capabilities](docs/native-android-capabilities.md) | Quick Settings tiles, widgets, DreamServices, Assistant, and Auto |
-| [Web PWA & Server Hub](docs/web-and-server-hub.md) | Web PWA, hub backend, feature flags, and Docker deployment |
+| [Web PWA & Server Hub](docs/web-and-server-hub.md) | Web PWA, hub backend, OIDC SSO, feature flags, and Docker deployment |
+| [Docker Stacks](docker/README.md) | Sanitized Compose stacks for Hub, Hermes, MCPHub, OmniRoute, AGX, and Headscale |
+| [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md) | OIDC RS256 and read/write domain-scoped MCP gateway |
 | [Cinema, Music, Video & Cast](docs/cinema-music-video-cast.md) | Playback pipeline, shaders, HDR/DV, Music Hub, and Cast |
 | [Windows Desktop](docs/windows-desktop.md) | Compose Desktop, `libmpv`, display matching, and packaging |
 | [Linux TV OS](docs/linux-tv-os.md) | Minimal Wayland HDMI TV OS image, Debian packages, and Companion remote |

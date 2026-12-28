@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Backup & Restore"
+    description: "Enable the core Backup & Restore system plugin."
+  auto_backup_enabled:
+    name: "Automatic Backups"
+    description: "Create scheduled snapshots before major updates."
+  retention_count:
+    name: "Retention Count"
+    description: "Maximum number of backup archives retained locally."

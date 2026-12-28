@@ -1,19 +1,22 @@
 slug: tv-remote
 name: TV Remote
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Dual-transport TV remote over companion WebSocket and Wireless ADB with D-pad, touchpad, keyboard, and app launcher.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote
+description: "Dual-transport TV remote over companion WebSocket and Wireless ADB with D-pad, touchpad, keyboard, and app launcher."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-remote"
 kind: virtual_app
 category: control
 virtual_app_id: remote
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:tv-remote
+availability: default_on
+engine: "native:tv-remote"
 platforms:
   - android_phone
   - windows
@@ -29,13 +32,19 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "sensor.tv_remote_state: Active status and summary metadata for TV Remote"
+actions:
+  tv_remote.open: Launch TV Remote on the active surface
+events:
+  - cevlon.tv_remote_opened
 options:
   enabled: true
   companion_port: 8765
   enable_adb_fallback: true
 schema:
   enabled: bool
-  companion_port: int(1024,65535)
+  companion_port: "int(1024,65535)"
   enable_adb_fallback: bool
 secrets:
   - pairing_token

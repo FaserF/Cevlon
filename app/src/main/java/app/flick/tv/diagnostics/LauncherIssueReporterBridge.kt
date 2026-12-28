@@ -11,6 +11,7 @@ import de.faserf.issuereporter.DeviceFlowPollResult
 import de.faserf.issuereporter.DeviceFlowStart
 import de.faserf.issuereporter.EncryptedIssueReporterPrefs
 import de.faserf.issuereporter.IssueReportMode
+import de.faserf.issuereporter.IssueReportTarget
 import de.faserf.issuereporter.IssueReporterStore
 import de.faserf.issuereporter.OpenIssuesResult
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +60,10 @@ object LauncherIssueReporterBridge {
             relayUrl = cur.relayUrl.ifBlank { if (hubBase.isNotBlank()) "$hubBase/api/issue-reporter/relay" else "" },
             relayToken = cur.relayToken.ifBlank { tok },
             enabled = if (shouldEnableFaserf) true else cur.enabled,
+            target = if (shouldEnableFaserf && hubBase.isNotBlank()) IssueReportTarget.SCRUM else cur.target,
+            scrumUrl = cur.scrumUrl.ifBlank { hubBase },
+            scrumToken = cur.scrumToken.ifBlank { tok },
+            labels = if (cur.labels.contains("auto-reported")) listOf("bug", "area:android") else cur.labels,
             mode = if (shouldEnableFaserf && cur.mode == IssueReportMode.PREVIEW) IssueReportMode.COMMENT_ON_DUPLICATE else cur.mode,
         )
         if (next != cur) reporter.updateConfig(next)

@@ -1,19 +1,21 @@
 slug: eye-care-wellbeing
 name: Eye Care & Wellbeing
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing
+description: "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing"
 kind: system_feature
 category: wellbeing
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:eye-care-wellbeing
+availability: default_on
+engine: "native:eye-care-wellbeing"
 platforms:
   - android_tv
   - android_phone
@@ -24,6 +26,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.eye_care_wellbeing_enabled: Active state of Eye Care & Wellbeing"
+actions:
+  eye_care_wellbeing.enable: "Enable or disable Eye Care & Wellbeing (fields: enabled: bool)"
+  eye_care_wellbeing.refresh: Reload configuration for Eye Care & Wellbeing
+events:
+  - cevlon.eye_care_wellbeing_updated
 options:
   enabled: true
   pause_during_hdr: true

@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Hintergrund & Bildschirmschoner aktivieren"
+    description: "Dynamische Hintergründe und Bildschirmschoner aktivieren."
+  slideshow_interval_minutes:
+    name: "Diashow-Intervall (Min.)"
+    description: "Minuten zwischen automatischen Hintergrundwechseln."
+  auto_dim_percent:
+    name: "Abdunkelung (%)"
+    description: "Abdunkelung für Hintergründe und Bildschirmschoner."

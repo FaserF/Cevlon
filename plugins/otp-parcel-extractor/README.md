@@ -1,9 +1,10 @@
-# OTP & Parcel Extractor (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `kind: autonomous_assistant`, `engine: js:otp-parcel-extractor`).
+# OTP & Parcel Extractor
 
 Extracts 2FA/OTP codes for the active device clipboard and promotes DHL, parcel, and flight updates to Android 18 Live Updates.
 
-**Platforms:** android_phone, windows, web
+- **Kind:** `autonomous_assistant` · **Integration Type:** `assistant`
+- **IoT Class:** `calculated` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `js:otp-parcel-extractor`
+- **Platforms:** `android_phone`, `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and hook contracts.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

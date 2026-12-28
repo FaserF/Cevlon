@@ -141,19 +141,26 @@ internal fun IssueReporterExtrasSection(
             Text(issuesError, color = Color(0xFFF87171), style = MaterialTheme.typography.bodySmall)
         }
         openIssues.forEach { issue ->
+            val keyBadge = issue.issueKey?.takeIf { it.isNotBlank() } ?: "#${issue.number}"
+            val targetUrl = issue.htmlUrl.ifBlank {
+                if (!issue.issueKey.isNullOrBlank() && cfg.scrumUrl.isNotBlank()) "${cfg.scrumUrl.trimEnd('/')}/#/scrum/${issue.issueKey}" else ""
+            }
+            val fixedTag = issue.fixedChannel.takeIf { it.isNotBlank() }?.let { " · fixed:$it" }.orEmpty()
             Card(
                 shape = LauncherShapeTokens.Group,
                 colors = CardDefaults.cardColors(containerColor = Color(0xFF151F33)),
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    runCatching {
-                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(issue.htmlUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    if (targetUrl.isNotBlank()) {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        }
                     }
                 },
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
-                    Text("#${issue.number} ${issue.title}", color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${issue.labels.joinToString(", ").ifBlank { "open" }} · ${issue.comments} comments", color = Color(0xFF94A3B8), style = MaterialTheme.typography.labelSmall)
+                    Text("$keyBadge ${issue.title}", color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${issue.labels.joinToString(", ").ifBlank { issue.status.ifBlank { "open" } }}$fixedTag · ${issue.comments} comments", color = Color(0xFF94A3B8), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

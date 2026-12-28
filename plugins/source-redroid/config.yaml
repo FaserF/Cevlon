@@ -1,13 +1,15 @@
 slug: source-redroid
 name: Redroid Virtual Notifications
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Isolated virtual Android (Redroid) notification bridge with per-package mute lists and action/dismiss roundtrips.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid
+description: "Isolated virtual Android (Redroid) notification bridge with per-package mute lists and action/dismiss roundtrips."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/source-redroid"
 kind: notification_source
 category: cloud
-virtual_app_id:
+integration_type: source
+iot_class: local_push
+quality_scale: platinum
 builtin: true
 default_enabled: true
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: true
   default: true
   faserf_default: true
-engine: js:source-redroid
+engine: "js:source-redroid"
 platforms:
   - android_phone
   - android_tv
@@ -31,11 +33,17 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.source_redroid_events: Count and latest timestamp of ingested notifications"
+actions:
+  source_redroid.poll: Trigger immediate notification sync for Redroid Virtual Notifications
+events:
+  - cevlon.notification_received
 options:
   enabled: true
   strict_isolation: true
   mute_system_packages: true
-  muted_packages: "android,com.android.systemui,com.android.vending,com.google.android.gms"
+  muted_packages: android,com.android.systemui,com.android.vending,com.google.android.gms
   forward_actions: true
 schema:
   enabled: bool

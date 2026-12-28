@@ -1,19 +1,21 @@
 slug: action-loop-assistant
 name: Action Loop Assistant
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous phone or Home Assistant routines.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/action-loop-assistant
+description: "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous phone or Home Assistant routines."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/action-loop-assistant"
 kind: autonomous_assistant
 category: assistant
-virtual_app_id:
+integration_type: assistant
+iot_class: calculated
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: js:action-loop-assistant
+availability: default_on
+engine: "js:action-loop-assistant"
 platforms:
   - android_phone
   - android_tv
@@ -27,6 +29,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.action_loop_assistant_actions: Recent extracted items, digests, or draft suggestions"
+actions:
+  action_loop_assistant.run: Run Action Loop Assistant on current notification queue
+events:
+  - cevlon.action_loop_assistant_completed
 options:
   enabled: true
   extract_deadlines: true

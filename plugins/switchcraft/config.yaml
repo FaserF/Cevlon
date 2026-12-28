@@ -1,13 +1,16 @@
 slug: switchcraft
 name: SwitchCraft
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/switchcraft
+description: "Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/switchcraft"
 kind: virtual_app
 category: packaging
 virtual_app_id: switchcraft
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +20,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: native:switchcraft
+engine: "native:switchcraft"
 platforms:
   - android_phone
   - windows
@@ -38,6 +41,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.switchcraft_state: Active status and summary metadata for SwitchCraft"
+actions:
+  switchcraft.open: Launch SwitchCraft on the active surface
+events:
+  - cevlon.switchcraft_opened
 options:
   enabled: false
   intune_tenant_id: ""

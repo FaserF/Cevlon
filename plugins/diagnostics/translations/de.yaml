@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Diagnose & Reparaturen aktivieren"
+    description: "Systemstatus-Prüfungen und Reparaturhinweise aktivieren."
+  redact_sensitive_fields:
+    name: "Sensible Daten maskieren"
+    description: "Tokens, E-Mails und private Endpunkte in Exporten maskieren."

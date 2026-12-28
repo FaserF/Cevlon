@@ -1,13 +1,16 @@
 slug: nexscore
 name: NexScore
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore
+description: "All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/nexscore"
 kind: virtual_app
 category: games
 virtual_app_id: nexscore
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
 core_protected: false
@@ -17,7 +20,7 @@ preset_defaults:
   minimal_standalone: true
   default: true
   faserf_default: true
-engine: native:nexscore
+engine: "native:nexscore"
 platforms:
   - android_tv
   - android_phone
@@ -39,6 +42,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.nexscore_state: Active status and summary metadata for NexScore"
+actions:
+  nexscore.open: Launch NexScore on the active surface
+events:
+  - cevlon.nexscore_opened
 options:
   enabled: true
   adult_mode_enabled: false

@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Universal Search"
+    description: "Enable cross-platform Ctrl+K / global search indexing."
+  max_results_per_provider:
+    name: "Max Results per Provider"
+    description: "Limit how many hits each provider contributes to search results."

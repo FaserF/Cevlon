@@ -1,18 +1,20 @@
 slug: custom-audio-provider
 name: Custom Audio Provider
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Reference audio provider implementing onAudioSearch and onAudioResolveStream.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider
+description: "Reference audio provider implementing onAudioSearch and onAudioResolveStream."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-audio-provider"
 kind: audio_provider
 category: examples
-virtual_app_id:
+integration_type: hub
+iot_class: local_push
+quality_scale: silver
 builtin: false
 default_enabled: true
 core_protected: false
 removable: true
-engine: js:custom-audio-provider
+engine: "js:custom-audio-provider"
 platforms:
   - android_tv
   - android_phone
@@ -29,6 +31,13 @@ permissions:
   - network
 allowed_domains:
   - example.org
+entities:
+  - "binary_sensor.custom_audio_provider_ready: Live availability state of Custom Audio Provider"
+actions:
+  custom_audio_provider.open: Open Custom Audio Provider surface
+  custom_audio_provider.refresh: Refresh cached state for Custom Audio Provider
+events:
+  - cevlon.custom_audio_provider_updated
 options:
   enabled: true
   endpoint_url: ""

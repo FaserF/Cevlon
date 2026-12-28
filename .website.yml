@@ -1,6 +1,6 @@
 site:
   title: Cevlon
-  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 58 modular plugins (1 core OS, 47 default-on, 10 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
+  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 64 modular plugins (4 core OS/non-removable, 51 default-on, 9 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
   url: https://faserf.github.io/cevlon/
   base_path: /cevlon
   repo_url: https://github.com/FaserF/cevlon
@@ -52,10 +52,10 @@ hero:
   status_icon: home
   title: Your Unified Mini-OS Hub for
   highlight: TV, Phone, Desktop & Web
-  subtitle: "One open-source Mini-OS uniting 58 modular plugins (1 core OS + 47 default-on + 10 opt-in), 25 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+  subtitle: "One open-source Mini-OS uniting 64 modular plugins (4 core OS/non-removable + 51 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
   light_image: docs/assets/screenshots/tv-home.webp
   dark_image: docs/assets/screenshots/tv-home.webp
-  image_alt: Smart Home Launcher Compose TV home screen with apps dock and wallpapers
+  image_alt: Cevlon Compose TV home screen with apps dock and wallpapers
   actions:
     - label: Download Releases
       href: https://github.com/FaserF/Cevlon/releases
@@ -99,7 +99,7 @@ showcase_tabs:
         - Family profiles and PIN-protected Kids launcher
       light_image: docs/assets/screenshots/tv-home.webp
       dark_image: docs/assets/screenshots/tv-home.webp
-      image_alt: Smart Home Launcher TV Home screen
+      image_alt: Cevlon TV Home screen
     - id: phone-hub
       label: Phone Integrations
       icon: layers
@@ -112,7 +112,7 @@ showcase_tabs:
         - Real unconfigured ADB capture with zero private data
       light_image: docs/assets/screenshots/phone-integrations.png
       dark_image: docs/assets/screenshots/phone-integrations.png
-      image_alt: Smart Home Launcher Android Phone Integrations Hub
+      image_alt: Cevlon Android Phone Integrations Hub
     - id: tv-ha
       label: Home Assistant
       icon: home
@@ -125,20 +125,20 @@ showcase_tabs:
         - Zero hardcoded credentials — runtime ADB/JSON config
       light_image: docs/assets/screenshots/tv-home-assistant.webp
       dark_image: docs/assets/screenshots/tv-home-assistant.webp
-      image_alt: Smart Home Launcher Home Assistant drawer on Android TV
+      image_alt: Cevlon Home Assistant drawer on Android TV
     - id: phone-apps
-      label: 25 Virtual Apps
+      label: 23 Virtual Apps
       icon: bot
       badge: Hermes Super-App
-      title: 25 Virtual Apps & Unified Store Hub
+      title: 23 Virtual Apps & Unified Store Hub
       subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 58 modular plugins & AI Studio
+        - Unified Store with 64 modular plugins & AI Studio
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
       light_image: docs/assets/screenshots/phone-hermes-apps.png
       dark_image: docs/assets/screenshots/phone-hermes-apps.png
-      image_alt: Smart Home Launcher Hermes Virtual Apps grid on Android Phone
+      image_alt: Cevlon Hermes Virtual Apps grid on Android Phone
     - id: phone-remote
       label: TV Remote & ADB
       icon: terminal
@@ -151,7 +151,7 @@ showcase_tabs:
         - Undoable debloat protection for critical TV packages
       light_image: docs/assets/screenshots/phone-tv-remote.png
       dark_image: docs/assets/screenshots/phone-tv-remote.png
-      image_alt: Smart Home Launcher TV Remote screen on Android Phone
+      image_alt: Cevlon TV Remote screen on Android Phone
     - id: web-media
       label: Web Hub
       icon: music
@@ -164,15 +164,15 @@ showcase_tabs:
         - Consistent Liquid-Glass design tokens across platforms
       light_image: docs/assets/screenshots/web-media-dark.webp
       dark_image: docs/assets/screenshots/web-media-dark.webp
-      image_alt: Smart Home Launcher Web Hub media overview in dark mode
+      image_alt: Cevlon Web Hub media overview in dark mode
 
 bento:
   heading: Everything Built Into One Control Center
   lead: Not just an app grid — a modular Kotlin, Compose Desktop, FastAPI & React 19 ecosystem connecting every interface at home.
   cards:
     - eyebrow: Super-App Hub
-      title: 25 Virtual Apps & Store Hub
-      body: 13 Core apps (Settings, Remote, Media, Music, Shorts, Hermes, Agents, Plugins, Updates, Store, Messages, Google Home, Cloud Phone) plus 12 Hermes domain apps, all deep-linkable via faserf-app://.
+      title: 23 Virtual Apps & Store Hub
+      body: 13 Core apps (Settings, Remote, Media, Music, Shorts, Hermes, Agents, Plugins, Updates, Store, Messages, Google Home, Cloud Phone) plus 10 Hermes domain apps, all deep-linkable via faserf-app://.
       icon: layers
       col_span: 4
       href: /docs/features-and-virtual-apps/
@@ -198,7 +198,7 @@ bento:
       col_span: 6
       light_image: docs/assets/screenshots/phone-store-plugins.png
       dark_image: docs/assets/screenshots/phone-store-plugins.png
-      image_alt: Smart Home Launcher Store and official built-in plugins
+      image_alt: Cevlon Store and official built-in plugins
     - eyebrow: Video & Messaging
       title: 4-Tier Video Bridge, Shorts & Messages
       body: SmartTube → Morphe → ReVanced → Official YT routing, Shorts/Reels/TikTok with focus limits, plus unified WhatsApp/Telegram/Signal inbox with privacy blur & Kids blocking.
@@ -206,7 +206,7 @@ bento:
       col_span: 6
       light_image: docs/assets/screenshots/web-smarthome-dark.webp
       dark_image: docs/assets/screenshots/web-smarthome-dark.webp
-      image_alt: Smart Home Launcher Web Hub smart home controls
+      image_alt: Cevlon Web Hub smart home controls
     - eyebrow: Smart Home & AI
       title: Home Assistant, Google Home & Hermes AI
       body: MQTT Auto-Discovery, REST drawer, WebSocket Protocol 1, Google Home + Matter commissioning, Gemini for Home, Hermes Command Center & Antigravity Agents.
@@ -214,10 +214,10 @@ bento:
       col_span: 4
       light_image: docs/assets/screenshots/web-hermes-dark.webp
       dark_image: docs/assets/screenshots/web-hermes-dark.webp
-      image_alt: Smart Home Launcher Web Hub Hermes view
+      image_alt: Cevlon Web Hub Hermes view
     - eyebrow: Plugin Platform
-      title: 58 Modular Plugins & Generic PWA Host
-      body: 1 core OS (app-store), 47 default-on, and 10 opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
+      title: 64 Modular Plugins & Generic PWA Host
+      body: 4 core OS/non-removable (app-store, backup, diagnostics, nexscore), 51 default-on, and 9 opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
       icon: sliders
       col_span: 4
       href: /store/
@@ -240,21 +240,21 @@ editions_or_downloads:
       icon: cpu
       href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
-      meta: [SmartHomeLauncher-vX.Y.Z-arm64.apk, GPL-3.0-only]
+      meta: [Cevlon-vX.Y.Z-arm64.apk, GPL-3.0-only]
     - title: Android Full Fleet (arm64-v8a)
       subtitle: Optional build adding SMS/call automation permissions and opt-in gplayapi Store backend.
       badge: Full Fleet
       icon: download
       href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
-      meta: [SmartHomeLauncher-vX.Y.Z-arm64-fullfleet.apk, Optional]
+      meta: [Cevlon-vX.Y.Z-arm64-fullfleet.apk, Optional]
     - title: Legacy Android TV (armeabi-v7a)
       subtitle: Leanback-required build for 32-bit Android TV / Google TV boxes & older TVs.
       badge: TV Only
       icon: tv
       href: https://github.com/FaserF/Cevlon/releases
       cta_label: Open Releases
-      meta: [SmartHomeLauncher-vX.Y.Z-tv-armv7.apk, 32-bit TV]
+      meta: [Cevlon-vX.Y.Z-tv-armv7.apk, 32-bit TV]
     - title: Windows Desktop & Docker Hub
       subtitle: Compose Desktop (.exe/.zip with libmpv-2.dll, XInput, DPAPI) plus GHCR multi-arch Hub image (:8198).
       badge: Desktop + Hub
@@ -283,7 +283,7 @@ demo:
 docs:
   enabled: true
   dir: docs
-  title: Smart Home Launcher Docs
+  title: Cevlon Docs
   include_changelog: true
   include_security: true
   include_architecture: true
@@ -291,8 +291,8 @@ docs:
 
 store:
   enabled: true
-  title: Smart Home Launcher Store
-  subtitle: Home Assistant-style Marketplace for all 58 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
+  title: Cevlon Store
+  subtitle: Home Assistant-style Marketplace for all 64 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
   app_scheme: faserf-app
   android_package: de.fabiseitz.launcher
   pwa_protocol: web+smarthome
@@ -324,7 +324,7 @@ i18n:
       status_pill: Mini-OS Control Center · GPL-3.0-only
       title: Your Unified Mini-OS Hub for
       highlight: TV, Phone, Desktop & Web
-      subtitle: "One open-source Mini-OS uniting 58 modular plugins (1 core OS + 47 default-on + 10 opt-in), 25 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+      subtitle: "One open-source Mini-OS uniting 64 modular plugins (4 core OS/non-removable + 51 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
       action:
         "0": Download Releases
         "1": Read Docs
@@ -352,8 +352,8 @@ i18n:
         title: Live Home Assistant & Google Home Hub
         subtitle: Control lights, scenes, cameras, and Matter devices via Home Assistant MQTT/REST/WS and the Google Home & Gemini switcher.
       phone-apps:
-        label: 25 Virtual Apps
-        title: 25 Virtual Apps & Unified Store Hub
+        label: 23 Virtual Apps
+        title: 23 Virtual Apps & Unified Store Hub
         subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       phone-remote:
         label: TV Remote & ADB
@@ -368,7 +368,7 @@ i18n:
       lead: Not just an app grid — a modular Kotlin, Compose Desktop, FastAPI & React 19 ecosystem connecting every interface at home.
       "0":
         eyebrow: Super-App Hub
-        title: 25 Virtual Apps & Store Hub
+        title: 23 Virtual Apps & Store Hub
         body: 13 Core apps plus 12 Hermes domain apps, all deep-linkable via faserf-app://.
         link_label: All 25 apps
       "1":
@@ -490,8 +490,8 @@ i18n:
         body: MQTT Auto-Discovery, REST-Drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin-Plattform
-        title: 58 modulare Plugins & Generic PWA Host
-        body: 1 Core-OS, 33 Standard, 4 Opt-in (OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
+        title: 64 modulare Plugins & Generic PWA Host
+        body: 4 Core-OS/fest integriert (app-store, backup, diagnostics, nexscore), 51 Standard, 9 Opt-in, Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
         link_label: Plugin-Doku
       "7":
         eyebrow: Geräteübergreifend

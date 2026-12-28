@@ -116,7 +116,8 @@ def _create_default_engine() -> Any:
         return JellyfinUpdateProviderConfig(
             servers=servers,
             check_server_update=os.getenv("JELLYFIN_UPDATE_CHECK_SERVER", "true").lower() in ("1", "true", "yes"),
-            auto_restart_after_update=os.getenv("JELLYFIN_UPDATE_AUTO_RESTART", "false").lower() in ("1", "true", "yes"),
+            auto_restart_after_update=os.getenv("JELLYFIN_UPDATE_AUTO_RESTART", "false").lower()
+            in ("1", "true", "yes"),
             include_up_to_date=os.getenv("JELLYFIN_UPDATE_INCLUDE_UP_TO_DATE", "false").lower() in ("1", "true", "yes"),
             plugin_exclude_globs=globs,
         )
@@ -137,6 +138,41 @@ async def get_update_engine() -> Any:
         if _ENGINE is None:
             _ENGINE = _create_default_engine()
         return _ENGINE
+
+
+def _serialize_ha_update_item(item: Any) -> dict[str, Any]:
+    """Serialize an update item preserving all keys plus HA-compatible entity_state."""
+    data = item.to_dict()
+    if hasattr(item, "to_ha_entity_state"):
+        data["entity_state"] = item.to_ha_entity_state()
+        return data
+    features = 1 | 4  # INSTALL | PROGRESS
+    if data.get("supports_specific_version"):
+        features |= 2
+    if data.get("supports_backup"):
+        features |= 8
+    if data.get("supports_release_notes"):
+        features |= 16
+    progress_pct = data.get("progress_pct")
+    phase = str(data.get("phase") or "").upper()
+    in_progress: bool | int = (
+        int(progress_pct) if progress_pct is not None else phase in {"DOWNLOADING", "VERIFYING", "INSTALLING"}
+    )
+    installed = data.get("installed_version") or None
+    latest = data.get("latest_version") or installed
+    data["entity_state"] = {
+        "installed_version": installed,
+        "latest_version": latest,
+        "skipped_version": data.get("skipped_version") or None,
+        "in_progress": in_progress,
+        "release_summary": (data.get("changelog_markdown") or "")[:255] or None,
+        "release_url": data.get("release_url") or None,
+        "backup_before_update": bool(data.get("supports_backup")),
+        "auto_update": bool(data.get("auto_update")),
+        "can_backup": bool(data.get("supports_backup")),
+        "supported_features": features,
+    }
+    return data
 
 
 def set_update_engine(engine: Any) -> None:
@@ -167,7 +203,7 @@ async def api_list_update_items(request: web.Request) -> web.Response:
     return web.json_response(
         {
             "ok": True,
-            "items": [i.to_dict() for i in items],
+            "items": [_serialize_ha_update_item(i) for i in items],
             "categories": [c.to_dict() for c in engine.categories()],
             "providers": engine.provider_descriptors(),
             "errors": engine.provider_errors(),
@@ -211,7 +247,7 @@ async def api_check_all_updates(request: web.Request) -> web.Response:
     return web.json_response(
         {
             "ok": True,
-            "items": [i.to_dict() for i in items],
+            "items": [_serialize_ha_update_item(i) for i in items],
             "categories": [c.to_dict() for c in engine.categories()],
             "errors": engine.provider_errors(),
         }

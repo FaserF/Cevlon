@@ -1,19 +1,21 @@
 slug: shielddns
 name: ShieldDNS
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: DNS ad-blocking status connector with 5m/15m temporary pause controls and query counter card.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/shielddns
+description: "DNS ad-blocking status connector with 5m/15m temporary pause controls and query counter card."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/shielddns"
 kind: interface
 category: connectivity
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:shielddns
+availability: default_on
+engine: "native:shielddns"
 platforms:
   - android_tv
   - android_phone
@@ -28,6 +30,12 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.shielddns_connected: Reachability status of ShieldDNS"
+actions:
+  shielddns.refresh: Refresh connector status card for ShieldDNS
+events:
+  - cevlon.shielddns_status_changed
 options:
   enabled: true
   api_url: ""

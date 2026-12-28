@@ -1,5 +1,10 @@
-# Hello Virtual App (Reference Example)
+# Hello Virtual App
 
-Runnable `schema_version: "2.0"` reference plugin (`kind: virtual_app`).
+Reference virtual app plugin demonstrating onVirtualAppPage and onHomeShelves.
 
-See [DOCS.md](DOCS.md) and [plugin.js](plugin.js).
+- **Kind:** `virtual_app` · **Integration Type:** `virtual_app`
+- **IoT Class:** `local_push` · **Quality Scale:** `silver`
+- **Availability:** `example` · **Engine:** `js:hello-virtual-app`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
+
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

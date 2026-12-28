@@ -1,9 +1,10 @@
-# Streaming Hub (Official Plugin)
+# Streaming Hub
 
-Built-in launcher hub unifying **Disney+**, **Prime Video**, and **Netflix** without leaving SmartHome Launcher.
+Unified hub for Disney+, Prime Video, and Netflix with Watch Next integration, MediaSession continuity, TMDB/Seerr discovery, and deep-link launching across TV, Phone, and Desktop.
 
-- **Continue Watching:** Merges Android TV Watch Next, Preview Channels, and live `MediaSession` playback history.
-- **Trending & Search:** Queries your Seerr/Media-Hub proxy first with direct TMDB watch-provider fallback (Netflix `8`, Disney+ `337`, Prime Video `9`/`119`).
-- **One-Tap Launching:** Opens native TV/Phone apps via deep links with browser and Play Store fallbacks, plus HTTPS web launching on Windows Desktop.
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:streaming-hub`
+- **Platforms:** `android_tv`, `android_phone`, `windows`
 
-**Schema v2.0:** `kind: hybrid` · `removable: true` · `core_protected: false` · `platforms: android_tv, android_phone, windows`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

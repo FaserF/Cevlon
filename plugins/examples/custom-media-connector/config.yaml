@@ -1,18 +1,20 @@
 slug: custom-media-connector
 name: Custom Media Connector
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Reference media provider implementing onMediaBrowse, onMediaResolveStream, and onSearch.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector
+description: "Reference media provider implementing onMediaBrowse, onMediaResolveStream, and onSearch."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-media-connector"
 kind: media_provider
 category: examples
-virtual_app_id:
+integration_type: hub
+iot_class: local_push
+quality_scale: silver
 builtin: false
 default_enabled: true
 core_protected: false
 removable: true
-engine: js:custom-media-connector
+engine: "js:custom-media-connector"
 platforms:
   - android_tv
   - android_phone
@@ -29,6 +31,13 @@ permissions:
   - network
 allowed_domains:
   - example.org
+entities:
+  - "binary_sensor.custom_media_connector_ready: Live availability state of Custom Media Connector"
+actions:
+  custom_media_connector.open: Open Custom Media Connector surface
+  custom_media_connector.refresh: Refresh cached state for Custom Media Connector
+events:
+  - cevlon.custom_media_connector_updated
 options:
   enabled: true
   endpoint_url: ""

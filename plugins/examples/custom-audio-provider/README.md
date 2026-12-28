@@ -1,5 +1,10 @@
-# Custom Audio Provider (Reference Example)
+# Custom Audio Provider
 
-Runnable `schema_version: "2.0"` reference plugin (`kind: audio_provider`).
+Reference audio provider implementing onAudioSearch and onAudioResolveStream.
 
-See [DOCS.md](DOCS.md) and [plugin.js](plugin.js).
+- **Kind:** `audio_provider` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `silver`
+- **Availability:** `example` · **Engine:** `js:custom-audio-provider`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
+
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

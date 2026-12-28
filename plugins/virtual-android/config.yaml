@@ -1,19 +1,22 @@
 slug: virtual-android
 name: Cloud Phone
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Opt-in remote virtual Android screen stream, app launcher, and notification bridge across devices.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android
+description: "Opt-in remote virtual Android screen stream, app launcher, and notification bridge across devices."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/virtual-android"
 kind: virtual_app
 category: cloud
 virtual_app_id: cloud_phone
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:virtual-android
+availability: default_on
+engine: "native:virtual-android"
 platforms:
   - android_tv
   - android_phone
@@ -30,6 +33,12 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "sensor.virtual_android_state: Active status and summary metadata for Cloud Phone"
+actions:
+  virtual_android.open: Launch Cloud Phone on the active surface
+events:
+  - cevlon.virtual_android_opened
 options:
   enabled: true
   endpoint_url: ""

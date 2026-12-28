@@ -1,19 +1,21 @@
 slug: mqtt-bridge
 name: MQTT Bridge
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Home Assistant MQTT Auto-Discovery publisher exposing device sensors, switches, and media controls.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/mqtt-bridge
+description: "Home Assistant MQTT Auto-Discovery publisher exposing device sensors, switches, and media controls."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/mqtt-bridge"
 kind: interface
 category: smart_home
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:mqtt-bridge
+availability: default_on
+engine: "native:mqtt-bridge"
 platforms:
   - android_tv
   - android_phone
@@ -28,6 +30,12 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.mqtt_bridge_connected: Reachability status of MQTT Bridge"
+actions:
+  mqtt_bridge.refresh: Refresh connector status card for MQTT Bridge
+events:
+  - cevlon.mqtt_bridge_status_changed
 options:
   enabled: true
   broker_host: ""
@@ -35,6 +43,6 @@ options:
 schema:
   enabled: bool
   broker_host: str
-  broker_port: int(1,65535)
+  broker_port: "int(1,65535)"
 secrets:
   - mqtt_password

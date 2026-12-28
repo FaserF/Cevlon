@@ -139,12 +139,12 @@ async def execute_rollback(receipt: dict[str, Any]) -> tuple[bool, str]:
 
     elif handler == "agora_kanban":
         task_id = str(prev.get("task_id") or "").strip()
-        prev_col = str(prev.get("column") or "todo").strip()
+        prev_col = str(prev.get("status") or prev.get("column") or "backlog").strip().lower()
         if task_id:
-            from .api_v1_bridge import move_agora_kanban_local
+            from .scrum_service import get_scrum_store
 
-            move_agora_kanban_local(task_id, prev_col)
-            return True, f"Moved Kanban task {task_id} back to {prev_col}"
+            get_scrum_store().upsert_task({"task_id": task_id, "status": prev_col})
+            return True, f"Moved Scrum task {task_id} back to {prev_col}"
 
     return True, f"Rollback logged for action {action}"
 

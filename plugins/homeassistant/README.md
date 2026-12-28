@@ -1,8 +1,10 @@
-# Home Assistant (Official Built-In Plugin)
+# Home Assistant
 
-Built-in, modular (`builtin: true`, `removable: true`, `core_protected: false`) official plugin connecting SmartHome
-Launcher to Home Assistant, MQTT discovery, and companion remote control (`engine: native:homeassistant`).
+Smart home controls, MQTT discovery bridge, and LAN/VPN companion port configuration for Cevlon.
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:homeassistant`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-**Schema v2.0:** `kind: hybrid` · `removable: true` · `core_protected: false` · `platforms: android_tv, android_phone, windows, web`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

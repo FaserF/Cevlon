@@ -1,13 +1,15 @@
 slug: update-source-homeassistant
 name: Home Assistant Updates
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Integrates all Home Assistant update.* entities with live WebSocket progress, full release notes, release URLs, versions, backup toggle, skip/clear_skip, and loop prevention.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant
+description: "Integrates all Home Assistant update.* entities with live WebSocket progress, full release notes, release URLs, versions, backup toggle, skip/clear_skip, and loop prevention."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-homeassistant"
 kind: update_source
 category: home_assistant
-virtual_app_id:
+integration_type: core_system
+iot_class: local_polling
+quality_scale: internal
 builtin: true
 default_enabled: true
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: false
   default: true
   faserf_default: true
-engine: native:update-source-homeassistant
+engine: "native:update-source-homeassistant"
 platforms:
   - android_tv
   - android_phone
@@ -32,6 +34,18 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "update.ha_*: Home Assistant Core, OS, Supervisor, and add-on update entities (loop-safe export) (installed_version, latest_version, skipped_version, in_progress, release_summary, release_url, auto_update, can_backup, supported_features)"
+actions:
+  update.check: Trigger an immediate update check across this provider
+  update.install: "Install an available update (fields: item_id: str, version?: str, backup?: bool)"
+  update.skip: "Skip the currently offered version (fields: item_id: str)"
+  update.clear_skipped: "Clear a previously skipped version (fields: item_id: str)"
+  update.release_notes: "Fetch full release notes markdown for an update item (fields: item_id: str)"
+events:
+  - cevlon.update_available
+  - cevlon.update_installed
+  - cevlon.update_skipped
 options:
   enabled: true
   backup_before_update: true

@@ -1,19 +1,21 @@
 slug: notification-blocker
 name: Notification Blocker
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Per-app notification suppression rules, quiet hours, and AI digest routing for Android phones.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker
+description: "Per-app notification suppression rules, quiet hours, and AI digest routing for Android phones."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/notification-blocker"
 kind: system_feature
 category: wellbeing
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:notification-blocker
+availability: default_on
+engine: "native:notification-blocker"
 platforms:
   - android_phone
 facets: []
@@ -22,6 +24,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.notification_blocker_enabled: Active state of Notification Blocker"
+actions:
+  notification_blocker.enable: "Enable or disable Notification Blocker (fields: enabled: bool)"
+  notification_blocker.refresh: Reload configuration for Notification Blocker
+events:
+  - cevlon.notification_blocker_updated
 options:
   enabled: true
   quiet_hours_enabled: false

@@ -12,13 +12,11 @@ from aiohttp import web
 from .action_receipts import _load_receipts_from_disk, record_receipt
 from .api_v1_local_store import (
     _BOOKMARKS_FILE,
-    _KANBAN_FILE,
     _NOTES_FILE,
     _SSE_SUBSCRIBERS,
     _read_json,
     append_memory_note_local,
     broadcast_v1_event,
-    move_agora_kanban_local,
     save_omnidesk_state_local,
     set_memory_note_pin_local,
     set_news_bookmark_local,
@@ -27,6 +25,7 @@ from .beleg_ocr_bridge import run_beleg_ocr_for_document
 from .config import HASS_URL, PUBLIC_URL
 from .hmas.integrations.jules_adapter import jules_adapter
 from .jarvis_commute_buffer import calculate_commute_buffer, get_db_delay, get_rain_probability
+from .scrum_service import get_scrum_store
 
 try:
     from . import tax_classifier as _tax_classifier
@@ -175,8 +174,8 @@ async def v1_coding_prompt(request: web.Request) -> web.Response:
 
 @api_v1_routes.get("/api/v1/agora/threads")
 async def v1_agora_threads(_request: web.Request) -> web.Response:
-    tasks = _read_json(_KANBAN_FILE, [])
-    return web.json_response({"specialists": [], "threads": [], "tasks": tasks if isinstance(tasks, list) else []})
+    tasks = get_scrum_store().list_tasks(limit=200)
+    return web.json_response({"specialists": [], "threads": [], "tasks": tasks})
 
 
 @api_v1_routes.post("/api/v1/agora/cycles")
@@ -187,21 +186,6 @@ async def v1_agora_cycle(request: web.Request) -> web.Response:
         "agora.cycle", f"Started Agora council cycle: {topic}", actor="agora", parameters={"topic": topic}
     )
     return web.json_response({"ok": True, "topic": topic, "receipt": receipt})
-
-
-@api_v1_routes.get("/api/v1/agora/kanban")
-async def v1_agora_kanban_list(_request: web.Request) -> web.Response:
-    tasks = _read_json(_KANBAN_FILE, [])
-    return web.json_response({"tasks": tasks if isinstance(tasks, list) else []})
-
-
-@api_v1_routes.patch("/api/v1/agora/kanban/{task_id}")
-@api_v1_routes.post("/api/v1/agora/kanban/{task_id}")
-async def v1_agora_kanban_move(request: web.Request) -> web.Response:
-    tid = request.match_info["task_id"]
-    body = await request.json() if request.can_read_body else {}
-    task = move_agora_kanban_local(tid, str(body.get("column", "todo")))
-    return web.json_response({"ok": True, "task": task})
 
 
 @api_v1_routes.post("/api/v1/memory/search")

@@ -28,7 +28,8 @@ import { HandoffActionButton } from "./handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
 import { AgentsCodingAgoraPanel } from "./miniapps/AgentsCodingAgoraPanel";
 import { AgySessionTriageCard } from "./AgySessionTriageCard";
-type AntigravityTab = "sessions" | "fleet" | "coding" | "agora" | "node";
+import { ScrumBoardView } from "./scrum/ScrumBoardView";
+type AntigravityTab = "sessions" | "scrum" | "fleet" | "coding" | "agora" | "node";
 
 function formatErr(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err || "Unknown error");
@@ -221,17 +222,13 @@ export function AntigravityView({
 
   const tabs: Array<{ id: AntigravityTab; label: string }> = [
     { id: "sessions", label: `Sessions${attentionTotal > 0 ? ` (${attentionTotal})` : ""}` },
-    { id: "coding", label: "Coding" }, { id: "agora", label: "Agora & Kanban" },
+    { id: "scrum", label: "Scrum Board" }, { id: "coding", label: "Coding" }, { id: "agora", label: "Agora" },
     { id: "fleet", label: "Fleet & Quota" }, { id: "node", label: "Node" },
   ];
-
   const triageChips: Array<{ id: TriageFilter; label: string; count: number }> = [
-    { id: "all", label: "All", count: counts.total },
-    { id: "needs_attention", label: "Attention", count: attentionTotal },
-    { id: "running", label: "Running", count: counts.running },
-    { id: "swarms", label: "Swarms", count: swarmTotal },
-    { id: "done", label: "Done", count: counts.done },
-    { id: "archived", label: "Archived", count: counts.archived },
+    { id: "all", label: "All", count: counts.total }, { id: "needs_attention", label: "Attention", count: attentionTotal },
+    { id: "running", label: "Running", count: counts.running }, { id: "swarms", label: "Swarms", count: swarmTotal },
+    { id: "done", label: "Done", count: counts.done }, { id: "archived", label: "Archived", count: counts.archived },
   ];
 
   return (
@@ -479,6 +476,9 @@ export function AntigravityView({
         </div>
       )}
 
+      {tab === "scrum" && (
+        <div id="agy-panel-scrum" role="tabpanel" aria-labelledby="agy-tab-scrum"><ScrumBoardView /></div>
+      )}
       {(tab === "coding" || tab === "agora") && (
         <div id={`agy-panel-${tab}`} role="tabpanel" aria-labelledby={`agy-tab-${tab}`}><AgentsCodingAgoraPanel mode={tab} /></div>
       )}

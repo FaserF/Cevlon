@@ -1,5 +1,5 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "repo_url": "https://github.com/FaserF/Cevlon",
   "site_url": "https://faserf.github.io/Cevlon",
   "app_scheme": "faserf-app",
@@ -2378,6 +2378,111 @@
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20virtual-android%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=virtual-android",
       "app_link": "faserf-app://store/plugin/virtual-android"
+    },
+    "backup": {
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "0000000000000000000000000000000000000000",
+          "short_sha": "tier1",
+          "subject": "feat(plugins): add internal backup system plugin (v2.1)",
+          "type": "feat",
+          "commit_url": ""
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/backup/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/backup/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/backup",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+backup%5D+&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=backup",
+      "app_link": "faserf-app://store/plugin/backup"
+    },
+    "diagnostics": {
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "0000000000000000000000000000000000000000",
+          "short_sha": "tier1",
+          "subject": "feat(plugins): add internal diagnostics system plugin (v2.1)",
+          "type": "feat",
+          "commit_url": ""
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/diagnostics",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+diagnostics%5D+&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=diagnostics",
+      "app_link": "faserf-app://store/plugin/diagnostics"
+    },
+    "universal-search": {
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "0000000000000000000000000000000000000000",
+          "short_sha": "tier1",
+          "subject": "feat(plugins): add internal universal-search system plugin (v2.1)",
+          "type": "feat",
+          "commit_url": ""
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/universal-search/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/universal-search/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+universal-search%5D+&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=universal-search",
+      "app_link": "faserf-app://store/plugin/universal-search"
+    },
+    "wallpaper-screensaver": {
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "0000000000000000000000000000000000000000",
+          "short_sha": "tier1",
+          "subject": "feat(plugins): add internal wallpaper-screensaver system plugin (v2.1)",
+          "type": "feat",
+          "commit_url": ""
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/wallpaper-screensaver",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+wallpaper-screensaver%5D+&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=wallpaper-screensaver",
+      "app_link": "faserf-app://store/plugin/wallpaper-screensaver"
+    },
+    "themes": {
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "0000000000000000000000000000000000000000",
+          "short_sha": "tier1",
+          "subject": "feat(plugins): add internal themes system plugin (v2.1)",
+          "type": "feat",
+          "commit_url": ""
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/themes/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/themes/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/themes",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+themes%5D+&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=themes",
+      "app_link": "faserf-app://store/plugin/themes"
     }
   },
   "audio_extensions": {

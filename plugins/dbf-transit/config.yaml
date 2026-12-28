@@ -1,19 +1,21 @@
 slug: dbf-transit
 name: DBF Transit
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Live public transit departure boards, favorite station shelves, and Glance widget provider.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit
+description: "Live public transit departure boards, favorite station shelves, and Glance widget provider."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit"
 kind: interface
 category: utilities
-virtual_app_id:
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:dbf-transit
+availability: default_on
+engine: "native:dbf-transit"
 platforms:
   - android_tv
   - android_phone
@@ -29,6 +31,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "binary_sensor.dbf_transit_connected: Reachability status of DBF Transit"
+actions:
+  dbf_transit.refresh: Refresh connector status card for DBF Transit
+events:
+  - cevlon.dbf_transit_status_changed
 options:
   enabled: true
   api_base_url: ""

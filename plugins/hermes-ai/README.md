@@ -1,9 +1,10 @@
-# Hermes AI (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:hermes-ai`).
+# Hermes AI
 
 AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control.
 
-**Platforms:** android_tv, android_phone, windows, web
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:hermes-ai`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

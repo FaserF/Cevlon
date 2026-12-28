@@ -26,12 +26,16 @@ class _FakeProvider:
         self._items = items
 
     def capabilities(self) -> UpdateProviderCapabilities:
-        return UpdateProviderCapabilities(can_install=True, can_skip=True, supports_backup=True, supports_release_notes=True)
+        return UpdateProviderCapabilities(
+            can_install=True, can_skip=True, supports_backup=True, supports_release_notes=True
+        )
 
     async def check_updates(self, context: dict) -> list[ManagedUpdateItem]:
         return list(self._items)
 
-    async def install_update(self, item: ManagedUpdateItem, *, backup: bool | None = None, version: str | None = None) -> UpdateActionResult:
+    async def install_update(
+        self, item: ManagedUpdateItem, *, backup: bool | None = None, version: str | None = None
+    ) -> UpdateActionResult:
         return UpdateActionResult(ok=True, message=f"installed:{item.id}:backup={backup}")
 
     async def skip_update(self, item: ManagedUpdateItem) -> UpdateActionResult:
@@ -116,6 +120,17 @@ class TestUpdateEngineApi(AioHTTPTestCase):
             assert resp.status == 200
             data = await resp.json()
             assert {i["id"] for i in data["items"]} == {"smarttube", "update.ha_core", "jellyfin:home:plugin:intro"}
+            for item in data["items"]:
+                es = item["entity_state"]
+                for key in (
+                    "installed_version",
+                    "latest_version",
+                    "skipped_version",
+                    "in_progress",
+                    "can_backup",
+                    "supported_features",
+                ):
+                    assert key in es
 
             export_resp = await self.client.get("/api/v1/updates/items?exclude_ha=true")
             assert export_resp.status == 200

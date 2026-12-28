@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Wallpaper & Screensaver"
+    description: "Enable dynamic wallpapers and ambient screensaver controls."
+  slideshow_interval_minutes:
+    name: "Slideshow Interval (min)"
+    description: "Minutes between automatic wallpaper transitions."
+  auto_dim_percent:
+    name: "Dimming (%)"
+    description: "Background dimming applied over wallpapers and screensavers."

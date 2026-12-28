@@ -1,6 +1,6 @@
 # Web PWA & Unified Server Hub
 
-The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`media-hub`).
+The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`ha-cevlon`).
 
 ---
 
@@ -39,7 +39,7 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and `@fa
 | **Hermes AI** | `HermesView.tsx` | Multi-thread AI chat & specialist workspaces |
 | **Comms** | `CommsView.tsx` | Notifications, unified messages & WebRTC call controls |
 | **Antigravity** | `AntigravityView.tsx` | Agent monitoring & showcase card |
-| **Plugins & Sync** | `PluginsSyncView.tsx` | All 38 modular plugins (incl. opt-in badges), audio extensions & fleet sync management |
+| **Plugins & Sync** | `PluginsSyncView.tsx` | All 64 modular plugins (`v2.1`, incl. core system & opt-in badges), audio extensions & fleet sync management |
 | **Generic PWA Apps** | `PwaAppsPanel.tsx` | Install, pin, and launch arbitrary web apps as first-class tiles across all 4 platforms |
 | **Morphe (Opt-In)** | `MorpheAppsPanel.tsx` | Video patcher status, catalog, build runs & Android relay handoff (`MORPHE_ENABLED`) |
 | **SwitchCraft (Opt-In)** | `switchcraft/SwitchCraftView.tsx` | Windows installer analyzer, silent switches, Intune/Exchange, WinGet & Windows relay (`SWITCHCRAFT_ENABLED`) |
@@ -82,6 +82,16 @@ Bidirectional sync between Launcher clients and Media Hub runs through `GET/POST
 | `SWITCHCRAFT_ENABLED` | `false` | Opt-in SwitchCraft installer analysis, WinGet, Intune & Windows relay routes (`/api/v1/switchcraft/*`) |
 | `MORPHE_ENABLED` | `false` | Opt-in Morphe video patcher catalog, build runs & deploy routes (`/api/v1/morphe/*`) |
 | `NEXSCORE_ENABLED` | `false` | Opt-in NexScore scoreboards, party decks, sync & multiplayer room routes (`/api/v1/nexscore/*`) |
+| `OIDC_ENABLED` | `false` | Enable Home Assistant OIDC SSO (`hass-oidc-server`) on `/api/v1/auth/oidc/{config,login,callback}` |
+| `OIDC_ISSUER_URL` | `""` | OIDC issuer URL (e.g. `https://ha.example.com/oidc`; auto-derived from `HA_URL` + `/oidc` when unset) |
+| `OIDC_CLIENT_ID` | `""` | OAuth 2.1 / OIDC client ID registered in `hass-oidc-server` |
+| `OIDC_CLIENT_SECRET` | `""` | Optional confidential client secret stored in secret env |
+| `OIDC_ALLOWED_EMAILS` / `OIDC_ALLOWED_GROUPS` | `""` | Optional comma-separated SSO allowlists |
+
+### TV Studio & Sanitized Multi-Service Stacks
+
+- **TV Studio (`server/media_hub/routes_tv_studio.py`):** Exposes hub endpoints backing centralized TV Home row, focus ordering, and dock customization.
+- **Sanitized Docker Stacks (`docker/`):** Multi-service Compose files covering `cevlon-hub`, `hermes`, `mcphub`, `omniroute`, `headscale`, `agx`, `gemini-mcp-guard`, `antigravity-headless`, and `privado-exit-node` — see [`docker/README.md`](../docker/README.md).
 
 Identity overrides (`APP_DISPLAY_NAME`, `APP_SHORT_NAME`, `APP_SLUG`, `APP_SERVICE_ID`, `APP_IMAGE_REPO`, `APP_REPO_SLUG`, `APP_PACKAGE_ID`, `APP_MDNS_SERVICE`) read from `app-identity.json` by default. See [Renaming Guide](RENAMING.md).
 

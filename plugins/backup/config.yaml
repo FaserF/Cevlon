@@ -1,0 +1,53 @@
+slug: backup
+name: Backup & Restore
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Core encrypted backup and restore system plugin managing launcher archives, Hub snapshots, exclusions, and integrity verification."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/backup"
+kind: system_feature
+category: system
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: true
+removable: false
+availability: core_os
+engine: "native:backup"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - storage
+allowed_domains: []
+entities:
+  - "sensor.cevlon_last_backup: Timestamp, archive size, and source of the most recent verified backup"
+  - "binary_sensor.cevlon_backup_ready: Ready state and writeability of the backup directory"
+actions:
+  backup.create: "Create a new backup archive excluding secrets and transient grants (fields: include_media?: bool, label?: str)"
+  backup.restore: "Restore settings and profiles from a verified backup archive (fields: backup_id: str)"
+  backup.list: List available backup archives with checksums and timestamps
+  backup.delete: "Delete a stored backup archive by identifier (fields: backup_id: str)"
+  backup.verify: "Verify archive checksum and manifest schema integrity (fields: backup_id: str)"
+events:
+  - cevlon.backup_created
+  - cevlon.backup_restored
+  - cevlon.backup_failed
+options:
+  enabled: true
+  auto_backup_enabled: false
+  retention_count: 5
+schema:
+  enabled: bool
+  auto_backup_enabled: bool
+  retention_count: "int(1,30)"
+secrets: []

@@ -1,9 +1,10 @@
-# Android OS Notifications (Official Built-In Plugin)
-
-Modular official default-on plugin (`builtin: true`, `removable: true`, `core_protected: false`, `availability: default_on`, `schema_version: "2.0"`, `kind: notification_source`, `engine: js:source-android-os`).
+# Android OS Notifications
 
 Normalizes Android StatusBarNotification events into NotificationEnvelope v2 with reply and cross-device dismiss sync.
 
-**Platforms:** android_phone, android_tv
+- **Kind:** `notification_source` · **Integration Type:** `source`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `js:source-android-os`
+- **Platforms:** `android_phone`, `android_tv`
 
-See [DOCS.md](DOCS.md) for configuration options and hook contracts.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

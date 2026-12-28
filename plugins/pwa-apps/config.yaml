@@ -1,19 +1,22 @@
 slug: pwa-apps
 name: Web Apps (Generic PWA Host)
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Generic PWA app host installing and launching any web app as a first-class launcher icon or TV tile across all 4 platforms.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps
+description: "Generic PWA app host installing and launching any web app as a first-class launcher icon or TV tile across all 4 platforms."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/pwa-apps"
 kind: system_feature
 category: apps
 virtual_app_id: web_apps
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:pwa-apps
+availability: default_on
+engine: "native:pwa-apps"
 platforms:
   - android_tv
   - android_phone
@@ -29,6 +32,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.pwa_apps_enabled: Active state of Web Apps (Generic PWA Host)"
+actions:
+  pwa_apps.enable: "Enable or disable Web Apps (Generic PWA Host) (fields: enabled: bool)"
+  pwa_apps.refresh: "Reload configuration for Web Apps (Generic PWA Host)"
+events:
+  - cevlon.pwa_apps_updated
 options:
   enabled: true
   allow_custom_icons: true

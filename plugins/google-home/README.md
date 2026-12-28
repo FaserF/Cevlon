@@ -1,9 +1,10 @@
-# Google Home & Gemini (Official Plugin)
+# Google Home & Gemini
 
-Built-in Google Home integration with **Gemini for Home** natural-language queries, multi-device commands with exception clauses, "Help me create" automations, camera Home Brief summaries, and Matter commissioning.
+Google Home structures, devices, Matter commissioning, companion relay for TV/Desktop, and Gemini for Home natural-language control, automations, and Home Brief.
 
-- **Phone/Tablet:** Uses optional Google Play Services Home APIs (`play-services-home`) when built with `-Psmarthomelauncher.enableGoogleHomeSdk=true`, plus Google Home AppWidget shortcuts and Matter commissioning intents.
-- **Android TV & Desktop:** Receives live structures, devices, automations, and camera events from the paired Phone via the encrypted `PluginRelayRouter` namespace `googlehome` (with optional Home Assistant fallback).
-- **Gemini for Home:** Supports DE/EN voice & text commands, `GeminiAppBridge` VOICE / LIVE / CAMERA_LENS handoff, automation draft creation, and optional OpenAI-compatible LLM escalation.
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:google-home`
+- **Platforms:** `android_tv`, `android_phone`, `windows`
 
-**Schema v2.0:** `kind: hybrid` · `removable: true` · `core_protected: false` · `platforms: android_tv, android_phone, windows`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

@@ -1,9 +1,10 @@
-# Integrations Hub (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:integrations-hub`).
+# Integrations Hub
 
 Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins.
 
-**Platforms:** android_tv, android_phone, windows, web
+- **Kind:** `virtual_app` · **Integration Type:** `virtual_app`
+- **IoT Class:** `local_push` · **Quality Scale:** `gold`
+- **Availability:** `default_on` · **Engine:** `native:integrations-hub`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

@@ -1,18 +1,22 @@
 slug: media-hub
 name: Media Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: 100% native multi-provider Music Hub supporting Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, and SponsorBlock.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/media-hub
-builtin: true
-removable: true
+description: "Native multi-provider Music Hub supporting Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, and SponsorBlock."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/media-hub"
 kind: hybrid
 category: media
 virtual_app_id: music
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
+builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
+removable: true
+availability: default_on
+engine: "native:media-hub"
 platforms:
   - android_tv
   - android_phone
@@ -23,7 +27,6 @@ facets:
   - home_shelves
   - audio_provider
   - search_provider
-engine: native:media-hub
 capabilities:
   - home_shelves
   - media_source
@@ -33,10 +36,17 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.media_hub_ready: Live availability state of Media Hub"
+actions:
+  media_hub.open: Open Media Hub surface
+  media_hub.refresh: Refresh cached state for Media Hub
+events:
+  - cevlon.media_hub_updated
 options:
   enabled: true
   server_url: ""
-  audio_quality_kbps: "320"
+  audio_quality_kbps: 320
   enable_spotify: true
   enable_youtube_music: true
   enable_soundcloud: true
@@ -46,7 +56,7 @@ options:
 schema:
   enabled: bool
   server_url: url
-  audio_quality_kbps: list(original|320|192|128)
+  audio_quality_kbps: "list(original|320|192|128)"
   enable_spotify: bool
   enable_youtube_music: bool
   enable_soundcloud: bool

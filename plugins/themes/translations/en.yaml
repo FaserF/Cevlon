@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Themes & Palettes"
+    description: "Enable theme palette switching and JSON import/export."
+  active_theme:
+    name: "Active Theme"
+    description: "Default theme palette identifier (midnight, graphite, or warm)."

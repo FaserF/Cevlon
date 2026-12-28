@@ -1,19 +1,21 @@
 slug: ambilight-spatial
 name: Ambilight Spatial
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial
+description: "Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/ambilight-spatial"
 kind: system_feature
 category: smart_home
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:ambilight-spatial
+availability: default_on
+engine: "native:ambilight-spatial"
 platforms:
   - android_tv
   - windows
@@ -25,10 +27,17 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.ambilight_spatial_enabled: Active state of Ambilight Spatial"
+actions:
+  ambilight_spatial.enable: "Enable or disable Ambilight Spatial (fields: enabled: bool)"
+  ambilight_spatial.refresh: Reload configuration for Ambilight Spatial
+events:
+  - cevlon.ambilight_spatial_updated
 options:
   enabled: true
   fps_limit: 15
 schema:
   enabled: bool
-  fps_limit: int(1,60)
+  fps_limit: "int(1,60)"
 secrets: []

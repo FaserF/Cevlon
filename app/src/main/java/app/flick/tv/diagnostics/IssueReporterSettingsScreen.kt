@@ -50,6 +50,7 @@ import app.flick.tv.phone.LauncherShapeTokens
 import de.faserf.issuereporter.IssueAuthMethod
 import de.faserf.issuereporter.IssueDraft
 import de.faserf.issuereporter.IssueReportMode
+import de.faserf.issuereporter.IssueReportTarget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -175,6 +176,26 @@ fun IssueReporterSettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Target", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        IssueReportTarget.entries.forEach { t ->
+                            FilterChip(
+                                selected = cfg.target == t,
+                                onClick = { save(cfg.copy(target = t)) },
+                                label = { Text(if (t == IssueReportTarget.SCRUM) "INTERNAL SCRUM" else t.name) },
+                            )
+                        }
+                    }
+                    if (cfg.target == IssueReportTarget.SCRUM || cfg.target == IssueReportTarget.BOTH) {
+                        OutlinedTextField(
+                            value = cfg.scrumUrl,
+                            onValueChange = { save(cfg.copy(scrumUrl = it)) },
+                            label = { Text("Cevlon Scrum Hub URL") },
+                            singleLine = true,
+                            shape = LauncherShapeTokens.Tile,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                     Text(stringResource(R.string.issue_reporter_mode), color = Color.White, fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IssueReportMode.entries.forEach { m ->

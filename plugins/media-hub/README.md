@@ -1,8 +1,10 @@
-# Media Hub (Official Built-In Plugin)
+# Media Hub
 
-Built-in, modular (`builtin: true`, `removable: true`, `core_protected: false`) official plugin connecting SmartHome
-Launcher's native **Music** virtual app to Media Hub (`engine: native:media-hub`).
+Native multi-provider Music Hub supporting Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, and SponsorBlock.
 
-See [DOCS.md](DOCS.md) for schema details and secret vault keys.
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:media-hub`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-**Schema v2.0:** `kind: hybrid` · `removable: true` · `core_protected: false` · `platforms: android_tv, android_phone, windows, web`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

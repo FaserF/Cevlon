@@ -1,19 +1,22 @@
 slug: integrations-hub
 name: Integrations Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub
+description: "Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/integrations-hub"
 kind: virtual_app
 category: connectivity
 virtual_app_id: integrations
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:integrations-hub
+availability: default_on
+engine: "native:integrations-hub"
 platforms:
   - android_tv
   - android_phone
@@ -31,6 +34,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.integrations_hub_state: Active status and summary metadata for Integrations Hub"
+actions:
+  integrations_hub.open: Launch Integrations Hub on the active surface
+events:
+  - cevlon.integrations_hub_opened
 options:
   enabled: true
   compact_layout: false

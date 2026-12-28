@@ -40,5 +40,10 @@
   "action-loop-assistant",
   "noise-janitor-digest",
   "otp-parcel-extractor",
-  "smart-reply-drafter"
+  "smart-reply-drafter",
+  "backup",
+  "diagnostics",
+  "universal-search",
+  "wallpaper-screensaver",
+  "themes"
 ]

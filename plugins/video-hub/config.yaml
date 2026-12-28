@@ -1,19 +1,22 @@
 slug: video-hub
 name: Video Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: 4-tier Video Bridge (SmartTube, Morphe YT, ReVanced YT, Official YT) with TV preview channels and signed-in search.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/video-hub
+description: "4-tier Video Bridge (SmartTube, Morphe YT, ReVanced YT, Official YT) with TV preview channels and signed-in search."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/video-hub"
 kind: hybrid
 category: media
 virtual_app_id: media
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:video-hub
+availability: default_on
+engine: "native:video-hub"
 platforms:
   - android_tv
   - android_phone
@@ -33,6 +36,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "binary_sensor.video_hub_ready: Live availability state of Video Hub"
+actions:
+  video_hub.open: Open Video Hub surface
+  video_hub.refresh: Refresh cached state for Video Hub
+events:
+  - cevlon.video_hub_updated
 options:
   enabled: true
   prefer_smarttube: true

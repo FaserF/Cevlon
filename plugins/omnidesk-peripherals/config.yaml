@@ -1,13 +1,16 @@
 slug: omnidesk-peripherals
 name: OmniDesk & Peripherals
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals
+description: "Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/omnidesk-peripherals"
 kind: system_feature
 category: peripherals
 virtual_app_id: omnidesk
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +20,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: native:omnidesk-peripherals
+engine: "native:omnidesk-peripherals"
 platforms:
   - windows
   - web
@@ -36,6 +39,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.omnidesk_peripherals_enabled: Active state of OmniDesk & Peripherals"
+actions:
+  omnidesk_peripherals.enable: "Enable or disable OmniDesk & Peripherals (fields: enabled: bool)"
+  omnidesk_peripherals.refresh: Reload configuration for OmniDesk & Peripherals
+events:
+  - cevlon.omnidesk_peripherals_updated
 options:
   enabled: false
   enable_xinput: true

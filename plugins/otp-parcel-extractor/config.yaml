@@ -1,19 +1,21 @@
 slug: otp-parcel-extractor
 name: OTP & Parcel Extractor
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Extracts 2FA/OTP codes for the active device clipboard and promotes DHL, parcel, and flight updates to Android 18 Live Updates.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor
+description: "Extracts 2FA/OTP codes for the active device clipboard and promotes DHL, parcel, and flight updates to Android 18 Live Updates."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/otp-parcel-extractor"
 kind: autonomous_assistant
 category: assistant
-virtual_app_id:
+integration_type: assistant
+iot_class: calculated
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: js:otp-parcel-extractor
+availability: default_on
+engine: "js:otp-parcel-extractor"
 platforms:
   - android_phone
   - windows
@@ -26,6 +28,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.otp_parcel_extractor_actions: Recent extracted items, digests, or draft suggestions"
+actions:
+  otp_parcel_extractor.run: Run OTP & Parcel Extractor on current notification queue
+events:
+  - cevlon.otp_parcel_extractor_completed
 options:
   enabled: true
   otp_clipboard_ttl_seconds: 120

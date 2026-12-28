@@ -15,6 +15,7 @@ const HermesView = lazy(() => import("./HermesView").then((m) => ({ default: m.H
 const CommsView = lazy(() => import("./CommsView").then((m) => ({ default: m.CommsView })));
 const SuiteAppsView = lazy(() => import("./miniapps/SuiteAppsView").then((m) => ({ default: m.SuiteAppsView })));
 const AntigravityView = lazy(() => import("./AntigravityView").then((m) => ({ default: m.AntigravityView })));
+const ScrumBoardView = lazy(() => import("./scrum/ScrumBoardView").then((m) => ({ default: m.ScrumBoardView })));
 const TvStudioView = lazy(() => import("./tv-studio/TvStudioView").then((m) => ({ default: m.TvStudioView })));
 const AboutView = lazy(() => import("./about/AboutView").then((m) => ({ default: m.AboutView })));
 const SettingsView = lazy(() => import("./SettingsView").then((m) => ({ default: m.SettingsView })));
@@ -78,6 +79,15 @@ export function AppRouteContent(p: AppRouteContentProps) {
         )}
         {p.route === "apps" && <SuiteAppsView onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
         {p.route === "antigravity" && <AntigravityView onHandoff={p.openHandoffPicker} />}
+        {p.route === "scrum" && (
+          <ScrumBoardView
+            initialIssueKey={
+              typeof window !== "undefined"
+                ? (window.location.hash.match(/^#\/?scrum\/([A-Za-z0-9_-]+)/i)?.[1] ?? null)
+                : null
+            }
+          />
+        )}
         {p.route === "plugins" && (
           <PluginsSyncView
             initialPluginSlug={p.initialPluginSlug}

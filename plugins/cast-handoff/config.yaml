@@ -1,19 +1,21 @@
 slug: cast-handoff
 name: Cast & Handoff
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff
+description: "AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/cast-handoff"
 kind: system_feature
 category: connectivity
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:cast-handoff
+availability: default_on
+engine: "native:cast-handoff"
 platforms:
   - android_tv
   - android_phone
@@ -27,6 +29,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.cast_handoff_enabled: Active state of Cast & Handoff"
+actions:
+  cast_handoff.enable: "Enable or disable Cast & Handoff (fields: enabled: bool)"
+  cast_handoff.refresh: Reload configuration for Cast & Handoff
+events:
+  - cevlon.cast_handoff_updated
 options:
   enabled: true
   require_sas_pairing: true

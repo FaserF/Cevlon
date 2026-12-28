@@ -1,18 +1,22 @@
 slug: app-store
 name: Native App Store
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Unified Google TV-style native App Store combining Google Play intents, F-Droid, GitHub Releases, Windows WinGet, remote fleet installs, and an optional opt-in gplayapi power-user backend.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/app-store
-builtin: true
-removable: false
+description: "Unified Google TV-style native App Store combining Google Play intents, F-Droid, GitHub Releases, Windows WinGet, remote fleet installs, and an optional opt-in gplayapi power-user backend."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/app-store"
 kind: virtual_app
 category: store
 virtual_app_id: store
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: internal
+builtin: true
 default_enabled: true
-availability: core_os
 core_protected: true
+removable: false
+availability: core_os
+engine: "native:app-store"
 platforms:
   - android_tv
   - android_phone
@@ -22,7 +26,6 @@ facets:
   - virtual_app
   - home_shelves
   - search_provider
-engine: native:app-store
 capabilities:
   - home_shelves
   - search_provider
@@ -38,6 +41,12 @@ allowed_domains:
   - f-droid.org
   - api.github.com
   - auroraoss.com
+entities:
+  - "sensor.app_store_state: Active status and summary metadata for Native App Store"
+actions:
+  app_store.open: Launch Native App Store on the active surface
+events:
+  - cevlon.app_store_opened
 options:
   enabled: true
   enable_play_intents: true
@@ -45,7 +54,7 @@ options:
   enable_github_releases: true
   enable_gplayapi: false
   gplayapi_tos_accepted: false
-  gplayapi_auth_mode: "anonymous"
+  gplayapi_auth_mode: anonymous
   prefer_silent_installer: true
   enable_winget_desktop: true
 schema:

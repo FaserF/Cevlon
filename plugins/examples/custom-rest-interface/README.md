@@ -1,5 +1,10 @@
-# Custom REST Interface (Reference Example)
+# Custom REST Interface
 
-Runnable `schema_version: "2.0"` reference plugin (`kind: interface`).
+Reference connector interface implementing onConnectorCards and onAction.
 
-See [DOCS.md](DOCS.md) and [plugin.js](plugin.js).
+- **Kind:** `interface` · **Integration Type:** `service`
+- **IoT Class:** `local_polling` · **Quality Scale:** `silver`
+- **Availability:** `example` · **Engine:** `js:custom-rest-interface`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
+
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

@@ -1,19 +1,21 @@
 slug: smart-reply-drafter
 name: Smart Reply Drafter
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends and skips filler messages.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter
+description: "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends and skips filler messages."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/smart-reply-drafter"
 kind: autonomous_assistant
 category: assistant
-virtual_app_id:
+integration_type: assistant
+iot_class: calculated
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: js:smart-reply-drafter
+availability: default_on
+engine: "js:smart-reply-drafter"
 platforms:
   - android_phone
   - windows
@@ -26,6 +28,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.smart_reply_drafter_actions: Recent extracted items, digests, or draft suggestions"
+actions:
+  smart_reply_drafter.run: Run Smart Reply Drafter on current notification queue
+events:
+  - cevlon.smart_reply_drafter_completed
 options:
   enabled: true
   min_word_count: 4

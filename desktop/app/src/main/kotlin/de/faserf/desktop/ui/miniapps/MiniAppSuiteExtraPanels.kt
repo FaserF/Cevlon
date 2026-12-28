@@ -88,7 +88,7 @@ fun MiniAppTeamAgoraPanel(api: DesktopHubApiClient) {
         loading = true
         errorMsg = null
         runCatching {
-            val tArr = api.getJson("/api/kanban/board").optJSONArray("tasks") ?: JSONArray()
+            val tArr = api.getJson("/api/scrum/tasks").optJSONArray("tasks") ?: JSONArray()
             val pArr = api.getJson("/api/agora/projects").optJSONArray("projects") ?: JSONArray()
             (0 until tArr.length()).mapNotNull { tArr.optJSONObject(it) } to (0 until pArr.length()).mapNotNull { pArr.optJSONObject(it) }
         }.onSuccess { (t, p) -> tasks = t; projects = p }
@@ -103,7 +103,7 @@ fun MiniAppTeamAgoraPanel(api: DesktopHubApiClient) {
             OutlinedTextField(value = newTask, onValueChange = { newTask = it }, placeholder = { Text(tr("desk_pl_new_kanban_task")) }, singleLine = true, modifier = Modifier.weight(1f))
             Button(enabled = newTask.isNotBlank(), onClick = {
                 val t = newTask.trim(); newTask = ""
-                scope.launch { api.postJson("/api/kanban/tasks", JSONObject().put("title", t).put("status", "todo")); load() }
+                scope.launch { api.postJson("/api/scrum/tasks", JSONObject().put("title", t).put("status", "backlog")); load() }
             }) { Text(tr("desk_pl_add_task")) }
         }
         when {

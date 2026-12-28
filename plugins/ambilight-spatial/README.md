@@ -1,9 +1,10 @@
-# Ambilight Spatial (Official Built-In Plugin)
+# Ambilight Spatial
 
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:ambilight-spatial`).
+Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.
 
-Enabled by default (`default_enabled: true`); screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.
+- **Kind:** `system_feature` · **Integration Type:** `core_system`
+- **IoT Class:** `local_push` · **Quality Scale:** `internal`
+- **Availability:** `default_on` · **Engine:** `native:ambilight-spatial`
+- **Platforms:** `android_tv`, `windows`
 
-**Platforms:** android_tv, windows
-
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

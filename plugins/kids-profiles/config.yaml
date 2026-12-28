@@ -1,19 +1,21 @@
 slug: kids-profiles
 name: Kids Profiles
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: PIN-protected child profiles, app allowlists, screen-time quotas, and Messaging Hub privacy suppression.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles
+description: "PIN-protected child profiles, app allowlists, screen-time quotas, and Messaging Hub privacy suppression."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/kids-profiles"
 kind: system_feature
 category: system
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:kids-profiles
+availability: default_on
+engine: "native:kids-profiles"
 platforms:
   - android_tv
   - android_phone
@@ -24,6 +26,13 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "switch.kids_profiles_enabled: Active state of Kids Profiles"
+actions:
+  kids_profiles.enable: "Enable or disable Kids Profiles (fields: enabled: bool)"
+  kids_profiles.refresh: Reload configuration for Kids Profiles
+events:
+  - cevlon.kids_profiles_updated
 options:
   enabled: true
   block_messaging: true

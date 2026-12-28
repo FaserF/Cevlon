@@ -1,6 +1,74 @@
 # Setup Guide — Cevlon
 
-**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) runs across **Android TV / Google TV (Android 8.0+)**, **Android Phones & Tablets**, **Windows 10/11 Desktop**, and **Docker / Home Assistant Add-on** (`:8198`).
+**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) runs across **Android TV / Google TV (Android 8.0+)**, **Android Phones & Tablets**, **Windows 10/11 Desktop**, and **Docker / Home Assistant Add-on (`ha-cevlon`)** (`:8198`).
+
+---
+
+## Recommended Setup
+
+For the full connected experience, pair **Cevlon** with the **10 core direct-interface pillars** below. All endpoints use sanitized `*.example.com` placeholders — replace them with your own LAN, reverse-proxy, or mesh-VPN hostnames.
+
+| # | Component | Role & Capabilities | Interface / Protocol | Example Endpoint | Notes |
+| :---: | :--- | :--- | :--- | :--- | :--- |
+| 1 | **Cevlon Hub (`cevlon-hub` / `ha-cevlon`)** | Unified Web PWA, Gateway (`:8198`), Media Hub (`:8199`), Hermes Hub (`:8091`), TV Studio & OTA feed | HTTP / WebSocket | `https://cevlon.example.com` | Use `faserf_default` preset (`docker/stack/compose.yaml` or HA Add-on) |
+| 2 | **Home Assistant Core** | Entity control, dashboards, TV screensaver, routines & TV notifications | REST, WebSocket Protocol 1 | `https://ha.example.com:8123` | Create a dedicated non-admin user & long-lived access token |
+| 3 | **Home Assistant OIDC Server (`hass-oidc-server`)** | Unified OAuth 2.1 / OIDC SSO (`RS256` JWKS) using existing HA accounts | OIDC / PKCE S256 (`/api/v1/auth/oidc/*`) | `https://ha.example.com/oidc` | Powers Web PWA login, Central Account Sync & MCP auth |
+| 4 | **MQTT Broker (Mosquitto)** | Device telemetry, HA Auto-Discovery sensors, switches & media controls | MQTT (`:1883`) / MQTTS (`:8883`) | `mqtt.example.com` | Enable TLS (`8883`) outside isolated LANs |
+| 5 | **Jellyfin (or Emby) & Seerr** | Multi-server `libmpv` HDR/DV Cinema, Live TV EPG, Music & 1-click/4K requests | REST, Quick Connect, UDP `:7359` | `https://jellyfin.example.com` / `https://seerr.example.com` | Supports multiple servers in the encrypted vault |
+| 6 | **Hermes AI Hub** | Multi-thread AI chat, Agora Council, hybrid RAG memory, briefings & webhooks | HTTP / WebSocket / A2A | `https://hermes.example.com` | Pairs with `hermes-ai` plugin and `HUB_ENABLE_HERMES=true` |
+| 7 | **OmniRoute** | OpenAI-compatible LLM routing (`auto/smart`, `auto/coding`, `auto/fast`) | HTTP `/v1` | `https://omniroute.example.com/v1` | Fallback chat, summarization & smart launcher suggestions |
+| 8 | **MCPHub & Domain Gateway (`gemini-mcp-guard`)** | Aggregated MCP tool gateway with OIDC `RS256` auth & read/write domain scoping | Streamable-HTTP MCP (`:3009`) | `https://mcphub.example.com/mcp` | See [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md) |
+| 9 | **Tailscale / Headscale Mesh VPN** | Encrypted zero-config peer networking across Hub, HA, media & mobile/TV devices | WireGuard Mesh | `https://vpn.example.com` | Enables remote Cast, TV Remote & Hub access without open ports |
+| 10 | **OpenWrt, ShieldDNS & Paperless-ngx** | Router status & Wake-on-LAN, DNS ad-blocking/DoT auto-switch & OCR document archive | REST / UDP WoL / DoT | `https://dns.example.com` / `https://paperless.example.com` | Share Sheet uploads PDFs directly to Paperless-ngx |
+
+### Home Assistant OIDC SSO Configuration
+
+Cevlon Hub delegates OIDC PKCE (`S256`) and `RS256` JWKS verification to `ha_addon_base.addon_auth`, pairing directly with **`hass-oidc-server`** on Home Assistant:
+
+```env
+OIDC_ENABLED=true
+OIDC_PROVIDER_NAME=Home Assistant SSO
+OIDC_ISSUER_URL=https://ha.example.com/oidc
+OIDC_CLIENT_ID=cevlon-hub
+OIDC_CLIENT_SECRET=<stored-in-secret-env>
+OIDC_SCOPES=openid profile email groups
+```
+
+- Discovery & routes: `GET /api/v1/auth/oidc/config`, `GET /api/v1/auth/oidc/login`, `GET /api/v1/auth/oidc/callback`.
+- If `OIDC_ISSUER_URL` is omitted while `HA_URL` and `OIDC_CLIENT_ID` are set, the Hub automatically derives `<HA_URL>/oidc`.
+- Restrict access optionally with `OIDC_ALLOWED_EMAILS` or `OIDC_ALLOWED_GROUPS`.
+
+---
+
+## Minimum Generic Setup
+
+Cevlon works with **zero external backends**. Start minimal and enable connectors only as needed:
+
+| Layer | Requirement | Preset | What Works Immediately |
+| :--- | :--- | :--- | :--- |
+| **Client Only (No Server)** | 1 Android TV, Android Phone, or Windows PC | `minimal_standalone` | Local launcher UI, wallpapers, kids profiles, themes, local routines, Video Bridge, Soundscapes, NexScore offline, Generic PWA Host & local App Store |
+| **Optional Single-Container Hub** | `docker compose -f docker-compose.example.yml up -d` | `default` | Web PWA (`:8198`), encrypted config backups, Plugin Fleet Sync, Cast receiver, Together Rooms & Setup Wizard (no HA/OIDC/Jellyfin/AI required) |
+
+Enable **Settings → Hide unavailable features** to conceal unconfigured integrations cleanly.
+
+---
+
+## Hardware Recommendations
+
+Generic sizing guidelines for the two primary always-on targets (**Minimum** vs. **Recommended**):
+
+| Target | Specification | Minimum | Recommended |
+| :--- | :--- | :--- | :--- |
+| **Self-Hosted Hub Server** | Architecture / CPU | 2 vCPU (`arm64` or `x86_64`) | 4 vCPU (`arm64` or `x86_64`) |
+| **Self-Hosted Hub Server** | Memory (RAM) | 2 GB RAM (Hub only) | 8–16 GB RAM (Hub + HA + Jellyfin + AI gateways) |
+| **Self-Hosted Hub Server** | Storage | 16 GB SSD / eMMC | 64–256 GB NVMe SSD (plus separate media array for Jellyfin) |
+| **Self-Hosted Hub Server** | Network | 100 Mbps Ethernet | 1 Gbps Ethernet (+ optional mesh VPN) |
+| **Self-Hosted Hub Server** | Runtime & Extras | Docker / Compose or HA OS | Docker with SSD swap disabled; optional iGPU/hardware transcoding if serving remote Jellyfin streams |
+| **Android TV / Google TV** | SoC / ABI | 32-bit `armeabi-v7a` quad-core (`tv-armv7` APK) | 64-bit `arm64-v8a` SoC (`arm64` APK) |
+| **Android TV / Google TV** | Memory (RAM) | 2 GB RAM | 3–4 GB RAM (smooth 10-ft UI + live Ambilight + EPG) |
+| **Android TV / Google TV** | Storage | 8 GB flash (2 GB free) | 16–32 GB flash (offline downloads, shaders, wallpaper cache) |
+| **Android TV / Google TV** | Display & Audio | HDMI 2.0, 4K60 SDR | HDMI 2.1, auto frame-rate (AFR), HDR10/HLG/Dolby Vision, AC3/EAC3/DTS/TrueHD passthrough |
+| **Android TV / Google TV** | Network & OS | Wi-Fi 5, Android TV 8.0+ | Gigabit Ethernet or Wi-Fi 6, Android TV 11+ / Google TV |
 
 ---
 
@@ -34,15 +102,15 @@ See [ADB Settings Reference](docs/adb-settings.md) for all commands (`get`, `set
 
 ## 2. Install on Windows Desktop
 
-1. Download `Cevlon-windows-x64.exe` (Inno Setup installer registering `cevlon://`) or `Cevlon-windows-{x64,arm64}-portable.zip` from [Releases](https://github.com/FaserF/cevlon/releases/latest).
+1. Download `Cevlon-windows-x64.exe` (Inno Setup admin installer registering `cevlon://`, legacy `faserf-app://`, and optional **`CevlonService`** headless background supervisor) or `Cevlon-windows-{x64,arm64}-portable.zip` from [Releases](https://github.com/FaserF/cevlon/releases/latest).
 2. Run the app; `libmpv-2.dll` and Vulkan loader are bundled. Credentials are encrypted via Windows **DPAPI**.
-3. See [Windows Desktop Guide](docs/windows-desktop.md) for HDR matching, `XInput` gamepads, hotkeys, and Cast setup.
+3. See [Windows Desktop Guide](docs/windows-desktop.md) for `CevlonService`, HDR matching, `XInput` gamepads, hotkeys, remote MCP (`:8000/mcp`), and Cast setup.
 
 ---
 
-## 3. Deploy the Unified Web PWA & Backend Hub (Standalone & Presets)
+## 3. Deploy the Unified Web PWA & Backend Hub
 
-Cevlon can run standalone without external services. On first start, `HUB_SESSION_SECRET` is automatically generated and saved at `/data/.session_secret`.
+On first start, `HUB_SESSION_SECRET` is automatically generated and saved at `/data/.session_secret`.
 
 ### Docker Compose Quickstart
 
@@ -53,7 +121,7 @@ cp runtime-config/server-config.example.yaml ./data/import/server-config.yaml
 docker compose -f docker-compose.example.yml up -d
 ```
 
-Verify health with `curl -fsS http://127.0.0.1:8198/api/health`.
+Verify health with `curl -fsS http://127.0.0.1:8198/api/health`. For full sanitized multi-service Compose stacks (`cevlon-hub`, `hermes`, `mcphub`, `omniroute`, `headscale`, `agx`, `gemini-mcp-guard`), see [`docker/README.md`](docker/README.md).
 
 ### Built-in Presets
 
@@ -72,7 +140,7 @@ Reference templates live in [`runtime-config/server-config.example.yaml`](runtim
 3. The consumed file is moved atomically to `/data/import/processed/<stem>.<timestamp>.imported.<ext>` (or `.failed.<ext>` with a sibling `.failed.error.txt` on error).
 4. Clients (Web PWA, Desktop, Android TV/Phone) also expose a dismissible **First-Run Setup Wizard**, preset switcher, and a toggle to hide unavailable features in **Settings**.
 
-For Home Assistant Add-on deployment and all `HUB_ENABLE_*` flags, see [Web PWA & Unified Server Hub](docs/web-and-server-hub.md).
+For Home Assistant Add-on (`ha-cevlon`) deployment and all `HUB_ENABLE_*` / `OIDC_*` flags, see [Web PWA & Unified Server Hub](docs/web-and-server-hub.md).
 
 ---
 
@@ -96,40 +164,33 @@ pytest server/tests
 
 ## 5. Core Household Setup
 
-### Updates
+### Updates & TV Studio
 
-Open **Settings → System & Updates** (or **Updates & About**). Downloads verify digest, package ID, version, and signing certificate before invoking Android's installer. Android will prompt you to allow **Install unknown apps** if needed.
+- Open **Settings → System & Updates** to track signed OTA releases across Android, Windows, and Hub (digest, package ID, version, and signing certificate verified before install).
+- Open **TV Studio** in the Web Hub or app to customize TV Home rows, focus ordering, and dock layouts centrally.
 
-### Home Screen & Navigation
+### Home Screen, Profiles & Kids Mode
 
-- **TV:** Press **OK** to open an app or Continue Watching item; hold **OK** for options (**Move**, App info, Uninstall, Hide from Continue Watching). Extra favorites scroll horizontally.
-- **Weather:** Search a city in **Clock & weather** (powered by Open-Meteo) and select `°C` or `°F`.
-- **Continue Watching:** Enable in Home screen settings and grant TV-listings access when prompted.
-- **25 Virtual Apps & Store:** Launch via the drawer, TV dock, or `faserf-app://` deep links. See [Features & Virtual Apps](docs/features-and-virtual-apps.md).
+- **TV:** Press **OK** to open an app or Continue Watching item; hold **OK** for options (**Move**, App info, Uninstall, Hide from Continue Watching).
+- **Weather & Continue Watching:** Pick a city in **Clock & weather** (Open-Meteo) and grant TV-listings access for Continue Watching.
+- **Virtual Apps & Store:** Launch via drawer, TV dock, or `faserf-app://` / `cevlon://` deep links. See [Features & Virtual Apps](docs/features-and-virtual-apps.md).
 
 ### Profiles & Kids Mode
 
-Open **Settings → Profiles** to add people, avatars, and optional per-profile wallpapers.
-
-1. Set a 4-digit parent PIN on every adult profile before adding a child profile.
-2. Assign allowed apps to each child profile; Messaging Hub automatically blocks access for child profiles.
-3. Under **On startup & wake**, pick **Ask who's watching** (recommended for families) or **Resume last profile**. Optionally monitor a Home Assistant TV standby entity if your box stays awake while the TV turns off.
-4. Set content limits inside streaming apps too — launcher restrictions do not create separate Android OS users. See [Kids Profiles](docs/kids-profiles.md).
+Add a 4-digit parent PIN on adult profiles before adding child profiles, assign allowed apps, and optionally monitor a Home Assistant TV standby entity. See [Kids Profiles](docs/kids-profiles.md).
 
 ### Wallpapers & Screensaver
 
-Open **Settings → Wallpaper & style** to pick built-in 4K wallpapers (`wallpapers/`), add photos via Android's document picker, attach a local folder (immediate JPEG/PNG/WebP up to 500 items), configure slideshow timing/dimming, or supply direct HTTP(S) image links.
-For dynamic now-playing backdrops, charging ambient mode, and auto-dimming, see [Screensaver & Dynamic Wallpapers](docs/screensaver-and-dynamic-wallpaper.md).
+Pick built-in 4K wallpapers, local folders (up to 500 JPEG/PNG/WebP items), or HTTP(S) image links under **Settings → Wallpaper & style**. See [Screensaver & Dynamic Wallpapers](docs/screensaver-and-dynamic-wallpaper.md).
 
 ### Home Assistant, Google Home & Connectors
 
-- **Home Assistant (Direct REST / MQTT / WS):** Create a dedicated non-admin Home Assistant user and long-lived access token. Enter the server URL and token in **Settings → Smart Home & Devices** (stored encrypted on device). Supports lights, switches, `input_boolean`, scenes, scripts, sensors, and HLS cameras. Locks/alarms/gates are excluded from the basic TV drawer for safety.
-- **TV Connection (Optional WebSocket Protocol 1):** Pair with a 6-digit code in **Settings → Home Assistant → TV connection → Pair TV** for rich TV notifications, action buttons, and header status text. See [Home Assistant Protocol](docs/home-assistant-protocol.md) and [Examples](docs/home-assistant-examples.md).
+- **Home Assistant (Direct REST / MQTT / WS):** Create a dedicated non-admin Home Assistant user and long-lived access token. Enter the server URL and token in **Settings → Smart Home & Devices** (stored encrypted on device).
+- **TV Connection (WebSocket Protocol 1):** Pair with a 6-digit code in **Settings → Home Assistant → TV connection → Pair TV** for rich TV notifications, action buttons, and header status text. See [Home Assistant Protocol](docs/home-assistant-protocol.md) and [Examples](docs/home-assistant-examples.md).
 - **Other Connectors:** Configure Tailscale, OpenWrt/WoL, ShieldDNS, Private DNS, Paperless-ngx, DBF Departures, FinanceHub, MailHub, AegisBot, and Cloud Phone inside **Integrations** or **Settings**. See [Integrations & Interfaces](docs/integrations-and-interfaces.md).
 
 ### Themes, Backup & Restore
 
-- **Themes:** Choose `Midnight`, `Graphite`, or `Warm` under **Settings → Home screen → Theme**, or import/export JSON palettes (up to 8 imports). See [Themes](docs/themes.md).
-- **Backup & Restore:** Save a ZIP archive under **Settings → Device → Backup & restore** (excludes PINs, passwords, tokens, pairing keys, and Android folder grants). See [Backup Format](docs/backup.md).
-- **Migrating from legacy Flick TV (`<= 0.2.32`):** Export a backup ZIP from the old app, install Smart Home Launcher, restore the ZIP, re-select photo folders, reconnect Home Assistant, and switch Android's default Home app before removing the old package.
-- **Recovery:** If stored preferences become unreadable, clear app data in Android Settings and reconfigure (normal APK updates preserve data).
+- **Themes:** Switch between `Midnight`, `Graphite`, and `Warm`, or import/export custom JSON palettes. See [Themes](docs/themes.md).
+- **Backup & Restore:** Save/restore a ZIP archive under **Settings → Device → Backup & restore** (excludes PINs, tokens, pairing keys, and folder grants). See [Backup Format](docs/backup.md).
+- **Legacy migration (`<= 0.2.32`):** Export a backup ZIP from the legacy Flick TV app, install **Cevlon**, restore the ZIP, re-select photo folders, reconnect Home Assistant, and switch Android's default Home app before removing the old package.

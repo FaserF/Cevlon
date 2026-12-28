@@ -1,19 +1,22 @@
 slug: shorts-hub
 name: Shorts Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Native vertical feed for Shorts, Reels, and TikTok with configurable focus limits and wellbeing guardrails.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub
+description: "Native vertical feed for Shorts, Reels, and TikTok with configurable focus limits and wellbeing guardrails."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/shorts-hub"
 kind: virtual_app
 category: media
 virtual_app_id: shorts
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:shorts-hub
+availability: default_on
+engine: "native:shorts-hub"
 platforms:
   - android_tv
   - android_phone
@@ -31,10 +34,16 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.shorts_hub_state: Active status and summary metadata for Shorts Hub"
+actions:
+  shorts_hub.open: Launch Shorts Hub on the active surface
+events:
+  - cevlon.shorts_hub_opened
 options:
   enabled: true
   daily_limit_minutes: 30
 schema:
   enabled: bool
-  daily_limit_minutes: int(0,240)
+  daily_limit_minutes: "int(0,240)"
 secrets: []

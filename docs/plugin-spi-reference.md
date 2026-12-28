@@ -1,7 +1,8 @@
-# Plugin SPI Reference (`schema_version: "2.0"`)
+# Plugin SPI Reference (`schema_version: "2.1"`)
 
 Complete contract for `plugins/repository.json`, `<slug>/config.yaml`, `PluginKind`, `PluginPlatform`,
-all **6 Provider Facets**, and their sandboxed JavaScript hooks.
+HA-style internal system metadata (`integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, `events`),
+provider facets, and their sandboxed JavaScript hooks.
 
 ---
 
@@ -9,30 +10,37 @@ all **6 Provider Facets**, and their sandboxed JavaScript hooks.
 
 | Version | Status | Lifecycle Defaults |
 | :--- | :--- | :--- |
-| `"1.0"` | Legacy (supported by validator) | Built-in plugins required `removable: false`. |
-| `"2.0"` | Current standard | Adds `kind`, `platforms`, `facets`, `default_enabled`, `availability`, `preset_defaults`, `platform_capabilities`, `companion_requirements`, `core_protected`, `category`, `virtual_app_id`. Only `app-store` sets `core_protected: true, removable: false`. |
+| `"1.0"` | Removed | Unsupported by validator and runtime. |
+| `"2.0"` | Removed | Unsupported by validator and runtime (superseded by `"2.1"`). |
+| `"2.1"` | Current standard | Strict HA-style contract requiring `integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, and `events` across all official and custom plugins. |
 
 ---
 
 ## 2. Manifest Fields (`config.yaml` & `repository.json`)
 
-| Field | Type | Required (v2.0) | Description |
+| Field | Type | Required (v2.1) | Description |
 | :--- | :--- | :---: | :--- |
 | `slug` | `string` | Yes | Lowercase kebab-case identifier matching directory name (`^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`). |
 | `name` | `string` | Yes | Display name shown in App Store and Settings. |
 | `version` | `string` | Yes | Semantic version (`MAJOR.MINOR.PATCH`); highest SemVer wins in Fleet Sync. |
-| `schema_version` | `"1.0" \| "2.0"` | Yes | Manifest contract version (`"2.0"` for all new plugins). |
+| `schema_version` | `"2.1"` | Yes | Manifest contract version (`"2.1"` strictly required; `"1.0"` and `"2.0"` rejected). |
 | `kind` | `PluginKind` | Yes | Primary plugin classification (see section 3). |
+| `integration_type` | `string` | Yes | One of `core_system`, `hub`, `service`, `device`, `virtual_app`, `assistant`, `source`. |
+| `iot_class` | `string` | Yes | One of `local_push`, `local_polling`, `cloud_polling`, `cloud_push`, `calculated`, `assumed_state`. |
+| `quality_scale` | `string` | Yes | One of `internal`, `platinum`, `gold`, `silver`, `bronze`. |
+| `entities` | `string[]` | Recommended | Declared entity/state entries (`"domain.id: description"`). |
+| `actions` | `map<str, str>` | Required for `core_system` / `internal` | Declared `domain.action: "Description"` service entries. |
+| `events` | `string[]` | Recommended | Emitted event names (`cevlon.<event>`). |
 | `platforms` | `PluginPlatform[]` | Yes | Non-empty unique subset of supported client surfaces (see section 4). |
 | `facets` | `Facet[]` | Yes | Zero or more provider facets implemented by this plugin (see section 5). |
-| `builtin` | `bool` | Yes | `true` for the 58 official plugins (`1` core OS + `47` default-on + `10` opt-in); `false` for community/example plugins. |
-| `availability` | `"default_on" \| "opt_in"` | Optional (default `"default_on"`) | Controls preset rollout. `default_on` requires `default_enabled: true`; `opt_in` requires `preset_defaults` covering all 3 presets. |
-| `default_enabled` | `bool` | Yes | Initial enabled state (`true` for core OS + 33 default-on; `false` for the 4 opt-in plugins: `morphe`, `omnidesk-peripherals`, `switchcraft`, `nexscore`). |
+| `builtin` | `bool` | Yes | `true` for the 64 official plugins (`4` core OS/non-removable + `51` default-on + `9` opt-in); `false` for community/example plugins. |
+| `availability` | `"core_os" \| "default_on" \| "opt_in"` | Optional (default `"default_on"`) | Controls preset rollout. `default_on` requires `default_enabled: true`; `opt_in` requires `preset_defaults` covering all 3 presets. |
+| `default_enabled` | `bool` | Yes | Initial enabled state (`true` for core OS + 51 default-on; `false` for the 9 opt-in plugins). |
 | `preset_defaults` | `map<preset, bool>` | Required if `availability: "opt_in"` | Per-preset enablement covering `minimal_standalone`, `default`, and `faserf_default` with boolean values. |
 | `platform_capabilities` | `map<platform, cap>` | Optional | Per-platform execution mode (`native`, `remote_relay`, or `unsupported`) keyed by `PluginPlatform`. |
 | `companion_requirements` | `string[]` | Optional | Non-empty host/agent IDs required for full functionality (e.g. `local_windows_agent`, `local_windows_sidecar`). |
-| `core_protected` | `bool` | Yes | Prevents uninstallation. `true` **only** for `app-store`. |
-| `removable` | `bool` | Yes | Must be `false` when `core_protected: true`; `true` for the other 37 official & community plugins. |
+| `core_protected` | `bool` | Yes | Prevents uninstallation (`app-store`, `backup`, `diagnostics`). |
+| `removable` | `bool` | Yes | Must be `false` when `core_protected: true` (also `false` for `nexscore`). |
 | `category` | `string` | Recommended | Store grouping (e.g. `media`, `smart_home`, `ai`, `connectivity`, `wellbeing`). |
 | `virtual_app_id` | `string` | Optional | Maps the plugin to a launcher Virtual App ID (empty string if none). |
 | `engine` | `string` | Yes | `native:<id>` for built-in plugins or `js:<slug>` for sandboxed JS plugins. |
@@ -94,11 +102,12 @@ all **6 Provider Facets**, and their sandboxed JavaScript hooks.
 ## 6. Validation Commands
 
 ```bash
-python3 scripts/validate-plugins.py --self-test
 python3 scripts/validate-plugins.py
+python3 scripts/generate-plugins-catalog.py --check
 ```
 
-`validate-plugins.py` checks `repository.json`, all **58 official plugins** (`1` core OS, `47` default-on, `10` opt-in), all **4 reference examples**
+`validate-plugins.py` checks `repository.json`, all **64 official plugins** (`4` core OS/non-removable, `51` default-on, `9` opt-in), all **4 reference examples**
 under `plugins/examples/` (including required JS hook functions), SVG validity, YAML option/schema parity,
+`v2.1` HA-style fields (`integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, `events`), mandatory `DOCS.md` sections for `core_system`/`internal` plugins,
 `availability`/`preset_defaults`/`platform_capabilities`/`companion_requirements` contracts,
 `core_protected`/`removable` invariants, and EN/DE translation parity.

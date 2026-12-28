@@ -1,19 +1,21 @@
 slug: paperless
 name: Paperless-ngx
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/paperless
+description: "OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/paperless"
 kind: interface
 category: productivity
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:paperless
+availability: default_on
+engine: "native:paperless"
 platforms:
   - android_phone
   - windows
@@ -29,6 +31,12 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.paperless_connected: Reachability status of Paperless-ngx"
+actions:
+  paperless.refresh: Refresh connector status card for Paperless-ngx
+events:
+  - cevlon.paperless_status_changed
 options:
   enabled: true
   server_url: ""

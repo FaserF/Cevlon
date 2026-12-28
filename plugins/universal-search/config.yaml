@@ -1,0 +1,45 @@
+slug: universal-search
+name: Universal Search
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search"
+kind: system_feature
+category: system
+virtual_app_id: ""
+integration_type: core_system
+iot_class: calculated
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:universal-search"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - search_provider
+capabilities:
+  - search_provider
+  - settings_panel
+permissions: []
+allowed_domains: []
+entities:
+  - "sensor.cevlon_search_providers: Count and list of active indexed search providers"
+actions:
+  search.query: "Execute a unified query across registered providers (fields: query: str, limit?: int)"
+  search.reindex: Rebuild local search indexes across apps, plugins, and settings
+events:
+  - cevlon.search_indexed
+options:
+  enabled: true
+  max_results_per_provider: 8
+schema:
+  enabled: bool
+  max_results_per_provider: "int(3,50)"
+secrets: []

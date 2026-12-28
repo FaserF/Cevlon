@@ -1,13 +1,15 @@
 slug: ha-mail-hub-notify
 name: Mail Hub Notifications
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Smart email-to-notification translator for HA Mail Hub with thread coalescing, newsletter classification, and keepalive alerts.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify
+description: "Smart email-to-notification translator for HA Mail Hub with thread coalescing, newsletter classification, and keepalive alerts."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-mail-hub-notify"
 kind: notification_source
 category: communications
-virtual_app_id:
+integration_type: source
+iot_class: cloud_polling
+quality_scale: gold
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: js:ha-mail-hub-notify
+engine: "js:ha-mail-hub-notify"
 platforms:
   - android_phone
   - android_tv
@@ -31,6 +33,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.ha_mail_hub_notify_events: Count and latest timestamp of ingested notifications"
+actions:
+  ha_mail_hub_notify.poll: Trigger immediate notification sync for Mail Hub Notifications
+events:
+  - cevlon.notification_received
 options:
   enabled: false
   coalesce_threads: true

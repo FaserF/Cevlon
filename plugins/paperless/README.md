@@ -1,9 +1,10 @@
-# Paperless-ngx (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:paperless`).
+# Paperless-ngx
 
 OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images.
 
-**Platforms:** android_phone, windows, web
+- **Kind:** `interface` · **Integration Type:** `service`
+- **IoT Class:** `local_polling` · **Quality Scale:** `gold`
+- **Availability:** `default_on` · **Engine:** `native:paperless`
+- **Platforms:** `android_phone`, `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

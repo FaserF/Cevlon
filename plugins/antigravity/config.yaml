@@ -1,34 +1,37 @@
 slug: antigravity
 name: Antigravity Agents
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Centralized Antigravity agent monitoring, native chat, quota failover, Android 17 AVF node control, and Zero-G Tamagotchi companion powered by the Home Assistant plugin.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/antigravity
-builtin: true
-removable: true
+description: "Centralized Antigravity agent monitoring, native chat, quota failover, Android 17 AVF node control, and Zero-G Tamagotchi companion powered by the Home Assistant plugin."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/antigravity"
 kind: hybrid
 category: ai
 virtual_app_id: agents
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
+builtin: true
 default_enabled: false
+core_protected: false
+removable: true
 availability: opt_in
 preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-core_protected: false
+engine: "native:antigravity"
 platforms:
   - android_tv
   - android_phone
   - windows
   - web
+requires_plugins:
+  - homeassistant
 facets:
   - virtual_app
   - home_shelves
   - connector_interface
-engine: native:antigravity
-requires_plugins:
-  - homeassistant
 capabilities:
   - home_shelves
   - automation_actions
@@ -42,6 +45,13 @@ permissions:
   - background_sync
   - ui_overlay
 allowed_domains: []
+entities:
+  - "binary_sensor.antigravity_ready: Live availability state of Antigravity Agents"
+actions:
+  antigravity.open: Open Antigravity Agents surface
+  antigravity.refresh: Refresh cached state for Antigravity Agents
+events:
+  - cevlon.antigravity_updated
 options:
   enabled: false
   agy_skin_mascot_enabled: true
@@ -50,8 +60,8 @@ options:
   companion_ai_quips_enabled: true
   proactive_alerts_enabled: true
   local_android_node_enabled: true
-  default_mode: "standard"
-  relay_fallback: "off"
+  default_mode: standard
+  relay_fallback: off
   notification_center_enabled: true
   cinema_defer_to_phone: true
   inline_reply_notifications_enabled: true
@@ -64,8 +74,8 @@ schema:
   companion_ai_quips_enabled: bool
   proactive_alerts_enabled: bool
   local_android_node_enabled: bool
-  default_mode: list(standard|plan|suite-plan|grill-me|fswarm|swarm-review|ui-review|deep-sharded|bug-fix|investigate|boost|teamwork|goal|relay-omniroute|relay-agx|relay-paseo)
-  relay_fallback: list(off|omniroute|agx|paseo)
+  default_mode: "list(standard|plan|suite-plan|grill-me|fswarm|swarm-review|ui-review|deep-sharded|bug-fix|investigate|boost|teamwork|goal|relay-omniroute|relay-agx|relay-paseo)"
+  relay_fallback: "list(off|omniroute|agx|paseo)"
   notification_center_enabled: bool
   cinema_defer_to_phone: bool
   inline_reply_notifications_enabled: bool

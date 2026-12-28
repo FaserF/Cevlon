@@ -1,13 +1,15 @@
 slug: source-ha-notifications
 name: Home Assistant Notifications
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Translates Home Assistant persistent notifications, repair issues, and critical alarms into unified mesh items.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications
+description: "Translates Home Assistant persistent notifications, repair issues, and critical alarms into unified mesh items."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/source-ha-notifications"
 kind: notification_source
 category: smart_home
-virtual_app_id:
+integration_type: source
+iot_class: local_push
+quality_scale: platinum
 builtin: true
 default_enabled: true
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: true
   default: true
   faserf_default: true
-engine: js:source-ha-notifications
+engine: "js:source-ha-notifications"
 platforms:
   - android_phone
   - android_tv
@@ -31,6 +33,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.source_ha_notifications_events: Count and latest timestamp of ingested notifications"
+actions:
+  source_ha_notifications.poll: Trigger immediate notification sync for Home Assistant Notifications
+events:
+  - cevlon.notification_received
 options:
   enabled: true
   include_persistent: true

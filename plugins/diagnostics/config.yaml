@@ -1,0 +1,48 @@
+slug: diagnostics
+name: Diagnostics & Repairs
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Core system health, diagnostics bundle collection, and repairs registry mirroring Home Assistant system health and repairs."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/diagnostics"
+kind: system_feature
+category: system
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: true
+removable: false
+availability: core_os
+engine: "native:diagnostics"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+entities:
+  - "binary_sensor.cevlon_system_health: Overall health state of Hub, Update Engine, and plugin registry"
+  - "sensor.cevlon_repairs_count: Number of active unignored repair issues requiring attention"
+actions:
+  diagnostics.collect: "Collect a redacted diagnostics snapshot for troubleshooting (fields: include_plugins?: bool)"
+  diagnostics.check_health: Run live health checks across core subsystems and plugins
+  repairs.list: List active and ignored repair items with severity and remediation hints
+  repairs.ignore: "Mark a repair issue as ignored or unignored (fields: repair_id: str, ignore?: bool)"
+events:
+  - cevlon.repair_created
+  - cevlon.repair_resolved
+options:
+  enabled: true
+  redact_sensitive_fields: true
+schema:
+  enabled: bool
+  redact_sensitive_fields: bool
+secrets: []

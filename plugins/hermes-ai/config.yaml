@@ -1,19 +1,22 @@
 slug: hermes-ai
 name: Hermes AI
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai
+description: "AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/hermes-ai"
 kind: hybrid
 category: ai
 virtual_app_id: hermes
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:hermes-ai
+availability: default_on
+engine: "native:hermes-ai"
 platforms:
   - android_tv
   - android_phone
@@ -34,6 +37,13 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.hermes_ai_ready: Live availability state of Hermes AI"
+actions:
+  hermes_ai.open: Open Hermes AI surface
+  hermes_ai.refresh: Refresh cached state for Hermes AI
+events:
+  - cevlon.hermes_ai_updated
 options:
   enabled: true
   hub_url: ""

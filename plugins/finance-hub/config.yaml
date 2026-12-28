@@ -1,19 +1,22 @@
 slug: finance-hub
 name: Finance Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Portfolio X-Ray, accounts, cashflow, and savings connector backed by authenticated hub endpoints.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/finance-hub
+description: "Portfolio X-Ray, accounts, cashflow, and savings connector backed by authenticated hub endpoints."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/finance-hub"
 kind: interface
 category: finance
 virtual_app_id: finance
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:finance-hub
+availability: default_on
+engine: "native:finance-hub"
 platforms:
   - android_phone
   - windows
@@ -29,6 +32,12 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.finance_hub_connected: Reachability status of Finance Hub"
+actions:
+  finance_hub.refresh: Refresh connector status card for Finance Hub
+events:
+  - cevlon.finance_hub_status_changed
 options:
   enabled: true
   endpoint_url: ""

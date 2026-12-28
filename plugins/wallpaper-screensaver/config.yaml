@@ -1,0 +1,50 @@
+slug: wallpaper-screensaver
+name: Wallpaper & Screensaver
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Dynamic wallpaper collections, slideshows, charging ambient mode, live backdrops, and Android/Desktop DreamService screensavers."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/wallpaper-screensaver"
+kind: system_feature
+category: personalization
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:wallpaper-screensaver"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - storage
+allowed_domains: []
+entities:
+  - "sensor.cevlon_active_wallpaper: Active wallpaper source, filename, and slideshow interval"
+  - "binary_sensor.cevlon_screensaver_active: Whether the ambient screensaver or DreamService is currently active"
+actions:
+  wallpaper.next: Advance slideshow immediately to the next wallpaper
+  wallpaper.set: "Select a built-in, local, or URL wallpaper (fields: source: str)"
+  screensaver.start: Start ambient screensaver or DreamService immediately
+  screensaver.stop: Dismiss active screensaver and return to launcher home
+events:
+  - cevlon.wallpaper_changed
+  - cevlon.screensaver_state_changed
+options:
+  enabled: true
+  slideshow_interval_minutes: 15
+  auto_dim_percent: 30
+schema:
+  enabled: bool
+  slideshow_interval_minutes: "int(1,240)"
+  auto_dim_percent: "int(0,90)"
+secrets: []

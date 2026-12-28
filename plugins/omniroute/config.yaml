@@ -1,19 +1,21 @@
 slug: omniroute
 name: OmniRoute
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Configurable LLM routing gateway connector for summarization, fallback chat, and smart launcher suggestions.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute
+description: "Configurable LLM routing gateway connector for summarization, fallback chat, and smart launcher suggestions."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/omniroute"
 kind: interface
 category: ai
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:omniroute
+availability: default_on
+engine: "native:omniroute"
 platforms:
   - android_tv
   - android_phone
@@ -28,10 +30,16 @@ permissions:
   - network
   - secret_storage
 allowed_domains: []
+entities:
+  - "binary_sensor.omniroute_connected: Reachability status of OmniRoute"
+actions:
+  omniroute.refresh: Refresh connector status card for OmniRoute
+events:
+  - cevlon.omniroute_status_changed
 options:
   enabled: true
   base_url: ""
-  default_model: "auto/fast"
+  default_model: auto/fast
 schema:
   enabled: bool
   base_url: url

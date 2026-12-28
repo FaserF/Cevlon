@@ -2,7 +2,7 @@
   "name": "SmartHome Launcher Official Plugins",
   "url": "https://github.com/FaserF/Cevlon",
   "maintainer": "FaserF",
-  "schema_version": "2.0",
+  "schema_version": "2.1",
   "channels": [
     "stable",
     "edge"
@@ -13,7 +13,7 @@
       "slug": "media-hub",
       "name": "Media Hub",
       "version": "1.0.0",
-      "description": "100% native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock).",
+      "description": "Native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock).",
       "path": "media-hub",
       "engine": "native:media-hub",
       "kind": "hybrid",
@@ -36,7 +36,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "jellyfin",
@@ -66,7 +69,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "seerr",
@@ -95,7 +101,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "homeassistant",
@@ -123,7 +132,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "antigravity",
@@ -156,7 +168,10 @@
         "minimal_standalone": false,
         "default": false,
         "faserf_default": true
-      }
+      },
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "streaming-hub",
@@ -184,7 +199,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "messaging-hub",
@@ -211,7 +229,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "app-store",
@@ -239,7 +260,10 @@
       "core_protected": true,
       "removable": false,
       "channel": "stable",
-      "availability": "core_os"
+      "availability": "core_os",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "google-home",
@@ -267,7 +291,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "video-hub",
@@ -296,7 +323,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "shorts-hub",
@@ -324,7 +354,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "hermes-ai",
@@ -353,7 +386,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "routines",
@@ -381,7 +417,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "tv-remote",
@@ -407,7 +446,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "private-dns",
@@ -433,7 +475,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "virtual-android",
@@ -460,7 +505,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "integrations-hub",
@@ -488,7 +536,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "updates-hub",
@@ -515,7 +566,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "mqtt-bridge",
@@ -541,7 +595,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "tailscale",
@@ -567,7 +624,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "paperless",
@@ -593,7 +653,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "shielddns",
@@ -619,7 +682,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "aegisbot",
@@ -644,7 +710,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "dbf-transit",
@@ -671,7 +740,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "finance-hub",
@@ -697,7 +769,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "openwrt",
@@ -723,7 +798,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "morphe",
@@ -760,7 +838,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "omniroute",
@@ -786,7 +867,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "pwa-apps",
@@ -813,7 +897,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "ambilight-spatial",
@@ -837,7 +924,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "eye-care-wellbeing",
@@ -862,7 +952,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "soundscapes",
@@ -889,7 +982,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "cast-handoff",
@@ -915,7 +1011,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "notification-blocker",
@@ -938,7 +1037,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "kids-profiles",
@@ -962,7 +1064,10 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
-      "availability": "default_on"
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "omnidesk-peripherals",
@@ -999,7 +1104,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
     },
     {
       "slug": "switchcraft",
@@ -1038,7 +1146,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "nexscore",
@@ -1069,7 +1180,7 @@
       ],
       "builtin": true,
       "default_enabled": true,
-      "availability": "default_on",
+      "availability": "core_os",
       "preset_defaults": {
         "minimal_standalone": true,
         "default": true,
@@ -1077,7 +1188,10 @@
       },
       "core_protected": false,
       "removable": false,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold"
     },
     {
       "slug": "source-android-os",
@@ -1106,7 +1220,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "source-windows-os",
@@ -1135,7 +1252,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "source-redroid",
@@ -1166,7 +1286,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "source-ha-notifications",
@@ -1197,7 +1320,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "source-wellbeing",
@@ -1228,7 +1354,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "source-system-live",
@@ -1259,7 +1388,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum"
     },
     {
       "slug": "ha-mydealz-deals",
@@ -1290,7 +1422,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "ha-foodsharing-alerts",
@@ -1321,7 +1456,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "ha-mail-hub-notify",
@@ -1352,7 +1490,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "ha-kadermanager-events",
@@ -1383,13 +1524,16 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold"
     },
     {
       "slug": "update-source-launcher-ota",
       "name": "Launcher OTA Updates",
       "version": "1.0.0",
-      "description": "Checks and installs SmartHome Launcher self-updates from GitHub Releases with SHA-256 verification across Android, Desktop, and Web.",
+      "description": "Checks and installs Cevlon self-updates from GitHub Releases with SHA-256 verification across Android, Desktop, and Web.",
       "path": "update-source-launcher-ota",
       "engine": "native:update-source-launcher-ota",
       "kind": "update_source",
@@ -1414,7 +1558,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-android-system",
@@ -1443,13 +1590,16 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-launcher-plugins",
       "name": "Launcher & Audio Plugins",
       "version": "1.0.0",
-      "description": "Tracks updates for installed SmartHome Launcher plugins, Media Hub server extensions, and audio providers.",
+      "description": "Tracks updates for installed Cevlon plugins, Media Hub server extensions, and audio providers.",
       "path": "update-source-launcher-plugins",
       "engine": "native:update-source-launcher-plugins",
       "kind": "update_source",
@@ -1474,7 +1624,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "calculated",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-apps",
@@ -1505,7 +1658,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-morphe",
@@ -1535,7 +1691,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-homeassistant",
@@ -1566,7 +1725,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "update-source-jellyfin",
@@ -1597,7 +1759,10 @@
       },
       "core_protected": false,
       "removable": true,
-      "channel": "stable"
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal"
     },
     {
       "slug": "action-loop-assistant",
@@ -1621,7 +1786,10 @@
       "core_protected": false,
       "description": "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous routines.",
       "engine": "js:action-loop-assistant",
-      "builtin": true
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum"
     },
     {
       "slug": "noise-janitor-digest",
@@ -1645,7 +1813,10 @@
       "core_protected": false,
       "description": "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d and builds an adaptive AI Digest.",
       "engine": "js:noise-janitor-digest",
-      "builtin": true
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum"
     },
     {
       "slug": "otp-parcel-extractor",
@@ -1668,7 +1839,10 @@
       "core_protected": false,
       "description": "Extracts 2FA/OTP codes for active device clipboard and promotes parcel/flight updates to Live Updates.",
       "engine": "js:otp-parcel-extractor",
-      "builtin": true
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum"
     },
     {
       "slug": "smart-reply-drafter",
@@ -1691,7 +1865,154 @@
       "core_protected": false,
       "description": "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends.",
       "engine": "js:smart-reply-drafter",
-      "builtin": true
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum"
+    },
+    {
+      "slug": "backup",
+      "name": "Backup & Restore",
+      "version": "1.0.0",
+      "description": "Core encrypted backup and restore system plugin managing launcher archives, Hub snapshots, exclusions, and integrity verification.",
+      "path": "backup",
+      "engine": "native:backup",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": true,
+      "removable": false,
+      "channel": "stable",
+      "availability": "core_os",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "diagnostics",
+      "name": "Diagnostics & Repairs",
+      "version": "1.0.0",
+      "description": "Core system health, diagnostics bundle collection, and repairs registry mirroring Home Assistant system health and repairs.",
+      "path": "diagnostics",
+      "engine": "native:diagnostics",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": true,
+      "removable": false,
+      "channel": "stable",
+      "availability": "core_os",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "universal-search",
+      "name": "Universal Search",
+      "version": "1.0.0",
+      "description": "Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins.",
+      "path": "universal-search",
+      "engine": "native:universal-search",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "calculated",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "wallpaper-screensaver",
+      "name": "Wallpaper & Screensaver",
+      "version": "1.0.0",
+      "description": "Dynamic wallpaper collections, slideshows, charging ambient mode, live backdrops, and Android/Desktop DreamService screensavers.",
+      "path": "wallpaper-screensaver",
+      "engine": "native:wallpaper-screensaver",
+      "kind": "system_feature",
+      "category": "personalization",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "themes",
+      "name": "Themes & Palettes",
+      "version": "1.0.0",
+      "description": "Centralized theme palette engine supporting built-in presets (Midnight, Graphite, Warm) and importable/exportable JSON palettes.",
+      "path": "themes",
+      "engine": "native:themes",
+      "kind": "system_feature",
+      "category": "personalization",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
     }
   ]
 }

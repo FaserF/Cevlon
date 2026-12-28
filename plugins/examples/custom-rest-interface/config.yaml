@@ -1,18 +1,20 @@
 slug: custom-rest-interface
 name: Custom REST Interface
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Reference connector interface implementing onConnectorCards and onAction.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface
+description: "Reference connector interface implementing onConnectorCards and onAction."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/examples/custom-rest-interface"
 kind: interface
 category: examples
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: silver
 builtin: false
 default_enabled: true
 core_protected: false
 removable: true
-engine: js:custom-rest-interface
+engine: "js:custom-rest-interface"
 platforms:
   - android_tv
   - android_phone
@@ -27,6 +29,12 @@ permissions:
   - network
 allowed_domains:
   - example.org
+entities:
+  - "binary_sensor.custom_rest_interface_connected: Reachability status of Custom REST Interface"
+actions:
+  custom_rest_interface.refresh: Refresh connector status card for Custom REST Interface
+events:
+  - cevlon.custom_rest_interface_status_changed
 options:
   enabled: true
   endpoint_url: ""

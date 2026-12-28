@@ -1,19 +1,21 @@
 slug: soundscapes
 name: Soundscapes
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Ambient audio generator for focus, rain, cafe, and sleep noise mixes integrated with the Music Hub.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/soundscapes
+description: "Ambient audio generator for focus, rain, cafe, and sleep noise mixes integrated with the Music Hub."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/soundscapes"
 kind: system_feature
 category: wellbeing
-virtual_app_id:
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:soundscapes
+availability: default_on
+engine: "native:soundscapes"
 platforms:
   - android_tv
   - android_phone
@@ -29,10 +31,17 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "switch.soundscapes_enabled: Active state of Soundscapes"
+actions:
+  soundscapes.enable: "Enable or disable Soundscapes (fields: enabled: bool)"
+  soundscapes.refresh: Reload configuration for Soundscapes
+events:
+  - cevlon.soundscapes_updated
 options:
   enabled: true
   sleep_timer_minutes: 45
 schema:
   enabled: bool
-  sleep_timer_minutes: int(0,240)
+  sleep_timer_minutes: "int(0,240)"
 secrets: []

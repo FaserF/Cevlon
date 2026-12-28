@@ -1,13 +1,15 @@
 slug: morphe
 name: Morphe
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Android video patcher and client handoff bridge supporting the Video Hub fallback chain.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/morphe
+description: "Android video patcher and client handoff bridge supporting the Video Hub fallback chain."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/morphe"
 kind: interface
 category: media
-virtual_app_id:
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: native:morphe
+engine: "native:morphe"
 platforms:
   - android_tv
   - android_phone
@@ -37,6 +39,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "binary_sensor.morphe_connected: Reachability status of Morphe"
+actions:
+  morphe.refresh: Refresh connector status card for Morphe
+events:
+  - cevlon.morphe_status_changed
 options:
   enabled: false
   prefer_in_chain: true
@@ -46,7 +54,7 @@ options:
 schema:
   enabled: bool
   prefer_in_chain: bool
-  storage_mode: list(local|r2|private_github)
+  storage_mode: "list(local|r2|private_github)"
   release_repo: str
   enable_auto_deploy: bool
 secrets:

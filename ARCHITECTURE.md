@@ -18,7 +18,7 @@ flowchart LR
 
 | Module | Responsibility |
 | --- | --- |
-| `:app` | Lifecycle, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 58 official plugins: 38 primary + 16 notification/update sources + 4 autonomous assistants; 1 core OS, 47 default-on, 10 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
+| `:app` | Lifecycle, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 64 official plugins: 43 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 51 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
 | `:core:ambilight-core` | Pure-JVM spatial color math, dynamic brightness, neutral room presets & HA light client |
 | `:core:faserf-common` | Encrypted runtime config (`EcosystemConfigStore`), `TuningConfigStore`, `DeviceModeHelper`, redacted JSON logger |
 | `:core:cinema-engine` | V3 native `libmpv`/Media3 engine, 13 GLSL shaders, AFR/HDR/DV output policy, ambient glow |
@@ -41,15 +41,16 @@ flowchart LR
 | `:feature:launcher-ux` | VirtualApps specs, managed-icon suppression, `TvRemoteScreen`, backup sync |
 | `:feature:nexscore` | Opt-in NexScore plugin (`nexscore`): tabletop scoreboards, Volleyball DVV/BVV/Beach PDF reports, AI-bot card games, party decks, Sudoku & Hub multiplayer |
 | `:feature:tv-remote` | Dual-transport TV remote (`:8765` WebSocket + Wireless ADB), companion actions & Windows PC remote bridge |
-| `:app-desktop` (`desktop/app`) | Compose Desktop client: MPV Cinema, Music, Unified Hubs, `DesktopRelayClient`, `winget`, Rhino sandbox, `PluginFleetSyncEngine`, DPAPI |
-| `server/` | Supervised `gateway.py` (`:8198`), `media_hub` FastAPI (`:8199`), `hermes_hub` aiohttp (`:8091`), Node.js 24 `sandbox_host.mjs`, opt-in `switchcraft` / `morphe` / `nexscore` routes |
+| `:app-desktop` (`desktop/app`) | Compose Desktop client: MPV Cinema, Music, Unified Hubs, `CevlonService` headless supervisor (`desktop/omnidesk/crates/cevlon-service`), admin installer, `DesktopRelayClient`, `winget`, Rhino sandbox, `PluginFleetSyncEngine`, DPAPI |
+| `server/` | Supervised `gateway.py` (`:8198`), `media_hub` FastAPI (`:8199`), `hermes_hub` aiohttp (`:8091`), `hass-oidc-server` OIDC SSO (`/api/v1/auth/oidc/*`), TV Studio, Node.js 24 `sandbox_host.mjs`, opt-in `switchcraft` / `morphe` / `nexscore` routes |
+| `docker/` | Sanitized multi-service Compose stacks (`cevlon-hub`, `hermes`, `mcphub`, `omniroute`, `headscale`, `agx`, `gemini-mcp-guard`, `antigravity-headless`, `privado-exit-node`) — see [`docker/README.md`](docker/README.md) |
 | `web/` | React 19 + TypeScript + Vite PWA & Telegram Mini App (`Overview`, `Media`, `SmartHome`, `RoutineStudio`, `Hermes`, `Comms`, `Antigravity`, `PluginsSync`, `SwitchCraft`, `NexScore`, `Morphe`, `PwaApps`, `Settings`) |
 
 ## Shared Packages (`FaserF/repo-template/android-packages`)
 
-`settings.gradle.kts` auto-substitutes `../repo-template/android-packages` via `includeBuild`; standalone builds pull `de.faserf:*:11.x` (`11.2.0`/`11.3.0`) on Android and Desktop from GitHub Packages:
+`settings.gradle.kts` auto-substitutes `../repo-template/android-packages` via `includeBuild`; standalone builds pull `de.faserf:*:12.x` on Android and Desktop from GitHub Packages:
 
-- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity` with `allow_private_network` opt-in & link-local/metadata/loopback block), `virtual-apps-model` & `virtual-apps-core` (**23 Virtual Apps** registry), `hermes-domain-core` (`HermesDomainClient`, `HermesPersistentOutbox`, `HermesLiveEventStream`), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core` (all 13 pure-JVM connectors via `UnifiedIntegrationsFactory` + `TransitLocationResolver`), `integration-android-ui`, `mini-os-kernel` (`OfficialPluginCatalog` 58 slugs, `FaserfEcosystemBus`, `FaserfDeepLinkBus`), `config-backup-core`, `device-mesh-core`
+- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity` with `allow_private_network` opt-in & link-local/metadata/loopback block), `virtual-apps-model` & `virtual-apps-core` (**23 Virtual Apps** registry), `hermes-domain-core` (`HermesDomainClient`, `HermesPersistentOutbox`, `HermesLiveEventStream`), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core` (all 13 pure-JVM connectors via `UnifiedIntegrationsFactory` + `TransitLocationResolver`), `integration-android-ui`, `mini-os-kernel` (`OfficialPluginCatalog` 64 slugs, `FaserfEcosystemBus`, `FaserfDeepLinkBus`), `config-backup-core`, `device-mesh-core`
 - **Hub Domains:** `streaming-hub-core`, `messaging-hub-core`, `app-store-core`, `google-home-core`, `agy-core` (`AgyExecutionMode` / `AgyRelayFallback`), `privatedns-core`, `pixel-ai-core`, `shorts-core`, `wellbeing-core`, `recommendation-core`, `universal-search-engine` & `universal-search-core`, `nexscore-core`
 - **Media & Control:** `cast-core`, `cinema-protocol-core`, `video-bridge-core`, `media-core`, `tv-remote-core`, `remote-control-core`, `remote-settings-core`, `app-control-core`, `automation-core` (pure-JVM + `LocalAutomationStore`), `hermes-virtual-apps` (`AgentsSuperHubApp` 4-tab consolidation), `pwa-engine-core`
 - **UI & Platform:** `compose-designsystem`, `design-tokens`, `settings-ui`, `wallpaper-style-core`, `notify-core`, `notify-android`, `issue-reporter-core`, `updater-core/-ui/-shizuku/-root`
@@ -64,10 +65,11 @@ flowchart LR
 
 ## Detailed Guides
 
-- [Features & All 25 Virtual Apps](docs/features-and-virtual-apps.md)
+- [Features & All 23 Virtual Apps](docs/features-and-virtual-apps.md)
 - [Integrations & Interfaces](docs/integrations-and-interfaces.md)
 - [Native Android Capabilities](docs/native-android-capabilities.md)
 - [Web PWA & Unified Server Hub](docs/web-and-server-hub.md)
+- [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md)
 - [Cinema, Music, Video & Encrypted Cast](docs/cinema-music-video-cast.md)
 - [Windows Desktop (`:app-desktop`)](docs/windows-desktop.md)
 - [Plugins Standard, Rhino Sandbox & Fleet Sync](docs/plugins.md)

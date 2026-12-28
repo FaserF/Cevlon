@@ -72,10 +72,11 @@ async def _apply_single_command(mini_app: str, payload: dict[str, Any]) -> tuple
         return True, "omnidesk state updated"
 
     if mini_app == "agora" and action == "move":
-        from .api_v1_bridge import move_agora_kanban_local
+        from .scrum_service import get_scrum_store
 
-        move_agora_kanban_local(str(payload.get("task_id", "")), str(payload.get("column", "todo")))
-        return True, "kanban task moved"
+        col = str(payload.get("column") or payload.get("status") or "backlog").lower()
+        get_scrum_store().upsert_task({"task_id": str(payload.get("task_id", "")), "status": col})
+        return True, "scrum task moved"
 
     return True, f"queued command acknowledged for {mini_app}"
 

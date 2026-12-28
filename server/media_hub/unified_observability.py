@@ -52,6 +52,11 @@ def attach_unified_observability(app: FastAPI, state: Any, get_media_user: Any) 
     enabled = env_flag in ("1", "true", "yes", "on") or (not env_flag and preset == "faserf_default")
     repo = str(opts.get("issue_reporter_repo") or os.getenv("ISSUE_REPORTER_REPO") or "FaserF/Cevlon").strip()
     token = str(opts.get("github_token") or os.getenv("GITHUB_TOKEN") or "").strip()
+    default_target = "scrum" if preset == "faserf_default" else "github"
+    target = str(opts.get("issue_reporter_target") or os.getenv("ISSUE_REPORTER_TARGET") or default_target).strip().lower()
+    hermes_port = os.getenv("HERMES_INTERNAL_PORT") or "8091"
+    scrum_url = str(opts.get("scrum_url") or os.getenv("CEVLON_SCRUM_URL") or f"http://127.0.0.1:{hermes_port}").strip()
+    scrum_token = str(os.getenv("SCRUM_WEBHOOK_TOKEN") or os.getenv("HUB_SHARED_SECRET") or "").strip()
 
     reporter = AddonIssueReporter(
         IssueReporterSettings(
@@ -60,6 +65,11 @@ def attach_unified_observability(app: FastAPI, state: Any, get_media_user: Any) 
             token=token,
             app_name="Cevlon",
             app_version=os.getenv("APP_VERSION", "0.9.1"),
+            labels=("bug", "area:backend"),
+            target=target,
+            scrum_url=scrum_url,
+            scrum_token=scrum_token,
+            scrum_ui_base_url="#/scrum",
         )
     )
     state.issue_reporter = reporter

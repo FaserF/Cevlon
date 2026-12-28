@@ -11,10 +11,15 @@ import { cevlonLogger } from "../lib/logger";
 
 interface OpenIssueItem {
   number: number;
+  issue_key?: string;
+  target?: "github" | "scrum";
   title: string;
   html_url: string;
   labels: string[];
   comments: number;
+  fixed_in_version?: string;
+  fixed_channel?: string;
+  occurrence_count?: number;
 }
 
 interface LinkedAccountStatus {
@@ -43,6 +48,7 @@ export function DiagnosticsAndGithubCard() {
   const [modalOpen, setModalOpen] = useState(false);
   const [deviceCode, setDeviceCode] = useState<{ user_code: string; verification_uri: string; device_code: string } | null>(null);
   const [deviceStatus, setDeviceStatus] = useState("");
+  const [target, setTarget] = useState<"github" | "scrum" | "both">("scrum");
 
   const loadLogs = useCallback(async () => {
     if (paused) return;
@@ -68,23 +74,38 @@ export function DiagnosticsAndGithubCard() {
     }
   }, [paused]);
 
-  const loadIssues = useCallback(async () => {
+  const loadIssues = useCallback(async (tgt?: "github" | "scrum" | "both") => {
     setLoadingIssues(true);
     setIssuesError("");
     try {
-      const res = await apiFetch("/api/issue-reporter/open-issues?limit=15");
+      const eff = tgt ?? target;
+      const res = await apiFetch(`/api/issue-reporter/open-issues?limit=15&target=${eff}`);
       const data = await res.json();
       if (data.ok && Array.isArray(data.issues)) {
         setIssues(data.issues);
       } else {
-        setIssuesError(String(data.error ?? "Unable to load GitHub issues"));
+        setIssuesError(String(data.error ?? "Unable to load issues"));
       }
     } catch {
-      setIssuesError("Network error while loading GitHub issues");
+      setIssuesError("Network error while loading issues");
     } finally {
       setLoadingIssues(false);
     }
-  }, []);
+  }, [target]);
+
+  const switchTarget = async (next: "github" | "scrum" | "both") => {
+    setTarget(next);
+    try {
+      await apiFetch("/api/issue-reporter/config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ target: next }),
+      });
+    } catch {
+      cevlonLogger.warning("Failed to persist issue reporter target");
+    }
+    void loadIssues(next);
+  };
 
   const loadAccounts = useCallback(async () => {
     try {
@@ -198,9 +219,23 @@ export function DiagnosticsAndGithubCard() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-sm font-semibold text-text">
             <Bug className="h-4 w-4 text-accent-text" aria-hidden="true" />
-            GitHub Issues ({issues.length})
+            Issues ({issues.length})
           </h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(["scrum", "github", "both"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => void switchTarget(t)}
+                className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                  target === t
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-border bg-bg/60 text-text-muted hover:text-text"
+                }`}
+              >
+                {t === "scrum" ? "Internal Scrum" : t === "github" ? "GitHub" : "Both"}
+              </button>
+            ))}
             <button
               type="button"
               onClick={() => void loadIssues()}
@@ -221,20 +256,33 @@ export function DiagnosticsAndGithubCard() {
         </div>
         {issuesError && <p className="text-xs text-bad">{issuesError}</p>}
         <div className="space-y-1.5">
-          {issues.slice(0, 8).map((item) => (
-            <a
-              key={item.number}
-              href={item.html_url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center justify-between rounded-xl bg-[var(--faserf-surface-3)] px-3 py-2 text-xs hover:bg-surface-2"
-            >
-              <span className="truncate font-medium text-text">
-                #{item.number} {item.title}
-              </span>
-              <span className="ml-2 shrink-0 text-text-muted">{item.comments} c</span>
-            </a>
-          ))}
+          {issues.slice(0, 8).map((item) => {
+            const isScrum = item.target === "scrum" || Boolean(item.issue_key);
+            const badge = isScrum ? item.issue_key : `#${item.number}`;
+            const href = isScrum && item.issue_key ? `#/scrum/${item.issue_key}` : item.html_url;
+            return (
+              <a
+                key={`${item.target || "gh"}-${badge}-${item.title}`}
+                href={href}
+                target={isScrum ? undefined : "_blank"}
+                rel={isScrum ? undefined : "noreferrer"}
+                className="flex items-center justify-between gap-2 rounded-xl bg-[var(--faserf-surface-3)] px-3 py-2 text-xs hover:bg-surface-2"
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ${isScrum ? "bg-accent-soft text-accent-text" : "bg-bg text-text-muted"}`}>
+                    {badge}
+                  </span>
+                  <span className="truncate font-medium text-text">{item.title}</span>
+                  {item.fixed_in_version && (
+                    <span className="shrink-0 rounded-full border border-ok/40 bg-ok/10 px-1.5 py-0.5 text-[9px] font-mono text-ok">
+                      fixed:{item.fixed_channel}
+                    </span>
+                  )}
+                </span>
+                <span className="ml-2 shrink-0 text-text-muted">{item.comments} c</span>
+              </a>
+            );
+          })}
         </div>
       </section>
 

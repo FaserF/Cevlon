@@ -1,13 +1,15 @@
 slug: ha-foodsharing-alerts
 name: Foodsharing Alerts
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Translates Home Assistant Foodsharing baskets, pickup slots, and bell notifications into actionable alerts.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts
+description: "Translates Home Assistant Foodsharing baskets, pickup slots, and bell notifications into actionable alerts."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/ha-foodsharing-alerts"
 kind: notification_source
 category: community
-virtual_app_id:
+integration_type: source
+iot_class: cloud_polling
+quality_scale: gold
 builtin: true
 default_enabled: false
 core_protected: false
@@ -17,7 +19,7 @@ preset_defaults:
   minimal_standalone: false
   default: false
   faserf_default: true
-engine: js:ha-foodsharing-alerts
+engine: "js:ha-foodsharing-alerts"
 platforms:
   - android_phone
   - android_tv
@@ -31,6 +33,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.ha_foodsharing_alerts_events: Count and latest timestamp of ingested notifications"
+actions:
+  ha_foodsharing_alerts.poll: Trigger immediate notification sync for Foodsharing Alerts
+events:
+  - cevlon.notification_received
 options:
   enabled: false
   include_baskets: true

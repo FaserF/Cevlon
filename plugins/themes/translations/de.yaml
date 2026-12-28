@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Designs & Paletten aktivieren"
+    description: "Farbthemes und JSON-Import/Export aktivieren."
+  active_theme:
+    name: "Aktives Design"
+    description: "Standard-Design-ID (midnight, graphite oder warm)."

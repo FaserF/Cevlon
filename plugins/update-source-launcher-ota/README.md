@@ -1,8 +1,10 @@
 # Launcher OTA Updates
 
-Canonical plugin configuring SmartHome Launcher self-updates across Android TV, Android Phone, Windows Desktop, and Web/Hub.
+Checks and installs Cevlon self-updates from GitHub Releases with SHA-256 verification, channels, auto-update, silent install, and multi-version changelogs across Android, Desktop, and Web.
 
-- Default channel: `stable` (`check_interval_hours: 24`)
-- Switching channel to `dev` automatically switches checks to every `4h`
-- Supports `check_notify`, `background_download`, and `auto_install` policies with silent installation where available
-- Full SHA-256 and signature verification on Android and Windows
+- **Kind:** `update_source` · **Integration Type:** `core_system`
+- **IoT Class:** `local_polling` · **Quality Scale:** `internal`
+- **Availability:** `default_on` · **Engine:** `native:update-source-launcher-ota`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
+
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

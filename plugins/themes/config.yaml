@@ -1,0 +1,46 @@
+slug: themes
+name: Themes & Palettes
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Centralized theme palette engine supporting built-in presets (Midnight, Graphite, Warm) and importable/exportable JSON palettes."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/themes"
+kind: system_feature
+category: personalization
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:themes"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+entities:
+  - "sensor.cevlon_active_theme: Currently selected theme ID, mode, and custom palette count"
+actions:
+  theme.set: "Switch active theme palette (fields: theme_id: str)"
+  theme.reload: Reload built-in and imported JSON theme palettes from disk
+  theme.export: Export active theme palette definition as JSON
+  theme.import: "Validate and import a custom JSON theme palette (fields: theme_json: dict)"
+events:
+  - cevlon.theme_changed
+options:
+  enabled: true
+  active_theme: midnight
+schema:
+  enabled: bool
+  active_theme: str
+secrets: []

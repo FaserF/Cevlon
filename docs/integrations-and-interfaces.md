@@ -26,11 +26,12 @@ Cevlon acts as a **central protocol & interface hub** for the home. Every connec
 
 ## Smart Home & IoT Interfaces
 
-### Home Assistant (3 Simultaneous Transports)
+### Home Assistant (3 Simultaneous Transports + OIDC SSO)
 
 1. **MQTT Auto-Discovery (`:feature:ha-mqtt-bridge`):** `HaMqttBridgeService` publishes device telemetry, sensors, switches, and media controls directly to Home Assistant via MQTT discovery.
 2. **REST Entity API:** Live TV drawer and Phone/Web smart-home views with room/domain filters, optimistic toggles, scene/script triggers, and HLS camera playback.
 3. **Authenticated WebSocket Protocol 1:** Pairing via 6-digit code (`flick_tv/connect` compatibility) for real-time TV notifications (with optional images & up to 2 action buttons), launcher/profile management, and header status text (`flick_tv/home_text`). See [Home Assistant Protocol](home-assistant-protocol.md) and [Examples](home-assistant-examples.md).
+4. **OIDC SSO (`hass-oidc-server`):** Unified OAuth 2.1 / OIDC (`RS256` JWKS + PKCE `S256`) sign-in for Cevlon Hub (`/api/v1/auth/oidc/{config,login,callback}`), Web PWA, Central Account Sync, and MCP clients using existing Home Assistant accounts.
 
 ### Google Home, Matter & Gemini for Home (`:feature:google-home`)
 
@@ -96,7 +97,7 @@ See [Cinema, Music, Video & Cast](cinema-music-video-cast.md) for pipeline detai
 | Platform | Secret Storage | Transport / Auth Controls |
 | :--- | :--- | :--- |
 | **Android** | `EncryptedSharedPreferences` + Android Keystore | `DUMP`-guarded `FaserfConfigReceiver`; redacted JSON logs (`*_token`, `*_password`, `*_api_key` masked) |
-| **Windows Desktop** | Windows **DPAPI** (`Crypt32Util`) under `%APPDATA%\FaserF\SmartHomeLauncher\secrets\` | Hardened `faserf-app://` URI argument parsing; no plaintext tokens on disk |
+| **Windows Desktop** | Windows **DPAPI** (`Crypt32Util`) under `%APPDATA%\FaserF\Cevlon\secrets\` (legacy path migrated automatically) | Hardened `cevlon://` / legacy `faserf-app://` URI argument parsing; no plaintext tokens on disk |
 | **Unified Server Hub** | Infisical / environment variables | Bearer/HMAC webhook & media auth, `TRUSTED_PROXY_CIDRS` validation, real `502`/`503` upstream errors |
 | **Plugin Fleet Sync** | **AES-256-GCM** with `HKDF-SHA256` key from Launcher Login token | Client-side E2EE before calling `/api/v1/launcher/plugins/sync` |
 | **Public Repo Guard** | `scripts/check-privacy.py` & `scripts/check-branding.py` | Blocks private IPs, secrets, local home paths, and personal emails |
@@ -105,7 +106,7 @@ See [Cinema, Music, Video & Cast](cinema-music-video-cast.md) for pipeline detai
 
 ## Related Documentation
 
-- [Plugins Standard & Catalog](plugins.md) — All 38 official plugins (`1` core OS, `33` default-on, `4` opt-in) & sandbox runtimes
+- [Plugins Standard & Catalog](plugins.md) — All 64 official plugins (`4` core OS/non-removable, `51` default-on, `9` opt-in) & sandbox runtimes
 - [Windows Desktop & Remote Agent](windows-desktop.md) — `:8000/mcp`, Companion v2 `:8765`, 3-tier policy & 23-tool matrix
 - [Web PWA & Server Hub](web-and-server-hub.md) — Gateway routing, Docker image & feature flags
 - [Home Assistant Protocol](home-assistant-protocol.md) — WebSocket Protocol 1 reference

@@ -12,9 +12,10 @@ Try the [Interactive Live Demo](https://faserf.github.io/Cevlon/demo/) or start 
 
 ### Start Here
 
-- [Setup Guide (`SETUP.md`)](../SETUP.md) — Install on Android TV, Phone, Windows Desktop, or Docker; runtime configuration, profiles, wallpapers, Home Assistant, themes & backups
+- [Setup Guide (`SETUP.md`)](../SETUP.md) — Recommended vs. Minimum Setup tables, generic Hardware Recommendations, HA OIDC SSO, profiles, wallpapers, themes & backups
 - [Architecture Overview (`ARCHITECTURE.md`)](../ARCHITECTURE.md) — Module layout, shared packages, Mermaid diagram & security policy
 - [Unified Hub Architecture](super-app-architecture.md) — Surface layout, `HUB_ENABLE_*` flags, i18n & deployment notes
+- [MCPHub Domain Gateway](MCPHUB_DOMAIN_GATEWAY.md) — OIDC `RS256` & read/write domain-scoped MCP gateway (`gemini-mcp-guard`)
 
 ### Feature & Interface Catalogs
 

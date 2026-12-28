@@ -1,39 +1,74 @@
 # SwitchCraft
 
-Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion. Runs inside the single SmartHome Launcher Hub container when opted in, with native execution via a local Windows agent.
+## Overview
 
-- **Kind:** `virtual_app`
-- **Availability:** `opt_in` (disabled by default; enabled in `faserf_default`)
-- **Platforms:** `android_phone` (`remote_relay`), `windows` (`native`), `web` (`remote_relay`)
-- **Facets:** `virtual_app`, `connector_interface`
+Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion.
 
-## Prerequisites & Companion Requirements
+## Metadata
 
-- `local_windows_agent` — required for native Windows installer execution, sandbox runs, and Winget/MSI verification. The `web` studio and `android_phone` standalone Sub-App (with Smart Installer Share Sheet & `/winget` `/sc` Universal Search) operate in `remote_relay` mode backed by `faserf-packaging-core`.
-- Pure packaging scope: Exchange Online, Entra ID user/group management, and GPO inspection are intentionally excluded.
+| Field | Value |
+| :--- | :--- |
+| **Slug** | `switchcraft` |
+| **Schema Version** | `2.1` |
+| **Kind** | `virtual_app` |
+| **Integration Type** | `virtual_app` |
+| **IoT Class** | `local_push` |
+| **Quality Scale** | `gold` |
+| **Availability** | `opt_in` |
+| **Removable** | Yes |
+| **Engine** | `native:switchcraft` |
+| **Platforms** | Android Phone & Tablet (`remote_relay`), Windows Desktop (`native`), Web PWA / Hub (`remote_relay`) |
+| **Facets** | `virtual_app`, `connector_interface` |
+
+## Prerequisites & Setup
+
+1. Opt in from the Plugin Store or enable the `faserf_default` preset.
+2. Requires `local_windows_agent` for native installer execution and Windows Sandbox runs; Web and Phone operate in `remote_relay` mode.
+3. Optional: add Entra/Intune tenant credentials (`intune_tenant_id`, `intune_client_id`, `intune_client_secret`) and `virustotal_api_key` in the vault.
 
 ## Configuration Options
 
 | Key | Type | Default | Description |
-|---|---|---|---|
-| `enabled` | `bool` | `false` | Enables or disables the SwitchCraft plugin. |
-| `intune_tenant_id` | `str` | `""` | Microsoft Entra tenant ID for Intune packaging and upload. |
-| `intune_client_id` | `str` | `""` | App registration client ID used for Microsoft Graph Intune API calls. |
-| `enable_ai_helper` | `bool` | `false` | Enables optional AI-assisted silent-switch and script generation. |
-| `sandbox_default_readonly` | `bool` | `true` | Opens generated Windows Sandbox definitions with read-only mapped folders by default. |
+| :--- | :--- | :--- | :--- |
+| `enabled` | `bool` | `false` | Activate the opt-in SwitchCraft installer analysis and packaging plugin. |
+| `intune_tenant_id` | `str` | `""` | Microsoft Entra tenant ID for Intune Win32 packaging and upload. |
+| `intune_client_id` | `str` | `""` | Application client ID used for Microsoft Graph Intune requests. |
+| `enable_ai_helper` | `bool` | `false` | Enable optional AI-assisted silent-switch discovery and script hints. |
+| `sandbox_default_readonly` | `bool` | `true` | Mount mapped folders read-only by default in generated Windows Sandbox configs. |
 
 ## Secrets
 
 | Key | Description |
-|---|---|
-| `intune_client_secret` | Client secret paired with `intune_client_id` for Microsoft Graph Intune authentication. |
-| `virustotal_api_key` | Optional VirusTotal API key for installer hash and file reputation checks. |
-| `github_gist_token` | Optional GitHub token for encrypted/redacted Gist sync of Library & Stacks and Community DB IssueOps submissions. |
+| :--- | :--- |
+| `intune_client_secret` | Secret key paired with the Intune client ID for Microsoft Graph access. |
+| `virustotal_api_key` | Optional API key for VirusTotal installer reputation scans. |
+| `github_gist_token` | Optional GitHub token for SwitchCraft Library and Stacks Gist cloud sync and IssueOps switch submissions. |
 
-## Presets
+Secrets are stored encrypted via Android Keystore, Windows DPAPI, or Hub environment variables.
 
-| Preset | Enabled by Default |
-|---|---|
-| `minimal_standalone` | `false` |
-| `default` | `false` |
-| `faserf_default` | `true` |
+## Entities & State
+
+| Entity | State & Attributes |
+| :--- | :--- |
+| `sensor.switchcraft_state` | Active status and summary metadata for SwitchCraft |
+
+## Actions & Services
+
+| Action | Description |
+| :--- | :--- |
+| `switchcraft.open` | Launch SwitchCraft on the active surface |
+
+## Events
+
+- `cevlon.switchcraft_opened`
+
+## Diagnostics & Troubleshooting
+
+- Inspect plugin health via `GET /api/v1/system-plugins/diagnostics/state` or **Store → Installed Plugins → SwitchCraft**.
+- If an expected entity or action is unavailable, confirm the plugin is enabled, check required vault secrets, and verify connectivity from the active surface.
+- For Hub-backed plugins, check `GET /api/health` and ensure upstream errors are not masked by stale browser caches.
+
+## Usage
+
+- Available on: Android Phone & Tablet (`remote_relay`), Windows Desktop (`native`), Web PWA / Hub (`remote_relay`).
+- Managed via **Store → Installed Plugins** (`switchcraft`), Hub API, and Fleet Sync.

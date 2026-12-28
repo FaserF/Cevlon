@@ -1,8 +1,10 @@
-# Jellyfin & Emby (Official Built-In Plugin)
+# Jellyfin & Emby
 
-Built-in, modular (`builtin: true`, `removable: true`, `core_protected: false`) official plugin powering the native
-V3 `libmpv` **Cinema** experience (`engine: native:cinema`).
+Multi-server Jellyfin and Emby Cinema engine with V3 libmpv playback, Live TV EPG, offline sync, and Music library support.
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+- **Kind:** `hybrid` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `native:cinema`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-**Schema v2.0:** `kind: hybrid` · `removable: true` · `core_protected: false` · `platforms: android_tv, android_phone, windows, web`
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

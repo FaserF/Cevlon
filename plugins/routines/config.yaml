@@ -1,19 +1,22 @@
 slug: routines
 name: Routine Studio
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Visual schedule builder for smart home routines, Quick Settings triggers, and multi-device scenes.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/routines
+description: "Visual schedule builder for smart home routines, Quick Settings triggers, and multi-device scenes."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/routines"
 kind: virtual_app
 category: smart_home
 virtual_app_id: routines
+integration_type: virtual_app
+iot_class: local_push
+quality_scale: gold
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:routines
+availability: default_on
+engine: "native:routines"
 platforms:
   - android_tv
   - android_phone
@@ -31,6 +34,12 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "sensor.routines_state: Active status and summary metadata for Routine Studio"
+actions:
+  routines.open: Launch Routine Studio on the active surface
+events:
+  - cevlon.routines_opened
 options:
   enabled: true
   sync_qs_tiles: true

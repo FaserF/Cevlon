@@ -1,18 +1,22 @@
 slug: messaging-hub
 name: Messaging Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Unified WhatsApp and Telegram inbox across Phone, Android TV, and Windows Desktop with inline reply, privacy blur, Kids-profile blocking, and optional standalone TDLib mode.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub
-builtin: true
-removable: true
+description: "Unified WhatsApp and Telegram inbox across Phone, Android TV, and Windows Desktop with inline reply, privacy blur, Kids-profile blocking, and optional standalone TDLib mode."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/messaging-hub"
 kind: hybrid
 category: communications
 virtual_app_id: messages
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
+builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
+removable: true
+availability: default_on
+engine: "native:messaging-hub"
 platforms:
   - android_tv
   - android_phone
@@ -21,7 +25,6 @@ facets:
   - virtual_app
   - home_shelves
   - search_provider
-engine: native:messaging-hub
 capabilities:
   - home_shelves
   - search_provider
@@ -34,6 +37,13 @@ permissions:
   - background_sync
   - ui_overlay
 allowed_domains: []
+entities:
+  - "binary_sensor.messaging_hub_ready: Live availability state of Messaging Hub"
+actions:
+  messaging_hub.open: Open Messaging Hub surface
+  messaging_hub.refresh: Refresh cached state for Messaging Hub
+events:
+  - cevlon.messaging_hub_updated
 options:
   enabled: true
   enable_whatsapp: true

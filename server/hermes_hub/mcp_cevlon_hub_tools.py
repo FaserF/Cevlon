@@ -308,7 +308,7 @@ async def call_hub_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
         method = "GET" if str(args.get("action") or "list").lower() == "list" else "POST"
         return await _hub_req(method, "/api/internal/hermes/timers", body=args if method == "POST" else None)
     if name == "cevlon_kanban_manage":
-        return await _hub_req("POST", "/api/kanban", body=args)
+        return await _hub_req("POST", "/api/scrum/tasks", body=args)
     if name == "cevlon_delegate_specialist":
         return await _hub_req("POST", "/api/internal/hermes/delegate", body=args)
     if name == "cevlon_a2a_dispatch":

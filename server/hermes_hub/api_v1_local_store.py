@@ -15,7 +15,6 @@ from .config import DATA_DIR
 _NOTES_FILE = os.path.join(DATA_DIR, "memory_notes.json")
 _BOOKMARKS_FILE = os.path.join(DATA_DIR, "news_bookmarks.json")
 _OMNIDESK_FILE = os.path.join(DATA_DIR, "omnidesk_state.json")
-_KANBAN_FILE = os.path.join(DATA_DIR, "agora_kanban.json")
 _SSE_SUBSCRIBERS: set[asyncio.Queue[str]] = set()
 
 
@@ -122,20 +121,3 @@ def save_omnidesk_state_local(patch: dict[str, Any]) -> dict[str, Any]:
     _write_json(path, state)
     broadcast_v1_event("omnidesk_state", state)
     return state
-
-
-def move_agora_kanban_local(task_id: str, column: str) -> dict[str, Any]:
-    path = _resolve_path("_KANBAN_FILE", _KANBAN_FILE)
-    tasks = _read_json(path, [])
-    if not isinstance(tasks, list):
-        tasks = []
-    target = column if column in ("todo", "in_progress", "done") else "todo"
-    for t in tasks:
-        if str(t.get("id")) == task_id:
-            t["column"] = target
-            _write_json(path, tasks)
-            return t
-    entry = {"id": task_id, "title": task_id, "column": target, "assignee": "hermes"}
-    tasks.append(entry)
-    _write_json(path, tasks)
-    return entry

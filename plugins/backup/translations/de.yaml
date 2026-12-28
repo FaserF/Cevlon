@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Backup & Wiederherstellung aktivieren"
+    description: "Kernplugin für Backup und Wiederherstellung aktivieren."
+  auto_backup_enabled:
+    name: "Automatische Backups"
+    description: "Vor größeren Updates automatisch Sicherungen erstellen."
+  retention_count:
+    name: "Aufbewahrungsanzahl"
+    description: "Maximale Anzahl lokal gespeicherter Sicherungsarchive."

@@ -1,5 +1,10 @@
-# Custom Media Connector (Reference Example)
+# Custom Media Connector
 
-Runnable `schema_version: "2.0"` reference plugin (`kind: media_provider`).
+Reference media provider implementing onMediaBrowse, onMediaResolveStream, and onSearch.
 
-See [DOCS.md](DOCS.md) and [plugin.js](plugin.js).
+- **Kind:** `media_provider` · **Integration Type:** `hub`
+- **IoT Class:** `local_push` · **Quality Scale:** `silver`
+- **Availability:** `example` · **Engine:** `js:custom-media-connector`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
+
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

@@ -1,19 +1,22 @@
 slug: updates-hub
 name: Updates Hub
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Central update tracker for launcher releases, installed plugins, audio extensions, and fleet devices.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub
+description: "Central update tracker for launcher releases, installed plugins, audio extensions, and fleet devices."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/updates-hub"
 kind: virtual_app
 category: system
 virtual_app_id: updates
+integration_type: core_system
+iot_class: local_polling
+quality_scale: internal
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:updates-hub
+availability: default_on
+engine: "native:updates-hub"
 platforms:
   - android_tv
   - android_phone
@@ -29,10 +32,22 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "update.*: All registered update sources across Cevlon Hub, apps, plugins, HA, and Jellyfin (installed_version, latest_version, skipped_version, in_progress, release_summary, release_url, auto_update, can_backup, supported_features)"
+actions:
+  update.check: Trigger an immediate update check across this provider
+  update.install: "Install an available update (fields: item_id: str, version?: str, backup?: bool)"
+  update.skip: "Skip the currently offered version (fields: item_id: str)"
+  update.clear_skipped: "Clear a previously skipped version (fields: item_id: str)"
+  update.release_notes: "Fetch full release notes markdown for an update item (fields: item_id: str)"
+events:
+  - cevlon.update_available
+  - cevlon.update_installed
+  - cevlon.update_skipped
 options:
   enabled: true
   auto_check_hours: 12
 schema:
   enabled: bool
-  auto_check_hours: int(1,168)
+  auto_check_hours: "int(1,168)"
 secrets: []

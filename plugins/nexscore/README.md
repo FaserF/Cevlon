@@ -1,9 +1,10 @@
-# NexScore (Official Opt-In Plugin)
+# NexScore
 
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `availability: opt_in`, `schema_version: "2.0"`, `engine: native:nexscore`).
+All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer.
 
-Scoreboards (incl. Volleyball DVV/BVV/Beach), digital AI-bot card/dice games, bilingual party decks, Sudoku campaign, and 5-digit Hub multiplayer.
+- **Kind:** `virtual_app` · **Integration Type:** `virtual_app`
+- **IoT Class:** `local_push` · **Quality Scale:** `gold`
+- **Availability:** `core_os` · **Engine:** `native:nexscore`
+- **Platforms:** `android_tv`, `android_phone`, `windows`, `web`
 
-**Platforms:** android_tv (`native`), android_phone (`native`), windows (`native`), web (`native`)
-
-See [DOCS.md](DOCS.md) for configuration options and preset defaults.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

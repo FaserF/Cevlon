@@ -1,9 +1,10 @@
-# OmniDesk & Peripherals (Official Opt-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `availability: opt_in`, `schema_version: "2.0"`, `engine: native:omnidesk-peripherals`).
+# OmniDesk & Peripherals
 
 Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls.
 
-**Platforms:** windows (`native`), web (`remote_relay`) · **Companion:** `local_windows_sidecar`
+- **Kind:** `system_feature` · **Integration Type:** `core_system`
+- **IoT Class:** `local_push` · **Quality Scale:** `internal`
+- **Availability:** `opt_in` · **Engine:** `native:omnidesk-peripherals`
+- **Platforms:** `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and preset defaults.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

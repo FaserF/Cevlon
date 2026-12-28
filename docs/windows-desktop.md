@@ -12,10 +12,11 @@ Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose De
   - **TV Remote**: Companion client targeting paired Android TVs on LAN port `:8765`.
   - **Hub**: Virtual Apps launcher linking directly to all core and Wave-2 surfaces.
   - **Settings**: `CinemaSettings` controls, custom `mpv.conf`, shader presets, display/HDR/WASAPI toggles, interactive hotkey rebinding (`hk.openSearch`), Cast paired devices, native file-dialog JSON import/export, `WindowsUpdater` UI, and GPL-3.0 credits.
-- **Shared JVM modules**: Consumes `de.faserf:cinema-protocol-core:11.x`, `de.faserf:cast-core:11.x`, `de.faserf:plugin-core:11.x` (with **Mozilla Rhino `1.7.15`** & `PluginFleetSyncEngine`), `de.faserf:agy-core:11.x`, `de.faserf:streaming-hub-core:11.x`, `de.faserf:messaging-hub-core:11.x`, `de.faserf:app-store-core:11.x`, `de.faserf:google-home-core:11.x`, and `de.faserf:desktop-remote-agent:11.x`.
+- **Shared JVM modules**: Consumes `de.faserf:cinema-protocol-core:12.x`, `de.faserf:cast-core:12.x`, `de.faserf:plugin-core:12.x` (with **Mozilla Rhino `1.7.15`** & `PluginFleetSyncEngine`), `de.faserf:agy-core:12.x`, `de.faserf:streaming-hub-core:12.x`, `de.faserf:messaging-hub-core:12.x`, `de.faserf:app-store-core:12.x`, `de.faserf:google-home-core:12.x`, and `de.faserf:desktop-remote-agent:12.x`.
 - **Store & Plugins** (`DesktopPluginHost.kt`, `DesktopPluginSyncHelper.kt`, `DesktopPluginSecretVault.kt`, `PluginStoreView.kt`, `DesktopPluginDslRenderer.kt`):
-  - Loads all **9** bundled HA-style `plugins/` (`builtin: true, removable: false`) plus `plugins/audio-extensions/index.json`.
-  - Unified tabs inside Store (`faserf-app://store`): **Apps & Updates (WinGet + Fleet Push)**, **Official Plugins** (dynamic options + DPAPI secrets), **Audio Extensions**, **GitHub Plugins** (fetch + 1-click install/uninstall), and **AI Plugin Studio** (Rhino sandbox execution, 1-click local install, customize existing plugin, `.zip` export), all synchronized via **Launcher Login** (`/api/v1/launcher/plugins/sync`).
+  - Loads all **64** official `plugins/` (`schema_version: "2.1"`, `builtin: true`) plus `plugins/audio-extensions/index.json`.
+  - Unified tabs inside Store (`cevlon://store`, legacy `faserf-app://store`): **Apps & Updates (WinGet + Fleet Push)**, **Official Plugins** (dynamic options + DPAPI secrets), **Audio Extensions**, **GitHub Plugins** (fetch + 1-click install/uninstall), and **AI Plugin Studio** (Rhino sandbox execution, 1-click local install, customize existing plugin, `.zip` export), all synchronized via **Launcher Login** (`/api/v1/launcher/plugins/sync`).
+- **Pre-Login Headless Supervisor (`CevlonService.exe`)**: Native Rust Windows service (`desktop/omnidesk/crates/cevlon-service`) launched by the admin installer with data under `C:\ProgramData\FaserF\Cevlon`. Runs `Cevlon.exe --headless` inside a `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Job Object and automatically yields ports (`:8765`, `:8766`, `:8000`) within ~1s whenever an interactive GUI session acquires `Global\CevlonInteractiveActive` / `interactive.lock`, restarting headless mode within ~2s on GUI exit.
 
 ## Native `libmpv` & JNA Binding
 
@@ -44,14 +45,14 @@ Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose De
 - **Gamepads** (`XInputGamepads.kt`): Polls `xinput1_4.dll` via JNA at ~60 Hz while focused, maps buttons/D-Pad/left stick to TV navigation and playback commands, treats held buttons at resume as baseline state, and throttles empty slots to 1 Hz.
 - **Accessibility** (`WindowsAccessibility.kt`): Reads `SPI_GETCLIENTAREAANIMATION`, `SPI_GETSCREENREADER`, and `TextScaleFactor`.
 - **Deep links** (`Cli.kt`, `LinkRegistration.kt`):
-  - Portable builds register `HKCU\Software\Classes\faserf-app` (skipped for MSIX under `WindowsApps` and Inno Setup installs containing `unins000.exe`).
-  - `Cli.parse` requires any `faserf-app://` URI to be the **final** argument, blocking quote-splitting injection of `--mpv-opt` / `--mpv-log`.
-- **Secrets** (`DesktopSecretStore.kt`): Encrypts credential blobs via Windows **DPAPI** (`Crypt32Util.cryptProtectData` / `cryptUnprotectData`) under `%APPDATA%\FaserF\SmartHomeLauncher\secrets\`; never logs plaintext tokens.
+  - Portable builds register `HKCU\Software\Classes\cevlon` (and legacy `faserf-app`; skipped for MSIX under `WindowsApps` and Inno Setup installs containing `unins000.exe`).
+  - `Cli.parse` requires any `cevlon://` / `faserf-app://` URI to be the **final** argument, blocking quote-splitting injection of `--mpv-opt` / `--mpv-log`.
+- **Secrets** (`DesktopSecretStore.kt`): Encrypts credential blobs via Windows **DPAPI** (`Crypt32Util.cryptProtectData` / `cryptUnprotectData`) under `%APPDATA%\FaserF\Cevlon\secrets\` (with legacy path fallback for migration); never logs plaintext tokens.
 - **External players** (`DesktopPlayerApps.kt`): Optional launch fallback for VLC, mpv, MPC-HC, PotPlayer, or system default with `CommandLineToArgvW` quoting and `.bat`/`.cmd` rejection.
 
 ## Native Kotlin Remote Agent (`:8000/mcp` + `:8765` Companion v2)
 
-`SmartHomeLauncher.exe` embeds a native Kotlin remote-control plane that replaces external Python `windows-mcp` servers and SSH tunnels for day-to-day automation, diagnostics, and remote desktop control over LAN or Tailnet.
+`Cevlon.exe` embeds a native Kotlin remote-control plane that replaces external Python `windows-mcp` servers and SSH tunnels for day-to-day automation, diagnostics, and remote desktop control over LAN or Tailnet.
 
 - **Streamable-HTTP MCP (`:8000/mcp`, MCP `2025-03-26`)**: Exposes structured tools, JSON-RPC 2.0 responses, and policy-checked execution directly from the Windows host process without Python or OpenSSH dependencies.
 - **Companion v2 REST & WebSocket (`:8765`, `/api/v1/*` & `/ws/remote`)**:
@@ -121,7 +122,7 @@ Policy configuration and history are exposed via `GET`/`POST /api/v1/remote/wind
 - **Windows Toasts & Focus Assist**: Native toast notifications (`WindowsToastBridge`) respecting Focus Assist quiet hours (`focus_assist_busy` reported in `/api/v1/vitals`).
 - **DPI Clamping & Window Placement**: Multi-monitor DPI-aware scaling clamps and crash-safe `WINDOWPLACEMENT` restoration across Aero Snap and borderless fullscreen states.
 - **Keyboard Shortcuts**: Customizable global and in-window hotkeys (`DesktopHotkeyConfig`, e.g., `hk.openSearch`) with interactive rebinding inside Settings. `Ctrl+K` Global Search queries Cinema, Video, Music, Routines, and app destinations (Agents Hub, Memory & OpenWiki, Finance & Beleg-OCR, 13 Integrations, OmniDesk, Plugin Store).
-- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **58 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
+- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **64 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
 
 ## Bidirectional Cast & Self-Updater
 
@@ -146,9 +147,9 @@ python3 scripts/check-branding.py --root desktop
 
 Windows CI (`windows-latest`) builds and packages release artifacts using `desktop/app/packaging/windows/`:
 
-- `app-image.ps1`: Verifies `SmartHomeLauncher.exe`, `app\SmartHomeLauncher.cfg`, `runtime\bin\server\jvm.dll`, `libmpv-2.dll`, `vulkan-1.dll`, PE machine architecture, manifest flavor/version, absence of `.pdb`/`.lib`/`.exp` files, and bundled license texts (`desktop/app/licenses/`).
-- `build-installer.ps1`: Produces `SmartHomeLauncher-windows-x64.exe` (Inno Setup 6 registering `faserf-app://`) and `SmartHomeLauncher-windows-{x64,arm64}-portable.zip`.
-- `build-msix.ps1`: Emits unsigned `SmartHomeLauncher-windows.msixbundle` (`FaserF.SmartHomeLauncher`, `runFullTrust`, `internetClient`, `privateNetworkClientServer`, `faserf-app` protocol).
+- `app-image.ps1`: Verifies `Cevlon.exe`, `app\Cevlon.cfg`, `runtime\bin\server\jvm.dll`, `libmpv-2.dll`, `vulkan-1.dll`, `CevlonService.exe` (when built), PE machine architecture, manifest flavor/version, absence of `.pdb`/`.lib`/`.exp` files, and bundled license texts (`desktop/app/licenses/`).
+- `build-installer.ps1`: Produces `Cevlon-windows-x64.exe` (Inno Setup 6 admin installer registering `cevlon://`, legacy `faserf-app://`, and optional `CevlonService`) and `Cevlon-windows-{x64,arm64}-portable.zip`.
+- `build-msix.ps1`: Emits unsigned `Cevlon-windows.msixbundle` (`FaserF.Cevlon`, `runFullTrust`, `internetClient`, `privateNetworkClientServer`, `cevlon` protocol).
 
 ## License
 

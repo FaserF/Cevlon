@@ -1,9 +1,10 @@
-# Windows OS Notifications (Official Built-In Plugin)
-
-Modular official default-on plugin (`builtin: true`, `removable: true`, `core_protected: false`, `availability: default_on`, `schema_version: "2.0"`, `kind: notification_source`, `engine: js:source-windows-os`).
+# Windows OS Notifications
 
 Translates Windows Toast and Action Center notifications into NotificationEnvelope v2 with tag deduplication and dismiss sync.
 
-**Platforms:** windows, web
+- **Kind:** `notification_source` · **Integration Type:** `source`
+- **IoT Class:** `local_push` · **Quality Scale:** `platinum`
+- **Availability:** `default_on` · **Engine:** `js:source-windows-os`
+- **Platforms:** `windows`, `web`
 
-See [DOCS.md](DOCS.md) for configuration options and hook contracts.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

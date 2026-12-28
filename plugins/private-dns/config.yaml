@@ -1,19 +1,22 @@
 slug: private-dns
 name: Private DNS
-version: 1.0.0
-schema_version: "2.0"
+version: "1.0.0"
+schema_version: "2.1"
 author: FaserF
-description: Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile.
-url: https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns
+description: "Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/private-dns"
 kind: hybrid
 category: connectivity
 virtual_app_id: private_dns
+integration_type: hub
+iot_class: local_push
+quality_scale: platinum
 builtin: true
 default_enabled: true
-availability: default_on
 core_protected: false
 removable: true
-engine: native:private-dns
+availability: default_on
+engine: "native:private-dns"
 platforms:
   - android_tv
   - android_phone
@@ -28,6 +31,13 @@ capabilities:
 permissions:
   - network
 allowed_domains: []
+entities:
+  - "binary_sensor.private_dns_ready: Live availability state of Private DNS"
+actions:
+  private_dns.open: Open Private DNS surface
+  private_dns.refresh: Refresh cached state for Private DNS
+events:
+  - cevlon.private_dns_updated
 options:
   enabled: true
   dot_hostname: ""

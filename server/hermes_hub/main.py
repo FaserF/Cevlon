@@ -41,7 +41,6 @@ from .hmas.routes import get_hmas_instances, hmas_routes
 from .instance_config import instance_routes
 from .interactive_chat_routes import interactive_routes
 from .jobs_routes import jobs_routes
-from .kanban_routes import kanban_routes
 from .launcher_insights_routes import launcher_insights_routes
 from .live_sync import live_sync_routes
 from .mcp_fleet_server import mcp_fleet_routes
@@ -80,6 +79,8 @@ from .routes_routines import routine_studio_routes
 from .routines_routes import routine_routes
 from .runner_routes import runner_routes
 from .savings_and_boundary import savings_boundary_routes
+from .scrum_routes import scrum_routes
+from .scrum_webhooks import scrum_webhook_routes
 from .security_guard import guard_routes
 from .seerr_interceptor import seerr_routes
 from .self_test import self_test_routes
@@ -88,6 +89,7 @@ from .smart_home import sync_ha_entities_from_mcp
 from .smarthome_routes import smarthome_routes
 from .surface_deliver import surface_deliver_routes
 from .sync_commands_routes import sync_commands_routes
+from .system_plugins_api import system_plugins_routes
 from .teams import teams_routes
 from .telegram_sync import telegram_sync_routes
 from .telegram_sync_actions import telegram_sync_action_routes
@@ -380,7 +382,8 @@ def create_app() -> web.Application:
     app.router.add_post("/api/ondemand", handle_action_ondemand)
     app.router.add_routes(routes)
     app.router.add_routes(jobs_routes)
-    app.router.add_routes(kanban_routes)
+    app.router.add_routes(scrum_routes)
+    app.router.add_routes(scrum_webhook_routes)
     app.router.add_routes(runner_routes)
     app.router.add_routes(paseo_routes)
     app.router.add_routes(company_routes)
@@ -391,6 +394,7 @@ def create_app() -> web.Application:
     app.router.add_routes(update_routes)
     app.router.add_routes(updates_v1_routes)
     app.router.add_routes(update_engine_routes)
+    app.router.add_routes(system_plugins_routes)
     app.router.add_routes(notification_router_routes)
     app.router.add_routes(notification_routes)
     app.router.add_routes(notification_mesh_routes)

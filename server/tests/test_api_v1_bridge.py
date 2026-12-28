@@ -14,7 +14,6 @@ def _build_app(tmp_path) -> web.Application:
     api_v1_bridge._NOTES_FILE = str(tmp_path / "memory_notes.json")
     api_v1_bridge._BOOKMARKS_FILE = str(tmp_path / "news_bookmarks.json")
     api_v1_bridge._OMNIDESK_FILE = str(tmp_path / "omnidesk_state.json")
-    api_v1_bridge._KANBAN_FILE = str(tmp_path / "agora_kanban.json")
     openwiki_routes.WIKI_FILE = str(tmp_path / "openwiki_pages.json")
     sync_commands_routes.SEEN_KEYS_FILE = str(tmp_path / "sync_seen.json")
 

@@ -1,9 +1,10 @@
-# Eye Care & Wellbeing (Official Built-In Plugin)
-
-Modular official plugin (`builtin: true`, `removable: true`, `core_protected: false`, `schema_version: "2.0"`, `engine: native:eye-care-wellbeing`).
+# Eye Care & Wellbeing
 
 Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard.
 
-**Platforms:** android_tv, android_phone, windows
+- **Kind:** `system_feature` · **Integration Type:** `core_system`
+- **IoT Class:** `local_push` · **Quality Scale:** `internal`
+- **Availability:** `default_on` · **Engine:** `native:eye-care-wellbeing`
+- **Platforms:** `android_tv`, `android_phone`, `windows`
 
-See [DOCS.md](DOCS.md) for configuration options and secret vault keys.
+See [DOCS.md](DOCS.md) for prerequisites, setup, configuration options, entities, actions, secrets, and diagnostics.

@@ -11,7 +11,7 @@ from . import (
     account_links,
     company,
     device_settings,
-    kanban,
+    scrum_service,
 )
 from .auth import request_user
 from .live_sync import get_sync_deltas
@@ -55,7 +55,7 @@ async def api_v1_self_test(request: web.Request) -> web.Response:
         _record("company_organigram", False, str(exc))
 
     try:
-        board = kanban.list_tasks() if hasattr(kanban, "list_tasks") else []
+        board = scrum_service.get_scrum_store().list_tasks(limit=100)
         _record("kanban_board", isinstance(board, list), len(board))
     except Exception as exc:
         _record("kanban_board", False, str(exc))

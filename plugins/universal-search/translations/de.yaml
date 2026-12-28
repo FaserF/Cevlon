@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Universelle Suche aktivieren"
+    description: "Plattformübergreifende Ctrl+K-/Globalsuche aktivieren."
+  max_results_per_provider:
+    name: "Max. Treffer pro Quelle"
+    description: "Begrenzt die Trefferanzahl je Suchquelle."
