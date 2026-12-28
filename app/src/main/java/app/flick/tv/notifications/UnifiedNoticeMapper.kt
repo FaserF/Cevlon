@@ -61,8 +61,15 @@ internal object UnifiedNoticeMapper {
     fun buildRenderModel(notice: TvNotice): OverlayRenderModel =
         UnifiedOverlayRenderer.buildModel(toEnvelope(notice), maxActions = UnifiedOverlayRenderer.MAX_ACTION_BUTTONS)
 
-    fun createWindowLayoutParams(context: Context, notice: TvNotice): WindowManager.LayoutParams {
-        val model = buildRenderModel(notice).copy(interactive = notice.interactive)
+    fun createWindowLayoutParams(
+        context: Context,
+        notice: TvNotice,
+        suppressFocusSteal: Boolean = false,
+    ): WindowManager.LayoutParams {
+        val model = buildRenderModel(notice).copy(
+            interactive = notice.interactive,
+            suppressFocusSteal = suppressFocusSteal,
+        )
         return UnifiedOverlayRenderer.createWindowLayoutParams(context, model)
     }
 }

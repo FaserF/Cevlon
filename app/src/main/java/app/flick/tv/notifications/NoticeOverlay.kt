@@ -43,6 +43,7 @@ internal class NoticeOverlay(private val context: Context, private val onNavigat
         onDismiss: () -> Unit,
         onAction: (NoticeAction) -> Unit,
         onSnooze: ((de.faserf.notify.snooze.SnoozePreset) -> Unit)? = null,
+        suppressFocusSteal: Boolean = false,
     ) {
         dismiss()
         val card = object : LinearLayout(context) {
@@ -121,7 +122,7 @@ internal class NoticeOverlay(private val context: Context, private val onNavigat
                 })
             }
         }
-        val layout = UnifiedNoticeMapper.createWindowLayoutParams(context, notice).apply {
+        val layout = UnifiedNoticeMapper.createWindowLayoutParams(context, notice, suppressFocusSteal = suppressFocusSteal).apply {
             this.width = width
             gravity = Gravity.TOP or Gravity.END
             x = dp(32)
@@ -133,7 +134,9 @@ internal class NoticeOverlay(private val context: Context, private val onNavigat
             if (picture != null) updateImage(picture)
             windows.addView(card, layout)
             de.faserf.notify.android.GoogleTv16OverlayViews.animateEnter(card, isPhone = false)
-            dismissButton?.let { button -> button.post { if (root === card) button.requestFocus() } }
+            if (!suppressFocusSteal) {
+                dismissButton?.let { button -> button.post { if (root === card) button.requestFocus() } }
+            }
         } catch (failure: RuntimeException) {
             dismiss()
             throw failure

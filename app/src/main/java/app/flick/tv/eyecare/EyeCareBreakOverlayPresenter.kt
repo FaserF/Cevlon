@@ -98,7 +98,8 @@ internal class EyeCareBreakOverlayPresenter(
                     onSnoozeTopic(env, preset)
                 },
             )
-            val model = UnifiedOverlayRenderer.buildModel(envelope)
+            val suppressFocus = de.faserf.hamqtt.LauncherAccessibilityService.isInputFocused
+            val model = UnifiedOverlayRenderer.buildModel(envelope).copy(suppressFocusSteal = suppressFocus)
             val view = UnifiedOverlayRenderer.buildView(appContext, envelope, callbacks)
             val params = UnifiedOverlayRenderer.createWindowLayoutParams(appContext, model)
             runCatching {

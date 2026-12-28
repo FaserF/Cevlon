@@ -53,22 +53,31 @@ class PhoneGestureArbitratorTest {
             GestureAxisLock.VERTICAL_DOWN,
             PhoneGestureArbitrator.resolveAxisLock(totalDx = -15f, totalDy = 90f, slopPx = 40f, spec = balanced),
         )
+        // Shallow diagonal downward swipe (dx=50, dy=75 -> 1.50 < 1.80) must lock HORIZONTAL like Pixel/Lawnchair
+        assertEquals(
+            GestureAxisLock.HORIZONTAL,
+            PhoneGestureArbitrator.resolveAxisLock(totalDx = 50f, totalDy = 75f, slopPx = 40f, spec = balanced),
+        )
     }
 
     @Test
     fun swipeDownRespectsDensityDistanceFlickAndUpwardReversal() {
         val density = 2.75f
-        // Below BALANCED distance (56dp = 154px) and slow -> false
-        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 120f, velocityYPxPerSec = 100f, spec = balanced, density = density))
-        // Meets BALANCED distance (160px >= 154px) -> true
-        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 160f, velocityYPxPerSec = 50f, spec = balanced, density = density))
-        // Short crisp flick (velocity >= 320dp/s = 880px/s) -> true
-        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 90f, velocityYPxPerSec = 920f, spec = balanced, density = density))
+        // Below BALANCED distance (96dp = 264px) and slow -> false
+        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 180f, velocityYPxPerSec = 100f, spec = balanced, density = density))
+        // Meets BALANCED deliberate pull distance (270px >= 264px) even mid-drag -> true
+        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 270f, velocityYPxPerSec = 50f, spec = balanced, density = density, isReleased = false))
+        // Velocity spike mid-drag before full distance must NOT trigger shade prematurely
+        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 52f * density, velocityYPxPerSec = 750f * density, spec = balanced, density = density, isReleased = false))
+        // Fast flick on release WITH sufficient travel (>= 48dp and >= 680dp/s) -> true
+        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 52f * density, velocityYPxPerSec = 750f * density, spec = balanced, density = density, isReleased = true))
+        // Fast flick with tiny micro-movement (< 48dp) -> false
+        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 24f * density, velocityYPxPerSec = 900f * density, spec = balanced, density = density, isReleased = true))
         // Reversing upward cancels even after crossing distance
-        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 200f, velocityYPxPerSec = -300f, spec = balanced, density = density))
+        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 320f, velocityYPxPerSec = -300f, spec = balanced, density = density))
         // HIGH is more sensitive than LOW at the same dp distance
-        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 45f * density, velocityYPxPerSec = 0f, spec = high, density = density))
-        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 45f * density, velocityYPxPerSec = 0f, spec = low, density = density))
+        assertTrue(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 80f * density, velocityYPxPerSec = 0f, spec = high, density = density))
+        assertFalse(PhoneGestureArbitrator.shouldFireSwipeDown(totalDy = 80f * density, velocityYPxPerSec = 0f, spec = low, density = density))
     }
 
     @Test

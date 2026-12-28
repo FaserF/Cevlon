@@ -309,8 +309,10 @@ fun Modifier.phoneHomeGestures(
             }
 
             if (axisLock == GestureAxisLock.VERTICAL_DOWN && !swipeDownFired) {
+                if (!allowSwipeDown()) break
                 val curVelY = tracker.calculateVelocity().y
-                if (PhoneGestureArbitrator.shouldFireSwipeDown(totalDy, curVelY, spec, densityPx)) {
+                // Only fire mid-drag after full deliberate travel; flicks are evaluated on finger lift.
+                if (PhoneGestureArbitrator.shouldFireSwipeDown(totalDy, curVelY, spec, densityPx, isReleased = false)) {
                     swipeDownFired = true
                     onSwipeDown()
                     change.consume()
@@ -342,7 +344,7 @@ fun Modifier.phoneHomeGestures(
         holdJob?.cancel()
         if (axisLock == GestureAxisLock.VERTICAL_DOWN && !swipeDownFired && allowSwipeDown()) {
             val endVelY = tracker.calculateVelocity().y
-            if (PhoneGestureArbitrator.shouldFireSwipeDown(totalDy, endVelY, spec, densityPx)) {
+            if (PhoneGestureArbitrator.shouldFireSwipeDown(totalDy, endVelY, spec, densityPx, isReleased = true)) {
                 onSwipeDown()
             }
         }

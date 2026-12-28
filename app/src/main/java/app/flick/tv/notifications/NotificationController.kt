@@ -95,6 +95,24 @@ class NotificationController internal constructor(
         de.faserf.common.notify.LauncherNotificationHub.ensureInitialized(context)
         val env = UnifiedNoticeMapper.toEnvelope(sanitized, topic = "smarthome", imageUrl = imageUrl)
         de.faserf.common.notify.LauncherNotificationHub.upsert(env, origin = de.faserf.notify.inbox.UnifiedNotificationInbox.ORIGIN_HA)
+        val isTv = app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context)
+        val isCritical = env.triageTier == de.faserf.notify.TriageTier.CRITICAL || env.escalation?.requireAck == true
+        val isUrgent = isCritical || env.triageTier == de.faserf.notify.TriageTier.URGENT
+        val nativeDelivered = if (!isTv) {
+            runCatching {
+                val req = de.faserf.notify.android.RichNotificationDispatcher.toRequest(
+                    env,
+                    actionReceiverPackage = context.packageName,
+                )
+                de.faserf.notify.android.RichNotificationDispatcher.publish(context, req)
+                true
+            }.getOrDefault(false)
+        } else {
+            false
+        }
+        if (!shouldUseCustomOverlay(isTv = isTv, nativeDelivered = nativeDelivered, isCriticalEscalation = isCritical)) {
+            return
+        }
         if (!de.faserf.common.notify.LauncherNotificationHub.shouldShowOverlay(env)) {
             return
         }
@@ -108,7 +126,7 @@ class NotificationController internal constructor(
             val before = queue.current
             queue.offer(sanitized)?.let { photoLoads.remove(it.id)?.cancel() }
             if (imageUrl != null && loading != null) loadPhoto(sanitized.id, loading, imageUrl)
-            if (before == null || before.id == sanitized.id) presentCurrent()
+            if (before == null || before.id == sanitized.id) presentCurrent(isTv = isTv, isUrgent = isUrgent)
         }
     }
 
@@ -235,7 +253,19 @@ class NotificationController internal constructor(
         return shown
     }
 
-    private fun presentCurrent() {
+    private fun isTextInputActive(): Boolean {
+        if (de.faserf.hamqtt.LauncherAccessibilityService.isInputFocused) return true
+        if (de.faserf.hamqtt.LauncherAccessibilityService.instance != null) return false
+        return runCatching {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.isAcceptingText == true
+        }.getOrDefault(false)
+    }
+
+    private fun presentCurrent(
+        isTv: Boolean = app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context),
+        isUrgent: Boolean = false,
+    ) {
         generation++
         expiry?.cancel()
         rendering?.cancel()
@@ -243,6 +273,16 @@ class NotificationController internal constructor(
         if (cameraHost != null) return
         val notice = queue.current ?: return
         val token = generation
+        val hasCamera = notice.actions.any { it.camera != null }
+        val requireAck = notice.escalation?.requireAck == true
+        val suppressFocusSteal = shouldSuppressFocusSteal(
+            isTv = isTv,
+            inputFocused = isTextInputActive(),
+            isUrgent = isUrgent,
+            hasCamera = hasCamera,
+            persistent = notice.persistent,
+            requireAck = requireAck,
+        )
         rendering = scope.launch(Dispatchers.Main.immediate) {
             val picture = (notice.photo as? NoticePhoto.Ready)?.let { decodeImage(it.jpeg) }
             if (token != generation) { picture?.recycle(); return@launch }
@@ -263,6 +303,7 @@ class NotificationController internal constructor(
                         dismiss(notice.id)
                         (context as? app.flick.tv.FlickApplication)?.ecosystem?.eyeCare?.snoozeTopic("ha_notices", preset)
                     },
+                    suppressFocusSteal = suppressFocusSteal,
                 )
             } catch (_: RuntimeException) {
                 picture?.takeUnless { it.isRecycled }?.recycle()
@@ -295,5 +336,30 @@ class NotificationController internal constructor(
         dismissAll()
         scope.launch(Dispatchers.Main.immediate) { service?.shutdown() }
         images.close()
+    }
+
+    companion object {
+        internal fun shouldUseCustomOverlay(
+            isTv: Boolean,
+            nativeDelivered: Boolean = true,
+            isCriticalEscalation: Boolean = false,
+        ): Boolean = de.faserf.notify.NotificationSurfacePolicy.shouldUseCustomOverlay(
+            platform = if (isTv) {
+                de.faserf.notify.NotificationSurfacePlatform.ANDROID_TV
+            } else {
+                de.faserf.notify.NotificationSurfacePlatform.ANDROID_MOBILE
+            },
+            nativeDelivered = nativeDelivered,
+            isCriticalEscalation = isCriticalEscalation,
+        )
+
+        internal fun shouldSuppressFocusSteal(
+            isTv: Boolean,
+            inputFocused: Boolean,
+            isUrgent: Boolean,
+            hasCamera: Boolean,
+            persistent: Boolean,
+            requireAck: Boolean,
+        ): Boolean = !isTv || inputFocused || (!isUrgent && !hasCamera && !persistent && !requireAck)
     }
 }

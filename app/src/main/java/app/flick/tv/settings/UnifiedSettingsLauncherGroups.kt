@@ -69,7 +69,7 @@ internal fun buildDefaultLauncherGuardGroup(
             SettingsEntry.Toggle(
                 id = "override_stock_launcher",
                 title = "Auto-Override Stock Launcher",
-                summary = "Redirect stock Pixel / Android TV launcher back automatically after updates (use System Launcher app to bypass)",
+                summary = "Opt-in on Phone (off by default): redirects only exact stock Home activities when Cevlon is not already default Home",
                 checked = overrideEnabled,
                 visibleOn = visibleOn,
                 onCheckedChange = { v -> de.faserf.hamqtt.LauncherAccessibilityService.setOverrideStockLauncherEnabled(context, v) },

@@ -19,6 +19,7 @@ data class PhoneGestureSpec(
     val horizontalLockRatio: Float,
     val swipeDownDistanceDp: Float,
     val swipeDownFlickDpPerSec: Float,
+    val swipeDownMinFlickDistanceDp: Float,
     val drawerFlickDpPerSec: Float,
     val twoFingerDownDp: Float,
     val dockQuickSwitchDp: Float,
@@ -37,8 +38,9 @@ object PhoneGestureArbitrator {
         minSlopDp = 12f,
         verticalDomRatio = 1.55f,
         horizontalLockRatio = 0.95f,
-        swipeDownDistanceDp = 40f,
-        swipeDownFlickDpPerSec = 250f,
+        swipeDownDistanceDp = 72f,
+        swipeDownFlickDpPerSec = 520f,
+        swipeDownMinFlickDistanceDp = 36f,
         drawerFlickDpPerSec = 220f,
         twoFingerDownDp = 38f,
         dockQuickSwitchDp = 44f,
@@ -50,8 +52,9 @@ object PhoneGestureArbitrator {
         minSlopDp = 16f,
         verticalDomRatio = 1.80f,
         horizontalLockRatio = 0.90f,
-        swipeDownDistanceDp = 56f,
-        swipeDownFlickDpPerSec = 320f,
+        swipeDownDistanceDp = 96f,
+        swipeDownFlickDpPerSec = 680f,
+        swipeDownMinFlickDistanceDp = 48f,
         drawerFlickDpPerSec = 260f,
         twoFingerDownDp = 48f,
         dockQuickSwitchDp = 52f,
@@ -63,8 +66,9 @@ object PhoneGestureArbitrator {
         minSlopDp = 22f,
         verticalDomRatio = 2.15f,
         horizontalLockRatio = 0.80f,
-        swipeDownDistanceDp = 76f,
-        swipeDownFlickDpPerSec = 420f,
+        swipeDownDistanceDp = 128f,
+        swipeDownFlickDpPerSec = 880f,
+        swipeDownMinFlickDistanceDp = 64f,
         drawerFlickDpPerSec = 320f,
         twoFingerDownDp = 64f,
         dockQuickSwitchDp = 64f,
@@ -93,24 +97,34 @@ object PhoneGestureArbitrator {
         val ax = abs(totalDx)
         val ay = abs(totalDy)
         return when {
-            ay >= ax * 1.15f -> if (totalDy < 0f) GestureAxisLock.VERTICAL_UP else GestureAxisLock.VERTICAL_DOWN
+            totalDy < 0f && ay >= ax * 1.15f -> GestureAxisLock.VERTICAL_UP
+            totalDy > 0f && ay >= ax * spec.verticalDomRatio -> GestureAxisLock.VERTICAL_DOWN
             else -> GestureAxisLock.HORIZONTAL
         }
     }
 
-    /** Returns true when a locked downward swipe meets distance or flick velocity rules (and is not reversing upward). */
+    /**
+     * Pixel Launcher / Lawnchair-style downward shade trigger:
+     * - While dragging (`isReleased = false`), requires full deliberate [PhoneGestureSpec.swipeDownDistanceDp].
+     * - On release (`isReleased = true`), also accepts a fast downward flick after [PhoneGestureSpec.swipeDownMinFlickDistanceDp].
+     * - Any meaningful upward reversal cancels the gesture.
+     */
     fun shouldFireSwipeDown(
         totalDy: Float,
         velocityYPxPerSec: Float,
         spec: PhoneGestureSpec,
         density: Float,
+        isReleased: Boolean = true,
     ): Boolean {
         val safeDensity = density.takeIf { it > 0f } ?: 1f
         if (totalDy <= 0f) return false
         if (velocityYPxPerSec < SWIPE_DOWN_CANCEL_UP_DP_PER_SEC * safeDensity) return false
         val minDistPx = spec.swipeDownDistanceDp * safeDensity
+        if (totalDy >= minDistPx) return true
+        if (!isReleased) return false
+        val minFlickDistPx = spec.swipeDownMinFlickDistanceDp * safeDensity
         val minFlickPx = spec.swipeDownFlickDpPerSec * safeDensity
-        return totalDy >= minDistPx || velocityYPxPerSec >= minFlickPx
+        return totalDy >= minFlickDistPx && velocityYPxPerSec >= minFlickPx
     }
 
     /** Returns true when a two-finger pull-down exceeds the density-independent threshold. */

@@ -98,11 +98,28 @@ class DualNotificationEngine(
             listOf("fb:up" to "👍 OK", "fb:snooze_2h" to "⏰ 2h", "dismiss" to if (isDe) "Schließen" else "Dismiss")
         }
 
-        if (postSystem && allowOverlay) {
-            postSystemNotification(id, title, message, details, badge, payload.optString("channel", CHANNEL_ALERTS))
+        val isTv = de.faserf.common.DeviceModeHelper.isTvHardware(context)
+        val isCritical = env.triageTier == de.faserf.notify.TriageTier.CRITICAL || env.escalation?.requireAck == true
+        val isUrgent = isCritical || env.triageTier == de.faserf.notify.TriageTier.URGENT
+        val platform = if (isTv) {
+            de.faserf.notify.NotificationSurfacePlatform.ANDROID_TV
+        } else {
+            de.faserf.notify.NotificationSurfacePlatform.ANDROID_MOBILE
         }
-        if (allowOverlay && Settings.canDrawOverlays(context)) {
-            showOverlay(id, threadId, title, message, details, occurrenceCount, badge, accentHex, mediaUrl, position, durationMs, actions)
+        val nativeDelivered = if (postSystem && (allowOverlay || !isTv)) {
+            postSystemNotification(id, title, message, details, badge, payload.optString("channel", CHANNEL_ALERTS))
+        } else {
+            false
+        }
+        val showCustom = allowOverlay &&
+            Settings.canDrawOverlays(context) &&
+            de.faserf.notify.NotificationSurfacePolicy.shouldUseCustomOverlay(
+                platform = platform,
+                nativeDelivered = nativeDelivered,
+                isCriticalEscalation = isCritical,
+            )
+        if (showCustom) {
+            showOverlay(id, threadId, title, message, details, occurrenceCount, badge, accentHex, mediaUrl, position, durationMs, actions, isTv = isTv, isUrgent = isUrgent)
         }
     }
 
@@ -122,7 +139,7 @@ class DualNotificationEngine(
         details: String,
         badge: String,
         channel: String,
-    ) {
+    ): Boolean {
         val isDe = NotificationUxHelpers.isGermanLocale()
         val ch = if (channel == CHANNEL_UPDATES) CHANNEL_UPDATES else CHANNEL_ALERTS
         val groupKey = if (ch == CHANNEL_UPDATES) "hub_system_network" else "hub_home_alerts"
@@ -144,8 +161,12 @@ class DualNotificationEngine(
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
         if (badge.isNotBlank()) builder.setSubText(badge)
-        nm.notify(noticeId.hashCode(), builder.build())
-        de.faserf.notify.android.Android18StyleBuilder.postGroupSummary(context, ch, groupKey, groupTitle)
+        val posted = runCatching {
+            nm.notify(noticeId.hashCode(), builder.build())
+            de.faserf.notify.android.Android18StyleBuilder.postGroupSummary(context, ch, groupKey, groupTitle)
+            true
+        }.getOrDefault(false)
+        return posted
     }
 
     private fun syncActionToHub(threadId: String, noticeId: String, actionId: String) {
@@ -167,6 +188,15 @@ class DualNotificationEngine(
         }
     }
 
+    private fun isTextInputActive(): Boolean {
+        if (LauncherAccessibilityService.isInputFocused) return true
+        if (LauncherAccessibilityService.instance != null) return false
+        return runCatching {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+            imm?.isAcceptingText == true
+        }.getOrDefault(false)
+    }
+
     private fun showOverlay(
         id: String,
         threadId: String,
@@ -180,9 +210,13 @@ class DualNotificationEngine(
         position: String,
         durationMs: Long,
         actions: List<Pair<String, String>>,
+        isTv: Boolean,
+        isUrgent: Boolean,
     ) {
         val accentColor = parseAccentColor(accentHex)
         val borderColor = Color.argb(175, Color.red(accentColor), Color.green(accentColor), Color.blue(accentColor))
+        val inputFocused = isTextInputActive()
+        val suppressFocus = shouldSuppressFocusSteal(isTv = isTv, inputFocused = inputFocused, isUrgent = isUrgent)
         mainHandler.post {
             dismissOverlay()
             val card = LinearLayout(context).apply {
@@ -262,7 +296,7 @@ class DualNotificationEngine(
                     }
                 }
                 btnRow.addView(btn)
-                if (idx == 0) btn.requestFocus()
+                if (idx == 0 && !suppressFocus) btn.requestFocus()
             }
             card.addView(btnRow)
 
@@ -281,7 +315,7 @@ class DualNotificationEngine(
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.WRAP_CONTENT,
                 overlayType,
-                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                resolveOverlayFlags(isTv = isTv, inputFocused = inputFocused, isUrgent = isUrgent),
                 PixelFormat.TRANSLUCENT,
             ).apply { this.gravity = gravity; x = 40; y = 40 }
             runCatching {
@@ -341,5 +375,24 @@ class DualNotificationEngine(
     companion object {
         const val CHANNEL_ALERTS = "faserf_ha_alerts"
         const val CHANNEL_UPDATES = "faserf_ha_updates"
+
+        fun shouldSuppressFocusSteal(
+            isTv: Boolean,
+            inputFocused: Boolean,
+            isUrgent: Boolean,
+        ): Boolean = !isTv || inputFocused || !isUrgent
+
+        fun resolveOverlayFlags(
+            isTv: Boolean,
+            inputFocused: Boolean,
+            isUrgent: Boolean,
+        ): Int {
+            var flags = WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
+                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+            if (shouldSuppressFocusSteal(isTv = isTv, inputFocused = inputFocused, isUrgent = isUrgent)) {
+                flags = flags or WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            }
+            return flags
+        }
     }
 }

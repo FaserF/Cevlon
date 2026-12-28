@@ -5,17 +5,21 @@ import android.accessibilityservice.GestureDescription
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Path
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import de.faserf.common.DeviceModeHelper
 
-/** Pure policy governing Projectivy-style stock launcher auto-override. */
+/** Pure policy governing opt-in stock launcher auto-override. */
 object DefaultHomeOverridePolicy {
     const val DEBOUNCE_MS = 750L
+    const val POLICY_VERSION = 2
 
     val STOCK_LAUNCHER_PACKAGES = setOf(
         "com.google.android.apps.nexuslauncher",
@@ -29,21 +33,22 @@ object DefaultHomeOverridePolicy {
         "com.amazon.tv.launcher",
     )
 
-    private val NON_HOME_CLASS_MARKERS = listOf(
-        "recents",
-        "quickstep",
-        "overview",
-        "fallback",
-        "search",
-        "settings",
-        "wallpaper",
-        "widget",
-        "picker",
-        "chooser",
-        "gesture",
-        "secondary",
-        "resolver",
+    /** Strict allowlist of real Home Activity class names (never match generic containers/Recents/IME). */
+    val HOME_ACTIVITY_CLASSES = setOf(
+        "com.google.android.apps.nexuslauncher.NexusLauncherActivity",
+        "com.google.android.apps.tv.launcherx.home.HomeActivity",
+        "com.google.android.apps.tv.launcherx.home.HomeActivityWrapper",
+        "com.google.android.tvlauncher.MainActivity",
+        "com.google.android.leanbacklauncher.MainActivity",
+        "com.android.launcher3.Launcher",
+        "com.amazon.tv.launcher.ui.HomeActivity_vNext",
+        "com.amazon.tv.launcher.ui.HomeActivity",
     )
+
+    fun defaultEnabledForFormFactor(isTv: Boolean): Boolean = isTv
+
+    fun shouldResetImplicitDefaultOnPhone(isTv: Boolean, storedPolicyVersion: Int): Boolean =
+        !isTv && storedPolicyVersion < POLICY_VERSION
 
     fun shouldRedirectToHome(
         foregroundPkg: String,
@@ -53,14 +58,15 @@ object DefaultHomeOverridePolicy {
         bypassUntilMs: Long,
         lastRedirectMs: Long,
         foregroundClass: String = "",
+        isDefaultHome: Boolean = false,
+        knownHomeClasses: Set<String> = emptySet(),
     ): Boolean {
-        if (!overrideEnabled) return false
+        if (!overrideEnabled || isDefaultHome) return false
         if (foregroundPkg.isBlank() || foregroundPkg == selfPkg) return false
         if (foregroundPkg !in STOCK_LAUNCHER_PACKAGES) return false
-        if (foregroundClass.isNotBlank()) {
-            val lowerClass = foregroundClass.lowercase()
-            if (NON_HOME_CLASS_MARKERS.any { lowerClass.contains(it) }) return false
-        }
+        val cls = foregroundClass.trim()
+        if (cls.isEmpty()) return false
+        if (cls !in HOME_ACTIVITY_CLASSES && cls !in knownHomeClasses) return false
         if (nowMs < bypassUntilMs) return false
         if (nowMs - lastRedirectMs < DEBOUNCE_MS) return false
         return true
@@ -100,7 +106,10 @@ class LauncherAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_VIEW_FOCUSED,
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             -> {
-                checkInputFocusState()
+                val now = SystemClock.uptimeMillis()
+                if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || now - lastFocusCheckUptimeMs >= 150L) {
+                    checkInputFocusState()
+                }
                 maybeInspectBrowserUrl(event)
             }
         }
@@ -214,6 +223,7 @@ class LauncherAccessibilityService : AccessibilityService() {
     }
 
     private fun checkInputFocusState() {
+        lastFocusCheckUptimeMs = SystemClock.uptimeMillis()
         val focused = if (isProtectedForeground()) {
             null
         } else {
@@ -227,6 +237,7 @@ class LauncherAccessibilityService : AccessibilityService() {
         }
         if (isEditable != lastInputFocused || hint != lastInputHint) {
             lastInputFocused = isEditable
+            isInputFocused = isEditable
             lastInputHint = hint
             onInputFocusChanged?.invoke(isEditable, hint)
         }
@@ -343,15 +354,21 @@ class LauncherAccessibilityService : AccessibilityService() {
     fun typeTextIntoFocused(text: String): Boolean = injectText(text)
 
     private fun maybeOverrideStockLauncher(pkg: String, cls: String = "") {
+        if (!isOverrideStockLauncherEnabled(this)) return
+        if (pkg !in DefaultHomeOverridePolicy.STOCK_LAUNCHER_PACKAGES) return
+        if (DefaultHomePersistence.isHomeRoleOrDefaultHeld(this)) return
         val now = System.currentTimeMillis()
+        val resolvedHomeClasses = resolveKnownHomeClasses(pkg, now)
         if (!DefaultHomeOverridePolicy.shouldRedirectToHome(
                 foregroundPkg = pkg,
                 selfPkg = packageName,
-                overrideEnabled = isOverrideStockLauncherEnabled(this),
+                overrideEnabled = true,
                 nowMs = now,
                 bypassUntilMs = temporaryBypassUntilMs,
                 lastRedirectMs = lastHomeRedirectMs,
                 foregroundClass = cls,
+                isDefaultHome = false,
+                knownHomeClasses = resolvedHomeClasses,
             )
         ) {
             return
@@ -365,9 +382,26 @@ class LauncherAccessibilityService : AccessibilityService() {
         runCatching { startActivity(homeIntent) }
     }
 
+    private fun resolveKnownHomeClasses(pkg: String, nowMs: Long): Set<String> {
+        if (nowMs - lastHomeClassesFetchMs < 60_000L && cachedHomeClasses.isNotEmpty()) {
+            return cachedHomeClasses[pkg].orEmpty()
+        }
+        lastHomeClassesFetchMs = nowMs
+        val resolved = runCatching {
+            val query = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+            packageManager.queryIntentActivities(query, PackageManager.MATCH_DEFAULT_ONLY)
+                .mapNotNull { it.activityInfo }
+                .groupBy({ it.packageName }, { it.name })
+                .mapValues { (_, names) -> names.toSet() }
+        }.getOrDefault(emptyMap())
+        cachedHomeClasses = resolved
+        return resolved[pkg].orEmpty()
+    }
+
     companion object {
         private const val PREFS_NAME = "faserf_default_home_prefs"
         private const val KEY_OVERRIDE_ENABLED = "override_stock_launcher_enabled"
+        private const val KEY_OVERRIDE_POLICY_VERSION = "override_stock_launcher_policy_version"
 
         @Volatile
         var instance: LauncherAccessibilityService? = null
@@ -384,16 +418,36 @@ class LauncherAccessibilityService : AccessibilityService() {
         @Volatile
         private var lastHomeRedirectMs: Long = 0L
 
-        fun isOverrideStockLauncherEnabled(context: Context): Boolean =
-            context.applicationContext
-                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(KEY_OVERRIDE_ENABLED, true)
+        @Volatile
+        private var lastFocusCheckUptimeMs: Long = 0L
+
+        @Volatile
+        private var lastHomeClassesFetchMs: Long = 0L
+
+        @Volatile
+        private var cachedHomeClasses: Map<String, Set<String>> = emptyMap()
+
+        fun isOverrideStockLauncherEnabled(context: Context): Boolean {
+            val appCtx = context.applicationContext
+            val prefs = appCtx.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val isTv = DeviceModeHelper.isTvHardware(appCtx)
+            val storedVersion = prefs.getInt(KEY_OVERRIDE_POLICY_VERSION, 0)
+            if (DefaultHomeOverridePolicy.shouldResetImplicitDefaultOnPhone(isTv, storedVersion)) {
+                prefs.edit()
+                    .putBoolean(KEY_OVERRIDE_ENABLED, false)
+                    .putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION)
+                    .apply()
+                return false
+            }
+            return prefs.getBoolean(KEY_OVERRIDE_ENABLED, DefaultHomeOverridePolicy.defaultEnabledForFormFactor(isTv))
+        }
 
         fun setOverrideStockLauncherEnabled(context: Context, enabled: Boolean) {
             context.applicationContext
                 .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .edit()
                 .putBoolean(KEY_OVERRIDE_ENABLED, enabled)
+                .putInt(KEY_OVERRIDE_POLICY_VERSION, DefaultHomeOverridePolicy.POLICY_VERSION)
                 .apply()
         }
 
@@ -403,6 +457,10 @@ class LauncherAccessibilityService : AccessibilityService() {
 
         @Volatile
         var foregroundPackage: String = ""
+
+        @Volatile
+        var isInputFocused: Boolean = false
+            private set
 
         @Volatile
         var onForegroundChanged: ((String) -> Unit)? = null
