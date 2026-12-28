@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 from server.hermes_hub.ha_alert_enricher import (
     extract_ha_problem_alerts,
+    format_appliance_attributes,
     is_appliance_truly_active,
     is_noisy_light_entity,
 )
@@ -16,16 +17,28 @@ def test_rejects_idle_programs_automations_and_stale_done():
     stale_iso = (datetime(2026, 12, 26, 4, 0, tzinfo=UTC)).isoformat()
     fresh_iso = (datetime(2026, 12, 26, 5, 55, tzinfo=UTC)).isoformat()
 
-    assert is_appliance_truly_active("input_select.rice_cooker_program", "schnelles Kochen", fresh_iso, now) == (False, False)
+    assert is_appliance_truly_active("input_select.rice_cooker_program", "schnelles Kochen", fresh_iso, now) == (
+        False,
+        False,
+    )
     assert is_appliance_truly_active("automation.remind_for_finished_airfryer", "on", fresh_iso, now) == (False, False)
+    assert is_appliance_truly_active("automation.rice_cooker_finished_alert", "on", fresh_iso, now) == (False, False)
+    assert is_appliance_truly_active("switch.rice_cooker_keep_warm", "on", fresh_iso, now) == (False, False)
+    assert is_appliance_truly_active("sensor.keller_waschmaschine_status", "Aus", fresh_iso, now) == (False, False)
+    assert is_appliance_truly_active("sensor.dryer_status", "Bereit", fresh_iso, now) == (False, False)
     assert is_appliance_truly_active("input_text.airfryer_last_done_ts", "2026-12-26", fresh_iso, now) == (False, False)
     assert is_appliance_truly_active("sensor.airfryer_state", "fertig", stale_iso, now) == (False, False)
     assert is_appliance_truly_active("sensor.airfryer_state", "fertig", "", now) == (False, False)
     assert is_appliance_truly_active("sensor.washer_state", "fertig", fresh_iso, now) == (True, True)
+    assert is_appliance_truly_active("sensor.washer_state", "Fertig (Ausleeren)", fresh_iso, now) == (True, True)
     assert is_appliance_truly_active("sensor.washer_state", "washing", fresh_iso, now) == (True, False)
     assert is_appliance_truly_active("sensor.airfryer_timer", "12", fresh_iso, now) == (True, False)
     assert is_appliance_truly_active("sensor.airfryer_timer", "1", fresh_iso, now) == (True, True)
     assert is_appliance_truly_active("sensor.airfryer_timer", "0", fresh_iso, now) == (False, False)
+    detail = format_appliance_attributes(
+        {"power_w": 640.0, "energy_today_kwh": 0.35}, fresh_iso, is_done=True, german=True, now_ts=now
+    )
+    assert detail == "640 W · 0,35 kWh heute · seit 5 Min"
 
 
 def test_extracts_sentinel_advisories_and_correlates_oracle_vm():

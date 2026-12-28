@@ -67,24 +67,37 @@ class HermesAmbientHubAppWidget : GlanceAppWidget() {
 
         val cached = runCatching { HermesTvDreamConfig.loadCachedDreamState(context) }.getOrNull()
         val snap = NowPlayingDreamBus.state.value
+        val idleTokens = setOf("aus", "off", "idle", "standby", "bereit", "ready", "inaktiv", "unavailable", "unknown", "none", "null")
+        val cleanWarning = cached?.warning?.trim().orEmpty().takeUnless { it.lowercase() in idleTokens }.orEmpty()
+        val priorityInsight = cached?.insights.orEmpty().firstOrNull { ins ->
+            val cat = ins.category.lowercase()
+            val sub = ins.subtitle.trim().lowercase()
+            ("timer" in cat || "appliance" in cat || "alert" in cat || "warn" in cat) &&
+                sub !in idleTokens &&
+                !HermesTvDreamSnapshotParser.isLowValueOrIdleCard(ins.category, ins.title, ins.subtitle)
+        }
         val display = ChargingAmbientPriorityBuilder.build(
             ChargingAmbientInput(
                 batteryPct = batteryPct,
                 isCharging = isCharging,
                 chargeSourceLabel = source,
                 hermesActiveTasks = cached?.activeAgents ?: 0,
-                haWarningText = cached?.warning.orEmpty(),
-                haCriticalCount = if (!cached?.warning.isNullOrBlank()) 1 else 0,
-                powerWatts = cached?.powerWatts,
+                haWarningText = cleanWarning,
+                haCriticalCount = if (cleanWarning.isNotBlank()) 1 else 0,
+                powerWatts = cached?.powerWatts?.takeIf { it > 0 },
                 weatherSummary = cached?.weatherFormatted.orEmpty(),
                 mediaTitle = snap?.title.orEmpty(),
                 mediaArtist = snap?.artist.orEmpty(),
+                activeLiveUpdateTitle = priorityInsight?.title.orEmpty(),
+                activeLiveUpdateDetail = priorityInsight?.subtitle.orEmpty(),
             ),
         )
         val summary = if (display.isMinimalIdle) {
             context.getString(R.string.widget_ambient_hub_idle)
         } else {
-            display.priorityItems.joinToString("  ·  ") { it.label }
+            display.priorityItems.joinToString("  ·  ") { item ->
+                if (item.detail.isNotBlank() && item.id == "live_update") "${item.label} (${item.detail})" else item.label
+            }
         }
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)

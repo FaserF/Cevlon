@@ -13,13 +13,28 @@ import aiohttp
 
 log = logging.getLogger("hub.ha_alert_enricher")
 
-EXCLUDED_APPLIANCE_DOMAINS = (
-    "input_select.",
-    "input_text.",
-    "automation.",
-    "script.",
-    "button.",
-    "device_tracker.",
+ALLOWED_APPLIANCE_DOMAINS = ("sensor.", "binary_sensor.", "timer.")
+IDLE_APPLIANCE_STATES = frozenset(
+    {
+        "unavailable",
+        "unknown",
+        "off",
+        "aus",
+        "idle",
+        "stop",
+        "stopped",
+        "gestoppt",
+        "standby",
+        "ready",
+        "bereit",
+        "inaktiv",
+        "inactive",
+        "0",
+        "0.0",
+        "none",
+        "null",
+        "",
+    }
 )
 APPLIANCE_HELPER_KEYWORDS = (
     "program",
@@ -30,6 +45,9 @@ APPLIANCE_HELPER_KEYWORDS = (
     "assistent",
     "auto_keep_warm",
     "cancel",
+    "_finished",
+    "_alert",
+    "_reminder",
 )
 ACTIVE_APPLIANCE_STATES = frozenset(
     {
@@ -53,7 +71,9 @@ ACTIVE_APPLIANCE_STATES = frozenset(
         "warmhalten",
     }
 )
-DONE_APPLIANCE_STATES = frozenset({"done", "finished", "complete", "completed", "fertig", "beendet"})
+DONE_APPLIANCE_STATES = frozenset(
+    {"done", "finished", "complete", "completed", "fertig", "fertig (ausleeren)", "beendet"}
+)
 DONE_RECENCY_SECONDS = 45 * 60
 
 SECURITY_DEVICE_CLASSES = frozenset({"problem", "smoke", "gas", "moisture", "tamper", "carbon_monoxide", "safety"})
@@ -118,14 +138,16 @@ def is_appliance_truly_active(
     eid = str(entity_id or "").strip().lower()
     st = str(state or "").strip()
     st_low = st.lower()
-    if not st or st_low in ("unavailable", "unknown", "off", "idle", "stop", "standby", "ready"):
+    if not st or st_low in IDLE_APPLIANCE_STATES:
         return False, False
-    if eid.startswith(EXCLUDED_APPLIANCE_DOMAINS):
+    if not eid.startswith(ALLOWED_APPLIANCE_DOMAINS):
+        return False, False
+    if eid.startswith("binary_sensor.") and st_low != "on":
         return False, False
     if any(kw in eid for kw in APPLIANCE_HELPER_KEYWORDS):
         return False, False
 
-    if st_low in DONE_APPLIANCE_STATES:
+    if st_low in DONE_APPLIANCE_STATES or st_low.startswith("fertig"):
         ts = _parse_iso_ts(last_changed_iso)
         if ts is None:
             return False, False
@@ -146,6 +168,43 @@ def is_appliance_truly_active(
     if st_low in ACTIVE_APPLIANCE_STATES:
         return True, False
     return False, False
+
+
+def format_appliance_attributes(
+    attrs: dict[str, Any] | None,
+    last_changed_iso: str = "",
+    *,
+    is_done: bool = False,
+    german: bool = True,
+    now_ts: float | None = None,
+) -> str:
+    """Format rich appliance context (`power_w`, `energy_today_kwh`, `progress`, elapsed)."""
+    parts: list[str] = []
+    if isinstance(attrs, dict):
+        pct = attrs.get("progress") if attrs.get("progress") is not None else attrs.get("progress_percent")
+        if isinstance(pct, (int, float)) and not isinstance(pct, bool):
+            parts.append(f"{max(0, min(100, int(pct)))}%")
+        pwr = attrs.get("power_w")
+        if pwr is None:
+            pwr = attrs.get("power")
+        if isinstance(pwr, (int, float)) and not isinstance(pwr, bool) and pwr > 0:
+            parts.append(
+                f"{round(pwr)} W"
+                if abs(pwr - round(pwr)) < 0.05
+                else (f"{pwr:.1f}".replace(".", ",") + " W" if german else f"{pwr:.1f} W")
+            )
+        kwh = attrs.get("energy_today_kwh")
+        if isinstance(kwh, (int, float)) and not isinstance(kwh, bool) and kwh > 0:
+            val = f"{kwh:.2f}".replace(".", ",") if german else f"{kwh:.2f}"
+            parts.append(f"{val} kWh heute" if german else f"{val} kWh today")
+    if is_done:
+        ts = _parse_iso_ts(last_changed_iso)
+        if ts is not None:
+            ref = time.time() if now_ts is None else now_ts
+            mins = max(0, int((ref - ts) // 60))
+            if mins >= 1:
+                parts.append(f"seit {mins} Min" if german else f"{mins}m ago")
+    return " · ".join(parts)
 
 
 def sanitize_alert_detail(raw: Any) -> str:

@@ -20,7 +20,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import aiohttp
 from aiohttp import web
 
-from .ha_alert_enricher import is_appliance_truly_active, query_live_ha_problem_alerts
+from .ha_alert_enricher import format_appliance_attributes, is_appliance_truly_active, query_live_ha_problem_alerts
 from .smarthome_routes import query_ha_lifestyle_snapshot
 from .suggestions import load_active_open_loops, query_live_ha_context
 from .summary import get_summary
@@ -113,7 +113,7 @@ async def _compute_tv_screensaver_payload(
     power_raw = states.get("power_watts", "unavailable")
     try:
         power_str = f"{round(float(str(power_raw).strip()))} W"
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         power_str = "Standby" if power_raw in ("unavailable", "unknown", "") else f"{power_raw} W"
 
     lights_on: list[str] = ha_live.get("lights") or []
@@ -122,21 +122,26 @@ async def _compute_tv_screensaver_payload(
 
     entities_map = ha_life.get("entities") or {}
     last_changed_map = ha_life.get("last_changed") or {}
+    attrs_map = ha_life.get("attributes") or {}
     appliances: list[str] = []
     appliance_cards: list[dict[str, Any]] = []
     wm = states.get("washing_machine", "unavailable")
+    wm_lc = str(last_changed_map.get("washing_machine") or "")
+    wm_attrs = attrs_map.get("washing_machine") if isinstance(attrs_map, dict) else None
     wm_show, wm_urgent = is_appliance_truly_active(
         str(entities_map.get("washing_machine") or "sensor.washing_machine"),
         str(wm),
-        str(last_changed_map.get("washing_machine") or ""),
+        wm_lc,
     )
     if wm_show:
-        appliances.append(f"🧺 Waschmaschine: {wm}")
+        wm_detail = format_appliance_attributes(wm_attrs, wm_lc, is_done=wm_urgent, german=True)
+        appliances.append(f"🧺 Waschmaschine: {wm}" + (f" ({wm_detail})" if wm_detail else ""))
         appliance_cards.append(
             {
                 "id": "washing_machine",
                 "name": "Waschmaschine",
                 "state_label": str(wm),
+                "eta_label": wm_detail,
                 "icon": "🧺",
                 "accent_hex": "#38BDF8",
                 "urgent": wm_urgent,
@@ -164,18 +169,22 @@ async def _compute_tv_screensaver_payload(
             }
         )
     rice = states.get("rice_cooker", "unavailable")
+    rice_lc = str(last_changed_map.get("rice_cooker") or "")
+    rice_attrs = attrs_map.get("rice_cooker") if isinstance(attrs_map, dict) else None
     rice_show, rice_urgent = is_appliance_truly_active(
         str(entities_map.get("rice_cooker") or "sensor.rice_cooker"),
         str(rice),
-        str(last_changed_map.get("rice_cooker") or ""),
+        rice_lc,
     )
     if rice_show:
-        appliances.append(f"🍚 Reiskocher: {rice}")
+        rice_detail = format_appliance_attributes(rice_attrs, rice_lc, is_done=rice_urgent, german=True)
+        appliances.append(f"🍚 Reiskocher: {rice}" + (f" ({rice_detail})" if rice_detail else ""))
         appliance_cards.append(
             {
                 "id": "rice_cooker",
                 "name": "Reiskocher",
                 "state_label": str(rice),
+                "eta_label": rice_detail,
                 "icon": "🍚",
                 "accent_hex": "#34D399",
                 "urgent": rice_urgent,
@@ -325,7 +334,7 @@ async def _compute_tv_screensaver_payload(
             "label": "Autopilot",
             "active": True,
             "pending_approvals": len(open_loops),
-            "summary": f"{len(appliance_cards)} Geräte aktiv" if appliance_cards else "Smart Home bereit",
+            "summary": f"{len(appliance_cards)} Geräte aktiv" if appliance_cards else "",
             "accent_hex": "#34D399" if not open_loops else "#FBBF24",
         },
         "fleet": {
