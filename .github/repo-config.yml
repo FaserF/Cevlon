@@ -1,4 +1,3 @@
-# Repository Configuration
 readme:
   managed: false
   owner: FaserF
@@ -6,13 +5,13 @@ readme:
   banner:
     mode: github
 keep_local_workflows:
-  - build.yml
-  - docker.yml
-  - e2e.yml
-  - pages.yml
-  - release.yml
-  - ui-audit.yml
-  - update-mediaservicecore.yml
+- build.yml
+- docker.yml
+- e2e.yml
+- pages.yml
+- release.yml
+- ui-audit.yml
+- update-mediaservicecore.yml
 frontend:
   enabled: true
   mode: web-spa
@@ -26,64 +25,34 @@ testing:
   static_e2e: false
 manifest:
   enabled: true
-preflight:
-  enabled: true
-  profile: fullstack
-  autofix: true
-  checks:
-    ruff: true
-    python_hygiene: true
-    kotlin_safety: true
-    compose_hygiene: true
-    dockerfile_hygiene: true
-    ci_invariants: true
-    actionlint: true
-    mypy: false
-    markdownlint: true
-    docs_quality: true
-    line_limit: true
-    private_data: true
-    i18n: false
-    ux_compliance: true
-    yamllint: true
-  skip_ha_live_paths:
-    - '*.md'
-    - docs/**
-    - tests/**
-    - translations/**
-    - strings.json
-    - '*.lock'
-    - package-lock.json
-    - CHANGELOG.md
-    - AGENTS.md
 line_limit:
   exclude:
-    - path: app/src/main/assets/licenses/mpv-stack/rust-std/COPYRIGHT-library.html
-      reason: Upstream vendored Rust stdlib license notice
-    - path: app/src/main/assets/licenses/gpl/GPL-3.0.txt
-      reason: Upstream canonical GPL-3.0 license text
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32_DN.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32_DS.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16_DN.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16_DS.glsl
-      reason: Upstream vendored ArtCNN GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/anime4k/Anime4K_Upscale_CNN_x2_VL.glsl
-      reason: Upstream vendored Anime4K GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/anime4k/Anime4K_Restore_CNN_VL.glsl
-      reason: Upstream vendored Anime4K GLSL shader asset
-    - path: core/cinema-engine/src/main/assets/shaders/nvscaler/NVScaler.glsl
-      reason: Upstream vendored NVScaler GLSL shader asset
-    - path: plugins/repository.json
-      reason: Generated unified plugin catalog index (auto-validated by scripts/validate-plugins.py)
-    - path: plugins/changelog-cache.json
-      reason: Generated plugin changelog cache (auto-validated by scripts/generate-plugin-changelog.py)
-    - path: server/subapps_catalog.json
-      reason: Generated sub-app registry catalog index
+  - path: app/src/main/assets/licenses/mpv-stack/rust-std/COPYRIGHT-library.html
+    reason: Upstream vendored Rust stdlib license notice
+  - path: app/src/main/assets/licenses/gpl/GPL-3.0.txt
+    reason: Upstream canonical GPL-3.0 license text
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32_DN.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F32_DS.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16_DN.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/artcnn/ArtCNN_C4F16_DS.glsl
+    reason: Upstream vendored ArtCNN GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/anime4k/Anime4K_Upscale_CNN_x2_VL.glsl
+    reason: Upstream vendored Anime4K GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/anime4k/Anime4K_Restore_CNN_VL.glsl
+    reason: Upstream vendored Anime4K GLSL shader asset
+  - path: core/cinema-engine/src/main/assets/shaders/nvscaler/NVScaler.glsl
+    reason: Upstream vendored NVScaler GLSL shader asset
+  - path: plugins/repository.json
+    reason: Generated unified plugin catalog index (auto-validated by scripts/validate-plugins.py)
+  - path: plugins/changelog-cache.json
+    reason: Generated plugin changelog cache (auto-validated by scripts/generate-plugin-changelog.py)
+  - path: server/subapps_catalog.json
+    reason: Generated sub-app registry catalog index
 releases: {}
