@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { statsAssetsVitePlugin } from "./scripts/ensureStatsAssets.mjs";
 
-const identityPath = resolve(__dirname, "../app-identity.json");
+const identityPath = resolve(import.meta.dirname, "../app-identity.json");
 const appIdentityRaw = JSON.parse(readFileSync(identityPath, "utf-8")) as {
   displayName: string;
   shortName: string;
