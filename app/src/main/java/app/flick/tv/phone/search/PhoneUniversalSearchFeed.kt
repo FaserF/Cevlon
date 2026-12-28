@@ -209,6 +209,25 @@ internal fun PhoneIntelligentSearchFeed(
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                     )
                 }
+            } else if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
+                item(key = "us_rail_${section.scope.id}", span = { GridItemSpan(cols) }) {
+                    de.faserf.search.UniversalSearchMediaRail(
+                        items = section.items,
+                        isSquareArtwork = section.scope == SearchScope.MUSIC,
+                        onSelect = { selected ->
+                            onHideKeyboard()
+                            onSelectItem(selected)
+                        },
+                        artworkContent = { mediaItem, imgMod ->
+                            AsyncImage(
+                                model = mediaItem.imageUrl,
+                                contentDescription = mediaItem.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = imgMod,
+                            )
+                        },
+                    )
+                }
             } else {
                 items(
                     items = section.items,
@@ -248,7 +267,7 @@ internal fun PhoneIntelligentSearchFeed(
             }
         }
 
-        if (cleanQuery.length >= 2 && searchState.parsed.scope == SearchScope.ALL) {
+        if (searchState.parsed.scope == SearchScope.ALL && (cleanQuery.length >= 4 || (cleanQuery.isNotEmpty() && searchState.isEmpty && !searchState.isLoadingLive))) {
             item(key = "us_companion_pills", span = { GridItemSpan(cols) }) {
                 PhoneCompanionSearchPills(query = cleanQuery, onHideKeyboard = onHideKeyboard)
             }

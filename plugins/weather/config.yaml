@@ -1,0 +1,50 @@
+slug: weather
+name: Weather & Air Quality
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Open-Meteo forecast, European AQI, hourly timeline, and frost/heat/storm warning plugin backed by weather-core."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/weather"
+kind: system_feature
+category: utilities
+virtual_app_id: ""
+integration_type: core_system
+iot_class: cloud_polling
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:weather"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - storage
+allowed_domains: []
+entities:
+  - "weather.cevlon_home: Current WMO condition label, temperature, humidity, wind, and hourly slots"
+  - "sensor.cevlon_weather_temperature: Rounded ambient temperature in configured unit"
+  - "sensor.cevlon_weather_aqi: European Air Quality Index reading when available"
+actions:
+  weather.refresh: "Refresh forecast and AQI reading for the configured location"
+  weather.set_location: "Update active location label or coordinates (fields: location: str)"
+events:
+  - cevlon.weather_updated
+  - cevlon.weather_warning_active
+options:
+  enabled: true
+  fahrenheit: false
+  refresh_interval_minutes: 10
+schema:
+  enabled: "bool"
+  fahrenheit: "bool"
+  refresh_interval_minutes: "int(5,60)"
+secrets: []

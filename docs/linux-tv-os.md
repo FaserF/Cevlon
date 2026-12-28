@@ -1,3 +1,10 @@
+---
+title: "Linux TV OS"
+description: "Minimal Wayland HDMI TV OS image, Debian packages, and companion remote."
+group: "Platforms"
+order: 24
+---
+
 # Cevlon Linux TV OS Installation Guide
 
 ## Overview

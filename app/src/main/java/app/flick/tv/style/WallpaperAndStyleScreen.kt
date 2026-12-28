@@ -455,8 +455,13 @@ fun WallpaperAndStyleScreen(
                     }
                 },
                 onAddOnlineUrl = { url ->
-                    onSaveWallpaperSettings(wallpaperSettings, wallpaperSettings.copy(photos = wallpaperSettings.photos + WallpaperPhoto(url)))
-                    onMessage("Online wallpaper added")
+                    onSaveWallpaperSettings(wallpaperSettings, wallpaperSettings.copy(photos = listOf(WallpaperPhoto(url)), folderUri = null))
+                    if (!isTv) {
+                        scope.launch {
+                            val res = WallpaperSystemApplier.applySystemWallpaper(context, url, SystemWallpaperTarget.HOME_SCREEN)
+                            onMessage(res.fold({ "Online wallpaper saved & applied" }, { "Online wallpaper saved in launcher" }))
+                        }
+                    } else onMessage("Online wallpaper added")
                 },
                 onDismiss = { showPickerSheet = false },
             )

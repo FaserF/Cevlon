@@ -3,6 +3,7 @@ package app.flick.tv.updates
 
 import android.content.Context
 import de.faserf.updater.UpdateChannel
+import de.faserf.updater.UpdatePolicyRules
 import de.faserf.updater.UpdatePreferencesStore
 
 enum class LauncherAutoUpdatePolicy(val wire: String, val labelEn: String, val labelDe: String) {
@@ -32,19 +33,14 @@ enum class LauncherNotifyMode(val wire: String, val labelEn: String, val labelDe
  * verify defaults (`stable` / `24h`) and smart `dev` auto-4h cadence without Robolectric.
  */
 object LauncherOtaPolicyRules {
-    const val DEFAULT_CHANNEL = "stable"
-    const val DEFAULT_INTERVAL_HOURS = 24
-    const val DEV_DEFAULT_INTERVAL_HOURS = 4
-    val ALLOWED_INTERVAL_HOURS: List<Int> = listOf(0, 4, 6, 12, 24)
+    const val DEFAULT_CHANNEL = UpdatePolicyRules.DEFAULT_CHANNEL_WIRE
+    const val DEFAULT_INTERVAL_HOURS = UpdatePolicyRules.DEFAULT_INTERVAL_HOURS
+    const val DEV_DEFAULT_INTERVAL_HOURS = UpdatePolicyRules.DEV_DEFAULT_INTERVAL_HOURS
+    val ALLOWED_INTERVAL_HOURS: List<Int> = UpdatePolicyRules.ALLOWED_INTERVAL_HOURS
 
-    fun normalizeChannel(raw: String?): UpdateChannel = when (raw?.trim()?.lowercase()) {
-        "beta", "rc", "prerelease" -> UpdateChannel.BETA
-        "dev", "nightly", "alpha" -> UpdateChannel.DEV
-        else -> UpdateChannel.STABLE
-    }
+    fun normalizeChannel(raw: String?): UpdateChannel = UpdatePolicyRules.normalizeChannel(raw)
 
-    fun normalizeIntervalHours(hours: Int): Int =
-        if (hours in ALLOWED_INTERVAL_HOURS) hours else DEFAULT_INTERVAL_HOURS
+    fun normalizeIntervalHours(hours: Int): Int = UpdatePolicyRules.normalizeIntervalHours(hours)
 
     /** Switching into `dev` automatically promotes the check interval to `4h` unless overridden explicitly. */
     fun effectiveIntervalForChannelChange(
@@ -52,22 +48,18 @@ object LauncherOtaPolicyRules {
         next: UpdateChannel,
         currentIntervalHours: Int,
         explicitIntervalHours: Int? = null,
-    ): Int {
-        if (explicitIntervalHours != null) return normalizeIntervalHours(explicitIntervalHours)
-        if (next == UpdateChannel.DEV && previous != UpdateChannel.DEV) return DEV_DEFAULT_INTERVAL_HOURS
-        return normalizeIntervalHours(currentIntervalHours)
-    }
+    ): Int = UpdatePolicyRules.effectiveIntervalForChannelChange(
+        previous = previous,
+        next = next,
+        currentIntervalHours = currentIntervalHours,
+        explicitIntervalHours = explicitIntervalHours,
+    )
 
     fun isSnoozed(snoozedUntilMs: Long, nowMs: Long): Boolean =
-        snoozedUntilMs > 0L && nowMs < snoozedUntilMs
+        UpdatePolicyRules.isSnoozed(snoozedUntilMs, nowMs)
 
-    fun shouldSkipVersion(candidate: String, ignoredVersion: String?, snoozedUntilMs: Long, nowMs: Long): Boolean {
-        val clean = candidate.trim().removePrefix("v")
-        if (ignoredVersion != null && ignoredVersion.trim().removePrefix("v").equals(clean, ignoreCase = true)) {
-            return true
-        }
-        return isSnoozed(snoozedUntilMs, nowMs)
-    }
+    fun shouldSkipVersion(candidate: String, ignoredVersion: String?, snoozedUntilMs: Long, nowMs: Long): Boolean =
+        UpdatePolicyRules.shouldSkipVersion(candidate, ignoredVersion, snoozedUntilMs, nowMs)
 }
 
 /**
@@ -82,7 +74,10 @@ class LauncherOtaSettings(context: Context) {
 
     var channel: UpdateChannel
         get() = LauncherOtaPolicyRules.normalizeChannel(
-            prefs.getString(KEY_CHANNEL, if (basePrefs.includePrerelease) "dev" else LauncherOtaPolicyRules.DEFAULT_CHANNEL),
+            prefs.getString(
+                KEY_CHANNEL,
+                UpdatePolicyRules.migrateLegacyPrereleaseFlag(basePrefs.includePrerelease).wire,
+            ),
         )
         set(value) {
             setChannel(value)

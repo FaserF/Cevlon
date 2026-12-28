@@ -88,14 +88,8 @@ import de.faserf.search.UniversalSearchState
 import java.util.Locale
 
 private val TV_SEARCH_SCOPES = listOf(
-    SearchScope.ALL,
-    SearchScope.APPS,
-    SearchScope.MEDIA,
-    SearchScope.MUSIC,
-    SearchScope.STORE,
-    SearchScope.SMART_HOME,
-    SearchScope.SETTINGS,
-    SearchScope.AI,
+    SearchScope.ALL, SearchScope.APPS, SearchScope.SMART_HOME, SearchScope.MEDIA, SearchScope.MUSIC,
+    SearchScope.SCRUM, SearchScope.HERMES, SearchScope.INTEGRATIONS, SearchScope.STORE, SearchScope.SETTINGS, SearchScope.AI,
 )
 
 private val QUICK_SUGGESTIONS = listOf("YouTube", "Netflix", "Jellyfin", "Spotify", "Settings", "Lights")
@@ -171,10 +165,16 @@ fun TvGoogleSearchScreen(
         if (runCatching { inputFocus.requestFocus() }.isFailure) { delay(80L); runCatching { inputFocus.requestFocus() } }
     }
 
-    LaunchedEffect(query, activeScope, haSnap.lastUpdatedMs) {
-        pluginHits = if (query.isBlank()) emptyList() else ecosystem.pluginRuntime.searchAll(query)
-        if (query.isBlank() && activeScope == SearchScope.ALL) { searchState = UniversalSearchState(); return@LaunchedEffect }
+    LaunchedEffect(query, activeScope) {
+        val trimmed = query.trim()
+        if (trimmed.isBlank() && activeScope == SearchScope.ALL) { pluginHits = emptyList(); searchState = UniversalSearchState(); return@LaunchedEffect }
+        searchState = UniversalSearchState(parsed = SubCommandParser.parse(query, activeScope))
         engine.searchStream(query, activeScope).collect { next -> searchState = next }
+    }
+    LaunchedEffect(query) {
+        val trimmed = query.trim(); val isCmd = trimmed.startsWith("/")
+        if (trimmed.length < (if (isCmd) 2 else 4)) { pluginHits = emptyList(); return@LaunchedEffect }
+        delay(if (isCmd) 200L else 280L); pluginHits = ecosystem.pluginRuntime.searchAll(trimmed)
     }
 
     fun executeItem(item: UniversalSearchItem) {
@@ -464,20 +464,24 @@ fun TvGoogleSearchScreen(
                     items(searchState.sections, key = { it.scope.name }) { section ->
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             SectionTitle(section.title, section.items.size)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                items(section.items, key = { it.id }) { item ->
-                                    val appEntry = item.payload as? AppEntry
-                                    if (section.scope == SearchScope.APPS && appEntry != null) {
-                                        AppCard(
-                                            app = appEntry,
-                                            compact = false,
-                                            tileWidth = 148.dp,
-                                            showFocusedLabel = true,
-                                            onClick = { executeItem(item) },
-                                            onLongClick = null,
-                                        )
-                                    } else {
-                                        TvSearchResultCard(item = item, onClick = { executeItem(item) })
+                            if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
+                                de.faserf.search.UniversalSearchMediaRail(
+                                    items = section.items,
+                                    isSquareArtwork = section.scope == SearchScope.MUSIC,
+                                    onSelect = { executeItem(it) },
+                                    artworkContent = { mediaItem, imgMod ->
+                                        coil.compose.AsyncImage(model = mediaItem.imageUrl, contentDescription = mediaItem.title, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = imgMod)
+                                    },
+                                )
+                            } else {
+                                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    items(section.items, key = { it.id }) { item ->
+                                        val appEntry = item.payload as? AppEntry
+                                        if (section.scope == SearchScope.APPS && appEntry != null) {
+                                            AppCard(app = appEntry, compact = false, tileWidth = 148.dp, showFocusedLabel = true, onClick = { executeItem(item) }, onLongClick = null)
+                                        } else {
+                                            TvSearchResultCard(item = item, onClick = { executeItem(item) })
+                                        }
                                     }
                                 }
                             }

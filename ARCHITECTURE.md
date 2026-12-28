@@ -14,15 +14,12 @@ flowchart LR
   Phone <-->|"MQTT · REST · WS · Cast :48640 · ADB :5555"| Home
 ```
 
-## Local Modules (23 Gradle Modules + Server + Web)
+## Local Modules (20 Gradle Modules + Server + Web)
 
 | Module | Responsibility |
 | --- | --- |
-| `:app` | Lifecycle, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 64 official plugins: 43 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 51 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
-| `:core:ambilight-core` | Pure-JVM spatial color math, dynamic brightness, neutral room presets & HA light client |
-| `:core:faserf-common` | Encrypted runtime config (`EcosystemConfigStore`), `TuningConfigStore`, `DeviceModeHelper`, redacted JSON logger |
+| `:app` | Lifecycle, `CevlonIdentityDefaults`, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 69 official plugins: 48 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 56 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
 | `:core:cinema-engine` | V3 native `libmpv`/Media3 engine, 13 GLSL shaders, AFR/HDR/DV output policy, ambient glow |
-| `:core:video-engine` | Video bridge configuration, backend modes & state models |
 | `:feature:cinema` | Multi-server Jellyfin/Emby vault, Live TV 2D EPG, Seerr, offline `WorkManager` downloads, bitrate presets |
 | `:feature:media-hub-ecosystem` | Native multi-provider `Music` app, SponsorBlock, synced lyrics, `LyricsLiveWallpaperService`, Android Auto, Cast Queue |
 | `:feature:video-hub` | 4-tier Video bridge (`SmartTube → Morphe YT → ReVanced YT → Official YT`), Preview Channels, native player |
@@ -50,7 +47,7 @@ flowchart LR
 
 `settings.gradle.kts` auto-substitutes `../repo-template/android-packages` via `includeBuild`; standalone builds pull `de.faserf:*:12.x` on Android and Desktop from GitHub Packages:
 
-- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity` with `allow_private_network` opt-in & link-local/metadata/loopback block), `virtual-apps-model` & `virtual-apps-core` (**23 Virtual Apps** registry), `hermes-domain-core` (`HermesDomainClient`, `HermesPersistentOutbox`, `HermesLiveEventStream`), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core` (all 13 pure-JVM connectors via `UnifiedIntegrationsFactory` + `TransitLocationResolver`), `integration-android-ui`, `mini-os-kernel` (`OfficialPluginCatalog` 64 slugs, `FaserfEcosystemBus`, `FaserfDeepLinkBus`), `config-backup-core`, `device-mesh-core`
+- **Core & Plugins:** `plugin-core` (pure-JVM **Mozilla Rhino `1.7.15`**, `PluginFleetSyncEngine`, `PluginSecretCrypto`, `PluginHttpSecurity` with `allow_private_network` opt-in & link-local/metadata/loopback block), `virtual-apps-model` & `virtual-apps-core` (**23 Virtual Apps** registry), `hermes-domain-core` (`HermesDomainClient`, `HermesPersistentOutbox`, `HermesLiveEventStream`), `ecosystem-core`, `network-core`, `ai-transport-core`, `integration-core` (all 13 pure-JVM connectors via `UnifiedIntegrationsFactory` + `TransitLocationResolver`), `integration-android-ui`, `mini-os-kernel` (`OfficialPluginCatalog` 69 slugs, `FaserfEcosystemBus`, `FaserfDeepLinkBus`), `config-backup-core`, `device-mesh-core`
 - **Hub Domains:** `streaming-hub-core`, `messaging-hub-core`, `app-store-core`, `google-home-core`, `agy-core` (`AgyExecutionMode` / `AgyRelayFallback`), `privatedns-core`, `pixel-ai-core`, `shorts-core`, `wellbeing-core`, `recommendation-core`, `universal-search-engine` & `universal-search-core`, `nexscore-core`
 - **Media & Control:** `cast-core`, `cinema-protocol-core`, `video-bridge-core`, `media-core`, `tv-remote-core`, `remote-control-core`, `remote-settings-core`, `app-control-core`, `automation-core` (pure-JVM + `LocalAutomationStore`), `hermes-virtual-apps` (`AgentsSuperHubApp` 4-tab consolidation), `pwa-engine-core`
 - **UI & Platform:** `compose-designsystem`, `design-tokens`, `settings-ui`, `wallpaper-style-core`, `notify-core`, `notify-android`, `issue-reporter-core`, `updater-core/-ui/-shizuku/-root`

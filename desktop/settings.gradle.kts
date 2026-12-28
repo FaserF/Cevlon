@@ -40,10 +40,7 @@ dependencyResolutionManagement {
 rootProject.name = "SmartHomeLauncherDesktop"
 
 include(":app")
-include(":core:ambilight-core")
 include(":shared:tv-ui-desktop")
-project(":core").projectDir = file("../core")
-project(":core:ambilight-core").projectDir = file("../core/ambilight-core")
 project(":shared").projectDir = file("../shared")
 project(":shared:tv-ui-desktop").projectDir = file("../shared/tv-ui-desktop")
 
@@ -93,6 +90,10 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:device-mesh-core")).using(project(":device-mesh-core"))
             substitute(module("de.faserf:config-backup-core")).using(project(":config-backup-core"))
             substitute(module("de.faserf:switchcraft-core")).using(project(":switchcraft-core"))
+            substitute(module("de.faserf:profiles-core")).using(project(":profiles-core"))
+            substitute(module("de.faserf:weather-core")).using(project(":weather-core"))
+            substitute(module("de.faserf:phone-link-core")).using(project(":phone-link-core"))
+            substitute(module("de.faserf:ambilight-core")).using(project(":ambilight-core"))
             substitute(module("de.faserf:hermes-domain-core")).using(project(":hermes-domain-core"))
         }
     }
@@ -111,6 +112,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
             substitute(module("de.faserf:tv-ui-core-desktop")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
+            substitute(module("de.faserf:desktop-updater-core")).using(project(":desktop-updater-core"))
         }
     }
 }

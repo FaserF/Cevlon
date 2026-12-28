@@ -40,7 +40,7 @@ internal fun resolveVirtualAppIdForFeedCard(card: SmartFeedCard): String? {
     return when {
         key.startsWith("app:") || action == "app" -> null
         key.startsWith("weather:") -> null
-        key == "music" || action == "tab_music" || action.startsWith("media_") || id.contains("music") || id == "media_now_playing" ->
+        key == "music" || action == "tab_music" || action.startsWith("media_") || id.contains("music") ->
             VirtualAppRegistry.CORE_MUSIC
         key == "media" || action == "tab_media" || id.contains("seerr") || id.contains("cinema") || id.contains("jellyfin") ->
             VirtualAppRegistry.CORE_MEDIA

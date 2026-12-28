@@ -103,3 +103,49 @@ def test_gateway_includes_unified_logging_and_issue_reporter_routes() -> None:
     assert resolve_upstream("/api/logs/client", media, hermes) == ("media_hub", media)
     assert resolve_upstream("/api/logs/export/sentinel", media, hermes) == ("media_hub", media)
     assert resolve_upstream("/api/mcp", media, hermes) == ("hermes_hub", hermes)
+
+
+def test_gitlab_repo_resolver_short_circuits_on_403(tmp_path: Path) -> None:
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock
+
+    from server.media_hub import repo_resolver
+    from server.media_hub.ha_addon_base.release_cache import ETagReleaseCache
+
+    cache = ETagReleaseCache(cache_path=tmp_path / "repo_cache.json")
+    resp = MagicMock()
+    resp.status_code = 403
+    resp.headers = {}
+    client = AsyncMock()
+    client.get = AsyncMock(return_value=resp)
+
+    repo_url = "https://gitlab.com/example/private-ext"
+    res = asyncio.run(repo_resolver._resolve_gitlab_repo(client, repo_url, "example", "private-ext", {}, cache=cache))
+    assert res is None
+    assert client.get.call_count == 1
+    # Second call short-circuits completely from repo-level backoff without hitting network.
+    res2 = asyncio.run(repo_resolver._resolve_gitlab_repo(client, repo_url, "example", "private-ext", {}, cache=cache))
+    assert res2 is None
+    assert client.get.call_count == 1
+
+
+def test_playback_ws_accepts_addon_api_token(tmp_path: Path, monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    from server.media_hub.auth import AuthManager
+    from server.media_hub.playback_ws import PlaybackRealtimeHub
+
+    monkeypatch.setenv("ADDON_API_TOKEN", "test-addon-tok-123")
+    auth = AuthManager(tmp_path)
+    state = SimpleNamespace(auth=auth)
+    hub = PlaybackRealtimeHub(state)
+
+    ws = SimpleNamespace(
+        headers={"authorization": "", "x-auth-token": "test-addon-tok-123", "x-forwarded-host": "hub.local"},
+        query_params={},
+        cookies={},
+        client=SimpleNamespace(host="127.0.0.1"),
+    )
+    principal = hub.resolve_ws_principal(ws)
+    assert principal is not None
+    assert principal.role == "owner"

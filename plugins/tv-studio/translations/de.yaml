@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "TV Studio aktivieren"
+    description: "Anpassbare 10-Fuß-Startreihen und Vorlagen aktivieren."
+  default_preset:
+    name: "Standardvorlage"
+    description: "Anfängliche Layout-Vorlage beim Zurücksetzen von TV Studio."
+  show_hero:
+    name: "Hero-Banner anzeigen"
+    description: "Das hervorgehobene Hero-Banner auf der TV-Startseite anzeigen."

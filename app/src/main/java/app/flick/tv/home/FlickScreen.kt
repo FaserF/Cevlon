@@ -117,6 +117,8 @@ fun FlickScreen(
     pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
     onOpenPluginLink: (String) -> Unit = {},
     pluginQuickBar: (@Composable () -> Unit)? = null,
+    nowPlayingEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope = de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
+    unifiedMediaActions: app.flick.tv.media.UnifiedMediaActions? = null,
 ) {
     if (state.recoveryRequired) { RecoveryScreen(actions.openRecoverySettings); return }
     if (state.profileSession.authorizedProfileId == null || state.profileSession.authorizedProfileId != state.settings.activeProfileId) {
@@ -417,7 +419,7 @@ fun FlickScreen(
         )
     }) {
         val rowStartPad = TvLayout.SafeHorizontal + TvLayout.HomeRowPadding
-        val headerHeightDp = if (nowPlayingBarVisible) 130.dp else 82.dp
+        val headerHeightDp = 82.dp
         // Clip strictly below the header so no row (even row 0 under pivot scroll) can overlap Start or Clock.
         val rowCtx = FlickHomeRowContext(
             state = state, actions = actions, child = child, appsEmpty = apps.isEmpty(), displayedApps = displayedApps,
@@ -440,10 +442,8 @@ fun FlickScreen(
             onOpenChannelManager = onOpenChannelManager,
             onHideChannel = onHideChannel,
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
-            rowFocusRestorer = { rk ->
-                val targetKey = safeLastFocusedByRow()[rk] ?: rowStartKey(rk)
-                targetKey?.let { requesters[it] } ?: FocusRequester.Default
-            },
+            rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
+            nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,
         )
         LazyColumn(
             state = homeListState,

@@ -5,6 +5,10 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenLocal()
+        exclusiveContent {
+            forRepository { maven("https://maven.edde746.dev/") }
+            filter { includeGroup("dev.edde746") }
+        }
         google()
         mavenCentral()
         maven {
@@ -25,10 +29,7 @@ dependencyResolutionManagement {
 rootProject.name = "Smart Home Launcher"
 include(
     ":app",
-    ":core:ambilight-core",
-    ":core:faserf-common",
     ":core:cinema-engine",
-    ":core:video-engine",
     ":feature:ha-mqtt-bridge",
     ":feature:hermes-jarvis",
     ":feature:media-hub-ecosystem",
@@ -120,6 +121,12 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:device-mesh-core")).using(project(":device-mesh-core"))
             substitute(module("de.faserf:config-backup-core")).using(project(":config-backup-core"))
             substitute(module("de.faserf:switchcraft-core")).using(project(":switchcraft-core"))
+            substitute(module("de.faserf:profiles-core")).using(project(":profiles-core"))
+            substitute(module("de.faserf:weather-core")).using(project(":weather-core"))
+            substitute(module("de.faserf:phone-link-core")).using(project(":phone-link-core"))
+            substitute(module("de.faserf:ambilight-core")).using(project(":ambilight-core"))
+            substitute(module("de.faserf:faserf-common")).using(project(":faserf-common"))
+            substitute(module("de.faserf:video-engine")).using(project(":video-engine"))
         }
     }
 }
@@ -137,6 +144,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
             substitute(module("de.faserf:tv-ui-core-desktop")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
+            substitute(module("de.faserf:desktop-updater-core")).using(project(":desktop-updater-core"))
         }
     }
 }

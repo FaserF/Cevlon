@@ -122,14 +122,9 @@ internal fun rememberSmartFeedCards(
         }
     }
 
-    return remember(ecoCfg, tuning.ambilightEnabled, tuning.ambilightSegmentEntities, tuning.ambilightWholeEntities, isPhoneMode, installedPackages, haCards, aiMusicCard, hermesHubCard, inboxItems, heroExcludedTitles, playerUi?.track?.id, playerUi?.track?.title, playerUi?.track?.artist, playerUi?.track?.artworkUrl, playerUi?.isPlaying, playerUi?.codecBadge) {
-        val nowPlayingCard = buildNowPlayingFeedCard(ecoCfg, playerUi)
-        val combinedExcluded = buildSet {
-            addAll(heroExcludedTitles)
-            playerUi?.track?.title?.trim()?.lowercase()?.takeIf(String::isNotEmpty)?.let(::add)
-        }
-        val hubClusterCards = de.faserf.common.notify.LauncherNotificationHub.toSmartChannelHubCards(ecoCfg, excludedTitles = combinedExcluded)
-        val unifiedInboxCards = de.faserf.common.notify.LauncherNotificationHub.toSmartFeedCards(ecoCfg, excludedTitles = combinedExcluded)
+    return remember(ecoCfg, tuning.ambilightEnabled, tuning.ambilightSegmentEntities, tuning.ambilightWholeEntities, isPhoneMode, installedPackages, haCards, aiMusicCard, hermesHubCard, inboxItems, heroExcludedTitles) {
+        val hubClusterCards = de.faserf.common.notify.LauncherNotificationHub.toSmartChannelHubCards(ecoCfg, excludedTitles = heroExcludedTitles)
+        val unifiedInboxCards = de.faserf.common.notify.LauncherNotificationHub.toSmartFeedCards(ecoCfg, excludedTitles = heroExcludedTitles)
         val base = SmartFeedEngine.buildLocalFeed(
             cfg = ecoCfg,
             isPhone = isPhoneMode,
@@ -140,7 +135,6 @@ internal fun rememberSmartFeedCards(
         val extras = buildList {
             addAll(hubClusterCards)
             addAll(unifiedInboxCards)
-            nowPlayingCard?.let(::add)
             addAll(haCards)
             aiMusicCard?.takeIf { ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubTabEnabled }?.let(::add)
             hermesHubCard?.let(::add)
@@ -149,35 +143,9 @@ internal fun rememberSmartFeedCards(
             .filterNot { c ->
                 de.faserf.notify.feed.SmartChannelNotificationAggregator.isGenericFillerCard(c.id, c.title, c.subtitle)
             }
-            .filterNot { c -> c.id != "media_now_playing" && c.title.trim().lowercase() in heroExcludedTitles }
+            .filterNot { c -> c.title.trim().lowercase() in heroExcludedTitles }
             .distinctBy { it.id }
     }
-}
-
-private fun buildNowPlayingFeedCard(
-    ecoCfg: FaserfRuntimeConfig,
-    playerUi: NativePlayerUiState?,
-): SmartFeedCard? {
-    if (!ecoCfg.mediaHubNativeEnabled || !ecoCfg.mediaHubMiniPlayerEnabled) return null
-    val track = playerUi?.track ?: return null
-    val subtitle = listOf(track.artist, track.album)
-        .filter { it.isNotBlank() }
-        .joinToString(" • ")
-        .ifBlank { playerUi.codecBadge }
-    return SmartFeedCard(
-        id = "media_now_playing",
-        badge = if (playerUi.isPlaying) "NOW PLAYING" else "PAUSED",
-        title = track.title.ifBlank { "Now Playing" },
-        subtitle = subtitle,
-        actionType = "media_open_player",
-        accentHex = "#38BDF8",
-        imageUrl = track.artworkUrl,
-        iconKey = "media",
-        quickActions = listOf(
-            SmartFeedAction("np_toggle", if (playerUi.isPlaying) "Pause" else "Play", "media_toggle_play"),
-            SmartFeedAction("np_next", "Next", "media_next"),
-        ),
-    )
 }
 
 private fun buildAiMusicPickCard(

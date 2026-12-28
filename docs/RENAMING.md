@@ -1,3 +1,10 @@
+---
+title: "Renaming & Identity Guide"
+description: "Single source of truth via app-identity.json."
+group: "Operations & Reference"
+order: 74
+---
+
 # Renaming & Project Logo SSOT (`app-identity.json`)
 
 Project branding, version, GitHub repository link, GitHub Pages URL (auto-derived or manually overridden), GHCR image path, and all platform logos are centralized in [`app-identity.json`](../app-identity.json) and synchronized by `FaserF/repo-template`.

@@ -73,6 +73,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write
   packages: write
   pull-requests: write
   actions: read
@@ -212,6 +213,7 @@ jobs:
       post_dev_bump: ${{ github.event_name == 'workflow_dispatch' && inputs.post_dev_bump || 'auto' }}
       verify_mode: ${{ github.event_name == 'workflow_dispatch' && inputs.verify_mode || 'auto' }}
       min_coverage: 25
+      skip_ci_gate: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_gates == true) }}
       skip_gates: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_gates || false }}
       template_ref: "v12"
     secrets: inherit
@@ -242,7 +244,7 @@ jobs:
       needs.build-artifacts.result == 'success'
     uses: FaserF/repo-template/.github/workflows/reusable-linux-tvos.yml@v12
     with:
-      mode: "image"
+      mode: "image-only"
       app_slug: "cevlon-launcher"
       session_slug: "cevlon-tv-session"
       app_name: "Cevlon"

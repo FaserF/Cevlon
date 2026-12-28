@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Phone Link"
+    description: "Enable LAN and Hub phone companion RPC bridge."
+  auto_clipboard:
+    name: "Auto Clipboard Sync"
+    description: "Synchronize clipboard updates automatically across paired devices."
+  pairing_ttl_minutes:
+    name: "Pairing Window (min)"
+    description: "Minutes a generated 6-digit pairing PIN stays valid."

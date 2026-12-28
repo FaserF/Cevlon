@@ -34,8 +34,8 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
-    api(project(":core:video-engine"))
+    api("de.faserf:faserf-common:12.5.0")
+    api("de.faserf:video-engine:12.5.0")
     api("de.faserf:wellbeing-core:11.2.0")
     api("de.faserf:shorts-core:11.2.0")
     implementation("de.faserf:notify-core:12.3.0")

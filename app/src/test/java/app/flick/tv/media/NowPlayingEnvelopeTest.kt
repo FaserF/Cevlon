@@ -80,4 +80,30 @@ class NowPlayingEnvelopeTest {
         assertFalse(env.isActive)
         assertEquals(NowPlayingSource.NONE, env.source)
     }
+
+    @Test
+    fun `retained paused system media stays active and dismissible`() {
+        val env = buildUnifiedNowPlayingEnvelope(
+            musicUi = NativePlayerUiState(),
+            videoUi = VideoHubUiState(),
+            cinema = CinemaPlaybackSnapshot(),
+            systemMedia = ActiveMediaSnapshot(
+                state = "paused",
+                title = "Midnight City",
+                artist = "M83",
+                packageName = "com.spotify.tv.android",
+                canSkipPrev = true,
+                canSkipNext = true,
+                isRetained = true,
+                sessionFingerprint = "com.spotify.tv.android|midnight city|m83",
+            ),
+        )
+        assertTrue(env.isActive)
+        assertFalse(env.isPlaying)
+        assertTrue(env.isRetained)
+        assertTrue(env.canDismiss)
+        assertTrue(env.canSkipPrev)
+        assertTrue(env.canSkipNext)
+        assertEquals("com.spotify.tv.android|midnight city|m83", env.sessionFingerprint)
+    }
 }

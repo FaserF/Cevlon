@@ -30,7 +30,7 @@ class BuiltinPluginMigrationTest {
         val pluginsDir = resolveRepoPluginsDir()
         val catalog = BundledOfficialPluginsLoader.loadFromDirectory(pluginsDir)
         assertNotNull(catalog)
-        assertEquals(59, catalog!!.officialPlugins.size)
+        assertEquals(69, catalog!!.officialPlugins.size)
         assertTrue(catalog.audioExtensions.size >= 4)
 
         val slugs = catalog.officialPlugins.map { it.manifest.slug }.toSet()
@@ -42,12 +42,17 @@ class BuiltinPluginMigrationTest {
         assertEquals(true, agyManifest.options["agy_skin_mascot_enabled"])
         assertEquals(false, agyManifest.options["global_companion_enabled"])
 
+        val coreProtectedSlugs = setOf(
+            BuiltinPluginConfigBridge.SLUG_APP_STORE,
+            BuiltinPluginConfigMappings.SLUG_BACKUP,
+            BuiltinPluginConfigMappings.SLUG_DIAGNOSTICS,
+        )
         catalog.officialPlugins.forEach { asset ->
             assertTrue("${asset.manifest.slug} must be builtin", asset.manifest.builtin)
-            assertEquals("${asset.manifest.slug} schema_version must be 2.0", "2.0", asset.manifest.schemaVersion)
-            if (asset.manifest.slug == BuiltinPluginConfigBridge.SLUG_APP_STORE) {
-                assertTrue("app-store must be coreProtected", asset.manifest.coreProtected)
-                assertFalse("app-store must not be removable", asset.manifest.removable)
+            assertEquals("${asset.manifest.slug} schema_version must be 2.1", "2.1", asset.manifest.schemaVersion)
+            if (asset.manifest.slug in coreProtectedSlugs) {
+                assertTrue("${asset.manifest.slug} must be coreProtected", asset.manifest.coreProtected)
+                assertFalse("${asset.manifest.slug} must not be removable", asset.manifest.removable)
             } else {
                 assertFalse("${asset.manifest.slug} must not be coreProtected", asset.manifest.coreProtected)
                 assertTrue("${asset.manifest.slug} must be removable (soft-uninstall)", asset.manifest.removable)

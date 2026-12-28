@@ -1,3 +1,10 @@
+---
+title: "Android Automation Tasks"
+description: "Automation intents and Android automation integration examples."
+group: "Smart Home"
+order: 44
+---
+
 # Android 16–18 Automation (`AppFunctions`) & App Tasks Guide
 
 Cevlon integrates natively with Android 16–18's **Automation** (`AppFunctionService`) and **App Tasks** (`shortcuts.xml` capabilities + `LocusId`) so the system's Default Digital Assistant (e.g., Google / Gemini) can invoke launcher actions safely and predictably.

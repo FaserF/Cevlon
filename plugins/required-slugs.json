@@ -45,5 +45,10 @@
   "diagnostics",
   "universal-search",
   "wallpaper-screensaver",
-  "themes"
+  "themes",
+  "profiles",
+  "weather",
+  "phone-link",
+  "oidc-account-sync",
+  "tv-studio"
 ]

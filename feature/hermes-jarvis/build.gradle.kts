@@ -33,7 +33,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     implementation(project(":feature:ha-mqtt-bridge"))
     implementation("de.faserf:automation-core:12.3.0")
     implementation("de.faserf:integration-core:12.3.0")

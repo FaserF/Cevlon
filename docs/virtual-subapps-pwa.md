@@ -1,3 +1,10 @@
+---
+title: "Virtual Sub-Apps & PWA Host"
+description: "Generic PWA Host and virtual sub-app packaging across TV, Phone, Desktop, and Web."
+group: "Plugins & Integrations"
+order: 54
+---
+
 # Virtual Sub-Apps & Subdomain PWA Guide
 
 Every **Cevlon** Virtual App (**13 Core** + **12 Hermes Domain**) and **3 optional Plugin Sub-Apps** (`nexscore`, `switchcraft`, `morphe`) operates as a **first-class standalone Sub-App** across **Android 18 Beta 1**, **Android TV**, and **Subdomain-Aware Web PWAs**.

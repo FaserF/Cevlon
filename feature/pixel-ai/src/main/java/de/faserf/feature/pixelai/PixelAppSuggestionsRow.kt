@@ -56,6 +56,7 @@ fun PixelAppSuggestionsRow(
     uiSurface: String = "home",
     maxCount: Int = 5,
     excludedPackages: Set<String> = emptySet(),
+    contextModeLabel: String? = null,
     onLaunchPackage: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -94,7 +95,11 @@ fun PixelAppSuggestionsRow(
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = stringResource(R.string.pai_suggestions_title),
+                text = if (!contextModeLabel.isNullOrBlank()) {
+                    "${stringResource(R.string.pai_suggestions_title)} · $contextModeLabel"
+                } else {
+                    stringResource(R.string.pai_suggestions_title)
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

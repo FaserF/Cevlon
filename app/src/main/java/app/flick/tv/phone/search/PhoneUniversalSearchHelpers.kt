@@ -86,6 +86,8 @@ internal fun isSafeTopHitForSubmit(
         SearchResultKind.APP,
         SearchResultKind.CALCULATOR_CONVERTER,
         SearchResultKind.HA_DEVICE,
+        SearchResultKind.HA_SCENE_SCRIPT,
+        SearchResultKind.HA_AREA,
         SearchResultKind.LAUNCHER_SETTING,
         SearchResultKind.CONTACT,
         SearchResultKind.APP_SHORTCUT,

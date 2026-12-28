@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable TV Studio"
+    description: "Enable customizable 10-foot home rows and presets."
+  default_preset:
+    name: "Default Preset"
+    description: "Initial layout preset applied when resetting TV Studio."
+  show_hero:
+    name: "Show Hero Banner"
+    description: "Display the featured hero banner row on TV home."

@@ -46,7 +46,7 @@ events:
 options:
   enabled: true
   server_url: ""
-  audio_quality_kbps: 320
+  audio_quality_kbps: "320"
   enable_spotify: true
   enable_youtube_music: true
   enable_soundcloud: true

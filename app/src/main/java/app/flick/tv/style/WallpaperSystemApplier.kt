@@ -4,10 +4,10 @@ package app.flick.tv.style
 import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
-import android.graphics.drawable.BitmapDrawable
+import androidx.core.graphics.drawable.toBitmap
+import coil.imageLoader
 import android.os.Build
 import android.os.IBinder
-import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import de.faserf.common.FaserfLogger
@@ -35,8 +35,7 @@ object WallpaperSystemApplier {
                 .build()
             val result = loader.execute(req)
             val bitmap = (result as? SuccessResult)?.drawable
-                ?.let { it as? BitmapDrawable }
-                ?.bitmap
+                ?.let { it.toBitmap() }
                 ?: error("Could not decode wallpaper bitmap")
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {

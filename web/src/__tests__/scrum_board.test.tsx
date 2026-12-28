@@ -41,6 +41,24 @@ const mockState = {
         sentinel: "https://ha.example.org/ha-sentinel?issue=CEV-42",
       },
     },
+    {
+      task_id: "scr_2",
+      issue_key: "CEV-44",
+      title: "Epic: Delta telemetry sync",
+      prompt: "WebSocket cursor sync",
+      priority: "P2",
+      status: "planned",
+      kind: "proposal",
+      complexity_tier: "complex_epic",
+      sanity_score: 0.86,
+      design_spec_md: "## Design\n- Add delta cursor",
+      autopilot_session_id: "ap_demo1",
+      repo_full_name: "FaserF/Cevlon",
+      internal_only: true,
+      labels: ["proposal", "status:ai-ready"],
+      comments: [],
+      subtasks: [],
+    },
   ],
 };
 
@@ -69,5 +87,24 @@ describe("ScrumBoardView", () => {
     expect(screen.getByText("Open in AGY Headless")).toBeTruthy();
     expect(screen.getByText("Open in HA Sentinel")).toBeTruthy();
     expect(screen.getByText("Version Lifecycle")).toBeTruthy();
+  });
+
+  it("filters proposals and triggers 1-click approve endpoint", async () => {
+    const { apiJson } = await import("../lib/api");
+    render(<ScrumBoardView />);
+    await waitFor(() => expect(screen.getByText("CEV-44")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: "proposals" }));
+    expect(screen.queryByText("CEV-42")).toBeNull();
+    expect(screen.getByText("ROI 86%")).toBeTruthy();
+
+    fireEvent.click(screen.getByText("Epic: Delta telemetry sync"));
+    await waitFor(() => expect(screen.getByText("Autopilot Proposal")).toBeTruthy());
+    fireEvent.click(screen.getByRole("button", { name: /Approve & Queue for Autopilot/i }));
+    await waitFor(() =>
+      expect(apiJson).toHaveBeenCalledWith(
+        "/api/scrum/tasks/CEV-44/approve",
+        expect.objectContaining({ method: "POST" }),
+      ),
+    );
   });
 });

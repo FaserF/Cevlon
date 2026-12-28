@@ -6,6 +6,7 @@ from __future__ import annotations
 import logging
 import os
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -48,6 +49,17 @@ class _ManagedChild:
 def _spawn(cmd: list[str], env: dict[str, str], name: str) -> subprocess.Popen[Any]:
     log.info("Starting %s: %s", name, " ".join(cmd))
     return subprocess.Popen(cmd, env=env)
+
+
+def _wait_for_port(host: str, port: int, timeout_s: float = 10.0) -> bool:
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        try:
+            with socket.create_connection((host, port), timeout=0.25):
+                return True
+        except OSError:
+            time.sleep(0.2)
+    return False
 
 
 def main() -> int:
@@ -99,13 +111,25 @@ def main() -> int:
     if not upstream_hub_url:
         if flags["media"]:
             env_m = dict(base_env, PORT=media_port)
-            cmd_m = [sys.executable, "-m", "uvicorn", "server.media_hub.main:app", "--host", "127.0.0.1", "--port", media_port]
+            cmd_m = [
+                sys.executable,
+                "-m",
+                "uvicorn",
+                "server.media_hub.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                media_port,
+            ]
             children.append(_ManagedChild("media_hub", cmd_m, env_m, _spawn(cmd_m, env_m, "media_hub"), now))
 
         if flags["hermes"]:
             env_h = dict(base_env, PORT=hermes_port, HUB_PORT=hermes_port)
             cmd_h = [sys.executable, "-m", "server.hermes_hub.main"]
             children.append(_ManagedChild("hermes_hub", cmd_h, env_h, _spawn(cmd_h, env_h, "hermes_hub"), now))
+
+        if flags["media"]:
+            _wait_for_port("127.0.0.1", int(media_port), timeout_s=10.0)
 
     env_g = dict(
         base_env,

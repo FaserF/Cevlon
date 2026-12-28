@@ -28,7 +28,11 @@ internal fun computeValidHomeFocusKeys(
     hasHeroCarousel: Boolean = false,
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
 ): Set<String> = buildSet {
-    if (hasHeroCarousel) add("hero:carousel")
+    if (hasHeroCarousel) {
+        add("hero:carousel")
+        add("media:hero:card")
+    }
+    add("media:continue:lead")
     displayedApps.forEach { add("app:${it.packageName}") }
     continueItems.forEach { add("show:${it.id}") }
     smartFeed.forEach { add("feed:${it.id}") }

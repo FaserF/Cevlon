@@ -252,9 +252,10 @@ class HermesChargingAmbientDreamService : DreamService() {
         }
     }
 
+    private var shiftTickIndex = 0L
+
     private fun applyOledPixelShift() {
-        val dx = dp((-8..8).random()).toFloat()
-        val dy = dp((-6..6).random()).toFloat()
+        val (dx, dy) = de.faserf.common.screensaver.CanonicalScreensaverFormat.burnInShiftPx(shiftTickIndex++, dp(8).toFloat())
         content.translationX = dx
         content.translationY = dy
     }

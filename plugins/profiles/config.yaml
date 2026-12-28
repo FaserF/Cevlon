@@ -1,0 +1,53 @@
+slug: profiles
+name: Profiles & Access
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Core multi-profile, child allowlist, PBKDF2 PIN lockout, and startup session manager backed by profiles-core."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/profiles"
+kind: system_feature
+category: system
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:profiles"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - storage
+allowed_domains: []
+entities:
+  - "sensor.cevlon_active_profile: Identifier of the currently authorized profile"
+  - "binary_sensor.cevlon_kids_mode_active: True when a restricted child profile session is active"
+  - "sensor.cevlon_profile_count: Total configured adult and child profiles"
+actions:
+  profiles.switch: "Switch active profile session (fields: profile_id: str)"
+  profiles.lock: "Revoke current unlocked profile authority and require re-entry"
+  profiles.list: "List configured profiles with role and protection flags"
+  profiles.verify_pin: "Validate a 4-digit PIN format and lockout state (fields: pin: str)"
+events:
+  - cevlon.profile_switched
+  - cevlon.profile_locked
+  - cevlon.profile_pin_lockout
+options:
+  enabled: true
+  startup_mode: ask
+  max_failed_attempts: 5
+schema:
+  enabled: "bool"
+  startup_mode: "list(ask|resume_last)"
+  max_failed_attempts: "int(3,10)"
+secrets: []

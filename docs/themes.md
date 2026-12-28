@@ -1,3 +1,10 @@
+---
+title: "Themes & Color Tokens"
+description: "Built-in themes and custom JSON palettes synced with @faserf/tokens."
+group: "Start Here"
+order: 15
+---
+
 # Themes
 
 Choose Midnight, Graphite or Warm in Settings → Home screen → Theme. Selecting a theme

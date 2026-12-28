@@ -53,10 +53,16 @@ jobs:
             exit 1
           fi
           python3 - "$DEFAULT_BRANCH" "$LATEST_SHA" <<'PY'
-          import json, os, sys
+          import json, os, pathlib, sys
           default_branch, latest_sha = sys.argv[1], sys.argv[2]
           short_sha = latest_sha[:12]
-          lock = json.loads(open(f"repo/{os.environ['LOCK_FILE']}", encoding="utf-8").read())
+          lock_path = pathlib.Path(f"repo/{os.environ['LOCK_FILE']}")
+          if not lock_path.is_file():
+              print("::notice::mediaservicecore.lock.json is centralized in FaserF/repo-template/android-packages/video-engine; skipping local update.")
+              with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+                  out.write("should_build=false\n")
+              sys.exit(0)
+          lock = json.loads(lock_path.read_text(encoding="utf-8"))
           force = os.environ.get("FORCE_REBUILD", "false").lower() == "true"
           should_build = lock.get("commit") != latest_sha or force
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:

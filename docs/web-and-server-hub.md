@@ -1,4 +1,16 @@
+---
+title: "Web PWA & Unified Server Hub"
+description: "React 19 PWA, Telegram Mini App, HA Ingress, gateway, media hub, assistant hub, and Docker flags."
+group: "Platforms"
+order: 26
+---
+
 # Web PWA & Unified Server Hub
+
+<div class="wt-doc-shots">
+  <figure><img src="assets/screenshots/web-overview-dark.webp" alt="Web Hub Overview" loading="lazy" /><figcaption>Web Hub Overview (React 19 PWA)</figcaption></figure>
+  <figure><img src="assets/screenshots/web-hermes-dark.webp" alt="Web Hub Hermes View" loading="lazy" /><figcaption>Hermes AI Hub &amp; Threads</figcaption></figure>
+</div>
 
 The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`ha-cevlon`).
 
@@ -39,7 +51,7 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and `@fa
 | **Hermes AI** | `HermesView.tsx` | Multi-thread AI chat & specialist workspaces |
 | **Comms** | `CommsView.tsx` | Notifications, unified messages & WebRTC call controls |
 | **Antigravity** | `AntigravityView.tsx` | Agent monitoring & showcase card |
-| **Plugins & Sync** | `PluginsSyncView.tsx` | All 64 modular plugins (`v2.1`, incl. core system & opt-in badges), audio extensions & fleet sync management |
+| **Plugins & Sync** | `PluginsSyncView.tsx` | All 69 modular plugins (`v2.1`, incl. core system & opt-in badges), audio extensions & fleet sync management |
 | **Generic PWA Apps** | `PwaAppsPanel.tsx` | Install, pin, and launch arbitrary web apps as first-class tiles across all 4 platforms |
 | **Morphe (Opt-In)** | `MorpheAppsPanel.tsx` | Video patcher status, catalog, build runs & Android relay handoff (`MORPHE_ENABLED`) |
 | **SwitchCraft (Opt-In)** | `switchcraft/SwitchCraftView.tsx` | Windows installer analyzer, silent switches, Intune/Exchange, WinGet & Windows relay (`SWITCHCRAFT_ENABLED`) |

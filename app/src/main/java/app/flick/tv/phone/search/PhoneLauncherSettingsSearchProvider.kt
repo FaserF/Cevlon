@@ -86,18 +86,13 @@ class PhoneLauncherSettingsSearchProvider(
 
     private fun scoreSetting(entry: SearchableLauncherSetting, ql: String, explicit: Boolean): Int? {
         if (ql.isEmpty()) return if (explicit) 70 else null
-        val t = entry.title.lowercase(Locale.ROOT)
-        val s = entry.subtitle.lowercase(Locale.ROOT)
-        return when {
-            t == ql -> 118
-            t.startsWith(ql) -> 104
-            entry.keywords.any { it == ql } -> 102
-            entry.keywords.any { it.startsWith(ql) } -> 92
-            t.contains(ql) -> 84
-            entry.keywords.any { it.contains(ql) } -> 78
-            s.contains(ql) -> 56
-            else -> null
-        }
+        val score = de.faserf.search.CusmSearchScorer.scoreNormalized(
+            query = ql,
+            label = entry.title,
+            keywords = entry.keywords.joinToString(" "),
+            description = entry.subtitle,
+        )
+        return if (score <= 0.0) null else score.toInt()
     }
 
     private fun buildCatalog(): List<SearchableLauncherSetting> = listOf(

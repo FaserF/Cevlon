@@ -17,7 +17,6 @@ import app.flick.tv.homeassistant.HomeAssistantSetupPanel
 import app.flick.tv.homeassistant.HomeEntityPicker
 import app.flick.tv.homeassistant.HomeAssistantControlsPanel
 import app.flick.tv.integration.IntegrationPanel
-import app.flick.tv.updates.UpdatePanel
 import app.flick.tv.hometext.HomeTextPanel
 
 @Composable
@@ -68,8 +67,6 @@ internal fun HomePanels(panel: HomePanel?, state: HomeState, actions: HomeAction
         HomePanel.HomeText -> HomeTextPanel(state, actions,
             onIntegration = { onPanel(HomePanel.Integration) }, onBack = { onPanel(HomePanel.HomeAssistantSetup) })
         HomePanel.Integration -> IntegrationPanel(state, actions, onBack = { onPanel(HomePanel.HomeAssistantSetup) })
-        HomePanel.Updates -> UpdatePanel(state.update, actions.checkUpdates, actions.downloadUpdate,
-            actions.installUpdate, actions.cancelUpdate, onClose = { actions.cancelUpdate(); onPanel(HomePanel.Settings) })
         is HomePanel.HomeEntities -> HomeEntityPicker(state.haEntities, state.haConfiguration.controls, state.haBusy,
             state.haDiscoveryLoaded, actions.setHomeControl, actions.discoverHomeEntities, actions.showMessage,
             onBack = { onPanel(if (panel.fromControls) HomePanel.HomeAssistantControls else HomePanel.HomeAssistantSetup) })

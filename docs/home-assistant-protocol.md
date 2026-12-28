@@ -1,3 +1,10 @@
+---
+title: "Home Assistant Protocol"
+description: "Authenticated WebSocket Protocol 1 specification."
+group: "Smart Home"
+order: 42
+---
+
 # Home Assistant TV Connection (WebSocket Protocol 1)
 
 Protocol 1 uses Home Assistant's authenticated WebSocket API (`flick_tv/*` compatible from upstream `alphasixtyfive/flick-tv`). The Android connection is optional and runs separately from MQTT Auto-Discovery (`HaMqttBridgeService`) and the direct REST entity drawer.

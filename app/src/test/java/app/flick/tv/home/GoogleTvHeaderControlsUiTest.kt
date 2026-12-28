@@ -23,24 +23,32 @@ class GoogleTvHeaderControlsUiTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun nowPlayingPillDisplaysTitleAndDispatchesClicks() {
-        var pillClicks = 0
-        var castClicks = 0
+    fun omnipresentTvTopPillDisplaysTitleAndDispatchesPlayPauseWithoutDuplicateQuickRemote() {
+        var openClicks = 0
+        var toggleClicks = 0
+        val env = de.faserf.designsystem.media.NowPlayingEnvelope(
+            source = de.faserf.designsystem.media.NowPlayingSource.MUSIC,
+            title = "Evening Jazz",
+            subtitle = "Miles · Music",
+            isPlaying = true,
+        )
         composeRule.setContent {
-            HeaderNowPlayingPill(
-                title = "Evening Jazz",
-                isPlaying = true,
-                onClick = { pillClicks += 1 },
-                onCastClick = { castClicks += 1 },
+            de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer(
+                envelope = env,
+                presentation = de.faserf.designsystem.media.MiniPlayerPresentation.TV_TOP_PILL,
+                onOpenPlayer = { openClicks += 1 },
+                onTogglePlayPause = { toggleClicks += 1 },
+                onOpenQuickRemote = { },
+                showQuickRemote = false,
             )
         }
 
         composeRule.onNodeWithText("Evening Jazz").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
-        composeRule.onNodeWithContentDescription("Cast to device").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithContentDescription("Pause").assertIsDisplayed().performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
 
-        assertEquals(1, pillClicks)
-        assertEquals(1, castClicks)
+        assertEquals(1, openClicks)
+        assertEquals(1, toggleClicks)
     }
 
     @Test

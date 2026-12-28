@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
 
 from aiohttp import web
+from faserf_hub_core import (
+    HEAVY_WORK_RE,
+    classify_needs_background_worker,
+)
 
 from .calls import broadcast_event, strip_markdown_for_speech
 from .config import SUMMARY_MODEL
@@ -30,25 +33,7 @@ from .voice_oversight import (
 log = logging.getLogger("hub.voice_talker")
 talker_routes = web.RouteTableDef()
 _bg_tasks: set[asyncio.Task[object]] = set()
-
-HEAVY_WORK_RE = re.compile(
-    r"\b(?:"
-    r"implement(?:ier\w*)?|programmier\w*|refactor\w*|baue?\s+ein\w*|erstell\w*\s+ein\s+(?:pr|pull\s+request|skript|feature|repo)|"
-    r"fix(?:e)?\s+(?:den\s+bug|das\s+problem|die\s+ci|den\s+fehler)|"
-    r"analysier\w*\s+(?:das\s+repo|alle\s+dateien|die\s+logs)|"
-    r"deploy\w*| führe?\s+(?:pytest|tests|build)\s+aus|"
-    r"recherchier\w*\s+ausf[üu]hrlich|deep\s+research|starte?\s+einen?\s+agent(?:en)?"
-    r")\b",
-    re.IGNORECASE,
-)
-
-
-def classify_needs_background_worker(prompt: str) -> bool:
-    """Return True if the user's spoken turn requires heavy background worker execution."""
-    text = (prompt or "").strip()
-    if len(text) > 220:
-        return True
-    return bool(HEAVY_WORK_RE.search(text))
+__all__ = ["HEAVY_WORK_RE", "classify_needs_background_worker", "talker_routes", "voice_talker"]
 
 
 async def classify_needs_background_worker_smart(prompt: str) -> bool:

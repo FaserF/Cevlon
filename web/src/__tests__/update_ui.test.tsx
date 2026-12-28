@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { UpdateChangelogSheet } from "../components/UpdateChangelogSheet";
+import { triggerUpdateEngineCheck } from "../lib/ecosystemApi";
 import { UpdatesHubPanel } from "../components/UpdatesHubPanel";
 
 vi.mock("../lib/ecosystemApi", () => ({
@@ -67,7 +68,7 @@ vi.mock("../lib/ecosystemApi", () => ({
   clearSkipUpdateItem: vi.fn(),
   refreshManagedUpdateItem: vi.fn(),
   runUpdateProviderAction: vi.fn().mockResolvedValue({ ok: true, message: "Restart requested" }),
-  triggerUpdateEngineCheck: vi.fn(),
+  triggerUpdateEngineCheck: vi.fn().mockResolvedValue({ items: [] }),
 }));
 
 describe("UpdateChangelogSheet", () => {
@@ -94,12 +95,15 @@ describe("UpdateChangelogSheet", () => {
 });
 
 describe("UpdatesHubPanel", () => {
-  it("shows channel/interval controls and saves channel changes", async () => {
+  it("opens settings side sheet, switches channel, and triggers immediate re-check", async () => {
     render(<UpdatesHubPanel />);
-    const channelSelect = await screen.findByLabelText("Update channel");
-    fireEvent.change(channelSelect, { target: { value: "dev" } });
+    const settingsBtn = await screen.findByRole("button", { name: "Open update settings" });
+    fireEvent.click(settingsBtn);
+    const devRadio = await screen.findByRole("radio", { name: "Dev" });
+    fireEvent.click(devRadio);
     await waitFor(() => {
       expect(screen.getByText(/Saved: dev · 4h/)).toBeTruthy();
+      expect(triggerUpdateEngineCheck).toHaveBeenCalled();
     });
   });
 

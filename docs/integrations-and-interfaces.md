@@ -1,3 +1,10 @@
+---
+title: "Integrations & Interfaces"
+description: "Built-in home, network, cloud, MQTT, Matter, Cast, Phone Link, and messaging connectors."
+group: "Plugins & Integrations"
+order: 52
+---
+
 # Integrations, Connectors & Interfaces
 
 Cevlon acts as a **central protocol & interface hub** for the home. Every connector, media bridge, smart-home protocol, and remote transport can be configured independently at runtime — credentials are never hardcoded and are encrypted per platform.
@@ -106,7 +113,7 @@ See [Cinema, Music, Video & Cast](cinema-music-video-cast.md) for pipeline detai
 
 ## Related Documentation
 
-- [Plugins Standard & Catalog](plugins.md) — All 64 official plugins (`4` core OS/non-removable, `51` default-on, `9` opt-in) & sandbox runtimes
+- [Plugins Standard & Catalog](plugins.md) — All 69 official plugins ({{plugins.summary}}) & sandbox runtimes
 - [Windows Desktop & Remote Agent](windows-desktop.md) — `:8000/mcp`, Companion v2 `:8765`, 3-tier policy & 23-tool matrix
 - [Web PWA & Server Hub](web-and-server-hub.md) — Gateway routing, Docker image & feature flags
 - [Home Assistant Protocol](home-assistant-protocol.md) — WebSocket Protocol 1 reference

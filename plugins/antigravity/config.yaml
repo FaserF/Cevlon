@@ -61,7 +61,7 @@ options:
   proactive_alerts_enabled: true
   local_android_node_enabled: true
   default_mode: standard
-  relay_fallback: off
+  relay_fallback: "off"
   notification_center_enabled: true
   cinema_defer_to_phone: true
   inline_reply_notifications_enabled: true

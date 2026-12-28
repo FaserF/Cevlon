@@ -8,10 +8,18 @@
       "slug": "action-loop-assistant",
       "version": "1.0.0",
       "path": "action-loop-assistant",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -48,10 +56,18 @@
       "slug": "aegisbot",
       "version": "1.0.0",
       "path": "aegisbot",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -88,10 +104,18 @@
       "slug": "ambilight-spatial",
       "version": "1.0.0",
       "path": "ambilight-spatial",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -128,10 +152,26 @@
       "slug": "antigravity",
       "version": "1.0.0",
       "path": "antigravity",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-24",
-      "commit_count": 9,
+      "commit_count": 11,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "f84fcdd980f7a67daf30f824202c79e2a5d3e4e1",
+          "short_sha": "f84fcdd9",
+          "subject": "fix(plugins,app): align 69-plugin v2.1 mappings/tests, quote YAML list defaults, remove WorkManagerInitializer",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f84fcdd980f7a67daf30f824202c79e2a5d3e4e1"
+        },
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -216,10 +256,18 @@
       "slug": "app-store",
       "version": "1.0.0",
       "path": "app-store",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-24",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -260,14 +308,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=app-store",
       "app_link": "faserf-app://store/plugin/app-store"
     },
+    "backup": {
+      "slug": "backup",
+      "version": "1.0.0",
+      "path": "backup",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/backup/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/backup/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/backup",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20backup%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=backup",
+      "app_link": "faserf-app://store/plugin/backup"
+    },
     "cast-handoff": {
       "slug": "cast-handoff",
       "version": "1.0.0",
       "path": "cast-handoff",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -304,10 +384,18 @@
       "slug": "dbf-transit",
       "version": "1.0.0",
       "path": "dbf-transit",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -340,14 +428,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=dbf-transit",
       "app_link": "faserf-app://store/plugin/dbf-transit"
     },
+    "diagnostics": {
+      "slug": "diagnostics",
+      "version": "1.0.0",
+      "path": "diagnostics",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/diagnostics",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20diagnostics%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=diagnostics",
+      "app_link": "faserf-app://store/plugin/diagnostics"
+    },
     "eye-care-wellbeing": {
       "slug": "eye-care-wellbeing",
       "version": "1.0.0",
       "path": "eye-care-wellbeing",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -384,10 +504,18 @@
       "slug": "finance-hub",
       "version": "1.0.0",
       "path": "finance-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -424,10 +552,18 @@
       "slug": "google-home",
       "version": "1.0.0",
       "path": "google-home",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-24",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -472,10 +608,18 @@
       "slug": "ha-foodsharing-alerts",
       "version": "1.0.0",
       "path": "ha-foodsharing-alerts",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -504,10 +648,18 @@
       "slug": "ha-kadermanager-events",
       "version": "1.0.0",
       "path": "ha-kadermanager-events",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -544,10 +696,18 @@
       "slug": "ha-mail-hub-notify",
       "version": "1.0.0",
       "path": "ha-mail-hub-notify",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -576,10 +736,18 @@
       "slug": "ha-mydealz-deals",
       "version": "1.0.0",
       "path": "ha-mydealz-deals",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -608,10 +776,18 @@
       "slug": "hermes-ai",
       "version": "1.0.0",
       "path": "hermes-ai",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -648,10 +824,18 @@
       "slug": "homeassistant",
       "version": "1.0.0",
       "path": "homeassistant",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-23",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -696,10 +880,18 @@
       "slug": "integrations-hub",
       "version": "1.0.0",
       "path": "integrations-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -736,10 +928,18 @@
       "slug": "jellyfin",
       "version": "1.0.0",
       "path": "jellyfin",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-23",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -784,10 +984,18 @@
       "slug": "kids-profiles",
       "version": "1.0.0",
       "path": "kids-profiles",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -824,10 +1032,26 @@
       "slug": "media-hub",
       "version": "1.0.0",
       "path": "media-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-23",
-      "commit_count": 6,
+      "commit_count": 8,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "f84fcdd980f7a67daf30f824202c79e2a5d3e4e1",
+          "short_sha": "f84fcdd9",
+          "subject": "fix(plugins,app): align 69-plugin v2.1 mappings/tests, quote YAML list defaults, remove WorkManagerInitializer",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f84fcdd980f7a67daf30f824202c79e2a5d3e4e1"
+        },
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "f6ed7fe6a7eef8685d745a70aa0f9cd15ad1e504",
@@ -888,10 +1112,18 @@
       "slug": "messaging-hub",
       "version": "1.0.0",
       "path": "messaging-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-24",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -936,10 +1168,18 @@
       "slug": "morphe",
       "version": "1.0.0",
       "path": "morphe",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -976,10 +1216,18 @@
       "slug": "mqtt-bridge",
       "version": "1.0.0",
       "path": "mqtt-bridge",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1016,10 +1264,18 @@
       "slug": "nexscore",
       "version": "1.0.0",
       "path": "nexscore",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 5,
+      "commit_count": 6,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1072,10 +1328,18 @@
       "slug": "noise-janitor-digest",
       "version": "1.0.0",
       "path": "noise-janitor-digest",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1112,10 +1376,18 @@
       "slug": "notification-blocker",
       "version": "1.0.0",
       "path": "notification-blocker",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1148,14 +1420,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=notification-blocker",
       "app_link": "faserf-app://store/plugin/notification-blocker"
     },
+    "oidc-account-sync": {
+      "slug": "oidc-account-sync",
+      "version": "1.0.0",
+      "path": "oidc-account-sync",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
+          "short_sha": "2d9f64ec",
+          "subject": "feat(plugins,android,server): add Tier 2 internal system plugins and wire profiles/weather/phone-link cores",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/oidc-account-sync/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/oidc-account-sync/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20oidc-account-sync%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=oidc-account-sync",
+      "app_link": "faserf-app://store/plugin/oidc-account-sync"
+    },
     "omnidesk-peripherals": {
       "slug": "omnidesk-peripherals",
       "version": "1.0.0",
       "path": "omnidesk-peripherals",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1192,10 +1496,18 @@
       "slug": "omniroute",
       "version": "1.0.0",
       "path": "omniroute",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1232,10 +1544,18 @@
       "slug": "openwrt",
       "version": "1.0.0",
       "path": "openwrt",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1272,10 +1592,18 @@
       "slug": "otp-parcel-extractor",
       "version": "1.0.0",
       "path": "otp-parcel-extractor",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1312,10 +1640,18 @@
       "slug": "paperless",
       "version": "1.0.0",
       "path": "paperless",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1348,14 +1684,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=paperless",
       "app_link": "faserf-app://store/plugin/paperless"
     },
+    "phone-link": {
+      "slug": "phone-link",
+      "version": "1.0.0",
+      "path": "phone-link",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
+          "short_sha": "2d9f64ec",
+          "subject": "feat(plugins,android,server): add Tier 2 internal system plugins and wire profiles/weather/phone-link cores",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/phone-link/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/phone-link/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/phone-link",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20phone-link%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=phone-link",
+      "app_link": "faserf-app://store/plugin/phone-link"
+    },
     "private-dns": {
       "slug": "private-dns",
       "version": "1.0.0",
       "path": "private-dns",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1388,14 +1756,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=private-dns",
       "app_link": "faserf-app://store/plugin/private-dns"
     },
+    "profiles": {
+      "slug": "profiles",
+      "version": "1.0.0",
+      "path": "profiles",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
+          "short_sha": "2d9f64ec",
+          "subject": "feat(plugins,android,server): add Tier 2 internal system plugins and wire profiles/weather/phone-link cores",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/profiles/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/profiles/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/profiles",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20profiles%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=profiles",
+      "app_link": "faserf-app://store/plugin/profiles"
+    },
     "pwa-apps": {
       "slug": "pwa-apps",
       "version": "1.0.0",
       "path": "pwa-apps",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1432,10 +1832,18 @@
       "slug": "routines",
       "version": "1.0.0",
       "path": "routines",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1472,10 +1880,18 @@
       "slug": "seerr",
       "version": "1.0.0",
       "path": "seerr",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-23",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1520,10 +1936,18 @@
       "slug": "shielddns",
       "version": "1.0.0",
       "path": "shielddns",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1560,10 +1984,18 @@
       "slug": "shorts-hub",
       "version": "1.0.0",
       "path": "shorts-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1600,10 +2032,18 @@
       "slug": "smart-reply-drafter",
       "version": "1.0.0",
       "path": "smart-reply-drafter",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1640,10 +2080,18 @@
       "slug": "soundscapes",
       "version": "1.0.0",
       "path": "soundscapes",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1680,10 +2128,18 @@
       "slug": "source-android-os",
       "version": "1.0.0",
       "path": "source-android-os",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1712,10 +2168,18 @@
       "slug": "source-ha-notifications",
       "version": "1.0.0",
       "path": "source-ha-notifications",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1744,10 +2208,18 @@
       "slug": "source-redroid",
       "version": "1.0.0",
       "path": "source-redroid",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1776,10 +2248,18 @@
       "slug": "source-system-live",
       "version": "1.0.0",
       "path": "source-system-live",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1808,10 +2288,18 @@
       "slug": "source-wellbeing",
       "version": "1.0.0",
       "path": "source-wellbeing",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1840,10 +2328,18 @@
       "slug": "source-windows-os",
       "version": "1.0.0",
       "path": "source-windows-os",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1872,10 +2368,18 @@
       "slug": "streaming-hub",
       "version": "1.0.0",
       "path": "streaming-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-24",
-      "commit_count": 4,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1920,10 +2424,18 @@
       "slug": "switchcraft",
       "version": "1.0.0",
       "path": "switchcraft",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1960,10 +2472,18 @@
       "slug": "tailscale",
       "version": "1.0.0",
       "path": "tailscale",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -1996,14 +2516,46 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tailscale",
       "app_link": "faserf-app://store/plugin/tailscale"
     },
+    "themes": {
+      "slug": "themes",
+      "version": "1.0.0",
+      "path": "themes",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/themes/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/themes/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/themes",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20themes%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=themes",
+      "app_link": "faserf-app://store/plugin/themes"
+    },
     "tv-remote": {
       "slug": "tv-remote",
       "version": "1.0.0",
       "path": "tv-remote",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2036,14 +2588,70 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tv-remote",
       "app_link": "faserf-app://store/plugin/tv-remote"
     },
+    "tv-studio": {
+      "slug": "tv-studio",
+      "version": "1.0.0",
+      "path": "tv-studio",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
+          "short_sha": "2d9f64ec",
+          "subject": "feat(plugins,android,server): add Tier 2 internal system plugins and wire profiles/weather/phone-link cores",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/tv-studio/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/tv-studio/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-studio",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-studio%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=tv-studio",
+      "app_link": "faserf-app://store/plugin/tv-studio"
+    },
+    "universal-search": {
+      "slug": "universal-search",
+      "version": "1.0.0",
+      "path": "universal-search",
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-28",
+      "commit_count": 1,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        }
+      ],
+      "store_url": "https://faserf.github.io/Cevlon/store/universal-search/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/universal-search/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20universal-search%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=universal-search",
+      "app_link": "faserf-app://store/plugin/universal-search"
+    },
     "update-source-android-system": {
       "slug": "update-source-android-system",
       "version": "1.0.0",
       "path": "update-source-android-system",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2072,10 +2680,18 @@
       "slug": "update-source-apps",
       "version": "1.0.0",
       "path": "update-source-apps",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2104,10 +2720,18 @@
       "slug": "update-source-homeassistant",
       "version": "1.0.0",
       "path": "update-source-homeassistant",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2144,10 +2768,27 @@
       "slug": "update-source-jellyfin",
       "version": "1.0.0",
       "path": "update-source-jellyfin",
-      "updated_at": "",
-      "created_at": "",
-      "commit_count": 0,
-      "changelog": [],
+      "updated_at": "2026-12-28",
+      "created_at": "2026-12-27",
+      "commit_count": 2,
+      "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
+        {
+          "date": "2026-12-27",
+          "sha": "210cfd56f6c2a85d24031e54543669a753323977",
+          "short_sha": "210cfd56",
+          "subject": "feat(updater): integrate centralized Jellyfin plugin and server updates",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/210cfd56f6c2a85d24031e54543669a753323977"
+        }
+      ],
       "store_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
       "docs_url": "https://faserf.github.io/Cevlon/store/update-source-jellyfin/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/update-source-jellyfin",
@@ -2159,10 +2800,26 @@
       "slug": "update-source-launcher-ota",
       "version": "1.0.0",
       "path": "update-source-launcher-ota",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 5,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "f84fcdd980f7a67daf30f824202c79e2a5d3e4e1",
+          "short_sha": "f84fcdd9",
+          "subject": "fix(plugins,app): align 69-plugin v2.1 mappings/tests, quote YAML list defaults, remove WorkManagerInitializer",
+          "type": "fix",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/f84fcdd980f7a67daf30f824202c79e2a5d3e4e1"
+        },
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2199,10 +2856,18 @@
       "slug": "update-source-launcher-plugins",
       "version": "1.0.0",
       "path": "update-source-launcher-plugins",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2231,10 +2896,18 @@
       "slug": "update-source-morphe",
       "version": "1.0.0",
       "path": "update-source-morphe",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2263,10 +2936,18 @@
       "slug": "updates-hub",
       "version": "1.0.0",
       "path": "updates-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2303,10 +2984,18 @@
       "slug": "video-hub",
       "version": "1.0.0",
       "path": "video-hub",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2343,10 +3032,18 @@
       "slug": "virtual-android",
       "version": "1.0.0",
       "path": "virtual-android",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 3,
+      "commit_count": 4,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2379,110 +3076,53 @@
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=virtual-android",
       "app_link": "faserf-app://store/plugin/virtual-android"
     },
-    "backup": {
-      "updated_at": "2026-12-28",
-      "created_at": "2026-12-28",
-      "commit_count": 1,
-      "changelog": [
-        {
-          "date": "2026-12-28",
-          "sha": "0000000000000000000000000000000000000000",
-          "short_sha": "tier1",
-          "subject": "feat(plugins): add internal backup system plugin (v2.1)",
-          "type": "feat",
-          "commit_url": ""
-        }
-      ],
-      "store_url": "https://faserf.github.io/Cevlon/store/backup/",
-      "docs_url": "https://faserf.github.io/Cevlon/store/backup/",
-      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/backup",
-      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+backup%5D+&labels=plugin",
-      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=backup",
-      "app_link": "faserf-app://store/plugin/backup"
-    },
-    "diagnostics": {
-      "updated_at": "2026-12-28",
-      "created_at": "2026-12-28",
-      "commit_count": 1,
-      "changelog": [
-        {
-          "date": "2026-12-28",
-          "sha": "0000000000000000000000000000000000000000",
-          "short_sha": "tier1",
-          "subject": "feat(plugins): add internal diagnostics system plugin (v2.1)",
-          "type": "feat",
-          "commit_url": ""
-        }
-      ],
-      "store_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
-      "docs_url": "https://faserf.github.io/Cevlon/store/diagnostics/",
-      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/diagnostics",
-      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+diagnostics%5D+&labels=plugin",
-      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=diagnostics",
-      "app_link": "faserf-app://store/plugin/diagnostics"
-    },
-    "universal-search": {
-      "updated_at": "2026-12-28",
-      "created_at": "2026-12-28",
-      "commit_count": 1,
-      "changelog": [
-        {
-          "date": "2026-12-28",
-          "sha": "0000000000000000000000000000000000000000",
-          "short_sha": "tier1",
-          "subject": "feat(plugins): add internal universal-search system plugin (v2.1)",
-          "type": "feat",
-          "commit_url": ""
-        }
-      ],
-      "store_url": "https://faserf.github.io/Cevlon/store/universal-search/",
-      "docs_url": "https://faserf.github.io/Cevlon/store/universal-search/",
-      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search",
-      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+universal-search%5D+&labels=plugin",
-      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=universal-search",
-      "app_link": "faserf-app://store/plugin/universal-search"
-    },
     "wallpaper-screensaver": {
+      "slug": "wallpaper-screensaver",
+      "version": "1.0.0",
+      "path": "wallpaper-screensaver",
       "updated_at": "2026-12-28",
       "created_at": "2026-12-28",
       "commit_count": 1,
       "changelog": [
         {
           "date": "2026-12-28",
-          "sha": "0000000000000000000000000000000000000000",
-          "short_sha": "tier1",
-          "subject": "feat(plugins): add internal wallpaper-screensaver system plugin (v2.1)",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
           "type": "feat",
-          "commit_url": ""
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
         }
       ],
       "store_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
       "docs_url": "https://faserf.github.io/Cevlon/store/wallpaper-screensaver/",
       "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/wallpaper-screensaver",
-      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+wallpaper-screensaver%5D+&labels=plugin",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20wallpaper-screensaver%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=wallpaper-screensaver",
       "app_link": "faserf-app://store/plugin/wallpaper-screensaver"
     },
-    "themes": {
+    "weather": {
+      "slug": "weather",
+      "version": "1.0.0",
+      "path": "weather",
       "updated_at": "2026-12-28",
       "created_at": "2026-12-28",
       "commit_count": 1,
       "changelog": [
         {
           "date": "2026-12-28",
-          "sha": "0000000000000000000000000000000000000000",
-          "short_sha": "tier1",
-          "subject": "feat(plugins): add internal themes system plugin (v2.1)",
+          "sha": "2d9f64ec2906c845c62900d54f8966f10564ee81",
+          "short_sha": "2d9f64ec",
+          "subject": "feat(plugins,android,server): add Tier 2 internal system plugins and wire profiles/weather/phone-link cores",
           "type": "feat",
-          "commit_url": ""
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/2d9f64ec2906c845c62900d54f8966f10564ee81"
         }
       ],
-      "store_url": "https://faserf.github.io/Cevlon/store/themes/",
-      "docs_url": "https://faserf.github.io/Cevlon/store/themes/",
-      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/themes",
-      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+themes%5D+&labels=plugin",
-      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=themes",
-      "app_link": "faserf-app://store/plugin/themes"
+      "store_url": "https://faserf.github.io/Cevlon/store/weather/",
+      "docs_url": "https://faserf.github.io/Cevlon/store/weather/",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/weather",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20weather%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=weather",
+      "app_link": "faserf-app://store/plugin/weather"
     }
   },
   "audio_extensions": {
@@ -2635,10 +3275,18 @@
     "custom-audio-provider": {
       "slug": "custom-audio-provider",
       "path": "examples/custom-audio-provider",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2666,10 +3314,18 @@
     "custom-media-connector": {
       "slug": "custom-media-connector",
       "path": "examples/custom-media-connector",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2697,10 +3353,18 @@
     "custom-rest-interface": {
       "slug": "custom-rest-interface",
       "path": "examples/custom-rest-interface",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",
@@ -2728,10 +3392,18 @@
     "hello-virtual-app": {
       "slug": "hello-virtual-app",
       "path": "examples/hello-virtual-app",
-      "updated_at": "2026-12-27",
+      "updated_at": "2026-12-28",
       "created_at": "2026-12-26",
-      "commit_count": 2,
+      "commit_count": 3,
       "changelog": [
+        {
+          "date": "2026-12-28",
+          "sha": "060833b8d77a7aa596c835d03cb292e270043b50",
+          "short_sha": "060833b8",
+          "subject": "feat(plugins,server): migrate 64 plugins to v2.1 with Tier 1 system plugins and HA update/system API",
+          "type": "feat",
+          "commit_url": "https://github.com/FaserF/Cevlon/commit/060833b8d77a7aa596c835d03cb292e270043b50"
+        },
         {
           "date": "2026-12-27",
           "sha": "7f0b52d67eb80de3691aa0ee83149ff66c5f8e13",

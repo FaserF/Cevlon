@@ -5,7 +5,7 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { statsAssetsVitePlugin } from "./scripts/ensureStatsAssets.mjs";
 
-const identityPath = resolve(__dirname, "../app-identity.json");
+const identityPath = resolve(import.meta.dirname, "../app-identity.json");
 const appIdentityRaw = JSON.parse(readFileSync(identityPath, "utf-8")) as {
   displayName: string;
   shortName: string;
@@ -45,9 +45,9 @@ const appIdentity = {
   version: appIdentityRaw.version || "",
 };
 
-const faserfNotificationsEntry = resolve(__dirname, "src/lib/faserf-notifications/index.ts");
-const localAddonUiDist = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
-const localAddonUiCss = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
+const faserfNotificationsEntry = resolve(import.meta.dirname, "src/lib/faserf-notifications/index.ts");
+const localAddonUiDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
+const localAddonUiCss = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
 const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiCss);
 
 export default defineConfig({
@@ -70,8 +70,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     statsAssetsVitePlugin({
-      repoRoot: resolve(__dirname, ".."),
-      assetsDir: resolve(__dirname, "src/assets"),
+      repoRoot: resolve(import.meta.dirname, ".."),
+      assetsDir: resolve(import.meta.dirname, "src/assets"),
       repoName: appIdentity.slug || "cevlon",
     }),
     {
@@ -80,7 +80,7 @@ export default defineConfig({
         return html.replace(/<title>.*?<\/title>/, `<title>${appIdentity.displayName}</title>`);
       },
       generateBundle() {
-        const manifestPath = resolve(__dirname, "public/manifest.webmanifest");
+        const manifestPath = resolve(import.meta.dirname, "public/manifest.webmanifest");
         const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as Record<string, unknown>;
         manifest.name = appIdentity.displayName;
         manifest.short_name = appIdentity.shortName;
@@ -110,8 +110,8 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        "cast-receiver": resolve(__dirname, "src/cast-receiver/receiver.ts"),
+        main: resolve(import.meta.dirname, "index.html"),
+        "cast-receiver": resolve(import.meta.dirname, "src/cast-receiver/receiver.ts"),
       },
       output: {
         entryFileNames: (chunk) =>

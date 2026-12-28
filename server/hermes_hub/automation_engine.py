@@ -11,6 +11,8 @@ import xml.etree.ElementTree as ET
 from typing import Any
 
 from aiohttp import web
+from faserf_hub_core import find_entry_nodes
+from faserf_hub_core import safe_xml_fromstring as _safe_xml_fromstring
 
 from .auth import request_user
 from .config import DATA_DIR
@@ -19,21 +21,6 @@ from .routines_routes import load_all_routines
 
 log = logging.getLogger("hub.automation_engine")
 automation_routes = web.RouteTableDef()
-
-try:
-    from defusedxml import ElementTree as _DEFUSED_ET
-except ImportError:
-    _DEFUSED_ET = None
-
-
-def _safe_xml_fromstring(xml_text: str) -> ET.Element:
-    """Parse XML safely via defusedxml when installed, rejecting DTD/ENTITY declarations."""
-    if _DEFUSED_ET is not None:
-        return _DEFUSED_ET.fromstring(xml_text)
-    upper = xml_text.upper()
-    if "<!DOCTYPE" in upper or "<!ENTITY" in upper:
-        raise ET.ParseError("XML DTD/ENTITY declarations are prohibited")
-    return ET.fromstring(xml_text)
 
 FLOWS_FILE = os.path.join(DATA_DIR, "automation_flows.json")
 RUNS_FILE = os.path.join(DATA_DIR, "automation_runs.json")
@@ -46,7 +33,7 @@ def _load_runs() -> dict[str, list[dict[str, Any]]]:
         with open(RUNS_FILE, encoding="utf-8") as f:
             data = json.load(f)
             return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
 
 
@@ -121,8 +108,7 @@ async def execute_flow_on_hub(flow: dict[str, Any], uid: str) -> dict[str, Any]:
     """Execute automation flow graph nodes sequentially following true/false branches and record trace."""
     nodes_by_id = {str(n.get("id")): n for n in (flow.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
     edges = [e for e in (flow.get("edges") or []) if isinstance(e, dict)]
-    incoming = {str(e.get("to")) for e in edges if e.get("to")}
-    queue = [nid for nid in nodes_by_id if nid not in incoming] or list(nodes_by_id.keys())[:1]
+    queue = find_entry_nodes(flow)
     visited: set[str] = set()
     steps: list[dict[str, Any]] = []
     failed = 0
@@ -311,7 +297,7 @@ async def api_save_flow(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)
@@ -395,7 +381,7 @@ async def api_import_automation(request: web.Request) -> web.Response:
         return web.json_response({"error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     xml_text = str(body.get("xml") or "").strip()
     if not xml_text:

@@ -306,6 +306,11 @@ internal fun TvShellCoordinator(
     }
     var nowPlayingBarVisible by remember { mutableStateOf(false) }
     var homePanelOpen by remember { mutableStateOf(false) }
+    val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
+    val unifiedMediaActions = if (playbackReady) app.flick.tv.media.rememberUnifiedMediaActions(ecosystem, activeEnvelope) else null
+    val heroVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && heroBrowse != null && heroBrowse.items.isNotEmpty()
+    val continueVisibleOnStart = selectedTab == LauncherTab.ForYou && !ecoCfg.appsOnlyMode && state.settings.showContinue && effectiveChannels.any { it.id == "continue_watching" && it.visible }
+    val homeStageOwnsNowPlaying = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled && (heroVisibleOnStart || continueVisibleOnStart)
     val subScrimAlpha by animateFloatAsState(subTabScrimAlpha(selectedTab != LauncherTab.ForYou), tween(200), label = "subViewScrim")
     if (subScrimAlpha > 0.01f) {
         Box(Modifier.fillMaxSize().background(M3ExpressiveTokens.SurfaceBase.copy(alpha = subScrimAlpha)))
@@ -393,6 +398,8 @@ internal fun TvShellCoordinator(
                     pluginQuickBar = if (ecoCfg.appsOnlyMode) null else ({
                         PluginOverlayQuickBar(ecoCfg, activeProfile.child, 56.dp, ecosystem::openOverlay)
                     }),
+                    nowPlayingEnvelope = if (ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled) activeEnvelope else de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
+                    unifiedMediaActions = unifiedMediaActions,
                 )
             } else TvSubTabContent(
                 tab = tab,
@@ -451,16 +458,13 @@ internal fun TvShellCoordinator(
                 onUnavailableTabClick = { t -> promptTargetForUnavailableTab(ecoCfg, t)?.let { configurePromptTarget = it } },
                 showMiniPlayer = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled,
                 nowPlayingTitle = miniPlayer.second, nowPlayingPlaying = miniPlayer.third,
-                onOpenNowPlaying = { onShowNowPlaying(true) },
-                nowPlayingEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else null,
+                onOpenNowPlaying = { onShowNowPlaying(true) }, nowPlayingEnvelope = if (playbackReady) activeEnvelope else null,
+                onToggleNowPlayingPlayPause = unifiedMediaActions?.onTogglePlayPause, homeStageOwnsNowPlaying = homeStageOwnsNowPlaying,
                 onOpenQuickRemote = { TvRemoteSessionCoordinator.toggleFloatingRemote() },
                 notificationCount = smartFeed.count { it.id == "ha_alert" || it.id == "ha_calendar" || it.id.startsWith("hub_") },
-                onOpenNotifications = { onShowNotificationsDrawer(true) },
-                clock24 = state.settings.clock24, showWeather = state.settings.showWeather, weather = state.weather,
-                onMoveDown = { markUserActivity(); focusTabAction?.invoke() },
-                onOpenTvInputs = if (connectedTvInputs.isNotEmpty()) ({ showTvInputsDialog = true }) else null,
-                onOpenSearch = { markUserActivity(); showGoogleTvSearch = true },
-                playbackController = if (playbackReady) ecosystem.playbackController else null, videoHubController = if (playbackReady) ecosystem.videoHubController else null,
+                onOpenNotifications = { onShowNotificationsDrawer(true) }, clock24 = state.settings.clock24, showWeather = state.settings.showWeather, weather = state.weather,
+                onMoveDown = { markUserActivity(); focusTabAction?.invoke() }, onOpenTvInputs = if (connectedTvInputs.isNotEmpty()) ({ showTvInputsDialog = true }) else null,
+                onOpenSearch = { markUserActivity(); showGoogleTvSearch = true }, playbackController = if (playbackReady) ecosystem.playbackController else null, videoHubController = if (playbackReady) ecosystem.videoHubController else null,
                 smartGroupingEnabled = !ecoCfg.pinMediaTabsToTvHome, onNowPlayingVisibleChanged = { nowPlayingBarVisible = it },
                 focusActiveTabTrigger = headerFocusTrigger, modifier = Modifier.align(Alignment.TopCenter).focusProperties { canFocus = !modalBlockingHome },
             )

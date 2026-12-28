@@ -161,7 +161,7 @@ header nav[aria-label="Primary navigation"] {
 }
 
 /* Guarantee WCAG AA (>= 6.7:1) contrast on solid-accent buttons across all themes in axe-core */
-:is(:root, html[data-faserf-theme], html[data-faserf-theme], html[data-faserf-oled]) [class*="bg-[var(--faserf-accent)]"] {
+:is(:root, html[data-faserf-theme], html[data-theme], html[data-faserf-oled]) [class*="bg-[var(--faserf-accent)]"] {
   background-color: #1d4ed8;
   color: #ffffff;
 }

@@ -162,6 +162,8 @@ fun GoogleTvTopTabs(
     nowPlayingPlaying: Boolean = false,
     onOpenNowPlaying: () -> Unit = {},
     nowPlayingEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope? = null,
+    onToggleNowPlayingPlayPause: (() -> Unit)? = null,
+    homeStageOwnsNowPlaying: Boolean = false,
     onOpenQuickRemote: (() -> Unit)? = null,
     notificationCount: Int = 0,
     onOpenNotifications: () -> Unit = {},
@@ -412,19 +414,22 @@ fun GoogleTvTopTabs(
                         onClick = onOpenTvInputs,
                     )
                 }
-                if (showMiniPlayer && nowPlayingEnvelope?.isActive == true) {
+                val showHeaderPill = showMiniPlayer && !homeStageOwnsNowPlaying && nowPlayingEnvelope?.isActive == true
+                if (showHeaderPill && nowPlayingEnvelope != null) {
                     de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer(
                         envelope = nowPlayingEnvelope,
                         presentation = de.faserf.designsystem.media.MiniPlayerPresentation.TV_TOP_PILL,
                         onOpenPlayer = onOpenNowPlaying,
                         onTogglePlayPause = {
-                            if (nowPlayingEnvelope.source == de.faserf.designsystem.media.NowPlayingSource.MUSIC) {
+                            if (onToggleNowPlayingPlayPause != null) onToggleNowPlayingPlayPause()
+                            else if (nowPlayingEnvelope.source == de.faserf.designsystem.media.NowPlayingSource.MUSIC) {
                                 playbackController?.togglePlayPause()
                             } else onOpenNowPlaying()
                         },
-                        onOpenQuickRemote = onOpenQuickRemote,
+                        showQuickRemote = false,
                     )
-                } else if (onOpenQuickRemote != null) {
+                }
+                if (onOpenQuickRemote != null) {
                     MinimalIconButton(
                         icon = Icons.Default.SettingsRemote,
                         desc = "Quick Remote",
@@ -484,16 +489,8 @@ fun GoogleTvTopTabs(
                 }
             }
         }
-        // Integrated Now Playing bar docked cleanly below the header (never overlaps tabs or clock).
-        if (showMiniPlayer) {
-            NowPlayingSubBar(
-                onOpenMediaHub = onOpenNowPlaying, playbackController = playbackController,
-                videoHubController = videoHubController, onCastClick = onCastClick,
-                onVisibilityChanged = onNowPlayingVisibleChanged,
-                modifier = Modifier.onPreviewKeyEvent { ev ->
-                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown && ev.nativeKeyEvent.repeatCount == 0 && onMoveDown != null) { onMoveDown(); true } else false
-                },
-            )
-        } else { LaunchedEffect(Unit) { onNowPlayingVisibleChanged(false) } }
+        // Strict single-surface rule: active media renders inside the Split Hero Stage / Continue
+        // lead card on Start, or as the single header pill on sub-tabs (never as a shifting sub-bar).
+        LaunchedEffect(Unit) { onNowPlayingVisibleChanged(false) }
     }
 }

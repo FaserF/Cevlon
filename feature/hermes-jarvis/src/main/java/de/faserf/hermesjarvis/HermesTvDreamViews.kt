@@ -325,51 +325,27 @@ internal fun Context.renderDreamIntelligence(
     rotationIndex: Int,
     scenario: String = "ambient",
 ) {
-    val showWeather = settings.showWeather && intelligence.weatherFormatted.isNotBlank()
+    val showWeather = settings.showWeather
+    val canonical = buildCanonicalDreamSnapshot(intelligence)
     ui.weatherSection.visibility = if (showWeather) View.VISIBLE else View.GONE
-    ui.weatherMainTv.text = intelligence.weatherFormatted
+    ui.weatherMainTv.text = canonical.weatherTemp
 
     val (condLabel, subDetails) = splitDreamWeatherMeta(intelligence.weatherSubtitle, intelligence.location)
     ui.weatherCondTv.visibility = View.GONE
     val combinedSub = listOf(condLabel, subDetails).filter(String::isNotBlank).joinToString(" · ")
+        .ifBlank { de.faserf.common.screensaver.CanonicalScreensaverFormat.PLACEHOLDER }
     ui.weatherSubTv.text = if (vis.showAmbientExtras) combinedSub else ""
-    ui.weatherSubTv.visibility = if (vis.showAmbientExtras && combinedSub.isNotBlank()) View.VISIBLE else View.GONE
+    ui.weatherSubTv.visibility = if (vis.showAmbientExtras) View.VISIBLE else View.GONE
 
-    ui.hourlyRow.removeAllViews()
-    if (vis.showHourlyForecast) {
-        intelligence.hourlyForecast.take(4).forEachIndexed { idx, slot ->
-            val chip = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                background = dreamRoundedBg(GLASS_FILL, 10, 1f, GLASS_BORDER)
-                setPadding(dreamDp(10), dreamDp(5), dreamDp(10), dreamDp(5))
-            }
-            chip.addView(TextView(this).apply {
-                text = "${slot.time} ${slot.icon} "
-                textSize = 10.5f
-                setTextColor(Color.parseColor("#CBD5E1"))
-            })
-            chip.addView(TextView(this).apply {
-                text = slot.temp
-                textSize = 10.5f
-                setTypeface(null, Typeface.BOLD)
-                setTextColor(Color.WHITE)
-            })
-            ui.hourlyRow.addView(
-                chip,
-                LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {
-                    if (idx > 0) marginStart = dreamDp(6)
-                },
-            )
-        }
-    }
-    ui.hourlyRow.visibility = if (vis.showHourlyForecast && ui.hourlyRow.childCount > 0) View.VISIBLE else View.GONE
+    renderCanonicalHourlyChips(ui.hourlyRow, canonical, vis.showHourlyForecast)
 
     ui.warningTv.text = intelligence.warning.trim()
     ui.warningChip.visibility = if (vis.showAmbientExtras && intelligence.warning.isNotBlank()) View.VISIBLE else View.GONE
 
     if (vis.showAmbientExtras) {
-        val statusLabels = stage.statusPills.map { it.label }.ifEmpty { intelligence.kpis.take(3) }
+        val statusLabels = stage.statusPills.map { it.label }
+            .ifEmpty { intelligence.kpis.take(3) }
+            .ifEmpty { canonical.kpis.map { "${it.label}: ${it.value}" } }
         when (scenario) {
             "night-clock" -> {
                 ui.insightsRow.visibility = View.GONE
@@ -384,7 +360,11 @@ internal fun Context.renderDreamIntelligence(
                 renderDreamKpis(ui.kpiStripRow, statusLabels, 0)
             }
             else -> {
-                renderDreamSpotlightStage(ui.insightsRow, stage, rotationIndex)
+                if (stage.rotatingItems.isEmpty() && stage.primaryCard == null) {
+                    renderDreamInsights(ui.insightsRow, canonicalPlaceholderInsights(canonical), 0, maxVisible = 2)
+                } else {
+                    renderDreamSpotlightStage(ui.insightsRow, stage, rotationIndex)
+                }
                 renderDreamKpis(ui.kpiStripRow, statusLabels, 0)
             }
         }

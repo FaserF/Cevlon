@@ -72,7 +72,6 @@ internal fun TvShellOverlays(
             onOpenPrimary = {
                 onDismissQrCard()
                 when {
-                    activeCard.id == "media_now_playing" -> onShowNowPlaying(true)
                     activeCard.id.startsWith("ha_") -> onSelectTab(LauncherTab.HomeAssistant)
                     activeCard.id == "seerr_pick" || activeCard.id == "media_hub_smart" -> onSelectTab(LauncherTab.Seerr)
                     activeCard.id == "ai_music_pick" -> onSelectTab(LauncherTab.Music)

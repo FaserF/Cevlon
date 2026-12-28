@@ -255,6 +255,7 @@ internal fun MediaContinueChannelBody(
     showSourceBadge: Boolean = true,
     showItemTitle: Boolean = true,
     showProgress: Boolean = true,
+    leadMediaCard: (@androidx.compose.runtime.Composable () -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
         if (showTitle) {
@@ -277,6 +278,11 @@ internal fun MediaContinueChannelBody(
             horizontalArrangement = Arrangement.spacedBy(18.dp),
             contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 10.dp, bottom = 12.dp),
         ) {
+            if (leadMediaCard != null) {
+                item(key = "media:continue:lead", contentType = "media_lead_card") {
+                    leadMediaCard()
+                }
+            }
             itemsIndexed(
                 items,
                 key = { _, item -> if (isChannel) "${keyPrefix}${item.id}" else item.id },

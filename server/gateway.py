@@ -412,13 +412,17 @@ def create_gateway_app(
                 last_exc = exc
                 msg = str(exc).lower()
                 is_closing = (
-                    isinstance(exc, (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError))
+                    isinstance(
+                        exc, (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError, aiohttp.ClientConnectorError)
+                    )
                     or "closing transport" in msg
                 )
                 if request.transport is None or request.transport.is_closing():
                     log.debug("Client transport closed before upstream response (%s)", _redact_url(target_url))
                     return web.Response(status=499)
                 if idempotent and is_closing and attempt + 1 < max_attempts:
+                    if isinstance(exc, aiohttp.ClientConnectorError):
+                        await asyncio.sleep(0.25)
                     continue
                 if isinstance(exc, RuntimeError) and "closing transport" not in msg:
                     raise

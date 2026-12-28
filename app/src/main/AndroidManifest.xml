@@ -139,6 +139,16 @@
         <receiver android:name="de.faserf.updater.UpdateResultReceiver" android:exported="false" />
         <receiver android:name="de.faserf.integrations.virtualandroid.VirtualAndroidNotificationDismissReceiver" android:exported="false" />
         <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+        <provider
             android:name="ai.onnxruntime.TelemetryInitializer"
             android:authorities="${applicationId}.onnxruntime.telemetry"
             tools:ignore="MissingClass"

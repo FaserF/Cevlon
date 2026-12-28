@@ -13,20 +13,24 @@ from aiohttp import web
 
 from . import __version__
 from .auth import request_user
+from .system_plugins_tier2 import TIER2_SLUGS, dispatch_tier2_action, read_tier2_state
 from .update_engine_api import _serialize_ha_update_item, get_update_engine
 
 log = logging.getLogger("hub.system_plugins")
 system_plugins_routes = web.RouteTableDef()
 
-CORE_SYSTEM_SLUGS: frozenset[str] = frozenset(
-    {
-        "updates-hub",
-        "backup",
-        "diagnostics",
-        "universal-search",
-        "wallpaper-screensaver",
-        "themes",
-    }
+CORE_SYSTEM_SLUGS: frozenset[str] = (
+    frozenset(
+        {
+            "updates-hub",
+            "backup",
+            "diagnostics",
+            "universal-search",
+            "wallpaper-screensaver",
+            "themes",
+        }
+    )
+    | TIER2_SLUGS
 )
 _START_TIME = time.monotonic()
 _ACTIVE_THEME = "midnight"
@@ -155,6 +159,8 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "entities": {"sensor.cevlon_active_theme": _ACTIVE_THEME},
             "available_themes": ["midnight", "graphite", "warm"],
         }
+    if slug in TIER2_SLUGS:
+        return read_tier2_state(slug)
     return None
 
 
@@ -215,6 +221,8 @@ async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": f"unknown system plugin: {slug}"}, status=404)
     if slug == "updates-hub":
         return await _dispatch_update_action(action, body)
+    if slug in TIER2_SLUGS:
+        return dispatch_tier2_action(slug, action, body)
     if slug == "backup":
         if action == "backup.list":
             return web.json_response({"ok": True, "backups": _list_backups()})

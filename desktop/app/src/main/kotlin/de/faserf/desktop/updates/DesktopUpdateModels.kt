@@ -1,17 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.updates
 
+import de.faserf.updater.ChangelogParser
+import de.faserf.updater.ChannelSelector
+import de.faserf.updater.ReleaseInfo
+import de.faserf.updater.UpdateChannel
+import de.faserf.updater.UpdatePolicyRules
+import de.faserf.updater.VersionPrecedence
+
 enum class DesktopUpdateChannel(val wire: String, val label: String) {
     STABLE("stable", "Stable"),
     BETA("beta", "Beta"),
     DEV("dev", "Dev");
 
+    fun toShared(): UpdateChannel = when (this) {
+        STABLE -> UpdateChannel.STABLE
+        BETA -> UpdateChannel.BETA
+        DEV -> UpdateChannel.DEV
+    }
+
     companion object {
-        fun fromWire(value: String?): DesktopUpdateChannel = when (value?.trim()?.lowercase()) {
-            "beta", "rc", "prerelease" -> BETA
-            "dev", "nightly", "alpha" -> DEV
-            else -> STABLE
+        fun fromShared(ch: UpdateChannel): DesktopUpdateChannel = when (ch) {
+            UpdateChannel.STABLE -> STABLE
+            UpdateChannel.BETA -> BETA
+            UpdateChannel.DEV -> DEV
         }
+
+        fun fromWire(value: String?): DesktopUpdateChannel =
+            fromShared(UpdatePolicyRules.normalizeChannel(value))
     }
 }
 
@@ -71,7 +87,7 @@ data class DesktopAvailableUpdate(
 data class DesktopUpdateState(
     val currentVersion: String = "0.5.0",
     val channel: DesktopUpdateChannel = DesktopUpdateChannel.STABLE,
-    val checkIntervalHours: Int = 24,
+    val checkIntervalHours: Int = UpdatePolicyRules.DEFAULT_INTERVAL_HOURS,
     val autoPolicy: DesktopAutoUpdatePolicy = DesktopAutoUpdatePolicy.CHECK_NOTIFY,
     val phase: DesktopUpdatePhase = DesktopUpdatePhase.IDLE,
     val available: DesktopAvailableUpdate? = null,
@@ -86,11 +102,14 @@ data class DesktopUpdateState(
     val message: String? = null,
 )
 
-/** Pure-Kotlin SemVer comparison, channel filtering, and multi-version changelog parsing. */
+/**
+ * Thin delegate to `FaserF/repo-template`'s shared pure-Kotlin updater core
+ * (`VersionPrecedence`, `ChannelSelector`, `UpdatePolicyRules`, `ChangelogParser`).
+ */
 object DesktopUpdateLogic {
-    val ALLOWED_INTERVAL_HOURS = listOf(0, 4, 6, 12, 24)
-    const val DEFAULT_INTERVAL_HOURS = 24
-    const val DEV_DEFAULT_INTERVAL_HOURS = 4
+    val ALLOWED_INTERVAL_HOURS = UpdatePolicyRules.ALLOWED_INTERVAL_HOURS
+    const val DEFAULT_INTERVAL_HOURS = UpdatePolicyRules.DEFAULT_INTERVAL_HOURS
+    const val DEV_DEFAULT_INTERVAL_HOURS = UpdatePolicyRules.DEV_DEFAULT_INTERVAL_HOURS
     val SILENT_INSTALLER_ARGS = listOf("/VERYSILENT", "/SP-", "/CLOSEAPPLICATIONS", "/RESTARTAPPLICATIONS", "/NORESTART")
 
     fun effectiveIntervalForChannelChange(
@@ -98,95 +117,30 @@ object DesktopUpdateLogic {
         next: DesktopUpdateChannel,
         currentIntervalHours: Int,
         explicitIntervalHours: Int? = null,
-    ): Int {
-        if (explicitIntervalHours != null) {
-            return if (explicitIntervalHours in ALLOWED_INTERVAL_HOURS) explicitIntervalHours else DEFAULT_INTERVAL_HOURS
-        }
-        if (next == DesktopUpdateChannel.DEV && previous != DesktopUpdateChannel.DEV) return DEV_DEFAULT_INTERVAL_HOURS
-        return if (currentIntervalHours in ALLOWED_INTERVAL_HOURS) currentIntervalHours else DEFAULT_INTERVAL_HOURS
-    }
+    ): Int = UpdatePolicyRules.effectiveIntervalForChannelChange(
+        previous = previous.toShared(),
+        next = next.toShared(),
+        currentIntervalHours = currentIntervalHours,
+        explicitIntervalHours = explicitIntervalHours,
+    )
 
-    private data class SemVer(val core: List<Int>, val pre: String)
+    fun isNewerVersion(candidate: String, current: String): Boolean =
+        VersionPrecedence.isNewer(candidate, current)
 
-    private fun parseVersion(raw: String): SemVer {
-        val clean = raw.trim().removePrefix("v").removePrefix("V").substringBefore('+')
-        val coreStr = clean.substringBefore('-')
-        val preStr = if ('-' in clean) clean.substringAfter('-') else ""
-        val core = coreStr.split('.').map { part ->
-            part.takeWhile { it.isDigit() }.toIntOrNull() ?: 0
-        }
-        return SemVer(core, preStr)
-    }
+    fun matchesChannel(tag: String, prerelease: Boolean, channel: DesktopUpdateChannel): Boolean =
+        ChannelSelector.allows(
+            channel.toShared(),
+            ChannelSelector.classify(ReleaseInfo(tagName = tag, prerelease = prerelease)),
+        )
 
-    fun isNewerVersion(candidate: String, current: String): Boolean {
-        val c = parseVersion(candidate)
-        val k = parseVersion(current)
-        val len = maxOf(c.core.size, k.core.size)
-        for (i in 0 until len) {
-            val cv = c.core.getOrElse(i) { 0 }
-            val kv = k.core.getOrElse(i) { 0 }
-            if (cv != kv) return cv > kv
-        }
-        if (c.pre == k.pre) return false
-        if (c.pre.isEmpty()) return true
-        if (k.pre.isEmpty()) return false
-        val cParts = c.pre.split('.')
-        val kParts = k.pre.split('.')
-        for (i in 0 until minOf(cParts.size, kParts.size)) {
-            val cn = cParts[i].toIntOrNull()
-            val kn = kParts[i].toIntOrNull()
-            val cmp = if (cn != null && kn != null) cn.compareTo(kn) else cParts[i].compareTo(kParts[i])
-            if (cmp != 0) return cmp > 0
-        }
-        return cParts.size > kParts.size
-    }
-
-    fun matchesChannel(tag: String, prerelease: Boolean, channel: DesktopUpdateChannel): Boolean {
-        val lower = tag.lowercase()
-        val isDevTag = lower.contains("-dev") || lower.contains("nightly") || lower.contains("-alpha")
-        val isBetaTag = lower.contains("-beta") || lower.contains("-rc")
-        return when (channel) {
-            DesktopUpdateChannel.STABLE -> !prerelease && !isDevTag && !isBetaTag
-            DesktopUpdateChannel.BETA -> !isDevTag
-            DesktopUpdateChannel.DEV -> true
-        }
-    }
-
-    fun isSnoozed(snoozedUntilMs: Long, nowMs: Long): Boolean = snoozedUntilMs > 0L && nowMs < snoozedUntilMs
+    fun isSnoozed(snoozedUntilMs: Long, nowMs: Long): Boolean =
+        UpdatePolicyRules.isSnoozed(snoozedUntilMs, nowMs)
 
     fun parseChangelogSections(markdown: String): List<DesktopChangelogSection> {
-        val breaking = mutableListOf<String>()
-        val highlights = mutableListOf<String>()
-        val features = mutableListOf<String>()
-        val fixes = mutableListOf<String>()
-        val other = mutableListOf<String>()
-
-        var currentHeading = ""
-        for (rawLine in markdown.lineSequence()) {
-            val line = rawLine.trim()
-            if (line.isBlank()) continue
-            if (line.startsWith("#")) {
-                currentHeading = line.trimStart('#').trim().lowercase()
-                continue
-            }
-            val isBullet = line.startsWith("- ") || line.startsWith("* ") || line.startsWith("• ")
-            if (!isBullet) continue
-            val item = line.drop(2).trim()
-            val lower = item.lowercase()
-            when {
-                currentHeading.contains("breaking") || lower.startsWith("breaking") || lower.contains("breaking change") -> breaking += item
-                currentHeading.contains("highlight") -> highlights += item
-                currentHeading.contains("fix") || currentHeading.contains("bug") || lower.startsWith("fix") -> fixes += item
-                currentHeading.contains("feat") || currentHeading.contains("added") || currentHeading.contains("new") || lower.startsWith("feat") -> features += item
-                else -> other += item
-            }
-        }
-        return buildList {
-            if (breaking.isNotEmpty()) add(DesktopChangelogSection("Breaking", breaking))
-            if (highlights.isNotEmpty()) add(DesktopChangelogSection("Highlights", highlights))
-            if (features.isNotEmpty()) add(DesktopChangelogSection("Features", features))
-            if (fixes.isNotEmpty()) add(DesktopChangelogSection("Fixes", fixes))
-            if (other.isNotEmpty()) add(DesktopChangelogSection("Other", other))
+        val parsed = ChangelogParser.parseStructured(markdown)
+        return parsed.sections.map { sec ->
+            val label = sec.title?.takeIf { it.isNotBlank() } ?: sec.kind.name.lowercase().replaceFirstChar { it.uppercase() }
+            DesktopChangelogSection(category = label, items = sec.items.map { it.text })
         }
     }
 }

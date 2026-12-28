@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "OIDC-Kontosynchronisierung aktivieren"
+    description: "Verknüpfte OIDC/SSO-Konten und Token-Zustand überwachen."
+  auto_sync_interval_minutes:
+    name: "Synchronisierungsintervall (Min.)"
+    description: "Minuten zwischen automatischen OIDC-Prüfungen."

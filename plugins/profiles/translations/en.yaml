@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Profiles & Access"
+    description: "Enable centralized profile switching, PIN lockout, and child allowlists."
+  startup_mode:
+    name: "Startup Mode"
+    description: "Ask for profile selection on wake or resume the last authorized profile."
+  max_failed_attempts:
+    name: "PIN Lockout Threshold"
+    description: "Number of failed PIN tries before applying a 60-second lockout."

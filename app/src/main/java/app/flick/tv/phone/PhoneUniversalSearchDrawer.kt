@@ -156,8 +156,10 @@ fun PhoneUniversalSearchDrawer(
     LaunchedEffect(searchQuery, pluginSearchProvider) {
         val provider = pluginSearchProvider ?: run { pluginHits = emptyList(); return@LaunchedEffect }
         val q = searchQuery.trim()
-        if (q.length < 2) { pluginHits = emptyList(); return@LaunchedEffect }
-        delay(180); pluginHits = runCatching { provider(q) }.getOrDefault(emptyList()).take(6)
+        val isCmd = q.startsWith("/")
+        val minLen = if (isCmd) 2 else 4
+        if (q.length < minLen) { pluginHits = emptyList(); return@LaunchedEffect }
+        delay(if (isCmd) 200L else 280L); pluginHits = runCatching { provider(q) }.getOrDefault(emptyList()).take(6)
     }
     LaunchedEffect(searchQuery, shortcutIndex) {
         val q = searchQuery.trim()
@@ -221,27 +223,24 @@ fun PhoneUniversalSearchDrawer(
             privateProfile?.let { PhoneProfileSupport.setProfileQuietMode(context, it.userHandle, false) }
         }
     }
+    val liveEcoCfg by rememberUpdatedState(ecoCfg)
+    val assistCoord = remember(context, scope) { app.flick.tv.phone.search.PhoneContextAndAssistCoordinator(context, scope) { liveEcoCfg } }
+    val currentConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val voiceIsDe = remember(currentConfig) { (currentConfig.locales.get(0) ?: java.util.Locale.ENGLISH).language.startsWith("de") }
     val voiceSearchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
-            val spoken = PhoneSystemActions.extractTopVoiceResult(res.data)
-            if (!spoken.isNullOrBlank()) {
+            PhoneSystemActions.extractTopVoiceResult(res.data)?.takeIf(String::isNotBlank)?.let { spoken ->
                 onSearchChange(spoken)
+                assistCoord.runHaAssist(spoken, voiceIsDe)
             }
         }
     }
     val startDrawerVoiceSearch: () -> Unit = {
-        val intent = PhoneSystemActions.buildVoiceSearchIntent()
-        val ok = runCatching {
-            if (intent.resolveActivity(context.packageManager) != null) {
-                voiceSearchLauncher.launch(intent)
-                true
-            } else {
-                false
-            }
-        }.getOrDefault(false)
-        if (!ok) {
-            onAskAi(searchQuery)
-        }
+        val offline = de.faserf.pixelai.OnDeviceQueryIntelligence.buildOfflineAssistSpeechIntent(if (voiceIsDe) "de-DE" else "en-US")
+        val fallback = PhoneSystemActions.buildVoiceSearchIntent()
+        val intent = if (offline.resolveActivity(context.packageManager) != null) offline else fallback
+        val ok = runCatching { if (intent.resolveActivity(context.packageManager) != null) { voiceSearchLauncher.launch(intent); true } else false }.getOrDefault(false)
+        if (!ok) onAskAi(searchQuery)
     }
 
     val effectiveOverrides = if (config.drawerAiCategorization) aiOverrides else emptyMap()
@@ -437,12 +436,16 @@ fun PhoneUniversalSearchDrawer(
                     }
                 }
             }
-            de.faserf.search.SearchSmartAiActionBar(
-                visible = searchQuery.isNotBlank(), german = german, reducedMotion = reducedMotion,
-                onAskGoogleAi = { keyboard?.hide(); PhoneSystemActions.openGoogleAiSearch(context, universalState.parsed.cleanQuery.ifBlank { searchQuery }) },
-                onAskGemini = { keyboard?.hide(); PhoneSystemActions.openAskGemini(context, universalState.parsed.cleanQuery.ifBlank { searchQuery }) },
-                onGeminiLive = { keyboard?.hide(); PhoneSystemActions.openGeminiLive(context) },
-                onWebSearch = { keyboard?.hide(); PhoneSystemActions.openWebSearch(context, universalState.parsed.cleanQuery.ifBlank { searchQuery }) },
+            app.flick.tv.phone.search.PhoneSearchAssistAndActionHost(
+                context = context, scope = scope, ecoCfg = ecoCfg,
+                searchQuery = searchQuery, universalState = universalState,
+                activeChipScope = activeChipScope, german = german, reducedMotion = reducedMotion,
+                onGoogleAi = { q -> PhoneSystemActions.openGoogleAiSearch(context, q) },
+                onGoogleWeb = { q -> PhoneSystemActions.openWebSearch(context, q) },
+                onGemini = { q -> PhoneSystemActions.openAskGemini(context, q) },
+                onHermesChat = { q -> onSearchChange(""); onClose(); onAskAi(q) },
+                onHideKeyboard = { keyboard?.hide() },
+                assistCoord = assistCoord,
             )
             Column(
                 modifier = Modifier
@@ -479,10 +482,7 @@ fun PhoneUniversalSearchDrawer(
             }
         }
 
-        app.flick.tv.phone.search.PhoneDrawerVaultHost(
-            openVaultKind = openVaultKind, allApps = personalApps + workApps, config = config,
-            prefsStore = prefsStore, onLaunchApp = onLaunchApp, onDismiss = { openVaultKind = null },
-        )
+        app.flick.tv.phone.search.PhoneDrawerVaultHost(openVaultKind = openVaultKind, allApps = personalApps + workApps, config = config, prefsStore = prefsStore, onLaunchApp = onLaunchApp, onDismiss = { openVaultKind = null })
         configurePrompt?.let { target ->
             val eco = (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
             app.flick.tv.ui.components.ConfigureFeaturePromptDialog(

@@ -74,12 +74,18 @@ fun HaHybridAppScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val backProgress = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val backEdge = remember { androidx.compose.runtime.mutableIntStateOf(0) }
     PredictiveBackHandler(enabled = true) { progressFlow ->
         try {
-            progressFlow.collect { }
+            progressFlow.collect { ev ->
+                backEdge.intValue = ev.swipeEdge
+                backProgress.floatValue = ev.progress.coerceIn(0f, 1f)
+            }
+            backProgress.floatValue = 0f
             onClose()
         } catch (_: CancellationException) {
-            // Gesture cancelled; keep hybrid screen open.
+            backProgress.floatValue = 0f
         }
     }
     val context = LocalContext.current
@@ -136,11 +142,16 @@ fun HaHybridAppScreen(
         }.getOrNull()
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface),
+    de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
+        progress = backProgress.floatValue,
+        swipeEdge = backEdge.intValue,
+        modifier = modifier,
     ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface),
+        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -294,5 +305,6 @@ fun HaHybridAppScreen(
                 }
             }
         }
+    }
     }
 }

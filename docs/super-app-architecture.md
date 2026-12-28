@@ -1,3 +1,10 @@
+---
+title: "Unified Hub Architecture"
+description: "Surface layout, HUB_ENABLE_* flags, i18n, and deployment architecture."
+group: "Start Here"
+order: 12
+---
+
 # Cevlon — Unified Hub Architecture
 
 Cevlon consolidates its launcher, media, smart home, connector, and assistant hub surfaces into a single repository (`FaserF/cevlon`).

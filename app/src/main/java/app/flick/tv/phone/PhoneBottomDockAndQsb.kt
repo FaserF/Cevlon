@@ -93,9 +93,19 @@ fun PhoneBottomDockAndQsb(
             }
         },
     )
+    val voiceState = voiceController.state
+    androidx.compose.runtime.LaunchedEffect(voiceState.errorMessage) {
+        val err = voiceState.errorMessage
+        if (!err.isNullOrBlank()) {
+            android.widget.Toast.makeText(context, err, android.widget.Toast.LENGTH_SHORT).show()
+            voiceController.clearError()
+        }
+    }
     val launchRealLens: () -> Unit = {
         PhoneHaptics.tick(view)
-        PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens)
+        if (!PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens)) {
+            android.widget.Toast.makeText(context, "Google Lens unavailable", android.widget.Toast.LENGTH_SHORT).show()
+        }
     }
     val launchRealVoice: () -> Unit = {
         PhoneHaptics.tick(view)
@@ -103,12 +113,15 @@ fun PhoneBottomDockAndQsb(
     }
     val launchConfiguredAi: () -> Unit = {
         PhoneHaptics.tick(view)
-        PhoneSystemActions.openAiShortcut(
+        val ok = PhoneSystemActions.openAiShortcut(
             context = context,
             target = config.qsbAiTarget,
             query = "",
             onOpenHermes = { q -> onOpenHermes?.invoke(q) ?: onOpenAi() },
         )
+        if (!ok) {
+            onOpenAi()
+        }
     }
     val launchLongPressAi: () -> Unit = {
         PhoneHaptics.longPress(view)
@@ -361,13 +374,14 @@ fun PhoneBottomDockAndQsb(
                             .size(40.dp)
                             .pressScaleBounce(reducedMotion = reducedMotion, targetScale = 0.88f)
                             .clip(CircleShape)
+                            .background(if (voiceState.listening) MaterialTheme.colorScheme.primary.copy(alpha = 0.24f) else Color.Transparent)
                             .clickable(onClick = launchRealVoice),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Mic,
                             contentDescription = stringResource(R.string.phone_google_voice_search),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = if (voiceState.listening) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
                     }

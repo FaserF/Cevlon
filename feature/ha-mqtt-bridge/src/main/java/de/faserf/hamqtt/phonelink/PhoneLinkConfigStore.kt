@@ -6,6 +6,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import de.faserf.common.FaserfLogger
+import de.faserf.phonelink.PhoneLinkProtocol
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -145,13 +146,8 @@ class PhoneLinkConfigStore(context: Context) {
         prefs.edit().putStringSet(KEY_LAN_TOKEN_HASHES, next).apply()
     }
 
-    fun isLanTokenValid(token: String): Boolean {
-        if (token.isBlank()) return false
-        val targetHash = sha256Hex(token)
-        return getPairedLanTokens().any { stored ->
-            MessageDigest.isEqual(stored.toByteArray(Charsets.UTF_8), targetHash.toByteArray(Charsets.UTF_8))
-        }
-    }
+    fun isLanTokenValid(token: String): Boolean =
+        PhoneLinkProtocol.verifyToken(token, getPairedLanTokens())
 
     @Synchronized
     fun isPairingWindowActive(nowMs: Long = System.currentTimeMillis()): Boolean =
@@ -189,7 +185,7 @@ class PhoneLinkConfigStore(context: Context) {
     fun getOrRotatePin(forceRotate: Boolean = false): String {
         val now = System.currentTimeMillis()
         if (!forceRotate && isPairingWindowActive(now)) return pairingPin
-        val pin = (100000 + rng.nextInt(900000)).toString()
+        val pin = PhoneLinkProtocol.generatePairingPin(rng)
         pairingPin = pin
         pairingExpiresAtMs = now + PAIRING_WINDOW_TTL_MS
         failedPairingAttempts = 0
@@ -197,11 +193,7 @@ class PhoneLinkConfigStore(context: Context) {
         return pin
     }
 
-    fun generateAuthToken(): String {
-        val buf = ByteArray(24)
-        rng.nextBytes(buf)
-        return buf.joinToString("") { "%02x".format(it) }
-    }
+    fun generateAuthToken(): String = PhoneLinkProtocol.generateAuthToken(rng)
 
     private fun migrateLegacyPrefsIfNeeded() {
         val legacy = appContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
@@ -234,15 +226,13 @@ class PhoneLinkConfigStore(context: Context) {
         private const val KEY_LAN_TOKEN_HASHES = "lan_tokens_sha256"
         private const val KEY_LEGACY_LAN_TOKENS = "lan_tokens"
         private const val KEY_MIGRATED = "migrated_from_legacy"
-        private const val PAIRING_WINDOW_TTL_MS = 10 * 60 * 1000L
-        private const val MAX_FAILED_PAIRING_ATTEMPTS = 5
-        private const val PAIRING_LOCKOUT_MS = 5 * 60 * 1000L
+        private const val PAIRING_WINDOW_TTL_MS = PhoneLinkProtocol.PAIRING_WINDOW_TTL_MS
+        private const val MAX_FAILED_PAIRING_ATTEMPTS = PhoneLinkProtocol.MAX_FAILED_PAIRING_ATTEMPTS
+        private const val PAIRING_LOCKOUT_MS = PhoneLinkProtocol.PAIRING_LOCKOUT_MS
 
-        fun normalizeHubUrl(raw: String): String = raw.trim().trimEnd('/')
+        fun normalizeHubUrl(raw: String): String = PhoneLinkProtocol.normalizeHubUrl(raw)
 
-        internal fun sha256Hex(input: String): String =
-            MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
+        internal fun sha256Hex(input: String): String = PhoneLinkProtocol.sha256Hex(input)
 
         private fun createEncryptedPrefs(context: Context): SharedPreferences =
             runCatching {

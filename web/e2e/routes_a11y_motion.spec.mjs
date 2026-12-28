@@ -84,8 +84,11 @@ async function openMoreMenuIfNeeded(page, regex) {
   return null;
 }
 
-async function dismissSetupWizardIfPresent(page) {
+async function dismissSetupWizardIfPresent(page, waitMs = 2500) {
   const wizardDialog = page.locator('[role="dialog"][aria-labelledby="setup-wizard-title"]');
+  if (waitMs > 0) {
+    await wizardDialog.waitFor({ state: "visible", timeout: waitMs }).catch(() => {});
+  }
   if (await wizardDialog.isVisible().catch(() => false)) {
     const dismissBtn = wizardDialog.getByRole("button", { name: /skip|überspringen|close|schließen/i }).first();
     if (await dismissBtn.isVisible().catch(() => false)) {
@@ -93,13 +96,12 @@ async function dismissSetupWizardIfPresent(page) {
     } else {
       await page.keyboard.press("Escape");
     }
-    await page.waitForTimeout(300);
+    await wizardDialog.waitFor({ state: "hidden", timeout: 2000 }).catch(() => {});
   }
 }
 
 async function traverseRoutesAndCheckOverflow(page, hubUrl, vpName) {
   await page.goto(hubUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
-  await page.waitForTimeout(450);
   await dismissSetupWizardIfPresent(page);
 
   const visited = [];
@@ -107,6 +109,7 @@ async function traverseRoutesAndCheckOverflow(page, hubUrl, vpName) {
     if (target.id === "about") {
       await page.goto(`${hubUrl}/about`, { waitUntil: "domcontentloaded", timeout: 20000 });
     } else {
+      await dismissSetupWizardIfPresent(page, 0);
       const btn = await openMoreMenuIfNeeded(page, target.button);
       if (!btn) continue;
       await btn.click({ timeout: 5000 });
@@ -120,7 +123,7 @@ async function traverseRoutesAndCheckOverflow(page, hubUrl, vpName) {
 
   // Exercise Routines route via Smart Home tab or in-page button when rendered
   await page.goto(hubUrl, { waitUntil: "domcontentloaded", timeout: 20000 });
-  await page.waitForTimeout(300);
+  await dismissSetupWizardIfPresent(page);
   const routinesBtn = page.getByRole("button", { name: /Routine/i }).first();
   if (await routinesBtn.isVisible().catch(() => false)) {
     await routinesBtn.click({ timeout: 5000 });
@@ -151,7 +154,7 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
   }));
   assert.equal(lightState.hasDark, false, "Light theme must remove .dark class on <html>");
-  assert.equal(lightState.theme, "light", `Expected data-faserf-theme="light", got ${lightState.theme}`);
+  assert.equal(lightState.theme, "light", `Expected data-theme="light", got ${lightState.theme}`);
 
   // Dark mode -> html.dark
   const darkBtn = page.getByRole("button", { name: /^Dark$|^Dunkel$/i }).first();
@@ -163,9 +166,9 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
   }));
   assert.equal(darkState.hasDark, true, "Dark theme must set .dark class on <html>");
-  assert.equal(darkState.theme, "dark", `Expected data-faserf-theme="dark", got ${darkState.theme}`);
+  assert.equal(darkState.theme, "dark", `Expected data-theme="dark", got ${darkState.theme}`);
 
-  // OLED mode -> data-faserf-theme="oled" + data-faserf-oled attribute
+  // OLED mode -> data-theme="oled" + data-faserf-oled attribute
   const oledBtn = page.getByRole("button", { name: /OLED/i }).first();
   assert.ok(await oledBtn.isVisible().catch(() => false), "OLED theme button not visible");
   await oledBtn.click({ timeout: 5000 });
@@ -174,7 +177,7 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
     oled: "faserfOled" in document.documentElement.dataset,
   }));
-  assert.equal(oledState.theme, "oled", `Expected data-faserf-theme="oled", got ${oledState.theme}`);
+  assert.equal(oledState.theme, "oled", `Expected data-theme="oled", got ${oledState.theme}`);
   assert.equal(oledState.oled, true, "OLED theme must set data-faserf-oled attribute");
 }
 

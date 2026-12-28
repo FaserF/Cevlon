@@ -193,11 +193,11 @@ composeCompiler {
 }
 
 dependencies {
-    implementation(project(":core:ambilight-core"))
+    implementation("de.faserf:ambilight-core:12.5.0")
     implementation(project(":shared:tv-ui-android"))
-    implementation(project(":core:faserf-common"))
+    implementation("de.faserf:faserf-common:12.5.0")
     implementation(project(":core:cinema-engine"))
-    implementation(project(":core:video-engine"))
+    implementation("de.faserf:video-engine:12.5.0")
     implementation(project(":feature:ha-mqtt-bridge"))
     implementation(project(":feature:hermes-jarvis"))
     implementation(project(":feature:media-hub-ecosystem"))
@@ -250,6 +250,8 @@ dependencies {
     implementation("de.faserf:app-control-core:11.2.0")
     implementation("de.faserf:config-backup-core:11.3.0")
     implementation("de.faserf:switchcraft-core:12.1.0")
+    implementation("de.faserf:profiles-core:12.5.0")
+    implementation("de.faserf:weather-core:12.5.0")
     implementation("com.mikepenz:multiplatform-markdown-renderer-m3:0.32.0")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.activity:activity-compose:1.13.1")
@@ -278,7 +280,7 @@ dependencies {
     testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     testImplementation("org.json:json:20240303")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     debugImplementation("androidx.compose.ui:ui-tooling")

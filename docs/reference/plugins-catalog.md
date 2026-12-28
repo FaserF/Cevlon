@@ -1,7 +1,7 @@
 # Built-In Plugins Catalog (Schema v2.1)
 
-Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **64 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `10` `interface`, `13` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
-Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **51 default-on**, and **9 opt-in** (`availability: "opt_in"`).
+Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **69 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `10` `interface`, `18` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
+Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **56 default-on**, and **9 opt-in** (`availability: "opt_in"`).
 
 | Plugin | Slug | Kind | Availability | Platforms | Removable | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -69,6 +69,11 @@ Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `remov
 | **[Universal Search](../../plugins/universal-search/DOCS.md)** | `universal-search` | `system_feature` | `default_on` | android_tv, android_phone, windows, web | Yes | Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins. |
 | **[Wallpaper & Screensaver](../../plugins/wallpaper-screensaver/DOCS.md)** | `wallpaper-screensaver` | `system_feature` | `default_on` | android_tv, android_phone, windows | Yes | Dynamic wallpaper collections, slideshows, charging ambient mode, live backdrops, and Android/Desktop DreamService screensavers. |
 | **[Themes & Palettes](../../plugins/themes/DOCS.md)** | `themes` | `system_feature` | `default_on` | android_tv, android_phone, windows, web | Yes | Centralized theme palette engine supporting built-in presets (Midnight, Graphite, Warm) and importable/exportable JSON palettes. |
+| **[Profiles & Access](../../plugins/profiles/DOCS.md)** | `profiles` | `system_feature` | `default_on` | android_tv, android_phone, windows, web | Yes | Core multi-profile, child allowlist, PBKDF2 PIN lockout, and startup session manager backed by profiles-core. |
+| **[Weather & Air Quality](../../plugins/weather/DOCS.md)** | `weather` | `system_feature` | `default_on` | android_tv, android_phone, windows, web | Yes | Open-Meteo forecast, European AQI, hourly timeline, and frost/heat/storm warning plugin backed by weather-core. |
+| **[Phone Link](../../plugins/phone-link/DOCS.md)** | `phone-link` | `system_feature` | `default_on` | android_tv, android_phone, windows | Yes | Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core. |
+| **[OIDC Account Sync](../../plugins/oidc-account-sync/DOCS.md)** | `oidc-account-sync` | `system_feature` | `default_on` | android_tv, android_phone, windows, web | Yes | Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk. |
+| **[TV Studio](../../plugins/tv-studio/DOCS.md)** | `tv-studio` | `system_feature` | `default_on` | android_tv, windows | Yes | 10-foot home layout builder with validated presets (minimal, media, smart_home, kids) backed by tv-shell-core. |
 
 ## Opt-In Plugins — Schema v2.0 Metadata
 

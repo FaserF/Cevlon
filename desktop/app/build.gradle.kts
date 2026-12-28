@@ -74,7 +74,7 @@ if (isIsolatedDesktopBuild) {
 
 dependencies {
     // Pure Kotlin/JVM shared protocol, Ambilight & Cast modules.
-    implementation(project(":core:ambilight-core"))
+    implementation("de.faserf:ambilight-core:12.5.0")
     implementation(project(":shared:tv-ui-desktop"))
     implementation("de.faserf:cinema-protocol-core:12.0.4")
     implementation("de.faserf:app-control-core:11.2.0")
@@ -100,6 +100,7 @@ dependencies {
     implementation("de.faserf:desktop-linux-core:12.0.4")
     implementation("de.faserf:tv-shell-core:12.0.4")
     implementation("de.faserf:desktop-remote-agent:11.1.0")
+    implementation("de.faserf:desktop-updater-core:12.5.2")
     implementation("de.faserf:remote-control-core:11.1.0")
     implementation("de.faserf:remote-settings-core:11.3.0")
     implementation("de.faserf:device-mesh-core:12.3.0")
@@ -107,10 +108,8 @@ dependencies {
     implementation("de.faserf:notify-core:12.3.0")
     implementation("de.faserf:switchcraft-core:12.1.0")
 
-    if (isIsolatedDesktopBuild) {
-        implementation("dev.edde746:compose-dcomp-host:0.5.0") {
-            if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
-        }
+    implementation("dev.edde746:compose-dcomp-host:0.5.0") {
+        if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
     }
 
     // Compose Desktop Super-App UI.
