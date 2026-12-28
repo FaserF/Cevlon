@@ -31,6 +31,9 @@ val idVersion = (appIdentityMap["version"] as? String)?.takeIf { it.isNotBlank()
 val appVersion = providers.gradleProperty("smarthomelauncher.version")
     .orElse(providers.environmentVariable("APP_VERSION"))
     .getOrElse(idVersion)
+val jpackageVersion = appVersion.trim().removePrefix("v").removePrefix("V")
+    .substringBefore('-').substringBefore('+')
+    .takeIf { it.matches(Regex("""^\d+\.\d+\.\d+$""")) } ?: "1.0.0"
 val appBuild = providers.gradleProperty("smarthomelauncher.build")
     .orElse(providers.environmentVariable("APP_BUILD"))
     .getOrElse("1")
@@ -343,7 +346,7 @@ compose.desktop {
         jvmArgs += listOf("-Xms16m", "-XX:+UseG1GC", "-Djava.net.useSystemProxies=true")
         nativeDistributions {
             packageName = idExeName
-            packageVersion = appVersion
+            packageVersion = jpackageVersion
             vendor = "FaserF"
             description = "$idDisplayName Desktop"
             modules("java.desktop", "java.management", "java.instrument", "jdk.unsupported", "jdk.httpserver")
