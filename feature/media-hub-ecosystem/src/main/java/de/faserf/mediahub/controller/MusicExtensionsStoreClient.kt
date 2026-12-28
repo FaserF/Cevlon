@@ -82,7 +82,10 @@ class MusicExtensionsStoreClient(
         val base = baseUrlProvider().trim().trimEnd('/')
         return Request.Builder().url("$base$path").apply {
             val tok = tokenProvider().trim()
-            if (tok.isNotBlank()) header("Authorization", "Bearer $tok")
+            if (tok.isNotBlank()) {
+                header("Authorization", "Bearer $tok")
+                header("X-Auth-Token", tok)
+            }
         }
     }
 
@@ -194,12 +197,6 @@ class MusicExtensionsStoreClient(
                 label = "Melzo Audio Extension",
                 description = "Community audio source & metadata",
                 url = "https://github.com/prakha194/Melzo-Extension",
-            ),
-            CuratedRepoPreset(
-                id = "fresh-home",
-                label = "Fresh Home Shelves",
-                description = "Dynamic Home recommendations & glass shelves",
-                url = "https://github.com/VanshBhardwaj24/orpheon-fresh-home",
             ),
         )
 

@@ -126,7 +126,9 @@ class CinemaWatchNextSyncWorker(
             .build()
 
         fun schedulePeriodic(context: Context) {
-            val wm = WorkManager.getInstance(context)
+            val wm = runCatching { WorkManager.getInstance(context) }
+                .onFailure { FaserfLogger.w(TAG, "WorkManager unavailable for periodic sync: ${it.message}") }
+                .getOrNull() ?: return
             if (!shouldSchedule(context)) {
                 wm.cancelUniqueWork(UNIQUE_PERIODIC_NAME)
                 return
@@ -134,15 +136,21 @@ class CinemaWatchNextSyncWorker(
             val req = PeriodicWorkRequestBuilder<CinemaWatchNextSyncWorker>(6, TimeUnit.HOURS)
                 .setConstraints(syncConstraints())
                 .build()
-            wm.enqueueUniquePeriodicWork(UNIQUE_PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+            runCatching {
+                wm.enqueueUniquePeriodicWork(UNIQUE_PERIODIC_NAME, ExistingPeriodicWorkPolicy.KEEP, req)
+            }.onFailure { FaserfLogger.w(TAG, "Failed to enqueue WatchNext periodic sync: ${it.message}") }
         }
 
         fun triggerNow(context: Context) {
             if (!shouldSchedule(context)) return
+            val wm = runCatching { WorkManager.getInstance(context) }
+                .onFailure { FaserfLogger.w(TAG, "WorkManager unavailable for WatchNext trigger: ${it.message}") }
+                .getOrNull() ?: return
             val req = OneTimeWorkRequestBuilder<CinemaWatchNextSyncWorker>()
                 .setConstraints(syncConstraints())
                 .build()
-            WorkManager.getInstance(context).enqueue(req)
+            runCatching { wm.enqueue(req) }
+                .onFailure { FaserfLogger.w(TAG, "Failed to enqueue WatchNext one-time sync: ${it.message}") }
         }
     }
 }

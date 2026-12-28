@@ -396,13 +396,32 @@ class SystemAndPlayUpdater(
                 updatedAtMs = System.currentTimeMillis(),
             )
         }
+        val hubAuthKey = "${cfg.mediaHubUrl.trimEnd('/')}|${cfg.mediaHubToken.trim().hashCode()}"
+        val backoffUntil = extensionsAuthBackoffUntil[hubAuthKey] ?: 0L
+        if (System.currentTimeMillis() < backoffUntil) {
+            return@withContext ManagedUpdateItem(
+                id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS,
+                deviceId = devId(),
+                deviceName = devName(),
+                title = "Launcher & Audio Plugins",
+                subtitle = "Auth backoff active; check Media Hub token",
+                kind = UpdateTargetKind.LAUNCHER_PLUGINS,
+                categoryId = UpdateCategoryIds.PLUGINS,
+                sourceLabel = "Media Hub API",
+                detectionState = DetectionState.DETECTED,
+                error = "HTTP 401/403 backoff",
+                updatedAtMs = System.currentTimeMillis(),
+            )
+        }
         runCatching {
             val req = buildMediaHubRequest("${cfg.mediaHubUrl.trimEnd('/')}/api/v1/extensions", cfg.mediaHubToken)
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (resp.code == 401 || resp.code == 403) {
+                    extensionsAuthBackoffUntil[hubAuthKey] = System.currentTimeMillis() + 15 * 60_000L
                     error("HTTP ${resp.code}: Check Media Hub API token in Settings")
                 }
+                extensionsAuthBackoffUntil.remove(hubAuthKey)
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
                 val arr = runCatching { JSONObject(body).optJSONArray("extensions") }.getOrNull()
@@ -463,6 +482,8 @@ class SystemAndPlayUpdater(
             onProgress(current.copy(phase = InstallPhase.FAILED, progressPct = null, error = err.message.orEmpty()))
         }
     }
+
+    private val extensionsAuthBackoffUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     private fun buildMediaHubRequest(url: String, rawToken: String): Request.Builder {
         val token = rawToken.trim()

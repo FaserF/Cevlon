@@ -43,7 +43,12 @@ class MqttClientManager(
     private var connectJob: Job? = null
     private var wakeSignal = CompletableDeferred<Unit>()
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var lastAuthFailSig: String = ""
+    private val authPrefs by lazy {
+        context?.getSharedPreferences("faserf_mqtt_auth_state", Context.MODE_PRIVATE)
+    }
+    private var lastAuthFailSig: String
+        get() = authPrefs?.getString("last_auth_fail_sig", "").orEmpty()
+        set(value) { authPrefs?.edit()?.putString("last_auth_fail_sig", value)?.apply() }
     private val handlers = ConcurrentHashMap<String, (topic: String, payload: String) -> Unit>()
 
     fun registerHandler(topicFilter: String, handler: (topic: String, payload: String) -> Unit) {
@@ -211,7 +216,9 @@ class MqttClientManager(
             val msg = err.message ?: "MQTT connect error"
             _lastError.value = msg
             val isAuthError = err.javaClass.simpleName == "MqttSecurityException" ||
-                msg.contains("Not authorized", ignoreCase = true)
+                (err is org.eclipse.paho.client.mqttv3.MqttException && err.reasonCode in setOf(4, 5)) ||
+                msg.contains("not authorized", ignoreCase = true) ||
+                msg.contains("not authorised", ignoreCase = true)
             if (isAuthError) {
                 val sig = "${cfg.mqttHost}:${cfg.mqttPort}:${cfg.mqttUsername}:${cfg.mqttPassword.hashCode()}"
                 if (lastAuthFailSig != sig) {

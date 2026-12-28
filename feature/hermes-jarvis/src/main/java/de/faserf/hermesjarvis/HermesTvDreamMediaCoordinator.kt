@@ -80,7 +80,8 @@ internal class HermesTvDreamMediaCoordinator(
     }
 
     private fun fetchAndPush(snapshot: DreamNowPlayingSnapshot, targetW: Int, targetH: Int, settings: TvDreamSettings) {
-        runCatching {
+        if (wallpaperPool.isShutdown || wallpaperPool.isTerminated) return
+        try {
             wallpaperPool.execute {
                 val rendered = MediaAmbientBackdropRenderer.resolveAndRender(
                     context = context,
@@ -96,6 +97,8 @@ internal class HermesTvDreamMediaCoordinator(
                     handler.post { onShowMediaBackdrop(rendered.bitmap, rendered.credit) }
                 }
             }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Pool terminated concurrently during dream teardown.
         }
     }
 

@@ -1,6 +1,7 @@
 package de.faserf.hamqtt.companion
 
 import org.json.JSONObject
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.Socket
@@ -84,24 +85,30 @@ internal object TvCompanionWsHandler {
                 }
                 sendText(output, JSONObject().put("type", "ack").put("data", reply).toString())
             }
+        } catch (_: IOException) {
+            // Peer reset or closed the WebSocket abruptly.
         } finally {
             wsClients.remove(output)
         }
     }
 
     fun handleCastWs(sock: Socket, input: InputStream, output: OutputStream, wsKey: String) {
-        writeUpgradeResponse(output, wsKey)
-        sock.soTimeout = 0
-        while (true) {
-            val frame = readFrame(input) ?: break
-            if (frame.opcode == 8) break
-            if (frame.opcode == 9) {
-                sendFrame(output, 10, frame.payload)
-                continue
+        try {
+            writeUpgradeResponse(output, wsKey)
+            sock.soTimeout = 0
+            while (true) {
+                val frame = readFrame(input) ?: break
+                if (frame.opcode == 8) break
+                if (frame.opcode == 9) {
+                    sendFrame(output, 10, frame.payload)
+                    continue
+                }
+                if (frame.opcode == 2) {
+                    CastFrameHub.decodeBinaryFrame(frame.payload)?.let(CastFrameHub::dispatch)
+                }
             }
-            if (frame.opcode == 2) {
-                CastFrameHub.decodeBinaryFrame(frame.payload)?.let(CastFrameHub::dispatch)
-            }
+        } catch (_: IOException) {
+            // Peer closed cast stream abruptly.
         }
     }
 

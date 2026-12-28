@@ -62,6 +62,14 @@ class HaMqttBridgeService : Service() {
             return
         }
         instance = this
+        // Offload heavy bootstrap work off the main thread to avoid ANRs on low-RAM TVs.
+        scope.launch {
+            runCatching { initializeBridgeRuntime() }
+                .onFailure { de.faserf.common.FaserfLogger.e("BridgeService", "Async bridge init failed: ${it.message}", it) }
+        }
+    }
+
+    private fun initializeBridgeRuntime() {
         configStore = EcosystemConfigStore.get(this)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         adb = LoopbackAdbClient(File(filesDir, "adb_keys"))
@@ -153,7 +161,7 @@ class HaMqttBridgeService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!promoteForeground()) {
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         if (::configStore.isInitialized) {
@@ -177,20 +185,14 @@ class HaMqttBridgeService : Service() {
         GoogleClockAlarmMonitor.unregister(this)
         unregisterSystemEventObservers()
         if (::companionServer.isInitialized) companionServer.stop()
-        dualNotify.dismissOverlay()
-        discovery.stop()
-        mqtt.stop()
-        adb.disconnect()
-        scope.cancel()
-        super.onDestroy()
+        if (::dualNotify.isInitialized) dualNotify.dismissOverlay()
+        if (::discovery.isInitialized) discovery.stop(); if (::mqtt.isInitialized) mqtt.stop(); if (::adb.isInitialized) adb.disconnect()
+        scope.cancel(); super.onDestroy()
     }
 
     private fun promoteForeground(): Boolean {
-        val mgr = getSystemService(NotificationManager::class.java)
-            ?: return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            mgr.createNotificationChannel(NotificationChannel(CH_BRIDGE, "HA MQTT Bridge", NotificationManager.IMPORTANCE_LOW))
-        }
+        val mgr = getSystemService(NotificationManager::class.java) ?: return false
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(CH_BRIDGE, "HA MQTT Bridge", NotificationManager.IMPORTANCE_LOW))
         val isDe = NotificationUxHelpers.isGermanLocale()
         val notif: Notification = NotificationCompat.Builder(this, CH_BRIDGE)
             .setSmallIcon(NotificationUxHelpers.resolveSmallIcon(this))
@@ -198,17 +200,12 @@ class HaMqttBridgeService : Service() {
             .setSubText("Home Assistant MQTT")
             .setContentText(if (isDe) "Verbindung zum Home-Assistant-Broker wird verwaltet" else "Managing Home Assistant MQTT connection")
             .setContentIntent(NotificationUxHelpers.deepLinkIntent(this, "faserf-app://settings", NOTIF_ID))
-            .setOngoing(true).setSilent(true).build()
+            .setGroup("cevlon_bridge").setOngoing(true).setSilent(true).build()
         return try {
-            if (Build.VERSION.SDK_INT >= 34) {
-                startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-            } else {
-                startForeground(NOTIF_ID, notif)
-            }
+            if (Build.VERSION.SDK_INT >= 34) startForeground(NOTIF_ID, notif, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(NOTIF_ID, notif)
             true
         } catch (t: Throwable) {
-            de.faserf.common.FaserfLogger.w("BridgeService", "startForeground deferred/denied on API ${Build.VERSION.SDK_INT}: ${t.message}", t)
-            false
+            de.faserf.common.FaserfLogger.w("BridgeService", "startForeground deferred/denied on API ${Build.VERSION.SDK_INT}: ${t.message}", t); false
         }
     }
 

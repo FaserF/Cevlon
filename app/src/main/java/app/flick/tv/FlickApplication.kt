@@ -29,7 +29,12 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
-class FlickApplication : Application(), ImageLoaderFactory {
+class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Configuration.Provider {
+    override val workManagerConfiguration: androidx.work.Configuration
+        get() = androidx.work.Configuration.Builder()
+            .setMinimumLoggingLevel(android.util.Log.INFO)
+            .build()
+
     val runtime: FlickRuntime by lazy { FlickRuntime(this) }
     val ecosystem: FaserfEcosystemHost by lazy { FaserfEcosystemHost(this) }
     private val appScope = CoroutineScope(SupervisorJob() + app.flick.tv.platform.TvBackgroundDispatcher.dispatcher)
@@ -71,6 +76,10 @@ class FlickApplication : Application(), ImageLoaderFactory {
         // Defer non-critical background initialization past the first rendered frame.
         // Foreground services (HaMqttBridgeService) are started strictly from MainActivity.onStart()
         // so Android 12-16 background starts never crash with ForegroundServiceStartNotAllowedException.
+        val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
+        if (procName != packageName) {
+            return
+        }
         val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         appScope.launch {
             delay(if (isTv) 6_000L else 1_200L)

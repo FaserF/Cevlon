@@ -5,12 +5,15 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import de.faserf.common.FaserfLogger
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.IOException
 import org.json.JSONArray
 import org.json.JSONObject
 import de.faserf.hamqtt.companion.TvCompanionHttpHelpers.BoundedInputStream
@@ -74,6 +77,12 @@ class TvCompanionServer(
     var onBackupExport: (() -> JSONObject)? = null
     var onBackupRestore: ((JSONObject) -> JSONObject)? = null
 
+    private val clientExceptionHandler = CoroutineExceptionHandler { _, err ->
+        if (err !is CancellationException) {
+            FaserfLogger.d("Companion", "Client handler failure: ${err.message}")
+        }
+    }
+
     fun start() {
         if (isRunning) return
         acceptJob = scope.launch(Dispatchers.IO) {
@@ -85,7 +94,7 @@ class TvCompanionServer(
                 FaserfLogger.i("Companion", "Server listening on :$port")
                 while (isActive && !ss.isClosed) {
                     val client = runCatching { ss.accept() }.getOrNull() ?: break
-                    launch(Dispatchers.IO) { handleClient(client) }
+                    scope.launch(Dispatchers.IO + clientExceptionHandler) { handleClient(client) }
                 }
             }.onFailure { err ->
                 FaserfLogger.w("Companion", "Server start error: ${err.message}")
@@ -138,88 +147,96 @@ class TvCompanionServer(
     }
 
     private suspend fun handleClient(socket: Socket) {
-        socket.use { sock ->
-            sock.soTimeout = 30_000
-            val input = BufferedInputStream(sock.getInputStream())
-            val output = BufferedOutputStream(sock.getOutputStream())
-            val remoteIp = sock.inetAddress?.hostAddress.orEmpty()
-            val req = readHttpHead(input) ?: return
-            val path = req.path.substringBefore('?')
-            val query = parseQuery(req.path.substringAfter('?', ""))
+        try {
+            socket.use { sock ->
+                sock.soTimeout = 30_000
+                val input = BufferedInputStream(sock.getInputStream())
+                val output = BufferedOutputStream(sock.getOutputStream())
+                val remoteIp = sock.inetAddress?.hostAddress.orEmpty()
+                val req = readHttpHead(input) ?: return
+                val path = req.path.substringBefore('?')
+                val query = parseQuery(req.path.substringAfter('?', ""))
 
-            if (req.method == "OPTIONS") {
-                writeJson(output, 204, "")
-                return
-            }
-
-            if ((path == "/ws" || path == "/ws/cast") && req.headers["upgrade"].equals("websocket", ignoreCase = true)) {
-                if (!TvCompanionHttpHelpers.isAllowedWsOrigin(req.headers, localLanIp())) {
-                    writeJson(output, 403, """{"ok":false,"error":"Forbidden origin"}""")
+                if (req.method == "OPTIONS") {
+                    writeJson(output, 204, "")
                     return
                 }
-                val token = query["token"] ?: extractBearer(req.headers)
-                if (auth.authenticate(token, remoteIp) == null) {
-                    writeJson(output, 401, """{"ok":false,"error":"Unauthorized"}""")
+
+                if ((path == "/ws" || path == "/ws/cast") && req.headers["upgrade"].equals("websocket", ignoreCase = true)) {
+                    if (!TvCompanionHttpHelpers.isAllowedWsOrigin(req.headers, localLanIp())) {
+                        writeJson(output, 403, """{"ok":false,"error":"Forbidden origin"}""")
+                        return
+                    }
+                    val token = query["token"] ?: extractBearer(req.headers)
+                    if (auth.authenticate(token, remoteIp) == null) {
+                        writeJson(output, 401, """{"ok":false,"error":"Unauthorized"}""")
+                        return
+                    }
+                    val wsKey = req.headers["sec-websocket-key"].orEmpty()
+                    if (wsKey.isBlank()) return
+                    if (path == "/ws/cast") TvCompanionWsHandler.handleCastWs(sock, input, output, wsKey)
+                    else {
+                        ensureVitalsPushLoop()
+                        TvCompanionWsHandler.handleControlWs(sock, input, output, wsKey, actions, wsClients)
+                    }
                     return
                 }
-                val wsKey = req.headers["sec-websocket-key"].orEmpty()
-                if (wsKey.isBlank()) return
-                if (path == "/ws/cast") TvCompanionWsHandler.handleCastWs(sock, input, output, wsKey)
-                else {
-                    ensureVitalsPushLoop()
-                    TvCompanionWsHandler.handleControlWs(sock, input, output, wsKey, actions, wsClients)
-                }
-                return
-            }
 
-            when {
-                req.method == "GET" && (path == "/" || path == "/index.html") -> serveAsset(output, "companion/index.html", "text/html; charset=utf-8")
-                req.method == "GET" && path == "/app.js" -> serveAsset(output, "companion/app.js", "application/javascript; charset=utf-8")
-                req.method == "GET" && path == "/style.css" -> serveAsset(output, "companion/style.css", "text/css; charset=utf-8")
-                req.method == "GET" && path == "/api/v1/info" -> {
-                    val isTv = context.packageManager.hasSystemFeature("android.software.leanback")
-                    val devId = actions.resolveDeviceId()
-                    val devName = actions.resolveDeviceName()
-                    val info = JSONObject()
-                        .put("ok", true)
-                        .put("device_id", devId)
-                        .put("device_name", devName)
-                        .put("name", devName)
-                        .put("device_class", if (isTv) "android_tv" else "android_mobile")
-                        .put("launcher_version", runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("0.0.0"))
-                        .put("protocol_version", 2)
-                        .put("native_ha_connected", nativeHaConnected)
-                        .put("model", Build.MODEL)
-                        .put("manufacturer", Build.MANUFACTURER)
-                        .put("android", Build.VERSION.RELEASE)
-                        .put("port", port)
-                        .put("capabilities", org.json.JSONArray(buildList {
-                            addAll(listOf("remote", "apps", "processes", "screenshot", "updates", "tweaks", "debloat", "sideload", "shell", "settings_sync", "backup", "ha_provision", "files", "learn_sendevent", "ui_tree", "ui_action", "logcat", "phone_rpc", "qa_e2e"))
-                            if (actions.tclTv.isTclTv()) add("tcl_tv")
-                        }))
-                    writeJson(output, 200, info.toString())
+                when {
+                    req.method == "GET" && (path == "/" || path == "/index.html") -> serveAsset(output, "companion/index.html", "text/html; charset=utf-8")
+                    req.method == "GET" && path == "/app.js" -> serveAsset(output, "companion/app.js", "application/javascript; charset=utf-8")
+                    req.method == "GET" && path == "/style.css" -> serveAsset(output, "companion/style.css", "text/css; charset=utf-8")
+                    req.method == "GET" && path == "/api/v1/info" -> {
+                        val isTv = context.packageManager.hasSystemFeature("android.software.leanback")
+                        val devId = actions.resolveDeviceId()
+                        val devName = actions.resolveDeviceName()
+                        val info = JSONObject()
+                            .put("ok", true)
+                            .put("device_id", devId)
+                            .put("device_name", devName)
+                            .put("name", devName)
+                            .put("device_class", if (isTv) "android_tv" else "android_mobile")
+                            .put("launcher_version", runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrDefault("0.0.0"))
+                            .put("protocol_version", 2)
+                            .put("native_ha_connected", nativeHaConnected)
+                            .put("model", Build.MODEL)
+                            .put("manufacturer", Build.MANUFACTURER)
+                            .put("android", Build.VERSION.RELEASE)
+                            .put("port", port)
+                            .put("capabilities", org.json.JSONArray(buildList {
+                                addAll(listOf("remote", "apps", "processes", "screenshot", "updates", "tweaks", "debloat", "sideload", "shell", "settings_sync", "backup", "ha_provision", "files", "learn_sendevent", "ui_tree", "ui_action", "logcat", "phone_rpc", "qa_e2e"))
+                                if (actions.tclTv.isTclTv()) add("tcl_tv")
+                            }))
+                        writeJson(output, 200, info.toString())
+                    }
+                    req.method == "POST" && path == "/api/v1/pair" -> {
+                        if (auth.isLockedOut()) {
+                            writeJson(output, 429, JSONObject().put("ok", false).put("error", "Too many failed attempts; locked out").toString())
+                            return
+                        }
+                        if (!auth.isPairingActive()) {
+                            writeJson(output, 403, JSONObject().put("ok", false).put("error", "Pairing window closed; open pairing on TV").toString())
+                            return
+                        }
+                        val body = readJsonBody(input, req.contentLength)
+                        val cred = body.optString("pin").ifBlank { body.optString("secret") }
+                        val devName = body.optString("device_name", req.headers["user-agent"].orEmpty().take(32))
+                        val paired = auth.pairWithCredential(cred, devName, remoteIp)
+                        if (paired == null) {
+                            writeJson(output, 401, JSONObject().put("ok", false).put("error", "Invalid or expired PIN/QR code").toString())
+                        } else {
+                            writeJson(output, 200, JSONObject().put("ok", true).put("token", paired.bearerToken).put("device_id", paired.deviceId).put("device_name", paired.deviceName).toString())
+                        }
+                    }
+                    else -> handleAuthenticatedApi(req, path, query, input, output, remoteIp)
                 }
-                req.method == "POST" && path == "/api/v1/pair" -> {
-                    if (auth.isLockedOut()) {
-                        writeJson(output, 429, JSONObject().put("ok", false).put("error", "Too many failed attempts; locked out").toString())
-                        return
-                    }
-                    if (!auth.isPairingActive()) {
-                        writeJson(output, 403, JSONObject().put("ok", false).put("error", "Pairing window closed; open pairing on TV").toString())
-                        return
-                    }
-                    val body = readJsonBody(input, req.contentLength)
-                    val cred = body.optString("pin").ifBlank { body.optString("secret") }
-                    val devName = body.optString("device_name", req.headers["user-agent"].orEmpty().take(32))
-                    val paired = auth.pairWithCredential(cred, devName, remoteIp)
-                    if (paired == null) {
-                        writeJson(output, 401, JSONObject().put("ok", false).put("error", "Invalid or expired PIN/QR code").toString())
-                    } else {
-                        writeJson(output, 200, JSONObject().put("ok", true).put("token", paired.bearerToken).put("device_id", paired.deviceId).put("device_name", paired.deviceName).toString())
-                    }
-                }
-                else -> handleAuthenticatedApi(req, path, query, input, output, remoteIp)
             }
+        } catch (err: CancellationException) {
+            throw err
+        } catch (err: IOException) {
+            FaserfLogger.d("Companion", "Client connection closed: ${err.message}")
+        } catch (err: Throwable) {
+            FaserfLogger.w("Companion", "Client handler error: ${err.message}", err)
         }
     }
 
@@ -433,22 +450,9 @@ class TvCompanionServer(
         }
     }
 
-    private fun registerMdns() {
-        val (mgr, mainL, launcherL) = TvCompanionMdnsAndAssets.register(context, SERVICE_TYPE, port)
-        nsdManager = mgr
-        regListener = mainL
-        launcherRegListener = launcherL
-    }
-
-    private fun unregisterMdns() {
-        TvCompanionMdnsAndAssets.unregister(nsdManager, regListener, launcherRegListener)
-        regListener = null
-        launcherRegListener = null
-    }
-
-    private fun serveAsset(output: OutputStream, assetPath: String, contentType: String) {
-        TvCompanionMdnsAndAssets.serveAsset(context, output, assetPath, contentType, ::writeJson)
-    }
+    private fun registerMdns() { TvCompanionMdnsAndAssets.register(context, SERVICE_TYPE, port).let { (m, a, b) -> nsdManager = m; regListener = a; launcherRegListener = b } }
+    private fun unregisterMdns() { TvCompanionMdnsAndAssets.unregister(nsdManager, regListener, launcherRegListener); regListener = null; launcherRegListener = null }
+    private fun serveAsset(output: OutputStream, assetPath: String, contentType: String) = TvCompanionMdnsAndAssets.serveAsset(context, output, assetPath, contentType, ::writeJson)
 
     private fun serveFile(output: OutputStream, file: File) {
         val hdr = "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename=\"${file.name.replace("\"", "")}\"\r\nContent-Length: ${file.length()}\r\nConnection: close\r\n\r\n"

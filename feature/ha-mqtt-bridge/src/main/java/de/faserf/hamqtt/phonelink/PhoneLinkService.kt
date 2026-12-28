@@ -120,6 +120,7 @@ class PhoneLinkService : Service() {
             .setSubText("Sync & Hub")
             .setContentText(if (isDe) "Direkter LAN- & Hub-Sync aktiviert" else "Direct LAN & Hub sync enabled")
             .setContentIntent(openPi)
+            .setGroup("cevlon_phone_link")
             .setOngoing(true)
             .setSilent(true)
             .build()

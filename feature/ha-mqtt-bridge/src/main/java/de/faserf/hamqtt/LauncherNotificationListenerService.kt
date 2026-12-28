@@ -94,6 +94,19 @@ class LauncherNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
+        if (sbn != null) {
+            de.faserf.notify.android.FaserfNotificationIntegrityGuard.inspectLiveOwnNotification(sbn, packageName) { finding ->
+                FaserfLogger.anomaly(
+                    anomalyType = finding.anomalyType,
+                    source = "NotificationIntegrity",
+                    message = finding.detail,
+                    details = mapOf("channel" to finding.channelId, "id" to finding.notificationId.toString()),
+                )
+                if (finding.isGroupSummary) {
+                    runCatching { cancelNotification(sbn.key) }
+                }
+            }
+        }
         if (sbn != null && NotificationHiderEngine.evaluateAndSuppress(this, sbn)) return
         val digestSuppressed = sbn != null && de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this).processPosted(this, sbn)
         val pkg = sbn?.packageName ?: return

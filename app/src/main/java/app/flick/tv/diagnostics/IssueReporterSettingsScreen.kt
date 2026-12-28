@@ -275,6 +275,14 @@ fun IssueReporterSettingsScreen(
         }
 
         item {
+            IssueReporterExtrasSection(
+                cfg = cfg,
+                onConfigUpdated = { save(it) },
+                onMessage = onMessage,
+            )
+        }
+
+        item {
             Text(
                 text = stringResource(R.string.issue_reporter_drafts, drafts.size),
                 style = MaterialTheme.typography.titleSmall,

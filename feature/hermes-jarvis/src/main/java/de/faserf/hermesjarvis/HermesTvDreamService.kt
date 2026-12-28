@@ -42,6 +42,15 @@ class HermesTvDreamService : DreamService() {
     private val dreamScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val refreshPool = Executors.newSingleThreadExecutor()
     private val wallpaperPool = Executors.newSingleThreadExecutor()
+    @Volatile private var dreamStopped = false
+    private fun submitPool(pool: java.util.concurrent.ExecutorService, task: () -> Unit) {
+        if (dreamStopped || pool.isShutdown || pool.isTerminated) return
+        try {
+            pool.execute(task)
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            // Pool terminated concurrently while dream was stopping.
+        }
+    }
     private var nowPlayingBar: DreamNowPlayingBar? = null
     private var mediaHeroView: HermesTvDreamMediaHeroView? = null
     private var nowPlayingJob: Job? = null
@@ -101,9 +110,9 @@ class HermesTvDreamService : DreamService() {
         override fun run() {
             if (visualPhase != DreamVisualPhase.NATIVE_AMBIENT_FALLBACK || !settings.useHaWebViewDream || settings.haUrl.isBlank()) return
             if (!webViewSilentReloading) {
-                refreshPool.execute {
+                submitPool(refreshPool) {
                     val healthy = probeHaHealthHttp(settings)
-                    if (healthy) handler.post { startSilentWebViewRecovery() }
+                    if (healthy && !dreamStopped) handler.post { if (!dreamStopped) startSilentWebViewRecovery() }
                 }
             }
             handler.postDelayed(this, HA_HEALTH_PROBE_MS)
@@ -144,9 +153,11 @@ class HermesTvDreamService : DreamService() {
     }
     private val refreshTick = object : Runnable {
         override fun run() {
-            refreshPool.execute {
+            submitPool(refreshPool) {
                 val fresh = HermesTvDreamConfig.fetchLiveDreamState(this@HermesTvDreamService)
+                if (dreamStopped) return@submitPool
                 handler.post {
+                    if (dreamStopped) return@post
                     val hasLive = !intelligence.isFallback && (intelligence.weatherFormatted.isNotBlank() || intelligence.insights.size > 1)
                     if (fresh.isFallback) consecutiveRefreshFailures++ else consecutiveRefreshFailures = 0
                     if (!fresh.isFallback || !hasLive) {
@@ -365,10 +376,10 @@ class HermesTvDreamService : DreamService() {
         stopNativeDreamLoops()
         HermesTvDreamConfig.loadCachedDreamState(this)?.let { intelligence = it }
         renderIntelligence()
-        wallpaperPool.execute {
+        submitPool(wallpaperPool) {
             val cached = HermesTvDreamConfig.getAnyCachedWallpaperBitmap(this@HermesTvDreamService)
-            if (cached != null) handler.post { if (!hasRemoteWallpaper) swapWallpaper(cached, intelligence.wallpapers.firstOrNull()) }
-            else loadAndSwapWallpaper(0)
+            if (cached != null) handler.post { if (!dreamStopped && !hasRemoteWallpaper) swapWallpaper(cached, intelligence.wallpapers.firstOrNull()) }
+            else if (!dreamStopped) loadAndSwapWallpaper(0)
         }
         handler.post(clockTick); handler.post(refreshTick)
         handler.postDelayed(wallpaperTick, settings.intervalSeconds.coerceIn(15, 900) * 1000L)
@@ -414,6 +425,7 @@ class HermesTvDreamService : DreamService() {
     }
     override fun onDreamingStarted() {
         super.onDreamingStarted()
+        dreamStopped = false
         _isDreaming.value = true
         window?.decorView?.animate()?.cancel()
         window?.decorView?.let { v ->
@@ -428,11 +440,11 @@ class HermesTvDreamService : DreamService() {
                     val allowNative = visualPhase == DreamVisualPhase.NATIVE_AMBIENT_FALLBACK
                     val heroModel = if (allowNative) buildMediaHeroUiModel(snap, settings.showMedia, settings.showDreamLyrics) else null
                     mediaHeroView?.bind(heroModel)?.let { u ->
-                        runCatching { wallpaperPool.execute { HermesTvDreamConfig.loadBitmapCached(this@HermesTvDreamService, u).let { b -> handler.post { mediaHeroView?.setArtworkBitmap(u, b) } } } }
+                        submitPool(wallpaperPool) { HermesTvDreamConfig.loadBitmapCached(this@HermesTvDreamService, u).let { b -> handler.post { if (!dreamStopped) mediaHeroView?.setArtworkBitmap(u, b) } } }
                     }
                     if (heroModel != null) npBar.view.visibility = View.GONE
                     else if (allowNative) npBar.bind(snap, settings.showDreamLyrics)?.let { u ->
-                        runCatching { wallpaperPool.execute { HermesTvDreamConfig.loadBitmapCached(this@HermesTvDreamService, u).let { b -> handler.post { npBar.setArtworkBitmap(u, b) } } } }
+                        submitPool(wallpaperPool) { HermesTvDreamConfig.loadBitmapCached(this@HermesTvDreamService, u).let { b -> handler.post { if (!dreamStopped) npBar.setArtworkBitmap(u, b) } } }
                     } else npBar.view.visibility = View.GONE
                     mediaCoordinator?.evaluateMedia(settings)
                 }
@@ -458,6 +470,7 @@ class HermesTvDreamService : DreamService() {
         }
     }
     override fun onDreamingStopped() {
+        dreamStopped = true
         _isDreaming.value = false
         nowPlayingJob?.cancel(); nowPlayingJob = null; wallpaperStoreJob?.cancel(); wallpaperStoreJob = null; inboxJob?.cancel(); inboxJob = null
         mediaCoordinator?.release(); spatialController?.release(); kenBurnsAnim?.cancel()
@@ -466,6 +479,7 @@ class HermesTvDreamService : DreamService() {
     }
     override fun onDetachedFromWindow() { nowPlayingJob?.cancel(); nowPlayingJob = null; super.onDetachedFromWindow() }
     override fun onDestroy() {
+        dreamStopped = true
         _isDreaming.value = false; dreamScope.cancel()
         runCatching { haWebView?.destroy() }; haWebView = null
         refreshPool.shutdownNow(); wallpaperPool.shutdownNow(); super.onDestroy()

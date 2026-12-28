@@ -83,6 +83,8 @@ data class MorpheStoreCatalogSnapshot(
  */
 object MorpheAppStoreClient {
     const val HUB_CATALOG_PATH = "/api/v1/morphe/catalog.json"
+    private const val AUTH_BACKOFF_MS = 15 * 60_000L
+    private val hubAuthBackoffUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     fun isMorphePluginActive(): Boolean = MiniOsProviderBridge.isPluginActive("morphe")
 
@@ -124,20 +126,31 @@ object MorpheAppStoreClient {
         if (cleanBase.isEmpty()) {
             return@withContext Result.failure(IllegalStateException("Morphe portal URL is not configured"))
         }
-        val hubAttempt = runCatching {
-            val req = Request.Builder()
-                .url("$cleanBase$HUB_CATALOG_PATH")
-                .header("Accept", "application/json")
-                .apply {
-                    if (feedToken.isNotBlank()) {
-                        header("X-Feed-Token", feedToken.trim())
-                        header("Authorization", "Bearer ${feedToken.trim()}")
+        val hubAuthKey = "$cleanBase|${feedToken.trim().hashCode()}"
+        val hubAttempt = if (System.currentTimeMillis() < (hubAuthBackoffUntil[hubAuthKey] ?: 0L)) {
+            Result.failure(IllegalStateException("Hub auth backoff active"))
+        } else {
+            runCatching {
+                val req = Request.Builder()
+                    .url("$cleanBase$HUB_CATALOG_PATH")
+                    .header("Accept", "application/json")
+                    .apply {
+                        if (feedToken.isNotBlank()) {
+                            header("X-Feed-Token", feedToken.trim())
+                            header("X-Auth-Token", feedToken.trim())
+                            header("Authorization", "Bearer ${feedToken.trim()}")
+                        }
                     }
+                    .build()
+                httpClient.newCall(req).execute().use { resp ->
+                    if (resp.code == 401 || resp.code == 403) {
+                        hubAuthBackoffUntil[hubAuthKey] = System.currentTimeMillis() + AUTH_BACKOFF_MS
+                    } else if (resp.isSuccessful) {
+                        hubAuthBackoffUntil.remove(hubAuthKey)
+                    }
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    parseHubOrPortalCatalog(resp.body?.string().orEmpty(), cleanBase)
                 }
-                .build()
-            httpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) error("HTTP ${resp.code}")
-                parseHubOrPortalCatalog(resp.body?.string().orEmpty(), cleanBase)
             }
         }
         if (hubAttempt.isSuccess) return@withContext hubAttempt
