@@ -469,7 +469,7 @@ fun HomeAssistantTabScreen(
     if (showSpatialConfig && tuningStore != null) {
         app.flick.tv.settings.SpatialLampSettingsDialog(
             tuningStore = tuningStore,
-            availableLights = liveEntities.filter { it.domain == "light" }.map { it.entityId to it.name },
+            availableLights = liveEntities.filter { it.domain == "light" && !it.isOnOffOnly }.map { it.entityId to it.name },
             onClose = { showSpatialConfig = false },
         )
     }

@@ -146,11 +146,16 @@ class ScreenCaptureService : Service() {
         reader.setOnImageAvailableListener({ r ->
             val img = runCatching { r.acquireLatestImage() }.getOrNull() ?: return@setOnImageAvailableListener
             try {
+                if (paused) return@setOnImageAvailableListener
                 val now = SystemClock.elapsedRealtime()
                 val baseFps = targetFps.coerceIn(1, 15)
-                // Adaptive pacing: drop to 1 fps when screen luma is unchanged to save CPU/battery across all apps.
-                val effectiveFps = if (staticFrames >= 4) 1 else baseFps
-                val minGapMs = 1000L / effectiveFps
+                // Adaptive pacing: 0.5 fps in DRM black-frame mode, 1 fps on static screens to save CPU/battery.
+                val minGapMs = if (slowPollMode) {
+                    2_000L
+                } else {
+                    val effectiveFps = if (staticFrames >= 4) 1 else baseFps
+                    1000L / effectiveFps
+                }
                 if (now - lastFrameMs < minGapMs) return@setOnImageAvailableListener
                 lastFrameMs = now
 
@@ -233,6 +238,12 @@ class ScreenCaptureService : Service() {
         @Volatile
         var running: Boolean = false
             private set
+
+        @Volatile
+        var paused: Boolean = false
+
+        @Volatile
+        var slowPollMode: Boolean = false
 
         @Volatile
         var targetFps: Int = 3

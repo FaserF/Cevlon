@@ -242,8 +242,11 @@ class HermesTvDreamService : DreamService() {
         incoming.setImageBitmap(bmp); incoming.alpha = 0f
         incoming.animate().alpha(1f).setDuration(1200L).start()
         outgoing.animate().alpha(0f).setDuration(1200L).start()
-        showingA = !showingA
-        hasRemoteWallpaper = true
+        showingA = !showingA; hasRemoteWallpaper = true
+        val curScale = mediaCoordinator?.currentLightScale((System.currentTimeMillis() - sessionStartMs).coerceAtLeast(0L), settings) ?: 1.15f
+        submitPool(wallpaperPool) {
+            de.faserf.common.DirectPaletteSampler.sample(bmp, "screensaver", curScale, 5.0)?.let(de.faserf.common.DirectPaletteBus::publish)
+        }
         if (meta != null) {
             val credit = listOf(meta.title, meta.source).filter { it.isNotBlank() }.joinToString(" • ")
             ui.wallpaperCreditTv.text = credit
@@ -474,6 +477,7 @@ class HermesTvDreamService : DreamService() {
         _isDreaming.value = false
         nowPlayingJob?.cancel(); nowPlayingJob = null; wallpaperStoreJob?.cancel(); wallpaperStoreJob = null; inboxJob?.cancel(); inboxJob = null
         mediaCoordinator?.release(); spatialController?.release(); kenBurnsAnim?.cancel()
+        de.faserf.common.DirectPaletteBus.clear("screensaver")
         window?.decorView?.animate()?.alpha(0f)?.setDuration(220L)?.start()
         handler.removeCallbacksAndMessages(null); super.onDreamingStopped()
     }

@@ -79,6 +79,7 @@ internal object WidgetDataRepository {
             try {
                 val ecoCfg = EcosystemConfigStore.get(appCtx).current
                 val freshSnapshots = loadLiveIntegrationSnapshots(appCtx, german, now)
+                val cleanedSnapshots = sanitizeWidgetSnapshots(freshSnapshots)
                 val stationEntry = TransitLocationResolver
                     .parseStationConfigs(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes)
                     .firstOrNull()
@@ -88,7 +89,7 @@ internal object WidgetDataRepository {
                 val freshDbf = if (station.isNotBlank()) loadDbfWidgetBoard(baseUrl, station, walkMinutes, german) else null
 
                 val merged = LinkedHashMap(_state.value.snapshots)
-                merged.putAll(freshSnapshots)
+                merged.putAll(cleanedSnapshots)
                 if (station.isNotBlank()) {
                     val previousDbf = _state.value.dbfState
                     val previousSnap = _state.value.snapshots[SmartWidgetId.DBF_DEPARTURES]
@@ -151,6 +152,34 @@ internal object WidgetDataRepository {
 
     fun clearFeedback() {
         _state.update { it.copy(actionFeedback = "") }
+    }
+
+    internal fun sanitizeWidgetSnapshots(
+        raw: Map<SmartWidgetId, WidgetSnapshot>,
+    ): Map<SmartWidgetId, WidgetSnapshot> {
+        val idleTokens = setOf("aus", "off", "idle", "standby", "bereit", "ready", "inaktiv", "unavailable", "unknown")
+        val rawSlugRe = Regex("""\b(?:automation|script|scene|input_select|input_text|input_boolean|button)\.[a-z0-9_]+\b""", RegexOption.IGNORE_CASE)
+        fun isNoise(text: String): Boolean {
+            val low = text.trim().lowercase()
+            if (low.isBlank()) return false
+            if (rawSlugRe.containsMatchIn(low)) return true
+            if ("reiskocher fertig" in low && ("läuft" in low || "running" in low)) return true
+            if (("waschmaschine" in low || "trockner" in low || "spülmaschine" in low) && idleTokens.any { low.endsWith(": $it") || low.endsWith("— $it") }) return true
+            return false
+        }
+        val seenLines = HashSet<String>()
+        return raw.mapValues { (_, snap) ->
+            val cleanExtra = snap.extraLines
+                .map { it.trim() }
+                .filter { it.isNotBlank() && !isNoise(it) && seenLines.add(it.lowercase()) }
+            val cleanHeadline = snap.headline.takeUnless(::isNoise).orEmpty()
+            val cleanSubtitle = snap.subtitle.takeUnless { isNoise(it) || it == cleanHeadline }.orEmpty()
+            snap.copy(
+                headline = cleanHeadline,
+                subtitle = cleanSubtitle,
+                extraLines = cleanExtra,
+            )
+        }
     }
 
     suspend fun executeQuickAction(

@@ -164,6 +164,52 @@ class HaLightClient(private val configStore: EcosystemConfigStore) {
     suspend fun isSleepModeActive(): Boolean =
         coreClient.isSleepModeActive("input_boolean.sleep_mode_active")
 
+    /** Reads `input_text.wz_manual_off_lights` CSV of lamps manually turned OFF this session. */
+    suspend fun getManualOffLights(entityId: String = "input_text.wz_manual_off_lights"): Set<String> = withContext(dispatcher) {
+        val (base, token) = auth() ?: return@withContext emptySet()
+        runCatching {
+            val req = Request.Builder()
+                .url("$base/api/states/$entityId")
+                .header("Authorization", "Bearer $token")
+                .get()
+                .build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return@use emptySet()
+                val raw = JSONObject(resp.body?.string().orEmpty()).optString("state", "")
+                if (raw.isBlank() || raw == "unknown" || raw == "unavailable") return@use emptySet()
+                raw.split(',').map { it.trim().lowercase() }.filter { it.isNotBlank() }.toSet()
+            }
+        }.getOrDefault(emptySet())
+    }
+
+    /** Fires `cevlon_wallpaper_sync` event so HA stays synced with screensaver/dimming state. */
+    suspend fun fireWallpaperSyncEvent(
+        active: Boolean,
+        rgb: RgbColor,
+        segments: List<RgbColor> = emptyList(),
+        brightnessFactor: Float = 1.0f,
+    ): Boolean = withContext(dispatcher) {
+        val (base, token) = auth() ?: return@withContext false
+        val body = JSONObject().apply {
+            put("active", active)
+            put("rgb", JSONArray(listOf(rgb.r.coerceIn(0, 255), rgb.g.coerceIn(0, 255), rgb.b.coerceIn(0, 255))))
+            if (segments.isNotEmpty()) {
+                val arr = JSONArray()
+                segments.forEach { s -> arr.put(JSONArray(listOf(s.r.coerceIn(0, 255), s.g.coerceIn(0, 255), s.b.coerceIn(0, 255)))) }
+                put("segments", arr)
+            }
+            put("brightness_factor", brightnessFactor.coerceIn(0.05f, 1.20f).toDouble())
+        }
+        runCatching {
+            val req = Request.Builder()
+                .url("$base/api/events/cevlon_wallpaper_sync")
+                .header("Authorization", "Bearer $token")
+                .post(body.toString().toRequestBody(jsonMedia))
+                .build()
+            http.newCall(req).execute().use { it.isSuccessful }
+        }.getOrDefault(false)
+    }
+
     suspend fun setSwitch(entityId: String, turnOn: Boolean): Boolean = withContext(dispatcher) {
         postService("switch", if (turnOn) "turn_on" else "turn_off", JSONObject().put("entity_id", entityId))
     }

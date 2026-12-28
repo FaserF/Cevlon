@@ -217,6 +217,14 @@ internal suspend fun loadLiveIntegrationSnapshots(
     } else null
     val hermesConfigured = eco.hermesHubEnabled && eco.hermesHubUrl.isNotBlank() || dreamIntel != null || eco.omniRouteUrl.isNotBlank()
     val activeAgents = maxOf(dreamIntel?.activeAgents ?: 0, agySnap?.runningCount ?: 0)
+    val cleanWarning = dreamIntel?.warning?.trim().orEmpty().takeUnless { w ->
+        val low = w.lowercase()
+        low in setOf("aus", "off", "idle", "standby", "unavailable", "unknown", "none", "null")
+    }.orEmpty()
+    val visibleLights = dreamIntel?.activeLights.orEmpty().filterNot {
+        val low = it.lowercase()
+        low.contains("stehlampe_oben") || low.contains("stehlampe_unten")
+    }
     val hermesHeadline = dreamIntel?.aiGreeting?.takeIf(String::isNotBlank)
         ?: dreamIntel?.aiNarrative?.takeIf(String::isNotBlank)
         ?: if (activeAgents > 0) {
@@ -226,16 +234,18 @@ internal suspend fun loadLiveIntegrationSnapshots(
         }
     val hermesMetrics = buildList {
         add(WidgetMetric(if (german) "Agenten" else "Agents", activeAgents.toString()))
-        dreamIntel?.powerWatts?.let { add(WidgetMetric(if (german) "Strom" else "Power", "${it}W")) }
-        if (!dreamIntel?.warning.isNullOrBlank()) {
-            add(WidgetMetric(if (german) "Hinweis" else "Alert", dreamIntel?.warning.orEmpty().take(24), isAlert = true))
+        dreamIntel?.powerWatts?.takeIf { it > 0 }?.let { add(WidgetMetric(if (german) "Strom" else "Power", "${it}W")) }
+        if (visibleLights.isNotEmpty()) add(WidgetMetric(if (german) "Lichter" else "Lights", visibleLights.size.toString()))
+        if (cleanWarning.isNotBlank()) {
+            add(WidgetMetric(if (german) "Hinweis" else "Alert", cleanWarning.take(24), isAlert = true))
         }
     }
+    val hermesSubtitle = dreamIntel?.aiNarrative?.takeIf { it.isNotBlank() && it != hermesHeadline }.orEmpty()
     result[SmartWidgetId.HERMES_AI] = WidgetSnapshot(
         id = SmartWidgetId.HERMES_AI.toSnapshotId(),
         title = "Hermes AI",
         headline = hermesHeadline,
-        subtitle = dreamIntel?.aiNarrative?.takeIf(String::isNotBlank) ?: hermesHeadline,
+        subtitle = hermesSubtitle,
         badge = if (activeAgents > 0) (if (german) "$activeAgents AKTIV" else "$activeAgents ACTIVE") else (if (hermesConfigured) "READY" else "LOCAL"),
         heroValue = activeAgents.toString(),
         metrics = hermesMetrics,
@@ -244,7 +254,7 @@ internal suspend fun loadLiveIntegrationSnapshots(
             WidgetActionSpec("open_fleet", "Fleet", "hub"),
         ),
         health = when {
-            !dreamIntel?.warning.isNullOrBlank() -> WidgetHealth.WARN
+            cleanWarning.isNotBlank() -> WidgetHealth.WARN
             hermesConfigured -> WidgetHealth.OK
             else -> WidgetHealth.UNCONFIGURED
         },
@@ -331,11 +341,16 @@ internal suspend fun loadLiveIntegrationSnapshots(
         de.faserf.notify.feed.SmartChannelNotificationAggregator.buildClusterCards(inboxItems, maxClusters = 3)
     }.getOrDefault(emptyList())
     val activeSnap = NowPlayingDreamBus.state.value
-    val topLines = clusters.take(3).map { c ->
+    val topLines = clusters.take(5).mapNotNull { c ->
         val t = c.title.trim()
         val s = c.subtitle.trim()
-        if (s.isNotBlank()) "$t — $s" else t
-    }.filter(String::isNotBlank)
+        if (t.isBlank()) return@mapNotNull null
+        val tLow = t.lowercase()
+        val sLow = s.lowercase()
+        if ("reiskocher fertig" in tLow && ("läuft" in sLow || "running" in sLow)) return@mapNotNull null
+        if (sLow in setOf("aus", "off", "idle", "standby", "bereit", "unavailable", "unknown")) return@mapNotNull null
+        if (s.isNotBlank() && s != t) "$t — $s" else t
+    }.distinct().take(3)
     result[SmartWidgetId.LIVE_UPDATES] = WidgetSnapshot(
         id = SmartWidgetId.LIVE_UPDATES.toSnapshotId(),
         title = "Live Updates",

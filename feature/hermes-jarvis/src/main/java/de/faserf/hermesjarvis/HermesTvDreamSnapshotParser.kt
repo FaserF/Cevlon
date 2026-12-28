@@ -8,6 +8,27 @@ import org.json.JSONObject
  * responses, keeping [HermesTvDreamConfig] concise and making snapshot parsing unit-testable.
  */
 internal object HermesTvDreamSnapshotParser {
+    private val IDLE_CARD_VALUES = setOf(
+        "aus", "off", "idle", "standby", "bereit", "ready", "inaktiv", "inactive",
+        "unavailable", "unknown", "none", "null", "stop", "stopped", "gestoppt",
+    )
+    private val RAW_HELPER_PREFIX_RE = Regex("""\b(?:automation|script|scene|input_select|input_text|input_boolean|button)\.[a-z0-9_]+\b""", RegexOption.IGNORE_CASE)
+
+    internal fun isLowValueOrIdleCard(category: String, title: String, subtitle: String): Boolean {
+        val cat = category.trim().lowercase()
+        val t = title.trim()
+        val tLow = t.lowercase()
+        val sLow = subtitle.trim().lowercase()
+        if (t.isBlank()) return true
+        if (RAW_HELPER_PREFIX_RE.containsMatchIn(t) || RAW_HELPER_PREFIX_RE.containsMatchIn(subtitle)) return true
+        if (sLow in IDLE_CARD_VALUES && ("timer" in cat || "appliance" in cat || "gerät" in cat || "status" in tLow || "wasch" in tLow || "reiskocher" in tLow || "trockner" in tLow || "spül" in tLow)) {
+            return true
+        }
+        if ("reiskocher fertig" in tLow && (sLow == "läuft" || sLow == "running" || sLow == "on" || sLow == "aktiv")) return true
+        if (tLow in IDLE_CARD_VALUES) return true
+        return false
+    }
+
     fun parseAmbientSnapshot(
         json: JSONObject,
         settings: TvDreamSettings,
@@ -79,12 +100,15 @@ internal object HermesTvDreamSnapshotParser {
                     if (!settings.showTransit && (cat.contains("COMMUTE", true) || cat.contains("TRANSIT", true))) continue
                     if (!settings.showTimers && cat.contains("TIMER", true)) continue
                     if (!settings.showAlerts && cat.contains("ALERT", true)) continue
+                    val title = o.optString("title")
+                    val subtitle = o.optString("subtitle")
+                    if (isLowValueOrIdleCard(cat, title, subtitle)) continue
                     add(
                         TvDreamInsightCard(
                             category = cat,
                             icon = o.optString("icon", "✨"),
-                            title = o.optString("title"),
-                            subtitle = o.optString("subtitle"),
+                            title = title,
+                            subtitle = subtitle,
                             accentHex = o.optString("accent_hex").ifBlank { o.optString("accent", "#06B6D4") },
                             qrUrl = o.optString("qr_url").ifBlank { o.optString("qrUrl") }.trim(),
                             qrCaption = o.optString("qr_caption").ifBlank { o.optString("qrCaption") }.trim(),
@@ -194,8 +218,9 @@ internal object HermesTvDreamSnapshotParser {
                 for (i in 0 until minOf(arr.length(), 3)) {
                     val a = arr.optJSONObject(i) ?: continue
                     val title = a.optString("title").trim()
-                    if (title.isBlank()) continue
-                    add(TvDreamInsightCard(category = "SMART HOME ALERT", icon = "⚠️", title = title, subtitle = a.optString("detail"), accentHex = "#F87171"))
+                    val detail = a.optString("detail").trim()
+                    if (isLowValueOrIdleCard("SMART HOME ALERT", title, detail)) continue
+                    add(TvDreamInsightCard(category = "SMART HOME ALERT", icon = "⚠️", title = title, subtitle = detail, accentHex = "#F87171"))
                 }
             }
         }
@@ -211,7 +236,9 @@ internal object HermesTvDreamSnapshotParser {
             aiNarrative = briefing.optString("narrative").trim(),
             activeAgents = json.optJSONObject("fleet")?.optInt("paseo_running", 0)
                 ?: json.optInt("active_agents", 0),
-            insights = (pinnedAlerts + liveCards + extraAlerts + insights + extraNews).distinctBy { "${it.category}:${it.title}" },
+            insights = (pinnedAlerts + liveCards + extraAlerts + insights + extraNews)
+                .filterNot { isLowValueOrIdleCard(it.category, it.title, it.subtitle) }
+                .distinctBy { "${it.category}:${it.title}" },
             kpis = (liveKpis + kpis).distinct(),
             wallpapers = wallpapers.distinctBy { it.url },
             powerWatts = powerWatts,
