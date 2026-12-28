@@ -145,13 +145,17 @@ def install_extension_bundle(
     if not approved:
         return {"ok": False, "requires_approval": True, "summary": summary, "manifest": manifest}
 
+    from server.security_utils import safe_resolve_under
+
     uid = str(user_id or "default")
     ext_id = summary["id"]
-    target_dir = os.path.join(EXT_DIR, uid, ext_id)
-    os.makedirs(target_dir, exist_ok=True)
-    with open(os.path.join(target_dir, "manifest.json"), "w", encoding="utf-8") as f:
+    target_dir = safe_resolve_under(EXT_DIR, f"{uid}/{ext_id}")
+    target_dir.mkdir(parents=True, exist_ok=True)
+    manifest_path = safe_resolve_under(target_dir, "manifest.json")
+    main_path = safe_resolve_under(target_dir, summary["main"])
+    with open(manifest_path, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
-    with open(os.path.join(target_dir, summary["main"]), "w", encoding="utf-8") as f:
+    with open(main_path, "w", encoding="utf-8") as f:
         f.write(code)
 
     state = _read_state()

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -23,6 +24,8 @@ from .routes_relay import register_windows_relay_routes
 from .routes_studio import register_studio_routes
 from .storage import SwitchCraftStore
 from .windows_relay import WindowsAgentRegistry
+
+_LOGGER = logging.getLogger("switchcraft.routes_graph")
 
 
 def _disabled() -> JSONResponse:
@@ -69,7 +72,8 @@ def register_graph_crud_and_relay_routes(
             apps = await asyncio.to_thread(client.list_apps, token, filter_query=filter_query)
             return {"ok": True, "apps": apps}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.post("/intune/apps", dependencies=auth_deps)
     async def create_intune_app(request: Request) -> Any:
@@ -99,9 +103,11 @@ def register_graph_crud_and_relay_routes(
             apps = await asyncio.to_thread(client.list_apps, token, filter_query=body.get("filter_query"))
             return {"ok": True, "apps": apps}
         except KeyError as exc:
-            return JSONResponse({"error": "missing_field", "message": f"Missing {exc}"}, status_code=400)
+            _LOGGER.warning("SwitchCraft missing field: %s", exc)
+            return JSONResponse({"error": "missing_field", "message": "Missing required field"}, status_code=400)
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.post("/intune/apps/upload", dependencies=auth_deps)
     async def upload_intune_app(request: Request) -> Any:
@@ -151,7 +157,8 @@ def register_graph_crud_and_relay_routes(
                     await _notify("Intune Win32 Uploaded", orig_name)
                     return {"ok": True, "app_id": app_id, "kind": "win32", "filename": orig_name}
                 except Exception as exc:  # noqa: BLE001
-                    return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+                    _LOGGER.warning("SwitchCraft Intune Win32 upload failed: %s", exc)
+                    return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
         body = await request.json()
         token, err = resolve_graph_token(body, state, client=client)
@@ -172,7 +179,8 @@ def register_graph_crud_and_relay_routes(
                 await _notify("Intune Artifact Uploaded", pkg_meta.package_name)
                 return {"ok": True, "app_id": app_id, "kind": "win32", "artifact_id": artifact_id}
             except Exception as exc:  # noqa: BLE001
-                return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+                _LOGGER.warning("SwitchCraft Intune artifact upload failed: %s", exc)
+                return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
         return JSONResponse({"error": "missing_file_or_artifact"}, status_code=400)
 
     @router.patch("/intune/apps/{app_id}", dependencies=auth_deps)
@@ -188,7 +196,8 @@ def register_graph_crud_and_relay_routes(
             res = await asyncio.to_thread(client.update_app, token, app_id, dict(body.get("patch") or {}))
             return {"ok": True, "app": res}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.delete("/intune/apps/{app_id}", dependencies=auth_deps)
     async def delete_intune_app(app_id: str, request: Request) -> Any:
@@ -201,7 +210,8 @@ def register_graph_crud_and_relay_routes(
         try:
             return {"ok": bool(await asyncio.to_thread(client.delete_app, token, app_id))}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.get("/intune/apps/{app_id}/assignments", dependencies=auth_deps)
     async def list_intune_assignments(app_id: str, request: Request) -> Any:
@@ -215,7 +225,8 @@ def register_graph_crud_and_relay_routes(
             items = await asyncio.to_thread(client.list_app_assignments, token, app_id)
             return {"ok": True, "assignments": items}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.delete("/intune/apps/{app_id}/assignments/{assignment_id}", dependencies=auth_deps)
     async def delete_intune_assignment(app_id: str, assignment_id: str, request: Request) -> Any:
@@ -228,7 +239,8 @@ def register_graph_crud_and_relay_routes(
         try:
             return {"ok": bool(await asyncio.to_thread(client.delete_app_assignment, token, app_id, assignment_id))}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.post("/intune/apps/{app_id}/supersedence", dependencies=auth_deps)
     async def add_intune_supersedence(app_id: str, request: Request) -> Any:
@@ -249,7 +261,8 @@ def register_graph_crud_and_relay_routes(
             )
             return {"ok": True, "supersedence": res}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.get("/intune/scripts", dependencies=auth_deps)
     async def list_intune_scripts(request: Request, kind: str = "powershell") -> Any:
@@ -264,9 +277,11 @@ def register_graph_crud_and_relay_routes(
         try:
             return {"ok": True, "scripts": await asyncio.to_thread(client.list_scripts, token, kind=kind)}
         except ValueError as exc:
-            return JSONResponse({"error": "invalid_kind", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("SwitchCraft invalid kind: %s", exc)
+            return JSONResponse({"error": "invalid_kind", "message": "Invalid resource kind"}, status_code=400)
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.post("/intune/scripts", dependencies=auth_deps)
     async def create_intune_script(request: Request) -> Any:
@@ -318,7 +333,8 @@ def register_graph_crud_and_relay_routes(
                 return JSONResponse({"error": "invalid_kind"}, status_code=400)
             return {"ok": True, "script": res}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.delete("/intune/scripts/{script_id}", dependencies=auth_deps)
     async def delete_intune_script(script_id: str, request: Request, kind: str = "powershell") -> Any:
@@ -331,7 +347,8 @@ def register_graph_crud_and_relay_routes(
         try:
             return {"ok": bool(await asyncio.to_thread(client.delete_script, token, script_id, kind=kind))}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "graph_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft graph error: %s", exc)
+            return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
     @router.get("/intune/github-scripts", dependencies=auth_deps)
     async def list_github_scripts(repo: str = "FaserF/SwitchCraft", path: str = "scripts") -> Any:
@@ -343,7 +360,8 @@ def register_graph_crud_and_relay_routes(
         try:
             return {"ok": True, "scripts": await asyncio.to_thread(client.list_github_scripts, repo, path)}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"error": "github_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft github error: %s", exc)
+            return JSONResponse({"error": "github_error", "message": "GitHub API request failed"}, status_code=502)
 
     @router.get("/intune/permissions", dependencies=auth_deps)
     async def check_intune_permissions(request: Request) -> Any:

@@ -115,7 +115,7 @@ def build_tv_transcode_redirect(item_id: str, query_items: Any) -> str:
     forward_params["audioCodec"] = "aac"
     forward_params["maxFramerate"] = "60"
     forward_params["transcodingContainer"] = "mkv"
-    return f"/Videos/{item_id}/stream.mkv?{urlencode(forward_params)}"
+    return f"/Videos/{quote(str(item_id), safe='')}/stream.mkv?{urlencode(forward_params)}"
 
 
 def select_next_episode(

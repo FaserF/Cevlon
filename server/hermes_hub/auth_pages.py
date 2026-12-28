@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import json
 from urllib.parse import quote, urlencode, urlparse
 
@@ -47,6 +48,9 @@ def render_native_linked_html(
         }
     )
     deep_link = f"hermeslink://auth?{qs}"
+    safe_first = html.escape(str(profile.get("first_name", "")), quote=True)
+    safe_user = html.escape(str(profile.get("username", "")), quote=True)
+    safe_href = html.escape(deep_link, quote=True)
     return (
         "<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
         "<title>Hermes Telegram Login</title>"
@@ -54,8 +58,8 @@ def render_native_linked_html(
         "justify-content:center;height:100vh;margin:0;text-align:center}.card{background:#0f172a;border:1px solid #10b981;"
         "border-radius:16px;padding:24px;max-width:360px}.btn{display:inline-block;margin-top:16px;padding:12px 20px;"
         "background:#10b981;color:#000;font-weight:700;border-radius:10px;text-decoration:none}</style></head><body>"
-        f"<div class='card'><h2>✅ Telegram Linked</h2><p>Authenticated as <b>{profile.get('first_name')} (@{profile.get('username')})</b></p>"
-        f"<a class='btn' href='{deep_link}'>Return to Hermes App</a></div>"
+        f"<div class='card'><h2>✅ Telegram Linked</h2><p>Authenticated as <b>{safe_first} (@{safe_user})</b></p>"
+        f"<a class='btn' href='{safe_href}'>Return to Hermes App</a></div>"
         f"<script>window.location.href = {json.dumps(deep_link)};</script></body></html>"
     )
 
@@ -76,12 +80,14 @@ def render_telegram_widget_html(
     if is_native:
         cb_params.append("native=1")
     if dev_id:
-        cb_params.append(f"device_id={quote(dev_id)}")
-    if redirect_to:
-        cb_params.append(f"redirect={quote(redirect_to)}")
+        cb_params.append(f"device_id={quote(dev_id, safe='')}")
+    if redirect_to and _is_safe_redirect(redirect_to):
+        cb_params.append(f"redirect={quote(redirect_to, safe='')}")
     query_str = f"?{'&'.join(cb_params)}" if cb_params else ""
     tg_oidc_url = f"{public_url}/api/auth/oidc/telegram/login{query_str}"
     ha_oidc_url = f"{public_url}/api/auth/oidc/ha/login{query_str}"
+    tg_oidc_href = html.escape(tg_oidc_url, quote=True)
+    ha_oidc_href = html.escape(ha_oidc_url, quote=True)
 
     subtitle = (
         "Sign in to authenticate and return to OpenWiki."
@@ -91,13 +97,13 @@ def render_telegram_widget_html(
     buttons_html = ""
     if telegram_oidc_enabled:
         buttons_html += (
-            f"<a class='faserf-sso-btn faserf-sso-btn--primary' href='{tg_oidc_url}'>"
+            f"<a class='faserf-sso-btn faserf-sso-btn--primary' href='{tg_oidc_href}'>"
             "Continue with Telegram</a>"
         )
     if ha_oidc_enabled:
         btn_cls = "faserf-sso-btn--secondary" if telegram_oidc_enabled else "faserf-sso-btn--primary"
         buttons_html += (
-            f"<a class='faserf-sso-btn {btn_cls}' href='{ha_oidc_url}'>"
+            f"<a class='faserf-sso-btn {btn_cls}' href='{ha_oidc_href}'>"
             "Continue with Home Assistant</a>"
         )
 

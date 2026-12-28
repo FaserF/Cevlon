@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import inspect
+import logging
 import os
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,7 @@ from .store import (
     verify_feed_token,
 )
 
+_LOGGER = logging.getLogger("morphe.routes")
 _REQUIRED_EXPLICIT_FIELDS = ("app_name", "source", "cli_jar", "patches_file", "input_apk")
 
 
@@ -52,9 +54,11 @@ def _check_private_github_guard(cfg: Any, state: Any) -> JSONResponse | None:
         if hasattr(publisher, "verify_repo_is_private"):
             publisher.verify_repo_is_private()
     except PublicRepoRefusedError as exc:
-        return JSONResponse({"ok": False, "error": "public_repo_refused", "message": str(exc)}, status_code=403)
+        _LOGGER.warning("Morphe private GitHub guard refused public repo: %s", exc)
+        return JSONResponse({"ok": False, "error": "public_repo_refused", "message": "Release repository must be private"}, status_code=403)
     except ValueError as exc:
-        return JSONResponse({"ok": False, "error": "invalid_storage_config", "message": str(exc)}, status_code=400)
+        _LOGGER.warning("Morphe storage config invalid: %s", exc)
+        return JSONResponse({"ok": False, "error": "invalid_storage_config", "message": "Invalid storage configuration"}, status_code=400)
     return None
 
 

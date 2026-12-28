@@ -160,7 +160,13 @@ async def extract_reader_article(url: str, fallback_title: str = "") -> dict[str
     parser.feed(raw_html)
 
     # Resolve Google News JS/meta link page if minimal HTML landed on news.google.com
-    if "news.google.com" in final_url and len(parser.paragraphs) < 2 and parser._redirect_candidates:
+    from server.security_utils import url_matches_host
+
+    if (
+        url_matches_host(final_url, ("news.google.com",), (".news.google.com",))
+        and len(parser.paragraphs) < 2
+        and parser._redirect_candidates
+    ):
         next_url = parser._redirect_candidates[0]
         ok, _ = is_safe_url(next_url, allow_tailnet=True)
         if ok:

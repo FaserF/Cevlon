@@ -27,6 +27,8 @@ _DISCOVER_CACHE: dict[str, Any] = {"ts": 0.0, "items": []}
 
 async def safe_download_zip(url: str) -> bytes:
     """Download an extension ZIP up to 5 MB, validating every redirect hop against SSRF."""
+    from urllib.parse import urljoin
+
     cur = url.strip()
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20.0)) as session:
         for _ in range(5):
@@ -35,7 +37,7 @@ async def safe_download_zip(url: str) -> bytes:
                 raise ValueError(f"Blocked unsafe URL: {reason}")
             async with session.get(cur, allow_redirects=False, headers={"User-Agent": "HermesMusic/1.0"}) as resp:
                 if 300 <= resp.status < 400 and resp.headers.get("Location"):
-                    cur = resp.headers["Location"].strip()
+                    cur = urljoin(cur, resp.headers["Location"].strip())
                     continue
                 if resp.status >= 400:
                     raise ValueError(f"Extension download HTTP {resp.status}")

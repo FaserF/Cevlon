@@ -85,9 +85,15 @@ async def run_music_hook(
         rec = ext_map[eid]
         if not rec.get("enabled"):
             continue
-        ext_dir = os.path.join(EXT_DIR, uid, eid)
-        m_path = os.path.join(ext_dir, "manifest.json")
-        c_path = os.path.join(ext_dir, rec.get("main") or "main.js")
+        from server.security_utils import safe_resolve_under
+
+        try:
+            ext_dir = safe_resolve_under(EXT_DIR, f"{uid}/{eid}")
+            m_path = str(safe_resolve_under(ext_dir, "manifest.json"))
+            c_path = str(safe_resolve_under(ext_dir, rec.get("main") or "main.js"))
+        except ValueError:
+            log.warning("Blocked unsafe extension path for user=%s eid=%s", uid, eid)
+            continue
         def _load_ext(mp: str = m_path, cp: str = c_path) -> tuple[dict[str, Any], str] | None:
             if not (os.path.isfile(mp) and os.path.isfile(cp)):
                 return None

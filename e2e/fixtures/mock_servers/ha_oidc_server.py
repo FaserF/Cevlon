@@ -109,6 +109,15 @@ class HaOidcFixture:
                 "redirect_uri": redirect_uri,
             }
             if redirect_uri:
+                from urllib.parse import urlparse
+
+                parsed_redir = urlparse(redirect_uri)
+                if parsed_redir.scheme not in ("http", "https") or (parsed_redir.hostname or "").lower() not in (
+                    "127.0.0.1",
+                    "localhost",
+                    "::1",
+                ):
+                    return web.json_response({"error": "invalid_redirect_uri"}, status=400)
                 sep = "&" if "?" in redirect_uri else "?"
                 qs = urlencode({"code": code, "state": state, "iss": self.issuer})
                 raise web.HTTPFound(f"{redirect_uri}{sep}{qs}")

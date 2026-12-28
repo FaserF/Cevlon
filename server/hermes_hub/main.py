@@ -185,8 +185,13 @@ async def index(_request: web.Request) -> web.FileResponse:
 
 
 async def static_root(request: web.Request) -> web.StreamResponse:
+    from server.security_utils import safe_resolve_under
+
     fname = request.path.lstrip("/")
-    fpath = os.path.join(STATIC, fname)
+    try:
+        fpath = str(safe_resolve_under(STATIC, fname))
+    except ValueError as exc:
+        raise web.HTTPNotFound() from exc
     if not await asyncio.to_thread(os.path.isfile, fpath) and fname in ("favicon.ico", "favicon.png"):
         fpath = os.path.join(STATIC, "logo.png")
     if await asyncio.to_thread(os.path.isfile, fpath):

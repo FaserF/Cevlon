@@ -9,7 +9,7 @@ import logging
 import secrets
 import time
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 import aiohttp
 from aiohttp import web
@@ -297,7 +297,7 @@ async def _finish_callback(request: web.Request, provider: str) -> web.Response:
         raise web.HTTPNotFound(text=f"OIDC provider '{provider}' is not enabled")
     error = request.query.get("error")
     if error:
-        raise web.HTTPFound(f"/?choose=1&oidc_error={error}")
+        raise web.HTTPFound(f"/?choose=1&oidc_error={quote(error, safe='')}")
     code = request.query.get("code", "")
     state = request.query.get("state", "")
     tx = _TX_STORE.pop(state, None)

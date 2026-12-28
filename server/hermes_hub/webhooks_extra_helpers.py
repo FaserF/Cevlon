@@ -210,10 +210,10 @@ def parse_youtube_webhook_payload(raw_body: str) -> tuple[str | None, dict[str, 
         except Exception:
             return "invalid_json", None
 
-    import xml.etree.ElementTree as ET
+    from server.security_utils import safe_xml_fromstring
 
     try:
-        root = ET.fromstring(raw_body)
+        root = safe_xml_fromstring(raw_body)
         ns = {"atom": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015"}
         entry = root.find("atom:entry", ns)
         if entry is None:

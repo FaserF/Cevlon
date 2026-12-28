@@ -61,8 +61,13 @@ def export_staff_recipe(staff_id: str) -> dict[str, Any] | None:
     mem_content = mem_info.get("content", "")
 
     if not staff_item and not mem_content:
-        saved_path = os.path.join(TEMPLATES_DIR, f"{clean_id}.json")
-        if os.path.isfile(saved_path):
+        from server.security_utils import safe_resolve_under
+
+        try:
+            saved_path = safe_resolve_under(TEMPLATES_DIR, f"{clean_id}.json")
+        except ValueError:
+            return None
+        if saved_path.is_file():
             try:
                 with open(saved_path, encoding="utf-8") as f:
                     return json.load(f)
@@ -166,21 +171,24 @@ def import_bot_recipe(recipe: dict[str, Any]) -> tuple[bool, str, dict[str, Any]
         "imported_at": time.time(),
     }
 
+    from server.security_utils import safe_resolve_under
+
     os.makedirs(TEMPLATES_DIR, exist_ok=True)
-    tpath = os.path.join(TEMPLATES_DIR, f"{slug}.json")
-    with open(f"{tpath}.tmp", "w", encoding="utf-8") as f:
+    tpath = str(safe_resolve_under(TEMPLATES_DIR, f"{slug}.json"))
+    tmp_path = str(safe_resolve_under(TEMPLATES_DIR, f"{slug}.json.tmp"))
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(normalized, f, indent=2, ensure_ascii=False)
-    os.replace(f"{tpath}.tmp", tpath)
+    os.replace(tmp_path, tpath)
 
     # Also seed a staff memory markdown file if none exists yet
     target_staff_dir = STAFF_DIRS[0]
     try:
         os.makedirs(target_staff_dir, exist_ok=True)
-        md_path = os.path.join(target_staff_dir, f"{slug}.md")
+        md_path = str(safe_resolve_under(target_staff_dir, f"{slug}.md"))
         if not os.path.isfile(md_path) and instructions:
             with open(md_path, "w", encoding="utf-8") as f:
                 f.write(f"# {title} ({department})\n\n{instructions}\n")
-    except OSError as exc:
+    except (OSError, ValueError) as exc:
         log.debug("Optional staff memory seed skipped: %s", exc)
 
     return True, f"Template '{slug}' imported", normalized

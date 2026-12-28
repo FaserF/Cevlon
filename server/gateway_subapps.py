@@ -92,8 +92,13 @@ def register_subapp_routes(
     async def handle_spa(request: web.Request) -> web.StreamResponse:
         rel = request.match_info.get("tail", "").lstrip("/")
         if rel and rel != "index.html":
-            candidate = (static_root / rel).resolve()
-            if static_root in candidate.parents and candidate.is_file():
+            from server.security_utils import safe_resolve_under
+
+            try:
+                candidate = safe_resolve_under(static_root, rel)
+            except ValueError:
+                candidate = None
+            if candidate is not None and candidate.is_file():
                 return web.FileResponse(candidate)
         index = resolved_static / "index.html"
         if index.is_file():

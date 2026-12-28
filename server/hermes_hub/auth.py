@@ -37,7 +37,10 @@ def _sign(payload: str) -> str:
 
 
 def make_session(user_id: str) -> str:
-    payload = f"{user_id}.{int(time.time()) + SESSION_TTL}"
+    from server.security_utils import sanitize_cookie_token
+
+    safe_uid = sanitize_cookie_token(user_id)
+    payload = f"{safe_uid}.{int(time.time()) + SESSION_TTL}"
     return f"{payload}.{_sign(payload)}"
 
 

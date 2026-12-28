@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -196,7 +197,8 @@ def register_generator_routes(
                 "files": bundle.files,
             }
         except (KeyError, ValueError) as exc:
-            return JSONResponse({"ok": False, "error": "invalid_manifest", "message": str(exc)}, status_code=400)
+            logging.getLogger("switchcraft.routes_generators").warning("Invalid manifest request: %s", exc)
+            return JSONResponse({"ok": False, "error": "invalid_manifest", "message": "Invalid manifest parameters"}, status_code=400)
 
     @router.post("/generate/wsb", dependencies=auth_deps)
     async def generate_wsb(request: Request) -> Any:

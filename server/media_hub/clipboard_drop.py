@@ -82,7 +82,8 @@ class ClipboardBuffer:
     ) -> tuple[ClipboardEntry | None, str]:
         allowed, reason = check_clipboard_privacy(content, is_sensitive=is_sensitive, kids_mode=kids_mode)
         if not allowed:
-            _LOGGER.info("Clipboard push blocked (%s) from %s", reason, source_device_id or "unknown")
+            reason_code = reason.split(":", 1)[0] if reason else "blocked"
+            _LOGGER.info("Clipboard push blocked (%s)", reason_code)
             return None, reason
         resolved_kind = _infer_clipboard_kind(content, kind)
         entry = ClipboardEntry(

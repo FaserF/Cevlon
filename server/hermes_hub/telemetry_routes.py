@@ -54,11 +54,14 @@ async def diagnostics_report(request: web.Request) -> web.Response:
 @telemetry_routes.get("/api/oauth/spotify/callback")
 async def spotify_oauth_callback(request: web.Request) -> web.Response:
     """Handle Spotify OAuth2 PKCE or Authorization Code redirect."""
+    import html as _html
+
     code = request.query.get("code", "").strip()
     error = request.query.get("error", "").strip()
     if error:
+        safe_err = _html.escape(error, quote=True)
         return web.Response(
-            text=f"<html><body style='background:#0f172a;color:#f87171;font-family:sans-serif;padding:40px'><h2>Spotify Auth Failed: {error}</h2></body></html>",
+            text=f"<html><body style='background:#0f172a;color:#f87171;font-family:sans-serif;padding:40px'><h2>Spotify Auth Failed: {safe_err}</h2></body></html>",
             content_type="text/html",
             status=400,
         )

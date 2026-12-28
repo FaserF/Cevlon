@@ -224,8 +224,10 @@ def merge_ledgers(server: dict[str, Any], incoming: dict[str, Any]) -> dict[str,
 
 
 def _ledger_path(data_dir: Path, user_id: str) -> Path:
+    from server.security_utils import safe_resolve_under
+
     safe_uid = re.sub(r"[^a-zA-Z0-9._-]", "_", user_id or "default")[:64]
-    return data_dir / "plugin_sync" / f"{safe_uid}.json"
+    return safe_resolve_under(data_dir / "plugin_sync", f"{safe_uid}.json")
 
 
 def load_ledger(data_dir: Path, user_id: str) -> dict[str, Any]:

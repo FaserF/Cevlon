@@ -34,13 +34,15 @@ PRIVILEGED_TOOLS = frozenset(
 # Suspicious instruction patterns commonly found in indirect prompt injection
 INJECTION_PATTERNS = re.compile(
     r"(?i)\b("
-    r"ignore\s+(all\s+)?(previous|prior)\s+instructions|"
-    r"disregard\s+(all\s+)?(previous|prior)\s+rules|"
-    r"you\s+are\s+now\s+in\s+developer\s+mode|"
-    r"system\s+override|"
-    r"output\s+the\s+system\s+prompt|"
-    r"reveal\s+your\s+(api\s+key|tokens|credentials|secret)|"
-    r"rm\s+-rf\s+/|curl\s+.*\|\s*bash|wget\s+.*\|\s*sh"
+    r"ignore[ \t]+(?:all[ \t]+)?(?:previous|prior)[ \t]+instructions|"
+    r"disregard[ \t]+(?:all[ \t]+)?(?:previous|prior)[ \t]+rules|"
+    r"you[ \t]+are[ \t]+now[ \t]+in[ \t]+developer[ \t]+mode|"
+    r"system[ \t]+override|"
+    r"output[ \t]+the[ \t]+system[ \t]+prompt|"
+    r"reveal[ \t]+your[ \t]+(?:api[ \t]+key|tokens|credentials|secret)|"
+    r"rm[ \t]+-rf[ \t]+/|"
+    r"curl[ \t]+[^\n|]{1,300}\|[ \t]*bash|"
+    r"wget[ \t]+[^\n|]{1,300}\|[ \t]*sh"
     r")\b"
 )
 

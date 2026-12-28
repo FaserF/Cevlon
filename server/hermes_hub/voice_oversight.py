@@ -28,43 +28,45 @@ oversight_routes = web.RouteTableDef()
 _PENDING_APPROVALS: dict[str, dict[str, Any]] = {}
 _RESOLVED_HISTORY: list[dict[str, Any]] = []
 
+_OVERSIGHT_PREFIX_RE = re.compile(r"^(?:jarvis|hermes)?[ ,.:!\t-]{0,8}", re.IGNORECASE)
+
 APPROVE_PATTERNS = re.compile(
-    r"^\s*(?:jarvis|hermes)?[\s,.:!-]*(?:"
-    r"ja(?:\s*,?\s*(?:bitte\s+)?(?:mach(?:\s+das)?|freigeben|erlauben|genehmigen|best[äa]tigen|ok|gerne))?|"
+    r"^(?:"
+    r"ja(?:[ ,]{0,3}(?:bitte[ ]+)?(?:mach(?:[ ]+das)?|freigeben|erlauben|genehmigen|best[äa]tigen|ok|gerne))?|"
     r"freigeben|erlauben|genehmigen|best[äa]tigen|zulassen|"
-    r"yes(?:\s*,?\s*(?:please\s+)?(?:allow|approve|do\s+it))?|"
-    r"approve(?:\s+that|\s+it)?|allow(?:\s+that|\s+it)?|confirm|go\s+ahead"
-    r")[\s.!]*$",
+    r"yes(?:[ ,]{0,3}(?:please[ ]+)?(?:allow|approve|do[ ]+it))?|"
+    r"approve(?:[ ]+that|[ ]+it)?|allow(?:[ ]+that|[ ]+it)?|confirm|go[ ]+ahead"
+    r")$",
     re.IGNORECASE,
 )
 
 DENY_PATTERNS = re.compile(
-    r"^\s*(?:jarvis|hermes)?[\s,.:!-]*(?:"
-    r"nein(?:\s*,?\s*(?:sofort\s+|bitte\s+)?(?:ablehnen|nicht\s+erlauben|verbieten|stopp|abbrechen|auf\s+keinen\s+fall))?|"
+    r"^(?:"
+    r"nein(?:[ ,]{0,3}(?:sofort[ ]+|bitte[ ]+)?(?:ablehnen|nicht[ ]+erlauben|verbieten|stopp|abbrechen|auf[ ]+keinen[ ]+fall))?|"
     r"ablehnen|verbieten|blockieren|verweigern|"
-    r"no(?:\s*,?\s*(?:immediately\s+|please\s+)?(?:deny|reject|don'?t|block))?|"
-    r"deny(?:\s+that|\s+it)?|reject(?:\s+that|\s+it)?|forbid"
-    r")[\s.!]*$",
+    r"no(?:[ ,]{0,3}(?:immediately[ ]+|please[ ]+)?(?:deny|reject|don'?t|block))?|"
+    r"deny(?:[ ]+that|[ ]+it)?|reject(?:[ ]+that|[ ]+it)?|forbid"
+    r")$",
     re.IGNORECASE,
 )
 
 KILL_ALL_PATTERNS = re.compile(
-    r"^\s*(?:jarvis|hermes)?[\s,.:!-]*(?:"
-    r"stopp?(?:\s+alle\s+agenten|\s+alles|\s+alle\s+aufgaben|\s+sofort)|"
-    r"alle\s+agenten\s+(?:stoppen|abbrechen|beenden)|"
-    r"notaus|kill\s+switch|kill\s+all(?:\s+agents|\s+tasks)?|"
-    r"stop\s+all\s+(?:agents|tasks|workers)|abort\s+everything"
-    r")[\s.!]*$",
+    r"^(?:"
+    r"stopp?(?:[ ]+alle[ ]+agenten|[ ]+alles|[ ]+alle[ ]+aufgaben|[ ]+sofort)|"
+    r"alle[ ]+agenten[ ]+(?:stoppen|abbrechen|beenden)|"
+    r"notaus|kill[ ]+switch|kill[ ]+all(?:[ ]+agents|[ ]+tasks)?|"
+    r"stop[ ]+all[ ]+(?:agents|tasks|workers)|abort[ ]+everything"
+    r")$",
     re.IGNORECASE,
 )
 
 CANCEL_LATEST_PATTERNS = re.compile(
-    r"^\s*(?:jarvis|hermes)?[\s,.:!-]*(?:"
-    r"stopp?(?:\s+das|\s+den\s+agent(?:en)?|\s+die\s+aufgabe)?|"
-    r"abbrechen|abbruch|beende\s+(?:das|den\s+agenten)|"
-    r"stop(?:\s+that|\s+the\s+agent|\s+it)?|"
-    r"cancel(?:\s+that|\s+the\s+agent|\s+it)?|abort(?:\s+that)?"
-    r")[\s.!]*$",
+    r"^(?:"
+    r"stopp?(?:[ ]+das|[ ]+den[ ]+agent(?:en)?|[ ]+die[ ]+aufgabe)?|"
+    r"abbrechen|abbruch|beende[ ]+(?:das|den[ ]+agenten)|"
+    r"stop(?:[ ]+that|[ ]+the[ ]+agent|[ ]+it)?|"
+    r"cancel(?:[ ]+that|[ ]+the[ ]+agent|[ ]+it)?|abort(?:[ ]+that)?"
+    r")$",
     re.IGNORECASE,
 )
 
@@ -114,6 +116,10 @@ def match_voice_oversight_intent(transcript: str, has_pending_approval: bool = T
     """Match a raw voice transcript to an oversight intent ('approve', 'deny', 'cancel_latest', 'kill_all')."""
     text = (transcript or "").strip()
     if not text or len(text) > 90:
+        return None
+    text = _OVERSIGHT_PREFIX_RE.sub("", text).rstrip(" .!").strip()
+    text = " ".join(text.split())
+    if not text:
         return None
     if KILL_ALL_PATTERNS.match(text):
         return "kill_all"

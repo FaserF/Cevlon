@@ -14,11 +14,28 @@ from .upstream import upstream
 log = logging.getLogger("hermes.intent_delegation")
 
 
+_SUBTASK_PREFIX_RE = re.compile(r"^[ \t]*(?:\d{1,3}[).]|[-•*])[ \t]+")
+
+
 def parse_subtasks(query: str) -> list[str]:
     """Extract distinct numbered or bulleted subtasks from multi-prompt messages."""
-    pattern = r"(?:^|\n)\s*(?:(?:\d+[\)\.]|[-•*])\s+)(.+?)(?=(?:\n\s*(?:\d+[\)\.]|[-•*])\s+)|\Z)"
-    matches = [m.strip() for m in re.findall(pattern, query, flags=re.DOTALL) if m.strip()]
-    return matches if len(matches) >= 2 else [query.strip()]
+    tasks: list[str] = []
+    current: list[str] = []
+    for line in query.splitlines():
+        m = _SUBTASK_PREFIX_RE.match(line)
+        if m:
+            if current:
+                joined = "\n".join(current).strip()
+                if joined:
+                    tasks.append(joined)
+            current = [line[m.end():]]
+        elif current:
+            current.append(line)
+    if current:
+        joined = "\n".join(current).strip()
+        if joined:
+            tasks.append(joined)
+    return tasks if len(tasks) >= 2 else [query.strip()]
 
 
 async def calculate_dynamic_parallel_slots(node: str, subtasks_count: int) -> int:

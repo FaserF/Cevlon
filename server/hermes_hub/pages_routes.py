@@ -69,11 +69,16 @@ def list_all_pages(limit: int = 50) -> list[dict[str, Any]]:
 
 
 def get_page_by_slug(slug: str) -> dict[str, Any] | None:
+    from server.security_utils import safe_resolve_under
+
     clean = (slug or "").strip().lower()
     if not SAFE_SLUG_RE.match(clean):
         return None
-    fpath = os.path.join(PAGES_DIR, f"{clean}.json")
-    if not os.path.isfile(fpath):
+    try:
+        fpath = safe_resolve_under(PAGES_DIR, f"{clean}.json")
+    except ValueError:
+        return None
+    if not fpath.is_file():
         return None
     try:
         with open(fpath, encoding="utf-8") as f:
@@ -111,20 +116,28 @@ def save_page(payload: dict[str, Any]) -> dict[str, Any]:
         "url": f"/p/{slug}",
     }
 
-    fpath = os.path.join(PAGES_DIR, f"{slug}.json")
-    with open(f"{fpath}.tmp", "w", encoding="utf-8") as f:
+    from server.security_utils import safe_resolve_under
+
+    fpath = str(safe_resolve_under(PAGES_DIR, f"{slug}.json"))
+    tmp_path = str(safe_resolve_under(PAGES_DIR, f"{slug}.json.tmp"))
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=2, ensure_ascii=False)
-    os.replace(f"{fpath}.tmp", fpath)
+    os.replace(tmp_path, fpath)
     return doc
 
 
 def delete_page_by_slug(slug: str) -> bool:
+    from server.security_utils import safe_resolve_under
+
     clean = (slug or "").strip().lower()
     if not SAFE_SLUG_RE.match(clean):
         return False
-    fpath = os.path.join(PAGES_DIR, f"{clean}.json")
-    if os.path.isfile(fpath):
-        os.remove(fpath)
+    try:
+        fpath = safe_resolve_under(PAGES_DIR, f"{clean}.json")
+    except ValueError:
+        return False
+    if fpath.is_file():
+        fpath.unlink()
         return True
     return False
 

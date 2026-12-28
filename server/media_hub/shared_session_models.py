@@ -51,14 +51,25 @@ def hash_token(token: str) -> str:
 
 def hash_password(password: str, salt: str | None = None) -> tuple[str, str]:
     use_salt = salt or secrets.token_hex(16)
-    return use_salt, hashlib.sha256(f"{use_salt}:{password}".encode()).hexdigest()
+    digest = hashlib.scrypt(
+        password.encode("utf-8"),
+        salt=use_salt.encode("utf-8"),
+        n=16384,
+        r=8,
+        p=1,
+        dklen=32,
+    ).hex()
+    return use_salt, f"scrypt${digest}"
 
 
 def verify_password(password: str, salt: str, expected_digest: str) -> bool:
     if not salt or not expected_digest:
         return False
-    _, actual = hash_password(password, salt=salt)
-    return hmac.compare_digest(actual, expected_digest)
+    if expected_digest.startswith("scrypt$"):
+        _, actual = hash_password(password, salt=salt)
+        return hmac.compare_digest(actual, expected_digest)
+    legacy = hashlib.sha256(f"{salt}:{password}".encode()).hexdigest()
+    return hmac.compare_digest(legacy, expected_digest)
 
 
 @dataclass

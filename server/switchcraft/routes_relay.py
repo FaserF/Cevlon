@@ -33,7 +33,10 @@ def register_windows_relay_routes(
             )
             return {"ok": True, "agent": rec.to_dict()}
         except ValueError as exc:
-            return JSONResponse({"error": "invalid_agent", "message": str(exc)}, status_code=400)
+            import logging as _logging
+
+            _logging.getLogger("switchcraft.routes_relay").warning("Invalid windows agent registration: %s", exc)
+            return JSONResponse({"error": "invalid_agent", "message": "Invalid agent registration parameters"}, status_code=400)
 
     @router.get("/windows-agent/status", dependencies=auth_deps)
     async def windows_agent_status() -> Any:

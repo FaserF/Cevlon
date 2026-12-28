@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import logging
 import time
 from collections import Counter
 from typing import Any
@@ -17,6 +18,8 @@ from .core_loader import get_switchcraft_secret, is_switchcraft_enabled, load_pa
 from .ops import list_artifacts, request_ai_suggestion
 from .storage import SwitchCraftStore
 from .windows_relay import WindowsAgentRegistry
+
+_LOGGER = logging.getLogger("switchcraft.routes_studio")
 
 
 def _disabled() -> JSONResponse:
@@ -86,9 +89,11 @@ def register_studio_routes(
             data = await asyncio.to_thread(compute_remote_installer_sha256, url)
             return {"ok": True, **data}
         except ValueError as exc:
-            return JSONResponse({"ok": False, "error": "invalid_url", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("SwitchCraft studio invalid url: %s", exc)
+            return JSONResponse({"ok": False, "error": "invalid_url", "message": "Invalid or disallowed URL"}, status_code=400)
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "hash_failed", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft studio hash failed: %s", exc)
+            return JSONResponse({"ok": False, "error": "hash_failed", "message": "Failed to compute remote hash"}, status_code=502)
 
     @router.post("/winget/export", dependencies=auth_deps)
     async def winget_export(request: Request) -> Any:
@@ -210,7 +215,8 @@ def register_studio_routes(
             res = await asyncio.to_thread(GistSyncClient().push_snapshot, token, snapshot, gist_id=body.get("gist_id"))
             return {"ok": True, **res}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "gist_push_failed", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft gist push failed: %s", exc)
+            return JSONResponse({"ok": False, "error": "gist_push_failed", "message": "Gist push failed"}, status_code=502)
 
     @router.post("/gist-sync/pull", dependencies=auth_deps)
     async def gist_sync_pull(request: Request) -> Any:
@@ -236,7 +242,8 @@ def register_studio_routes(
                             store.add_item(col, item, state=state)
             return {"ok": True, **res}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "gist_pull_failed", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft gist pull failed: %s", exc)
+            return JSONResponse({"ok": False, "error": "gist_pull_failed", "message": "Gist pull failed"}, status_code=502)
 
     @router.post("/gist-sync/device-start", dependencies=auth_deps)
     async def gist_device_start(request: Request) -> Any:

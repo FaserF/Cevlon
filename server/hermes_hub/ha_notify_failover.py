@@ -165,7 +165,7 @@ async def _post_telegram_api(
             if resp.status == 400 and payload.get("parse_mode"):
                 plain = {k: v for k, v in payload.items() if k != "parse_mode"}
                 if isinstance(plain.get("text"), str):
-                    plain["text"] = re.sub(r"<[^>]+>", "", plain["text"])
+                    plain["text"] = re.sub(r"<[^<>]{0,200}>", "", plain["text"])
                 async with client.post(url, json=plain) as fb:
                     fb_data = await fb.json(content_type=None)
                     if fb.status == 200 and isinstance(fb_data, dict) and fb_data.get("ok"):

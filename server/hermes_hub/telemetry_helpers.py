@@ -12,19 +12,19 @@ from typing import Any
 TOKEN_SECRET_PATTERN = re.compile(
     r"(?i)"
     r"-----BEGIN[ A-Z0-9_-]+PRIVATE KEY-----[\s\S]*?-----END[ A-Z0-9_-]+PRIVATE KEY-----|"
-    r"-----BEGIN[ A-Z0-9_-]+PRIVATE KEY-----|"
-    r"\bbot\d{6,12}:[A-Za-z0-9_-]{20,}\b|"
-    r"(?<=:\/\/)(?:[^:\s\/@]+):([^@\s\/]+)(?=@)|"
-    r"(?<=Bearer\s)[a-zA-Z0-9_.\-/+=]{6,}|"
-    r"\b(?:" + "s" + "k-(?:ant-|proj-)?[a-zA-Z0-9_-]{6,}|hskey-[a-zA-Z0-9_-]{6,}|mcphub[_-][a-zA-Z0-9_-]{6,}|"
-    r"gh" + "[pousr]_[a-zA-Z0-9]{20,}|github_pat_[a-zA-Z0-9_]{40,}|"
+    r"-----BEGIN[ A-Z0-9_-]{1,64}PRIVATE KEY-----|"
+    r"\bbot\d{6,12}:[A-Za-z0-9_-]{20,64}\b|"
+    r"(?<=:\/\/)(?:[^:\s\/@]{1,128}):([^@\s\/]{1,128})(?=@)|"
+    r"(?<=Bearer )[a-zA-Z0-9_.\-/+=]{6,256}|"
+    r"\b(?:" + "s" + "k-(?:ant-|proj-)?[a-zA-Z0-9_-]{6,128}|hskey-[a-zA-Z0-9_-]{6,128}|mcphub[_-][a-zA-Z0-9_-]{6,128}|"
+    r"gh" + "[pousr]_[a-zA-Z0-9]{20,128}|github_pat_[a-zA-Z0-9_]{40,256}|"
     r"xox[baprs]-[0-9]{9,13}-[0-9]{9,13}-[a-zA-Z0-9]{20,32}|xoxa-2-[0-9]{9,13}-[0-9]{9,13}-[a-zA-Z0-9]{20,32}|"
-    r"A" + r"Iza[0-9A-Za-z-_]{30,}|ya29\.[0-9A-Za-z\-_]+|1\/\/[0-9A-Za-z\-_]+|aas_et\/[0-9A-Za-z\-_/+=]+|"
-    r"inf\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]{10,}|inf_sec_[a-zA-Z0-9_-]{10,})\b"
+    r"A" + r"Iza[0-9A-Za-z-_]{30,64}|ya29\.[0-9A-Za-z\-_]{1,256}|1\/\/[0-9A-Za-z\-_]{1,256}|aas_et\/[0-9A-Za-z\-_/+=]{1,256}|"
+    r"inf\.[a-zA-Z0-9_-]{1,128}\.[a-zA-Z0-9_-]{10,256}|inf_sec_[a-zA-Z0-9_-]{10,256})\b"
 )
 
 KV_SECRET_PATTERN = re.compile(
-    r'(?i)(["\']?[\w.-]*(?:token|password|passwd|secret|api[_-]?key|apikey|authorization|hmac|auth_secret)[\w.-]*["\']?\s*[:=]\s*["\']?)([^"\'\s&,;]{6,})(["\']?)'
+    r'(?i)(["\']?[\w.-]{0,48}(?:token|password|passwd|secret|api[_-]?key|apikey|authorization|hmac|auth_secret)[\w.-]{0,32}["\']?[ \t]{0,4}[:=][ \t]{0,4}["\']?)([^"\'\s&,;]{6,256})(["\']?)'
 )
 
 

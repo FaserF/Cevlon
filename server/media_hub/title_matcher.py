@@ -30,7 +30,7 @@ _NOISE_PAREN_RE = re.compile(
 _NON_ALNUM_RE = re.compile(r"[^\w\s]+", re.UNICODE)
 _WHITESPACE_RE = re.compile(r"\s+")
 _ARTIST_SPLIT_RE = re.compile(
-    r"(?:\s*,\s*|\s*;\s*|\s*&\s*|\s*/\s*|\s+(?:and|x|feat\.?|ft\.?)\s+)",
+    r"(?:[ \t]*[,;&/][ \t]*|[ \t]+(?:and|x|feat\.?|ft\.?)[ \t]+)",
     re.IGNORECASE,
 )
 
@@ -51,7 +51,8 @@ def normalize(raw: str) -> str:
 
 
 def title_segments(raw: str) -> list[str]:
-    parts = [normalize(p) for p in re.split(r"\s+[-|]\s+", raw or "")]
+    collapsed = " ".join((raw or "").split())
+    parts = [normalize(p) for p in re.split(r" [-|] ", collapsed)]
     full = normalize(raw)
     seen: list[str] = []
     for seg in [full, *parts]:

@@ -175,7 +175,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
                 locked_clients=body.get("locked_clients") if isinstance(body.get("locked_clients"), list) else None,
             )
         except RuntimeError as exc:
-            return JSONResponse({"error": "room_capacity_error", "message": str(exc)}, status_code=503)
+            _LOGGER.warning("NexScore room capacity error: %s", exc)
+            return JSONResponse({"error": "room_capacity_error", "message": "Room capacity reached"}, status_code=503)
         return JSONResponse({"ok": True, "room": room}, status_code=201)
 
     @router.get("/rooms/{code}", dependencies=auth_deps)
@@ -215,7 +216,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
                 player_id=body.get("player_id") or body.get("playerId"),
             )
         except ValueError as exc:
-            return JSONResponse({"error": "room_full", "message": str(exc)}, status_code=409)
+            _LOGGER.warning("NexScore room full: %s", exc)
+            return JSONResponse({"error": "room_full", "message": "Room is full"}, status_code=409)
         if result is None:
             return JSONResponse({"error": "room_not_found", "code": code}, status_code=404)
         room_dict, player_dict = result
@@ -357,7 +359,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         try:
             return sync_store.merge_snapshot(body)
         except (ValueError, TypeError) as exc:
-            return JSONResponse({"error": "invalid_sync_payload", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid sync payload: %s", exc)
+            return JSONResponse({"error": "invalid_sync_payload", "message": "Invalid sync payload"}, status_code=400)
 
     @router.delete("/sync/{collection}/{item_id}", dependencies=auth_deps)
     async def delete_sync_record(collection: str, item_id: str, updated_at_ms: int | None = None) -> Any:
@@ -369,7 +372,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         except KeyError:
             return JSONResponse({"error": "unknown_collection", "collection": collection}, status_code=404)
         except ValueError as exc:
-            return JSONResponse({"error": "invalid_item_id", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid item id: %s", exc)
+            return JSONResponse({"error": "invalid_item_id", "message": "Invalid item identifier"}, status_code=400)
 
     @router.get("/gamification/profile/{player_id}", dependencies=auth_deps)
     async def get_gamification_profile(player_id: str) -> Any:
@@ -390,7 +394,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         try:
             return gamification.evaluate_session(body)
         except (ValueError, TypeError) as exc:
-            return JSONResponse({"error": "invalid_session_payload", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid session payload: %s", exc)
+            return JSONResponse({"error": "invalid_session_payload", "message": "Invalid session payload"}, status_code=400)
 
     @router.get("/gamification/leaderboard", dependencies=auth_deps)
     async def get_gamification_leaderboard(
@@ -404,7 +409,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         try:
             return {"ok": True, **gamification.get_leaderboard(mode=mode, game_id=game_id, requester_id=requester_id)}
         except ValueError as exc:
-            return JSONResponse({"error": "invalid_leaderboard_query", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid leaderboard query: %s", exc)
+            return JSONResponse({"error": "invalid_leaderboard_query", "message": "Invalid leaderboard query"}, status_code=400)
 
     @router.patch("/gamification/preferences/{player_id}", dependencies=auth_deps)
     async def patch_gamification_preferences(player_id: str, request: Request) -> Any:
@@ -418,7 +424,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         try:
             return gamification.update_preferences(player_id, body)
         except (ValueError, TypeError) as exc:
-            return JSONResponse({"error": "invalid_preferences", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid preferences: %s", exc)
+            return JSONResponse({"error": "invalid_preferences", "message": "Invalid preferences payload"}, status_code=400)
 
     @router.post("/gamification/ecosystem-event", dependencies=auth_deps)
     async def post_ecosystem_event(request: Request) -> Any:
@@ -441,7 +448,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
                 event_id=str(body["event_id"]) if body.get("event_id") else None,
             )
         except (ValueError, TypeError) as exc:
-            return JSONResponse({"error": "invalid_ecosystem_event", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid ecosystem event: %s", exc)
+            return JSONResponse({"error": "invalid_ecosystem_event", "message": "Invalid ecosystem event"}, status_code=400)
 
     @router.post("/volleyball/pdf", dependencies=auth_deps)
     async def export_volleyball_pdf(request: Request) -> Any:
@@ -455,7 +463,8 @@ def build_nexscore_router(state: Any = None, get_user: Any | None = None) -> API
         try:
             pdf_bytes = generate_volleyball_pdf(body)
         except (ValueError, TypeError) as exc:
-            return JSONResponse({"error": "invalid_report_payload", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("NexScore invalid report payload: %s", exc)
+            return JSONResponse({"error": "invalid_report_payload", "message": "Invalid report payload"}, status_code=400)
         raw_match_id = str(body.get("match_id") or "report") if isinstance(body, dict) else "report"
         safe_id = _SAFE_FILENAME_RE.sub("-", raw_match_id).strip("-")[:48] or "report"
         return Response(

@@ -133,9 +133,10 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
         try:
             status, payload = await _fetch_evening_upstream(srv, preset=preset, limit=limit, user_id=user_id)
         except (httpx.HTTPError, ValueError) as exc:
+            _LOGGER.warning("StreamHub evening feed error: %s", exc)
             if cached is not None:
-                return {**cached[1], "fromCache": True, "stale": True, "detail": str(exc)}
-            raise HTTPException(status_code=502, detail=f"StreamHub evening feed error: {exc}") from exc
+                return {**cached[1], "fromCache": True, "stale": True, "detail": "upstream_unavailable"}
+            raise HTTPException(status_code=502, detail="StreamHub evening feed unavailable") from exc
         if status == 200:
             _evening_cache[cache_key] = (now, payload)
         return payload

@@ -243,7 +243,7 @@ async def stream_hermes_with_omniroute_fallback(
         except Exception as fallback_exc:
             log.warning("OmniRoute fallback also failed: %s", fallback_exc)
             try:
-                await resp.write(f'event: run.failed\ndata: {{"error": "{str(fallback_exc)[:200]}"}}\n\n'.encode())
+                await resp.write(b'event: run.failed\ndata: {"error": "Upstream fallback failed"}\n\n')
             except (ConnectionResetError, asyncio.CancelledError) as write_exc:
                 log.debug("Failed writing fallback error frame: %s", write_exc)
     except (ConnectionResetError, asyncio.CancelledError):

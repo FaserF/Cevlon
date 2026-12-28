@@ -58,7 +58,9 @@ def _sync_base_dir(app: web.Application | None = None) -> Path:
 
 
 def _user_envelope_path(uid: str, app: web.Application | None = None) -> Path:
-    return _sync_base_dir(app) / f"{_sanitize_user_id(uid)}.json"
+    from server.security_utils import safe_resolve_under
+
+    return safe_resolve_under(_sync_base_dir(app), f"{_sanitize_user_id(uid)}.json")
 
 
 def load_user_routine_envelope(uid: str, app: web.Application | None = None) -> dict[str, Any]:

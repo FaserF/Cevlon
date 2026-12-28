@@ -27,7 +27,7 @@ _VIDEO_MARKERS = (
     "shorts",
     "teaser",
 )
-_EXTINF_RE = re.compile(r"^#EXTINF:(-?\d+(?:\.\d+)?)\s*,\s*(.*)$")
+_EXTINF_RE = re.compile(r"^#EXTINF:(-?\d{1,9}(?:\.\d{1,6})?)[ \t]{0,4},[ \t]{0,4}(.*)$")
 
 
 def _atomic_write_json(path: Path, data: Any) -> None:

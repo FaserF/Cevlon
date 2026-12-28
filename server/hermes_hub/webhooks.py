@@ -353,8 +353,11 @@ async def oci_webhook(request: web.Request) -> web.Response:
                 try:
                     import aiohttp
 
+                    ok_confirm, _ = is_safe_url(url, allow_tailnet=False)
+                    if not ok_confirm:
+                        return
                     async with aiohttp.ClientSession() as s:
-                        await s.get(url, timeout=aiohttp.ClientTimeout(total=10))
+                        await s.get(url, timeout=aiohttp.ClientTimeout(total=10), allow_redirects=False)
                 except Exception as exc:
                     log.error("Failed confirming OCI subscription: %s", exc)
 

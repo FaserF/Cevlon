@@ -139,7 +139,12 @@ def get_decks_dir() -> Path:
 
 
 def _find_deck_files(decks_dir: Path, deck_id: str) -> list[Path]:
-    single = decks_dir / f"{deck_id}.json"
+    from server.security_utils import safe_resolve_under
+
+    try:
+        single = safe_resolve_under(decks_dir, f"{deck_id}.json")
+    except ValueError:
+        return []
     if single.is_file():
         return [single]
     parts = sorted(decks_dir.glob(f"{deck_id}_part*.json"))

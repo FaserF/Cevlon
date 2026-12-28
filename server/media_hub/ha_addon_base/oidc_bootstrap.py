@@ -27,12 +27,17 @@ async def _run(client_name: str, redirect_uris: list[str], env_file: str) -> int
         lines = [f'{k}="{v}"\n' for k, v in env_vars.items()]
 
         def _write_env() -> None:
-            with open(env_file, "w", encoding="utf-8") as handle:
-                handle.writelines(lines)
+            from server.security_utils import write_private_text
+
+            write_private_text(env_file, "".join(lines), mode=0o600)
 
         await asyncio.to_thread(_write_env)
     else:
-        print(json.dumps(env_vars))
+        redacted = {
+            k: ("[REDACTED]" if any(tok in k.upper() for tok in ("SECRET", "PASSWORD", "TOKEN")) else v)
+            for k, v in env_vars.items()
+        }
+        print(json.dumps(redacted))
     return 0
 
 

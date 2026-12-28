@@ -189,12 +189,16 @@ class WirePGConnection:
                     self._send_msg(b"p", self.password.encode("utf-8") + b"\x00")
                 elif auth_code == 5:
                     salt = body[4:8]
+                    # PostgreSQL wire protocol auth code 5 mandates MD5 challenge-response
                     h1 = (
-                        hashlib.md5(self.password.encode("utf-8") + self.user.encode("utf-8"))
+                        hashlib.md5(
+                            self.password.encode("utf-8") + self.user.encode("utf-8"),
+                            usedforsecurity=False,
+                        )
                         .hexdigest()
                         .encode("ascii")
                     )
-                    h2 = "md5" + hashlib.md5(h1 + salt).hexdigest()
+                    h2 = "md5" + hashlib.md5(h1 + salt, usedforsecurity=False).hexdigest()
                     self._send_msg(b"p", h2.encode("ascii") + b"\x00")
                 elif auth_code == 10:
                     self._scram_sha256()

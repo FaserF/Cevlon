@@ -15,13 +15,13 @@ def parse_duration_seconds(text: str) -> int | None:
     lower = text.lower()
     total = 0
     matched = False
-    for m in re.finditer(r"(\d+)\s*(?:stunde|stunden|std|hour|hours|hr|hrs)\b", lower):
+    for m in re.finditer(r"(\d{1,6})[ \t]{0,4}(?:stunde|stunden|std|hour|hours|hr|hrs)\b", lower):
         total += int(m.group(1)) * 3600
         matched = True
-    for m in re.finditer(r"(\d+)\s*(?:minute|minuten|min|mins)\b", lower):
+    for m in re.finditer(r"(\d{1,6})[ \t]{0,4}(?:minute|minuten|min|mins)\b", lower):
         total += int(m.group(1)) * 60
         matched = True
-    for m in re.finditer(r"(\d+)\s*(?:sekunde|sekunden|sek|sec|secs|second|seconds)\b", lower):
+    for m in re.finditer(r"(\d{1,6})[ \t]{0,4}(?:sekunde|sekunden|sek|sec|secs|second|seconds)\b", lower):
         total += int(m.group(1))
         matched = True
     if matched and total > 0:

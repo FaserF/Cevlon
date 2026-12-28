@@ -17,10 +17,13 @@ from .lyrics_romanize import romanize
 _LOGGER = logging.getLogger("media_hub.lyrics_providers")
 _USER_AGENT = "Cevlon-MediaHub/1.0"
 
-_RUBY_HTML_RE = re.compile(r"<ruby>\s*([^<]+?)\s*<rt>\s*([^<]+?)\s*</rt>\s*</ruby>", re.IGNORECASE)
-_RUBY_ANGLE_RE = re.compile(r"([\u4e00-\u9fff\u3040-\u30ff]+)\u300a([^\u300b]+)\u300b")
-_RUBY_PAREN_RE = re.compile(r"([\u4e00-\u9fff]+)\(([\u3040-\u30ff\u0100-\u024fa-zA-Z0-9\s]+)\)")
-_DUET_PREFIX_RE = re.compile(r"^(v1|v2|bg|lead|duet|backing)\s*:\s*(.+)$", re.IGNORECASE)
+_RUBY_HTML_RE = re.compile(
+    r"<ruby>[ \t]{0,4}([^<>]{1,100}?)[ \t]{0,4}<rt>[ \t]{0,4}([^<>]{1,100}?)[ \t]{0,4}</rt>[ \t]{0,4}</ruby>",
+    re.IGNORECASE,
+)
+_RUBY_ANGLE_RE = re.compile(r"([\u4e00-\u9fff\u3040-\u30ff]{1,64})\u300a([^\u300b]{1,128})\u300b")
+_RUBY_PAREN_RE = re.compile(r"([\u4e00-\u9fff]{1,64})\(([\u3040-\u30ff\u0100-\u024fa-zA-Z0-9 ]{1,128})\)")
+_DUET_PREFIX_RE = re.compile(r"^(v1|v2|bg|lead|duet|backing)[ \t]{0,4}:[ \t]{0,4}(.+)$", re.IGNORECASE)
 _TTML_TIME_RE = re.compile(r"^(?:(\d+):)?(\d{1,2}):(\d{2})(?:[.,](\d{1,3}))?$")
 _TTML_SEC_RE = re.compile(r"^(\d+(?:\.\d+)?)(ms|s)$", re.IGNORECASE)
 

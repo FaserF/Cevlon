@@ -304,7 +304,7 @@ def _trusted_proxy_networks() -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Net
         try:
             nets.append(ipaddress.ip_network(cidr, strict=False))
         except ValueError:
-            log.warning("Ignoring invalid TRUSTED_PROXY_CIDRS entry: %s", cidr)
+            log.warning("Ignoring invalid TRUSTED_PROXY_CIDRS entry (len=%d)", len(cidr))
     return tuple(nets)
 
 
@@ -415,7 +415,8 @@ async def stream_redirect(request: web.Request) -> web.Response:
         raise web.HTTPNotFound()
 
     host_header = request.headers.get("Host", "").lower()
-    is_tailnet_host = "localhost" in host_header
+    host_only = host_header.split(":", 1)[0].strip().rstrip(".")
+    is_tailnet_host = host_only == "localhost"
     proto = request.headers.get("X-Forwarded-Proto", request.scheme).lower()
     is_https = (
         proto == "https"
@@ -423,7 +424,8 @@ async def stream_redirect(request: web.Request) -> web.Response:
         or request.headers.get("Front-End-Https", "").lower() == "on"
         or request.headers.get("X-Forwarded-Port", "") in ("443", "14443")
         or is_tailnet_host
-        or host_header.endswith("hub.example.com")
+        or host_only == "hub.example.com"
+        or host_only.endswith(".hub.example.com")
     )
 
     if HA_OFFLOAD_ENABLED and (is_lan or is_tailnet_host or is_tailnet_ip):

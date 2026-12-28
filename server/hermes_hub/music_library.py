@@ -152,12 +152,16 @@ async def queue_offline_download(user_id: str | None, track: dict[str, Any], qua
     if expected_ms > 0 and actual_ms > 0 and abs(expected_ms - actual_ms) > 15000:
         return {"ok": False, "error": "Rejected download: file duration does not match song length"}
 
+    from server.security_utils import safe_resolve_under
+
     track_id = str(track.get("id") or track.get("uri") or int(time.time()))
     safe_id = "".join(c if c.isalnum() or c in "-_" else "_" for c in track_id)[:64]
-    out_dir = os.path.join(OFFLINE_CACHE_DIR, uid)
-    os.makedirs(out_dir, exist_ok=True)
-    ext_fmt = str(best.get("format") or quality or "flac").lower()[:8]
-    local_path = os.path.join(out_dir, f"{safe_id}.{ext_fmt}")
+    safe_uid = "".join(c if c.isalnum() or c in "-_" else "_" for c in str(uid))[:64] or "default"
+    out_dir = safe_resolve_under(OFFLINE_CACHE_DIR, safe_uid)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ext_raw = str(best.get("format") or quality or "flac").lower()[:8]
+    ext_fmt = "".join(c for c in ext_raw if c.isalnum()) or "flac"
+    local_path = str(safe_resolve_under(out_dir, f"{safe_id}.{ext_fmt}"))
     enc_path = f"{local_path}.enc"
     encrypt_enabled = bool(get_hermes_music_settings(uid).get("encrypt_offline", True))
 

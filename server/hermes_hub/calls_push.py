@@ -49,15 +49,35 @@ def filter_stt_hallucination(text: str) -> str:
     return cleaned
 
 
+def _strip_block(text: str, start_tok: str, end_tok: str, replacement: str = "") -> str:
+    low = text.lower()
+    out: list[str] = []
+    pos = 0
+    while True:
+        s = low.find(start_tok, pos)
+        if s == -1:
+            out.append(text[pos:])
+            break
+        e = low.find(end_tok, s + len(start_tok))
+        if e == -1:
+            out.append(text[pos:])
+            break
+        out.append(text[pos:s])
+        if replacement:
+            out.append(replacement)
+        pos = e + len(end_tok)
+    return "".join(out)
+
+
 def strip_markdown_for_speech(text: str) -> str:
     """Clean Markdown formatting and reasoning blocks so TTS reads natural fluent prose."""
-    cleaned = re.sub(r"(?i)<think>[\s\S]*?</think>", "", text)
-    cleaned = re.sub(r"(?i)<thought>[\s\S]*?</thought>", "", cleaned)
-    cleaned = re.sub(r"```[\s\S]*?```", " Code-Block im Chat. ", cleaned)
-    cleaned = re.sub(r"`([^`]+)`", r"\1", cleaned)
-    cleaned = re.sub(r"\[([^\]]+)\]\([^\)]+\)", r"\1", cleaned)
+    cleaned = _strip_block(text, "<think>", "</think>")
+    cleaned = _strip_block(cleaned, "<thought>", "</thought>")
+    cleaned = _strip_block(cleaned, "```", "```", " Code-Block im Chat. ")
+    cleaned = re.sub(r"`([^`]{1,300})`", r"\1", cleaned)
+    cleaned = re.sub(r"\[([^\[\]]{1,200})\]\([^\s()]{1,500}\)", r"\1", cleaned)
     cleaned = re.sub(r"[*_~#>|-]+", " ", cleaned)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = " ".join(cleaned.split())
     return cleaned[:900] if cleaned else "Erledigt."
 
 

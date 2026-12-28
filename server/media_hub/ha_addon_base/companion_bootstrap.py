@@ -108,8 +108,9 @@ async def _bootstrap(
                 ha_mcp_url=os.environ.get("HA_MCP_URL", ""),
                 ha_mcp_token=os.environ.get("HA_MCP_TOKEN", ""),
             )
-            mcp_path.parent.mkdir(parents=True, exist_ok=True)
-            mcp_path.write_text(json.dumps(merged_mcp, indent=2), encoding="utf-8")
+            from server.security_utils import write_private_text
+
+            write_private_text(mcp_path, json.dumps(merged_mcp, indent=2), mode=0o600)
 
         await asyncio.to_thread(_update_mcp_config)
 
@@ -126,9 +127,9 @@ async def _bootstrap(
         result["companion_check"] = await verify_ha_agy_companion(ha_url, token)
     if out_file:
         def _write_out() -> None:
-            out_path = Path(out_file)
-            out_path.parent.mkdir(parents=True, exist_ok=True)
-            out_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
+            from server.security_utils import write_private_text
+
+            write_private_text(Path(out_file), json.dumps(result, indent=2), mode=0o600)
 
         await asyncio.to_thread(_write_out)
     return result

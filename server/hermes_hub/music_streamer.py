@@ -130,11 +130,13 @@ async def resolve_full_stream(user_id: str | None, track: dict[str, Any]) -> dic
 
     preview = str(track.get("previewUrl") or track.get("streamUrl") or track.get("url") or "").strip()
     if preview.startswith("https://") and is_safe_url(preview, allow_tailnet=True)[0]:
+        from server.security_utils import url_matches_host
+
         _register_stream(safe_id, {"url": preview, "mime_type": "audio/mpeg", "codec": "mp3"})
         st = make_stream_token(uid, safe_id)
         return {
             "ok": True,
-            "provider": "Spotify Preview" if preview.startswith("https://p.scdn.co") else "Direct Stream",
+            "provider": "Spotify Preview" if url_matches_host(preview, ("p.scdn.co",), require_https=True) else "Direct Stream",
             "url": f"/api/music/stream/{safe_id}?st={st}",
             "direct_url": preview,
             "codec": "mp3",
@@ -156,11 +158,17 @@ async def _ensure_mp3_transcode(
     ttl_hours: int = 24,
 ) -> str | None:
     """Transcode upstream audio to a bounded LRU-cached local MP3 file for legacy Windows MCI / HLS."""
+    from server.security_utils import safe_resolve_under
+
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg:
         return None
+    safe_bitrate = "".join(c for c in str(bitrate) if c.isalnum())[:12] or "192k"
     os.makedirs(_TRANSCODE_DIR, exist_ok=True)
-    out_path = os.path.join(_TRANSCODE_DIR, f"{safe_id}_{bitrate}.mp3")
+    try:
+        out_path = str(safe_resolve_under(_TRANSCODE_DIR, f"{safe_id}_{safe_bitrate}.mp3"))
+    except ValueError:
+        return None
     if os.path.isfile(out_path) and os.path.getsize(out_path) > 4096:
         os.utime(out_path, None)
         return out_path
@@ -327,21 +335,36 @@ async def stream_track_response(request: web.Request) -> web.StreamResponse:
     if rng := request.headers.get("Range"):
         req_headers["Range"] = rng
 
+    from urllib.parse import urljoin
+
+    safe_ok, safe_reason = is_safe_url(source_url, allow_tailnet=True)
+    if not safe_ok:
+        return web.Response(status=400, text=f"blocked_upstream_url: {safe_reason}")
+
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=180)) as sess:
-        async with sess.get(source_url, headers=req_headers) as up:
-            if up.status >= 400:
-                return web.Response(status=up.status, text="upstream_stream_error")
-            headers = {
-                "Content-Type": up.headers.get("Content-Type") or str(reg.get("mime_type") or "audio/mpeg"),
-                "Accept-Ranges": "bytes",
-                "Access-Control-Allow-Origin": "*",
-            }
-            for h in ("Content-Length", "Content-Range"):
-                if up.headers.get(h):
-                    headers[h] = up.headers[h]
-            resp = web.StreamResponse(status=206 if up.status == 206 else 200, headers=headers)
-            await resp.prepare(request)
-            async for chunk in up.content.iter_chunked(32768):
-                await resp.write(chunk)
-    await resp.write_eof()
-    return resp
+        cur_url = source_url
+        for _ in range(4):
+            ok_hop, _ = is_safe_url(cur_url, allow_tailnet=True)
+            if not ok_hop:
+                return web.Response(status=400, text="blocked_redirect_url")
+            async with sess.get(cur_url, headers=req_headers, allow_redirects=False) as up:
+                if up.status in (301, 302, 303, 307, 308) and up.headers.get("Location"):
+                    cur_url = urljoin(cur_url, up.headers["Location"].strip())
+                    continue
+                if up.status >= 400:
+                    return web.Response(status=up.status, text="upstream_stream_error")
+                headers = {
+                    "Content-Type": up.headers.get("Content-Type") or str(reg.get("mime_type") or "audio/mpeg"),
+                    "Accept-Ranges": "bytes",
+                    "Access-Control-Allow-Origin": "*",
+                }
+                for h in ("Content-Length", "Content-Range"):
+                    if up.headers.get(h):
+                        headers[h] = up.headers[h]
+                resp = web.StreamResponse(status=206 if up.status == 206 else 200, headers=headers)
+                await resp.prepare(request)
+                async for chunk in up.content.iter_chunked(32768):
+                    await resp.write(chunk)
+                await resp.write_eof()
+                return resp
+    return web.Response(status=502, text="too_many_redirects")

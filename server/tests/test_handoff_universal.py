@@ -227,7 +227,7 @@ def test_signed_cast_stream_range_options_and_dlna_headers(tmp_path: Path) -> No
     assert opt.status_code == 204
     assert opt.headers["access-control-allow-origin"] == "*"
     assert opt.headers["transfermode.dlna.org"] == "Streaming"
-    assert "content-features.dlna.org" in opt.headers
+    assert opt.headers.get("content-features.dlna.org")
 
     class _FakeResp:
         status_code = 206

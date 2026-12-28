@@ -6,7 +6,6 @@ import asyncio
 import json
 import logging
 import os
-import re
 import time
 from typing import Any
 
@@ -29,12 +28,20 @@ DEDUP_TTL_SECONDS = 300.0
 
 def convert_hermes_card_for_telegram(text: str) -> tuple[str, dict[str, Any] | None]:
     """Parse ```hermes-card JSON blocks and convert into Telegram inline button matrix."""
-    match = re.search(r"```hermes-card\s*\n(.*?)\n```", text, flags=re.DOTALL)
-    if not match:
+    marker = "```hermes-card"
+    start = text.find(marker)
+    if start == -1:
         return text, None
-    clean_text = re.sub(r"```hermes-card\s*\n.*?\n```", "", text, flags=re.DOTALL).strip()
+    nl = text.find("\n", start + len(marker))
+    if nl == -1 or text[start + len(marker) : nl].strip():
+        return text, None
+    end = text.find("\n```", nl)
+    if end == -1:
+        return text, None
+    payload_str = text[nl + 1 : end]
+    clean_text = (text[:start] + text[end + 4 :]).strip()
     try:
-        data = json.loads(match.group(1))
+        data = json.loads(payload_str)
         card_type = data.get("type")
         if card_type == "tv_remote":
             kb = [

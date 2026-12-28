@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import logging
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -36,6 +37,8 @@ from .routes_generators import register_generator_routes
 from .routes_graph import register_graph_crud_and_relay_routes
 from .storage import SwitchCraftStore
 from .windows_relay import RELAY_ACTIONS, WindowsAgentRegistry
+
+_LOGGER = logging.getLogger("switchcraft.routes")
 
 CAPABILITIES: tuple[str, ...] = (
     "analyze",
@@ -180,7 +183,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                 )
                 result = _enrich_analysis(result)
             except Exception as exc:  # noqa: BLE001
-                return JSONResponse({"ok": False, "error": "analyze_failed", "message": str(exc)}, status_code=400)
+                _LOGGER.warning("SwitchCraft analyze failed: %s", exc)
+                return JSONResponse({"ok": False, "error": "analyze_failed", "message": "Installer analysis failed"}, status_code=400)
 
         if record_history:
             store.add_item(
@@ -222,9 +226,11 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                 )
                 result = _enrich_analysis(result)
             except ValueError as exc:
-                return JSONResponse({"ok": False, "error": "invalid_url", "message": str(exc)}, status_code=400)
+                _LOGGER.warning("SwitchCraft invalid URL: %s", exc)
+                return JSONResponse({"ok": False, "error": "invalid_url", "message": "Invalid or disallowed URL"}, status_code=400)
             except Exception as exc:  # noqa: BLE001
-                return JSONResponse({"ok": False, "error": "analyze_url_failed", "message": str(exc)}, status_code=502)
+                _LOGGER.warning("SwitchCraft analyze URL failed: %s", exc)
+                return JSONResponse({"ok": False, "error": "analyze_url_failed", "message": "Failed to analyze remote URL"}, status_code=502)
         store.add_item(
             "history",
             {
@@ -262,7 +268,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                 state=state,
             )
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "intunewin_failed", "message": str(exc)}, status_code=400)
+            _LOGGER.warning("SwitchCraft intunewin packaging failed: %s", exc)
+            return JSONResponse({"ok": False, "error": "intunewin_failed", "message": "Intunewin packaging failed"}, status_code=400)
 
         artifact_id, _ = save_intunewin_artifact(raw_bytes, state=state)
         store.add_item(
@@ -323,7 +330,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
             packages = await asyncio.to_thread(client.search_packages, q, take=max(1, min(take, 50)))
             return {"ok": True, "query": q, "packages": [_serialize_winget_pkg(p) for p in packages]}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "winget_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft winget error: %s", exc)
+            return JSONResponse({"ok": False, "error": "winget_error", "message": "Winget lookup failed"}, status_code=502)
 
     @router.get("/winget/package/{pkg_id:path}", dependencies=auth_deps)
     async def winget_package_detail(pkg_id: str) -> Any:
@@ -343,7 +351,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
                 return JSONResponse({"ok": False, "error": "not_found"}, status_code=404)
             return {"ok": True, "package": _serialize_winget_pkg(pkg)}
         except Exception as exc:  # noqa: BLE001
-            return JSONResponse({"ok": False, "error": "winget_error", "message": str(exc)}, status_code=502)
+            _LOGGER.warning("SwitchCraft winget error: %s", exc)
+            return JSONResponse({"ok": False, "error": "winget_error", "message": "Winget lookup failed"}, status_code=502)
 
     @router.get("/community-switches", dependencies=auth_deps)
     async def community_switches(q: str = "") -> Any:

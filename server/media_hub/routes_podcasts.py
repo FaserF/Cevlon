@@ -175,9 +175,9 @@ def parse_podcast_feed_xml(xml_text: str, feed_url: str) -> dict[str, Any]:
 
 
 def parse_opml(xml_text: str) -> list[dict[str, str]]:
-    if "<!DOCTYPE" in xml_text.upper() or "<!ENTITY" in xml_text.upper():
-        raise ValueError("DOCTYPE/ENTITY declarations are disallowed")
-    root = ET.fromstring(xml_text.strip())
+    from server.security_utils import safe_xml_fromstring
+
+    root = safe_xml_fromstring(xml_text.strip())
     items: list[dict[str, str]] = []
     for el in root.iter():
         if _local_name(el.tag).lower() != "outline":
@@ -269,17 +269,30 @@ def build_podcasts_router(get_user: Any) -> APIRouter:
 
     @router.get("/feed", dependencies=user_auth)
     async def fetch_feed(url: str) -> dict[str, Any]:
-        if not _is_safe_https_url(url):
+        from urllib.parse import urljoin
+
+        cur_url = url.strip()
+        if not _is_safe_https_url(cur_url):
             raise HTTPException(status_code=400, detail="Only public HTTPS feed URLs are permitted")
         try:
-            async with httpx.AsyncClient(timeout=12.0, follow_redirects=True) as client:
-                resp = await client.get(url, headers={"User-Agent": "MediaHubPodcast/1.0"})
-                resp.raise_for_status()
-                xml_text = resp.text
+            async with httpx.AsyncClient(timeout=12.0, follow_redirects=False) as client:
+                xml_text = ""
+                for _ in range(5):
+                    if not _is_safe_https_url(cur_url):
+                        raise HTTPException(status_code=400, detail="Redirect to disallowed feed URL blocked")
+                    resp = await client.get(cur_url, headers={"User-Agent": "MediaHubPodcast/1.0"})
+                    if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                        cur_url = urljoin(cur_url, resp.headers["location"].strip())
+                        continue
+                    resp.raise_for_status()
+                    xml_text = resp.text
+                    break
+                else:
+                    raise HTTPException(status_code=502, detail="Too many redirects while fetching feed")
         except httpx.HTTPError as exc:
             raise HTTPException(status_code=502, detail=f"Failed to fetch feed: {type(exc).__name__}") from exc
         try:
-            feed = parse_podcast_feed_xml(xml_text, url)
+            feed = parse_podcast_feed_xml(xml_text, cur_url)
         except (ET.ParseError, ValueError) as exc:
             raise HTTPException(status_code=422, detail=f"Invalid RSS/Atom feed: {exc}") from exc
         progress = _read_json(_data_path(_PROGRESS_FILE), {})

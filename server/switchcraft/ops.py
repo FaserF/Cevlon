@@ -163,13 +163,15 @@ def download_url_limited(raw_url: str, dest_path: Path, max_bytes: int) -> str:
 
 def resolve_artifact_path(artifact_id: str, state: Any = None) -> Path | None:
     """Validate ``artifact_id`` strictly and resolve its ``.intunewin`` file path."""
+    from server.security_utils import safe_resolve_under
+
     if not _ARTIFACT_ID_RE.fullmatch(artifact_id):
         return None
-    base = _artifacts_dir(state).resolve()
-    candidate = (base / f"{artifact_id}.intunewin").resolve()
-    if candidate.is_symlink() or not candidate.is_relative_to(base):
+    try:
+        candidate = safe_resolve_under(_artifacts_dir(state), f"{artifact_id}.intunewin")
+    except ValueError:
         return None
-    if not candidate.is_file():
+    if candidate.is_symlink() or not candidate.is_file():
         return None
     return candidate
 

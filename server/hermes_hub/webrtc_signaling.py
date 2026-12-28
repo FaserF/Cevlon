@@ -41,7 +41,7 @@ def build_webrtc_sdp_answer(offer_sdp: str, session_id: str) -> dict[str, Any]:
     remote_fp = _FP_RE.search(offer_sdp).group(1).strip() if _FP_RE.search(offer_sdp) else ""
     mid = _MID_RE.search(offer_sdp).group(1).strip() if _MID_RE.search(offer_sdp) else "0"
 
-    local_ufrag = hashlib.sha1(f"ufrag:{session_id}".encode()).hexdigest()[:8]
+    local_ufrag = hashlib.sha256(f"ufrag:{session_id}".encode()).hexdigest()[:8]
     local_pwd = hashlib.sha256(f"pwd:{session_id}:{now}".encode()).hexdigest()[:24]
     local_fp = _generate_dtls_fingerprint(session_id)
     tailnet_ip = os.getenv("TAILNET_HOST_IP", "127.0.0.1")

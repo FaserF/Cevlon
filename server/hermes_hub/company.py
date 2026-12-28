@@ -75,13 +75,20 @@ def load_raw_registry() -> list[dict]:
 
 
 def read_staff_memory(staff_id: str) -> dict:
+    from server.security_utils import safe_resolve_under
+
+    clean_id = (staff_id or "").strip()
+    if not clean_id:
+        return {"content": "", "mtime": 0, "size_chars": 0}
     for sdir in STAFF_DIRS:
-        fpath = os.path.join(sdir, f"{staff_id}.md")
-        if os.path.isfile(fpath):
+        try:
+            fpath = safe_resolve_under(sdir, f"{clean_id}.md")
+        except ValueError:
+            continue
+        if fpath.is_file():
             try:
-                with open(fpath, encoding="utf-8") as f:
-                    content = f.read()
-                mtime = os.path.getmtime(fpath)
+                content = fpath.read_text(encoding="utf-8")
+                mtime = fpath.stat().st_mtime
                 return {
                     "content": content,
                     "mtime": mtime,

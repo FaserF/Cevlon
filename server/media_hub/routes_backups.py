@@ -40,8 +40,20 @@ def _atomic_write_bytes(target: Path, data: bytes) -> None:
     tmp.replace(target)
 
 
+def _safe_dev_dir(base_dir: Path, device_id: str) -> Path:
+    from server.security_utils import safe_resolve_under
+
+    return safe_resolve_under(base_dir, _safe_id(device_id))
+
+
+def _safe_child(dev_dir: Path, name: str) -> Path:
+    from server.security_utils import safe_resolve_under
+
+    return safe_resolve_under(dev_dir, name)
+
+
 def _list_device_backups(base_dir: Path, device_id: str) -> list[dict[str, Any]]:
-    dev_dir = base_dir / _safe_id(device_id)
+    dev_dir = _safe_dev_dir(base_dir, device_id)
     if not dev_dir.is_dir():
         return []
     items: list[dict[str, Any]] = []
@@ -141,7 +153,7 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
         sha256 = hashlib.sha256(raw).hexdigest()
         effective_content_sha = content_sha256.strip().lower() or sha256
         fmt = _detect_format(raw, archive.filename or "", archive.content_type or "")
-        dev_dir = base_dir / dev
+        dev_dir = _safe_dev_dir(base_dir, dev)
         dev_dir.mkdir(parents=True, exist_ok=True)
 
         existing = _list_device_backups(base_dir, dev)
@@ -158,9 +170,9 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
         backup_id = "latest" if max_count == 1 else f"{int(time.time() * 1000)}_{sha256[:8]}"
         ext = "json" if fmt == "json" else "zip"
         other_ext = "zip" if ext == "json" else "json"
-        _atomic_write_bytes(dev_dir / f"{backup_id}.{ext}", raw)
+        _atomic_write_bytes(_safe_child(dev_dir, f"{backup_id}.{ext}"), raw)
         if max_count == 1:
-            (dev_dir / f"{backup_id}.{other_ext}").unlink(missing_ok=True)
+            _safe_child(dev_dir, f"{backup_id}.{other_ext}").unlink(missing_ok=True)
         meta = {
             "backup_id": backup_id,
             "device_id": dev,
@@ -216,7 +228,7 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
             if path is not None:
                 media_type = "application/json" if match.get("format") == "json" else "application/zip"
                 return FileResponse(path, media_type=media_type, filename=path.name)
-        zip_path = base_dir / _safe_id(device_id) / f"{bid}.zip"
+        zip_path = _safe_child(_safe_dev_dir(base_dir, device_id), f"{bid}.zip")
         if not zip_path.is_file():
             raise HTTPException(status_code=404, detail="Backup not found.")
         return FileResponse(zip_path, media_type="application/zip", filename=zip_path.name)
@@ -224,8 +236,12 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
     @router.delete("/{backup_id}", dependencies=user_auth)
     async def delete_backup(backup_id: str, device_id: str = "default") -> dict[str, Any]:
         bid = _safe_id(backup_id)
-        dev_dir = base_dir / _safe_id(device_id)
-        targets = [dev_dir / f"{bid}.zip", dev_dir / f"{bid}.json", dev_dir / f"{bid}.meta.json"]
+        dev_dir = _safe_dev_dir(base_dir, device_id)
+        targets = [
+            _safe_child(dev_dir, f"{bid}.zip"),
+            _safe_child(dev_dir, f"{bid}.json"),
+            _safe_child(dev_dir, f"{bid}.meta.json"),
+        ]
         existed = any(p.is_file() for p in targets)
         for p in targets:
             p.unlink(missing_ok=True)

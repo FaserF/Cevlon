@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import html
 import logging
+import os
 import socket
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
@@ -250,7 +251,15 @@ class DlnaCastAdapter:
         sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         sock.setblocking(False)
         try:
-            sock.bind(("0.0.0.0", 0))
+            bind_host = os.getenv("DLNA_SSDP_BIND_HOST", "").strip()
+            if not bind_host:
+                with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as probe:
+                    try:
+                        probe.connect((SSDP_ADDR, SSDP_PORT))
+                        bind_host = probe.getsockname()[0]
+                    except OSError:
+                        bind_host = "127.0.0.1"
+            sock.bind((bind_host, 0))
             transport, protocol = await loop.create_datagram_endpoint(lambda: _SsdpProtocol(), sock=sock)
             msg = (
                 "M-SEARCH * HTTP/1.1\r\n"
