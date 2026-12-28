@@ -48,7 +48,7 @@ events:
 options:
   enabled: true
   channel: stable
-  check_interval_hours: 24
+  check_interval_hours: "24"
   auto_update_policy: check_notify
   silent_install: true
   notify_mode: os_and_badge

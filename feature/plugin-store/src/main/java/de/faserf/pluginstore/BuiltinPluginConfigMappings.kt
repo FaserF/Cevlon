@@ -10,7 +10,7 @@ import de.faserf.plugin.PluginPlatform
 
 /**
  * Canonical slug registry, legacy [FaserfRuntimeConfig] migrations, write-back mappings,
- * and health checks for all 58 official plugins in `plugins/repository.json`.
+ * and health checks for all 69 official plugins in `plugins/repository.json`.
  */
 object BuiltinPluginConfigMappings {
     const val SLUG_MEDIA_HUB = "media-hub"
@@ -72,6 +72,16 @@ object BuiltinPluginConfigMappings {
     const val SLUG_UPDATE_MORPHE = "update-source-morphe"
     const val SLUG_UPDATE_HOME_ASSISTANT = "update-source-homeassistant"
     const val SLUG_UPDATE_JELLYFIN = "update-source-jellyfin"
+    const val SLUG_BACKUP = "backup"
+    const val SLUG_DIAGNOSTICS = "diagnostics"
+    const val SLUG_THEMES = "themes"
+    const val SLUG_UNIVERSAL_SEARCH = "universal-search"
+    const val SLUG_WALLPAPER_SCREENSAVER = "wallpaper-screensaver"
+    const val SLUG_OIDC_ACCOUNT_SYNC = "oidc-account-sync"
+    const val SLUG_PHONE_LINK = "phone-link"
+    const val SLUG_PROFILES = "profiles"
+    const val SLUG_TV_STUDIO = "tv-studio"
+    const val SLUG_WEATHER = "weather"
 
     /** Fallback metadata used when binding runtime before bundled YAML assets finish parsing. */
     data class OfficialPluginFallback(
@@ -152,6 +162,16 @@ object BuiltinPluginConfigMappings {
         OfficialPluginFallback(SLUG_NOISE_JANITOR_DIGEST, "Noise Janitor & Digest", PluginKind.AUTONOMOUS_ASSISTANT, "wellbeing", engine = "js:noise-janitor-digest"),
         OfficialPluginFallback(SLUG_OTP_PARCEL_EXTRACTOR, "OTP & Parcel Extractor", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", PHONE_WIN_WEB, engine = "js:otp-parcel-extractor"),
         OfficialPluginFallback(SLUG_SMART_REPLY_DRAFTER, "Smart Reply Drafter", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", PHONE_WIN_WEB, engine = "js:smart-reply-drafter"),
+        OfficialPluginFallback(SLUG_BACKUP, "Backup & Restore", PluginKind.SYSTEM_FEATURE, "system", coreProtected = true, engine = "native:backup"),
+        OfficialPluginFallback(SLUG_DIAGNOSTICS, "Diagnostics & Repairs", PluginKind.SYSTEM_FEATURE, "system", coreProtected = true, engine = "native:diagnostics"),
+        OfficialPluginFallback(SLUG_OIDC_ACCOUNT_SYNC, "OIDC Account Sync", PluginKind.SYSTEM_FEATURE, "connectivity", engine = "native:oidc-account-sync"),
+        OfficialPluginFallback(SLUG_PHONE_LINK, "Phone Link", PluginKind.SYSTEM_FEATURE, "connectivity", TV_PHONE_WIN, engine = "native:phone-link"),
+        OfficialPluginFallback(SLUG_PROFILES, "Profiles & Access", PluginKind.SYSTEM_FEATURE, "system", engine = "native:profiles"),
+        OfficialPluginFallback(SLUG_THEMES, "Themes & Palettes", PluginKind.SYSTEM_FEATURE, "personalization", engine = "native:themes"),
+        OfficialPluginFallback(SLUG_TV_STUDIO, "TV Studio", PluginKind.SYSTEM_FEATURE, "personalization", TV_WIN, engine = "native:tv-studio"),
+        OfficialPluginFallback(SLUG_UNIVERSAL_SEARCH, "Universal Search", PluginKind.SYSTEM_FEATURE, "system", engine = "native:universal-search"),
+        OfficialPluginFallback(SLUG_WALLPAPER_SCREENSAVER, "Wallpaper & Screensaver", PluginKind.SYSTEM_FEATURE, "personalization", TV_PHONE_WIN, engine = "native:wallpaper-screensaver"),
+        OfficialPluginFallback(SLUG_WEATHER, "Weather & Air Quality", PluginKind.SYSTEM_FEATURE, "utilities", engine = "native:weather"),
     )
 
     val ALL_OFFICIAL_SLUGS: Set<String> = ALL_OFFICIAL_PLUGINS.map { it.slug }.toSet()
@@ -168,7 +188,7 @@ object BuiltinPluginConfigMappings {
         slug = entry.slug,
         name = entry.name,
         version = "1.0.0",
-        schemaVersion = "2.0",
+        schemaVersion = "2.1",
         builtin = true,
         removable = !entry.coreProtected,
         coreProtected = entry.coreProtected,
