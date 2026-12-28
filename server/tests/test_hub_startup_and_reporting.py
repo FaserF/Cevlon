@@ -86,7 +86,7 @@ def test_unified_observability_redacts_apikey_and_serves_routes() -> None:
 def test_release_cache_tracks_rate_limit(tmp_path: Path) -> None:
     import time
 
-    from server.media_hub.ha_addon_base.release_cache import ETagReleaseCache
+    from faserf_addon_sdk import ETagReleaseCache
 
     cache = ETagReleaseCache(cache_path=tmp_path / "cache.json")
     now = time.time()
@@ -109,8 +109,8 @@ def test_gitlab_repo_resolver_short_circuits_on_403(tmp_path: Path) -> None:
     import asyncio
     from unittest.mock import AsyncMock, MagicMock
 
+    from faserf_addon_sdk import ETagReleaseCache
     from server.media_hub import repo_resolver
-    from server.media_hub.ha_addon_base.release_cache import ETagReleaseCache
 
     cache = ETagReleaseCache(cache_path=tmp_path / "repo_cache.json")
     resp = MagicMock()

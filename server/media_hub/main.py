@@ -10,6 +10,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from faserf_addon_sdk import (
+    SupervisorClient,
+    WebSocketBus,
+    configure_logging,
+    create_addon_app,
+    load_addon_options,
+)
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -24,13 +31,6 @@ from .cdp_host import CdpBridge, MdnsAdvertiser
 from .db import DatabaseManager
 from .extensions import normalize_home_shelves
 from .group_sessions import GroupSessionManager
-from .ha_addon_base import (
-    SupervisorClient,
-    WebSocketBus,
-    configure_logging,
-    create_addon_app,
-    load_addon_options,
-)
 from .integration_installer import ensure_ha_mediahub_integration
 from .listening_stats import ListeningStatsService
 from .lyrics_aggregator import LyricsOffsetStore

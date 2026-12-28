@@ -4,8 +4,13 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
-from _repo_template_loader import REPO_ROOT, load_central_module
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+from _repo_template_loader import REPO_ROOT, load_central_module  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:

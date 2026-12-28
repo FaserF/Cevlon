@@ -1,236 +1,38 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Shared OmniRoute adapter wrapping ``faserf_ai_core.omniroute`` with graceful fallback."""
+"""Shared OmniRoute adapter delegating directly to ``faserf_ai_core.omniroute``."""
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
-import logging
-import re
-import time
-from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from typing import Any
 from urllib.parse import urlparse
 
-log = logging.getLogger("hub.shared_omniroute")
+from faserf_ai_core.omniroute import (
+    AsyncOmniRouteClient,
+    OmniRouteConfig,
+    OmniRouteError,
+    TTLLRUCache,
+    extract_balanced_json,
+    extract_choice_content,
+    parse_llm_json,
+    strip_code_fences,
+    strip_think_tags,
+)
 
 DEFAULT_OMNIROUTE_MODEL = "auto/fast"
 DEFAULT_CACHE_TTL_S = 86_400.0
-_RETRY_STATUS_CODES = frozenset({429, 502, 503, 504})
-
-_THINK_RE = re.compile(r"<think\b[^>]*>.*?</think>", re.IGNORECASE | re.DOTALL)
-_UNCLOSED_THINK_RE = re.compile(r"<think\b[^>]*>.*$", re.IGNORECASE | re.DOTALL)
-_FENCE_RE = re.compile(r"^\s*```(?:[a-zA-Z0-9_+-]+)?\s*\r?\n?(.*?)\r?\n?```\s*$", re.DOTALL)
-_EMBEDDED_FENCE_RE = re.compile(r"```(?:json|[a-zA-Z0-9_+-]+)?\s*\r?\n?(.*?)\r?\n?```", re.IGNORECASE | re.DOTALL)
-
-try:
-    from faserf_ai_core.omniroute import AsyncOmniRouteClient as _CoreAsyncClient
-    from faserf_ai_core.omniroute import OmniRouteConfig as _CoreOmniRouteConfig
-    from faserf_ai_core.omniroute import OmniRouteError as _CoreOmniRouteError
-    from faserf_ai_core.omniroute import TTLLRUCache as _CoreTTLLRUCache
-    from faserf_ai_core.omniroute import (
-        extract_balanced_json as _core_extract_balanced_json,
-    )
-    from faserf_ai_core.omniroute import (
-        extract_choice_content as _core_extract_choice_content,
-    )
-    from faserf_ai_core.omniroute import parse_llm_json as _core_parse_llm_json
-    from faserf_ai_core.omniroute import strip_code_fences as _core_strip_code_fences
-    from faserf_ai_core.omniroute import strip_think_tags as _core_strip_think_tags
-
-    USING_FASERF_OMNIROUTE = True
-except ImportError:
-    _CoreAsyncClient = None  # type: ignore[assignment,misc]
-    _CoreOmniRouteConfig = None  # type: ignore[assignment,misc]
-    _CoreOmniRouteError = RuntimeError  # type: ignore[assignment,misc]
-    _CoreTTLLRUCache = None  # type: ignore[assignment,misc]
-    _core_extract_balanced_json = None
-    _core_extract_choice_content = None
-    _core_parse_llm_json = None
-    _core_strip_code_fences = None
-    _core_strip_think_tags = None
-    USING_FASERF_OMNIROUTE = False
-
-
-def strip_think_tags(text: str) -> str:
-    """Remove ``<think>...</think>`` reasoning blocks (including unclosed trailing tags)."""
-    if _core_strip_think_tags is not None:
-        return _core_strip_think_tags(text)
-    if not text:
-        return ""
-    return _UNCLOSED_THINK_RE.sub("", _THINK_RE.sub("", text)).strip()
-
-
-def strip_code_fences(text: str) -> str:
-    """Unwrap surrounding or embedded markdown code fences."""
-    if _core_strip_code_fences is not None:
-        return _core_strip_code_fences(text)
-    if not text:
-        return ""
-    stripped = text.strip()
-    m = _FENCE_RE.match(stripped)
-    if m:
-        return m.group(1).strip()
-    emb = _EMBEDDED_FENCE_RE.search(stripped)
-    return emb.group(1).strip() if emb else stripped
-
-
-def extract_balanced_json(text: str) -> str | None:
-    """Extract the first balanced JSON object or array from text."""
-    if _core_extract_balanced_json is not None:
-        return _core_extract_balanced_json(text)
-    if not text:
-        return None
-    cleaned = strip_code_fences(strip_think_tags(text))
-    start_idx, open_ch, close_ch = -1, "", ""
-    for i, ch in enumerate(cleaned):
-        if ch in ("{", "["):
-            start_idx, open_ch, close_ch = i, ch, ("}" if ch == "{" else "]")
-            break
-    if start_idx == -1:
-        return None
-    depth, in_str, escaped = 0, False, False
-    for i in range(start_idx, len(cleaned)):
-        ch = cleaned[i]
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_str = False
-            continue
-        if ch == '"':
-            in_str = True
-        elif ch == open_ch:
-            depth += 1
-        elif ch == close_ch:
-            depth -= 1
-            if depth == 0:
-                return cleaned[start_idx : i + 1]
-    return None
-
-
-def parse_llm_json(text: str, *, default: Any = None) -> Any:
-    """Strip think tags and markdown fences, then parse JSON with balanced fallback."""
-    if _core_parse_llm_json is not None:
-        return _core_parse_llm_json(text, default=default)
-    if not text:
-        return default
-    cleaned = strip_code_fences(strip_think_tags(str(text)))
-    if not cleaned:
-        return default
-    try:
-        return json.loads(cleaned)
-    except ValueError:
-        extracted = extract_balanced_json(cleaned)
-        if extracted is None:
-            return default
-        try:
-            return json.loads(extracted)
-        except ValueError:
-            return default
-
-
-def parse_llm_json_object(text: str) -> dict[str, Any] | None:
-    """Parse a JSON object (``dict``) from raw LLM output."""
-    parsed = parse_llm_json(str(text or ""), default=None)
-    return parsed if isinstance(parsed, dict) else None
-
-
-def extract_choice_content(payload: Mapping[str, Any]) -> str:
-    """Extract assistant text from OpenAI/OmniRoute chat completion payloads."""
-    if _core_extract_choice_content is not None:
-        return _core_extract_choice_content(payload)
-    choices = payload.get("choices")
-    if not isinstance(choices, list) or not choices or not isinstance(choices[0], Mapping):
-        return ""
-    msg = choices[0].get("message")
-    if isinstance(msg, Mapping):
-        for key in ("content", "reasoning_content"):
-            val = msg.get(key)
-            if isinstance(val, str) and val.strip():
-                return val
-            if isinstance(val, list):
-                joined = "".join(
-                    part if isinstance(part, str) else str(part.get("text") or "")
-                    for part in val
-                    if isinstance(part, (str, Mapping))
-                )
-                if joined.strip():
-                    return joined
-    legacy = choices[0].get("text")
-    return legacy if isinstance(legacy, str) else ""
-
-
-class _FallbackTTLLRUCache:
-    """Minimal TTL/LRU cache matching ``faserf_ai_core.omniroute.TTLLRUCache``."""
-
-    def __init__(self, *, max_entries: int = 512, default_ttl_seconds: float = DEFAULT_CACHE_TTL_S) -> None:
-        self._max_entries = max(1, int(max_entries))
-        self._default_ttl = float(default_ttl_seconds)
-        self._entries: OrderedDict[str, tuple[float, Any]] = OrderedDict()
-        self._in_flight: dict[str, asyncio.Future[Any]] = {}
-        self.hits = 0
-        self.misses = 0
-
-    def get(self, key: str) -> Any | None:
-        entry = self._entries.get(key)
-        if entry is None or entry[0] <= time.time():
-            self._entries.pop(key, None)
-            self.misses += 1
-            return None
-        self._entries.move_to_end(key)
-        self.hits += 1
-        return entry[1]
-
-    def set(self, key: str, value: Any, *, ttl_seconds: float | None = None) -> None:
-        ttl = self._default_ttl if ttl_seconds is None else float(ttl_seconds)
-        if ttl <= 0:
-            self._entries.pop(key, None)
-            return
-        self._entries[key] = (time.time() + ttl, value)
-        self._entries.move_to_end(key)
-        while len(self._entries) > self._max_entries:
-            self._entries.popitem(last=False)
-
-    def clear(self) -> None:
-        self._entries.clear()
-
-    async def get_or_compute(
-        self,
-        key: str,
-        factory: Callable[[], Awaitable[Any]],
-        *,
-        ttl_seconds: float | None = None,
-    ) -> Any:
-        cached = self.get(key)
-        if cached is not None:
-            return cached
-        existing = self._in_flight.get(key)
-        if existing is not None:
-            return await asyncio.shield(existing)
-        fut: asyncio.Future[Any] = asyncio.get_running_loop().create_future()
-        self._in_flight[key] = fut
-        try:
-            res = await factory()
-            self.set(key, res, ttl_seconds=ttl_seconds)
-            fut.set_result(res)
-            return res
-        except BaseException as exc:
-            if not fut.done():
-                fut.set_exception(exc)
-            raise
-        finally:
-            self._in_flight.pop(key, None)
-
-
-TTLLRUCache: Any = _CoreTTLLRUCache if _CoreTTLLRUCache is not None else _FallbackTTLLRUCache
+USING_FASERF_OMNIROUTE = True
 
 MUSIC_RECS_CACHE = TTLLRUCache(max_entries=256, default_ttl_seconds=DEFAULT_CACHE_TTL_S)
 LYRICS_TRANSLATION_CACHE = TTLLRUCache(max_entries=512, default_ttl_seconds=DEFAULT_CACHE_TTL_S)
+
+
+def parse_llm_json_object(text: str) -> dict[str, Any] | None:
+    """Parse a JSON object from LLM text, returning ``None`` if absent or non-dict."""
+    parsed = parse_llm_json(str(text or ""), default=None)
+    return parsed if isinstance(parsed, dict) else None
 
 
 def make_cache_key(*parts: Any) -> str:
@@ -334,7 +136,7 @@ async def omniroute_chat_raw(
     aiohttp_session: Any = None,
     use_aiohttp: bool = False,
 ) -> dict[str, Any]:
-    """Send a chat completion request with retry/backoff via ``AsyncOmniRouteClient`` or fallback."""
+    """Send a chat completion request with retry/backoff via ``AsyncOmniRouteClient``."""
     endpoint_base = normalize_omniroute_base_url(base_url)
     if ensure_v1 and endpoint_base and not endpoint_base.endswith("/v1"):
         endpoint_base = f"{endpoint_base}/v1"
@@ -346,62 +148,26 @@ async def omniroute_chat_raw(
         if (aiohttp_session is not None or use_aiohttp)
         else _build_httpx_transport(httpx_client, extra_headers, timeout_s)
     )
-
-    if USING_FASERF_OMNIROUTE and _CoreAsyncClient is not None and _CoreOmniRouteConfig is not None:
-        cfg = _CoreOmniRouteConfig(
-            base_url=endpoint_base,
-            api_key=api_key.strip(),
-            session_source="cevlon",
-            read_timeout_ms=max(1_000, int(timeout_s * 1000)),
-            max_retries_per_model=max(0, int(max_retries)),
-            base_backoff_ms=250,
-            max_backoff_ms=3_000,
-        )
-        client = _CoreAsyncClient(cfg, transport=transport)
-        resp = await client.chat(
-            messages,
-            models=(model or DEFAULT_OMNIROUTE_MODEL,),
-            temperature=temperature,
-            max_tokens=max_tokens,
-            response_format=response_format,
-            extra=extra_payload,
-            use_cache=False,
-        )
-        return resp.raw if isinstance(resp.raw, dict) else {"choices": [{"message": {"content": resp.content}}]}
-
-    url = f"{endpoint_base}/chat/completions"
-    headers = build_auth_headers(api_key, extra=extra_headers)
-    payload: dict[str, Any] = {"model": model or DEFAULT_OMNIROUTE_MODEL, "messages": list(messages)}
-    if temperature is not None:
-        payload["temperature"] = temperature
-    if max_tokens is not None:
-        payload["max_tokens"] = max_tokens
-    if response_format is not None:
-        payload["response_format"] = dict(response_format)
-    if extra_payload:
-        payload.update(dict(extra_payload))
-
-    last_err = "request failed"
-    for attempt in range(max(0, int(max_retries)) + 1):
-        try:
-            status, _resp_headers, body = await transport(url, headers, payload, timeout_s)
-        except (TimeoutError, OSError) as exc:
-            last_err = str(exc)
-            if attempt < max_retries:
-                await asyncio.sleep(0.25 * (2**attempt))
-                continue
-            raise RuntimeError(f"OmniRoute network error ({model}): {exc}") from exc
-        if 200 <= status < 300:
-            data = json.loads(body) if body else {}
-            if not isinstance(data, dict):
-                raise RuntimeError("Invalid JSON object returned by OmniRoute")
-            return data
-        last_err = f"HTTP {status}: {body[:200]}"
-        if status in _RETRY_STATUS_CODES and attempt < max_retries:
-            await asyncio.sleep(0.25 * (2**attempt))
-            continue
-        raise RuntimeError(f"OmniRoute call failed ({status}): {body[:200]}")
-    raise RuntimeError(f"OmniRoute call failed: {last_err}")
+    cfg = OmniRouteConfig(
+        base_url=endpoint_base,
+        api_key=api_key.strip(),
+        session_source="cevlon",
+        read_timeout_ms=max(1_000, int(timeout_s * 1000)),
+        max_retries_per_model=max(0, int(max_retries)),
+        base_backoff_ms=250,
+        max_backoff_ms=3_000,
+    )
+    client = AsyncOmniRouteClient(cfg, transport=transport)
+    resp = await client.chat(
+        messages,
+        models=(model or DEFAULT_OMNIROUTE_MODEL,),
+        temperature=temperature,
+        max_tokens=max_tokens,
+        response_format=response_format,
+        extra=extra_payload,
+        use_cache=False,
+    )
+    return resp.raw if isinstance(resp.raw, dict) else {"choices": [{"message": {"content": resp.content}}]}
 
 
 async def omniroute_chat_text(
@@ -452,8 +218,6 @@ async def omniroute_chat_json(
     )
     return parse_llm_json(text, default=default)
 
-
-OmniRouteError: Any = _CoreOmniRouteError
 
 __all__ = [
     "DEFAULT_CACHE_TTL_S",

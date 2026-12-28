@@ -13,12 +13,12 @@ from unittest.mock import MagicMock
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from server.gateway import resolve_upstream
-from server.media_hub.ha_addon_base.github_api import (
+from faserf_addon_sdk import McpServerCore
+from faserf_addon_sdk.github_api import (
     normalize_github_path,
     reset_sentinel_backoff,
 )
-from server.media_hub.ha_addon_base.mcp_core import McpServerCore
+from server.gateway import resolve_upstream
 from server.media_hub.lyrics_meaning import fetch_song_meaning
 from server.media_hub.pass_receiver import (
     PASS_INFO_ALIASES,

@@ -26,10 +26,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libffi-dev \
       libssl-dev \
     && rm -rf /var/lib/apt/lists/*
-COPY server/requirements.txt /tmp/requirements.txt
+COPY server/ /tmp/server/
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install -r /tmp/requirements.txt
+    && /opt/venv/bin/pip install "/tmp/server[extras]" \
+    && rm -rf /tmp/server
 
 FROM python:${PYTHON_VERSION}-slim AS runtime
 ENV PATH="/opt/venv/bin:$PATH" \

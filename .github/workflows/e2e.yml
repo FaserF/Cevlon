@@ -273,7 +273,14 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-playwright-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           browsers: chromium
-          requirements_file: server/requirements.txt
+
+      - name: Install Hub Server Dependencies
+        run: |
+          if command -v uv >/dev/null 2>&1; then
+            uv pip install --system --quiet "./server[extras]"
+          else
+            python3 -m pip install --quiet "./server[extras]"
+          fi
 
       - name: Run Mini-OS, Cast, Demo-Site & SPA Crawler E2E against Live Hub
         env:

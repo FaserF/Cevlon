@@ -7,13 +7,18 @@ import os
 from pathlib import Path
 from typing import Any
 
+from faserf_addon_sdk import (
+    McpServerConfig,
+    McpServerCore,
+    build_fastapi_mcp_router,
+    ensure_mcp_token,
+)
+
 from .capabilities_bridge import (
     DEFAULT_CAPABILITY_VERSION,
     build_capability_bridge_payload,
     build_capability_manifest,
 )
-from .ha_addon_base.mcp_core import McpServerConfig, McpServerCore
-from .ha_addon_base.mcp_server import build_fastapi_mcp_router, ensure_mcp_token
 from .mcp_tools_launcher import register_launcher_and_ecosystem_tools
 from .mcp_tools_media import register_media_tools
 

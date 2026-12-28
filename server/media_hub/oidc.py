@@ -1,7 +1,7 @@
 """OIDC PKCE + RS256 JWKS authentication helper for Cevlon Hub.
 
 Delegates discovery, PKCE S256, RS256 JWKS verification, and email/group
-allowlists to the centralized ``ha_addon_base.addon_auth`` module.
+allowlists to the centralized ``faserf_addon_sdk.addon_auth`` module.
 """
 
 from __future__ import annotations
@@ -12,11 +12,12 @@ from pathlib import Path
 from typing import Any
 
 import aiohttp
-
-from .ha_addon_base.addon_auth import (
+from faserf_addon_sdk import (
     AddonAuthConfig,
     AddonAuthManager,
     SupervisorOidcAutoConfigurator,
+)
+from faserf_addon_sdk.addon_auth import (
     _parse_str_tuple,
     load_addon_options,
 )

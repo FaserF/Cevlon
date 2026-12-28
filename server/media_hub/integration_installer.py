@@ -11,8 +11,7 @@ import zipfile
 from pathlib import Path
 
 import httpx
-
-from .ha_addon_base.github_api import async_httpx_addon_github_get
+from faserf_addon_sdk.github_api import async_httpx_addon_github_get
 
 _LOGGER = logging.getLogger("media_hub.integration_installer")
 
