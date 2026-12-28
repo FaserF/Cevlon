@@ -37,6 +37,7 @@ class SystemAndPlayUpdater(
     private val onProgress: (ManagedUpdateItem) -> Unit,
 ) {
     private val storeSource by lazy { HybridStoreSource(http) }
+    @Volatile private var lastLauncherPlugins: ManagedUpdateItem? = null
 
     private fun devId(): String = configStore.current.deviceId
     private fun devName(): String = configStore.current.deviceName
@@ -180,6 +181,7 @@ class SystemAndPlayUpdater(
             installedVersionCode = code,
             latestVersion = latest,
             hasUpdate = newer,
+            changelogMarkdown = if (newer) "Google Play Store v$latest available (installed: ${ver.ifBlank { "unknown" }})" else "",
             manualFallbackUrl = lookup?.manualFallbackUrl.orEmpty(),
             releaseUrl = lookup?.manualFallbackUrl.orEmpty(),
             error = lookupErr,
@@ -424,36 +426,25 @@ class SystemAndPlayUpdater(
                     val ext = arr?.optJSONObject(i) ?: return@count false
                     ext.optBoolean("update_available", false) || ext.optJSONObject("pending_update") != null
                 }
-                ManagedUpdateItem(
-                    id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS,
-                    deviceId = devId(),
-                    deviceName = devName(),
-                    title = "Launcher & Audio Plugins",
-                    subtitle = "$total extension(s) on Media Hub",
-                    kind = UpdateTargetKind.LAUNCHER_PLUGINS,
-                    categoryId = UpdateCategoryIds.PLUGINS,
-                    sourceLabel = "Media Hub API",
-                    detectionState = DetectionState.DETECTED,
-                    installedVersion = "$total installed",
-                    latestVersion = if (updates > 0) "$updates update(s)" else "$total installed",
-                    hasUpdate = updates > 0,
-                    updatedAtMs = System.currentTimeMillis(),
+                val item = ManagedUpdateItem(
+                    id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS, deviceId = devId(), deviceName = devName(),
+                    title = "Launcher & Audio Plugins", subtitle = "$total extension(s) on Media Hub",
+                    kind = UpdateTargetKind.LAUNCHER_PLUGINS, categoryId = UpdateCategoryIds.PLUGINS,
+                    sourceLabel = "Media Hub API", detectionState = DetectionState.DETECTED,
+                    installedVersion = "$total installed", latestVersion = if (updates > 0) "$updates update(s)" else "$total installed",
+                    hasUpdate = updates > 0, updatedAtMs = System.currentTimeMillis(),
                 )
+                lastLauncherPlugins = item
+                item
             }
         }.getOrElse { err ->
-            ManagedUpdateItem(
-                id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS,
-                deviceId = devId(),
-                deviceName = devName(),
-                title = "Launcher & Audio Plugins",
-                subtitle = "Media Hub extension check failed",
-                kind = UpdateTargetKind.LAUNCHER_PLUGINS,
-                categoryId = UpdateCategoryIds.PLUGINS,
-                sourceLabel = "Media Hub API",
-                detectionState = DetectionState.DETECTED,
-                error = err.message.orEmpty(),
-                updatedAtMs = System.currentTimeMillis(),
-            )
+            val prev = lastLauncherPlugins
+            (prev ?: ManagedUpdateItem(
+                id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS, deviceId = devId(), deviceName = devName(),
+                title = "Launcher & Audio Plugins", subtitle = "Media Hub extension check failed",
+                kind = UpdateTargetKind.LAUNCHER_PLUGINS, categoryId = UpdateCategoryIds.PLUGINS,
+                sourceLabel = "Media Hub API", detectionState = DetectionState.DETECTED,
+            )).copy(subtitle = "Media Hub check failed: ${err.message.orEmpty()}", error = err.message.orEmpty(), updatedAtMs = System.currentTimeMillis())
         }
     }
 

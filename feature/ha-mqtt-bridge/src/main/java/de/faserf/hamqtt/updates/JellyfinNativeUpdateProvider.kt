@@ -33,8 +33,9 @@ internal object JellyfinNativeUpdateProvider {
                     ),
                 )
             }
-            addAll(serversProvider())
-            if (cfg.jellyfinUrl.isNotBlank() && cfg.jellyfinApiKey.isNotBlank()) {
+            val vaultServers = serversProvider()
+            addAll(vaultServers)
+            if (vaultServers.isEmpty() && cfg.jellyfinUrl.isNotBlank() && cfg.jellyfinApiKey.isNotBlank()) {
                 add(
                     JellyfinServerEndpoint(
                         serverId = "primary",
