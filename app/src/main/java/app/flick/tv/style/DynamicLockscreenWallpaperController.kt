@@ -47,7 +47,7 @@ object DynamicLockscreenWallpaperController {
             combine(NowPlayingDreamBus.allSources, ecoStore.state) { _, cfg -> cfg }
                 .collect { cfg ->
                     val dw = cfg.dynamicWallpaper
-                    if (!dw.dynamicMediaWallpaperEnabled || !dw.dynamicMediaLockscreenEnabled) {
+                    if (!dw.dynamicMediaLockscreenEnabled) {
                         graceJob?.cancel()
                         if (isLockscreenOverridden) restoreDefaultLockscreen(appCtx)
                         return@collect
@@ -56,9 +56,17 @@ object DynamicLockscreenWallpaperController {
                         graceJob?.cancel()
                         return@collect
                     }
-                    val policy = dw.toPolicyConfig()
+                    val policy = dw.toPolicyConfig().copy(enabled = true)
                     val nowMs = System.currentTimeMillis()
-                    val active = NowPlayingDreamBus.resolveActive(policy, nowMs)
+                    val sources = NowPlayingDreamBus.allSources.value.values
+                    val active = MediaWallpaperPolicy.selectActiveCandidate(
+                        candidates = sources.map { it.toCandidate() },
+                        config = policy,
+                        nowMs = nowMs,
+                        musicOnly = dw.dynamicMediaLockscreenMusicOnly,
+                    )?.let { chosen ->
+                        sources.firstOrNull { it.toCandidate().identityKey == chosen.identityKey }
+                    }
                     if (active == null) {
                         graceJob?.cancel()
                         if (isLockscreenOverridden) restoreDefaultLockscreen(appCtx)

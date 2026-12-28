@@ -341,20 +341,26 @@ private fun buildLauncherDynamicMediaGroups(
             title = "Dynamic Media Backdrop",
             entries = listOf(
                 SettingsEntry.Toggle(
-                    id = "dynamic_media_wallpaper", title = "Media-Adaptive Wallpaper",
-                    summary = "Adapt backdrop to active Music, Jellyfin, YouTube, MediaSessions & HA media players",
+                    id = "dynamic_media_wallpaper", title = "TV & Screensaver Adaptive Backdrop",
+                    summary = "Applies to TV & ambient screensaver only — Phone home always keeps your system wallpaper",
                     checked = dw.dynamicMediaWallpaperEnabled, visibleOn = phoneOnly,
                     onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaWallpaperEnabled = v)) } },
                 ),
                 SettingsEntry.Toggle(
-                    id = "dynamic_media_lockscreen", title = "Auto-Update Lockscreen",
-                    summary = "Mirror active media artwork to the lockscreen (FLAG_LOCK)",
+                    id = "dynamic_media_lockscreen", title = "Dynamic Lockscreen Artwork (Opt-in)",
+                    summary = "Off by default · Mirror active Music artwork to the lockscreen (FLAG_LOCK)",
                     checked = dw.dynamicMediaLockscreenEnabled, visibleOn = phoneOnly,
                     onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaLockscreenEnabled = v)) } },
                 ),
                 SettingsEntry.Toggle(
-                    id = "dynamic_media_monet_sync", title = "Sync Monet Colors",
-                    summary = "Update Material You palette from playing artwork",
+                    id = "dynamic_media_lockscreen_music_only", title = "Music Only on Lockscreen",
+                    summary = "Strict filter: only Music tracks — never Movies, Series, or Anime",
+                    checked = dw.dynamicMediaLockscreenMusicOnly, visibleOn = phoneOnly,
+                    onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaLockscreenMusicOnly = v)) } },
+                ),
+                SettingsEntry.Toggle(
+                    id = "dynamic_media_monet_sync", title = "Sync Monet Colors (Opt-in)",
+                    summary = "Off by default · Update Material You palette from playing Music cover",
                     checked = dw.dynamicMediaMonetSyncEnabled, visibleOn = phoneOnly,
                     onCheckedChange = { v -> configStore.update { it.copy(dynamicWallpaper = it.dynamicWallpaper.copy(dynamicMediaMonetSyncEnabled = v)) } },
                 ),

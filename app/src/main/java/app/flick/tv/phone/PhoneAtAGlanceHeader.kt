@@ -343,7 +343,7 @@ fun PhoneAtAGlanceHeader(
 
     val hAlign = if (smartCfg.alignment == SmartSpaceAlignment.CENTER) Alignment.CenterHorizontally else Alignment.Start
     Column(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 6.dp).padding(top = 8.dp),
         horizontalAlignment = hAlign,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -424,10 +424,10 @@ private fun SmartSpaceCardSurface(
     val hAlign = if (isCentered) Alignment.CenterHorizontally else Alignment.Start
     val textAlign = if (isCentered) TextAlign.Center else TextAlign.Start
     val baseSize = when {
-        surfaceStyle == SmartSpaceSurfaceStyle.ULTRA_COMPACT -> 16.5f
-        clockStyle == PhoneClockStyle.COMPACT -> 19f
-        clockStyle == PhoneClockStyle.PIXEL_LARGE -> 20f
-        else -> 22f
+        surfaceStyle == SmartSpaceSurfaceStyle.ULTRA_COMPACT -> 15.5f
+        clockStyle == PhoneClockStyle.COMPACT -> 17.5f
+        clockStyle == PhoneClockStyle.PIXEL_LARGE -> 18.5f
+        else -> 19f
     }
     val headlineText = if (clockStyle == PhoneClockStyle.COMPACT && card.kind == AtAGlanceCardKind.DATE_WEATHER) {
         "${card.headline} · $timeLabel"

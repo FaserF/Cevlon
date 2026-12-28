@@ -42,6 +42,8 @@ import de.faserf.common.widgets.WidgetActionSpec
 import de.faserf.common.widgets.WidgetFreshnessFormatter
 import de.faserf.common.widgets.WidgetHealth
 import de.faserf.common.widgets.WidgetSnapshot
+import de.faserf.designsystem.widgets.FaserfSlimWidgetStatusRow
+import de.faserf.designsystem.widgets.FaserfWidgetHeader
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.integration.transit.TransitDensity
 import de.faserf.integration.transit.TransitDepartureFormatter
@@ -84,7 +86,14 @@ internal fun LivePhoneSmartWidgetContent(
             val hiLo = weather?.takeIf { it.highTemp != null && it.lowTemp != null }
                 ?.let { "H ${it.highTemp}° / L ${it.lowTemp}°" }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                PhoneWidgetHeader(meta.icon, tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }, meta.accent, badge = hiLo)
+                FaserfWidgetHeader(
+                    title = tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title },
+                    icon = meta.icon,
+                    accent = meta.accent,
+                    badge = hiLo,
+                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
+                    onRefresh = if (!isResizing) onRefresh else null,
+                )
                 if (!tempText.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(tempText, color = cs.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -109,9 +118,17 @@ internal fun LivePhoneSmartWidgetContent(
                         }
                     }
                 } else {
-                    val fallback = snapshot?.subtitle?.takeIf { it.isNotBlank() && !it.contains("Tap for forecast", true) }
+                    val reason = snapshot?.errorReason?.takeIf(String::isNotBlank)
+                        ?: snapshot?.subtitle?.takeIf { it.isNotBlank() && !it.contains("Tap for forecast", true) }
                         ?: if (german) "Keine Live-Wetterdaten" else "No live weather data"
-                    Text(fallback, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    FaserfSlimWidgetStatusRow(
+                        title = if (german) "Offline" else "Unavailable",
+                        subtitle = reason,
+                        icon = meta.icon,
+                        accent = meta.accent,
+                        actionLabel = if (!isResizing) (if (german) "Retry" else "Retry") else null,
+                        onAction = if (!isResizing) onRefresh else null,
+                    )
                 }
             }
         }
@@ -131,11 +148,12 @@ internal fun LivePhoneSmartWidgetContent(
                     .substringBefore(" via ").substringBefore(",").trim()
             }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                PhoneWidgetHeader(
-                    icon = meta.icon,
+                FaserfWidgetHeader(
                     title = stationTitle,
+                    icon = meta.icon,
                     accent = accent,
-                    badge = if (deps.isNotEmpty() || haTransit.isNotEmpty()) "LIVE" else null,
+                    badge = if (deps.isNotEmpty() || haTransit.isNotEmpty()) "LIVE" else snapshot?.badge?.takeIf(String::isNotBlank),
+                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
                     onRefresh = if (!isResizing) onRefresh else null,
                 )
                 when {
@@ -165,13 +183,16 @@ internal fun LivePhoneSmartWidgetContent(
                             Text(ent.state, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
-                    else -> Text(
-                        snapshot?.subtitle?.ifBlank { if (german) "Keine Abfahrten geladen" else "No departures loaded" }
-                            ?: if (german) "Keine Abfahrten geladen" else "No departures loaded",
-                        color = cs.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    else -> FaserfSlimWidgetStatusRow(
+                        title = if (german) "Keine Abfahrten" else "Offline",
+                        subtitle = snapshot?.errorReason?.takeIf(String::isNotBlank)
+                            ?: snapshot?.subtitle?.ifBlank { if (german) "Feed nicht erreichbar" else "Feed unreachable" }
+                            ?: if (german) "Feed nicht erreichbar" else "Feed unreachable",
+                        icon = meta.icon,
+                        accent = accent,
+                        isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
+                        actionLabel = if (!isResizing && tile.spanX >= 3) (if (german) "Retry" else "Retry") else null,
+                        onAction = if (!isResizing && tile.spanX >= 3) onRefresh else null,
                     )
                 }
             }
@@ -186,9 +207,9 @@ internal fun LivePhoneSmartWidgetContent(
             }
             val headline = snapshot?.headline?.takeIf { it.isNotBlank() && !it.matches(Regex("""^[A-Za-z]{3},\s*\d{2}\.\d{2}\.\d{4}$""")) }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                PhoneWidgetHeader(
-                    icon = meta.icon,
+                FaserfWidgetHeader(
                     title = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+                    icon = meta.icon,
                     accent = meta.accent,
                     badge = if (eventLines.isNotEmpty()) "${eventLines.size}" else OsDateTimeFormat.formatShortDate(context, Date()).substringBefore(","),
                 )
@@ -251,26 +272,33 @@ internal fun LivePhoneSmartWidgetContent(
             val extras = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty()
             val isQuiet = count == 0 && extras.isEmpty()
             val badge = if (isQuiet) (if (german) "RUHIG" else "QUIET") else snapshot?.badge?.takeIf(String::isNotBlank)
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                PhoneWidgetHeader(meta.icon, tile.titleOverride.ifBlank { meta.title }, accent, badge = badge)
-                when {
-                    extras.isNotEmpty() -> extras.take(2).forEach { line ->
-                        Text("• $line", color = cs.onSurface, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (isQuiet) {
+                FaserfSlimWidgetStatusRow(
+                    title = tile.titleOverride.ifBlank { meta.title },
+                    subtitle = if (german) "Ruhig · Keine aktiven Hinweise" else "Quiet · No active alerts",
+                    icon = meta.icon,
+                    accent = accent,
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    FaserfWidgetHeader(
+                        title = tile.titleOverride.ifBlank { meta.title },
+                        icon = meta.icon,
+                        accent = accent,
+                        badge = badge,
+                    )
+                    when {
+                        extras.isNotEmpty() -> extras.take(2).forEach { line ->
+                            Text("• $line", color = cs.onSurface, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        else -> Text(
+                            snapshot?.subtitle?.ifBlank { meta.subtitle } ?: meta.subtitle,
+                            color = cs.onSurfaceVariant,
+                            fontSize = 11.5.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    isQuiet -> Text(
-                        if (german) "Keine aktiven Pakete, Timer oder Hinweise." else "No active deliveries, timers, or alerts.",
-                        color = cs.onSurfaceVariant,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    else -> Text(
-                        snapshot?.subtitle?.ifBlank { meta.subtitle } ?: meta.subtitle,
-                        color = cs.onSurfaceVariant,
-                        fontSize = 11.5.sp,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }
@@ -285,7 +313,13 @@ internal fun LivePhoneSmartWidgetContent(
                 ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null
 
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                PhoneWidgetHeader(smartId?.let { widgetIconFor(it) } ?: meta.icon, title, accent, badge = badge)
+                FaserfWidgetHeader(
+                    title = title,
+                    icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
+                    accent = accent,
+                    badge = badge,
+                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
+                )
                 if (!snapshot?.heroValue.isNullOrBlank()) {
                     Text(snapshot?.heroValue.orEmpty(), color = cs.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
@@ -328,55 +362,4 @@ internal fun LivePhoneSmartWidgetContent(
     }
 }
 
-@Composable
-private fun PhoneWidgetHeader(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    accent: Color,
-    badge: String? = null,
-    onRefresh: (() -> Unit)? = null,
-) {
-    val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(24.dp).clip(CircleShape).background(accent.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, null, tint = accent, modifier = Modifier.size(14.dp))
-        }
-        Text(
-            text = title,
-            color = cs.onSurface,
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (!badge.isNullOrBlank()) {
-            Text(
-                text = badge,
-                color = accent,
-                fontSize = 9.5.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(accent.copy(alpha = 0.16f))
-                    .padding(horizontal = 7.dp, vertical = 2.dp),
-            )
-        }
-        if (onRefresh != null) {
-            Icon(
-                imageVector = Icons.Rounded.Refresh,
-                contentDescription = "Refresh",
-                tint = cs.onSurfaceVariant,
-                modifier = Modifier.size(18.dp).clickable(onClick = onRefresh),
-            )
-        }
-    }
-}
+
