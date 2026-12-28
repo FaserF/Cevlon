@@ -13,6 +13,7 @@ from aiohttp import web
 
 from . import __version__
 from .auth import request_user
+from .system_plugins_lifecycle import get_lifecycle_manager
 from .system_plugins_tier2 import TIER2_SLUGS, dispatch_tier2_action, read_tier2_state
 from .update_engine_api import _serialize_ha_update_item, get_update_engine
 
@@ -64,6 +65,8 @@ def _load_system_plugins() -> dict[str, dict[str, Any]]:
             continue
         if cfg.get("integration_type") != "core_system" and slug not in CORE_SYSTEM_SLUGS:
             continue
+        sc = cfg.get("system_component") if isinstance(cfg.get("system_component"), dict) else {}
+        lc_spec = get_lifecycle_manager().get_spec(slug)
         result[slug] = {
             "slug": slug,
             "name": str(cfg.get("name") or slug),
@@ -77,6 +80,10 @@ def _load_system_plugins() -> dict[str, dict[str, Any]]:
             "entities": list(cfg.get("entities") or []),
             "actions": dict(cfg.get("actions") or {}),
             "events": list(cfg.get("events") or []),
+            "initialization_order": int(sc.get("initialization_order", lc_spec.initialization_order if lc_spec else 100)),
+            "system_dependencies": list(sc.get("system_dependencies", lc_spec.system_dependencies if lc_spec else [])),
+            "required_for_startup": bool(sc.get("required_for_startup", lc_spec.required_for_startup if lc_spec else False)),
+            "lifecycle_status": lc_spec.status if lc_spec else "pending",
         }
     return result
 
@@ -139,6 +146,7 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "uptime_seconds": int(time.monotonic() - _START_TIME),
             "plugins_dir_available": pdir_ok,
             "ignored_repairs": sorted(_REPAIRS_IGNORED),
+            "lifecycle": get_lifecycle_manager().get_lifecycle_status(),
         }
     if slug == "universal-search":
         return {
