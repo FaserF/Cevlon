@@ -19,6 +19,7 @@ dependencies = [
     "pychromecast>=14.0.0",
     "pycryptodome>=3.21.0",
     "pydantic>=2.9.0",
+    "PyJWT[crypto]>=2.9.0",
     "python-multipart>=0.0.12",
     "pywebpush>=2.0.1",
     "PyYAML>=6.0.2",

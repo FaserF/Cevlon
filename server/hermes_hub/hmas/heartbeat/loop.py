@@ -74,14 +74,6 @@ class CompanyHeartbeatLoop:
             log.debug("Open loops load skipped in evolution cycle: %s", exc)
 
         revenue_cycle: dict[str, Any] = {}
-        try:
-            from personal.hermes.scripts.passive_income_orchestrator import (
-                run_autonomous_revenue_cycle,
-            )
-
-            revenue_cycle = run_autonomous_revenue_cycle()
-        except Exception as exc:
-            log.debug("Autonomous revenue cycle skipped in evolution cycle: %s", exc)
 
         loop_summary = (
             f"{len(open_loops)} active open loops ({', '.join(lp.get('title', '')[:40] for lp in open_loops[:3])})"

@@ -93,16 +93,6 @@ def _load_passive_income_snapshot() -> dict[str, Any]:
     """Synthesize SentinelTrader, Financial Guardrails, YouTube/Affiliate Factory & Arbitrage streams."""
     fin_ctx: dict[str, Any] = {}
     guardrails: dict[str, Any] = {"approved": True, "reasons": [], "recommended_max_trade_eur": 25.0}
-    try:
-        from personal.hermes.scripts.financial_context_engine import (
-            evaluate_risk_guardrails,
-            load_financial_context,
-        )
-
-        fin_ctx = load_financial_context()
-        guardrails = evaluate_risk_guardrails(fin_ctx, proposed_trade_eur=15.0, asset_class="stock")
-    except Exception as exc:
-        log.debug("Financial context load fallback: %s", exc)
 
     shorts = _read_json_candidates(
         SHORTS_STATE_CANDIDATES, {"pending_reviews": {}, "published_videos": [], "rejected_videos": []}
@@ -120,27 +110,7 @@ def _load_passive_income_snapshot() -> dict[str, Any]:
     )
     tax_opt = fin_ctx.get("tax_allowance_optimizer", {"allowance_remaining_eur": 1000.0, "actionable_harvest": False})
     shop_analytics: dict[str, Any] = {}
-    try:
-        from personal.hermes.scripts.shop_analytics import calculate_shop_analytics
-
-        shop_analytics = calculate_shop_analytics()
-    except Exception as exc:
-        log.debug("Shop analytics load fallback: %s", exc)
     orchestrator_summary: dict[str, Any] = {}
-    try:
-        from personal.hermes.scripts.passive_income_orchestrator import (
-            evaluate_dividend_drip,
-            evaluate_energy_and_grocery_arbitrage,
-            get_affiliate_telemetry_summary,
-        )
-
-        orchestrator_summary = {
-            "dividend_drip": evaluate_dividend_drip([], mentor_watchlist=fints_mentor.get("mentor_watchlist", [])),
-            "energy_and_grocery_arbitrage": evaluate_energy_and_grocery_arbitrage(),
-            "affiliate_funnel": get_affiliate_telemetry_summary(),
-        }
-    except Exception as exc:
-        log.debug("Orchestrator summary fallback: %s", exc)
 
     return {
         "net_worth_eur": fin_ctx.get("net_worth_eur", 0.0),
@@ -266,7 +236,7 @@ def _load_mail_and_office_snapshot() -> dict[str, Any]:
 
 def _load_github_and_coding_snapshot() -> dict[str, Any]:
     """Aggregate FaserF GitHub repositories, CI auto-fixer, HA-centralized AGY Fleet, and Paseo compute."""
-    from personal.hermes.scripts.autonomous_repo_engine import PRIORITY_REPOS
+    priority_repos: list[str] = []
 
     repo_state = _read_json_candidates(
         (
@@ -276,7 +246,7 @@ def _load_github_and_coding_snapshot() -> dict[str, Any]:
         {"dispatched_tasks": {}, "reviewed_prs": {}},
     )
     return {
-        "priority_repos": PRIORITY_REPOS,
+        "priority_repos": priority_repos,
         "ha_custom_component_repos": list(HA_CUSTOM_INTEGRATIONS),
         "reviewed_prs_count": len(repo_state.get("reviewed_prs", {})) if isinstance(repo_state, dict) else 0,
         "dispatched_tasks_count": len(repo_state.get("dispatched_tasks", {})) if isinstance(repo_state, dict) else 0,
@@ -298,15 +268,6 @@ def _load_github_and_coding_snapshot() -> dict[str, Any]:
 def _load_vector_rag_snapshot() -> dict[str, Any]:
     """Inspect PG18 HNSW + SQLite FTS5 Hybrid RAG and 7-domain Vector Intelligence readiness."""
     fts_chunks = 0
-    try:
-        from personal.hermes.scripts.rag_pipeline import get_db
-
-        conn = get_db()
-        row = conn.execute("SELECT count(*) FROM chunks").fetchone()
-        fts_chunks = int(row[0]) if row else 0
-        conn.close()
-    except Exception as exc:
-        log.debug("FTS5 chunk count fallback: %s", exc)
 
     return {
         "engine": "PostgreSQL 18 HNSW + SQLite FTS5 Hybrid RRF",

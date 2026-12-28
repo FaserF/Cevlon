@@ -43,11 +43,10 @@ from .interactive_chat_routes import interactive_routes
 from .jobs_routes import jobs_routes
 from .launcher_insights_routes import launcher_insights_routes
 from .live_sync import live_sync_routes
-from .mcp_fleet_server import mcp_fleet_routes
 from .media_backdrop import media_backdrop_routes
 from .media_converter import media_converter_routes
 from .media_gateway import media_gateway_routes
-from .media_music_routes import register_media_music_routes
+from .media_sync import media_sync_routes
 from .memory_routes import memory_routes
 from .mobile_link import mobile_routes
 from .mobile_link_media_routes import mobile_media_routes
@@ -406,7 +405,6 @@ def create_app() -> web.Application:
     app.router.add_routes(notification_mesh_routes)
     app.router.add_routes(notification_source_routes)
     app.router.add_routes(wellbeing_routes)
-    app.router.add_routes(mcp_fleet_routes)
     app.router.add_routes(surface_deliver_routes)
     app.router.add_routes(device_settings_routes)
     app.router.add_routes(telegram_sync_sse_routes)
@@ -474,7 +472,7 @@ def create_app() -> web.Application:
     app.router.add_routes(media_backdrop_routes)
     app.router.add_routes(media_converter_routes)
     app.router.add_routes(media_gateway_routes)
-    register_media_music_routes(app)
+    app.router.add_routes(media_sync_routes)
     register_exclusive_apps_routes(app)
     app.router.add_routes(account_routes)
     for prefix, sub in (

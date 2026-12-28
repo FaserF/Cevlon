@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Wave 5 regression tests: proxy auth bypass, sandbox escape/SSRF, agy modes, and gateway prefixes."""
+"""Wave 5 regression tests: proxy auth bypass, agy modes, and gateway prefixes."""
 
 from __future__ import annotations
 
 import asyncio
 import json
-import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,10 +13,7 @@ from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from server.gateway import MEDIA_HUB_PREFIXES, create_gateway_app, resolve_upstream
 from server.hermes_hub import agy_routes
-from server.hermes_hub.music_extensions_runtime import _exec_sandbox
 from server.media_hub.auth import AuthManager
-
-HAS_NODE = shutil.which("node") is not None
 
 
 def _fake_request(headers: dict[str, str], client_host: str = "127.0.0.1") -> SimpleNamespace:
@@ -90,52 +86,6 @@ def test_media_hub_auth_rejects_untrusted_xff_on_loopback(tmp_path: Path, monkey
 
     spoof_local = _fake_request({"X-Forwarded-For": "198.51.100.42"}, client_host="127.0.0.1")
     assert mgr.resolve_request(spoof_local) is None
-
-
-@pytest.mark.skipif(not HAS_NODE, reason="node not available on PATH")
-def test_sandbox_blocks_constructor_escape_and_encoded_ipv6_ssrf() -> None:
-    manifest = {
-        "id": "org.example.escape2",
-        "name": "Escape Guard",
-        "main": "main.js",
-        "actions": [{"name": "network", "hosts": ["*"], "why": "Security probe"}],
-    }
-    escape_code = """
-    module.exports = {
-      probe: function (_input, api) {
-        const attempts = [];
-        for (const fn of [api.storage.get, api.fetch, console.log]) {
-          try {
-            const proc = fn.constructor.constructor("return process")();
-            attempts.push(Boolean(proc));
-          } catch (e) {
-            attempts.push(false);
-          }
-        }
-        return { escaped: attempts.some(Boolean), attempts };
-      }
-    };
-    """
-    res = asyncio.run(_exec_sandbox(manifest, escape_code, "probe", {}, {}, {}, "en"))
-    assert res["ok"] is True
-    assert res["result"]["escaped"] is False
-
-    ssrf_code = """
-    module.exports = {
-      probeSsrf: async function (input, api) {
-        await api.fetch(input.url);
-        return { reached: true };
-      }
-    };
-    """
-    for blocked in (
-        "http://[::ffff:7f00:1]/health",
-        "http://[64:ff9b::7f00:1]/health",
-        "http://[2002:7f00:0001::]/health",
-    ):
-        s_res = asyncio.run(_exec_sandbox(manifest, ssrf_code, "probeSsrf", {"url": blocked}, {}, {}, "en"))
-        assert s_res["ok"] is False, f"Expected SSRF block for {blocked}"
-        assert s_res["network"] is True
 
 
 def test_agy_modes_and_switch_without_node(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

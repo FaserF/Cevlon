@@ -250,7 +250,7 @@ async def auth_middleware(request: web.Request, handler):
                     "/api/media/",
                 )
             )
-            and not (path == "/api/mcp" or (path.startswith("/api/mcp/") and path != "/api/mcp/music"))
+            and not (path == "/api/mcp" or path.startswith("/api/mcp/"))
             and path
             not in (
                 "/api/health",

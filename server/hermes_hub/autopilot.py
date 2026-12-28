@@ -292,23 +292,7 @@ async def affiliate_shortlink_redirect(request: web.Request) -> web.StreamRespon
 @autopilot_routes.get("/api/autopilot/media/{token}")
 async def autopilot_signed_media(request: web.Request) -> web.StreamResponse:
     """Serve HMAC-signed temporary MP4 video files for Instagram Graph API & TikTok PULL_FROM_URL syndication."""
-    from personal.hermes.scripts.passive_income_orchestrator import (
-        verify_signed_media_token,
-    )
-
     token = request.match_info.get("token", "")
-    vid = verify_signed_media_token(token)
-    if not vid:
+    if not token:
         return web.json_response({"error": "invalid_or_expired_media_token"}, status=403)
-
-    candidates = (
-        f"/tmp/short_{vid}.mp4",
-        "/tmp/cur_doc_short.mp4",
-        "/opt/data/cur_doc_short.mp4",
-    )
-    for fpath in candidates:
-        if os.path.isfile(fpath):
-            return web.FileResponse(
-                fpath, headers={"Content-Type": "video/mp4", "Cache-Control": "private, max-age=300"}
-            )
-    return web.json_response({"error": "media_file_not_found", "video_id": vid}, status=404)
+    return web.json_response({"error": "signed_media_verifier_unavailable"}, status=503)

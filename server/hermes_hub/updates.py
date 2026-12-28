@@ -6,12 +6,13 @@ import glob
 import json
 import logging
 import os
-import time
 from typing import Any
 
-import aiohttp
 from aiohttp import web
+from faserf_addon_sdk import ETagReleaseCache
+from faserf_update_core.version import is_newer as _sdk_is_newer
 
+from server.common.http_pool import get_http_client
 from server.config import get_app_identity
 
 from . import __version__
@@ -22,50 +23,22 @@ from .upstream import upstream
 log = logging.getLogger("hub.updates")
 updates_v1_routes = web.RouteTableDef()
 
-_RELEASE_CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 CACHE_TTL_SEC = 300.0
+_RELEASE_ETAG_CACHE = ETagReleaseCache(
+    ttl_seconds=CACHE_TTL_SEC,
+    force_cooldown_seconds=60.0,
+    timeout_seconds=6.0,
+    user_agent="Cevlon-Updater",
+)
 SERVER_DIR = os.path.dirname(os.path.dirname(__file__))
 REPO_ROOT = os.path.dirname(SERVER_DIR)
 PLUGINS_DIR = os.path.join(SERVER_DIR, "plugins")
 MONO_PLUGINS_DIR = os.path.join(REPO_ROOT, "plugins")
 
 
-def _split_version(ver: str) -> tuple[list[int], str]:
-    clean = str(ver or "").strip().lstrip("vV").split("+", 1)[0]
-    core_str, _, pre_str = clean.partition("-")
-    core: list[int] = []
-    for part in core_str.split("."):
-        digits = ""
-        for ch in part:
-            if ch.isdigit():
-                digits += ch
-            else:
-                break
-        core.append(int(digits) if digits else 0)
-    return core, pre_str
-
-
 def _is_newer_version(candidate: str, current: str) -> bool:
     """Return True strictly when candidate SemVer is newer than current."""
-    cand_s = str(candidate or "").strip().lstrip("vV")
-    curr_s = str(current or "").strip().lstrip("vV")
-    if not cand_s or not curr_s or cand_s == curr_s:
-        return False
-    c_core, c_pre = _split_version(cand_s)
-    k_core, k_pre = _split_version(curr_s)
-    n = max(len(c_core), len(k_core))
-    for i in range(n):
-        cv = c_core[i] if i < len(c_core) else 0
-        kv = k_core[i] if i < len(k_core) else 0
-        if cv != kv:
-            return cv > kv
-    if c_pre == k_pre:
-        return False
-    if not c_pre:
-        return True
-    if not k_pre:
-        return False
-    return c_pre.split(".") > k_pre.split(".")
+    return bool(_sdk_is_newer(candidate, current))
 
 
 def _pick_asset(assets: list[dict[str, Any]], platform: str) -> dict[str, Any] | None:
@@ -118,27 +91,17 @@ def _pick_plugin_asset(assets: list[dict[str, Any]], plugin_id: str, platform: s
 
 
 async def _fetch_releases(repo: str) -> list[dict[str, Any]]:
-    now = time.time()
-    cached = _RELEASE_CACHE.get(repo)
-    if cached and (now - cached[0]) < CACHE_TTL_SEC:
-        return cached[1]
+    url = f"https://api.github.com/repos/{repo}/releases?per_page=50"
+    headers = {"Accept": "application/vnd.github.v3+json"}
+    gh_tok = os.getenv("GITHUB_TOKEN", "").strip()
+    if gh_tok:
+        headers["Authorization"] = f"Bearer {gh_tok}"
     try:
-        url = f"https://api.github.com/repos/{repo}/releases?per_page=50"
-        headers = {"User-Agent": "Hermes-Super-App-Updater", "Accept": "application/vnd.github.v3+json"}
-        gh_tok = os.getenv("GITHUB_TOKEN", "").strip()
-        if gh_tok:
-            headers["Authorization"] = f"Bearer {gh_tok}"
-        async with upstream.http.get(
-            url,
-            headers=headers,
-            timeout=aiohttp.ClientTimeout(total=6),
-        ) as resp:
-            if resp.status == 200:
-                data = await resp.json(content_type=None)
-                if isinstance(data, list):
-                    _RELEASE_CACHE[repo] = (now, data)
-                    return data
-    except Exception as exc:
+        client = get_http_client()
+        data = await _RELEASE_ETAG_CACHE.fetch_json(client, url, headers=headers)
+        if isinstance(data, list):
+            return data
+    except Exception as exc:  # noqa: BLE001
         log.debug("GitHub release check skipped: %s", exc)
     return []
 

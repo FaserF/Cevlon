@@ -314,46 +314,6 @@ def bridge_media_hub_extensions(ledger: dict[str, Any], ext_mgr: Any) -> dict[st
     return ledger
 
 
-def bridge_hermes_music_extensions(ledger: dict[str, Any], user_id: str) -> dict[str, Any]:
-    """Synchronize AUDIO_EXTENSION entries with hermes_hub music_extensions state when available."""
-    try:
-        from server.hermes_hub import music_extensions_runtime as mext
-    except Exception as exc:  # noqa: BLE001
-        _LOGGER.debug("hermes_hub music_extensions bridge unavailable: %s", exc)
-        return ledger
-
-    try:
-        state = mext._read_state()
-        bucket = mext._user_bucket(state, user_id)
-        ext_map = bucket["extensions"]
-        mutated = False
-
-        for slug in list(ledger.get("tombstones") or {}):
-            if slug in ext_map:
-                ext_map.pop(slug, None)
-                bucket["order"] = [x for x in bucket.get("order", []) if x != slug]
-                mutated = True
-
-        for slug, entry in (ledger.get("entries") or {}).items():
-            if str(entry.get("kind") or "AUDIO_EXTENSION").upper() != "AUDIO_EXTENSION":
-                continue
-            existing = ext_map.get(slug)
-            if existing is not None:
-                want_enabled = bool(entry.get("enabled", True))
-                if bool(existing.get("enabled", True)) != want_enabled:
-                    existing["enabled"] = want_enabled
-                    mutated = True
-                if isinstance(entry.get("options"), dict) and entry["options"] != existing.get("settings"):
-                    existing["settings"] = dict(entry["options"])
-                    mutated = True
-
-        if mutated:
-            mext._write_state(state)
-    except Exception as exc:  # noqa: BLE001
-        _LOGGER.debug("Skipping hermes_hub music_extensions sync bridge: %s", exc)
-    return ledger
-
-
 def build_plugin_sync_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter:
     """Create authenticated GET/POST `/api/v1/launcher/plugins/sync` routes."""
     router = APIRouter(tags=["launcher-plugin-sync"])
@@ -369,7 +329,6 @@ def build_plugin_sync_router(state: Any, get_user: Any, data_dir: Path) -> APIRo
     ) -> dict[str, Any]:
         ledger = load_ledger(data_dir, principal.user_id)
         ledger = bridge_media_hub_extensions(ledger, getattr(state, "extensions", None))
-        ledger = bridge_hermes_music_extensions(ledger, principal.user_id)
         save_ledger(data_dir, principal.user_id, ledger)
         return ledger
 
@@ -381,7 +340,6 @@ def build_plugin_sync_router(state: Any, get_user: Any, data_dir: Path) -> APIRo
         server = load_ledger(data_dir, principal.user_id)
         merged = merge_ledgers(server, payload.model_dump())
         merged = bridge_media_hub_extensions(merged, getattr(state, "extensions", None))
-        merged = bridge_hermes_music_extensions(merged, principal.user_id)
         save_ledger(data_dir, principal.user_id, merged)
         ws_bus = getattr(state, "ws_bus", None)
         if ws_bus is not None and hasattr(ws_bus, "broadcast"):
