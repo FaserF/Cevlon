@@ -94,9 +94,10 @@ internal object AndroidControlBridge {
         }
 
         override fun wallpaperStatus(): JSONObject = runCatching {
-            UnifiedWallpaperStore.summaryJson(context)
-                .put("seerr_items_count", SeerrWallpaperEngine.peekCached().size)
-                .put("seerr_connected", host.configStore.current.seerrConnected)
+            val st = UnifiedWallpaperStore.summaryJson(context)
+            val diag = de.faserf.common.SeerrWallpaperDiagnostics.toJson()
+            diag.keys().forEach { k -> st.put(k, diag.opt(k)) }
+            st.put("seerr_connected", host.configStore.current.seerrConnected)
         }.getOrElse { JSONObject().put("ok", false).put("error", it.message ?: "unavailable") }
 
         override fun getPhonePref(key: String): Any? =

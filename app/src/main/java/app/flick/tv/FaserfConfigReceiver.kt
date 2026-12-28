@@ -129,7 +129,8 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                 }
                 "wallpaper_status" -> {
                     val st = de.faserf.common.UnifiedWallpaperStore.summaryJson(context)
-                    st.put("seerr_items_count", de.faserf.common.SeerrWallpaperEngine.peekCached().size)
+                    val diag = de.faserf.common.SeerrWallpaperDiagnostics.toJson()
+                    diag.keys().forEach { k -> st.put(k, diag.opt(k)) }
                     st.put("seerr_connected", host.configStore.current.seerrConnected)
                     JSONObject().put("ok", true).put("wallpaper", st)
                 }
