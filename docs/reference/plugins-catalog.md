@@ -1,7 +1,7 @@
 # Built-In Plugins Catalog (Schema v2.1)
 
-Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **69 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `10` `interface`, `18` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
-Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **56 default-on**, and **9 opt-in** (`availability: "opt_in"`).
+Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **78 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `19` `interface`, `18` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
+Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **56 default-on**, and **18 opt-in** (`availability: "opt_in"`).
 
 | Plugin | Slug | Kind | Availability | Quality | Platforms | Removable | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -74,6 +74,15 @@ Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `remov
 | **[Phone Link](../../plugins/phone-link/DOCS.md)** | `phone-link` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows | Yes | Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core. |
 | **[OIDC Account Sync](../../plugins/oidc-account-sync/DOCS.md)** | `oidc-account-sync` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk. |
 | **[TV Studio](../../plugins/tv-studio/DOCS.md)** | `tv-studio` | `system_feature` | `default_on` | `internal` | android_tv, windows | Yes | 10-foot home layout builder with validated presets (minimal, media, smart_home, kids) backed by tv-shell-core. |
+| **[Generic Webhook](../../plugins/webhook-generic/DOCS.md)** | `webhook-generic` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Outbound HTTP(S) webhook dispatcher with HMAC-SHA256 signing, retries, and SSRF protection. |
+| **[SMTP Outbound](../../plugins/smtp-outbound/DOCS.md)** | `smtp-outbound` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts and digests. |
+| **[Chat Webhooks](../../plugins/chat-webhooks/DOCS.md)** | `chat-webhooks` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Unified alert webhook connector for Discord, Slack, Microsoft Teams, and Mattermost. |
+| **[Docker Host](../../plugins/docker-host/DOCS.md)** | `docker-host` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Monitor container health and trigger allowlisted restarts via local Docker socket or HTTPS API. |
+| **[Cloudflare](../../plugins/cloudflare/DOCS.md)** | `cloudflare` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Manage Cloudflare zones, DNS records, cache purges, and tunnel health via v4 REST API. |
+| **[Nextcloud](../../plugins/nextcloud/DOCS.md)** | `nextcloud` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Nextcloud OCS server health, recent activity card, and share-link helper (sandboxed JS). |
+| **[Vaultwarden](../../plugins/vaultwarden/DOCS.md)** | `vaultwarden` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access). |
+| **[Calendar Sync](../../plugins/calendar-sync/DOCS.md)** | `calendar-sync` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS). |
+| **[Wiki.js](../../plugins/wiki-js/DOCS.md)** | `wiki-js` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Wiki.js GraphQL page search provider and recent-pages connector card (sandboxed JS). |
 
 ## Opt-In Plugins — Schema v2.0 Metadata
 
@@ -88,6 +97,15 @@ Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `remov
 | `ha-mail-hub-notify` | `minimal_standalone: false`, `default: false`, `faserf_default: true` | — | None |
 | `ha-kadermanager-events` | `minimal_standalone: false`, `default: false`, `faserf_default: true` | — | None |
 | `update-source-morphe` | `minimal_standalone: false`, `default: false`, `faserf_default: true` | — | None |
+| `webhook-generic` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `smtp-outbound` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `chat-webhooks` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `docker-host` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `cloudflare` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `nextcloud` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `vaultwarden` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `calendar-sync` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
+| `wiki-js` | `minimal_standalone: false`, `default: false`, `faserf_default: false` | — | None |
 
 ## Reference Example Plugins (`plugins/examples/`)
 

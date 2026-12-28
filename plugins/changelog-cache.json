@@ -3123,6 +3123,132 @@
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20weather%5D%20&labels=plugin",
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=weather",
       "app_link": "faserf-app://store/plugin/weather"
+    },
+    "webhook-generic": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of webhook-generic ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "smtp-outbound": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of smtp-outbound ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "chat-webhooks": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of chat-webhooks ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "docker-host": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of docker-host ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "cloudflare": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of cloudflare ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "nextcloud": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of nextcloud ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "vaultwarden": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of vaultwarden ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "calendar-sync": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of calendar-sync ported from faneX-ID/integrations."
+          ]
+        }
+      ]
+    },
+    "wiki-js": {
+      "version": "1.0.0",
+      "created_at": "2026-12-28",
+      "updated_at": "2026-12-28",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-28",
+          "changes": [
+            "Initial opt-in v2.1 release of wiki-js ported from faneX-ID/integrations."
+          ]
+        }
+      ]
     }
   },
   "audio_extensions": {

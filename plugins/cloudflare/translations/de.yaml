@@ -1,0 +1,11 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Cloudflare konfigurieren."
+  account_id:
+    name: "Account Id"
+    description: "Account Id f\u00fcr Cloudflare konfigurieren."
+secrets:
+  api_token:
+    name: "Api Token"
+    description: "Verschl\u00fcsseltes Api Token-Geheimnis f\u00fcr Cloudflare."

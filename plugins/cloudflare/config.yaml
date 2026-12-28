@@ -1,0 +1,55 @@
+slug: cloudflare
+name: Cloudflare
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Manage Cloudflare zones, DNS records, cache purges, and tunnel health via v4 REST API."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/cloudflare"
+kind: interface
+category: infrastructure
+virtual_app_id: ""
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "native:cloudflare"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains:
+  - api.cloudflare.com
+entities:
+  - "sensor.cloudflare_zones: Number of accessible Cloudflare zones"
+actions:
+  cloudflare.list_zones: "List Cloudflare zones"
+  cloudflare.upsert_dns: "Create or update a DNS record"
+  cloudflare.purge_cache: "Purge zone cache"
+  cloudflare.list_tunnels: "List Cloudflare Tunnel health"
+events:
+  - cevlon.cloudflare_dns_updated
+options:
+  enabled: false
+  account_id: ""
+schema:
+  enabled: "bool"
+  account_id: "str"
+secrets:
+  - api_token

@@ -1,0 +1,53 @@
+slug: webhook-generic
+name: Generic Webhook
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Outbound HTTP(S) webhook dispatcher with HMAC-SHA256 signing, retries, and SSRF protection."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/webhook-generic"
+kind: interface
+category: automation
+virtual_app_id: ""
+integration_type: service
+iot_class: cloud_push
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "native:webhook-generic"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains: []
+entities:
+  - "sensor.webhook_generic_status: Delivery status for outbound generic webhooks"
+actions:
+  webhook_generic.send: "Send an outbound signed HTTP(S) webhook request"
+events:
+  - cevlon.webhook_generic_sent
+options:
+  enabled: false
+  default_url: ""
+  allow_private_network: false
+schema:
+  enabled: "bool"
+  default_url: "url"
+  allow_private_network: "bool"
+secrets:
+  - signing_secret

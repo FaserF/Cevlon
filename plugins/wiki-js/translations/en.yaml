@@ -1,0 +1,14 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Configure Enabled for Wiki.js."
+  base_url:
+    name: "Base Url"
+    description: "Configure Base Url for Wiki.js."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Configure Allow Private Network for Wiki.js."
+secrets:
+  api_key:
+    name: "Api Key"
+    description: "Encrypted Api Key secret for Wiki.js."

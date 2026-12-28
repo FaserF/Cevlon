@@ -39,7 +39,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "jellyfin",
@@ -72,7 +74,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "seerr",
@@ -104,7 +108,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "homeassistant",
@@ -135,7 +141,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "antigravity",
@@ -171,7 +179,9 @@
       },
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "streaming-hub",
@@ -202,7 +212,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "messaging-hub",
@@ -232,7 +244,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "app-store",
@@ -263,7 +277,9 @@
       "availability": "core_os",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "google-home",
@@ -294,7 +310,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "video-hub",
@@ -326,7 +344,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "shorts-hub",
@@ -357,7 +377,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "hermes-ai",
@@ -389,7 +411,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "routines",
@@ -420,7 +444,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "tv-remote",
@@ -449,7 +475,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "private-dns",
@@ -478,7 +506,9 @@
       "availability": "default_on",
       "integration_type": "hub",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "virtual-android",
@@ -508,7 +538,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "integrations-hub",
@@ -539,7 +571,9 @@
       "availability": "default_on",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "updates-hub",
@@ -569,7 +603,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "mqtt-bridge",
@@ -598,7 +634,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "tailscale",
@@ -627,7 +665,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "paperless",
@@ -656,7 +696,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "shielddns",
@@ -685,7 +727,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "aegisbot",
@@ -713,7 +757,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "dbf-transit",
@@ -743,7 +789,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "finance-hub",
@@ -772,7 +820,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "openwrt",
@@ -801,7 +851,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "morphe",
@@ -841,7 +893,9 @@
       "channel": "stable",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "omniroute",
@@ -870,7 +924,9 @@
       "availability": "default_on",
       "integration_type": "service",
       "iot_class": "local_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "pwa-apps",
@@ -900,7 +956,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "ambilight-spatial",
@@ -927,7 +985,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "eye-care-wellbeing",
@@ -955,7 +1015,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "soundscapes",
@@ -985,7 +1047,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "cast-handoff",
@@ -1014,7 +1078,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "notification-blocker",
@@ -1040,7 +1106,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "kids-profiles",
@@ -1067,7 +1135,9 @@
       "availability": "default_on",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "omnidesk-peripherals",
@@ -1107,7 +1177,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_push",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "switchcraft",
@@ -1149,7 +1221,9 @@
       "channel": "stable",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "nexscore",
@@ -1191,7 +1265,9 @@
       "channel": "stable",
       "integration_type": "virtual_app",
       "iot_class": "local_push",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-android-os",
@@ -1223,7 +1299,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-windows-os",
@@ -1255,7 +1333,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-redroid",
@@ -1289,7 +1369,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-ha-notifications",
@@ -1323,7 +1405,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-wellbeing",
@@ -1357,7 +1441,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "source-system-live",
@@ -1391,7 +1477,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "local_push",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "ha-mydealz-deals",
@@ -1425,7 +1513,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "ha-foodsharing-alerts",
@@ -1459,7 +1549,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "ha-mail-hub-notify",
@@ -1493,7 +1585,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "ha-kadermanager-events",
@@ -1527,7 +1621,9 @@
       "channel": "stable",
       "integration_type": "source",
       "iot_class": "cloud_polling",
-      "quality_scale": "gold"
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "update-source-launcher-ota",
@@ -1561,7 +1657,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-android-system",
@@ -1593,7 +1691,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-launcher-plugins",
@@ -1627,7 +1727,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "calculated",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-apps",
@@ -1661,7 +1763,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-morphe",
@@ -1694,7 +1798,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-homeassistant",
@@ -1728,7 +1834,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "update-source-jellyfin",
@@ -1762,7 +1870,9 @@
       "channel": "stable",
       "integration_type": "core_system",
       "iot_class": "local_polling",
-      "quality_scale": "internal"
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "action-loop-assistant",
@@ -1789,7 +1899,9 @@
       "builtin": true,
       "integration_type": "assistant",
       "iot_class": "calculated",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "noise-janitor-digest",
@@ -1816,7 +1928,9 @@
       "builtin": true,
       "integration_type": "assistant",
       "iot_class": "calculated",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "otp-parcel-extractor",
@@ -1842,7 +1956,9 @@
       "builtin": true,
       "integration_type": "assistant",
       "iot_class": "calculated",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "smart-reply-drafter",
@@ -1868,7 +1984,9 @@
       "builtin": true,
       "integration_type": "assistant",
       "iot_class": "calculated",
-      "quality_scale": "platinum"
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "backup",
@@ -1897,7 +2015,9 @@
       "removable": false,
       "channel": "stable",
       "availability": "core_os",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "diagnostics",
@@ -1926,7 +2046,9 @@
       "removable": false,
       "channel": "stable",
       "availability": "core_os",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "universal-search",
@@ -1955,7 +2077,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "wallpaper-screensaver",
@@ -1983,7 +2107,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "themes",
@@ -2012,7 +2138,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "profiles",
@@ -2041,7 +2169,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "weather",
@@ -2070,7 +2200,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "phone-link",
@@ -2098,7 +2230,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "oidc-account-sync",
@@ -2127,7 +2261,9 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "tv-studio",
@@ -2154,7 +2290,334 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "virtual_app_id": ""
+      "virtual_app_id": "",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "webhook-generic",
+      "name": "Generic Webhook",
+      "version": "1.0.0",
+      "description": "Outbound HTTP(S) webhook dispatcher with HMAC-SHA256 signing, retries, and SSRF protection.",
+      "path": "webhook-generic",
+      "engine": "native:webhook-generic",
+      "kind": "interface",
+      "category": "automation",
+      "integration_type": "service",
+      "iot_class": "cloud_push",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "smtp-outbound",
+      "name": "SMTP Outbound",
+      "version": "1.0.0",
+      "description": "Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts and digests.",
+      "path": "smtp-outbound",
+      "engine": "native:smtp-outbound",
+      "kind": "interface",
+      "category": "notifications",
+      "integration_type": "service",
+      "iot_class": "cloud_push",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "chat-webhooks",
+      "name": "Chat Webhooks",
+      "version": "1.0.0",
+      "description": "Unified alert webhook connector for Discord, Slack, Microsoft Teams, and Mattermost.",
+      "path": "chat-webhooks",
+      "engine": "native:chat-webhooks",
+      "kind": "interface",
+      "category": "notifications",
+      "integration_type": "service",
+      "iot_class": "cloud_push",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "docker-host",
+      "name": "Docker Host",
+      "version": "1.0.0",
+      "description": "Monitor container health and trigger allowlisted restarts via local Docker socket or HTTPS API.",
+      "path": "docker-host",
+      "engine": "native:docker-host",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare",
+      "version": "1.0.0",
+      "description": "Manage Cloudflare zones, DNS records, cache purges, and tunnel health via v4 REST API.",
+      "path": "cloudflare",
+      "engine": "native:cloudflare",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "nextcloud",
+      "name": "Nextcloud",
+      "version": "1.0.0",
+      "description": "Nextcloud OCS server health, recent activity card, and share-link helper (sandboxed JS).",
+      "path": "nextcloud",
+      "engine": "js:nextcloud",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "vaultwarden",
+      "name": "Vaultwarden",
+      "version": "1.0.0",
+      "description": "Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access).",
+      "path": "vaultwarden",
+      "engine": "js:vaultwarden",
+      "kind": "interface",
+      "category": "connectivity",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "calendar-sync",
+      "name": "Calendar Sync",
+      "version": "1.0.0",
+      "description": "CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS).",
+      "path": "calendar-sync",
+      "engine": "js:calendar-sync",
+      "kind": "interface",
+      "category": "productivity",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "wiki-js",
+      "name": "Wiki.js",
+      "version": "1.0.0",
+      "description": "Wiki.js GraphQL page search provider and recent-pages connector card (sandboxed JS).",
+      "path": "wiki-js",
+      "engine": "js:wiki-js",
+      "kind": "interface",
+      "category": "productivity",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "virtual_app_id": "",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     }
   ]
 }

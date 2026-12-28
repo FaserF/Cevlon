@@ -1,0 +1,14 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Nextcloud konfigurieren."
+  base_url:
+    name: "Base Url"
+    description: "Base Url f\u00fcr Nextcloud konfigurieren."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Allow Private Network f\u00fcr Nextcloud konfigurieren."
+secrets:
+  app_password:
+    name: "App Password"
+    description: "Verschl\u00fcsseltes App Password-Geheimnis f\u00fcr Nextcloud."

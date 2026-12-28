@@ -1,0 +1,23 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Chat Webhooks konfigurieren."
+  default_provider:
+    name: "Default Provider"
+    description: "Default Provider f\u00fcr Chat Webhooks konfigurieren."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Allow Private Network f\u00fcr Chat Webhooks konfigurieren."
+secrets:
+  discord_webhook_url:
+    name: "Discord Webhook Url"
+    description: "Verschl\u00fcsseltes Discord Webhook Url-Geheimnis f\u00fcr Chat Webhooks."
+  slack_webhook_url:
+    name: "Slack Webhook Url"
+    description: "Verschl\u00fcsseltes Slack Webhook Url-Geheimnis f\u00fcr Chat Webhooks."
+  teams_webhook_url:
+    name: "Teams Webhook Url"
+    description: "Verschl\u00fcsseltes Teams Webhook Url-Geheimnis f\u00fcr Chat Webhooks."
+  mattermost_webhook_url:
+    name: "Mattermost Webhook Url"
+    description: "Verschl\u00fcsseltes Mattermost Webhook Url-Geheimnis f\u00fcr Chat Webhooks."

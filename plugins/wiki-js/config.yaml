@@ -1,0 +1,56 @@
+slug: wiki-js
+name: Wiki.js
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Wiki.js GraphQL page search provider and recent-pages connector card (sandboxed JS)."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/wiki-js"
+kind: interface
+category: productivity
+virtual_app_id: ""
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "js:wiki-js"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+  - search_provider
+capabilities:
+  - connector_interface
+  - search_provider
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains:
+  - wiki.example.org
+entities:
+  - "sensor.wiki_js_pages: Accessible page count reported by Wiki.js"
+actions:
+  wiki_js.search: "Search Wiki.js pages via GraphQL"
+events:
+  - cevlon.wiki_js_searched
+options:
+  enabled: false
+  base_url: ""
+  allow_private_network: false
+schema:
+  enabled: "bool"
+  base_url: "url"
+  allow_private_network: "bool"
+secrets:
+  - api_key

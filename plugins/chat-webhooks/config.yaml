@@ -1,0 +1,56 @@
+slug: chat-webhooks
+name: Chat Webhooks
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Unified alert webhook connector for Discord, Slack, Microsoft Teams, and Mattermost."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/chat-webhooks"
+kind: interface
+category: notifications
+virtual_app_id: ""
+integration_type: service
+iot_class: cloud_push
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "native:chat-webhooks"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains: []
+entities:
+  - "sensor.chat_webhooks_active: Number of configured chat webhook channels"
+actions:
+  chat_webhooks.send: "Dispatch a formatted alert to Discord, Slack, Teams, or Mattermost"
+events:
+  - cevlon.chat_webhook_sent
+options:
+  enabled: false
+  default_provider: "slack"
+  allow_private_network: false
+schema:
+  enabled: "bool"
+  default_provider: "list(discord|slack|teams|mattermost)"
+  allow_private_network: "bool"
+secrets:
+  - discord_webhook_url
+  - slack_webhook_url
+  - teams_webhook_url
+  - mattermost_webhook_url
