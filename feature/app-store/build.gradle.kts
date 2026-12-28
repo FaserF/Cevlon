@@ -1,9 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
+    id("cevlon.android.compose")
 }
-
 // Opt-in override for fullFleet (defaults to true for fullFleet; false disables gplayapi everywhere).
 // standard flavor NEVER bundles gplayapi so OTA remains <= 64 MiB.
 val enableGplayApi: Boolean = providers.gradleProperty("smarthomelauncher.enableGplayApi")
@@ -13,12 +11,6 @@ val enableGplayApi: Boolean = providers.gradleProperty("smarthomelauncher.enable
 
 android {
     namespace = "de.faserf.appstore.feature"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        minSdk = 26
-    }
     flavorDimensions += "tier"
     productFlavors {
         create("standard") {
@@ -27,9 +19,6 @@ android {
         create("fullFleet") {
             dimension = "tier"
         }
-    }
-    buildFeatures {
-        compose = true
     }
     sourceSets {
         getByName("standard") {
@@ -42,47 +31,33 @@ android {
             kotlin.srcDir(dir)
         }
     }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    api("de.faserf:faserf-common:12.5.0")
+    api(libs.faserf.common)
     implementation(project(":feature:ha-mqtt-bridge"))
-    api("de.faserf:app-store-core:11.2.0")
-    implementation("de.faserf:plugin-core:12.3.0")
-    implementation("de.faserf:updater-core:12.3.0")
-    implementation("de.faserf:updater-shizuku:11.2.0")
-    implementation("de.faserf:updater-root:11.2.0")
-    implementation("de.faserf:compose-designsystem:11.2.0")
+    api(libs.faserf.app.store.core)
+    implementation(libs.faserf.plugin.core)
+    implementation(libs.faserf.updater.core)
+    implementation(libs.faserf.updater.shizuku)
+    implementation(libs.faserf.updater.root)
+    implementation(libs.faserf.compose.designsystem)
     if (enableGplayApi) {
-        "fullFleetImplementation"("com.auroraoss:gplayapi:3.4.0")
+        "fullFleetImplementation"(libs.auroraoss.gplayapi)
     }
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.tv:tv-material:1.0.1")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.json:json:20240303")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.coil.compose)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.org.json)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

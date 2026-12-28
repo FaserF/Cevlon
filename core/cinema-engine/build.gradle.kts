@@ -7,7 +7,7 @@ import java.util.zip.ZipFile
 import org.gradle.api.GradleException
 
 plugins {
-    id("com.android.library")
+    id("cevlon.android.library")
 }
 
 data class LockedArtifact(
@@ -246,12 +246,7 @@ val checkLicenseTexts = tasks.register("checkLicenseTexts") {
 
 android {
     namespace = "de.faserf.cinema.engine"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
     defaultConfig {
-        minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
         ndk {
             abiFilters.addAll(mpvAarSpec.abis)
         }
@@ -271,15 +266,6 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
 }
 
 tasks.named("preBuild") {
@@ -290,21 +276,14 @@ tasks.matching { it.name == "check" }.configureEach {
     dependsOn(checkLicenseTexts)
 }
 
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
-    implementation("de.faserf:compose-designsystem:11.2.0")
-    implementation("de.faserf:media-core:11.2.0")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.annotation:annotation:1.9.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.json:json:20240303")
+    implementation(libs.faserf.compose.designsystem)
+    implementation(libs.faserf.media.core)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.annotation)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.org.json)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

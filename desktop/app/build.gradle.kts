@@ -17,7 +17,7 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
-val isIsolatedDesktopBuild = rootProject.name == "SmartHomeLauncherDesktop"
+val isIsolatedDesktopBuild = rootProject.name == "CevlonDesktop"
 val repoRoot: File = if (isIsolatedDesktopBuild) rootProject.projectDir.parentFile else rootProject.projectDir
 
 @Suppress("UNCHECKED_CAST")
@@ -77,41 +77,41 @@ if (isIsolatedDesktopBuild) {
 
 dependencies {
     // Pure Kotlin/JVM shared protocol, Ambilight & Cast modules.
-    implementation("de.faserf:ambilight-core:12.5.0")
+    implementation(libs.faserf.ambilight.core)
     implementation(project(":shared:tv-ui-desktop"))
-    implementation("de.faserf:cinema-protocol-core:12.0.4")
-    implementation("de.faserf:app-control-core:11.2.0")
-    implementation("de.faserf:cast-core:11.2.0")
-    implementation("de.faserf:plugin-core:12.3.0")
-    implementation("de.faserf:mini-os-kernel:12.3.0")
-    implementation("de.faserf:hermes-domain-core:12.3.0")
-    implementation("de.faserf:automation-core:12.3.0")
-    implementation("de.faserf:integration-core:12.3.0")
-    implementation("de.faserf:virtual-apps-model:12.3.0")
-    implementation("de.faserf:universal-search-engine:12.3.0")
-    implementation("de.faserf:agy-core:12.3.0")
-    implementation("de.faserf:streaming-hub-core:11.2.0")
-    implementation("de.faserf:messaging-hub-core:11.2.0")
-    implementation("de.faserf:app-store-core:11.2.0")
-    implementation("de.faserf:google-home-core:11.2.0")
-    implementation("de.faserf:recommendation-core:11.2.0")
-    implementation("de.faserf:wallpaper-style-core:11.2.0")
-    implementation("de.faserf:design-tokens:11.2.0")
-    implementation("de.faserf:nexscore-core:11.2.0")
-    implementation("de.faserf:desktop-shell-core:11.3.0")
-    implementation("de.faserf:desktop-windows-core:11.3.0")
-    implementation("de.faserf:desktop-linux-core:12.0.4")
-    implementation("de.faserf:tv-shell-core:12.0.4")
-    implementation("de.faserf:desktop-remote-agent:11.1.0")
-    implementation("de.faserf:desktop-updater-core:12.5.2")
-    implementation("de.faserf:remote-control-core:11.1.0")
-    implementation("de.faserf:remote-settings-core:11.3.0")
-    implementation("de.faserf:device-mesh-core:12.3.0")
-    implementation("de.faserf:config-backup-core:11.3.0")
-    implementation("de.faserf:notify-core:12.3.0")
-    implementation("de.faserf:switchcraft-core:12.1.0")
+    implementation(libs.faserf.cinema.protocol.core)
+    implementation(libs.faserf.app.control.core)
+    implementation(libs.faserf.cast.core)
+    implementation(libs.faserf.plugin.core)
+    implementation(libs.faserf.mini.os.kernel)
+    implementation(libs.faserf.hermes.domain.core)
+    implementation(libs.faserf.automation.core)
+    implementation(libs.faserf.integration.core)
+    implementation(libs.faserf.virtual.apps.model)
+    implementation(libs.faserf.universal.search.engine)
+    implementation(libs.faserf.agy.core)
+    implementation(libs.faserf.streaming.hub.core)
+    implementation(libs.faserf.messaging.hub.core)
+    implementation(libs.faserf.app.store.core)
+    implementation(libs.faserf.google.home.core)
+    implementation(libs.faserf.recommendation.core)
+    implementation(libs.faserf.wallpaper.style.core)
+    implementation(libs.faserf.design.tokens)
+    implementation(libs.faserf.nexscore.core)
+    implementation(libs.faserf.desktop.shell.core)
+    implementation(libs.faserf.desktop.windows.core)
+    implementation(libs.faserf.desktop.linux.core)
+    implementation(libs.faserf.tv.shell.core)
+    implementation(libs.faserf.desktop.remote.agent)
+    implementation(libs.faserf.desktop.updater.core)
+    implementation(libs.faserf.remote.control.core)
+    implementation(libs.faserf.remote.settings.core)
+    implementation(libs.faserf.device.mesh.core)
+    implementation(libs.faserf.config.backup.core)
+    implementation(libs.faserf.notify.core)
+    implementation(libs.faserf.switchcraft.core)
 
-    implementation("dev.edde746:compose-dcomp-host:0.5.0") {
+    implementation(libs.compose.dcomp.host) {
         if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
     }
 
@@ -121,24 +121,24 @@ dependencies {
     implementation(compose.materialIconsExtended)
 
     // JNA bindings for Win32 APIs (DisplayConfig, Registry, WindowPlacement, XInput, DPAPI, libmpv-2.dll).
-    implementation("net.java.dev.jna:jna:5.15.0")
-    implementation("net.java.dev.jna:jna-platform:5.15.0")
+    implementation(libs.jna)
+    implementation(libs.jna.platform)
 
     // mDNS discovery & advertisement for _faserf-cast._tcp.local.
-    implementation("org.jmdns:jmdns:3.5.12")
-    implementation("xyz.gianlu.librespot:librespot-player:1.6.5") {
+    implementation(libs.jmdns)
+    implementation(libs.librespot.player) {
         isTransitive = false
     }
 
     // Async HTTP client & JSON for updater, Media Hub multi-provider music, and TV companion remote.
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
-    implementation("org.json:json:20240303")
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.coroutines.core)
+    implementation(libs.kotlinx.coroutines.swing)
+    implementation(libs.org.json)
 
     testImplementation(kotlin("test-junit"))
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(compose.desktop.uiTestJUnit4)
 }
 
@@ -196,8 +196,8 @@ val dcompHost = configurations.create("dcompHost") {
 
 if (isIsolatedDesktopBuild && isWindows) {
     dependencies {
-        dcompShims("dev.edde746:compose-dcomp-shims:0.5.0")
-        dcompHost("dev.edde746:compose-dcomp-host:0.5.0")
+        dcompShims(libs.compose.dcomp.shims)
+        dcompHost(libs.compose.dcomp.host)
     }
     val shimmedClasses = Attribute.of("de.faserf.desktop.shimmed-classes", String::class.java)
     dependencies {

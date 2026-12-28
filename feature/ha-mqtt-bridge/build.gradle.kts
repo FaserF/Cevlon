@@ -1,55 +1,33 @@
 plugins {
-    id("com.android.library")
+    id("cevlon.android.library")
 }
-
 android {
     namespace = "de.faserf.hamqtt"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
-    }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    api("de.faserf:faserf-common:12.5.0")
-    api("de.faserf:automation-core:12.3.0")
-    api("de.faserf:remote-settings-core:11.3.0")
-    api("de.faserf:device-mesh-core:12.3.0")
-    api("de.faserf:phone-link-core:12.5.0")
-    implementation("de.faserf:notify-core:12.3.0")
-    implementation("de.faserf:notify-android:11.2.0")
-    api("de.faserf:updater-core:12.3.0")
-    implementation("de.faserf:updater-shizuku:11.2.0")
-    implementation("de.faserf:updater-root:11.2.0")
-    implementation("de.faserf:virtual-apps-core:11.2.0")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.media:media:1.7.0")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.json:json:20240303")
-    implementation("dev.mobile:dadb:1.2.10")
+    api(libs.faserf.common)
+    api(libs.faserf.automation.core)
+    api(libs.faserf.remote.settings.core)
+    api(libs.faserf.device.mesh.core)
+    api(libs.faserf.phone.link.core)
+    implementation(libs.faserf.notify.core)
+    implementation(libs.faserf.notify.android)
+    api(libs.faserf.updater.core)
+    implementation(libs.faserf.updater.shizuku)
+    implementation(libs.faserf.updater.root)
+    implementation(libs.faserf.virtual.apps.core)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.media)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.okhttp)
+    implementation(libs.org.json)
+    implementation(libs.dadb)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("io.mockk:mockk:1.13.13")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("org.json:json:20240303")
+    testImplementation(libs.junit)
+    testImplementation(libs.mockk)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json)
 }

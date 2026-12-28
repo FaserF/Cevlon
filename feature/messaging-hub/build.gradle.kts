@@ -1,27 +1,13 @@
+plugins {
+    id("cevlon.android.compose")
+}
 val enableTdlib: Boolean = providers.gradleProperty("smarthomelauncher.enableTdlib")
     .orNull
     ?.toBooleanStrictOrNull()
     ?: false
 
-plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
-}
-
 android {
     namespace = "de.faserf.messaginghub"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        minSdk = 26
-        buildConfigField("boolean", "TDLIB_ENABLED", enableTdlib.toString())
-    }
-
-    buildFeatures {
-        compose = true
-        buildConfig = true
-    }
 
     sourceSets {
         getByName("main") {
@@ -31,47 +17,33 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    api("de.faserf:faserf-common:12.5.0")
+    api(libs.faserf.common)
     api(project(":feature:ha-mqtt-bridge"))
-    api("de.faserf:messaging-hub-core:11.2.0")
-    api("de.faserf:plugin-core:12.3.0")
-    implementation("de.faserf:compose-designsystem:11.2.0")
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.tv:tv-material:1.0.1")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.activity:activity-compose:1.13.1")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.json:json:20240303")
+    api(libs.faserf.messaging.hub.core)
+    api(libs.faserf.plugin.core)
+    implementation(libs.faserf.compose.designsystem)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.org.json)
 
     if (enableTdlib) {
-        implementation("io.github.tdlib-android:core:0.1.1")
-        implementation("io.github.tdlib-android:ktx:0.1.1")
+        implementation(libs.tdlib.core)
+        implementation(libs.tdlib.ktx)
     }
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

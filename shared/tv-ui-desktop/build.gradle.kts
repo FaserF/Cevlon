@@ -23,10 +23,10 @@ sourceSets["main"].kotlin.srcDir("../tv-ui/src/commonMain/kotlin")
 sourceSets["main"].resources.srcDir("../tv-ui/src/commonMain/resources")
 
 dependencies {
-    api("de.faserf:tv-ui-core-desktop:12.0.4")
-    api("de.faserf:tv-shell-core:12.0.4")
+    api(libs.faserf.tv.ui.core.desktop)
+    api(libs.faserf.tv.shell.core)
     api(compose.desktop.currentOs)
     api(compose.material3)
     api(compose.materialIconsExtended)
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation(libs.kotlinx.coroutines.core)
 }
