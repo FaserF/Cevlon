@@ -45,9 +45,9 @@ const appIdentity = {
   version: appIdentityRaw.version || "",
 };
 
-const faserfNotificationsEntry = resolve(__dirname, "src/lib/faserf-notifications/index.ts");
-const localAddonUiDist = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
-const localAddonUiCss = resolve(__dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
+const faserfNotificationsEntry = resolve(import.meta.dirname, "src/lib/faserf-notifications/index.ts");
+const localAddonUiDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
+const localAddonUiCss = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
 const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiCss);
 
 export default defineConfig({
