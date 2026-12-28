@@ -82,8 +82,8 @@ android {
         buildConfigField("String", "APP_REPO_URL", "\"$idRepoUrl\"")
         buildConfigField("String", "APP_PAGES_URL", "\"$idPagesUrl\"")
         buildConfigField("String", "APP_ARTIFACT_PREFIX", "\"$idArtifactPrefix\"")
-        manifestPlaceholders["appLinkPrivateHost"] = appLinkPrivateHost.ifBlank { "smarthome-launcher.invalid" }
-        manifestPlaceholders["appLinkPrivateWildcardHost"] = if (appLinkPrivateHost.isNotBlank()) "*.$appLinkPrivateHost" else "*.smarthome-launcher.invalid"
+        manifestPlaceholders["appLinkPrivateHost"] = appLinkPrivateHost.ifBlank { "cevlon.invalid" }
+        manifestPlaceholders["appLinkPrivateWildcardHost"] = if (appLinkPrivateHost.isNotBlank()) "*.$appLinkPrivateHost" else "*.cevlon.invalid"
         if (targetAbi != null) {
             ndk {
                 abiFilters += targetAbi
@@ -161,8 +161,19 @@ val syncBundledPlugins = tasks.register<Sync>("syncBundledPlugins") {
     into(bundledPluginsRoot.map { it.dir("plugins") })
 }
 
+val generatedWallpaperResRoot = layout.buildDirectory.dir("generated/wallpaper-res")
+val syncWallpapersToRes = tasks.register<Sync>("syncWallpapersToRes") {
+    from(rootProject.file("shared/tv-ui/src/commonMain/resources/wallpapers")) {
+        include("flick_*.jpg")
+    }
+    into(generatedWallpaperResRoot.map { it.dir("drawable-nodpi") })
+}
+
 android.sourceSets.getByName("main").assets.srcDir(bundledPluginsRoot.get().asFile)
-tasks.named("preBuild").configure { dependsOn(syncBundledPlugins) }
+android.sourceSets.getByName("main").res.srcDir(generatedWallpaperResRoot.get().asFile)
+tasks.named("preBuild").configure {
+    dependsOn(syncBundledPlugins, syncWallpapersToRes)
+}
 
 tasks.register<Test>("exportAndroidControlManifest") {
     group = "verification"

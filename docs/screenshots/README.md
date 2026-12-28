@@ -4,7 +4,7 @@ Contributors updating README or website screenshots should use an isolated test 
 
 ## Screenshot Sets
 
-### 1. Android Phone (`docs/assets/screenshots/phone-*.png`)
+### 1. Android Phone (`docs/assets/screenshots/phone-*.webp`)
 
 | File | Screen |
 | :--- | :--- |
@@ -17,7 +17,7 @@ Contributors updating README or website screenshots should use an isolated test 
 | `phone-media.png` | Unified Media Hub |
 | `phone-music.png` | Music Hub |
 
-### 2. Android TV (`docs/assets/screenshots/tv-*.webp`, `docs/screenshots/*.png`)
+### 2. Android TV (`docs/assets/screenshots/tv-*.webp`, `docs/screenshots/*.webp`)
 
 TV captures rendered with fictional profiles and sample Home Assistant / app data (upstream base `alphasixtyfive/flick-tv`, commit `c0c99c1`).
 

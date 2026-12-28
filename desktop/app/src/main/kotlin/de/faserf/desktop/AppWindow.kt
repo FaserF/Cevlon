@@ -247,7 +247,7 @@ internal class AppWindow(
     }
 
     private fun applyBgraIconFallback(scope: DirectCompositionWindowScope) {
-        val png = AppWindow::class.java.getResource("/icons/${DesktopProjectIdentity.exeName}.png") ?: return
+        val png = AppWindow::class.java.getResource("/icons/icon-512.png") ?: AppWindow::class.java.getResource("/icons/${DesktopProjectIdentity.exeName}.png") ?: return
         Thread({
             runCatching {
                 val image = Image.makeFromEncoded(png.readBytes())

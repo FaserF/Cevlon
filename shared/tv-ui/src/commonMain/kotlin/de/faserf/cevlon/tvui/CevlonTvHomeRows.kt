@@ -46,7 +46,7 @@ private fun appFallbackIcon(id: String): ImageVector = when {
 
 /**
  * Shared 1:1 Android TV home layout:
- * - `CLASSIC_DOCK`: exact `docs/screenshots/home.png` composition (open wallpaper canvas + floating bottom dock + All Apps grid tile).
+ * - `CLASSIC_DOCK`: exact `docs/screenshots/home.webp` composition (open wallpaper canvas + floating bottom dock + All Apps grid tile).
  * - `GOOGLE_TV_TABS`: full Android TV home (hero carousel + floating Your Apps dock + Continue Watching + Recs + Music + HA).
  */
 @Composable

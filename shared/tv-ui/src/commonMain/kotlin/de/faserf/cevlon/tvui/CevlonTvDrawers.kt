@@ -35,7 +35,7 @@ import de.faserf.tvui.TvSectionHeader
 import de.faserf.tvui.TvSettingRow
 import de.faserf.tvui.TvToggleRow
 
-/** Right-side Settings drawer matching `docs/screenshots/settings.png` 1:1. */
+/** Right-side Settings drawer matching `docs/screenshots/settings.webp` 1:1. */
 @Composable
 fun CevlonTvSettingsDrawer(
     section: String,

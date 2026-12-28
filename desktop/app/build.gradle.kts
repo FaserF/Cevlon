@@ -28,16 +28,20 @@ val idDisplayName = (appIdentityMap["displayName"] as? String)?.takeIf { it.isNo
 val idExeName = (appIdentityMap["exeName"] as? String)?.takeIf { it.isNotBlank() } ?: idDisplayName
 val idVersion = (appIdentityMap["version"] as? String)?.takeIf { it.isNotBlank() } ?: "0.8.9-dev0"
 
-val appVersion = providers.gradleProperty("smarthomelauncher.version")
+val appVersion = providers.gradleProperty("cevlon.version")
+    .orElse(providers.gradleProperty("smarthomelauncher.version"))
     .orElse(providers.environmentVariable("APP_VERSION"))
     .getOrElse(idVersion)
 val jpackageVersion = appVersion.trim().removePrefix("v").removePrefix("V")
     .substringBefore('-').substringBefore('+')
     .takeIf { it.matches(Regex("""^\d+\.\d+\.\d+$""")) } ?: "1.0.0"
-val appBuild = providers.gradleProperty("smarthomelauncher.build")
+val appBuild = providers.gradleProperty("cevlon.build")
+    .orElse(providers.gradleProperty("smarthomelauncher.build"))
     .orElse(providers.environmentVariable("APP_BUILD"))
     .getOrElse("1")
-val appFlavor = providers.gradleProperty("smarthomelauncher.flavor")
+val appFlavor = providers.gradleProperty("cevlon.flavor")
+    .orElse(providers.gradleProperty("smarthomelauncher.flavor"))
+    .orElse(providers.environmentVariable("CEVLON_FLAVOR"))
     .orElse(providers.environmentVariable("SMARTHOMELAUNCHER_FLAVOR"))
     .getOrElse("SIDELOADED")
     .uppercase()
@@ -356,7 +360,7 @@ compose.desktop {
                 iconFile.set(project.file("icons/$idExeName.ico"))
             }
             linux {
-                iconFile.set(project.file("icons/$idExeName.png"))
+                iconFile.set(project.file("icons/icon-512.png"))
             }
         }
     }
@@ -384,7 +388,7 @@ tasks.withType<JavaExec>().matching { it.name == "run" }.configureEach {
         jvmArgs(nativeAccess)
     }
     if (isWindows && mpvDir.get().asFile.isDirectory) {
-        systemProperty("smarthomelauncher.mpv.dir", mpvDir.get().asFile.absolutePath)
+        systemProperty("cevlon.mpv.dir", mpvDir.get().asFile.absolutePath)
     }
 }
 
@@ -394,7 +398,7 @@ tasks.test {
         jvmArgs(nativeAccess)
     }
     if (providers.gradleProperty("updateGoldens").isPresent) {
-        systemProperty("smarthomelauncher.updateGoldens", "true")
+        systemProperty("cevlon.updateGoldens", "true")
     }
 }
 

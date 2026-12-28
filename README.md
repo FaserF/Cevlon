@@ -33,11 +33,11 @@ Cevlon brings smart home control, local and streaming media, music playback, cro
 
 | Launcher Home | Unified Settings | Store & Plugins | Apps Grid |
 | :---: | :---: | :---: | :---: |
-| ![Phone Home](docs/assets/screenshots/phone-home.png) | ![Phone Settings](docs/assets/screenshots/phone-settings.png) | ![Phone Store & Plugins](docs/assets/screenshots/phone-store-plugins.png) | ![Phone Apps](docs/assets/screenshots/phone-hermes-apps.png) |
+| ![Phone Home](docs/assets/screenshots/phone-home.webp) | ![Phone Settings](docs/assets/screenshots/phone-settings.webp) | ![Phone Store & Plugins](docs/assets/screenshots/phone-store-plugins.webp) | ![Phone Apps](docs/assets/screenshots/phone-hermes-apps.webp) |
 
 | Integrations Hub | TV Remote | Media Hub | Music Hub |
 | :---: | :---: | :---: | :---: |
-| ![Phone Integrations](docs/assets/screenshots/phone-integrations.png) | ![Phone TV Remote](docs/assets/screenshots/phone-tv-remote.png) | ![Phone Media](docs/assets/screenshots/phone-media.png) | ![Phone Music](docs/assets/screenshots/phone-music.png) |
+| ![Phone Integrations](docs/assets/screenshots/phone-integrations.webp) | ![Phone TV Remote](docs/assets/screenshots/phone-tv-remote.webp) | ![Phone Media](docs/assets/screenshots/phone-media.webp) | ![Phone Music](docs/assets/screenshots/phone-music.webp) |
 
 ---
 

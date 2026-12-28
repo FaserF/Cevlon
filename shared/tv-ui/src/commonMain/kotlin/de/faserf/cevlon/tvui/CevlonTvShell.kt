@@ -146,7 +146,7 @@ fun CevlonTvShell(
                 )
             }
 
-            // Right-side sliding TV drawers matching docs/screenshots/settings.png
+            // Right-side sliding TV drawers matching docs/screenshots/settings.webp
             val anyDrawerOpen = drawer.showSettings || drawer.showNotifications || drawer.showAllApps || drawer.showOobe
             AnimatedVisibility(
                 visible = anyDrawerOpen,
