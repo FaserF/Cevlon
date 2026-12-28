@@ -1,6 +1,6 @@
 site:
   title: Cevlon
-  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 64 modular plugins (4 core OS/non-removable, 51 default-on, 9 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
+  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 69 modular plugins (4 core OS/non-removable, 56 default-on, 9 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
   url: https://faserf.github.io/cevlon/
   base_path: /cevlon
   repo_url: https://github.com/FaserF/cevlon
@@ -52,7 +52,7 @@ hero:
   status_icon: home
   title: Your Unified Mini-OS Hub for
   highlight: TV, Phone, Desktop & Web
-  subtitle: "One open-source Mini-OS uniting 64 modular plugins (4 core OS/non-removable + 51 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+  subtitle: "One open-source Mini-OS uniting 69 modular plugins (4 core OS/non-removable + 56 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
   light_image: docs/assets/screenshots/tv-home.webp
   dark_image: docs/assets/screenshots/tv-home.webp
   image_alt: Cevlon Compose TV home screen with apps dock and wallpapers
@@ -134,7 +134,7 @@ showcase_tabs:
       subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 64 modular plugins & AI Studio
+        - Unified Store with 69 modular plugins & AI Studio
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
       light_image: docs/assets/screenshots/phone-hermes-apps.png
       dark_image: docs/assets/screenshots/phone-hermes-apps.png
@@ -216,8 +216,8 @@ bento:
       dark_image: docs/assets/screenshots/web-hermes-dark.webp
       image_alt: Cevlon Web Hub Hermes view
     - eyebrow: Plugin Platform
-      title: 64 Modular Plugins & Generic PWA Host
-      body: 4 core OS/non-removable (app-store, backup, diagnostics, nexscore), 51 default-on, and 9 opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
+      title: 69 Modular Plugins & Generic PWA Host
+      body: 4 core OS/non-removable (app-store, backup, diagnostics, nexscore), 56 default-on, and 9 opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
       icon: sliders
       col_span: 4
       href: /store/
@@ -292,7 +292,7 @@ docs:
 store:
   enabled: true
   title: Cevlon Store
-  subtitle: Home Assistant-style Marketplace for all 64 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
+  subtitle: Home Assistant-style Marketplace for all 69 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
   app_scheme: faserf-app
   android_package: de.fabiseitz.launcher
   pwa_protocol: web+smarthome
@@ -324,7 +324,7 @@ i18n:
       status_pill: Mini-OS Control Center · GPL-3.0-only
       title: Your Unified Mini-OS Hub for
       highlight: TV, Phone, Desktop & Web
-      subtitle: "One open-source Mini-OS uniting 64 modular plugins (4 core OS/non-removable + 51 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+      subtitle: "One open-source Mini-OS uniting 69 modular plugins (4 core OS/non-removable + 56 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
       action:
         "0": Download Releases
         "1": Read Docs
@@ -490,7 +490,7 @@ i18n:
         body: MQTT Auto-Discovery, REST-Drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin-Plattform
-        title: 64 modulare Plugins & Generic PWA Host
+        title: 69 modulare Plugins & Generic PWA Host
         body: 4 Core-OS/fest integriert (app-store, backup, diagnostics, nexscore), 51 Standard, 9 Opt-in, Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
         link_label: Plugin-Doku
       "7":

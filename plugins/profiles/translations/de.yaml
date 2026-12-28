@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Profile & Zugriff aktivieren"
+    description: "Zentrale Profilwechsel, PIN-Sperre und Kinder-App-Freigaben aktivieren."
+  startup_mode:
+    name: "Startmodus"
+    description: "Beim Aufwachen nach dem Profil fragen oder das letzte Profil fortsetzen."
+  max_failed_attempts:
+    name: "PIN-Sperrschwelle"
+    description: "Anzahl fehlgeschlagener PIN-Versuche vor einer 60-Sekunden-Sperre."

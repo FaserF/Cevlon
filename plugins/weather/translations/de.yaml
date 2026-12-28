@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Wetter & Luftqualität aktivieren"
+    description: "Open-Meteo-Vorhersage, Luftqualität und Wetterwarnungen aktivieren."
+  fahrenheit:
+    name: "Fahrenheit verwenden"
+    description: "Temperaturen in Fahrenheit statt Celsius anzeigen."
+  refresh_interval_minutes:
+    name: "Aktualisierungsintervall (Min.)"
+    description: "Minuten zwischen automatischen Wetter-Aktualisierungen."

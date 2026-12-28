@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Phone Link aktivieren"
+    description: "LAN- und Hub-Begleitbrücke für Smartphones aktivieren."
+  auto_clipboard:
+    name: "Automatische Zwischenablage"
+    description: "Zwischenablage automatisch mit gekoppelten Geräten synchronisieren."
+  pairing_ttl_minutes:
+    name: "Kopplungsfenster (Min.)"
+    description: "Minuten, die eine generierte 6-stellige Kopplungs-PIN gültig bleibt."

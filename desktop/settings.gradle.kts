@@ -93,6 +93,9 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:device-mesh-core")).using(project(":device-mesh-core"))
             substitute(module("de.faserf:config-backup-core")).using(project(":config-backup-core"))
             substitute(module("de.faserf:switchcraft-core")).using(project(":switchcraft-core"))
+            substitute(module("de.faserf:profiles-core")).using(project(":profiles-core"))
+            substitute(module("de.faserf:weather-core")).using(project(":weather-core"))
+            substitute(module("de.faserf:phone-link-core")).using(project(":phone-link-core"))
             substitute(module("de.faserf:hermes-domain-core")).using(project(":hermes-domain-core"))
         }
     }

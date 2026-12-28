@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable OIDC Account Sync"
+    description: "Track linked OIDC/SSO accounts and token expiration health."
+  auto_sync_interval_minutes:
+    name: "Sync Interval (min)"
+    description: "Minutes between periodic OIDC account-health checks."

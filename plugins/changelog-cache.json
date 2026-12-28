@@ -2483,6 +2483,61 @@
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A+themes%5D+&labels=plugin",
       "my_url": "https://faserf.github.io/Cevlon/my/?redirect=plugin&slug=themes",
       "app_link": "faserf-app://store/plugin/themes"
+    },
+    "profiles": {
+      "slug": "profiles",
+      "version": "1.0.0",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=official&q=profiles",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/profiles",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/profiles",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20profiles%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=official",
+      "app_link": "faserf-app://store?tab=official",
+      "changelog": []
+    },
+    "weather": {
+      "slug": "weather",
+      "version": "1.0.0",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=official&q=weather",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/weather",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/weather",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20weather%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=official",
+      "app_link": "faserf-app://store?tab=official",
+      "changelog": []
+    },
+    "phone-link": {
+      "slug": "phone-link",
+      "version": "1.0.0",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=official&q=phone-link",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/phone-link",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/phone-link",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20phone-link%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=official",
+      "app_link": "faserf-app://store?tab=official",
+      "changelog": []
+    },
+    "oidc-account-sync": {
+      "slug": "oidc-account-sync",
+      "version": "1.0.0",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=official&q=oidc-account-sync",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20oidc-account-sync%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=official",
+      "app_link": "faserf-app://store?tab=official",
+      "changelog": []
+    },
+    "tv-studio": {
+      "slug": "tv-studio",
+      "version": "1.0.0",
+      "store_url": "https://faserf.github.io/Cevlon/store/?tab=official&q=tv-studio",
+      "docs_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-studio",
+      "source_url": "https://github.com/FaserF/Cevlon/tree/main/plugins/tv-studio",
+      "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20tv-studio%5D%20&labels=plugin",
+      "my_url": "https://faserf.github.io/Cevlon/my/?redirect=store&tab=official",
+      "app_link": "faserf-app://store?tab=official",
+      "changelog": []
     }
   },
   "audio_extensions": {

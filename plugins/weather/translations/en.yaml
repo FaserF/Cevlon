@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Weather & Air Quality"
+    description: "Enable Open-Meteo forecast, AQI, and weather warnings."
+  fahrenheit:
+    name: "Use Fahrenheit"
+    description: "Display temperatures in Fahrenheit instead of Celsius."
+  refresh_interval_minutes:
+    name: "Refresh Interval (min)"
+    description: "Minutes between automatic weather refreshes."

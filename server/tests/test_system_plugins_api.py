@@ -137,3 +137,59 @@ class TestSystemPluginsApi(AioHTTPTestCase):
             assert hlth.status == 200
 
             assert (await self.client.post("/api/v1/system-plugins/backup/actions/unknown.op")).status == 404
+
+    async def test_tier2_system_plugins(self) -> None:
+        with patch.object(system_plugins_api, "request_user", return_value="owner"):
+            listing = await (await self.client.get("/api/v1/system-plugins")).json()
+            slugs = {p["slug"] for p in listing["plugins"]}
+            tier2 = {"profiles", "weather", "phone-link", "oidc-account-sync", "tv-studio"}
+            assert tier2 <= slugs
+            for slug in tier2:
+                st = await self.client.get(f"/api/v1/system-plugins/{slug}/state")
+                assert st.status == 200
+                assert (await st.json())["state"]["slug"] == slug
+
+            sw = await self.client.post(
+                "/api/v1/system-plugins/profiles/actions/profiles.switch", json={"profile_id": "kids"}
+            )
+            assert sw.status == 200 and (await sw.json())["active_profile_id"] == "kids"
+            assert (
+                await self.client.post(
+                    "/api/v1/system-plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}
+                )
+            ).status == 200
+            assert (
+                await self.client.post(
+                    "/api/v1/system-plugins/profiles/actions/profiles.verify_pin", json={"pin": "ab"}
+                )
+            ).status == 400
+
+            loc = await self.client.post(
+                "/api/v1/system-plugins/weather/actions/weather.set_location", json={"location": "Berlin"}
+            )
+            assert loc.status == 200 and (await loc.json())["weather"]["location"] == "Berlin"
+
+            pair = await self.client.post(
+                "/api/v1/system-plugins/phone-link/actions/phone_link.pair", json={"device_id": "pixel-9"}
+            )
+            assert pair.status == 200 and len((await pair.json())["paired_devices"]) == 1
+
+            lnk = await self.client.post(
+                "/api/v1/system-plugins/oidc-account-sync/actions/oidc_sync.link",
+                json={"provider": "homeassistant", "subject": "ha-1"},
+            )
+            assert lnk.status == 200 and (await lnk.json())["accounts"][0]["provider"] == "homeassistant"
+            ulnk = await self.client.post(
+                "/api/v1/system-plugins/oidc-account-sync/actions/oidc_sync.unlink",
+                json={"provider": "homeassistant"},
+            )
+            assert ulnk.status == 200
+
+            pr = await self.client.post(
+                "/api/v1/system-plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "kids"}
+            )
+            assert pr.status == 200 and (await pr.json())["layout"]["preset"] == "kids"
+            bad_pr = await self.client.post(
+                "/api/v1/system-plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "invalid"}
+            )
+            assert bad_pr.status == 400

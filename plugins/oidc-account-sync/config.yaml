@@ -1,0 +1,49 @@
+slug: oidc-account-sync
+name: OIDC Account Sync
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync"
+kind: system_feature
+category: connectivity
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:oidc-account-sync"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - local_network
+allowed_domains: []
+entities:
+  - "sensor.cevlon_oidc_linked_accounts: Number of linked OIDC/SSO provider accounts"
+  - "sensor.cevlon_oidc_token_health: Aggregate health status (`ok` or `expiring`) across linked providers"
+actions:
+  oidc_sync.sync_all: "Reconcile account-link health and expiration timestamps across providers"
+  oidc_sync.link: "Record a linked provider subject (fields: provider: str, subject: str)"
+  oidc_sync.unlink: "Remove a linked provider record (fields: provider: str)"
+events:
+  - cevlon.oidc_account_linked
+  - cevlon.oidc_account_unlinked
+  - cevlon.oidc_token_expiring
+options:
+  enabled: true
+  auto_sync_interval_minutes: 30
+schema:
+  enabled: "bool"
+  auto_sync_interval_minutes: "int(5,240)"
+secrets: []

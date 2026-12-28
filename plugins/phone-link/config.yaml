@@ -1,0 +1,51 @@
+slug: phone-link
+name: Phone Link
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/phone-link"
+kind: system_feature
+category: connectivity
+virtual_app_id: ""
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:phone-link"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions:
+  - local_network
+allowed_domains: []
+entities:
+  - "sensor.cevlon_phone_link_devices: Count of paired Phone Link companion devices"
+  - "binary_sensor.cevlon_phone_link_connected: True when at least one companion transport is paired or connected"
+actions:
+  phone_link.pair: "Register a paired companion device (fields: device_id: str)"
+  phone_link.status: "Return current pairing and transport connection status"
+  phone_link.ring: "Trigger find-my-device ring signal on a paired phone"
+  phone_link.clipboard_set: "Push clipboard text to a paired companion endpoint"
+events:
+  - cevlon.phone_link_paired
+  - cevlon.phone_link_disconnected
+  - cevlon.phone_link_rpc
+options:
+  enabled: true
+  auto_clipboard: false
+  pairing_ttl_minutes: 10
+schema:
+  enabled: "bool"
+  auto_clipboard: "bool"
+  pairing_ttl_minutes: "int(2,30)"
+secrets: []

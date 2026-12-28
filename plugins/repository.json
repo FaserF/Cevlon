@@ -2013,6 +2013,148 @@
       "channel": "stable",
       "availability": "default_on",
       "virtual_app_id": ""
+    },
+    {
+      "slug": "profiles",
+      "name": "Profiles & Access",
+      "version": "1.0.0",
+      "description": "Core multi-profile, child allowlist, PBKDF2 PIN lockout, and startup session manager backed by profiles-core.",
+      "path": "profiles",
+      "engine": "native:profiles",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "weather",
+      "name": "Weather & Air Quality",
+      "version": "1.0.0",
+      "description": "Open-Meteo forecast, European AQI, hourly timeline, and frost/heat/storm warning plugin backed by weather-core.",
+      "path": "weather",
+      "engine": "native:weather",
+      "kind": "system_feature",
+      "category": "utilities",
+      "integration_type": "core_system",
+      "iot_class": "cloud_polling",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "phone-link",
+      "name": "Phone Link",
+      "version": "1.0.0",
+      "description": "Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core.",
+      "path": "phone-link",
+      "engine": "native:phone-link",
+      "kind": "system_feature",
+      "category": "connectivity",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "oidc-account-sync",
+      "name": "OIDC Account Sync",
+      "version": "1.0.0",
+      "description": "Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk.",
+      "path": "oidc-account-sync",
+      "engine": "native:oidc-account-sync",
+      "kind": "system_feature",
+      "category": "connectivity",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
+    },
+    {
+      "slug": "tv-studio",
+      "name": "TV Studio",
+      "version": "1.0.0",
+      "description": "10-foot home layout builder with validated presets (minimal, media, smart_home, kids) backed by tv-shell-core.",
+      "path": "tv-studio",
+      "engine": "native:tv-studio",
+      "kind": "system_feature",
+      "category": "personalization",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "virtual_app_id": ""
     }
   ]
 }

@@ -14,7 +14,7 @@ Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose De
   - **Settings**: `CinemaSettings` controls, custom `mpv.conf`, shader presets, display/HDR/WASAPI toggles, interactive hotkey rebinding (`hk.openSearch`), Cast paired devices, native file-dialog JSON import/export, `WindowsUpdater` UI, and GPL-3.0 credits.
 - **Shared JVM modules**: Consumes `de.faserf:cinema-protocol-core:12.x`, `de.faserf:cast-core:12.x`, `de.faserf:plugin-core:12.x` (with **Mozilla Rhino `1.7.15`** & `PluginFleetSyncEngine`), `de.faserf:agy-core:12.x`, `de.faserf:streaming-hub-core:12.x`, `de.faserf:messaging-hub-core:12.x`, `de.faserf:app-store-core:12.x`, `de.faserf:google-home-core:12.x`, and `de.faserf:desktop-remote-agent:12.x`.
 - **Store & Plugins** (`DesktopPluginHost.kt`, `DesktopPluginSyncHelper.kt`, `DesktopPluginSecretVault.kt`, `PluginStoreView.kt`, `DesktopPluginDslRenderer.kt`):
-  - Loads all **64** official `plugins/` (`schema_version: "2.1"`, `builtin: true`) plus `plugins/audio-extensions/index.json`.
+  - Loads all **69** official `plugins/` (`schema_version: "2.1"`, `builtin: true`) plus `plugins/audio-extensions/index.json`.
   - Unified tabs inside Store (`cevlon://store`, legacy `faserf-app://store`): **Apps & Updates (WinGet + Fleet Push)**, **Official Plugins** (dynamic options + DPAPI secrets), **Audio Extensions**, **GitHub Plugins** (fetch + 1-click install/uninstall), and **AI Plugin Studio** (Rhino sandbox execution, 1-click local install, customize existing plugin, `.zip` export), all synchronized via **Launcher Login** (`/api/v1/launcher/plugins/sync`).
 - **Pre-Login Headless Supervisor (`CevlonService.exe`)**: Native Rust Windows service (`desktop/omnidesk/crates/cevlon-service`) launched by the admin installer with data under `C:\ProgramData\FaserF\Cevlon`. Runs `Cevlon.exe --headless` inside a `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` Job Object and automatically yields ports (`:8765`, `:8766`, `:8000`) within ~1s whenever an interactive GUI session acquires `Global\CevlonInteractiveActive` / `interactive.lock`, restarting headless mode within ~2s on GUI exit.
 
@@ -122,7 +122,7 @@ Policy configuration and history are exposed via `GET`/`POST /api/v1/remote/wind
 - **Windows Toasts & Focus Assist**: Native toast notifications (`WindowsToastBridge`) respecting Focus Assist quiet hours (`focus_assist_busy` reported in `/api/v1/vitals`).
 - **DPI Clamping & Window Placement**: Multi-monitor DPI-aware scaling clamps and crash-safe `WINDOWPLACEMENT` restoration across Aero Snap and borderless fullscreen states.
 - **Keyboard Shortcuts**: Customizable global and in-window hotkeys (`DesktopHotkeyConfig`, e.g., `hk.openSearch`) with interactive rebinding inside Settings. `Ctrl+K` Global Search queries Cinema, Video, Music, Routines, and app destinations (Agents Hub, Memory & OpenWiki, Finance & Beleg-OCR, 13 Integrations, OmniDesk, Plugin Store).
-- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **64 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
+- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **69 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
 
 ## Bidirectional Cast & Self-Updater
 
