@@ -70,4 +70,5 @@ jobs:
       trivy_scan: true
       generate_sbom: true
       template_ref: "v12"
+      ref: ${{ github.ref }}
     secrets: inherit
