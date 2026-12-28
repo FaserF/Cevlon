@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useMemo } from "react";
+import { encodeQrMatrix } from "@faserf/addon-ui";
 import {
   Check, Copy, RefreshCw, Trash2, UserCheck, UserMinus, UserX, Users,
 } from "lucide-react";
@@ -15,36 +16,6 @@ const QUICK_PERM_KEYS: Array<keyof SharedSessionPermissions> = [
   "playbackPlayPause",
   "playbackSkip",
 ];
-
-function deterministicQrMatrix(seed: string, size = 15): boolean[][] {
-  let h = 2166136261;
-  for (let i = 0; i < seed.length; i += 1) {
-    h ^= seed.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
-  const finder = (ox: number, oy: number) => {
-    for (let y = 0; y < 5; y += 1) {
-      for (let x = 0; x < 5; x += 1) {
-        const edge = x === 0 || y === 0 || x === 4 || y === 4;
-        grid[oy + y][ox + x] = edge || (x === 2 && y === 2);
-      }
-    }
-  };
-  finder(0, 0);
-  finder(size - 5, 0);
-  finder(0, size - 5);
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const inFinder = (x < 6 && y < 6) || (x >= size - 6 && y < 6) || (x < 6 && y >= size - 6);
-      if (inFinder) continue;
-      h ^= (x * 31 + y * 17) & 0xff;
-      h = Math.imul(h, 16777619);
-      grid[y][x] = (h & 3) !== 0 && (h & 1) === 1;
-    }
-  }
-  return grid;
-}
 
 export function SessionHostActivePanel({
   session,
@@ -69,19 +40,42 @@ export function SessionHostActivePanel({
   onKick: (participantId: string) => void;
   onToggleGuestPerm: (participantId: string, key: keyof SharedSessionPermissions, next: boolean) => void;
 }) {
-  const qrMatrix = useMemo(() => (shareUrl ? deterministicQrMatrix(shareUrl) : []), [shareUrl]);
+  const qrMatrix = useMemo(() => (shareUrl ? encodeQrMatrix(shareUrl) : []), [shareUrl]);
+  const qrQuiet = 4;
+  const qrTotal = qrMatrix.length + qrQuiet * 2;
   const pendingGuests = session.participants.filter((p) => p.status === "pending");
   const activeGuests = session.participants.filter((p) => p.status === "active" && p.role !== "host");
 
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface/70 p-4 sm:flex-row sm:items-center">
-        <div className="shrink-0 rounded-2xl border border-border bg-white p-2" aria-label="Session QR code preview">
-          <svg viewBox={`0 0 ${qrMatrix.length} ${qrMatrix.length}`} className="h-24 w-24" role="img" aria-label="QR code">
-            {qrMatrix.map((row, y) =>
-              row.map((on, x) => (on ? <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#111827" /> : null)),
-            )}
-          </svg>
+        <div className="shrink-0 self-center rounded-2xl border border-border bg-white p-2 sm:self-auto" aria-label="Session QR code preview">
+          {qrMatrix.length > 0 && (
+            <svg
+              viewBox={`0 0 ${qrTotal} ${qrTotal}`}
+              className="h-28 w-28"
+              role="img"
+              aria-label="QR code"
+              shapeRendering="crispEdges"
+              data-qr-iso="true"
+            >
+              <rect width={qrTotal} height={qrTotal} fill="#ffffff" />
+              {qrMatrix.map((row, y) =>
+                row.map((on, x) =>
+                  on ? (
+                    <rect
+                      key={`${x}-${y}`}
+                      x={x + qrQuiet}
+                      y={y + qrQuiet}
+                      width={1}
+                      height={1}
+                      fill="#0f172a"
+                    />
+                  ) : null,
+                ),
+              )}
+            </svg>
+          )}
         </div>
         <div className="min-w-0 flex-1 space-y-2.5">
           <div className="text-xs font-medium text-text-muted">Guest Share Link (No Login Required)</div>

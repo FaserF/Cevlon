@@ -38,7 +38,28 @@ export function CommuteBufferCard() {
     void load();
   }, [load]);
 
-  if (!data) return null;
+  if (!data) {
+    return (
+      <section aria-label="Commute Buffer" className="rounded-2xl border border-border bg-surface/60 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <TrainFront className="h-4 w-4 shrink-0 text-accent" aria-hidden="true" />
+            <h2 className="truncate text-sm font-semibold text-text">Commute Buffer</h2>
+          </div>
+          <button
+            type="button"
+            onClick={() => void load()}
+            disabled={loading}
+            aria-label="Refresh commute buffer"
+            className="rounded-lg border border-border bg-surface p-1.5 text-text-muted hover:text-text disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} aria-hidden="true" />
+          </button>
+        </div>
+        <p className="mt-2 text-xs text-text-muted">No live commute data available right now.</p>
+      </section>
+    );
+  }
 
   const leaveNow = Boolean(data.leave_now);
 
@@ -76,7 +97,7 @@ export function CommuteBufferCard() {
 
       <div className="mt-3 space-y-2">
         <p className="text-xs text-text-muted">{data.advisory_text || "Monitoring delays and weather."}</p>
-        <div className="grid grid-cols-3 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-3">
           <div className="rounded-xl bg-surface/80 p-2">
             <div className="flex items-center gap-1 text-text-muted">
               <Clock className="h-3 w-3" aria-hidden="true" /> Delay

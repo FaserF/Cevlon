@@ -72,7 +72,7 @@ export function MediaCastModal() {
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg space-y-4 rounded-2xl border border-[var(--faserf-border-strong)] bg-[var(--faserf-surface)] p-5 text-xs text-[var(--faserf-text)] shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-lg space-y-4 overflow-y-auto rounded-2xl border border-[var(--faserf-border-strong)] bg-[var(--faserf-surface)] p-5 text-xs text-[var(--faserf-text)] shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 id={titleId} className="flex items-center gap-2 text-sm font-semibold"><Cast className="h-4 w-4 text-ok" /> Cast, AirPlay &amp; Device Pairing</h3>

@@ -3,12 +3,12 @@ package app.flick.tv.phone
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,11 +16,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Movie
@@ -48,9 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -60,7 +55,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.EcosystemOverlay
-import app.flick.tv.home.SmartWidgetId
 import app.flick.tv.home.WidgetDataRepository
 import app.flick.tv.home.widgetHealthAccent
 import coil.compose.AsyncImage
@@ -69,6 +63,11 @@ import de.faserf.common.JellyfinRecItem
 import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.common.widgets.WidgetSnapshot
+import de.faserf.designsystem.widgets.FaserfMediaPosterStrip
+import de.faserf.designsystem.widgets.FaserfPosterItem
+import de.faserf.designsystem.widgets.FaserfSlimWidgetStatusRow
+import de.faserf.designsystem.widgets.FaserfSmartWidgetCard
+import de.faserf.designsystem.widgets.FaserfWidgetHeader
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import kotlinx.coroutines.launch
@@ -90,7 +89,6 @@ fun SmartWidgetM3Card(
     val eco = EcosystemConfigStore.get(context).current
     val board by WidgetDataRepository.state.collectAsState()
     val cs = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(24.dp)
 
     LaunchedEffect(context, german) {
         WidgetDataRepository.hydrateFromCache(context)
@@ -99,23 +97,21 @@ fun SmartWidgetM3Card(
 
     val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(tile.widgetId)
     val snapshot = smartId?.let { board.snapshots[it] }
+    val cardAccent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.primary
 
-    Box(
+    FaserfSmartWidgetCard(
         modifier = modifier
             .fillMaxSize()
             .padding(5.dp)
-            .clip(shape)
-            .background(cs.surfaceContainerHigh.copy(alpha = 0.85f))
-            .border(
-                width = if (isResizing) 2.dp else 1.dp,
-                color = if (isResizing) cs.primary else cs.outlineVariant.copy(alpha = 0.34f),
-                shape = shape,
-            )
             .combinedClickable(
                 onClick = { if (isResizing) onExitResize() else routeSmartWidgetTap(tile.widgetId, widgetContext) },
                 onLongClick = onLongClick,
-            )
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            ),
+        accent = cardAccent,
+        cornerRadius = 24.dp,
+        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp),
+        containerAlpha = 0.72f,
+        isEditing = isResizing,
     ) {
         when (tile.widgetId.uppercase()) {
             "HOME_CONTROLS" -> SmartHomeWidgetContent(
@@ -162,31 +158,6 @@ fun SmartWidgetM3Card(
 }
 
 @Composable
-private fun WidgetCardHeader(
-    icon: ImageVector,
-    title: String,
-    accent: Color,
-    trailing: (@Composable () -> Unit)? = null,
-) {
-    val cs = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(
-            modifier = Modifier.size(26.dp).clip(CircleShape).background(accent.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(15.dp)) }
-        Text(
-            text = title, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-        )
-        trailing?.invoke()
-    }
-}
-
-@Composable
 private fun SmartHomeWidgetContent(
     tile: PhoneGridItem.SmartWidgetTile,
     entities: List<HaLiveEntity>,
@@ -201,46 +172,44 @@ private fun SmartHomeWidgetContent(
     val featured = remember(entities, maxItems) { PhoneSmartWidgetHelpers.selectFeaturedHaEntities(entities, maxItems) }
     val summary = remember(entities, german) { PhoneSmartWidgetHelpers.haSummaryLabel(entities, german) }
 
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        WidgetCardHeader(
-            icon = Icons.Rounded.Home,
+    if (!haConfigured || featured.isEmpty()) {
+        FaserfSlimWidgetStatusRow(
             title = tile.titleOverride.ifBlank { "Smart Home" },
-            accent = cs.primary,
-            trailing = {
-                if (haConfigured && entities.isNotEmpty()) {
-                    Text(
-                        text = summary, color = cs.onSurfaceVariant, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.8f)).padding(horizontal = 8.dp, vertical = 2.dp),
-                    )
-                }
-                Icon(Icons.Rounded.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            subtitle = if (haConfigured) {
+                if (german) "Keine Favoriten synchronisiert" else "No favorites synced yet"
+            } else {
+                if (german) "Home Assistant verbinden" else "Connect Home Assistant"
             },
+            icon = Icons.Rounded.Home,
+            accent = cs.primary,
+            actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Verbinden" else "Connect"),
+            onAction = if (!isResizing) onOpen else null,
+            modifier = Modifier.fillMaxWidth(),
         )
-        if (!haConfigured || featured.isEmpty()) {
-            Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
-                Row(
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.primaryContainer)
-                        .clickable(enabled = !isResizing) { onOpen() }.padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Icon(Icons.Rounded.Home, null, tint = cs.onPrimaryContainer, modifier = Modifier.size(16.dp))
-                    Text(
-                        text = if (haConfigured) (if (german) "Steuerung öffnen" else "Open controls") else (if (german) "Home Assistant verbinden" else "Connect Home Assistant"),
-                        color = cs.onPrimaryContainer, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                    )
-                }
-            }
-        } else {
-            val cols = if (tile.spanX >= 3) 3 else 2
-            Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                featured.chunked(cols).forEach { rowItems ->
-                    Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowItems.forEach { entity ->
-                            HaControlPill(entity = entity, enabled = !isResizing, onClick = { onToggle(entity) }, modifier = Modifier.weight(1f).fillMaxHeight())
-                        }
-                        repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
+        return
+    }
+
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FaserfWidgetHeader(
+            title = tile.titleOverride.ifBlank { "Smart Home" },
+            icon = Icons.Rounded.Home,
+            accent = cs.primary,
+            badge = summary,
+            showChevron = true,
+        )
+        val cols = if (tile.spanX >= 3) 3 else 2
+        Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            featured.chunked(cols).forEach { rowItems ->
+                Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    rowItems.forEach { entity ->
+                        HaControlPill(
+                            entity = entity,
+                            enabled = !isResizing,
+                            onClick = { onToggle(entity) },
+                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                        )
                     }
+                    repeat((cols - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -258,7 +227,7 @@ private fun HaControlPill(entity: HaLiveEntity, enabled: Boolean, onClick: () ->
         else -> Icons.Rounded.PowerSettingsNew
     }
     Row(
-        modifier = modifier.clip(RoundedCornerShape(16.dp))
+        modifier = modifier.clip(RoundedCornerShape(14.dp))
             .background(if (active) cs.primaryContainer else cs.surfaceContainerHighest.copy(alpha = 0.72f))
             .clickable(enabled = enabled, onClick = onClick).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -293,47 +262,41 @@ private fun NowPlayingWidgetContent(
     val isPlaying = uiState?.isPlaying ?: (bus?.isPlaying == true)
 
     if (title.isBlank()) {
-        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.MusicNote, null, tint = cs.primary, modifier = Modifier.size(20.dp))
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(tile.titleOverride.ifBlank { "Now Playing" }, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(if (german) "Tippen für Media Hub" else "Tap to open Media Hub", color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (tile.spanX >= 3) {
-                Text(
-                    if (german) "Öffnen" else "Browse", color = cs.onSecondaryContainer, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.secondaryContainer).clickable(enabled = !isResizing) { onOpenHub() }.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
+        FaserfSlimWidgetStatusRow(
+            title = tile.titleOverride.ifBlank { if (german) "Aktuelle Wiedergabe" else "Nothing playing" },
+            subtitle = if (german) "Media Hub öffnen" else "Open Media Hub",
+            icon = Icons.Rounded.MusicNote,
+            accent = cs.primary,
+            actionLabel = if (tile.spanX >= 3) (if (german) "Öffnen" else "Browse") else null,
+            onAction = if (!isResizing) onOpenHub else null,
+        )
+        return
+    }
+
+    Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
+            if (artworkUrl.isNotBlank()) AsyncImage(model = artworkUrl, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            else Icon(Icons.Rounded.MusicNote, null, tint = cs.primary, modifier = Modifier.size(22.dp))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            Text(title, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (artist.isNotBlank()) Text(artist, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (controller != null && tile.spanX >= 3) {
+            IconButton(onClick = { if (!isResizing) controller.skipPrevious() }, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Rounded.SkipPrevious, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }
         }
-    } else {
-        Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(cs.primary.copy(alpha = 0.16f)), contentAlignment = Alignment.Center) {
-                if (artworkUrl.isNotBlank()) AsyncImage(model = artworkUrl, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                else Icon(Icons.Rounded.MusicNote, null, tint = cs.primary, modifier = Modifier.size(22.dp))
-            }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(title, color = cs.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (artist.isNotBlank()) Text(artist, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            if (controller != null && tile.spanX >= 3) {
-                IconButton(onClick = { if (!isResizing) controller.skipPrevious() }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.SkipPrevious, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
-                }
-            }
-            if (controller != null) {
-                FilledTonalIconButton(
-                    onClick = { if (!isResizing) controller.togglePlayPause() },
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
-                    modifier = Modifier.size(40.dp),
-                ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(22.dp)) }
-            }
-            if (controller != null && tile.spanX >= 3) {
-                IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(36.dp)) {
-                    Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
-                }
+        if (controller != null) {
+            FilledTonalIconButton(
+                onClick = { if (!isResizing) controller.togglePlayPause() },
+                colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = cs.primaryContainer, contentColor = cs.onPrimaryContainer),
+                modifier = Modifier.size(38.dp),
+            ) { Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp)) }
+        }
+        if (controller != null && tile.spanX >= 3) {
+            IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(34.dp)) {
+                Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -349,41 +312,53 @@ private fun JellyfinPicksWidgetContent(
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
-    val maxCount = if (tile.spanX >= 3) 3 else 2
-    var picks by remember { mutableStateOf(JellyfinRecommendationEngine.peekCached().take(maxCount)) }
+    var picks by remember { mutableStateOf(JellyfinRecommendationEngine.peekCached().take(4)) }
 
-    LaunchedEffect(context, maxCount) {
+    LaunchedEffect(context) {
         if (picks.isEmpty()) {
             val eco = EcosystemConfigStore.get(context).current
             if (eco.jellyfinUrl.isNotBlank() && eco.jellyfinApiKey.isNotBlank()) {
                 picks = runCatching {
                     JellyfinRecommendationEngine.fetchRecommendations(eco, forceRefresh = false, limit = 6)
-                }.getOrDefault(emptyList()).take(maxCount)
+                }.getOrDefault(emptyList()).take(4)
             }
         }
     }
 
     Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        WidgetCardHeader(
-            icon = Icons.Rounded.Movie, title = tile.titleOverride.ifBlank { "Jellyfin Picks" }, accent = cs.secondary,
-            trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp)) },
+        FaserfWidgetHeader(
+            title = tile.titleOverride.ifBlank { if (german) "Jellyfin" else "Jellyfin Picks" },
+            icon = Icons.Rounded.Movie,
+            accent = cs.secondary,
+            showChevron = true,
         )
         if (picks.isEmpty()) {
-            Row(modifier = Modifier.fillMaxWidth().weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (german) "Weiterschauen" else "Continue watching", color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(
-                    if (german) "Öffnen" else "Open", color = cs.onSecondaryContainer, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.secondaryContainer).clickable(enabled = !isResizing) { onOpenHub() }.padding(horizontal = 10.dp, vertical = 4.dp),
-                )
-            }
+            FaserfSlimWidgetStatusRow(
+                title = if (german) "Keine Vorschläge" else "No picks cached",
+                subtitle = if (german) "Weiterschauen öffnen" else "Open continue watching",
+                icon = Icons.Rounded.Movie,
+                accent = cs.secondary,
+                actionLabel = if (german) "Öffnen" else "Open",
+                onAction = if (!isResizing) onOpenHub else null,
+            )
         } else {
-            Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                picks.forEach { item ->
-                    Box(modifier = Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenItem(item) }) {
-                        if (item.backdropUrl.isNotBlank()) AsyncImage(model = item.backdropUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-                        Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xBB000000)))))
-                        Text(item.title, color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(6.dp))
-                    }
+            val posterItems = remember(picks, isResizing) {
+                picks.map { item ->
+                    FaserfPosterItem(
+                        id = item.id,
+                        title = item.title,
+                        imageUrl = item.backdropUrl,
+                        onClick = { if (!isResizing) onOpenItem(item) },
+                    )
+                }
+            }
+            FaserfMediaPosterStrip(
+                items = posterItems,
+                modifier = Modifier.fillMaxWidth(),
+                itemAspectRatio = 16f / 10f,
+            ) { item, imgMod ->
+                if (item.imageUrl.isNotBlank()) {
+                    AsyncImage(model = item.imageUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = imgMod)
                 }
             }
         }
@@ -402,33 +377,45 @@ private fun HermesAiWidgetContent(
 ) {
     val cs = MaterialTheme.colorScheme
     val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.tertiary
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        WidgetCardHeader(
+    val isNarrow = tile.spanX <= 2
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FaserfWidgetHeader(
+            title = tile.titleOverride.ifBlank { if (isNarrow) "Hermes" else "Hermes AI" },
             icon = Icons.Rounded.AutoAwesome,
-            title = tile.titleOverride.ifBlank { "Hermes AI" },
             accent = accent,
-            trailing = {
-                snapshot?.badge?.takeIf(String::isNotBlank)?.let { b ->
-                    Text(b, color = accent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(accent.copy(alpha = 0.16f)).padding(horizontal = 7.dp, vertical = 2.dp))
-                }
-            },
+            badge = snapshot?.badge?.takeIf(String::isNotBlank),
+            badgeColor = accent,
         )
         snapshot?.headline?.takeIf { it.isNotBlank() && tile.spanY >= 2 }?.let { snippet ->
             Text(snippet, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)).background(cs.tertiaryContainer.copy(alpha = 0.85f))
-                .clickable(enabled = !isResizing) { onAsk() }.padding(horizontal = 12.dp, vertical = 6.dp),
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
+                .background(cs.tertiaryContainer.copy(alpha = 0.88f))
+                .clickable(enabled = !isResizing) { onAsk() }
+                .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
             Icon(Icons.Rounded.AutoAwesome, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(14.dp))
-            Text(if (german) "Jarvis fragen…" else "Ask Jarvis…", color = cs.onTertiaryContainer, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                text = when {
+                    isNarrow && german -> "Fragen"
+                    isNarrow -> "Ask"
+                    german -> "Hermes fragen…"
+                    else -> "Ask Hermes…"
+                },
+                color = cs.onTertiaryContainer,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+            )
         }
         if (tile.spanX >= 3 || tile.spanY >= 2) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(if (german) "Routinen" else "Routines", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenSmartHome() }.padding(horizontal = 9.dp, vertical = 3.dp))
-                Text("Fleet", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenFleet() }.padding(horizontal = 9.dp, vertical = 3.dp))
+                Text(if (german) "Flotte" else "Fleet", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenFleet() }.padding(horizontal = 9.dp, vertical = 3.dp))
             }
         }
     }

@@ -32,6 +32,8 @@ data class HomeState(
     val continueItems: List<ContinueItem> = emptyList(),
     val previewChannels: List<PreviewChannel> = emptyList(),
     val weather: WeatherReading? = null,
+    val weatherError: String? = null,
+    val weatherUpdatedAtMs: Long = 0L,
     val places: List<PlaceResult> = emptyList(),
     val searchingPlaces: Boolean = false,
     val wallpaperUri: String? = null,

@@ -424,7 +424,11 @@ private fun TvBackdropSlot(
 ) {
     val focusedContinue = backdropFocus.focusedContinue
     val activeSeerr = heroBrowse.activeItem
-    val dynamicBackdrop = if (!isPhoneMode) focusedContinue ?: activeSeerr else activeSeerr
+    val dynamicBackdrop = if (de.faserf.wallpaperstyle.MediaWallpaperPolicy.shouldShowMediaBackdropOnHome(isPhoneMode)) {
+        focusedContinue ?: activeSeerr
+    } else {
+        null
+    }
     val prefetchUrls = remember(heroBrowse.items, heroBrowse.browse.index) {
         val list = heroBrowse.items
         if (list.size <= 1) emptyList()

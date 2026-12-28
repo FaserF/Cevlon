@@ -63,6 +63,31 @@ class WeatherRefreshTest {
         job.cancel()
     }
 
+    @Test fun reportsErrorMessageAndClearsAfterRecovery() = runTest {
+        var requests = 0
+        val errors = mutableListOf<String?>()
+        val published = mutableListOf<WeatherReading>()
+        val job = launch {
+            refreshWeather(
+                load = {
+                    requests++
+                    if (requests == 1) throw IOException("offline timeout")
+                    WeatherReading(14, 2)
+                },
+                onReading = { published += it },
+                onError = { errors += it },
+            )
+        }
+        runCurrent()
+        assertEquals(listOf<String?>("offline timeout"), errors)
+        assertTrue(published.isEmpty())
+        advanceTimeBy(30_000L)
+        runCurrent()
+        assertEquals(listOf("offline timeout", null), errors)
+        assertEquals(listOf(WeatherReading(14, 2)), published)
+        job.cancel()
+    }
+
     @Test fun cancellingDuringARequestStopsRefreshWithoutPublishing() = runTest {
         val response = CompletableDeferred<WeatherReading>()
         var requests = 0

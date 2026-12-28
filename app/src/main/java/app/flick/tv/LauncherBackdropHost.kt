@@ -81,9 +81,15 @@ internal fun LauncherBackdropHost(
         }
     }
 
-    val activeUrl = debouncedDynamic?.backdropUrl?.takeIf { it.isNotBlank() }
-        ?: activeNowPlayingArtworkUrl?.takeIf { it.isNotBlank() }
-        ?: staticBgUrl
+    val allowMediaBackdrop = de.faserf.wallpaperstyle.MediaWallpaperPolicy.shouldShowMediaBackdropOnHome(isPhoneMode)
+    val activeUrl = if (allowMediaBackdrop) {
+        debouncedDynamic?.backdropUrl?.takeIf { it.isNotBlank() }
+            ?: activeNowPlayingArtworkUrl?.takeIf { it.isNotBlank() }
+            ?: staticBgUrl
+    } else {
+        // Phone home screen strictly keeps the OS/user system wallpaper.
+        staticBgUrl
+    }
     val isLowRamTv = remember(isPhoneMode, context) {
         !isPhoneMode && (context.applicationContext as? FlickApplication)?.isLowRamDevice == true
     }

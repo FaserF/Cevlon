@@ -41,6 +41,8 @@ import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.widgets.WidgetHealth
 import de.faserf.common.widgets.WidgetSnapshot
 import de.faserf.designsystem.tokens.FaserfDarkColors
+import de.faserf.designsystem.widgets.FaserfMediaPosterStrip
+import de.faserf.designsystem.widgets.FaserfPosterItem
 import de.faserf.integration.transit.TransitDensity
 import de.faserf.integration.transit.TransitDepartureFormatter
 import de.faserf.integration.transit.TransitLocationResolver
@@ -91,39 +93,25 @@ internal fun JellyfinPicksBentoWidget(
                 onClick = onOpenMedia,
             )
         } else {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                picks.take(if (isPhone) 2 else 3).forEach { item ->
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(if (isPhone) 86.dp else 104.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .clickable(onClick = onOpenMedia),
-                    ) {
-                        if (item.backdropUrl.isNotBlank()) {
-                            AsyncImage(
-                                model = item.backdropUrl,
-                                contentDescription = item.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xCC000000)))),
-                        )
-                        Text(
-                            text = item.title,
-                            color = Color.White,
-                            fontSize = if (isPhone) 11.sp else 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp),
-                        )
-                    }
+            val posterItems = picks.map { item ->
+                FaserfPosterItem(
+                    id = item.id,
+                    title = item.title,
+                    imageUrl = item.backdropUrl,
+                    onClick = onOpenMedia,
+                )
+            }
+            FaserfMediaPosterStrip(
+                items = posterItems,
+                itemAspectRatio = if (isPhone) 16f / 10f else 16f / 9f,
+            ) { item, imgMod ->
+                if (item.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = imgMod,
+                    )
                 }
             }
         }

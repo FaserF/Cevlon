@@ -231,24 +231,16 @@ fun QrSsoLoginDialog(
             .background(Brush.radialGradient(listOf(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.87f), M3Theme.colorScheme.scrim.copy(alpha = 0.96f)))),
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            modifier = Modifier
-                .width(800.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.80f))
-                .border(1.dp, M3Theme.colorScheme.outlineVariant, RoundedCornerShape(28.dp))
-                .padding(32.dp),
-            horizontalArrangement = Arrangement.spacedBy(28.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(236.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color.White)
-                    .padding(14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
+        val badgeLabel = buildString {
+            append(stringResource(R.string.ui_ha_sso_badge))
+        }
+        de.faserf.designsystem.components.AdaptiveQrAuthCard(
+            badgeLabel = badgeLabel,
+            title = stringResource(R.string.ui_sign_in_qr),
+            subtitle = statusText,
+            pairingCode = userCode.takeIf { it.isNotBlank() },
+            accent = if (connectedUser != null) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.AccentPrimary,
+            qrContent = { _ ->
                 when {
                     connectedUser != null -> Icon(Icons.Default.CheckCircle, "Connected", tint = M3ExpressiveTokens.AccentPositive, modifier = Modifier.size(96.dp))
                     qrBitmap != null -> Image(
@@ -259,31 +251,11 @@ fun QrSsoLoginDialog(
                     )
                     else -> Icon(Icons.Default.QrCode2, "QR", tint = M3Theme.colorScheme.surfaceContainerHighest, modifier = Modifier.size(96.dp))
                 }
-            }
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(11.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(9.dp).background(if (connectedUser != null) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.AccentPrimary, CircleShape))
-                    Text(stringResource(R.string.ui_ha_sso_badge), color = M3ExpressiveTokens.AccentPrimary, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            },
+            statusContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (targetHost.isNotBlank()) {
-                        Text("· $targetHost", color = FaserfDarkColors.Info, fontSize = 10.sp, fontWeight = FontWeight.Medium)
-                    }
-                }
-                Text(stringResource(R.string.ui_sign_in_qr), style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.SemiBold)
-                Text(statusText, color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 12.5.sp)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (userCode.isNotBlank()) {
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(M3Theme.colorScheme.primary.copy(alpha = 0.20f))
-                                .border(1.dp, M3Theme.colorScheme.primary.copy(alpha = 0.33f), RoundedCornerShape(12.dp))
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                        ) {
-                            Text(userCode, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                        }
+                        Text(targetHost, color = FaserfDarkColors.Info, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                     }
                     if (connectedUser == null && qrUrl.isNotBlank()) {
                         val mm = secondsLeft / 60
@@ -291,38 +263,38 @@ fun QrSsoLoginDialog(
                         Text(
                             "Expires in %d:%02d".format(mm, ss),
                             color = if (secondsLeft < 45) M3ExpressiveTokens.AccentDanger else M3ExpressiveTokens.OnSurfaceSubtle,
-                            fontSize = 11.sp,
+                            fontSize = 11.5.sp,
+                        )
+                    }
+                    if (fallbackUrl.isNotBlank() && connectedUser == null) {
+                        Text(
+                            "Manual token fallback: $fallbackUrl",
+                            color = M3ExpressiveTokens.OnSurfaceSubtle,
+                            fontSize = 10.5.sp,
                         )
                     }
                 }
-                if (fallbackUrl.isNotBlank() && connectedUser == null) {
-                    Text(
-                        "Manual token fallback: $fallbackUrl",
-                        color = M3ExpressiveTokens.OnSurfaceSubtle,
-                        fontSize = 10.5.sp,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Surface(
-                        onClick = { retryKey++ },
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                        colors = ClickableSurfaceDefaults.colors(containerColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
-                    ) {
-                        Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
-                            Text(stringResource(R.string.ui_new_code), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                    Surface(
-                        onClick = onDismiss,
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                        colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.33f), contentColor = M3Theme.colorScheme.onSurface, focusedContainerColor = M3Theme.colorScheme.primary, focusedContentColor = M3Theme.colorScheme.onPrimary),
-                    ) {
-                        Text(if (connectedUser != null) "Done" else "Close", fontSize = 12.5.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
+            },
+            actionsContent = {
+                Surface(
+                    onClick = { retryKey++ },
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                    colors = ClickableSurfaceDefaults.colors(containerColor = M3ExpressiveTokens.AccentPrimary, contentColor = M3ExpressiveTokens.SurfaceBase, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
+                ) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
+                        Text(stringResource(R.string.ui_new_code), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
-            }
-        }
+                Surface(
+                    onClick = onDismiss,
+                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                    colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.33f), contentColor = M3Theme.colorScheme.onSurface, focusedContainerColor = M3Theme.colorScheme.primary, focusedContentColor = M3Theme.colorScheme.onPrimary),
+                ) {
+                    Text(if (connectedUser != null) "Done" else "Close", fontSize = 12.5.sp, modifier = Modifier.padding(horizontal = 18.dp, vertical = 9.dp))
+                }
+            },
+        )
     }
 }
 

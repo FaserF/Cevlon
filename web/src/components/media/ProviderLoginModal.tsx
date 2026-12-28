@@ -51,14 +51,14 @@ export function ProviderLoginModal({ open, onClose }: { open: boolean; onClose: 
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md space-y-4 rounded-2xl border border-[var(--faserf-border-strong)] bg-[var(--faserf-surface)] p-5 text-xs text-[var(--faserf-text)] shadow-2xl"
+        className="max-h-[90dvh] w-full max-w-md space-y-4 overflow-y-auto rounded-2xl border border-[var(--faserf-border-strong)] bg-[var(--faserf-surface)] p-5 text-xs text-[var(--faserf-text)] shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h3 id={titleId} className="flex items-center gap-2 text-sm font-semibold"><KeyRound className="h-4 w-4 text-ok" /> Connect Music Provider</h3>
           <button type="button" onClick={onClose} aria-label="Close login modal" className="rounded p-1 hover:bg-[var(--faserf-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"><X className="h-4 w-4" /></button>
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setProvider("spotify")} className={`flex-1 rounded-lg py-1.5 font-medium ${provider === "spotify" ? "bg-ok text-on-accent" : "bg-surface-2"}`}>
             Spotify
           </button>

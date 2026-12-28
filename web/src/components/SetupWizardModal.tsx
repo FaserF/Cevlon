@@ -101,7 +101,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
       aria-labelledby="setup-wizard-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-xl rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-6 shadow-2xl space-y-5">
+      <div className="max-h-[90dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="setup-wizard-title" className="text-lg font-bold text-[var(--faserf-text)]">

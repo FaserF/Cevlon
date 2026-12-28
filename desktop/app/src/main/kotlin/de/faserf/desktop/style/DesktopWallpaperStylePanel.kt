@@ -200,13 +200,17 @@ fun DesktopWallpaperStylePanel() {
             }
 
             // Custom local image & Windows SystemParametersInfoW apply
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 OutlinedTextField(
                     value = pathText,
                     onValueChange = { pathText = it; DesktopWallpaperStyleStore.update { s -> s.copy(customWallpaperPath = it) } },
                     label = { Text(de.faserf.desktop.i18n.tr("desk_style_local_path")) },
                     singleLine = true,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedButton(onClick = {
                     val dialog = FileDialog(null as Frame?, "Choose Wallpaper", FileDialog.LOAD)

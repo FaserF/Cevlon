@@ -302,7 +302,10 @@ export const TvStudioView = ({
               <input
                 type="number"
                 value={wallpaper.interval}
-                onChange={(e) => setWallpaper({ ...wallpaper, interval: parseInt(e.target.value) })}
+                onChange={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setWallpaper({ ...wallpaper, interval: Number.isFinite(v) && v >= 5 ? v : 30 });
+                }}
                 className="mt-1 p-1 border rounded w-full"
               />
             </div>
@@ -320,14 +323,20 @@ export const TvStudioView = ({
               <input
                 type="number"
                 value={appearance.contrast}
-                onChange={(e) => setAppearance({ ...appearance, contrast: parseInt(e.target.value) })}
+                onChange={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setAppearance({ ...appearance, contrast: Number.isFinite(v) ? v : 100 });
+                }}
                 className="mt-1 p-1 border rounded w-full"
               />
               <label className="text-xs ml-2">Brightness:</label>
               <input
                 type="number"
                 value={appearance.brightness}
-                onChange={(e) => setAppearance({ ...appearance, brightness: parseInt(e.target.value) })}
+                onChange={(e) => {
+                  const v = Number.parseInt(e.target.value, 10);
+                  setAppearance({ ...appearance, brightness: Number.isFinite(v) ? v : 50 });
+                }}
                 className="mt-1 p-1 border rounded w-full"
               />
             </div>

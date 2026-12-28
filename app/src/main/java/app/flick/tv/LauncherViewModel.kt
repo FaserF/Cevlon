@@ -156,8 +156,28 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             refreshContinue()
             weatherLoop = viewModelScope.launch {
                 store.state.map { it.weatherLocation.takeIf { _ -> it.showWeather } }.distinctUntilChanged().collectLatest { loc ->
-                    if (displayedWeatherLocation != loc) { displayedWeatherLocation = loc; mutable.update { it.copy(weather = null) } }
-                    if (loc != null) refreshWeather({ weather.conditions(loc) }) { r -> mutable.update { it.copy(weather = r) } }
+                    if (displayedWeatherLocation != loc) {
+                        displayedWeatherLocation = loc
+                        val cached = app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())
+                        mutable.update {
+                            it.copy(
+                                weather = cached?.first,
+                                weatherUpdatedAtMs = cached?.second ?: 0L,
+                                weatherError = null,
+                            )
+                        }
+                    }
+                    if (loc != null) refreshWeather(
+                        load = { weather.conditions(loc) },
+                        onReading = { r ->
+                            val nowMs = System.currentTimeMillis()
+                            app.flick.tv.weather.WeatherReadingCache.save(getApplication<Application>(), r, nowMs)
+                            mutable.update { it.copy(weather = r, weatherUpdatedAtMs = nowMs, weatherError = null) }
+                        },
+                        onError = { err ->
+                            mutable.update { it.copy(weatherError = err) }
+                        },
+                    )
                 }
             }
         } else continueRead?.cancel()

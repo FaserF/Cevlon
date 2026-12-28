@@ -218,8 +218,12 @@ fun PhoneWidgetPickerSheet(
                     items(filteredSmart, key = { "smart_${it.name}" }) { id ->
                         val snap = board.snapshots[id]
                         val accent = snap?.let { widgetHealthAccent(it.health) } ?: scheme.primary
-                        val defaultSpanX = (if (id == SmartWidgetId.AT_A_GLANCE) gridColumns else if (gridColumns >= 4) 2 else gridColumns).coerceIn(1, gridColumns)
-                        val defaultSpanY = if (id in setOf(SmartWidgetId.HOME_CONTROLS, SmartWidgetId.JELLYFIN_PICKS, SmartWidgetId.DBF_DEPARTURES, SmartWidgetId.WEATHER)) 2 else 1
+                        val defaultSpan = de.faserf.common.widgets.WidgetPresentationPolicy
+                            .defaultSpanFor(id.toSnapshotId(), gridColumns)
+                        val defaultSpanX = defaultSpan.first.coerceIn(1, gridColumns)
+                        val defaultSpanY = defaultSpan.second.coerceAtLeast(1)
+                        val isRedundantTop = de.faserf.common.widgets.WidgetPresentationPolicy
+                            .isRedundantOnPhoneHeader(id.toSnapshotId(), topHeaderActive = true)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -237,7 +241,11 @@ fun PhoneWidgetPickerSheet(
                             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(widgetFallbackTitle(id, german), color = scheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 Text(
-                                    snap?.headline?.takeIf(String::isNotBlank) ?: widgetFallbackSubtitle(id, german),
+                                    if (isRedundantTop) {
+                                        if (german) "Bereits oben in der Kopfzeile aktiv" else "Already shown at top"
+                                    } else {
+                                        snap?.headline?.takeIf(String::isNotBlank) ?: widgetFallbackSubtitle(id, german)
+                                    },
                                     color = scheme.onSurfaceVariant,
                                     fontSize = 11.5.sp,
                                     maxLines = 1,

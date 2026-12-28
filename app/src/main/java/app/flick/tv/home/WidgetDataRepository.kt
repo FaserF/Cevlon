@@ -90,21 +90,40 @@ internal object WidgetDataRepository {
                 val merged = LinkedHashMap(_state.value.snapshots)
                 merged.putAll(freshSnapshots)
                 if (station.isNotBlank()) {
+                    val previousDbf = _state.value.dbfState
+                    val previousSnap = _state.value.snapshots[SmartWidgetId.DBF_DEPARTURES]
                     val depCount = freshDbf?.displayDepartures?.size ?: 0
+                    val retainedDeps = freshDbf?.displayDepartures?.takeIf { it.isNotEmpty() }
+                        ?: previousDbf?.displayDepartures.orEmpty()
+                    val usingCache = depCount == 0 && retainedDeps.isNotEmpty()
+                    val errText = if (depCount == 0) {
+                        if (german) "Live-Abruf fehlgeschlagen" else "Live fetch failed"
+                    } else ""
                     merged[SmartWidgetId.DBF_DEPARTURES] = WidgetSnapshot(
                         id = SmartWidgetId.DBF_DEPARTURES.toSnapshotId(),
                         title = station,
-                        headline = freshDbf?.displayDepartures?.firstOrNull()?.let { "${it.train} → ${it.destination}" }.orEmpty(),
-                        subtitle = if (depCount > 0) {
-                            if (german) "$depCount erreichbare Abfahrten" else "$depCount reachable departures"
-                        } else {
-                            if (german) "Keine Live-Abfahrten verfügbar" else "Live departures unavailable"
+                        headline = retainedDeps.firstOrNull()?.let { "${it.train} → ${it.destination}" }.orEmpty(),
+                        subtitle = when {
+                            depCount > 0 -> if (german) "$depCount erreichbare Abfahrten" else "$depCount reachable departures"
+                            usingCache -> if (german) "Zwischengespeicherte Abfahrten" else "Showing cached departures"
+                            else -> if (german) "Keine Verbindung zum Abfahrts-Feed" else "Transit feed unreachable"
                         },
-                        badge = if (depCount > 0) "LIVE" else (if (german) "OFFLINE" else "OFFLINE"),
-                        heroValue = depCount.toString(),
-                        health = if (depCount > 0) de.faserf.common.widgets.WidgetHealth.OK else de.faserf.common.widgets.WidgetHealth.OFFLINE,
-                        updatedAtEpochMs = now,
+                        badge = when {
+                            depCount > 0 -> "LIVE"
+                            usingCache -> if (german) "CACHE" else "CACHED"
+                            else -> "OFFLINE"
+                        },
+                        heroValue = retainedDeps.size.toString(),
+                        health = when {
+                            depCount > 0 -> de.faserf.common.widgets.WidgetHealth.OK
+                            usingCache -> de.faserf.common.widgets.WidgetHealth.WARN
+                            else -> de.faserf.common.widgets.WidgetHealth.OFFLINE
+                        },
+                        updatedAtEpochMs = if (depCount > 0) now else (previousSnap?.updatedAtEpochMs ?: now),
                         isConfigured = true,
+                        isStale = usingCache,
+                        errorReason = errText,
+                        cachedFallback = usingCache,
                         category = SmartWidgetId.DBF_DEPARTURES.category(),
                         defaultSpan = SmartWidgetId.DBF_DEPARTURES.defaultSpanHint(),
                     )

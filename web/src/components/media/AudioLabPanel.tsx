@@ -54,7 +54,7 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
       </div>
 
       <section className="space-y-2">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="flex items-center gap-1.5 font-semibold"><Sliders className="h-3.5 w-3.5" /> 10-Band EQ</span>
           <div className="flex flex-wrap gap-1">
             {Object.keys(EQ_PRESETS).map((preset) => (
@@ -110,7 +110,7 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
       <section className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-2 rounded-xl bg-surface-2/70 p-2.5">
           <div className="font-semibold">EBU R128 Target (LUFS)</div>
-          <div className="flex gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {LUFS_OPTIONS.map((lufs) => (
               <button
                 key={lufs}
