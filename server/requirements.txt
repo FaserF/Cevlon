@@ -26,7 +26,7 @@ yt-dlp>=2026.1.0
 zeroconf>=0.135.0
 faserf-ai-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-ai-core
 faserf-addon-sdk @ git+https://github.com/FaserF/repo-template.git@6e3da7c6#subdirectory=packages/faserf-addon-sdk
-faserf-scrum-core @ git+https://github.com/FaserF/repo-template.git@6de47dca#subdirectory=packages/faserf-scrum-core
+faserf-scrum-core @ git+https://github.com/FaserF/repo-template.git@ecb98883#subdirectory=packages/faserf-scrum-core
 faserf-update-core @ git+https://github.com/FaserF/repo-template.git@6e3da7c6#subdirectory=packages/faserf-update-core
 faserf-hub-core @ git+https://github.com/FaserF/repo-template.git@6e3da7c6#subdirectory=packages/faserf-hub-core
 # Optional SwitchCraft & Morphe single-container dependencies (opt-in at runtime)
