@@ -39,7 +39,7 @@ demo-site/dist
 **/playwright-report
 **/*.tsbuildinfo
 
-# Docs, tests & non-runtime files (keep scripts/install_frontend_with_fallback.sh!)
+# Docs, tests & non-runtime files
 docs
 e2e
 *.md

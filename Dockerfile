@@ -3,10 +3,13 @@
 
 ARG PYTHON_VERSION=3.14
 FROM --platform=$BUILDPLATFORM node:24-alpine AS web-builder
+ARG REPO_TEMPLATE_REF=v12
 COPY app-identity.json /app-identity.json
 WORKDIR /web
 COPY web/package*.json web/.npmrc* ./
-COPY scripts/install_frontend_with_fallback.sh /usr/local/bin/install_frontend_with_fallback.sh
+RUN wget -qO /usr/local/bin/install_frontend_with_fallback.sh \
+      "https://raw.githubusercontent.com/FaserF/repo-template/${REPO_TEMPLATE_REF}/scripts/install_frontend_with_fallback.sh" \
+    && chmod +x /usr/local/bin/install_frontend_with_fallback.sh
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
     sh /usr/local/bin/install_frontend_with_fallback.sh /web "$(cat /run/secrets/NODE_AUTH_TOKEN 2>/dev/null || true)"
 COPY server/subapps_catalog.json /server/subapps_catalog.json

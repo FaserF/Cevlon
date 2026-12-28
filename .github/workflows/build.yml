@@ -93,31 +93,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      - name: Setup Android & Gradle
         if: needs.changes.outputs.run_android_checks == 'true'
-        with: {distribution: temurin, java-version: "21"}
-
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        if: needs.changes.outputs.run_android_checks == 'true'
-        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        if: needs.changes.outputs.run_android_checks == 'true'
-        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
+        with:
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Cache Robolectric M2 SDK jars
         if: needs.changes.outputs.run_android_checks == 'true'
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with: {path: ~/.m2/repository/org/robolectric, key: "robolectric-m2-${{ runner.os }}-${{ hashFiles('smarthome-launcher/gradle/libs.versions.toml') }}", restore-keys: "robolectric-m2-${{ runner.os }}-"}
-
-      - name: Setup Android SDK 37.1
-        if: needs.changes.outputs.run_android_checks == 'true'
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
-        with:
-          cache_paths: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
-            ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
 
       - name: Privacy, Zero-Brand, CI Invariants & Scoped Hygiene Gates
         working-directory: smarthome-launcher
@@ -129,7 +116,7 @@ jobs:
           IS_FULL: ${{ needs.changes.outputs.is_full }}
         run: |
           set -euo pipefail
-          python3 scripts/check-privacy.py
+          python3 ../repo-template/scripts/check_private_data.py
           python3 scripts/check-branding.py
           python3 scripts/check-ci-invariants.py --self-test
           python3 scripts/check-ci-invariants.py
@@ -183,22 +170,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with: {distribution: temurin, java-version: "21"}
-
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
-
-      - name: Setup Android SDK 37.1
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
+      - name: Setup Android & Gradle
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
         with:
-          cache_paths: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
-            ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Run Android Lint Tasks
         working-directory: smarthome-launcher
@@ -225,22 +202,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with: {distribution: temurin, java-version: "21"}
-
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with: {packages: platform-tools, log-accepted-android-sdk-licenses: false}
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
-
-      - name: Setup Android SDK 37.1
-        uses: FaserF/repo-template/.github/actions/setup-android-sdk@3dfefdd657766ada14deb296cff4056b660b1309 # v12
+      - name: Setup Android & Gradle
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
         with:
-          cache_paths: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
-            ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Decode Release Keystore (if configured)
         working-directory: smarthome-launcher
@@ -321,7 +288,7 @@ jobs:
           for apk in "$ARM64_APK" "$TV_APK"; do
             if [ "$HAS_KEYSTORE" = "true" ] && [[ "$apk" != *-debug.apk ]]; then "$BT/apksigner" verify --print-certs "$apk"; fi
             "$BT/zipalign" -c -P 16 -v 4 "$apk" | tail -n 5
-            python3 scripts/check-16kb-alignment.py "$apk"
+            python3 ../repo-template/scripts/check_16kb_alignment.py "$apk"
           done
           ls -lh out-apks/*/*.apk
 
@@ -341,104 +308,14 @@ jobs:
       needs.changes.outputs.run_desktop == 'true' ||
       (github.event_name == 'workflow_dispatch' && inputs.build_windows == true) ||
       (github.event_name == 'workflow_call' && inputs.build_windows == true))
-    runs-on: windows-latest
-    timeout-minutes: 25
-    outputs:
+    uses: FaserF/repo-template/.github/workflows/reusable-desktop-build.yml@v12
+    with:
+      build_version: ${{ inputs.build_version }}
+      run_tests: true
       artifact_name: cevlon-windows-x64
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: {path: smarthome-launcher}
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with: {distribution: temurin, java-version: "25"}
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with: {cache-read-only: "${{ github.ref != 'refs/heads/main' }}"}
-
-      - name: Setup OmniDesk Rust Sidecar (Cached)
-        id: omnidesk-rust
-        uses: FaserF/repo-template/.github/actions/setup-rust-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
-        with:
-          manifest_path: smarthome-launcher/desktop/omnidesk
-          binary_cache_path: smarthome-launcher/desktop/app/omnidesk
-          binary_cache_key: omnidesk-win-x64-v2-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
-
-      - name: Test & Build OmniDesk sidecar (gamakay-daemon.exe + CevlonService.exe)
-        if: steps.omnidesk-rust.outputs.needs-build == 'true'
-        working-directory: smarthome-launcher
-        shell: pwsh
-        run: |
-          cargo test --workspace --manifest-path desktop/omnidesk/Cargo.toml
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon -p cevlon-service
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $sidecarDst = "desktop/app/omnidesk"
-          New-Item -ItemType Directory -Path $sidecarDst -Force | Out-Null
-          Copy-Item -LiteralPath "desktop/omnidesk/target/release/gamakay-daemon.exe" -Destination (Join-Path $sidecarDst "gamakay-daemon.exe") -Force
-          Copy-Item -LiteralPath "desktop/omnidesk/target/release/cevlon-service.exe" -Destination (Join-Path $sidecarDst "CevlonService.exe") -Force
-          Get-ChildItem -LiteralPath $sidecarDst -File | Format-Table Name, Length
-
-      - name: Test & Package Windows Desktop (.exe / .zip)
-        working-directory: smarthome-launcher
-        shell: pwsh
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          BUILD_VERSION: ${{ inputs.build_version }}
-        run: |
-          $appVersion = "0.8.2"
-          $appBuild = "8002"
-          if (Test-Path -LiteralPath "app-identity.json" -PathType Leaf) {
-            $idMeta = Get-Content -LiteralPath "app-identity.json" -Raw | ConvertFrom-Json
-            if ($idMeta.version -and ([string]$idMeta.version -match '^(\d+\.\d+\.\d+)')) { $appVersion = $Matches[1] }
-            if ($idMeta.versionCode) { $appBuild = [string]$idMeta.versionCode }
-          } else {
-            $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
-            if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("(\d+\.\d+\.\d+)"\)') { $appVersion = $Matches[1] }
-          }
-          $effVer = if ($env:BUILD_VERSION) { $env:BUILD_VERSION -replace '^v', '' } elseif ($env:GITHUB_REF -and $env:GITHUB_REF.StartsWith("refs/tags/v")) { $env:GITHUB_REF_NAME -replace '^v', '' } else { "" }
-          if ($effVer) {
-            $appVersion = $effVer
-            if ($effVer -match '^(\d+)\.(\d+)\.(\d+)') {
-              $semverCode = ([int]$Matches[1] * 1000000) + ([int]$Matches[2] * 1000) + [int]$Matches[3]
-              if ($semverCode -gt [int]$appBuild) { $appBuild = "$semverCode" }
-            }
-          }
-          .\desktop\gradlew.bat -p desktop --parallel --build-cache `
-            "-Psmarthomelauncher.version=$appVersion" `
-            "-Psmarthomelauncher.build=$appBuild" `
-            :app:test :app:fetchMpvWindows :app:createDistributable
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $ident = Get-Content -LiteralPath "app-identity.json" -Raw | ConvertFrom-Json
-          $exeName = if ($ident.exeName) { [string]$ident.exeName } else { "Cevlon" }
-          $appDir = "desktop/app/build/compose/binaries/main/app"
-          $appImage = Join-Path $appDir $exeName
-          if (-not (Test-Path -LiteralPath $appImage -PathType Container)) { $appImage = $appDir }
-          $serviceSrc = "desktop/app/omnidesk/${exeName}Service.exe"
-          if (Test-Path -LiteralPath $serviceSrc -PathType Leaf) {
-            Copy-Item -LiteralPath $serviceSrc -Destination (Join-Path $appImage "${exeName}Service.exe") -Force
-          }
-          $distDir = "desktop/app/build/dist"
-          New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-          if (Test-Path -LiteralPath "desktop/app/packaging/windows/build-installer.ps1") {
-            pwsh -File desktop/app/packaging/windows/build-installer.ps1 -X64AppDir $appImage -Version $appVersion -OutputDir $distDir
-          } else {
-            Compress-Archive -Path "$appImage/*" -DestinationPath (Join-Path $distDir "$exeName-windows-x64-portable.zip") -Force
-          }
-          Get-ChildItem -LiteralPath $distDir -File | Format-Table Name, Length
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: cevlon-windows-x64 # @identity:windowsArtifactName
-          path: |
-            smarthome-launcher/desktop/app/build/dist/*.zip
-            smarthome-launcher/desktop/app/build/dist/*.exe
-            smarthome-launcher/desktop/app/build/dist/*.msi
-          if-no-files-found: error
-          retention-days: 5
+      template_ref: "v12"
+      retention_days: 5
+    secrets: inherit
 
   linux-tvos-packages:
     needs: [changes]

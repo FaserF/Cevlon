@@ -3,37 +3,15 @@
 
 from __future__ import annotations
 
-import importlib.util
 import sys
-import urllib.request
-from pathlib import Path
-from typing import Any
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-TPL_REF = "v12"
+from _repo_template_loader import REPO_ROOT, load_central_module
+
 SITE_URL = "https://faserf.github.io/Cevlon"
 
 
-def _load_central() -> Any:
-    local = REPO_ROOT.parent / "repo-template" / "scripts" / "plugin_changelog.py"
-    if not local.is_file():
-        cache = REPO_ROOT / ".cache" / "repo-template" / "plugin_changelog.py"
-        if not cache.is_file():
-            cache.parent.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(
-                f"https://raw.githubusercontent.com/FaserF/repo-template/{TPL_REF}/scripts/plugin_changelog.py",
-                cache,
-            )
-        local = cache
-    spec = importlib.util.spec_from_file_location("central_plugin_changelog", local)
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
 def main(argv: list[str] | None = None) -> int:
-    mod = _load_central()
+    mod = load_central_module("plugin_changelog.py", "central_plugin_changelog")
     args = list(sys.argv[1:] if argv is None else argv)
     if "--repo-root" not in args:
         args = ["--repo-root", str(REPO_ROOT), *args]
