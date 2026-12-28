@@ -33,6 +33,9 @@ def _make_v2_fixture(
         "slug": "sample",
         "path": "sample",
         "kind": "virtual_app",
+        "integration_type": "virtual_app",
+        "iot_class": "local_polling",
+        "quality_scale": "silver",
         "platforms": ["android_tv", "web"],
         "facets": ["virtual_app"],
         "default_enabled": default_enabled,
@@ -60,14 +63,33 @@ def _make_v2_fixture(
     (p / "config.yaml").write_text(
         f'slug: sample\nschema_version: "{schema_version}"\nbuiltin: true\n'
         f"removable: {str(removable).lower()}\nkind: virtual_app\n"
+        f"integration_type: virtual_app\niot_class: local_polling\nquality_scale: silver\n"
         f"platforms:\n  - android_tv\n  - web\nfacets:\n  - virtual_app\n"
         f"default_enabled: {str(default_enabled).lower()}\ncore_protected: {str(core_protected).lower()}\n"
         f"availability: {availability}\nengine: {engine}\n{extra_pd}"
         f"options:\n  enabled: {str(options_enabled).lower()}\nschema:\n  enabled: bool\nsecrets:\n  - token\n",
         encoding="utf-8",
     )
-    (p / "DOCS.md").write_text("# Docs\n", encoding="utf-8")
-    (p / "README.md").write_text("# Readme\n", encoding="utf-8")
+    (p / "DOCS.md").write_text(
+        "# Sample Docs\n\n"
+        "Sample documentation for plugin validation testing.\n\n"
+        "## Setup\n\n"
+        "Install the sample plugin through the plugin store.\n"
+        "Ensure all prerequisites are available before enabling.\n\n"
+        "## Configuration\n\n"
+        "Enable the plugin via `options.enabled`.\n"
+        "Configure the required `token` secret in settings.\n\n"
+        "## Troubleshooting\n\n"
+        "Check logs when startup fails.\n",
+        encoding="utf-8",
+    )
+    (p / "README.md").write_text(
+        "# Sample Plugin\n\n"
+        "A sample plugin fixture used for automated validation.\n\n"
+        "## Features\n\n"
+        "- Provides a minimal v2.1 compliant plugin structure.\n",
+        encoding="utf-8",
+    )
     (p / "icon.svg").write_text('<svg xmlns="http://www.w3.org/2000/svg"></svg>', encoding="utf-8")
     tr = "configuration:\n  enabled:\n    name: On\nsecrets:\n  token:\n    name: Token\n"
     (p / "translations/en.yaml").write_text(tr, encoding="utf-8")

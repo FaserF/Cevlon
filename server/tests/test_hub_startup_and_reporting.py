@@ -47,8 +47,14 @@ def test_account_sync_supports_github_spotify_youtube(tmp_path: Path) -> None:
 
 
 def test_unified_observability_redacts_apikey_and_serves_routes() -> None:
-    from faserf_addon_sdk import RedactingAccessLogFilter, redact_access_text
+    from faserf_addon_sdk import RedactingAccessLogFilter, RingBufferHandler, redact_access_text
     from server.media_hub.unified_observability import attach_unified_observability
+
+    # Isolate from RingBufferHandlers left on the root logger by earlier tests in the session.
+    root_logger = logging.getLogger()
+    for existing in list(root_logger.handlers):
+        if isinstance(existing, RingBufferHandler):
+            root_logger.removeHandler(existing)
 
     raw = "GET /api/media/stream_redirect?item_id=x&ApiKey=secret999&Container=mkv HTTP/1.1"
     assert "secret999" not in redact_access_text(raw)
