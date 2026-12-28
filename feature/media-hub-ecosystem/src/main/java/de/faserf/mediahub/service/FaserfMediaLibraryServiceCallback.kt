@@ -314,7 +314,11 @@ internal class FaserfLibraryCallback(
 
     private fun resolveIncomingItem(ctrl: FaserfPlaybackController, item: MediaItem): MediaItem {
         val existingUri = item.localConfiguration?.uri
-        if (existingUri != null && existingUri.toString().isNotBlank()) return item
+        val hdrJson = item.requestMetadata.extras?.getString(FaserfMediaLibraryService.EXTRA_HEADERS_JSON)
+        if (existingUri != null && existingUri.toString().isNotBlank()) {
+            if (!hdrJson.isNullOrBlank()) onRegisterHeaders(existingUri.toString(), hdrJson)
+            return item
+        }
         val id = item.mediaId.trim()
         if (id.isBlank()) return item
         aggregateAllTracks(ctrl).firstOrNull { it.id == id }?.let { return toMediaItem(ctrl, it) }

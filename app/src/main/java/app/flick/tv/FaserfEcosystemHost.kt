@@ -174,9 +174,9 @@ class FaserfEcosystemHost(private val context: Context) {
     val isPlaybackInitialized: StateFlow<Boolean> = _isPlaybackInitialized.asStateFlow()
 
     val playbackController: de.faserf.mediahub.controller.FaserfPlaybackController by lazy {
-        playbackInitializedFlag = true
-        _isPlaybackInitialized.value = true
-        de.faserf.mediahub.controller.FaserfPlaybackController.getOrCreate(context, configStore, castDiscovery = castDiscovery, castPairedPeerStore = castPeerStore)
+        playbackInitializedFlag = true; _isPlaybackInitialized.value = true
+        val jfProvider = { cinemaVaultManager.activeServer ?: de.faserf.mediahub.controller.JellyfinMusicRepository.configFromRuntime(configStore.current) }
+        de.faserf.mediahub.controller.FaserfPlaybackController.getOrCreate(context, configStore, serverConfigProvider = jfProvider, castDiscovery = castDiscovery, castPairedPeerStore = castPeerStore)
     }
 
     private val _isEyeCareInitialized = MutableStateFlow(false)

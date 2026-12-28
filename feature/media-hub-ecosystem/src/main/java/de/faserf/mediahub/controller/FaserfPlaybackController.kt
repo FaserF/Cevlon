@@ -83,6 +83,10 @@ class FaserfPlaybackController(
     val capabilitiesHost = MediaCoreCapabilitiesHost(appContext, api, outbox)
     val multiProviderApi = MediaHubMultiProviderApi(api)
     val serverMusicRepo = JellyfinMusicRepository(serverConfigProvider)
+    val innerTubeAudio = de.faserf.mediacore.resolvers.InnerTubeAudioClient()
+    val lrclibLyrics = de.faserf.mediacore.lyrics.LrclibLyricsClient()
+    internal var pendingMediaLoad: Pair<PlaybackTrack, ResolvedPlayback>? = null
+    internal var failedTiersForCurrentTrack = mutableSetOf<de.faserf.mediacore.resolvers.StreamSourceTier>()
     val castBridge = MusicCastBridge(
         senderId = configStore.current.deviceId.ifBlank { "faserf-music-sender" },
         senderName = configStore.current.deviceName.ifBlank { "FaserF Music" },
@@ -192,7 +196,29 @@ class FaserfPlaybackController(
                         override fun onPlaybackStateChanged(playbackState: Int) {
                             if (playbackState == Player.STATE_ENDED && _uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) handleTrackEndedInternal()
                         }
+                        override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                            if (_uiState.value.outputMode != PlaybackOutputMode.LOCAL_MEDIA3) return
+                            val curTrack = _uiState.value.track ?: return
+                            FaserfLogger.w(TAG, "Audio playback error for '${curTrack.title}': ${error.message}", error)
+                            scope.launch {
+                                val bitrate = MusicNetworkBitratePolicy.resolveEffectivePreset(appContext, manualBitrateOverride)
+                                val retry = resolvePlayableUrl(curTrack, bitrate, skipTiers = failedTiersForCurrentTrack)
+                                if (retry != null && retry.url.isNotBlank()) {
+                                    failedTiersForCurrentTrack.add(retry.tier)
+                                    _uiState.value = _uiState.value.copy(statusMessage = "Retrying via ${retry.tier.name}...")
+                                    loadIntoMediaController(curTrack, retry)
+                                } else {
+                                    progressClock.update(0L, _uiState.value.durationMs, false, _uiState.value.playbackSpeed)
+                                    _uiState.value = _uiState.value.copy(isPlaying = false, statusMessage = "Playback failed: ${error.errorCodeName}")
+                                    drawSignal.invalidate()
+                                }
+                            }
+                        }
                     })
+                    pendingMediaLoad?.let { (t, r) ->
+                        pendingMediaLoad = null
+                        loadIntoMediaController(t, r)
+                    }
                 }.onFailure { FaserfLogger.w(TAG, "MediaController future failed", it) }
             }, ContextCompat.getMainExecutor(appContext))
         }.onFailure { FaserfLogger.w(TAG, "Failed to bind MediaController", it) }
@@ -215,11 +241,15 @@ class FaserfPlaybackController(
         StandbyDeckPreloader.prepareNextDeck(nextQueue, nextQueue.indexOfFirst { it.id == track.id }.coerceAtLeast(0))
         scope.launch {
             if (_uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
+                failedTiersForCurrentTrack.clear()
                 val resolved = resolvePlayableUrl(track, bitrate)
                 if (resolved != null && resolved.url.isNotBlank()) {
+                    failedTiersForCurrentTrack.add(resolved.tier)
                     loadIntoMediaController(track, resolved)
                 } else {
-                    _uiState.value = _uiState.value.copy(statusMessage = "Stream unavailable for ${track.title}")
+                    progressClock.update(0L, track.durationMs, false, _uiState.value.playbackSpeed)
+                    _uiState.value = _uiState.value.copy(isPlaying = false, statusMessage = "Stream unavailable for ${track.title}")
+                    drawSignal.invalidate()
                 }
                 val nextIdx = nextQueue.indexOfFirst { it.id == track.id } + 1
                 val nextTrack = nextQueue.getOrNull(nextIdx)
@@ -238,16 +268,29 @@ class FaserfPlaybackController(
     }
 
     private fun loadIntoMediaController(track: PlaybackTrack, resolved: ResolvedPlayback) {
-        val mc = mediaController ?: return
+        val mc = mediaController
+        if (mc == null) {
+            pendingMediaLoad = track to resolved
+            return
+        }
         sendHeadersCommand(mc, resolved.url, resolved.headers)
         sendVolumeCommand(mc, 1f)
+        val extras = android.os.Bundle().apply {
+            if (resolved.headers.isNotEmpty()) {
+                putString(FaserfMediaLibraryService.EXTRA_HEADERS_JSON, JSONObject(resolved.headers).toString())
+            }
+        }
         mc.setMediaItem(
-            MediaItem.Builder().setMediaId(track.id).setUri(resolved.url).setMediaMetadata(
-                MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
-                    .setAlbumTitle(track.album)
-                    .setArtworkUri(track.artworkUrl.takeIf { it.isNotBlank() }?.let(Uri::parse))
-                    .build(),
-            ).build(),
+            MediaItem.Builder()
+                .setMediaId(track.id)
+                .setUri(resolved.url)
+                .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(extras).build())
+                .setMediaMetadata(
+                    MediaMetadata.Builder().setTitle(track.title).setArtist(track.artist)
+                        .setAlbumTitle(track.album)
+                        .setArtworkUri(track.artworkUrl.takeIf { it.isNotBlank() }?.let(Uri::parse))
+                        .build(),
+                ).build(),
         )
         mc.playbackParameters = PlaybackParameters(_uiState.value.playbackSpeed, _uiState.value.playbackPitch)
         pushDspState()

@@ -108,8 +108,19 @@ class MediaHubEcosystemClient(
         val jfKey = configStore.current.jellyfinApiKey
         if (jfBase.isBlank() || jfKey.isBlank()) return@withContext emptyList()
         runCatching {
+            val jfCfg = de.faserf.cinemaproto.vault.MediaServerConfig(
+                id = "eco-fallback",
+                name = "Jellyfin",
+                kind = de.faserf.cinemaproto.vault.MediaServerKind.JELLYFIN,
+                baseUrls = listOf(jfBase),
+                deviceId = configStore.current.deviceId.ifBlank { "cevlon-eco" },
+                token = jfKey,
+            )
+            val transport = de.faserf.cinemaproto.api.MediaServerHttpTransport(jfCfg, httpClient = http)
+            val uid = transport.resolveUserIdFallback()?.first ?: return@runCatching emptyList()
             val req = Request.Builder()
-                .url("$jfBase/Items/Resume?Limit=16&Fields=Overview,SeriesName&api_key=$jfKey")
+                .url("$jfBase/Users/$uid/Items/Resume?Limit=16&Fields=Overview,SeriesName&api_key=$jfKey")
+                .header("Authorization", transport.authHeader)
                 .header("X-Emby-Token", jfKey)
                 .build()
             http.newCall(req).execute().use { resp ->
@@ -131,7 +142,7 @@ class MediaHubEcosystemClient(
                                 subtitle = o.optString("SeriesName").ifBlank { o.optString("Overview").take(90) },
                                 source = "jellyfin",
                                 imageUrl = "$jfBase/Items/$id/Images/Backdrop?maxWidth=720&api_key=$jfKey",
-                                streamUrl = "$jfBase/Videos/$id/master.m3u8?api_key=$jfKey",
+                                streamUrl = "$jfBase/Videos/$id/master.m3u8?MediaSourceId=$id&DeviceId=${configStore.current.deviceId.ifBlank { "cevlon-eco" }}&api_key=$jfKey",
                                 progress = if (dur > 0L) (pos.toFloat() / dur.toFloat()).coerceIn(0f, 1f) else 0f,
                                 mediaType = o.optString("Type", "Movie").lowercase(),
                                 overview = o.optString("Overview"),

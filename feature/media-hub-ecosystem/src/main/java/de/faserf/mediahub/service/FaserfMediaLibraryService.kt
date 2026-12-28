@@ -54,14 +54,15 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             .addInterceptor { chain ->
                 val req = chain.request()
                 val reqUrl = req.url.toString()
+                val vaultCfg = runCatching { FaserfPlaybackController.peekInstance()?.serverMusicRepo?.currentConfig() }.getOrNull()
                 val resolved = MusicStreamAuthPolicy.resolveHeadersForRequest(
                     requestUrl = reqUrl,
                     explicitHeaders = urlHeaders[reqUrl].orEmpty(),
                     hasExplicitAuthorization = req.header("Authorization") != null,
                     mediaHubUrl = configStore.current.mediaHubUrl,
                     mediaHubToken = configStore.current.mediaHubToken,
-                    jellyfinUrl = configStore.current.jellyfinUrl,
-                    jellyfinToken = configStore.current.jellyfinApiKey,
+                    jellyfinUrl = vaultCfg?.primaryBaseUrl?.takeIf { it.isNotBlank() } ?: configStore.current.jellyfinUrl,
+                    jellyfinToken = vaultCfg?.token?.takeIf { it.isNotBlank() } ?: configStore.current.jellyfinApiKey,
                 )
                 val builder = req.newBuilder()
                 resolved.forEach { (k, v) -> builder.header(k, v) }
@@ -194,6 +195,34 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         mediaLibrarySession = MediaLibrarySession.Builder(this, forwardingPlayer, callback)
             .setSessionActivity(sessionActivityIntent)
             .build()
+        engine.onActivePlayerChanged = { nextPlayer ->
+            standbyListenerPlayer?.removeListener(standbyPlayerListener)
+            standbyListenerPlayer = nextPlayer
+            nextPlayer.addListener(standbyPlayerListener)
+            standbyController?.notifyPlaybackState(nextPlayer.isPlaying)
+            mediaLibrarySession?.player = object : ForwardingPlayer(nextPlayer) {
+                override fun getAvailableCommands(): Player.Commands =
+                    super.getAvailableCommands().buildUpon()
+                        .add(COMMAND_SEEK_TO_NEXT)
+                        .add(COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
+                        .add(COMMAND_SEEK_TO_PREVIOUS)
+                        .add(COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM)
+                        .build()
+                override fun isCommandAvailable(command: Int): Boolean = when (command) {
+                    COMMAND_SEEK_TO_NEXT, COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+                    COMMAND_SEEK_TO_PREVIOUS, COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM -> true
+                    else -> super.isCommandAvailable(command)
+                }
+                override fun seekToNext() {
+                    if (super.hasNextMediaItem()) super.seekToNext() else controllerProvider().skipNext()
+                }
+                override fun seekToNextMediaItem() = seekToNext()
+                override fun seekToPrevious() {
+                    if (super.hasPreviousMediaItem()) super.seekToPrevious() else controllerProvider().skipPrevious()
+                }
+                override fun seekToPreviousMediaItem() = seekToPrevious()
+            }
+        }
         standbyController = FaserfMediaSessionController(
             context = this,
             onPausePlayback = {

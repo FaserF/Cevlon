@@ -280,7 +280,28 @@ internal fun ShelvesAndLibrarySection(
                 }
             } else {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(filteredLibrary, key = { it.id }) { t -> TrackCard(t) { onPlay(t, filteredLibrary) } }
+                    items(filteredLibrary.mapIndexed { i, t -> i to t }, key = { (i, t) -> "lib_${i}_${t.source}_${t.id}" }) { (_, t) ->
+                        TrackCard(t) { onPlay(t, filteredLibrary) }
+                    }
+                }
+            }
+            if (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) {
+                Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(ui.serverMusic.tracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) ->
+                        TrackCard(t) { onPlay(t, ui.serverMusic.tracks) }
+                    }
+                }
+            }
+            if (ui.localTracks.isNotEmpty()) {
+                Text("Local & Offline Audio", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                val locals = ui.localTracks.map { loc ->
+                    PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local")
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    items(locals.mapIndexed { i, t -> i to t }, key = { (i, t) -> "loc_${i}_${t.id}" }) { (_, t) ->
+                        TrackCard(t) { onPlay(t, locals) }
+                    }
                 }
             }
         }
@@ -338,7 +359,19 @@ internal fun ShelvesAndLibrarySection(
                 }
             }
         }
-        if (recShelves.isEmpty() && aiPlaylistShelf == null && filteredHomeShelves.isEmpty() && filteredProviderShelves.isEmpty()) {
+        if (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) {
+            item(key = "server_music_rail") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    RecShelfHeader("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", "Direct", ui.serverMusic.tracks.size)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                        items(ui.serverMusic.tracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_home_${i}_${t.id}" }) { (_, t) ->
+                            TrackCard(t) { onPlay(t, ui.serverMusic.tracks) }
+                        }
+                    }
+                }
+            }
+        }
+        if (recShelves.isEmpty() && aiPlaylistShelf == null && filteredHomeShelves.isEmpty() && filteredProviderShelves.isEmpty() && ui.serverMusic.tracks.isEmpty()) {
             item(key = "empty_state") {
                 if (ui.isLoadingCatalog) {
                     de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 180.dp, count = 5, cardWidth = 190.dp, aspectRatio = 1f)
@@ -371,7 +404,9 @@ internal fun SearchSection(
             ActionChip("Synthwave") { query = "synthwave"; controller.searchCatalog(query, ui.activeProviderFilter) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            items(ui.searchResults, key = { it.id }) { t -> TrackCard(t) { onPlay(t, ui.searchResults) } }
+            items(ui.searchResults.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srch_${i}_${t.source}_${t.id}" }) { (_, t) ->
+                TrackCard(t) { onPlay(t, ui.searchResults) }
+            }
         }
     }
 }

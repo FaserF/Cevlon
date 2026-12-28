@@ -59,22 +59,11 @@ class JellyfinMusicRepository(
         if (base.isBlank() || token.isBlank()) return cfg
         val cacheKey = "$base|${token.hashCode()}"
         resolvedUserIds[cacheKey]?.let { return cfg.copy(userId = it) }
-        val resolved = withContext(Dispatchers.IO) {
-            runCatching {
-                val req = Request.Builder()
-                    .url("$base/${"Users"}/Me")
-                    .header("X-Emby-Token", token)
-                    .header("Authorization", "MediaBrowser Token=\"$token\"")
-                    .build()
-                httpClient.newCall(req).execute().use { resp ->
-                    if (!resp.isSuccessful) return@use null
-                    val id = JSONObject(resp.body?.string().orEmpty()).optString("Id").trim()
-                    id.takeIf { it.isNotEmpty() }
-                }
-            }.onFailure {
-                FaserfLogger.w(TAG, "Failed to resolve Users/Me UUID", it)
-            }.getOrNull()
-        }
+        val resolved = runCatching {
+            MediaServerHttpTransport(cfg, httpClient = httpClient).resolveUserIdFallback()?.first
+        }.onFailure {
+            FaserfLogger.w(TAG, "Failed to resolve Users/Me or /Users UUID", it)
+        }.getOrNull()
         if (resolved != null) {
             resolvedUserIds[cacheKey] = resolved
             return cfg.copy(userId = resolved)
@@ -169,6 +158,57 @@ class JellyfinMusicRepository(
             FaserfLogger.w(TAG, "Failed to fetch lyrics for $trackId", ex)
             emptyList()
         }
+    }
+
+    suspend fun buildStreamUrlResolved(trackId: String, preset: MusicBitratePreset): String? {
+        val rawCfg = configProvider() ?: return null
+        val api = musicApi(resolveUserIdIfNeeded(rawCfg)) ?: return null
+        return runCatching { api.buildAudioStreamUrl(trackId, preset) }
+            .onFailure { FaserfLogger.w(TAG, "Failed to build resolved audio stream URL for $trackId", it) }
+            .getOrNull()
+    }
+
+    suspend fun searchTracks(query: String, limit: Int = 10): List<PlaybackTrack> {
+        val q = query.trim()
+        if (q.isEmpty()) return emptyList()
+        val rawCfg = configProvider() ?: return emptyList()
+        val cfg = resolveUserIdIfNeeded(rawCfg)
+        val uid = cfg.userId?.takeIf { it.isNotBlank() && !it.equals("me", ignoreCase = true) } ?: return emptyList()
+        val transport = MediaServerHttpTransport(cfg, httpClient = httpClient)
+        return runCatching {
+            val json = transport.getJsonObject(
+                "/Users/$uid/Items",
+                mapOf(
+                    "SearchTerm" to q,
+                    "IncludeItemTypes" to "Audio",
+                    "Recursive" to "true",
+                    "Limit" to limit.toString(),
+                    "Fields" to "Artists,Album,RunTimeTicks",
+                ),
+            )
+            val arr = json.optJSONArray("Items") ?: return@runCatching emptyList()
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val id = o.optString("Id").takeIf { it.isNotBlank() } ?: continue
+                    val artists = o.optJSONArray("Artists")
+                    val firstArtist = if (artists != null && artists.length() > 0) artists.optString(0) else ""
+                    add(
+                        PlaybackTrack(
+                            id = id,
+                            uri = id,
+                            title = o.optString("Name", id),
+                            artist = firstArtist,
+                            album = o.optString("Album"),
+                            artworkUrl = "${cfg.primaryBaseUrl.trimEnd('/')}/Items/$id/Images/Primary?maxWidth=400",
+                            durationMs = (o.optLong("RunTimeTicks", 0L) / 10_000L).coerceAtLeast(0L),
+                            source = cfg.kind.name.lowercase(),
+                            serverId = cfg.id,
+                        ),
+                    )
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 
     fun buildStreamUrl(trackId: String, preset: MusicBitratePreset): String? {

@@ -55,6 +55,7 @@ object MediaHubCatalogParser {
         if (id.isBlank() && title.isBlank()) return null
         return PlaybackTrack(
             id = id.ifBlank { title.hashCode().toString() },
+            uri = obj.optString("uri").ifBlank { obj.optString("spotify_url") },
             title = title.ifBlank { id },
             artist = obj.optString("artist").ifBlank { obj.optString("subtitle") },
             album = obj.optString("album"),
@@ -64,6 +65,12 @@ object MediaHubCatalogParser {
                 .ifBlank { obj.optString("image") },
             durationMs = obj.optLong("duration_ms").takeIf { it > 0L }
                 ?: (obj.optLong("duration") * 1000L).coerceAtLeast(0L),
+            source = obj.optString("source")
+                .ifBlank { obj.optString("provider") }
+                .ifBlank { obj.optString("origin") },
+            streamUrl = obj.optString("stream_url").ifBlank { obj.optString("url") },
+            isrc = obj.optString("isrc"),
+            serverId = obj.optString("server_id"),
         )
     }
 

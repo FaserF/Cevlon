@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -122,7 +123,8 @@ fun MusicAudioTvScreen(
 ) {
     val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val cfg = configStore?.current ?: remember { FaserfRuntimeConfig() }
+    val cfgState by (configStore?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(FaserfRuntimeConfig()) }).collectAsStateWithLifecycle()
+    val cfg = cfgState
 
     var activeTab by remember { mutableStateOf(MusicTvHubTab.HOME) }
     var showFullNowPlaying by remember { mutableStateOf(false) }
@@ -368,7 +370,7 @@ fun MusicAudioTvScreen(
                 }
             } else null,
         ) {
-            Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp)) {
+            Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp).focusRequester(entryFocus)) {
                 when (activeTab) {
                     MusicTvHubTab.HOME, MusicTvHubTab.LIBRARY -> ShelvesAndLibrarySection(
                         ui = ui,
@@ -396,8 +398,14 @@ fun MusicAudioTvScreen(
                             )
                         },
                     )
-                    MusicTvHubTab.SAMPLES -> de.faserf.mediahub.phone.MusicSamplesTabView(controller = controller)
-                    MusicTvHubTab.RADIO -> de.faserf.mediahub.phone.MusicRadioAndPodcastsTabView(controller = controller)
+                    MusicTvHubTab.SAMPLES -> LocalTvSection(ui, controller) { t, q ->
+                        controller.playTrack(t, q)
+                        showFullNowPlaying = true
+                    }
+                    MusicTvHubTab.RADIO -> RadioTvSection(ui, controller) { t, q ->
+                        controller.playTrack(t, q)
+                        showFullNowPlaying = true
+                    }
                     MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q ->
                         controller.playTrack(t, q)
                         showFullNowPlaying = true

@@ -154,7 +154,7 @@ fun FaserfPlaybackController.searchCatalog(
 
 internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: PlaybackTrack) {
     val provider = MusicSourceProvider.fromRaw(track.source)
-    val lines = when {
+    var lines = when {
         provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY ->
             serverMusicRepo.fetchLyrics(track.id)
         configStore.current.mediaHubConfigured ->
@@ -162,6 +162,14 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
                 multiProviderApi.fetchLyrics(track.title, track.artist, track.durationMs, track.id),
             )
         else -> emptyList()
+    }
+    if (lines.isEmpty() && track.title.isNotBlank()) {
+        val lrclib = lrclibLyrics.fetchLyrics(track.title, track.artist, track.album, track.durationMs)
+        if (lrclib != null && lrclib.lines.isNotEmpty()) {
+            lines = lrclib.lines.map { l ->
+                de.faserf.designsystem.lyrics.LyricLine(startMs = l.startMs, endMs = l.endMs, text = l.text, words = emptyList())
+            }
+        }
     }
     if (_uiState.value.track?.id == track.id && lines.isNotEmpty()) {
         _uiState.value = _uiState.value.copy(lyrics = lines)

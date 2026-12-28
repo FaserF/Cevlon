@@ -43,6 +43,7 @@ internal class DualDeckPlayerEngine(
     private val stateMachine = DualDeckStateMachine()
     private val handler = Handler(Looper.getMainLooper())
     private var crossfadeJob: Runnable? = null
+    var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
 
     val playerA: ExoPlayer = buildPlayer(context, dspA, mediaSourceFactory, audioAttributes)
     val playerB: ExoPlayer = buildPlayer(context, dspB, mediaSourceFactory, audioAttributes)
@@ -200,6 +201,7 @@ internal class DualDeckPlayerEngine(
                     stateMachine.commitDeckSwap()
                     currentActiveSlot = if (currentActiveSlot == DeckSlot.A) DeckSlot.B else DeckSlot.A
                     crossfadeJob = null
+                    onActivePlayerChanged?.invoke(activePlayer)
                     onComplete()
                 } else {
                     handler.postDelayed(this, 40L)
