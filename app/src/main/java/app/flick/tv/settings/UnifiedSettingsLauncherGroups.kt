@@ -12,6 +12,7 @@ import app.flick.tv.phone.PhoneIconSpacing
 import app.flick.tv.phone.PhoneLauncherConfig
 import app.flick.tv.phone.PhoneLauncherPrefsStore
 import app.flick.tv.phone.PhoneQsbAiTarget
+import app.flick.tv.phone.PhoneWorkProfileMode
 import de.faserf.settingsui.SettingsCardGroup
 import de.faserf.settingsui.SettingsChoiceOption
 import de.faserf.settingsui.SettingsEntry
@@ -344,6 +345,18 @@ internal fun buildLauncherDrawerSearchGroups(
                         SettingsChoiceOption("100", "100%", "Solid"),
                     ),
                     onSelect = { id -> store.update { it.copy(drawerOpacity = (id.toIntOrNull() ?: 78).coerceIn(45, 100) / 100f) } },
+                ),
+                SettingsEntry.SingleChoice(
+                    id = "phone_work_profile_mode", title = "Work Profile Mode",
+                    summary = "Separate Work tab (Business) or unified App Drawer with '2' badge (Duplicate Apps, e.g. Island)",
+                    iconKey = "apps", iconTint = SettingsTone.TEAL,
+                    selectedId = cfg.workProfileMode.name, visibleOn = phoneOnly,
+                    keywords = listOf("work", "business", "arbeit", "island", "duplicate", "duplikat", "clone", "profile", "drawer"),
+                    options = listOf(
+                        SettingsChoiceOption(PhoneWorkProfileMode.BUSINESS.name, "Business", "Separate Work tab, pause toggle & briefcase badge"),
+                        SettingsChoiceOption(PhoneWorkProfileMode.DUPLICATE.name, "Duplicate Apps", "Unified drawer & search with '2' badge on cloned apps"),
+                    ),
+                    onSelect = { id -> store.setWorkProfileModeExplicit(if (id == PhoneWorkProfileMode.DUPLICATE.name) PhoneWorkProfileMode.DUPLICATE else PhoneWorkProfileMode.BUSINESS) },
                 ),
                 SettingsEntry.Toggle(
                     id = "phone_drawer_chips", title = "Drawer Category Chips",

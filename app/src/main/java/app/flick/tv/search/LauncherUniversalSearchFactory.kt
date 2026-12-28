@@ -75,6 +75,8 @@ object LauncherUniversalSearchFactory {
                 excludedProvider = excludedProvider,
                 indexProvider = indexProvider,
                 appSearchHitsProvider = appSearchHitsProvider,
+                workProfileModeProvider = { prefsStore.state.value.workProfileMode },
+                german = german,
                 onLaunchApp = onLaunchApp,
             ),
             PhoneSmartHomeSearchProvider(

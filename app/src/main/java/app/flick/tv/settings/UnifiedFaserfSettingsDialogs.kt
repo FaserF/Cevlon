@@ -108,11 +108,13 @@ internal fun UnifiedFaserfSettingsDialogs(
     }
     if (showCredits) OpenSourceCreditsDialog(onDismiss = onDismissCredits)
     if (showPresetPicker) {
+        val context = androidx.compose.ui.platform.LocalContext.current
         PresetPickerConfirmDialog(
             currentPreset = LauncherPreset.fromId(cfg.activePreset),
             isTv = isTv,
             onApply = { preset, preserve ->
-                applyLauncherPresetChoice(configStore, tuningStore, preset, isTv, preserve)
+                val phoneStore = if (!isTv) app.flick.tv.phone.PhoneLauncherPrefsStore.get(context) else null
+                applyLauncherPresetChoice(configStore, tuningStore, preset, isTv, preserve, phoneStore)
                 onDismissPresetPicker()
                 onMessage("Preset applied: ${preset.titleEn}")
             },

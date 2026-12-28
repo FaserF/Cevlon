@@ -73,3 +73,8 @@ enum class PhoneSearchBarPosition(val label: String) {
     TOP("Top (Pixel)"),
     HIDDEN("Hidden"),
 }
+
+enum class PhoneWorkProfileMode(val label: String) {
+    BUSINESS("Business"),
+    DUPLICATE("Duplicate Apps"),
+}

@@ -130,6 +130,10 @@ fun SetupWizardDialog(
         selectedPreset = preset
         configStore.applyPreset(preset, isTv = isTv, preserveConnections = true)
         resolvedTuning?.update { LauncherPresetEngine.applyTuningPreset(it, preset, isTv = isTv) }
+        if (!isTv) {
+            app.flick.tv.phone.PhoneLauncherPrefsStore.get(context)
+                .applyPresetWorkProfileMode(preset.id, forceOverride = true)
+        }
     }
 
     fun finishSetup() {

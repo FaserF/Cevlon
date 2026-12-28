@@ -12,6 +12,8 @@ import app.flick.tv.phone.PhoneRecentAppsTracker
 import app.flick.tv.phone.PhoneSearchEngine
 import app.flick.tv.phone.PhoneSearchIndex
 import app.flick.tv.phone.PhoneSystemActions
+import app.flick.tv.phone.PhoneWorkProfileMode
+import app.flick.tv.phone.workAppSubtitle
 import app.flick.tv.phone.smartspace.SystemSignalsCollector
 import de.faserf.search.InlineControl
 import de.faserf.search.ParsedSearchQuery
@@ -28,6 +30,8 @@ class PhoneAppsSearchProvider(
     private val excludedProvider: () -> Set<String>,
     private val indexProvider: () -> PhoneSearchIndex,
     private val appSearchHitsProvider: () -> Set<String>,
+    private val workProfileModeProvider: () -> PhoneWorkProfileMode = { PhoneWorkProfileMode.BUSINESS },
+    private val german: Boolean = true,
     private val onLaunchApp: (AppEntry) -> Unit,
 ) : UniversalSearchProvider {
     override val id: String = "on_device_apps"
@@ -73,7 +77,7 @@ class PhoneAppsSearchProvider(
         kind = SearchResultKind.APP,
         scope = SearchScope.APPS,
         title = app.name,
-        subtitle = if (app.isWorkProfile) "Arbeit" else "",
+        subtitle = if (app.isWorkProfile) workAppSubtitle(workProfileModeProvider(), german) else "",
         iconKey = "apps",
         baseScore = score,
         payload = app,

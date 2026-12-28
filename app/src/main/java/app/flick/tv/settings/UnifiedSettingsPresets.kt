@@ -370,7 +370,9 @@ internal fun applyLauncherPresetChoice(
     preset: LauncherPreset,
     isTv: Boolean,
     preserveConnections: Boolean,
+    phonePrefsStore: app.flick.tv.phone.PhoneLauncherPrefsStore? = null,
 ) {
     configStore.applyPreset(preset, isTv = isTv, preserveConnections = preserveConnections)
     tuningStore?.update { LauncherPresetEngine.applyTuningPreset(it, preset, isTv = isTv) }
+    if (!isTv) phonePrefsStore?.applyPresetWorkProfileMode(preset.id, forceOverride = true)
 }

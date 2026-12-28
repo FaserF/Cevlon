@@ -124,18 +124,15 @@ fun PhoneUniversalSearchDrawer(
     val capabilities by PhoneAppCategorizer.capabilities.collectAsState()
     val aiOverrides by PhoneAppAiCategorizer.overrides.collectAsState()
 
-    val personalApps = remember(apps) {
-        VirtualAppCatalogueBuilder.sortCatalogueAlpha(
-            DuplicateMediaAppLabeler.disambiguateOriginalMediaApps(apps.filter { !it.isWorkProfile && !it.isPrivateSpace }),
-        )
-    }
-    val workApps = remember(apps) {
-        VirtualAppCatalogueBuilder.sortCatalogueAlpha(apps.filter { it.isWorkProfile })
-    }
-    val privateApps = remember(apps) { apps.filter { it.isPrivateSpace } }
     val workProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.WORK } }
     val privateProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.PRIVATE_SPACE } }
-    val hasWorkTab = workProfile != null || workApps.isNotEmpty()
+    val partitions = remember(apps, workProfile, config.workProfileMode) {
+        partitionDrawerApps(apps, workProfile != null, config.workProfileMode)
+    }
+    val personalApps = partitions.primaryApps
+    val workApps = partitions.workApps
+    val privateApps = partitions.privateApps
+    val hasWorkTab = partitions.hasWorkTab
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (hasWorkTab) 2 else 1 })
     val onWorkPage = hasWorkTab && pagerState.currentPage == 1
 

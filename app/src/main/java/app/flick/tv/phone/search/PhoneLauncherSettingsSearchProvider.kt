@@ -197,6 +197,19 @@ class PhoneLauncherSettingsSearchProvider(
             onToggle = { prefsStore.update { it.copy(drawerAiCategorization = !it.drawerAiCategorization) } },
         ),
         SearchableLauncherSetting(
+            "work_profile_mode", "Work-Profil-Modus (Business / Duplikate)", "Launcher › App-Drawer & Suche",
+            listOf("work", "business", "arbeit", "island", "duplikat", "duplicate", "clone", "klon", "profil", "profile"),
+            entryId = "phone_work_profile_mode",
+            toggleState = { prefsStore.state.value.workProfileMode == app.flick.tv.phone.PhoneWorkProfileMode.DUPLICATE },
+            onToggle = {
+                val cur = prefsStore.state.value.workProfileMode
+                prefsStore.setWorkProfileModeExplicit(
+                    if (cur == app.flick.tv.phone.PhoneWorkProfileMode.DUPLICATE) app.flick.tv.phone.PhoneWorkProfileMode.BUSINESS
+                    else app.flick.tv.phone.PhoneWorkProfileMode.DUPLICATE,
+                )
+            },
+        ),
+        SearchableLauncherSetting(
             "live_search_google", "Live-Suche: Google", "Suche › Live-Provider",
             listOf("google", "suggest", "autocomplete", "suche", "search", "live"),
             toggleState = { prefsStore.state.value.liveSearchGoogle },
