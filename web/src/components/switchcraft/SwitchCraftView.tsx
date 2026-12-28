@@ -4,11 +4,13 @@ import {
   CloudCog,
   Layers,
   LayoutDashboard,
+  Mail,
   Monitor,
   MonitorOff,
   Package,
   RefreshCw,
   SearchCode,
+  ShieldCheck,
   Sparkles,
   Terminal,
   Wand2,
@@ -27,13 +29,15 @@ import {
 import { AiHelperDrawer } from "./AiHelperDrawer";
 import { AnalyzerTab } from "./AnalyzerTab";
 import { DashboardTab } from "./DashboardTab";
+import { DirectoryEntraTab } from "./DirectoryEntraTab";
+import { ExchangeTicketsTab } from "./ExchangeTicketsTab";
 import { IntunePackagingTab } from "./IntunePackagingTab";
 import { PackagingWizardTab } from "./PackagingWizardTab";
 import { StacksHistoryTab } from "./StacksHistoryTab";
 import { WindowsLocalToolsTab } from "./WindowsLocalToolsTab";
 import { WingetTab } from "./WingetTab";
 
-export type SwitchCraftTabId = "dashboard" | "analyzer" | "wizard" | "intune" | "winget" | "stacks" | "windows";
+export type SwitchCraftTabId = "dashboard" | "analyzer" | "wizard" | "intune" | "winget" | "stacks" | "windows" | "directory" | "exchange_tickets";
 
 export interface SwitchCraftViewProps {
   optInDisabled?: boolean;
@@ -49,6 +53,8 @@ const TABS: Array<{ id: SwitchCraftTabId; labelKey: string; icon: LucideIcon }> 
   { id: "winget", labelKey: "switchcraft.tab_winget", icon: Package },
   { id: "stacks", labelKey: "switchcraft.tab_stacks", icon: Layers },
   { id: "windows", labelKey: "switchcraft.tab_windows", icon: Terminal },
+  { id: "directory", labelKey: "switchcraft.tab_directory", icon: ShieldCheck },
+  { id: "exchange_tickets", labelKey: "switchcraft.tab_exchange_tickets", icon: Mail },
 ];
 
 function shortTabLabel(label: string): string {
@@ -219,6 +225,8 @@ export function SwitchCraftView({
           {tab === "winget" && <WingetTab disabled={optInDisabled} />}
           {tab === "stacks" && <StacksHistoryTab disabled={optInDisabled} />}
           {tab === "windows" && <WindowsLocalToolsTab agent={agent} disabled={optInDisabled} />}
+          {tab === "directory" && <DirectoryEntraTab />}
+          {tab === "exchange_tickets" && <ExchangeTicketsTab />}
         </div>
       </div>
 

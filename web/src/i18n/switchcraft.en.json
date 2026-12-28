@@ -12,6 +12,8 @@
   "tab_winget": "Winget",
   "tab_stacks": "Stacks & History",
   "tab_windows": "Windows Local Tools",
+  "tab_directory": "Directory & Entra",
+  "tab_exchange_tickets": "Exchange & Tickets",
   "analyzer_drop_title": "Drop installer package here",
   "analyzer_drop_hint": "Supports .exe, .msi, .msix, .pkg, .dmg, and .zip",
   "analyzer_pick_file": "Select installer",

@@ -437,6 +437,24 @@ export const deleteSwitchCraftStack = async (id: string): Promise<void> => {
 export const runWindowsRelayAction = (action: WindowsRelayAction, payload: Record<string, unknown>): Promise<WindowsRelayResult> =>
   apiJson<WindowsRelayResult>(`/api/v1/switchcraft/windows-relay/${encodeURIComponent(action)}`, { method: "POST", body: JSON.stringify(payload) });
 
+export const fetchEntraUsers = (search = ""): Promise<{ ok: boolean; users?: Array<{ id: string; displayName?: string; userPrincipalName?: string; accountEnabled?: boolean }> }> =>
+  apiJson(`/api/v1/switchcraft/entra/users?search=${encodeURIComponent(search.trim())}`);
+export const fetchEntraGroups = (): Promise<{ ok: boolean; groups?: Array<{ id: string; displayName?: string }> }> =>
+  apiJson("/api/v1/switchcraft/entra/groups");
+export const runEntraUserAction = (userId: string, action: string, extra: Record<string, unknown> = {}): Promise<{ ok: boolean }> =>
+  apiJson(`/api/v1/switchcraft/entra/users/${encodeURIComponent(userId)}/actions`, {
+    method: "POST",
+    body: JSON.stringify({ action, ...extra }),
+  });
+export const fetchDirectoryUsers = (search = ""): Promise<{ ok: boolean; mode?: string; users?: Array<{ dn?: string; attrs?: Record<string, unknown> }> }> =>
+  apiJson(`/api/v1/switchcraft/directory/users?search=${encodeURIComponent(search.trim())}`);
+export const fetchExchangeMailboxes = (): Promise<{ ok: boolean; mailboxes?: Array<{ id: string; displayName?: string; mail?: string }> }> =>
+  apiJson("/api/v1/switchcraft/exchange/mailboxes");
+export const fetchSwitchCraftTickets = (provider = ""): Promise<{ ok: boolean; provider?: string; tickets?: Array<Record<string, unknown>> }> =>
+  apiJson(`/api/v1/switchcraft/tickets?provider=${encodeURIComponent(provider)}`);
+export const createSwitchCraftTicket = (payload: { provider: string; title: string; description: string; project_key?: string }): Promise<{ ok: boolean; ticket_id?: string }> =>
+  apiJson("/api/v1/switchcraft/tickets", { method: "POST", body: JSON.stringify(payload) });
+
 export function downloadTextFile(filename: string, content: string, mime = "text/plain;charset=utf-8"): void {
   const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);

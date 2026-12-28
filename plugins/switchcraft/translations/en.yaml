@@ -14,6 +14,18 @@ configuration:
   sandbox_default_readonly:
     name: Sandbox Read-Only Default
     description: Mount mapped folders read-only by default in generated Windows Sandbox configs.
+  ldap_url:
+    name: LDAP Server URL
+    description: Optional Active Directory / LDAP server URL (e.g. ldaps://dc.example.org).
+  ldap_base_dn:
+    name: LDAP Base DN
+    description: Base distinguished name used for AD/LDAP user and group queries.
+  jira_base_url:
+    name: Jira Base URL
+    description: Optional Jira Cloud or Server base URL for IT-Ops ticketing.
+  otobo_base_url:
+    name: OTOBO Base URL
+    description: Optional OTOBO/Znuny base URL for IT-Ops ticketing.
 secrets:
   intune_client_secret:
     name: Intune Client Secret
@@ -24,3 +36,12 @@ secrets:
   github_gist_token:
     name: GitHub Gist Token
     description: Optional GitHub token for SwitchCraft Library and Stacks Gist cloud sync and IssueOps switch submissions.
+  ldap_bind_password:
+    name: LDAP Bind Password
+    description: Encrypted password for optional direct LDAP/LDAPS bind authentication.
+  jira_api_token:
+    name: Jira API Token
+    description: Encrypted API token or PAT for Jira REST v2/v3 requests.
+  otobo_password:
+    name: OTOBO Password
+    description: Encrypted GenericInterface password for OTOBO/Znuny ticketing.

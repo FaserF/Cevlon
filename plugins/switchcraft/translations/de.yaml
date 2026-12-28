@@ -14,6 +14,18 @@ configuration:
   sandbox_default_readonly:
     name: Sandbox standardmäßig schreibgeschützt
     description: Bindet freigegebene Ordner in Windows-Sandbox-Dateien standardmäßig schreibgeschützt ein.
+  ldap_url:
+    name: LDAP-Server-URL
+    description: Optionale Active-Directory-/LDAP-Server-URL (z. B. ldaps://dc.example.org).
+  ldap_base_dn:
+    name: LDAP-Basis-DN
+    description: Basis-Distinguished-Name für AD-/LDAP-Benutzer- und Gruppenabfragen.
+  jira_base_url:
+    name: Jira-Basis-URL
+    description: Optionale Jira-Cloud- oder Server-Basis-URL für IT-Ops-Tickets.
+  otobo_base_url:
+    name: OTOBO-Basis-URL
+    description: Optionale OTOBO-/Znuny-Basis-URL für IT-Ops-Tickets.
 secrets:
   intune_client_secret:
     name: Intune-Client-Geheimnis
@@ -24,3 +36,12 @@ secrets:
   github_gist_token:
     name: GitHub-Gist-Token
     description: Optionales GitHub-Token für Cloud-Sync von SwitchCraft-Bibliothek/Stacks per Gist und Community-Switch-IssueOps.
+  ldap_bind_password:
+    name: LDAP-Bind-Passwort
+    description: Verschlüsseltes Passwort für optionale direkte LDAP-/LDAPS-Authentifizierung.
+  jira_api_token:
+    name: Jira-API-Token
+    description: Verschlüsseltes API-Token oder PAT für Jira-REST-v2/v3-Anfragen.
+  otobo_password:
+    name: OTOBO-Passwort
+    description: Verschlüsseltes GenericInterface-Passwort für OTOBO-/Znuny-Tickets.

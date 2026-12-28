@@ -12,6 +12,8 @@
   "tab_winget": "Winget",
   "tab_stacks": "Stacks & Verlauf",
   "tab_windows": "Windows-Tools",
+  "tab_directory": "Directory & Entra",
+  "tab_exchange_tickets": "Exchange & Tickets",
   "analyzer_drop_title": "Installer-Paket hier ablegen",
   "analyzer_drop_hint": "Unterstützt .exe, .msi, .msix, .pkg, .dmg und .zip",
   "analyzer_pick_file": "Installer wählen",

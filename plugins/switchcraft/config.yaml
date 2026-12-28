@@ -45,6 +45,7 @@ entities:
   - "sensor.switchcraft_state: Active status and summary metadata for SwitchCraft"
 actions:
   switchcraft.open: Launch SwitchCraft on the active surface
+  switchcraft.create_ticket: Create a Jira or OTOBO IT-Ops ticket
 events:
   - cevlon.switchcraft_opened
 options:
@@ -53,13 +54,24 @@ options:
   intune_client_id: ""
   enable_ai_helper: false
   sandbox_default_readonly: true
+  ldap_url: ""
+  ldap_base_dn: ""
+  jira_base_url: ""
+  otobo_base_url: ""
 schema:
   enabled: bool
   intune_tenant_id: str
   intune_client_id: str
   enable_ai_helper: bool
   sandbox_default_readonly: bool
+  ldap_url: str
+  ldap_base_dn: str
+  jira_base_url: str
+  otobo_base_url: str
 secrets:
   - intune_client_secret
   - virustotal_api_key
   - github_gist_token
+  - ldap_bind_password
+  - jira_api_token
+  - otobo_password

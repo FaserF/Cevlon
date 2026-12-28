@@ -22,6 +22,9 @@ RELAY_ACTIONS: frozenset[str] = frozenset(
         "brute_force_help",
         "launch_sandbox",
         "sap_admin",
+        "powershell_exec",
+        "ad_query",
+        "exchange_ps",
     }
 )
 

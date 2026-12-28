@@ -26,11 +26,11 @@ describe("SwitchCraftView", () => {
       expect.stringContaining("/api/v1/launcher/plugins/switchcraft/toggle"),
       expect.objectContaining({ method: "POST", body: JSON.stringify({ enabled: true }) }),
     );
-    expect(screen.queryByText(/Exchange/i)).toBeNull();
-    expect(screen.queryByText(/Entra/i)).toBeNull();
+    expect(screen.getByRole("tab", { name: /Directory & Entra/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: /Exchange & Tickets/i })).toBeTruthy();
   });
 
-  it("supports Dashboard, Intune Packaging (no CUSM overlap), AI Helper, and red relay error state", async () => {
+  it("supports Dashboard, Intune Packaging, Enterprise IT-Ops tabs, AI Helper, and red relay error state", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes("/api/v1/switchcraft/windows-agent/status")) {
