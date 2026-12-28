@@ -156,4 +156,99 @@ class DefaultHomeOverridePolicyTest {
         assertFalse(DualNotificationEngine.shouldSuppressFocusSteal(isTv = true, inputFocused = false, isUrgent = true))
         assertEquals(0, DualNotificationEngine.resolveOverlayFlags(isTv = true, inputFocused = false, isUrgent = true) and notFocusable)
     }
+
+    @Test
+    fun rejectsScreenOffKeyguardLockedNonFullscreenAndTransientResolvedClasses() {
+        val basePkg = "com.google.android.apps.nexuslauncher"
+        val baseCls = "com.google.android.apps.nexuslauncher.NexusLauncherActivity"
+
+        // Screen off
+        assertFalse(
+            DefaultHomeOverridePolicy.shouldRedirectToHome(
+                foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                nowMs = 10_000L, bypassUntilMs = 0L, lastRedirectMs = 0L,
+                foregroundClass = baseCls, isScreenInteractive = false,
+            ),
+        )
+        // Keyguard locked
+        assertFalse(
+            DefaultHomeOverridePolicy.shouldRedirectToHome(
+                foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                nowMs = 10_000L, bypassUntilMs = 0L, lastRedirectMs = 0L,
+                foregroundClass = baseCls, isKeyguardLocked = true,
+            ),
+        )
+        // Non-fullscreen overlay/window
+        assertFalse(
+            DefaultHomeOverridePolicy.shouldRedirectToHome(
+                foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                nowMs = 10_000L, bypassUntilMs = 0L, lastRedirectMs = 0L,
+                foregroundClass = baseCls, isFullScreenWindow = false,
+            ),
+        )
+        // Transient/overlay classes rejected even if somehow returned in knownHomeClasses
+        for (bad in listOf(
+            "com.sec.android.app.launcher.NotificationShade",
+            "com.sec.android.app.launcher.EdgePanelActivity",
+            "com.google.android.apps.nexuslauncher.BubbleActivity",
+            "com.android.launcher3.SplitScreenActivity",
+            "com.google.android.apps.nexuslauncher.SmartspaceOverlay",
+        )) {
+            assertFalse(
+                "Expected transient class '$bad' to be rejected",
+                DefaultHomeOverridePolicy.shouldRedirectToHome(
+                    foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                    nowMs = 10_000L, bypassUntilMs = 0L, lastRedirectMs = 0L,
+                    foregroundClass = bad, knownHomeClasses = setOf(bad),
+                ),
+            )
+        }
+        // Phone uses stricter 2s cooldown
+        assertFalse(
+            DefaultHomeOverridePolicy.shouldRedirectToHome(
+                foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                nowMs = 11_700L, bypassUntilMs = 0L, lastRedirectMs = 10_000L,
+                foregroundClass = baseCls, isTv = false,
+            ),
+        )
+        assertTrue(
+            DefaultHomeOverridePolicy.shouldRedirectToHome(
+                foregroundPkg = basePkg, selfPkg = "de.fabiseitz.launcher", overrideEnabled = true,
+                nowMs = 11_700L, bypassUntilMs = 0L, lastRedirectMs = 10_000L,
+                foregroundClass = baseCls, isTv = true,
+            ),
+        )
+    }
+
+    @Test
+    fun circuitBreakerTripsAfterThreeRedirectsAndFormatsGuardStatus() {
+        val breaker = HomeOverrideCircuitBreaker(maxRedirects = 3, windowMs = 15_000L, cooldownMs = 60_000L)
+        assertEquals(0L, breaker.recordRedirect(1_000L))
+        assertEquals(0L, breaker.recordRedirect(5_000L))
+        assertEquals(70_000L, breaker.recordRedirect(10_000L))
+        // After tripping, window is cleared
+        assertEquals(0L, breaker.recordRedirect(12_000L))
+
+        assertEquals(300_000L, DefaultHomeOverridePolicy.SYSTEM_LAUNCHER_BYPASS_MS)
+        assertEquals(
+            "Off",
+            DefaultHomeOverridePolicy.formatGuardStatus(false, isDefaultHome = false, remainingBypassMs = 0L, circuitBreakerActive = false),
+        )
+        assertEquals(
+            "Idle (already default Home)",
+            DefaultHomeOverridePolicy.formatGuardStatus(true, isDefaultHome = true, remainingBypassMs = 0L, circuitBreakerActive = false),
+        )
+        assertEquals(
+            "Paused (2:00 left)",
+            DefaultHomeOverridePolicy.formatGuardStatus(true, isDefaultHome = false, remainingBypassMs = 120_000L, circuitBreakerActive = false),
+        )
+        assertEquals(
+            "Auto-paused (loop guard, 1:00 left)",
+            DefaultHomeOverridePolicy.formatGuardStatus(true, isDefaultHome = false, remainingBypassMs = 60_000L, circuitBreakerActive = true),
+        )
+        assertEquals(
+            "Active",
+            DefaultHomeOverridePolicy.formatGuardStatus(true, isDefaultHome = false, remainingBypassMs = 0L, circuitBreakerActive = false),
+        )
+    }
 }

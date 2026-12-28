@@ -126,7 +126,7 @@ class LauncherNotificationListenerService : NotificationListenerService() {
         val notifBody = "${notifExtras?.getCharSequence("android.title")?.toString().orEmpty()} ${notifExtras?.getCharSequence("android.text")?.toString().orEmpty()}".trim()
         GoogleClockAlarmMonitor.onNotificationPosted(sbn)
         AutomationSystemMonitors.onNotificationEvent(pkg, notifBody, posted = true)
-        if (notifBody.isNotBlank()) AutomationRuntimeBridge.dispatchNotification(pkg, notifBody)
+        if (pkg != packageName && notifBody.isNotBlank()) AutomationRuntimeBridge.dispatchNotification(pkg, notifBody)
         val curMedia = media.value
         if (curMedia.isActive && sbn.notification?.category == android.app.Notification.CATEGORY_TRANSPORT) {
             refreshMediaSession(this)

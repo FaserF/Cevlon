@@ -96,11 +96,16 @@ internal object AutomationPhoneObservers {
                 when (intent.action) {
                     Intent.ACTION_SCREEN_ON -> {
                         AutomationRuntimeBridge.dispatchScreenState(true)
+                        AutomationSensorMonitor.onScreenOrLockStateChanged(ctx)
                         attachBatteryReceiver(ctx)
                         AutomationSystemMonitors.checkWatchedHaNumericRules(ctx, configStore?.current, scope)
                     }
+                    Intent.ACTION_USER_PRESENT -> {
+                        AutomationSensorMonitor.onScreenOrLockStateChanged(ctx)
+                    }
                     Intent.ACTION_SCREEN_OFF -> {
                         AutomationRuntimeBridge.dispatchScreenState(false)
+                        AutomationSensorMonitor.onScreenOrLockStateChanged(ctx)
                         detachBatteryReceiver(ctx)
                     }
                     Intent.ACTION_BATTERY_LOW,
@@ -112,6 +117,7 @@ internal object AutomationPhoneObservers {
         }
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
+            addAction(Intent.ACTION_USER_PRESENT)
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_BATTERY_LOW)
             addAction(Intent.ACTION_POWER_CONNECTED)

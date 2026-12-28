@@ -21,7 +21,7 @@ object SilentDigestNotifier {
     const val GROUP_KEY = "launcher_ai_digest_group"
     const val ACTION_CLEAR_CLUSTER = "de.faserf.hamqtt.ACTION_CLEAR_DIGEST_CLUSTER"
     const val EXTRA_CLUSTER_KEY = "cluster_key"
-    const val DEEP_LINK_URI = "smarthomelauncher://ai-notifications"
+    const val DEEP_LINK_URI = "faserf-app://ai-notifications"
     private const val TAG = "SilentDigestNotifier"
 
     fun ensureChannel(context: Context) {

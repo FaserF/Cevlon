@@ -32,7 +32,9 @@ object SystemLauncherBridge {
     }
 
     fun launchOriginalOsLauncherOnce(context: Context): Boolean {
-        de.faserf.hamqtt.LauncherAccessibilityService.grantTemporaryBypass(30_000L)
+        de.faserf.hamqtt.LauncherAccessibilityService.grantTemporaryBypass(
+            de.faserf.hamqtt.DefaultHomeOverridePolicy.SYSTEM_LAUNCHER_BYPASS_MS,
+        )
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val pm = context.packageManager
         val candidates = runCatching {

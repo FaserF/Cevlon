@@ -2,6 +2,7 @@ package de.faserf.hamqtt
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
+import android.app.KeyguardManager
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
@@ -15,63 +16,7 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import de.faserf.common.DeviceModeHelper
-
-/** Pure policy governing opt-in stock launcher auto-override. */
-object DefaultHomeOverridePolicy {
-    const val DEBOUNCE_MS = 750L
-    const val POLICY_VERSION = 2
-
-    val STOCK_LAUNCHER_PACKAGES = setOf(
-        "com.google.android.apps.nexuslauncher",
-        "com.google.android.tvlauncher",
-        "com.google.android.apps.tv.launcherx",
-        "com.google.android.leanbacklauncher",
-        "com.android.launcher3",
-        "com.sec.android.app.launcher",
-        "com.oneplus.launcher",
-        "com.miui.home",
-        "com.amazon.tv.launcher",
-    )
-
-    /** Strict allowlist of real Home Activity class names (never match generic containers/Recents/IME). */
-    val HOME_ACTIVITY_CLASSES = setOf(
-        "com.google.android.apps.nexuslauncher.NexusLauncherActivity",
-        "com.google.android.apps.tv.launcherx.home.HomeActivity",
-        "com.google.android.apps.tv.launcherx.home.HomeActivityWrapper",
-        "com.google.android.tvlauncher.MainActivity",
-        "com.google.android.leanbacklauncher.MainActivity",
-        "com.android.launcher3.Launcher",
-        "com.amazon.tv.launcher.ui.HomeActivity_vNext",
-        "com.amazon.tv.launcher.ui.HomeActivity",
-    )
-
-    fun defaultEnabledForFormFactor(isTv: Boolean): Boolean = isTv
-
-    fun shouldResetImplicitDefaultOnPhone(isTv: Boolean, storedPolicyVersion: Int): Boolean =
-        !isTv && storedPolicyVersion < POLICY_VERSION
-
-    fun shouldRedirectToHome(
-        foregroundPkg: String,
-        selfPkg: String,
-        overrideEnabled: Boolean,
-        nowMs: Long,
-        bypassUntilMs: Long,
-        lastRedirectMs: Long,
-        foregroundClass: String = "",
-        isDefaultHome: Boolean = false,
-        knownHomeClasses: Set<String> = emptySet(),
-    ): Boolean {
-        if (!overrideEnabled || isDefaultHome) return false
-        if (foregroundPkg.isBlank() || foregroundPkg == selfPkg) return false
-        if (foregroundPkg !in STOCK_LAUNCHER_PACKAGES) return false
-        val cls = foregroundClass.trim()
-        if (cls.isEmpty()) return false
-        if (cls !in HOME_ACTIVITY_CLASSES && cls !in knownHomeClasses) return false
-        if (nowMs < bypassUntilMs) return false
-        if (nowMs - lastRedirectMs < DEBOUNCE_MS) return false
-        return true
-    }
-}
+import de.faserf.common.FaserfLogger
 
 /**
  * Opt-in AccessibilityService supporting global navigation, remote text input,
@@ -98,7 +43,7 @@ class LauncherAccessibilityService : AccessibilityService() {
                         AutomationRuntimeBridge.notifyUserInteraction("app:$pkg")
                     }
                     if (!maybeInterceptOemButton(pkg)) {
-                        maybeOverrideStockLauncher(pkg, cls)
+                        maybeOverrideStockLauncher(pkg, cls, event.isFullScreen)
                     }
                 }
                 checkInputFocusState()
@@ -353,10 +298,15 @@ class LauncherAccessibilityService : AccessibilityService() {
     /** AutoInput helper: sets text on the currently focused editable field. */
     fun typeTextIntoFocused(text: String): Boolean = injectText(text)
 
-    private fun maybeOverrideStockLauncher(pkg: String, cls: String = "") {
+    private fun maybeOverrideStockLauncher(pkg: String, cls: String = "", isFullScreen: Boolean = true) {
         if (!isOverrideStockLauncherEnabled(this)) return
         if (pkg !in DefaultHomeOverridePolicy.STOCK_LAUNCHER_PACKAGES) return
-        if (DefaultHomePersistence.isHomeRoleOrDefaultHeld(this)) return
+        val isDefaultHome = DefaultHomePersistence.isHomeRoleOrDefaultHeld(this)
+        val pm = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        val km = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        val isInteractive = pm?.isInteractive ?: true
+        val isLocked = km?.isKeyguardLocked ?: false
+        val isTv = DeviceModeHelper.isTvHardware(this)
         val now = System.currentTimeMillis()
         val resolvedHomeClasses = resolveKnownHomeClasses(pkg, now)
         if (!DefaultHomeOverridePolicy.shouldRedirectToHome(
@@ -367,13 +317,29 @@ class LauncherAccessibilityService : AccessibilityService() {
                 bypassUntilMs = temporaryBypassUntilMs,
                 lastRedirectMs = lastHomeRedirectMs,
                 foregroundClass = cls,
-                isDefaultHome = false,
+                isDefaultHome = isDefaultHome,
                 knownHomeClasses = resolvedHomeClasses,
+                isScreenInteractive = isInteractive,
+                isKeyguardLocked = isLocked,
+                isFullScreenWindow = isFullScreen,
+                isTv = isTv,
             )
         ) {
             return
         }
+        val breakerUntil = circuitBreaker.recordRedirect(now)
+        if (breakerUntil > now) {
+            circuitBreakerUntilMs = breakerUntil
+            temporaryBypassUntilMs = maxOf(temporaryBypassUntilMs, breakerUntil)
+            FaserfLogger.w(
+                "LauncherA11y",
+                "Home override loop guard tripped after redirecting $pkg/$cls — auto-paused for ${DefaultHomeOverridePolicy.CIRCUIT_BREAKER_COOLDOWN_MS / 1_000L}s",
+            )
+            HomeOverrideDiagnostics.record(this, pkg, cls, now)
+            return
+        }
         lastHomeRedirectMs = now
+        HomeOverrideDiagnostics.record(this, pkg, cls, now)
         val homeIntent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_HOME)
             setPackage(packageName)
@@ -403,6 +369,8 @@ class LauncherAccessibilityService : AccessibilityService() {
         private const val KEY_OVERRIDE_ENABLED = "override_stock_launcher_enabled"
         private const val KEY_OVERRIDE_POLICY_VERSION = "override_stock_launcher_policy_version"
 
+        private val circuitBreaker = HomeOverrideCircuitBreaker()
+
         @Volatile
         var instance: LauncherAccessibilityService? = null
             private set
@@ -414,6 +382,9 @@ class LauncherAccessibilityService : AccessibilityService() {
 
         @Volatile
         private var temporaryBypassUntilMs: Long = 0L
+
+        @Volatile
+        private var circuitBreakerUntilMs: Long = 0L
 
         @Volatile
         private var lastHomeRedirectMs: Long = 0L
@@ -451,9 +422,25 @@ class LauncherAccessibilityService : AccessibilityService() {
                 .apply()
         }
 
-        fun grantTemporaryBypass(durationMs: Long = 30_000L) {
-            temporaryBypassUntilMs = System.currentTimeMillis() + durationMs.coerceAtLeast(1_000L)
+        fun grantTemporaryBypass(durationMs: Long = DefaultHomeOverridePolicy.SYSTEM_LAUNCHER_BYPASS_MS) {
+            val now = System.currentTimeMillis()
+            temporaryBypassUntilMs = maxOf(temporaryBypassUntilMs, now + durationMs.coerceAtLeast(1_000L))
         }
+
+        fun clearBypass() {
+            temporaryBypassUntilMs = 0L
+            circuitBreakerUntilMs = 0L
+            circuitBreaker.reset()
+        }
+
+        fun remainingBypassMs(nowMs: Long = System.currentTimeMillis()): Long =
+            (temporaryBypassUntilMs - nowMs).coerceAtLeast(0L)
+
+        fun isCircuitBreakerActive(nowMs: Long = System.currentTimeMillis()): Boolean =
+            circuitBreakerUntilMs > nowMs
+
+        fun lastRedirectSummary(context: Context? = null): String =
+            HomeOverrideDiagnostics.summary(context)
 
         @Volatile
         var foregroundPackage: String = ""

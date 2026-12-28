@@ -480,9 +480,10 @@ object AutomationRuntimeBridge {
     }
 
     private fun executeResumeMusicHubFirst(ctx: Context): ActionStepResult {
-        val hubLaunched = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://music?autoplay=1")).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
         val sessionPlayed = LauncherNotificationListenerService.sendTransportCommand(ctx, "play")
-        if (hubLaunched || sessionPlayed) return ActionStepResult("media:resume_music_hub", true, if (hubLaunched) "faserf-app://music" else "media_session")
+        if (sessionPlayed) return ActionStepResult("media:resume_session", true, "media_session")
+        val hubLaunched = runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://music?autoplay=1")).setPackage(ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true }.getOrDefault(false)
+        if (hubLaunched) return ActionStepResult("media:resume_music_hub", true, "faserf-app://music")
         for (pkg in listOf("com.spotify.tv.android", "com.google.android.youtube.tvmusic")) {
             val launch = (ctx.packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: ctx.packageManager.getLaunchIntentForPackage(pkg)) ?: continue
             runCatching { ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
