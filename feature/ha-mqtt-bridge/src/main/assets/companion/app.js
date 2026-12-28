@@ -4,6 +4,8 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   let token = localStorage.getItem('tv_companion_token') || '';
   let ws = null;
+  let wsRetryMs = 2500;
+  let wsRetryTimer = null;
   let curDir = 'Download';
   let dnsOn = false;
 
@@ -55,18 +57,22 @@
 
   const connectWs = () => {
     if (!token) return;
+    if (wsRetryTimer) { clearTimeout(wsRetryTimer); wsRetryTimer = null; }
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     ws = new WebSocket(`${proto}://${location.host}/ws?token=${encodeURIComponent(token)}`);
-    ws.onopen = () => { $('#ws-dot').classList.add('ok'); $('#conn-label').textContent = 'Connected (Direct)'; };
+    ws.onopen = () => { wsRetryMs = 2500; $('#ws-dot').classList.add('ok'); $('#conn-label').textContent = 'Connected (Direct)'; };
     ws.onmessage = (ev) => {
       try {
         const msg = JSON.parse(ev.data);
         if (msg.type === 'vitals') renderVitals(msg.data);
-      } catch {}
+      } catch (err) { console.warn('Companion WS message parse failed:', err); }
     };
     ws.onclose = () => {
-      $('#ws-dot').classList.remove('ok'); $('#conn-label').textContent = 'Reconnecting…';
-      setTimeout(connectWs, 2500);
+      $('#ws-dot').classList.remove('ok');
+      if (!token) { $('#conn-label').textContent = 'Signed out'; return; }
+      $('#conn-label').textContent = 'Reconnecting…';
+      wsRetryTimer = setTimeout(connectWs, wsRetryMs);
+      wsRetryMs = Math.min(wsRetryMs * 2, 20000);
     };
   };
 
@@ -115,8 +121,13 @@
     $$('[data-cd]').forEach((b) => b.onclick = () => { curDir = b.dataset.cd; loadFiles(); });
     $$('[data-inst]').forEach((b) => b.onclick = async () => {
       $('#install-status').textContent = 'Installing…';
-      const r = await api('/api/v1/install/from_path', { method: 'POST', json: { path: b.dataset.inst } });
-      $('#install-status').textContent = r.ok ? `Installed (${r.via})` : (r.error || 'Failed');
+      try {
+        const r = await api('/api/v1/install/from_path', { method: 'POST', json: { path: b.dataset.inst } });
+        $('#install-status').textContent = r.ok ? `Installed (${r.via})` : (r.error || 'Failed');
+      } catch (err) {
+        $('#install-status').textContent = err?.message || 'Install failed';
+        notifyError('Install error', err);
+      }
     });
   }).catch((err) => notifyError('Files error', err));
 
@@ -199,19 +210,27 @@
       $('#install-status').textContent = d.ok ? `Installed via ${d.via}` : (d.error || 'Failed');
     } catch { $('#install-status').textContent = 'Upload failed'; }
   };
-  $('#dns-toggle').onclick = async () => { await api('/api/v1/tweaks', { method: 'POST', json: { key: 'private_dns', value: dnsOn ? 'off' : 'dns.adguard-dns.com' } }); loadTweaks(); };
-  const tclAoBtn = $('#tcl-audio-only-btn'); if (tclAoBtn) tclAoBtn.onclick = async () => { await api('/api/v1/tv/tcl/audio_only', { method: 'POST', json: {} }); loadTclTv(); };
-  const tclOutSel = $('#tcl-audio-output-sel'); if (tclOutSel) tclOutSel.onchange = async () => { await api('/api/v1/tv/tcl/audio_output', { method: 'POST', json: { output: tclOutSel.value } }); loadTclTv(); };
-  const tclSetBtn = $('#tcl-settings-btn'); if (tclSetBtn) tclSetBtn.onclick = () => api('/api/v1/tv/tcl/settings', { method: 'POST', json: { section: 'main' } });
+  $('#dns-toggle').onclick = async () => {
+    await api('/api/v1/tweaks', { method: 'POST', json: { key: 'private_dns', value: dnsOn ? 'off' : 'dns.adguard-dns.com' } }).catch((err) => notifyError('DNS error', err));
+    loadTweaks();
+  };
+  const tclAoBtn = $('#tcl-audio-only-btn'); if (tclAoBtn) tclAoBtn.onclick = async () => { await api('/api/v1/tv/tcl/audio_only', { method: 'POST', json: {} }).catch((err) => notifyError('Audio-only error', err)); loadTclTv(); };
+  const tclOutSel = $('#tcl-audio-output-sel'); if (tclOutSel) tclOutSel.onchange = async () => { await api('/api/v1/tv/tcl/audio_output', { method: 'POST', json: { output: tclOutSel.value } }).catch((err) => notifyError('Audio output error', err)); loadTclTv(); };
+  const tclSetBtn = $('#tcl-settings-btn'); if (tclSetBtn) tclSetBtn.onclick = () => api('/api/v1/tv/tcl/settings', { method: 'POST', json: { section: 'main' } }).catch((err) => notifyError('Settings error', err));
   const tclAuditBtn = $('#tcl-audit-btn'); if (tclAuditBtn) tclAuditBtn.onclick = loadTclAudit;
-  const tclOptAllBtn = $('#tcl-optimize-all-btn'); if (tclOptAllBtn) tclOptAllBtn.onclick = async () => { await api('/api/v1/tv/tcl/optimize', { method: 'POST', json: { id: 'all' } }); loadTclAudit(); };
-  $$('[data-anim]').forEach((b) => b.onclick = async () => { await api('/api/v1/tweaks', { method: 'POST', json: { key: 'animation_scale', value: b.dataset.anim } }); loadTweaks(); });
-  $('#clear-cache-btn').onclick = () => api('/api/v1/tweaks', { method: 'POST', json: { key: 'clear_caches', value: '' } });
+  const tclOptAllBtn = $('#tcl-optimize-all-btn'); if (tclOptAllBtn) tclOptAllBtn.onclick = async () => { await api('/api/v1/tv/tcl/optimize', { method: 'POST', json: { id: 'all' } }).catch((err) => notifyError('Optimize error', err)); loadTclAudit(); };
+  $$('[data-anim]').forEach((b) => b.onclick = async () => { await api('/api/v1/tweaks', { method: 'POST', json: { key: 'animation_scale', value: b.dataset.anim } }).catch((err) => notifyError('Animation error', err)); loadTweaks(); });
+  $('#clear-cache-btn').onclick = () => api('/api/v1/tweaks', { method: 'POST', json: { key: 'clear_caches', value: '' } }).catch((err) => notifyError('Cache clear error', err));
   $('#shell-run').onclick = async () => {
     const cmd = $('#shell-input').value.trim(); if (!cmd) return;
     $('#shell-out').textContent = 'Running…';
-    const r = await api('/api/v1/shell', { method: 'POST', json: { command: cmd } });
-    $('#shell-out').textContent = r.ok ? (r.output || '(no output)') : (r.error || 'Error');
+    try {
+      const r = await api('/api/v1/shell', { method: 'POST', json: { command: cmd } });
+      $('#shell-out').textContent = r.ok ? (r.output || '(no output)') : (r.error || 'Error');
+    } catch (err) {
+      $('#shell-out').textContent = err?.message || 'Error';
+      notifyError('Shell error', err);
+    }
   };
   $$('.nav').forEach((n) => n.onclick = () => {
     $$('.nav').forEach((x) => x.classList.remove('active')); n.classList.add('active');
