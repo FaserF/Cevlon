@@ -2,7 +2,7 @@
 readme:
   managed: false
   owner: FaserF
-  repo_name: cevlon
+  repo_name: smarthome-launcher
   banner:
     mode: github
 keep_local_workflows:
@@ -18,9 +18,9 @@ frontend:
   mode: web-spa
 testing:
   container_e2e: true
-  container_port: "8198"
-  api_health_url: "http://127.0.0.1:8198/api/health"
-  e2e_routes: "/"
+  container_port: '8198'
+  api_health_url: http://127.0.0.1:8198/api/health
+  e2e_routes: /
   pwa_check: true
   ux_compliance: true
   static_e2e: false

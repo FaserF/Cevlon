@@ -1,8 +1,6 @@
 name: Maintenance & Artifact Cleanup
 
 on:
-  pull_request:
-    types: [closed]
   workflow_dispatch:
 
 permissions:
@@ -17,9 +15,4 @@ concurrency:
 jobs:
   maintenance:
     uses: FaserF/repo-template/.github/workflows/reusable-maintenance.yml@v12
-    with:
-      enable_ghcr_cleanup: true
-      ghcr_package_name: cevlon-hub # @identity:imagePackageName
-      refresh_stats: true
-      template_ref: v12
     secrets: inherit
