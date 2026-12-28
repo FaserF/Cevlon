@@ -125,13 +125,13 @@ private object Win32NamedEvent {
         val handle = createEventW.invokeExact(MemorySegment.NULL, 1, 1, nameSeg) as MemorySegment
         val addr = handle.address()
         if (addr == 0L) return 0L
-        val _ = setEvent.invokeExact(handle) as Int
+        setEvent.invokeExact(handle) as Int
         addr
     }
 
     fun resetAndClose(handleAddr: Long) {
         val handle = MemorySegment.ofAddress(handleAddr)
-        val _ = resetEvent.invokeExact(handle) as Int
-        val _ = closeHandle.invokeExact(handle) as Int
+        resetEvent.invokeExact(handle) as Int
+        closeHandle.invokeExact(handle) as Int
     }
 }
