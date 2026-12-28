@@ -84,7 +84,7 @@ object AutomationRuntimeBridge {
             },
         )
         val existing = eng.rules.value
-        val defaults = SmartAutomationPresets.all() + DevAccessPresenceCoordinator.buildDefaultRules()
+        val defaults = SmartAutomationPresets.all() + DevAccessPresenceCoordinator.buildDefaultRules() + TailscaleSmartVpnCoordinator.buildDefaultRules()
         if (existing.isEmpty()) {
             eng.setRules(defaults)
         } else {
@@ -122,6 +122,7 @@ object AutomationRuntimeBridge {
 
     fun dispatchForegroundApp(packageName: String) {
         if (packageName.isBlank()) return
+        appContext?.let { ctx -> TailscaleSmartVpnCoordinator.onForegroundPackageChanged(ctx, packageName, activeScope, isRuleEnabled(TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE)) }
         evaluateAsync(AutomationEvent(foregroundPackage = packageName, hourOfDay = currentHour()))
     }
 
@@ -209,16 +210,11 @@ object AutomationRuntimeBridge {
 
     fun dispatchUrlDomain(urlOrDomain: String) {
         if (urlOrDomain.isBlank()) return
-        evaluateAsync(
-            AutomationEvent(
-                activeUrlOrDomain = urlOrDomain,
-                isAtHomeWifi = HomePresenceMonitor.lastAtHome,
-                wifiSsid = HomePresenceMonitor.lastSsid,
-                dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(),
-                hourOfDay = currentHour(),
-            ),
-        )
+        appContext?.let { ctx -> TailscaleSmartVpnCoordinator.onUrlDomainObserved(ctx, urlOrDomain, HomePresenceMonitor.lastAtHome, activeScope, isRuleEnabled("preset_tailscale_ondemand_pwa")) }
+        evaluateAsync(AutomationEvent(activeUrlOrDomain = urlOrDomain, isAtHomeWifi = HomePresenceMonitor.lastAtHome, wifiSsid = HomePresenceMonitor.lastSsid, dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(), hourOfDay = currentHour()))
     }
+
+    private fun isRuleEnabled(ruleId: String): Boolean = engine?.rules?.value?.any { it.id == ruleId && it.enabled } == true
 
     fun dispatchBedtimeMode(active: Boolean) {
         evaluateAsync(
@@ -392,6 +388,9 @@ object AutomationRuntimeBridge {
 
     private suspend fun executeAction(rule: AutomationRule, action: ActionSpec): ActionStepResult {
         val ctx = appContext ?: return ActionStepResult(action::class.java.simpleName, false, "Context not ready")
+        if (action is ActionSpec.TailscaleToggle && (rule.id == "preset_tailscale_ondemand_pwa" || rule.id == TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE)) {
+            return ActionStepResult("tailscale", true, "skipped_coordinator_managed")
+        }
         return RoutineLiveProgressNotifier.runWithProgress(ctx, rule, action) {
             when (action) {
                 is ActionSpec.ExplicitBroadcastIntent -> executeExplicitIntent(ctx, action)

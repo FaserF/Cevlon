@@ -259,9 +259,11 @@ internal class FleetUpdateCheckers(
                 updatedAtMs = System.currentTimeMillis(),
             )
         }
-        val newer = res.latestVersion.isNotBlank() &&
+        val normLatest = normalizePlayStoreVersion(res.latestVersion)
+        val normInstalled = normalizePlayStoreVersion(installed.versionName)
+        val newer = normLatest.isNotBlank() &&
             (if (res.versionCode > 0L && installed.versionCode > 0L) res.versionCode > installed.versionCode
-            else VersionPrecedence.isNewer(res.latestVersion, installed.versionName))
+            else VersionPrecedence.isNewer(normLatest, normInstalled))
         val manualDownloadOnly = newer && res.downloadUrl.isBlank() && res.manualFallbackUrl.isNotBlank()
         val subtitle = when {
             manualDownloadOnly -> "v${res.latestVersion} available on ${res.source.label} · Tap Store to download"

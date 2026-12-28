@@ -149,9 +149,13 @@ internal object AutomationActionExecutors {
     }
 
     private fun toggleTailscale(ctx: Context, connect: Boolean): ActionStepResult = runCatching {
-        val action = if (connect) "com.tailscale.ipn.CONNECT_VPN" else "com.tailscale.ipn.DISCONNECT_VPN"
-        ctx.sendBroadcast(Intent(action).setClassName("com.tailscale.ipn", "com.tailscale.ipn.IPNReceiver"))
-        ActionStepResult("tailscale", true, if (connect) "connect" else "disconnect")
+        val cmd = if (connect) {
+            TailscaleBroadcastCommand(TailscaleSmartVpnCoordinator.ACTION_CONNECT)
+        } else {
+            TailscaleBroadcastCommand(TailscaleSmartVpnCoordinator.ACTION_DISCONNECT)
+        }
+        val ok = TailscaleSmartVpnCoordinator.sendBroadcastCommand(ctx, cmd)
+        ActionStepResult("tailscale", ok, if (connect) "connect" else "disconnect")
     }.getOrElse { ActionStepResult("tailscale", false, it.message.orEmpty()) }
 
     private fun publishHaIntegration(

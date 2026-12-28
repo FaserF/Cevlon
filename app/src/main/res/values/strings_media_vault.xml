@@ -23,6 +23,11 @@
     <string name="auto_wizard_light_pct">Light brightness</string>
     <string name="auto_wizard_scene">Optional HA scene / script</string>
     <string name="auto_wizard_filter_ha">Search HA entities…</string>
+    <string name="auto_wizard_ts_domains">Tailnet domain patterns (comma-sep)</string>
+    <string name="auto_wizard_ts_packages">App packages for Exit Node (comma-sep)</string>
+    <string name="auto_wizard_ts_exit_node">Tailscale exit node name / FQDN</string>
+    <string name="auto_wizard_ts_allow_lan">Allow LAN access while on exit node</string>
+    <string name="auto_wizard_ts_cooldown">Disconnect cooldown</string>
     <string name="routine_confirm_toggle">Ask via notification before running</string>
     <string name="routine_confirm_prompt_label">Optional confirmation prompt</string>
     <string name="biometric_default_subtitle">Confirm your identity</string>

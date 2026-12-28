@@ -19,6 +19,7 @@ import de.faserf.hamqtt.DevAccessPresenceCoordinator
 import de.faserf.hamqtt.DistinctChimePlayer
 import de.faserf.hamqtt.HomePresenceMonitor
 import de.faserf.hamqtt.PrivilegeCommandExecutor
+import de.faserf.hamqtt.TailscaleSmartVpnCoordinator
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +64,7 @@ internal object AutomationDebugCommands {
                 .put("self_adb_protected", DevAccessPresenceCoordinator.isSelfAdbProtected(cfg.localAdbEnabled, shizukuActive))
                 .put("rule_count", rules.size)
                 .put("enabled_rules", enabledArr)
+                .put("tailscale_smart_vpn", TailscaleSmartVpnCoordinator.statusJson(context))
                 .put("last_runs", runsArr)
         }
         "automation_set_home_ssid" -> {
@@ -87,6 +89,22 @@ internal object AutomationDebugCommands {
                 "dev_access_off" -> AutomationRuntimeBridge.dispatchCustomBroadcast(DevAccessPresenceCoordinator.ACTION_DEV_ACCESS_OFF)
                 "tailnet_on" -> DevAccessPresenceCoordinator.onPresenceStateChanged(HomePresenceMonitor.lastAtHome, true, ioScope)
                 "tailnet_off" -> DevAccessPresenceCoordinator.onPresenceStateChanged(HomePresenceMonitor.lastAtHome, false, ioScope)
+                "tailnet_url" -> {
+                    val url = intent.getStringExtra("url").orEmpty()
+                    val forceAway = intent.getBooleanExtra("force_away", false)
+                    val atHome = if (forceAway) false else HomePresenceMonitor.lastAtHome
+                    val enabled = AutomationRuntimeBridge.ensureInitialized(context).rules.value.any { it.id == SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA && it.enabled }
+                    TailscaleSmartVpnCoordinator.onUrlDomainObserved(context, url, atHome, ioScope, enabled)
+                }
+                "exit_node_app_enter" -> {
+                    val pkg = intent.getStringExtra("package").orEmpty().ifBlank { TailscaleSmartVpnCoordinator.DEFAULT_GEMINI_PACKAGE }
+                    val enabled = AutomationRuntimeBridge.ensureInitialized(context).rules.value.any { it.id == TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE && it.enabled }
+                    TailscaleSmartVpnCoordinator.onForegroundPackageChanged(context, pkg, ioScope, enabled)
+                }
+                "exit_node_app_exit" -> {
+                    val enabled = AutomationRuntimeBridge.ensureInitialized(context).rules.value.any { it.id == TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE && it.enabled }
+                    TailscaleSmartVpnCoordinator.onForegroundPackageChanged(context, context.packageName, ioScope, enabled)
+                }
                 "alarm_ringing" -> AutomationRuntimeBridge.dispatchAlarmClockEvent(AlarmEventKind.RINGING, "com.google.android.deskclock", "Test Alarm")
                 "alarm_dismissed" -> AutomationRuntimeBridge.dispatchAlarmClockEvent(AlarmEventKind.DISMISSED, "com.google.android.deskclock", "Test Alarm")
                 "doorbell_chime" -> {
@@ -110,7 +128,7 @@ internal object AutomationDebugCommands {
         val enabled = intent.getBooleanExtra("enabled", true)
         val homeSsid = intent.getStringExtra("home_ssid").orEmpty().ifBlank { HomePresenceMonitor.getHomeSsidPattern(context) }
         val existing = engine.rules.value.firstOrNull { it.id == presetId }
-            ?: (SmartAutomationPresets.all(homeSsid) + DevAccessPresenceCoordinator.buildDefaultRules()).firstOrNull { it.id == presetId }
+            ?: (SmartAutomationPresets.all(homeSsid) + DevAccessPresenceCoordinator.buildDefaultRules() + TailscaleSmartVpnCoordinator.buildDefaultRules()).firstOrNull { it.id == presetId }
             ?: return JSONObject().put("ok", false).put("error", "Unknown preset: $presetId")
 
         val updated = when (presetId) {
@@ -197,10 +215,34 @@ internal object AutomationDebugCommands {
             }
             SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA -> {
                 val domains = intent.getStringExtra("domains").orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                val cooldownSec = intent.getIntExtra("cooldown_seconds", TailscaleSmartVpnCoordinator.DEFAULT_TAILNET_COOLDOWN_SEC).coerceIn(10, 600)
+                val cur = TailscaleSmartVpnCoordinator.loadConfig(context)
+                TailscaleSmartVpnCoordinator.saveConfig(context, cur.copy(domains = domains, tailnetCooldownSec = cooldownSec))
                 existing.copy(
                     enabled = enabled,
-                    triggers = listOf(TriggerSpec.UrlDomainMatch(domains, exitCooldownSeconds = 120)),
+                    triggers = listOf(TriggerSpec.UrlDomainMatch(domains, exitCooldownSeconds = cooldownSec)),
                     conditions = listOf(ConditionSpec.AtHomeWifi(expectedAtHome = false)),
+                )
+            }
+            TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE -> {
+                val pkgs = intent.getStringExtra("packages").orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                    .ifEmpty { listOf(TailscaleSmartVpnCoordinator.DEFAULT_GEMINI_PACKAGE) }
+                val exitNode = intent.getStringExtra("exit_node").orEmpty().trim()
+                val allowLan = intent.getBooleanExtra("allow_lan", true)
+                val cooldownSec = intent.getIntExtra("cooldown_seconds", TailscaleSmartVpnCoordinator.DEFAULT_EXIT_NODE_COOLDOWN_SEC).coerceIn(10, 600)
+                val cur = TailscaleSmartVpnCoordinator.loadConfig(context)
+                TailscaleSmartVpnCoordinator.saveConfig(
+                    context,
+                    cur.copy(
+                        exitNodePackages = pkgs,
+                        exitNodeName = exitNode,
+                        allowLanAccess = allowLan,
+                        exitNodeCooldownSec = cooldownSec,
+                    ),
+                )
+                existing.copy(
+                    enabled = enabled,
+                    triggers = listOf(TriggerSpec.ForegroundApp(pkgs, exitCooldownSeconds = cooldownSec)),
                 )
             }
             SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST -> {

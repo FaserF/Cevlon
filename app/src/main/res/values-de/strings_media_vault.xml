@@ -23,6 +23,11 @@
     <string name="auto_wizard_light_pct">Helligkeit</string>
     <string name="auto_wizard_scene">Optionale HA-Szene / Skript</string>
     <string name="auto_wizard_filter_ha">HA-Entitäten suchen…</string>
+    <string name="auto_wizard_ts_domains">Tailnet-Domain-Muster (kommagetrennt)</string>
+    <string name="auto_wizard_ts_packages">App-Pakete für Exit-Node (kommagetrennt)</string>
+    <string name="auto_wizard_ts_exit_node">Tailscale-Exit-Node Name / FQDN</string>
+    <string name="auto_wizard_ts_allow_lan">LAN-Zugriff mit Exit-Node erlauben</string>
+    <string name="auto_wizard_ts_cooldown">Trennungs-Verzögerung</string>
     <string name="routine_confirm_toggle">Vor Ausführung per Benachrichtigung fragen</string>
     <string name="routine_confirm_prompt_label">Optionaler Bestätigungstext</string>
     <string name="biometric_default_subtitle">Bestätige deine Identität</string>

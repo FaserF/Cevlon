@@ -86,10 +86,18 @@ fun mapToUpdateCenterState(
     val mappedFleet = fleetItems
         .filter { !it.id.equals("launcher_self", ignoreCase = true) }
         .map { item ->
+            val resolvedSubtitle = when {
+                !item.hasUpdate && item.error.isNotBlank() ->
+                    if (isGerman) "Prüfung fehlgeschlagen: ${item.error}" else "Check failed: ${item.error}"
+                item.subtitle.isNotBlank() -> item.subtitle
+                !item.hasUpdate && item.detectionState.name == "DETECTED" ->
+                    if (isGerman) "Aktuell" else "Up to date"
+                else -> ""
+            }
             UpdateRowItem(
                 id = item.id,
                 title = item.title,
-                subtitle = item.subtitle,
+                subtitle = resolvedSubtitle,
                 categoryId = item.categoryId,
                 categoryLabel = item.categoryLabel,
                 deviceLabel = item.deviceName,

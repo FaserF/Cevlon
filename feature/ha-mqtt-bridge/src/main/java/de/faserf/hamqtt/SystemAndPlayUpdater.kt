@@ -157,27 +157,20 @@ class SystemAndPlayUpdater(
         val info = runCatching {
             context.packageManager.getPackageInfo(BuiltInUpdateCatalog.PKG_PLAY_STORE, 0)
         }.getOrNull()
-        val ver = info?.versionName.orEmpty().substringBefore(' ').ifBlank { info?.versionName.orEmpty() }
+        val ver = normalizePlayStoreVersion(info?.versionName.orEmpty())
         val code = info?.let { if (Build.VERSION.SDK_INT >= 28) it.longVersionCode else @Suppress("DEPRECATION") it.versionCode.toLong() } ?: 0L
         val lookup = if (info != null) {
-            runCatching {
-                storeSource.lookup(
-                    packageName = BuiltInUpdateCatalog.PKG_PLAY_STORE,
-                    slugOrUrl = "google-inc/google-play-store",
-                    sourceHint = CustomSourceType.APKMIRROR,
-                    hubResolverUrl = configStore.current.hermesHubUrl,
-                    hubAuthToken = configStore.current.hermesToken,
-                )
-            }.getOrNull()
+            runCatching { storeSource.lookup(BuiltInUpdateCatalog.PKG_PLAY_STORE, "google-inc/google-play-store", CustomSourceType.APKMIRROR, hubResolverUrl = configStore.current.hermesHubUrl, hubAuthToken = configStore.current.hermesToken) }.getOrNull()
         } else null
-        val latest = lookup?.latestVersion?.takeIf { it.isNotBlank() } ?: ver
+        val latest = normalizePlayStoreVersion(lookup?.latestVersion.orEmpty()).ifBlank { ver }
         val newer = info != null && latest.isNotBlank() && VersionPrecedence.isNewer(latest, ver)
+        val lookupErr = if (lookup == null) "Store lookup unavailable" else if (lookup.latestVersion.isBlank()) lookup.error else ""
         ManagedUpdateItem(
             id = BuiltInUpdateCatalog.ID_PLAY_STORE_APP,
             deviceId = devId(),
             deviceName = devName(),
             title = "Google Play Store",
-            subtitle = if (newer) "v$latest available · Tap to update Play Store" else "Play Store client app",
+            subtitle = when { newer -> "v$latest available · Tap to update Play Store"; lookupErr.isNotBlank() -> "Up to date check skipped: $lookupErr"; else -> "Play Store client app · Up to date" },
             packageName = BuiltInUpdateCatalog.PKG_PLAY_STORE,
             kind = UpdateTargetKind.PLAY_STORE_APP,
             categoryId = UpdateCategoryIds.SYSTEM_PLAY,
@@ -189,6 +182,7 @@ class SystemAndPlayUpdater(
             hasUpdate = newer,
             manualFallbackUrl = lookup?.manualFallbackUrl.orEmpty(),
             releaseUrl = lookup?.manualFallbackUrl.orEmpty(),
+            error = lookupErr,
             updatedAtMs = System.currentTimeMillis(),
         )
     }
@@ -497,3 +491,7 @@ class SystemAndPlayUpdater(
             }
     }
 }
+
+private val PLAY_API_SUFFIX_REGEX = Regex("""-\d+$""")
+internal fun normalizePlayStoreVersion(raw: String): String =
+    raw.trim().substringBefore(' ').replace(PLAY_API_SUFFIX_REGEX, "").trim()

@@ -49,9 +49,11 @@ import de.faserf.automation.AutomationRule
 import de.faserf.automation.ConditionSpec
 import de.faserf.automation.DeviceControlKind
 import de.faserf.automation.SmartAutomationPresetsExtra
+import de.faserf.automation.SmartAutomationPresetsPower
 import de.faserf.automation.TriggerSpec
 import de.faserf.hamqtt.DistinctChimePlayer
 import de.faserf.hamqtt.HomePresenceMonitor
+import de.faserf.hamqtt.TailscaleSmartVpnCoordinator
 import kotlinx.coroutines.launch
 
 /**
@@ -88,6 +90,13 @@ fun AutomationPresetWizardContent(
     var selectedLights by remember { mutableStateOf(rule.actions.filterIsInstance<ActionSpec.HaServiceCall>().firstOrNull { it.domain == "light" }?.targetDevice.orEmpty()) }
     var lightPct by remember { mutableFloatStateOf(35f) }
     var selectedScene by remember { mutableStateOf(rule.actions.filterIsInstance<ActionSpec.HaServiceCall>().firstOrNull { it.domain == "scene" || it.domain == "script" }?.targetDevice.orEmpty()) }
+    val initialTsCfg = remember(context) { TailscaleSmartVpnCoordinator.loadConfig(context) }
+    var tsDomains by remember { mutableStateOf(initialTsCfg.domains.joinToString(", ")) }
+    var tsTailnetCooldown by remember { mutableFloatStateOf(initialTsCfg.tailnetCooldownSec.toFloat()) }
+    var tsExitPackages by remember { mutableStateOf(initialTsCfg.exitNodePackages.joinToString(", ")) }
+    var tsExitNode by remember { mutableStateOf(initialTsCfg.exitNodeName) }
+    var tsAllowLan by remember { mutableStateOf(initialTsCfg.allowLanAccess) }
+    var tsExitCooldown by remember { mutableFloatStateOf(initialTsCfg.exitNodeCooldownSec.toFloat()) }
 
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
@@ -272,6 +281,54 @@ fun AutomationPresetWizardContent(
                         )
                     }
                 }
+                SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA -> {
+                    item {
+                        OutlinedTextField(
+                            value = tsDomains,
+                            onValueChange = { tsDomains = it },
+                            label = { Text(stringResource(R.string.auto_wizard_ts_domains)) },
+                            placeholder = { Text("*.tailnet.example.com") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                    item {
+                        Text("${stringResource(R.string.auto_wizard_ts_cooldown)}: ${tsTailnetCooldown.toInt()}s", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = tsTailnetCooldown, onValueChange = { tsTailnetCooldown = it }, valueRange = 15f..300f)
+                    }
+                }
+                TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE -> {
+                    item {
+                        OutlinedTextField(
+                            value = tsExitPackages,
+                            onValueChange = { tsExitPackages = it },
+                            label = { Text(stringResource(R.string.auto_wizard_ts_packages)) },
+                            placeholder = { Text(TailscaleSmartVpnCoordinator.DEFAULT_GEMINI_PACKAGE) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                    item {
+                        OutlinedTextField(
+                            value = tsExitNode,
+                            onValueChange = { tsExitNode = it },
+                            label = { Text(stringResource(R.string.auto_wizard_ts_exit_node)) },
+                            placeholder = { Text("exit-node-us") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                    item {
+                        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.auto_wizard_ts_allow_lan), style = MaterialTheme.typography.bodyMedium)
+                            Switch(checked = tsAllowLan, onCheckedChange = { tsAllowLan = it })
+                        }
+                    }
+                    item {
+                        Text("${stringResource(R.string.auto_wizard_ts_cooldown)}: ${tsExitCooldown.toInt()}s", style = MaterialTheme.typography.labelMedium)
+                        Slider(value = tsExitCooldown, onValueChange = { tsExitCooldown = it }, valueRange = 15f..300f)
+                    }
+                }
                 else -> {
                     item {
                         OutlinedTextField(
@@ -334,6 +391,25 @@ fun AutomationPresetWizardContent(
                                     if (selectedScene.isNotBlank()) add(ActionSpec.HaServiceCall(selectedScene.substringBefore("."), "turn_on", selectedScene))
                                     add(ActionSpec.HaEventFire("smarthome_launcher_alarm_wakeup", mapOf("source" to "google_clock", "phase" to evKind.name.lowercase())))
                                 },
+                            )
+                        }
+                        SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA -> {
+                            val domains = tsDomains.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+                            val cd = tsTailnetCooldown.toInt()
+                            TailscaleSmartVpnCoordinator.saveConfig(context, TailscaleSmartVpnCoordinator.loadConfig(context).copy(domains = domains, tailnetCooldownSec = cd))
+                            rule.copy(
+                                enabled = true,
+                                triggers = listOf(TriggerSpec.UrlDomainMatch(domains, exitCooldownSeconds = cd)),
+                                conditions = listOf(ConditionSpec.AtHomeWifi(expectedAtHome = false)),
+                            )
+                        }
+                        TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE -> {
+                            val pkgs = tsExitPackages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(TailscaleSmartVpnCoordinator.DEFAULT_GEMINI_PACKAGE) }
+                            val cd = tsExitCooldown.toInt()
+                            TailscaleSmartVpnCoordinator.saveConfig(context, TailscaleSmartVpnCoordinator.loadConfig(context).copy(exitNodePackages = pkgs, exitNodeName = tsExitNode.trim(), allowLanAccess = tsAllowLan, exitNodeCooldownSec = cd))
+                            rule.copy(
+                                enabled = true,
+                                triggers = listOf(TriggerSpec.ForegroundApp(pkgs, exitCooldownSeconds = cd)),
                             )
                         }
                         else -> rule.copy(enabled = true)
