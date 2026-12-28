@@ -72,8 +72,17 @@
 
         <service
             android:name="de.faserf.hermesjarvis.assistant.HermesVoiceSessionService"
-            android:exported="false"
+            android:exported="true"
             android:permission="android.permission.BIND_VOICE_INTERACTION" />
+
+        <service
+            android:name="de.faserf.hermesjarvis.assistant.HermesRecognitionService"
+            android:exported="true"
+            android:label="Hermes Speech Recognition">
+            <intent-filter>
+                <action android:name="android.speech.RecognitionService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name="de.faserf.hermesjarvis.HermesChargingAmbientDreamService"

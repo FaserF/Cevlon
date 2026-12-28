@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import de.faserf.common.FaserfLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
 import java.io.File
 
 enum class PrivilegeMode {
@@ -48,14 +49,18 @@ object PrivilegeCommandExecutor {
 
     fun inspectShizukuStatus(context: Context): ShizukuBridgeStatus {
         val binderAlive = runCatching {
-            val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
-            shizukuCls.getMethod("pingBinder").invoke(null) as? Boolean ?: false
-        }.getOrDefault(false)
+            Shizuku.pingBinder() && !Shizuku.isPreV11()
+        }.getOrElse { err ->
+            FaserfLogger.w(TAG, "Shizuku binder check failed: ${err.message}", err)
+            false
+        }
         if (binderAlive) {
             val granted = runCatching {
-                val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
-                (shizukuCls.getMethod("checkSelfPermission").invoke(null) as? Int) == PackageManager.PERMISSION_GRANTED
-            }.getOrDefault(false)
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            }.getOrElse { err ->
+                FaserfLogger.w(TAG, "Shizuku checkSelfPermission failed: ${err.message}", err)
+                false
+            }
             return if (granted) ShizukuBridgeStatus.GRANTED else ShizukuBridgeStatus.NEEDS_PERMISSION
         }
         val installed = SHIZUKU_PACKAGES.any { pkg ->
@@ -67,33 +72,39 @@ object PrivilegeCommandExecutor {
     fun isShizukuAvailable(context: Context): Boolean =
         inspectShizukuStatus(context) == ShizukuBridgeStatus.GRANTED
 
+    /** Subscribes to Shizuku binder received/dead events and returns an unregister callback. */
+    fun registerBinderListeners(onChange: () -> Unit): () -> Unit {
+        val received = Shizuku.OnBinderReceivedListener { onChange() }
+        val dead = Shizuku.OnBinderDeadListener { onChange() }
+        runCatching {
+            Shizuku.addBinderReceivedListenerSticky(received)
+            Shizuku.addBinderDeadListener(dead)
+        }.onFailure { err ->
+            FaserfLogger.w(TAG, "registerBinderListeners failed: ${err.message}", err)
+        }
+        return {
+            runCatching { Shizuku.removeBinderReceivedListener(received) }
+                .onFailure { err -> FaserfLogger.w(TAG, "removeBinderReceivedListener failed: ${err.message}", err) }
+            runCatching { Shizuku.removeBinderDeadListener(dead) }
+                .onFailure { err -> FaserfLogger.w(TAG, "removeBinderDeadListener failed: ${err.message}", err) }
+        }
+    }
+
     /** Requests Shizuku binder permission in-app when Shizuku service is running. Returns `true` if dialog was triggered. */
     fun requestShizukuPermission(requestCode: Int = 7101, onResult: ((Boolean) -> Unit)? = null): Boolean = runCatching {
-        val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
-        val pingOk = shizukuCls.getMethod("pingBinder").invoke(null) as? Boolean ?: false
-        if (!pingOk) return false
-        val listenerCls = Class.forName("rikka.shizuku.Shizuku\$OnRequestPermissionResultListener")
+        if (!Shizuku.pingBinder() || Shizuku.isPreV11()) return false
         if (onResult != null) {
-            lateinit var proxy: Any
-            proxy = java.lang.reflect.Proxy.newProxyInstance(
-                listenerCls.classLoader,
-                arrayOf(listenerCls),
-            ) { _, method, args ->
-                if (method.name == "onRequestPermissionResult" && args != null && args.size >= 2) {
-                    val code = args[0] as? Int ?: -1
-                    val grantRes = args[1] as? Int ?: PackageManager.PERMISSION_DENIED
-                    if (code == requestCode) {
-                        runCatching {
-                            shizukuCls.getMethod("removeRequestPermissionResultListener", listenerCls).invoke(null, proxy)
-                        }
-                        onResult(grantRes == PackageManager.PERMISSION_GRANTED)
-                    }
+            lateinit var listener: Shizuku.OnRequestPermissionResultListener
+            listener = Shizuku.OnRequestPermissionResultListener { code, grantRes ->
+                if (code == requestCode) {
+                    runCatching { Shizuku.removeRequestPermissionResultListener(listener) }
+                        .onFailure { err -> FaserfLogger.w(TAG, "removeRequestPermissionResultListener failed: ${err.message}", err) }
+                    onResult(grantRes == PackageManager.PERMISSION_GRANTED)
                 }
-                null
             }
-            shizukuCls.getMethod("addRequestPermissionResultListener", listenerCls).invoke(null, proxy)
+            Shizuku.addRequestPermissionResultListener(listener)
         }
-        shizukuCls.getMethod("requestPermission", Int::class.javaPrimitiveType).invoke(null, requestCode)
+        Shizuku.requestPermission(requestCode)
         true
     }.getOrElse { err ->
         FaserfLogger.w(TAG, "requestShizukuPermission failed: ${err.message}", err)
@@ -151,18 +162,27 @@ object PrivilegeCommandExecutor {
 
     private fun runShizuku(context: Context, command: String): Result<String> = runCatching {
         if (!isShizukuAvailable(context)) error("Shizuku unavailable or permission denied")
-        val shizukuCls = Class.forName("rikka.shizuku.Shizuku")
-        val method = shizukuCls.getDeclaredMethod(
+        val method = Shizuku::class.java.getDeclaredMethod(
             "newProcess",
             Array<String>::class.java,
             Array<String>::class.java,
             String::class.java,
         ).apply { isAccessible = true }
         val proc = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
-        val out = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val err = proc.errorStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val outBuf = StringBuilder()
+        val errBuf = StringBuilder()
+        val outThread = Thread {
+            outBuf.append(proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        }.apply { isDaemon = true; start() }
+        val errThread = Thread {
+            errBuf.append(proc.errorStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
+        }.apply { isDaemon = true; start() }
         val exit = proc.waitFor()
-        if (exit != 0) error(err.ifBlank { "Shizuku exit $exit" })
+        outThread.join(2_000L)
+        errThread.join(2_000L)
+        val out = outBuf.toString()
+        val err = errBuf.toString()
+        if (exit != 0) error(err.ifBlank { out.ifBlank { "Shizuku exit $exit" } })
         out.trim()
     }
 

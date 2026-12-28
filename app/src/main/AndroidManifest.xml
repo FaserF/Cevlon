@@ -105,6 +105,7 @@
         <package android:name="app.revanced.android.gms" />
         <package android:name="com.aurora.store" />
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="moe.shizuku.manager" />
         <package android:name="org.fdroid.fdroid" />
         <package android:name="com.looker.droidify" />
         <package android:name="dev.imranr.obtainium" />

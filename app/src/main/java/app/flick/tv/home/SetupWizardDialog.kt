@@ -44,9 +44,11 @@ import androidx.tv.material3.Text
 import app.flick.tv.BuildConfig
 import app.flick.tv.FlickApplication
 import app.flick.tv.R
+import app.flick.tv.automation.ShizukuBinderRefreshEffect
 import app.flick.tv.automation.inspectLauncherPermissions
 import app.flick.tv.automation.launcherAccessibilityComponent
 import app.flick.tv.automation.launcherNotificationListenerComponent
+import app.flick.tv.automation.rememberAutoGrantLauncher
 import app.flick.tv.automation.rememberLauncherPermissionRequester
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
@@ -108,7 +110,19 @@ fun SetupWizardDialog(
     var snapshot by remember(isTv) { mutableStateOf(inspectLauncherPermissions(context, isTv)) }
     var autoGrantBusy by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
-    val requestGrant = rememberLauncherPermissionRequester {
+    val requestGrant = rememberLauncherPermissionRequester(
+        onStatusMessage = { statusMessage = it },
+    ) {
+        snapshot = inspectLauncherPermissions(context, isTv)
+    }
+    val runAutoGrant = rememberAutoGrantLauncher(
+        isTv = isTv,
+        onBusyChange = { autoGrantBusy = it },
+        onStatusMessage = { statusMessage = it },
+        onSnapshotUpdated = { snapshot = it },
+    )
+
+    ShizukuBinderRefreshEffect {
         snapshot = inspectLauncherPermissions(context, isTv)
     }
 
@@ -268,15 +282,7 @@ fun SetupWizardDialog(
                 onGrant = requestGrant,
                 onRefresh = { snapshot = inspectLauncherPermissions(context, isTv) },
                 onAutoGrantAll = {
-                    if (autoGrantBusy) return@FaserfPermissionMatrix
-                    autoGrantBusy = true
-                    scope.launch {
-                        val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
-                        val ok = res.values.count { it }
-                        statusMessage = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
-                        snapshot = inspectLauncherPermissions(context, isTv)
-                        autoGrantBusy = false
-                    }
+                    if (!autoGrantBusy) runAutoGrant()
                 },
                 autoGrantBusy = autoGrantBusy,
                 statusMessage = statusMessage,
