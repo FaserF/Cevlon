@@ -26,7 +26,7 @@ def _load_seen_keys() -> list[str]:
         with open(SEEN_KEYS_FILE, encoding="utf-8") as fh:
             data = json.load(fh)
             return [str(x) for x in data] if isinstance(data, list) else []
-    except (OSError, json.JSONDecodeError):
+    except OSError, json.JSONDecodeError:
         return []
 
 

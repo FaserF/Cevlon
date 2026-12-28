@@ -41,7 +41,7 @@ async def scrum_commit_event(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
     commits = body.get("commits") if isinstance(body, dict) else None
     if not isinstance(commits, list):
@@ -63,7 +63,7 @@ async def scrum_release_event(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"ok": False, "error": "invalid_body"}, status=400)
@@ -93,7 +93,7 @@ async def scrum_github_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": "invalid_signature"}, status=401)
     try:
         payload: dict[str, Any] = json.loads(raw.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
+    except ValueError, UnicodeDecodeError:
         return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
     event = str(request.headers.get("X-GitHub-Event") or "").strip().lower()
     repo_full = str(((payload.get("repository") or {}).get("full_name")) or "").strip()
@@ -149,7 +149,15 @@ async def scrum_github_webhook(request: web.Request) -> web.Response:
             next_status = task["status"]
             if str(payload.get("action") or "").lower() in ("opened", "ready_for_review") and next_status != "done":
                 next_status = "in_review"
-            store.upsert_task({"task_id": task["task_id"], "pr_number": pr_num, "pr_url": pr_url, "branch_name": branch, "status": next_status})
+            store.upsert_task(
+                {
+                    "task_id": task["task_id"],
+                    "pr_number": pr_num,
+                    "pr_url": pr_url,
+                    "branch_name": branch,
+                    "status": next_status,
+                }
+            )
             linked.append(key)
         if linked:
             broadcast_scrum_update("pull_request")

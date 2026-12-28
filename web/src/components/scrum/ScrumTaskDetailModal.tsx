@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { ExternalLink, GitCommit, MessageSquare, Play, Send, Trash2, X } from "lucide-react";
 import { apiJson } from "../../lib/api";
 import {
@@ -119,7 +120,7 @@ export function ScrumTaskDetailModal({
 
   const links = task.jump_links || {};
 
-  return (
+  const modal = (
     <div
       role="dialog"
       aria-modal="true"
@@ -356,4 +357,5 @@ export function ScrumTaskDetailModal({
       </div>
     </div>
   );
+  return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
 }

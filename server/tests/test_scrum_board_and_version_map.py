@@ -114,7 +114,11 @@ async def test_github_webhook_commit_and_release_version_lifecycle(tmp_path, mon
         key = (await r1.json())["issue_key"]
 
         # Invalid HMAC rejected
-        bad = await client.post("/api/scrum/webhooks/github", data=b"{}", headers={"X-Hub-Signature-256": "sha256=bad", "X-GitHub-Event": "push"})
+        bad = await client.post(
+            "/api/scrum/webhooks/github",
+            data=b"{}",
+            headers={"X-Hub-Signature-256": "sha256=bad", "X-GitHub-Event": "push"},
+        )
         assert bad.status == 401
 
         # Push webhook referencing Fixes CEV-1 moves card to awaiting_release + fixed:dev
@@ -122,11 +126,20 @@ async def test_github_webhook_commit_and_release_version_lifecycle(tmp_path, mon
             {
                 "ref": "refs/heads/main",
                 "repository": {"full_name": "FaserF/Cevlon"},
-                "commits": [{"id": "abcdef123456", "message": f"fix(ui): fix focus ring\n\nFixes {key}", "url": "https://github.com/FaserF/Cevlon/commit/abcdef123456", "author": {"username": "FaserF"}}],
+                "commits": [
+                    {
+                        "id": "abcdef123456",
+                        "message": f"fix(ui): fix focus ring\n\nFixes {key}",
+                        "url": "https://github.com/FaserF/Cevlon/commit/abcdef123456",
+                        "author": {"username": "FaserF"},
+                    }
+                ],
             }
         ).encode("utf-8")
         sig = "sha256=" + hmac.new(b"test-gh-secret", push_body, hashlib.sha256).hexdigest()
-        pr = await client.post("/api/scrum/webhooks/github", data=push_body, headers={"X-Hub-Signature-256": sig, "X-GitHub-Event": "push"})
+        pr = await client.post(
+            "/api/scrum/webhooks/github", data=push_body, headers={"X-Hub-Signature-256": sig, "X-GitHub-Event": "push"}
+        )
         assert pr.status == 200
         assert (await pr.json())["updated"] == [key]
 
@@ -137,20 +150,46 @@ async def test_github_webhook_commit_and_release_version_lifecycle(tmp_path, mon
 
         # Beta release promotes to fixed:beta (still awaiting_release)
         rel_beta = json.dumps(
-            {"action": "published", "repository": {"full_name": "FaserF/Cevlon"}, "release": {"tag_name": "v0.9.2-beta.1", "prerelease": True, "html_url": "https://github.com/FaserF/Cevlon/releases/tag/v0.9.2-beta.1"}}
+            {
+                "action": "published",
+                "repository": {"full_name": "FaserF/Cevlon"},
+                "release": {
+                    "tag_name": "v0.9.2-beta.1",
+                    "prerelease": True,
+                    "html_url": "https://github.com/FaserF/Cevlon/releases/tag/v0.9.2-beta.1",
+                },
+            }
         ).encode("utf-8")
         sig_b = "sha256=" + hmac.new(b"test-gh-secret", rel_beta, hashlib.sha256).hexdigest()
-        rb = await client.post("/api/scrum/webhooks/github", data=rel_beta, headers={"X-Hub-Signature-256": sig_b, "X-GitHub-Event": "release"})
+        rb = await client.post(
+            "/api/scrum/webhooks/github",
+            data=rel_beta,
+            headers={"X-Hub-Signature-256": sig_b, "X-GitHub-Event": "release"},
+        )
         assert rb.status == 200
         card = (await (await client.get(f"/api/scrum/tasks/{key}", headers=headers)).json())["task"]
-        assert card["status"] == "awaiting_release" and card["fixed_channel"] == "beta" and "fixed:beta" in card["labels"]
+        assert (
+            card["status"] == "awaiting_release" and card["fixed_channel"] == "beta" and "fixed:beta" in card["labels"]
+        )
 
         # Stable release promotes to fixed:stable + done
         rel_stable = json.dumps(
-            {"action": "published", "repository": {"full_name": "FaserF/Cevlon"}, "release": {"tag_name": "v0.9.2", "prerelease": False, "html_url": "https://github.com/FaserF/Cevlon/releases/tag/v0.9.2"}}
+            {
+                "action": "published",
+                "repository": {"full_name": "FaserF/Cevlon"},
+                "release": {
+                    "tag_name": "v0.9.2",
+                    "prerelease": False,
+                    "html_url": "https://github.com/FaserF/Cevlon/releases/tag/v0.9.2",
+                },
+            }
         ).encode("utf-8")
         sig_s = "sha256=" + hmac.new(b"test-gh-secret", rel_stable, hashlib.sha256).hexdigest()
-        rs = await client.post("/api/scrum/webhooks/github", data=rel_stable, headers={"X-Hub-Signature-256": sig_s, "X-GitHub-Event": "release"})
+        rs = await client.post(
+            "/api/scrum/webhooks/github",
+            data=rel_stable,
+            headers={"X-Hub-Signature-256": sig_s, "X-GitHub-Event": "release"},
+        )
         assert rs.status == 200
         card = (await (await client.get(f"/api/scrum/tasks/{key}", headers=headers)).json())["task"]
         assert card["status"] == "done" and card["fixed_channel"] == "stable" and "fixed:stable" in card["labels"]

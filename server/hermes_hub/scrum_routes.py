@@ -32,7 +32,15 @@ _LEAK_RE = re.compile(
     r"|\bgithub_pat_[A-Za-z0-9_]{20,255}\b"
     r"|\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b)"
 )
-_SEV_TO_PRIO = {"critical": "P0", "fatal": "P0", "crash": "P0", "error": "P1", "anr": "P1", "warning": "P2", "info": "P3"}
+_SEV_TO_PRIO = {
+    "critical": "P0",
+    "fatal": "P0",
+    "crash": "P0",
+    "error": "P1",
+    "anr": "P1",
+    "warning": "P2",
+    "info": "P3",
+}
 
 
 def is_scrum_authorized(request: web.Request) -> bool:
@@ -40,7 +48,11 @@ def is_scrum_authorized(request: web.Request) -> bool:
     if request_user(request):
         return True
     auth_hdr = str(request.headers.get("Authorization") or "").strip()
-    token = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else str(request.headers.get("X-Auth-Token") or "").strip()
+    token = (
+        auth_hdr[7:].strip()
+        if auth_hdr.lower().startswith("bearer ")
+        else str(request.headers.get("X-Auth-Token") or "").strip()
+    )
     if not token:
         return False
     for env_key in ("SCRUM_WEBHOOK_TOKEN", "HUB_SHARED_SECRET", "HUB_API_TOKEN"):
@@ -54,7 +66,7 @@ async def _json_dict(request: web.Request) -> dict[str, Any] | None:
     try:
         body = await request.json()
         return body if isinstance(body, dict) else None
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return None
 
 
@@ -284,9 +296,16 @@ async def scrum_intake_sentinel(request: web.Request) -> web.Response:
     )
     cmt = str(body.get("comment_body") or "").strip()
     if cmt:
-        store.add_comment(str(task["task_id"]), cmt, author="sentinel", visibility="internal" if internal_only else str(body.get("comment_visibility") or "internal"))
+        store.add_comment(
+            str(task["task_id"]),
+            cmt,
+            author="sentinel",
+            visibility="internal" if internal_only else str(body.get("comment_visibility") or "internal"),
+        )
     broadcast_scrum_update("sentinel_intake", str(task.get("issue_key") or ""))
-    return web.json_response({"ok": True, "task": attach_jump_links(store.get_task(str(task["task_id"])) or task, resolve_peer_urls(store))})
+    return web.json_response(
+        {"ok": True, "task": attach_jump_links(store.get_task(str(task["task_id"])) or task, resolve_peer_urls(store))}
+    )
 
 
 @scrum_routes.get("/api/scrum/settings")

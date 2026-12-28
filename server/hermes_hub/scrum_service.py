@@ -62,7 +62,9 @@ def resolve_peer_urls(store: UnifiedScrumStore | None = None) -> dict[str, str]:
     st = store or get_scrum_store()
     settings = st.get_settings()
     cevlon_base = sanitize_base_url(os.getenv("CEVLON_PUBLIC_URL") or PUBLIC_URL or "")
-    agy_url = sanitize_base_url(os.getenv("AGY_HEADLESS_URL") or os.getenv("AGY_URL") or str(settings.get("agy_headless_url") or ""))
+    agy_url = sanitize_base_url(
+        os.getenv("AGY_HEADLESS_URL") or os.getenv("AGY_URL") or str(settings.get("agy_headless_url") or "")
+    )
     ha_url = sanitize_base_url(os.getenv("HA_URL") or "")
     sentinel_url = sanitize_base_url(os.getenv("HA_SENTINEL_URL") or (f"{ha_url}/ha-sentinel" if ha_url else ""))
     if not agy_url and ha_url:
@@ -110,7 +112,11 @@ def build_scrum_state(store: UnifiedScrumStore | None = None) -> dict[str, Any]:
 
 async def dispatch_task_to_agy(task: dict[str, Any]) -> dict[str, Any]:
     """Best-effort dispatch of a Scrum task to configured AGY Headless or Paseo node."""
-    target_url = (os.getenv("AGY_HEADLESS_URL") or os.getenv("AGY_ORACLE_URL") or os.getenv("AGY_DELL_URL") or "").strip().rstrip("/")
+    target_url = (
+        (os.getenv("AGY_HEADLESS_URL") or os.getenv("AGY_ORACLE_URL") or os.getenv("AGY_DELL_URL") or "")
+        .strip()
+        .rstrip("/")
+    )
     if not target_url:
         return {"ok": False, "queued": True, "error": "no_agy_node_configured"}
     tok = (os.getenv("AGY_API_TOKEN") or os.getenv("AGY_TOKEN") or "").strip()
@@ -128,7 +134,9 @@ async def dispatch_task_to_agy(task: dict[str, Any]) -> dict[str, Any]:
     }
     try:
         async with aiohttp.ClientSession() as session:
-            async with session.post(f"{target_url}/api/scrum/tasks", json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=10)) as resp:
+            async with session.post(
+                f"{target_url}/api/scrum/tasks", json=payload, headers=headers, timeout=aiohttp.ClientTimeout(total=10)
+            ) as resp:
                 data = await resp.json() if resp.content_type == "application/json" else {}
                 return {"ok": 200 <= resp.status < 300, "status": resp.status, "remote": data}
     except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
