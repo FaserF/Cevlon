@@ -29,7 +29,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
         }
         val actionId = intent.getStringExtra(RichNotificationRequest.EXTRA_ACTION_ID).orEmpty()
         val payload = intent.getStringExtra(RichNotificationRequest.EXTRA_ACTION_PAYLOAD).orEmpty()
-        val notifId = intent.getIntExtra(RichNotificationRequest.EXTRA_NOTIFICATION_ID, -1)
+        val hasNotifId = intent.hasExtra(RichNotificationRequest.EXTRA_NOTIFICATION_ID)
+        val notifId = if (hasNotifId) intent.getIntExtra(RichNotificationRequest.EXTRA_NOTIFICATION_ID, 0) else 0
         val tag = intent.getStringExtra(RichNotificationRequest.EXTRA_NOTIFICATION_TAG)
         val replyText = RemoteInput.getResultsFromIntent(intent)
             ?.getCharSequence(RichNotificationRequest.EXTRA_REPLY_KEY)
@@ -37,10 +38,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
             .orEmpty()
 
         val eventKey = if (replyText.isNotBlank()) "reply:$actionId:$replyText" else "action:$actionId:$payload"
-        val handledWellbeing = actionId.startsWith("wb:") &&
-            ((context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.eyeCare?.handleWellbeingAction(actionId) == true)
-        if (handledWellbeing && notifId >= 0) {
-            RichNotificationDispatcher.cancel(context, notifId, tag)
+        val eyeCare = (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.eyeCare
+        val handledWellbeing = actionId.startsWith("wb:") && (eyeCare?.handleWellbeingAction(actionId) == true)
+        if (handledWellbeing) {
+            if (hasNotifId) RichNotificationDispatcher.cancel(context, notifId, tag)
+            eyeCare.cancelAllWellbeingNotifications()
             return
         }
         if (actionId == "auto:open_routines") {
@@ -49,7 +51,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
             runCatching { context.startActivity(open) }
-            if (notifId >= 0) RichNotificationDispatcher.cancel(context, notifId, tag)
+            if (hasNotifId) RichNotificationDispatcher.cancel(context, notifId, tag)
             return
         }
         if (actionId.startsWith("auto:disable:")) {
@@ -61,7 +63,12 @@ class NotificationActionReceiver : BroadcastReceiver() {
                     android.widget.Toast.makeText(context.applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show()
                 }
             }
-            if (notifId >= 0) RichNotificationDispatcher.cancel(context, notifId, tag)
+            if (hasNotifId) RichNotificationDispatcher.cancel(context, notifId, tag)
+            return
+        }
+        if (actionId.equals("dismiss", ignoreCase = true) || actionId.equals("dismiss_ok", ignoreCase = true)) {
+            if (hasNotifId) RichNotificationDispatcher.cancel(context, notifId, tag)
+            eyeCare?.handleMindfulDismiss()
             return
         }
         if (actionId.isNotBlank()) {
@@ -70,9 +77,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
         }
         if (replyText.isNotBlank()) {
             AutomationRuntimeBridge.dispatchNotification(context.packageName, eventKey)
-        }
-        if (notifId >= 0 && (actionId.equals("dismiss", ignoreCase = true) || actionId.equals("dismiss_ok", ignoreCase = true))) {
-            RichNotificationDispatcher.cancel(context, notifId, tag)
         }
     }
 

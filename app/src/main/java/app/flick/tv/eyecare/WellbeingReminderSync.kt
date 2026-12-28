@@ -78,66 +78,89 @@ class WellbeingReminderSync(
         isGerman: Boolean,
         canTrigger: () -> Boolean = { true },
     ): List<NotificationEnvelope> {
-        val triggered = mutableListOf<NotificationEnvelope>()
+        val dueStates = mutableListOf<WellbeingReminderState>()
+        val dueSnapshots = mutableListOf<Pair<WellbeingKind, WellbeingReminderState>>()
         var changed = false
-        var slotUsed = false
         synchronized(states) {
             lastInteractiveMs = nowMs
             for ((kind, current) in states.toMap()) {
                 val res = WellbeingReminderEngine.evaluateTick(current, deltaMinutes, nowMs, suppression, isGerman)
-                val env = res.triggeredEnvelope
-                if (env != null && (slotUsed || !canTrigger())) {
-                    // Preserve elapsed progression without advancing lastPromptMs or escalating an unshown reminder.
-                    val deferred = current.copy(elapsedMinutes = res.state.elapsedMinutes)
-                    if (deferred != current) {
-                        states[kind] = deferred
+                if (res.triggeredEnvelope != null) {
+                    dueSnapshots.add(kind to res.state)
+                } else if (res.state != current) {
+                    states[kind] = res.state
+                    changed = true
+                }
+            }
+            if (dueSnapshots.isNotEmpty()) {
+                if (canTrigger()) {
+                    for ((kind, nextState) in dueSnapshots) {
+                        states[kind] = nextState
+                        dueStates.add(nextState)
                         changed = true
                     }
                 } else {
-                    if (res.state != current) {
-                        states[kind] = res.state
-                        changed = true
-                    }
-                    if (env != null) {
-                        slotUsed = true
-                        triggered.add(env)
+                    for ((kind, nextState) in dueSnapshots) {
+                        val current = states[kind] ?: continue
+                        val deferred = current.copy(elapsedMinutes = nextState.elapsedMinutes)
+                        if (deferred != current) {
+                            states[kind] = deferred
+                            changed = true
+                        }
                     }
                 }
             }
         }
         if (changed) persistState()
-        return triggered
+        if (dueStates.isEmpty()) return emptyList()
+        return listOf(WellbeingReminderEngine.buildUnifiedReminderEnvelope(dueStates, nowMs, isGerman))
+    }
+
+    fun acknowledgeMany(
+        kinds: List<WellbeingKind>,
+        minCooldownMinutes: Int = 0,
+        nowMs: Long = System.currentTimeMillis(),
+    ): List<WellbeingReminderState> {
+        val out = synchronized(states) {
+            kinds.distinct().mapNotNull { kind ->
+                val cur = states[kind] ?: return@mapNotNull null
+                val updated = WellbeingReminderEngine.acknowledgeBreak(cur, nowMs, minCooldownMinutes = minCooldownMinutes)
+                states[kind] = updated
+                updated
+            }
+        }
+        if (out.isNotEmpty()) persistState()
+        return out
+    }
+
+    fun snoozeMany(
+        kinds: List<WellbeingKind>,
+        snoozeMinutes: Int = 5,
+        nowMs: Long = System.currentTimeMillis(),
+    ): List<WellbeingReminderState> {
+        val out = synchronized(states) {
+            kinds.distinct().mapNotNull { kind ->
+                val cur = states[kind] ?: return@mapNotNull null
+                val updated = WellbeingReminderEngine.snoozeReminder(cur, nowMs, snoozeMinutes)
+                states[kind] = updated
+                updated
+            }
+        }
+        if (out.isNotEmpty()) persistState()
+        return out
     }
 
     fun acknowledge(
         kind: WellbeingKind,
         minCooldownMinutes: Int = 0,
         nowMs: Long = System.currentTimeMillis(),
-    ): WellbeingReminderState? {
-        val next = synchronized(states) {
-            val cur = states[kind] ?: return null
-            val updated = WellbeingReminderEngine.acknowledgeBreak(cur, nowMs, minCooldownMinutes = minCooldownMinutes)
-            states[kind] = updated
-            updated
-        }
-        persistState()
-        return next
-    }
+    ): WellbeingReminderState? = acknowledgeMany(listOf(kind), minCooldownMinutes, nowMs).firstOrNull()
 
     fun snooze(
         kind: WellbeingKind,
         snoozeMinutes: Int = 5,
         nowMs: Long = System.currentTimeMillis(),
-    ): WellbeingReminderState? {
-        val next = synchronized(states) {
-            val cur = states[kind] ?: return null
-            val updated = WellbeingReminderEngine.snoozeReminder(cur, nowMs, snoozeMinutes)
-            states[kind] = updated
-            updated
-        }
-        persistState()
-        return next
-    }
+    ): WellbeingReminderState? = snoozeMany(listOf(kind), snoozeMinutes, nowMs).firstOrNull()
 
     fun snapshotJson(): JSONObject = synchronized(states) {
         val arr = JSONArray()

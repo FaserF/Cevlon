@@ -302,10 +302,12 @@ class EyeCareEcosystemCoordinator(
             distiller.recordWellnessFeedback("break_accepted", res.sessionMinutes, zdt.dayOfWeek.value - 1, zdt.hour)
         }
         if (isTv && res.pulse202020Dot) edgeDot.pulse()
+        var mindfulShown = false
         if (canPromptNow(nowMs, res.sessionMinutes, graceElapsed) && res.reminder != null) {
+            mindfulShown = true
             lastAnyBreakPromptMs = nowMs; showBreakOverlay(res.reminder!!)
         }
-        if (tuning.eyeCareEnabled && tuning.eyeCareBreakReminders) {
+        if (!mindfulShown && tuning.eyeCareEnabled && tuning.eyeCareBreakReminders) {
             if (lastWellbeingTickMs == 0L) lastWellbeingTickMs = nowMs
             // Clamp per-tick delta so standby/offline wall-clock gaps can never jump elapsed time.
             val deltaMin = ((nowMs - lastWellbeingTickMs) / 60_000L).toInt().coerceIn(0, 2)
@@ -391,13 +393,22 @@ class EyeCareEcosystemCoordinator(
     }
 
     fun handleWellbeingAction(actionId: String): Boolean {
-        val parsed = de.faserf.notify.wellbeing.WellbeingReminderEngine.parseAction(actionId) ?: return false
-        val (verb, kind) = parsed
-        if (verb == "ack") acknowledgeWellbeing(kind) else snoozeWellbeing(kind, 5)
-        tracker.onDismissed(System.currentTimeMillis())
-        dismissBreakOverlay()
-        return true
+        val (verb, kinds) = de.faserf.notify.wellbeing.WellbeingReminderEngine.parseActionKinds(actionId) ?: return false
+        val devId = ecosystem.configStore.current.deviceId.ifBlank { if (isTv) "android_tv" else "android_phone" }
+        if (verb == "ack") { wellbeingSync.acknowledgeMany(kinds); scope.launch { kinds.forEach { wellbeingSync.pushAcknowledge(it, devId) } } }
+        else { wellbeingSync.snoozeMany(kinds, 5); scope.launch { kinds.forEach { wellbeingSync.pushSnooze(it, devId, 5) } } }
+        handleMindfulDismiss(); return true
     }
+
+    fun handleMindfulDismiss() {
+        val nowMs = System.currentTimeMillis()
+        tracker.onDismissed(nowMs)
+        lastAnyBreakPromptMs = maxOf(lastAnyBreakPromptMs, nowMs)
+        breakPresenter.cancelAllWellbeingNotifications()
+        dismissBreakOverlay(immediate = true)
+    }
+
+    fun cancelAllWellbeingNotifications() = breakPresenter.cancelAllWellbeingNotifications()
 
     fun showBreakOverlay(envelope: NotificationEnvelope) {
         breakPresenter.show(envelope)
@@ -455,31 +466,18 @@ class EyeCareEcosystemCoordinator(
     }
 
     fun statusJson(): JSONObject {
-        val drv = driver.currentStatus
-        val tgt = _targetState.value
+        val drv = driver.currentStatus; val tgt = _targetState.value
         return JSONObject()
-            .put("ok", true)
-            .put("is_tv", isTv)
-            .put("enabled", ecosystem.tuning.current.eyeCareEnabled)
-            .put("stage", tgt.stageLabel)
-            .put("driver_mode", drv.mode)
-            .put("driver_active", drv.active)
-            .put("kelvin", drv.kelvin)
-            .put("extra_dim_pct", drv.extraDimPct)
-            .put("grayscale_active", drv.grayscaleActive)
-            .put("overlay_attached", drv.overlayAttached)
-            .put("reading_scale_multiplier", tgt.readingScaleMultiplier.toDouble())
-            .put("cinema_paused", tgt.cinemaPaused)
-            .put("session_minutes", tracker.sessionMinutes)
-            .put("effective_limit_min", tracker.effectiveLimitMinutes)
-            .put("adaptive_offset_min", tracker.adaptiveOffsetMinutes)
-            .put("reminders_today", tracker.remindersTodayCount)
-            .put("bias_light_active", biasController.isBiasActive)
+            .put("ok", true).put("is_tv", isTv).put("enabled", ecosystem.tuning.current.eyeCareEnabled)
+            .put("stage", tgt.stageLabel).put("driver_mode", drv.mode).put("driver_active", drv.active)
+            .put("kelvin", drv.kelvin).put("extra_dim_pct", drv.extraDimPct).put("grayscale_active", drv.grayscaleActive)
+            .put("overlay_attached", drv.overlayAttached).put("reading_scale_multiplier", tgt.readingScaleMultiplier.toDouble())
+            .put("cinema_paused", tgt.cinemaPaused).put("session_minutes", tracker.sessionMinutes)
+            .put("effective_limit_min", tracker.effectiveLimitMinutes).put("adaptive_offset_min", tracker.adaptiveOffsetMinutes)
+            .put("reminders_today", tracker.remindersTodayCount).put("bias_light_active", biasController.isBiasActive)
             .put("ha_suggests_ventilation", biasController.haSuggestsVentilation())
-            .put("has_write_secure_settings", drv.hasWriteSecureSettings)
-            .put("has_overlay_permission", drv.hasOverlayPermission)
-            .put("has_native_night_display", drv.hasNativeNightDisplay)
-            .put("pending_insights", distiller.pendingCount())
+            .put("has_write_secure_settings", drv.hasWriteSecureSettings).put("has_overlay_permission", drv.hasOverlayPermission)
+            .put("has_native_night_display", drv.hasNativeNightDisplay).put("pending_insights", distiller.pendingCount())
             .put("wellbeing_reminders", wellbeingSync.snapshotJson().optJSONArray("reminders"))
             .put("active_snoozes", snoozeLedger.toJson().optJSONArray("snoozes"))
     }

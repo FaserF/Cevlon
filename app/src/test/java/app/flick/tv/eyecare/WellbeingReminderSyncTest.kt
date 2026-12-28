@@ -22,7 +22,8 @@ class WellbeingReminderSyncTest {
         val nowMs = 1_000_000L
         val due = sync1.evaluateTick(deltaMinutes = 65, nowMs = nowMs, suppression = PresenceSuppression(), isGerman = true)
         assertEquals(1, due.size)
-        assertEquals("wellbeing_stand_up", due.first().id)
+        assertEquals("wellbeing_break_unified", due.first().id)
+        assertEquals("wb:ack:stand_up,eye_care_20_20_20", due.first().actions.first().id)
 
         sync1.acknowledge(WellbeingKind.STAND_UP, minCooldownMinutes = 30, nowMs = nowMs)
         sync1.snooze(WellbeingKind.EYE_CARE_20_20_20, snoozeMinutes = 5, nowMs = nowMs)
@@ -46,7 +47,7 @@ class WellbeingReminderSyncTest {
             suppression = PresenceSuppression(),
             isGerman = true,
         )
-        assertTrue(retriggered.none { it.id == "wellbeing_stand_up" })
+        assertTrue(retriggered.none { it.actions.first().id.contains("stand_up") })
     }
 
     @Test
@@ -76,27 +77,42 @@ class WellbeingReminderSyncTest {
     }
 
     @Test
-    fun concurrentDueRemindersDoNotAdvanceLastPromptForDeferredKinds() {
+    fun concurrentDueRemindersMergeIntoOneUnifiedCardAndAcknowledgeAll() {
         val sync = WellbeingReminderSync(
             baseUrlProvider = { "" },
             authTokenProvider = { "" },
         )
         val t0 = 2_000_000L
         // Advance 95 min so all 3 phone reminders (45m, 60m, 90m) are due simultaneously
-        val firstBatch = sync.evaluateTick(deltaMinutes = 95, nowMs = t0, suppression = PresenceSuppression(), isGerman = true)
+        val firstBatch = sync.evaluateTick(deltaMinutes = 95, nowMs = t0, suppression = PresenceSuppression(), isGerman = false)
         assertEquals(1, firstBatch.size)
-        assertEquals("wellbeing_stand_up", firstBatch.first().id)
+        val unified = firstBatch.first()
+        assertEquals("wellbeing_break_unified", unified.id)
+        assertEquals("wellbeing_break_unified", unified.replaceTag)
+        assertEquals(null, unified.liveCard)
+        assertTrue(unified.message.contains("~6 m"))
+        assertTrue(!unified.message.contains("20 ft"))
+        assertEquals("Break", unified.badge)
+        assertEquals("wb:ack:stand_up,eye_care_20_20_20,hydration_stretch", unified.actions.first().id)
 
+        // Multi-kind acknowledge resets all 3 merged reminders
+        sync.acknowledgeMany(de.faserf.notify.wellbeing.WellbeingReminderEngine.parseActionKinds(unified.actions.first().id)!!.second, nowMs = t0)
         val snap = sync.snapshotJson().getJSONArray("reminders")
         val byKind = (0 until snap.length()).map(snap::getJSONObject).associateBy { it.getString("kind") }
-        assertEquals(t0, byKind.getValue("stand_up").getLong("last_prompt_ms"))
-        assertEquals(0L, byKind.getValue("eye_care_20_20_20").getLong("last_prompt_ms"))
-        assertEquals(0L, byKind.getValue("hydration_stretch").getLong("last_prompt_ms"))
+        assertEquals(0, byKind.getValue("stand_up").getInt("elapsed_min"))
+        assertEquals(0, byKind.getValue("eye_care_20_20_20").getInt("elapsed_min"))
+        assertEquals(0, byKind.getValue("hydration_stretch").getInt("elapsed_min"))
     }
 
     @Test
-    fun mobileUsesNativeNotificationOnlyNeverCustomOverlay() {
+    fun phoneAndTvBothUseUnifiedNativeNotificationsNeverCustomOverlay() {
         assertEquals(false, EyeCareBreakOverlayPresenter.shouldUseCustomOverlay(isTv = false))
-        assertEquals(true, EyeCareBreakOverlayPresenter.shouldUseCustomOverlay(isTv = true))
+        assertEquals(false, EyeCareBreakOverlayPresenter.shouldUseCustomOverlay(isTv = true))
+        // Safe action requestCode stays non-negative even for negative hashCodes
+        val negId = "wellbeing_eye_care_20_20_20".hashCode()
+        assertTrue(negId < 0)
+        val rc0 = de.faserf.notify.android.RichNotificationDispatcher.safeActionRequestCode(negId, "wellbeing_break_unified", "wb:ack:eye_care_20_20_20", 0)
+        val rc1 = de.faserf.notify.android.RichNotificationDispatcher.safeActionRequestCode(negId, "wellbeing_break_unified", "wb:snooze:eye_care_20_20_20", 1)
+        assertTrue(rc0 >= 0 && rc1 >= 0 && rc0 != rc1)
     }
 }

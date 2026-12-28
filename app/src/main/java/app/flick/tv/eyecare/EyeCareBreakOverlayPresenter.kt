@@ -44,16 +44,20 @@ internal class EyeCareBreakOverlayPresenter(
         val envId = envelope.effectiveId
         if (!shouldUseCustomOverlay(isTv)) {
             runCatching {
+                val isWellbeing = isWellbeingEnvelope(envelope)
+                val notifId = if (isWellbeing) WellbeingReminderEngine.UNIFIED_NOTIFICATION_ID else (envelope.effectiveId.hashCode() and 0x7FFF_FFFF)
+                val replaceTag = if (isWellbeing) WellbeingReminderEngine.UNIFIED_REPLACE_TAG else envelope.replaceTag
                 val baseReq = RichNotificationDispatcher.toRequest(
-                    envelope,
+                    envelope.copy(replaceTag = replaceTag),
+                    notificationId = notifId,
                     actionReceiverPackage = appContext.packageName,
                 )
-                val isGerman = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
-                val isEyeOrWellbeing = envelope.id.contains("eye", ignoreCase = true) || envelope.id.startsWith("wellbeing_")
-                val enriched = if (isEyeOrWellbeing && baseReq.promotedShortText.isBlank()) {
-                    baseReq.copy(promotedShortText = if (isGerman) "Augenpause" else "Eye break")
-                } else baseReq
-                RichNotificationDispatcher.publish(appContext, enriched)
+                val cleaned = if (!baseReq.ongoing && isWellbeing) {
+                    baseReq.copy(promotedShortText = "", progress = null, progressIndeterminate = false)
+                } else {
+                    baseReq
+                }
+                RichNotificationDispatcher.publish(appContext, cleaned)
             }
             return
         }
@@ -133,24 +137,50 @@ internal class EyeCareBreakOverlayPresenter(
         }
     }
 
-    private fun cancelSystemNotification(envelope: NotificationEnvelope) {
-        if (isTvProvider()) return
+    fun cancelAllWellbeingNotifications() {
         runCatching {
             RichNotificationDispatcher.cancel(
                 appContext,
-                envelope.effectiveId.hashCode(),
+                WellbeingReminderEngine.UNIFIED_NOTIFICATION_ID,
+                WellbeingReminderEngine.UNIFIED_REPLACE_TAG,
+            )
+            val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
+            for (sbn in nm.activeNotifications) {
+                val t = sbn.tag.orEmpty()
+                if (t == WellbeingReminderEngine.UNIFIED_REPLACE_TAG ||
+                    t == "eye_care_break" ||
+                    t.startsWith("wellbeing_")
+                ) {
+                    RichNotificationDispatcher.cancel(appContext, sbn.id, sbn.tag)
+                }
+            }
+        }
+    }
+
+    private fun cancelSystemNotification(envelope: NotificationEnvelope) {
+        if (isWellbeingEnvelope(envelope)) {
+            cancelAllWellbeingNotifications()
+            return
+        }
+        runCatching {
+            RichNotificationDispatcher.cancel(
+                appContext,
+                envelope.effectiveId.hashCode() and 0x7FFF_FFFF,
                 envelope.replaceTag.ifBlank { null },
             )
         }
     }
 
+    private fun isWellbeingEnvelope(envelope: NotificationEnvelope): Boolean =
+        envelope.id.startsWith("wellbeing_") ||
+            envelope.id.startsWith("eye_care") ||
+            envelope.replaceTag == WellbeingReminderEngine.UNIFIED_REPLACE_TAG ||
+            envelope.replaceTag == "eye_care_break"
+
     companion object {
         const val HOLD_DISMISS_MIN_COOLDOWN_MIN = 30
 
-        /** Mobile relies strictly on native Android notifications; custom overlay is TV-only. */
-        fun shouldUseCustomOverlay(isTv: Boolean): Boolean =
-            NotificationSurfacePolicy.shouldUseCustomOverlay(
-                platform = if (isTv) NotificationSurfacePlatform.ANDROID_TV else NotificationSurfacePlatform.ANDROID_MOBILE,
-            )
+        /** Both Phone and TV use the unified native notification style for wellbeing breaks. */
+        fun shouldUseCustomOverlay(isTv: Boolean): Boolean = false
     }
 }
