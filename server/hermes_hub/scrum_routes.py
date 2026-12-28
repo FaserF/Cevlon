@@ -349,6 +349,74 @@ async def scrum_settings(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "settings": store.get_settings()})
 
 
+@scrum_routes.post("/api/scrum/ideas")
+async def scrum_create_idea(request: web.Request) -> web.Response:
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    body = await _json_dict(request)
+    if body is None:
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    from faserf_scrum_core.store_ops import create_idea
+
+    store = get_scrum_store()
+    res = create_idea(store, body)
+    idea = res.get("idea") or {}
+    broadcast_scrum_update("idea_created", str(idea.get("issue_key") or ""))
+    return web.json_response({"ok": True, "idea": attach_jump_links(idea, resolve_peer_urls(store))}, status=201)
+
+
+@scrum_routes.post("/api/scrum/tasks/{key_or_id}/promote")
+async def scrum_promote_task(request: web.Request) -> web.Response:
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    body = await _json_dict(request) or {}
+    from faserf_scrum_core.store_ops import promote_idea
+
+    store = get_scrum_store()
+    try:
+        res = promote_idea(
+            store,
+            request.match_info["key_or_id"],
+            target_status=str(body.get("target_status") or "planned"),
+            priority=body.get("priority"),
+            repo_full_name=body.get("repo_full_name"),
+            executor=body.get("executor"),
+        )
+    except ValueError:
+        return web.json_response({"ok": False, "error": "task_not_found"}, status=404)
+    task = res.get("task") or {}
+    dispatched = None
+    if bool(body.get("auto_dispatch")):
+        dispatched = await dispatch_task_to_agy(task)
+    broadcast_scrum_update("task_promoted", str(task.get("issue_key") or ""))
+    return web.json_response(
+        {"ok": True, "task": attach_jump_links(task, resolve_peer_urls(store)), "dispatched": dispatched}
+    )
+
+
+@scrum_routes.post("/api/scrum/tasks/{key_or_id}/triage")
+async def scrum_triage_task(request: web.Request) -> web.Response:
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    body = await _json_dict(request)
+    if body is None or not str(body.get("action") or "").strip():
+        return web.json_response({"ok": False, "error": "missing_action"}, status=400)
+    from faserf_scrum_core.store_ops import apply_triage_action
+
+    store = get_scrum_store()
+    try:
+        res = apply_triage_action(
+            store, request.match_info["key_or_id"], str(body["action"]), note=str(body.get("note") or "")
+        )
+    except ValueError:
+        return web.json_response({"ok": False, "error": "task_not_found"}, status=404)
+    if not res.get("ok"):
+        return web.json_response(res, status=400)
+    task = res.get("task") or {}
+    broadcast_scrum_update("task_triaged", str(task.get("issue_key") or ""))
+    return web.json_response({"ok": True, "task": attach_jump_links(task, resolve_peer_urls(store))})
+
+
 @scrum_routes.get("/api/scrum/prefixes")
 @scrum_routes.put("/api/scrum/prefixes")
 async def scrum_prefixes(request: web.Request) -> web.Response:
