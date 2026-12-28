@@ -491,6 +491,7 @@ internal fun TvShellCoordinator(
         Box(modifier = Modifier.align(Alignment.TopEnd).padding(top = 88.dp, end = 44.dp)) {
             if (selectedTab == LauncherTab.ForYou) AgyConditionalAlertPill(ecosystem, ecoCfg) { onSelectTab(LauncherTab.Agents) }
         }
+        app.flick.tv.platform.LauncherIdleDimmer.Host(isDeepIdle, ecoCfg.dynamicWallpaper, app.flick.tv.platform.TvIdlePowerController.resolveThresholds(ecoCfg.idleFadeSeconds).deepPowerDimSec)
         AgyCompanionHost(ecosystem, ecoCfg, true, false, state.weather?.condition?.label, 24.dp, { DeviceModeHelper.launchAiAssistant(context, ecoCfg) { onSelectTab(LauncherTab.Hermes) } }, null, { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) }, { ecosystem.configStore.update { it.copy(agyGlobalCompanionEnabled = false) } }) { onSelectTab(LauncherTab.Agents) }
     }
     }

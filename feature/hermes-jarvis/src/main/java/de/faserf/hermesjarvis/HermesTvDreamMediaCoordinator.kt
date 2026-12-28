@@ -4,8 +4,10 @@ package de.faserf.hermesjarvis
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
+import de.faserf.common.DirectPaletteBus
 import de.faserf.common.DreamNowPlayingSnapshot
 import de.faserf.common.NowPlayingDreamBus
+import kotlin.math.abs
 import de.faserf.wallpaperstyle.MediaWallpaperPolicy
 import de.faserf.wallpaperstyle.MediaWallpaperPolicyConfig
 import de.faserf.wallpaperstyle.ScreensaverDimmingConfig
@@ -24,6 +26,8 @@ internal class HermesTvDreamMediaCoordinator(
 ) {
     private var activeMediaKey: String? = null
     private var isOverrideActive: Boolean = false
+    private var lastLightDimEmitMs: Long = 0L
+    private var lastLightDimScale: Float = -1f
     private val graceExpireRunnable = Runnable {
         if (isOverrideActive) {
             isOverrideActive = false
@@ -111,9 +115,10 @@ internal class HermesTvDreamMediaCoordinator(
         kenBurnsAnim: android.animation.AnimatorSet?,
     ) {
         val (factor, deepSave) = computeDimming(elapsedMs, settings)
-        ui.powerSaveView.alpha = ((1.0f - factor) * 0.70f).coerceIn(0f, 0.70f)
+        val maxScrimAlpha = (1.0f - (settings.autoDimMinPercent.coerceIn(5, 100) / 100f)).coerceIn(0f, 0.92f)
+        ui.powerSaveView.alpha = ((1.0f - factor) * (maxScrimAlpha / (1.0f - settings.autoDimMinPercent.coerceIn(5, 99) / 100f).coerceAtLeast(0.01f))).coerceIn(0f, maxScrimAlpha)
         if (visualPhase != DreamVisualPhase.HA_WEBVIEW_ACTIVE) {
-            ui.contentColumn.alpha = if (settings.autoDimEnabled) (0.45f + 0.55f * factor) else 1.0f
+            ui.contentColumn.alpha = if (settings.autoDimEnabled) (0.30f + 0.70f * factor) else 1.0f
         }
         window?.let { w ->
             w.attributes = w.attributes.apply {
@@ -125,6 +130,26 @@ internal class HermesTvDreamMediaCoordinator(
             }
         }
         if (deepSave) kenBurnsAnim?.pause() else kenBurnsAnim?.resume()
+
+        // Calm 60-90s HA room-light dimming steps starting from initial +15% screensaver boost.
+        val lightScale = if (factor >= 0.99f) 1.15f else (factor * 1.15f).coerceIn(0.05f, 1.15f)
+        val nowMs = System.currentTimeMillis()
+        val timeDue = (nowMs - lastLightDimEmitMs) >= LIGHT_DIM_INTERVAL_MS
+        val deltaEnough = lastLightDimScale < 0f || abs(lightScale - lastLightDimScale) >= 0.04f
+        if (lastLightDimScale < 0f || (timeDue && deltaEnough)) {
+            lastLightDimEmitMs = nowMs
+            lastLightDimScale = lightScale
+            DirectPaletteBus.updateBrightnessScale("screensaver", lightScale, transitionSeconds = 8.0)
+        }
+    }
+
+    fun currentLightScale(elapsedMs: Long, settings: TvDreamSettings): Float {
+        val factor = computeDimming(elapsedMs, settings).first
+        return if (factor >= 0.99f) 1.15f else (factor * 1.15f).coerceIn(0.05f, 1.15f)
+    }
+
+    companion object {
+        internal const val LIGHT_DIM_INTERVAL_MS = 75_000L
     }
 
     fun computeDimming(elapsedMs: Long, settings: TvDreamSettings): Pair<Float, Boolean> {
@@ -146,5 +171,7 @@ internal class HermesTvDreamMediaCoordinator(
         cancelGrace()
         activeMediaKey = null
         isOverrideActive = false
+        lastLightDimEmitMs = 0L
+        lastLightDimScale = -1f
     }
 }

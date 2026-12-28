@@ -11,6 +11,7 @@ import de.faserf.ambilight.DynamicBrightnessEngine
 import de.faserf.ambilight.RoomPresets
 import de.faserf.ambilight.SpatialFrameAnalyzer
 import de.faserf.ambilight.SpatialLampSpec
+import de.faserf.common.DirectPaletteBus
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.common.TuningConfig
@@ -67,6 +68,7 @@ class AmbilightController(
     @Volatile private var nightModeActive = false
     @Volatile private var lastError = ""
     private var workerJob: Job? = null
+    private var directPaletteJob: Job? = null
     private var calibrationJob: Job? = null
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -108,7 +110,9 @@ class AmbilightController(
     }
 
     private fun configuredLamps(cfg: TuningConfig): List<SpatialLampSpec> =
-        RoomPresets.resolveLamps(cfg.ambilightRoomProfile, cfg.ambilightLampsJson).filter { it.enabled }
+        AmbilightDirectPaletteHandler.filterEligibleLamps(
+            RoomPresets.resolveLamps(cfg.ambilightRoomProfile, cfg.ambilightLampsJson),
+        )
 
     private fun resolveAdaptiveLightingSwitch(cfg: TuningConfig, lamp: SpatialLampSpec? = null): String =
         cfg.ambilightAdaptiveLightingSwitch.ifBlank {
@@ -122,20 +126,14 @@ class AmbilightController(
         active = true
         mode = "starting"
         lastError = ""
-        snapshots.clear()
-        activeLights.clear()
-        lastSentRgb.clear()
-        lastSentBrightness.clear()
-        lastSendMsByEntity.clear()
-        smoothedRgbByEntity.clear()
-        brightnessEngine.reset()
-        blackSinceMs = 0L
-        val now = SystemClock.elapsedRealtime()
-        lastStateRefreshMs = now
-        lastEnvRefreshMs = now
+        snapshots.clear(); activeLights.clear(); lastSentRgb.clear(); lastSentBrightness.clear()
+        lastSendMsByEntity.clear(); smoothedRgbByEntity.clear(); brightnessEngine.reset()
+        blackSinceMs = 0L; val now = SystemClock.elapsedRealtime()
+        lastStateRefreshMs = now; lastEnvRefreshMs = now
 
         val lamps = configuredLamps(cfg)
         val darkOutside = haClient.isDarkOutside()
+        val manualOffLights = haClient.getManualOffLights()
         nightModeActive = haClient.isSleepModeActive()
         haClient.setInputBoolean(HA_AMBI_HELPER, turnOn = true)
 
@@ -144,7 +142,7 @@ class AmbilightController(
                 snapshots[lamp.entityId] = snap
                 if (snap.isOn) {
                     activeLights[lamp.entityId] = true
-                } else if (cfg.ambilightAutoTurnOnDark && darkOutside) {
+                } else if (cfg.ambilightAutoTurnOnDark && darkOutside && lamp.entityId.lowercase() !in manualOffLights) {
                     val startBri = lamp.minBrightnessPct.coerceIn(1, 100)
                     val ok = haClient.setLightState(lamp.entityId, brightnessPct = startBri, colorTempKelvin = 2700, transitionSeconds = 2.0)
                     if (ok) {
@@ -152,6 +150,8 @@ class AmbilightController(
                         lastSentBrightness[lamp.entityId] = startBri
                         FaserfLogger.i("Ambilight", "Auto-turned ON ${lamp.entityId} at min $startBri% (dark outside)")
                     }
+                } else if (lamp.entityId.lowercase() in manualOffLights) {
+                    FaserfLogger.i("Ambilight", "Respecting manual-OFF lock for ${lamp.entityId}")
                 }
             }
         }
@@ -165,11 +165,34 @@ class AmbilightController(
         }
 
         val isPhone = de.faserf.common.DeviceModeHelper.isPhoneMode(appContext, ecosystemStore.current.formFactorOverride)
-        if (!isPhone && activeIds.isNotEmpty() && !ScreenCaptureService.running) {
+        if (!isPhone && activeIds.isNotEmpty() && !ScreenCaptureService.running && DirectPaletteBus.state.value == null) {
             CapturePermissionActivity.launch(appContext)
         }
         workerJob?.cancel()
         workerJob = scope.launch { processLoop() }
+        directPaletteJob?.cancel()
+        directPaletteJob = scope.launch { collectDirectPalettes() }
+    }
+
+    private suspend fun collectDirectPalettes() {
+        DirectPaletteBus.state.collectLatest { palette ->
+            if (!active || calibrating) return@collectLatest
+            if (palette == null) {
+                ScreenCaptureService.paused = false
+                return@collectLatest
+            }
+            ScreenCaptureService.paused = true
+            ScreenCaptureService.slowPollMode = false
+            mode = "direct_${palette.source}"
+            val cfg = tuningStore.current
+            if (!cfg.ambilightEnabled || activeLights.isEmpty()) return@collectLatest
+            AmbilightDirectPaletteHandler.pushDirectPalette(
+                palette, cfg, configuredLamps(cfg), activeLights, lastSentRgb, lastSentBrightness,
+                lastSendMsByEntity, nightModeActive, budget, haClient, SystemClock.elapsedRealtime(),
+                onSuccess = { ts -> lastUpdateMs = ts },
+                onFailure = { handleHaFailure() },
+            )
+        }
     }
 
     private suspend fun pauseAdaptiveLighting(
@@ -209,17 +232,20 @@ class AmbilightController(
             if (analysis.isBlackFrame) {
                 if (blackSinceMs == 0L) blackSinceMs = now
                 if (now - blackSinceMs >= 2_000L) {
+                    ScreenCaptureService.slowPollMode = true
                     val artColor = artworkResolver.resolve()
                     if (artColor != null) {
                         mode = "artwork_fallback"
                         pushArtworkFallback(cfg, lamps, profile, artColor, now)
                     } else {
-                        mode = "drm_hold"
+                        mode = "drm_bias_fallback"
+                        pushArtworkFallback(cfg, lamps, profile, AmbilightDirectPaletteHandler.WARM_DRM_BIAS_RGB, now)
                     }
                 }
                 continue
             }
             blackSinceMs = 0L
+            ScreenCaptureService.slowPollMode = false
             mode = "capturing"
 
             val targets = SpatialFrameAnalyzer.resolveTargets(
@@ -385,8 +411,10 @@ class AmbilightController(
 
     private suspend fun stopAndRestore(reason: String) {
         active = false
-        workerJob?.cancel()
-        workerJob = null
+        workerJob?.cancel(); workerJob = null
+        directPaletteJob?.cancel(); directPaletteJob = null
+        ScreenCaptureService.paused = false
+        ScreenCaptureService.slowPollMode = false
         ScreenCaptureService.stop(appContext)
         mode = "restoring"
         val cfg = tuningStore.current
@@ -395,13 +423,8 @@ class AmbilightController(
         for (snap in toRestore) haClient.restore(snap)
         pauseAdaptiveLighting(cfg, lamps, toRestore.map { it.entityId }, manualControl = false)
         haClient.setInputBoolean(HA_AMBI_HELPER, turnOn = false)
-        snapshots.clear()
-        activeLights.clear()
-        lastSentRgb.clear()
-        lastSentBrightness.clear()
-        lastSendMsByEntity.clear()
-        smoothedRgbByEntity.clear()
-        brightnessEngine.reset()
+        snapshots.clear(); activeLights.clear(); lastSentRgb.clear(); lastSentBrightness.clear()
+        lastSendMsByEntity.clear(); smoothedRgbByEntity.clear(); brightnessEngine.reset()
         mode = "off"
         FaserfLogger.i("Ambilight", "Stopped & restored ${toRestore.size} light snapshots ($reason)")
     }
