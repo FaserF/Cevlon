@@ -225,7 +225,8 @@ fun PhoneUniversalSearchDrawer(
     }
     val liveEcoCfg by rememberUpdatedState(ecoCfg)
     val assistCoord = remember(context, scope) { app.flick.tv.phone.search.PhoneContextAndAssistCoordinator(context, scope) { liveEcoCfg } }
-    val voiceIsDe = remember(context) { (context.resources.configuration.locales.get(0) ?: java.util.Locale.ENGLISH).language.startsWith("de") }
+    val currentConfig = androidx.compose.ui.platform.LocalConfiguration.current
+    val voiceIsDe = remember(currentConfig) { (currentConfig.locales.get(0) ?: java.util.Locale.ENGLISH).language.startsWith("de") }
     val voiceSearchLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
             PhoneSystemActions.extractTopVoiceResult(res.data)?.takeIf(String::isNotBlank)?.let { spoken ->
