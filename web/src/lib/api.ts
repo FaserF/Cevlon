@@ -123,7 +123,7 @@ export function isPreviewMode(): Promise<boolean> {
       .then(async (resp) => {
         if (!resp.ok) return false;
         const data = (await resp.json()) as { service?: string };
-        return data?.service === "smarthome-launcher-web-preview";
+        return data?.service === "cevlon-web-preview";
       })
       .catch(() => false);
   }

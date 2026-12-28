@@ -86,7 +86,7 @@ All settings are exposed in **Settings → Media & Screensaver**, **Phone Settin
 
 ## Unified Dual-Engine Screensaver & Notification Architecture
 
-Both the **Home Assistant Ambient Card (`ha-smarthome-launcher`)** and the **Native Android TV Fallback (`HermesTvDreamService`)** share the canonical contracts centralized in `FaserF/repo-template`:
+Both the **Home Assistant Ambient Card (`ha-Cevlon`)** and the **Native Android TV Fallback (`HermesTvDreamService`)** share the canonical contracts centralized in `FaserF/repo-template`:
 
 - **Unified Notification Inbox (`UnifiedNotificationInbox` / `LauncherNotificationHub`)**: Coalesces HA WS notices, MQTT HUD alerts, ntfy wake envelopes, live appliance timers, and camera events into one persistent inbox with bi-directional dismiss/snooze sync across Overlay, `NotificationCenterDrawer`, `SmartFeedHeroRow`, Phone `SmartSpace`, and both Screensavers.
 - **Instant Native-First Startup (No Skeleton Flash)**: `HermesTvDreamService` renders the full Native Liquid-Glass Screensaver at `0 ms` from the live inbox + cached snapshot/wallpaper while loading the HA WebView invisibly, then crossfades 1:1 once `faserf-ambient-ready` fires.

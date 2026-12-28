@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Real headless Chromium E2E verification for Smart Home Launcher Mini-OS:
+ * Real headless Chromium E2E verification for Cevlon Mini-OS:
  *  1. Live FastAPI Hub (serving web/dist) with SwitchCraft, Morphe & NexScore enabled
  *  2. Built Astro website-template dist (interactive /docs/plugins/, /demo/, /demo/web-hub/)
  *

@@ -4,7 +4,7 @@ plugins {
 }
 // Opt-in override for fullFleet (defaults to true for fullFleet; false disables gplayapi everywhere).
 // standard flavor NEVER bundles gplayapi so OTA remains <= 64 MiB.
-val enableGplayApi: Boolean = providers.gradleProperty("smarthomelauncher.enableGplayApi")
+val enableGplayApi: Boolean = providers.gradleProperty("cevlon.enableGplayApi")
     .orNull
     ?.toBooleanStrictOrNull()
     ?: true

@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 export type AdaptiveUiMode = "auto" | "mobile" | "desktop" | "tv";
 export type ResolvedSurfaceMode = "mobile" | "desktop" | "tv";
 
-const UI_MODE_KEY = "smarthome_launcher_ui_mode";
+const UI_MODE_KEY = "cevlon_ui_mode";
 
 export function normalizeUiMode(raw: string | null | undefined): AdaptiveUiMode {
   switch (raw?.trim().toLowerCase()) {

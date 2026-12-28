@@ -1,6 +1,6 @@
 """Launcher-only MCP bridge replacing direct Hub ADB sockets and CLI execution.
 
-All Android / TV / Virtual Android actions route exclusively through the SmartHome Launcher
+All Android / TV / Virtual Android actions route exclusively through the Cevlon
 HA integration MCP endpoint (``smarthome-launcher``) or MCPHub ``$smart``. Zero ``adb``
 binary calls, zero ``:5555`` TCP connections, zero hardcoded private hostnames.
 """
@@ -151,7 +151,7 @@ async def _call_launcher_mcp(
 
 
 async def list_launcher_devices() -> list[dict[str, Any]]:
-    """List devices registered in the Home Assistant SmartHome Launcher integration."""
+    """List devices registered in the Home Assistant Cevlon integration."""
     res = await _call_launcher_mcp("launcher_list_devices", {})
     if not res.get("ok"):
         return []

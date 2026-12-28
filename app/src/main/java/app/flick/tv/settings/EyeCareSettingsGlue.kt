@@ -10,7 +10,7 @@ import de.faserf.settingsui.eyecare.EyeCareSettingsSectionBuilder
 import de.faserf.settingsui.eyecare.EyeCareSettingsUiState
 import java.util.Locale
 
-/** Bridges declarative `:settings-ui` Eye-Care subpage into `smarthome-launcher`. */
+/** Bridges declarative `:settings-ui` Eye-Care subpage into `Cevlon`. */
 internal fun buildEyeCareSettingsEntry(
     context: Context,
     tuningStore: TuningConfigStore,

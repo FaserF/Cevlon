@@ -95,9 +95,9 @@ See [Screensaver & Dynamic Wallpapers](screensaver-and-dynamic-wallpaper.md) for
 
 | Artifact / Flavor | Gradle Flags | Form Factor | Details |
 | :--- | :--- | :--- | :--- |
-| **`SmartHomeLauncher-v*-arm64.apk`** | `-PtvOnly=false -PtargetAbi=arm64-v8a assembleStandardRelease` | **TV + Phone** (Recommended) | Full dual UI (`leanback` optional), all widgets, Android Auto, QS tiles |
-| **`SmartHomeLauncher-v*-arm64-fullfleet.apk`** | `-PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease` | **TV + Phone** (Opt-in) | Adds SMS/Call fleet automation permissions & `gplayapi:3.4.0` Store backend |
-| **`SmartHomeLauncher-v*-tv-armv7.apk`** | `-PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardRelease` | **Legacy 32-bit TV** | `BuildConfig.TV_ONLY = true`, `leanback required="true"`, phone-only services stripped |
+| **`Cevlon-v*-arm64.apk`** | `-PtvOnly=false -PtargetAbi=arm64-v8a assembleStandardRelease` | **TV + Phone** (Recommended) | Full dual UI (`leanback` optional), all widgets, Android Auto, QS tiles |
+| **`Cevlon-v*-arm64-fullfleet.apk`** | `-PtvOnly=false -PtargetAbi=arm64-v8a assembleFullFleetRelease` | **TV + Phone** (Opt-in) | Adds SMS/Call fleet automation permissions & `gplayapi:3.4.0` Store backend |
+| **`Cevlon-v*-tv-armv7.apk`** | `-PtvOnly=true -PtargetAbi=armeabi-v7a assembleStandardRelease` | **Legacy 32-bit TV** | `BuildConfig.TV_ONLY = true`, `leanback required="true"`, phone-only services stripped |
 | **`x86_64`** | `-PtvOnly=false -PtargetAbi=x86_64` | **Emulator / Virtual Testbed** | Full dual experience for CI and virtual Android testing |
 | **Universal** | `-PtvOnly=false` | **Multi-ABI Fallback** | Broad compatibility package |
 

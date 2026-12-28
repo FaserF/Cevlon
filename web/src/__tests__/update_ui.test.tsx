@@ -11,7 +11,7 @@ vi.mock("../lib/ecosystemApi", () => ({
         id: "launcher",
         provider_id: "update-source-launcher-ota",
         category: "system_play",
-        title: "SmartHome Launcher",
+        title: "Cevlon",
         installed_version: "1.0.0",
         latest_version: "1.2.0",
         has_update: true,

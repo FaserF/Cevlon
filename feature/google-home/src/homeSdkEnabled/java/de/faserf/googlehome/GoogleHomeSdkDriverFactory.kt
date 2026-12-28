@@ -5,7 +5,7 @@ import android.content.Context
 import de.faserf.common.FaserfLogger
 
 /**
- * Enabled-SDK factory used when building with `-Psmarthomelauncher.enableGoogleHomeSdk=true`.
+ * Enabled-SDK factory used when building with `-Pcevlon.enableGoogleHomeSdk=true`.
  * Supplies the live GMS `HomeClient` adapter hook alongside AppWidget & Matter commissioning support.
  */
 object GoogleHomeSdkDriverFactory {

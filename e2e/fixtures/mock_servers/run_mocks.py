@@ -71,7 +71,7 @@ async def run_all_mocks(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start all SmartHome Launcher E2E mock servers")
+    parser = argparse.ArgumentParser(description="Start all Cevlon E2E mock servers")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--ha-port", type=int, default=18123)
     parser.add_argument("--jellyfin-port", type=int, default=18096)

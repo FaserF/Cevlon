@@ -21,7 +21,7 @@ class DesktopCompanionTest {
                 JSONArray().put(
                     JSONObject()
                         .put("id", "windows_desktop")
-                        .put("name", "Smart Home Launcher Desktop")
+                        .put("name", "Cevlon Desktop")
                         .put("source", "github")
                         .put("installed_version", "8.6.0")
                         .put("latest_version", "8.6.1"),

@@ -35,7 +35,7 @@ Google's **Home APIs SDK** (`play-services-home`) runs on Android phones and tab
 1. Create an Android OAuth 2.0 Client ID in Google Cloud Console matching your app's package name and SHA-1 signing fingerprint.
 2. Enable the **HomeGraph / Home APIs** for your project and configure the OAuth consent screen.
 3. Enter the Client ID in the `google_oauth_client_id` secret field inside the Plugin Store.
-4. To compile with live `HomeClient` bindings, pass `-Psmarthomelauncher.enableGoogleHomeSdk=true` during the Gradle build.
+4. To compile with live `HomeClient` bindings, pass `-Pcevlon.enableGoogleHomeSdk=true` during the Gradle build.
 
 ## Gemini for Home Features
 

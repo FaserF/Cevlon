@@ -148,10 +148,10 @@ jobs:
           mkdir -p out-apks
           if [ "$SHARD" = "arm64" ]; then
             sh ./gradlew --parallel --build-cache -PtvOnly=false assembleFullFleetDebug
-            cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/SmartHomeLauncher-e2e-arm64.apk
+            cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/Cevlon-e2e-arm64.apk
           else
             sh ./gradlew --parallel --build-cache -PtvOnly=true assembleStandardDebug
-            cp app/build/outputs/apk/standard/debug/*.apk out-apks/SmartHomeLauncher-e2e-tv-armv7.apk
+            cp app/build/outputs/apk/standard/debug/*.apk out-apks/Cevlon-e2e-tv-armv7.apk
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

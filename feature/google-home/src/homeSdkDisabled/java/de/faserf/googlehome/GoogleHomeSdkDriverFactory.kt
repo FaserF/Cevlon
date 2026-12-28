@@ -5,7 +5,7 @@ import android.content.Context
 import de.faserf.common.FaserfLogger
 
 /**
- * Disabled-SDK factory used for default builds (`smarthomelauncher.enableGoogleHomeSdk=false`).
+ * Disabled-SDK factory used for default builds (`cevlon.enableGoogleHomeSdk=false`).
  * Keeps Matter commissioning intents and Google Home AppWidget shortcuts available with zero missing SDK zip failures.
  */
 object GoogleHomeSdkDriverFactory {

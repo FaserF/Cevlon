@@ -1,4 +1,4 @@
-# AGENTS.md — `FaserF/smarthome-launcher`
+# AGENTS.md — `FaserF/Cevlon`
 
 > Generic engineering, Git safety, exception hygiene, UTF-8, `<= 500` line limits, Late-2026 toolchain standards,
 > and bot identity (`faserf-hermes-agent[bot]`) live centrally in **[`faserf-agy-suite`](https://faserf.github.io/repo-template/docs/agy-suite/)**

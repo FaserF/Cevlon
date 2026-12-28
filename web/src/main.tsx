@@ -6,7 +6,9 @@ import "./index.css";
 import { I18nProvider } from "./i18n";
 import { App } from "./App";
 import { cevlonLogger, installWebObservability } from "./lib/logger";
+import { migrateAllLegacyStorageKeys } from "./lib/legacyStorage";
 
+migrateAllLegacyStorageKeys();
 installWebObservability();
 
 const rootEl = document.getElementById("root");

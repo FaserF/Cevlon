@@ -1,4 +1,4 @@
-"""MCP tool definitions and handlers for the SmartHome Launcher fleet MCP server."""
+"""MCP tool definitions and handlers for the Cevlon fleet MCP server."""
 
 from __future__ import annotations
 

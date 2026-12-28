@@ -41,10 +41,10 @@ Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose De
   - Toggles Windows HDR (`DISPLAYCONFIG_DEVICE_INFO_SET_HDR_STATE` on Windows 11 24H2+, legacy advanced color fallback on earlier builds) and forwards DisplayConfig SDR white level (`target-peak`).
   - Serializes all display switches, settle delays, and restores onto a single daemon thread; HDR switches before mode changes because Windows drops temporary modes on HDR transitions.
 - **Crash-safe recovery** (`DisplayRecovery.kt`, `RegistryRecoveryBackend.kt`):
-  - Persists original mode and HDR state under `HKCU\Software\FaserF\SmartHomeLauncher\DisplayModeOverride` with markers written **before** any OS mutation.
+  - Persists original mode and HDR state under `HKCU\Software\FaserF\Cevlon\DisplayModeOverride` with markers written **before** any OS mutation.
   - Supports dual-slot handoff staging for conflicting retries when a display was disconnected; runs automatically at startup and on display topology changes.
 - **Borderless fullscreen & placement** (`WindowPlacement.kt`):
-  - Stores the 44-byte Win32 `WINDOWPLACEMENT` structure under `HKCU\Software\FaserF\SmartHomeLauncher\WindowPlacement`.
+  - Stores the 44-byte Win32 `WINDOWPLACEMENT` structure under `HKCU\Software\FaserF\Cevlon\WindowPlacement`.
   - Preserves pre-fullscreen bounds (including Aero Snap workspace coordinates) when closing from borderless fullscreen.
 
 ## Input, Security & Deep Links

@@ -7,7 +7,7 @@ import path from "node:path";
  * Ensure project_stats.json, contributors.json, and dependencies.json exist
  * with valid unified v2 shapes so builds and Vitest runs never fail offline.
  */
-export function ensureStatsPlaceholders(assetsDir, repoName = "smarthome-launcher", version = "0.0.0-dev") {
+export function ensureStatsPlaceholders(assetsDir, repoName = "Cevlon", version = "0.0.0-dev") {
   fs.mkdirSync(assetsDir, { recursive: true });
   const statsPath = path.join(assetsDir, "project_stats.json");
   if (!fs.existsSync(statsPath)) {
@@ -50,7 +50,7 @@ export function ensureStatsPlaceholders(assetsDir, repoName = "smarthome-launche
  * this repository (or via STATS_COLLECTOR_SCRIPT), falling back gracefully to
  * existing committed assets or valid v2 placeholders when offline.
  */
-export function statsAssetsVitePlugin({ repoRoot, assetsDir, repoName = "smarthome-launcher" }) {
+export function statsAssetsVitePlugin({ repoRoot, assetsDir, repoName = "Cevlon" }) {
   return {
     name: "smarthome-stats-assets",
     buildStart() {

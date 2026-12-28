@@ -77,7 +77,7 @@ async def auto_configure_ha_oidc(
     *,
     data_dir: Path,
     redirect_uris: list[str],
-    client_name: str = "SmartHome Launcher Hub",
+    client_name: str = "Cevlon Hub",
 ) -> dict[str, str] | None:
     """Register or load cached HA OIDC Server client via Supervisor/Core API."""
     cfg = _build_config(options)

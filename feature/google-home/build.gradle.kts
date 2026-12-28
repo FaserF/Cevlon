@@ -2,7 +2,7 @@
 plugins {
     id("cevlon.android.compose")
 }
-val enableGoogleHomeSdk: Boolean = providers.gradleProperty("smarthomelauncher.enableGoogleHomeSdk")
+val enableGoogleHomeSdk: Boolean = providers.gradleProperty("cevlon.enableGoogleHomeSdk")
     .orNull
     ?.toBooleanStrictOrNull()
     ?: false

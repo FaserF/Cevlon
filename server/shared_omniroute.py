@@ -351,7 +351,7 @@ async def omniroute_chat_raw(
         cfg = _CoreOmniRouteConfig(
             base_url=endpoint_base,
             api_key=api_key.strip(),
-            session_source="smarthome-launcher",
+            session_source="cevlon",
             read_timeout_ms=max(1_000, int(timeout_s * 1000)),
             max_retries_per_model=max(0, int(max_retries)),
             base_backoff_ms=250,

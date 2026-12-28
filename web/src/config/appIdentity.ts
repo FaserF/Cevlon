@@ -35,7 +35,7 @@ const DEFAULT_IDENTITY: AppIdentity = {
   pagesUrl: "https://faserf.github.io/Cevlon/",
   releasesUrl: "https://github.com/FaserF/cevlon/releases",
   changelogUrl: "https://github.com/FaserF/cevlon/blob/main/CHANGELOG.md",
-  version: "0.8.9-dev0",
+  version: "0.10.1-dev0",
   uriScheme: "cevlon",
 };
 

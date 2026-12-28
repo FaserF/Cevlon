@@ -14,7 +14,7 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem("smarthome_launcher_theme") || "system";
+          var saved = localStorage.getItem("cevlon_theme") || localStorage.getItem("smarthome_launcher_theme") || "system";
           var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
           var resolved = saved === "system" ? (prefersDark ? "dark" : "light") : saved;
           var root = document.documentElement;

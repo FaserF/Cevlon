@@ -37,7 +37,7 @@ class DesktopScreensTest {
     private lateinit var tempDir: Path
     private lateinit var controller: DesktopAppController
     private val updateGoldens: Boolean
-        get() = System.getProperty("smarthomelauncher.updateGoldens") == "true"
+        get() = System.getProperty("cevlon.updateGoldens") == "true"
 
     @Before
     fun setUp() {

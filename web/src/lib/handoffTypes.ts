@@ -379,7 +379,7 @@ export function deduplicateAndRankTargets(
 }
 
 export function getOrCreateWebDeviceId(): string {
-  const key = "smarthome_launcher_web_device_id";
+  const key = "cevlon_web_device_id";
   try {
     const existing = window.localStorage.getItem(key);
     if (existing) return existing;
