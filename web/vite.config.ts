@@ -70,8 +70,8 @@ export default defineConfig({
     react(),
     tailwindcss(),
     statsAssetsVitePlugin({
-      repoRoot: resolve(__dirname, ".."),
-      assetsDir: resolve(__dirname, "src/assets"),
+      repoRoot: resolve(import.meta.dirname, ".."),
+      assetsDir: resolve(import.meta.dirname, "src/assets"),
       repoName: appIdentity.slug || "cevlon",
     }),
     {
@@ -80,7 +80,7 @@ export default defineConfig({
         return html.replace(/<title>.*?<\/title>/, `<title>${appIdentity.displayName}</title>`);
       },
       generateBundle() {
-        const manifestPath = resolve(__dirname, "public/manifest.webmanifest");
+        const manifestPath = resolve(import.meta.dirname, "public/manifest.webmanifest");
         const manifest = JSON.parse(readFileSync(manifestPath, "utf-8")) as Record<string, unknown>;
         manifest.name = appIdentity.displayName;
         manifest.short_name = appIdentity.shortName;
@@ -110,8 +110,8 @@ export default defineConfig({
     sourcemap: false,
     rollupOptions: {
       input: {
-        main: resolve(__dirname, "index.html"),
-        "cast-receiver": resolve(__dirname, "src/cast-receiver/receiver.ts"),
+        main: resolve(import.meta.dirname, "index.html"),
+        "cast-receiver": resolve(import.meta.dirname, "src/cast-receiver/receiver.ts"),
       },
       output: {
         entryFileNames: (chunk) =>
