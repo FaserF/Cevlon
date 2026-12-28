@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.desktop.style
 
+import de.faserf.tokens.SpatialDepthMode
 import de.faserf.wallpaperstyle.MaterialYouColorSource
 import de.faserf.wallpaperstyle.MaterialYouConfig
 import de.faserf.wallpaperstyle.MaterialYouContrast
@@ -56,7 +57,14 @@ object DesktopWallpaperStyleStore {
         val entry = WallpaperCatalogRegistry.findById(id)
         cur.copy(
             selectedWallpaperId = id,
-            style = if (entry != null) cur.style.copy(extractedSeeds = listOf(entry.accentHintArgb)) else cur.style,
+            style = if (entry != null) {
+                cur.style.copy(
+                    colorSource = MaterialYouColorSource.WALLPAPER_EXTRACT,
+                    extractedSeeds = listOf(entry.accentHintArgb),
+                )
+            } else {
+                cur.style
+            },
         )
     }
 
@@ -94,10 +102,8 @@ object DesktopWallpaperStyleStore {
         )
     }
 
-    private fun normalizeSpatialDepthMode(raw: String): String = when (raw.trim().lowercase()) {
-        "off", "subtle", "expressive" -> raw.trim().lowercase()
-        else -> "subtle"
-    }
+    private fun normalizeSpatialDepthMode(raw: String): String =
+        SpatialDepthMode.fromWire(raw).wireValue
 
     internal fun loadFrom(file: File): DesktopWallpaperStyleState = runCatching {
         if (!file.exists()) return DesktopWallpaperStyleState()

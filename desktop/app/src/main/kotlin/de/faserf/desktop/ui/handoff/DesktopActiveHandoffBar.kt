@@ -3,6 +3,8 @@ package de.faserf.desktop.ui.handoff
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.state.DesktopUniversalHandoff
 import de.faserf.desktop.ui.DesktopColors
@@ -40,6 +43,7 @@ import de.faserf.desktop.i18n.tr
 /**
  * Live Remote Control bar, Virtual App sync banner, and Proximity handoff suggestion card.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun DesktopActiveHandoffBar(
     handoff: DesktopUniversalHandoff,
@@ -79,23 +83,26 @@ fun DesktopActiveHandoffBar(
                 shape = RoundedCornerShape(10.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Row(
+                FlowRow(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tr("desk_ho_move_to", s.targetName, s.room), fontWeight = FontWeight.Medium)
-                        Text(s.reason, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                    Column(modifier = Modifier.weight(1f, fill = false)) {
+                        Text(tr("desk_ho_move_to", s.targetName, s.room), fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(s.reason, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(tr("desk_ho_auto"), style = MaterialTheme.typography.labelSmall)
-                    Switch(
-                        checked = autoEnabled,
-                        onCheckedChange = { handoff.toggleRoomAutoSwitch(s.room, s.targetId, it) },
-                    )
-                    Button(onClick = handoff::acceptProximitySuggestion) { Text(tr("desk_ho_switch")) }
-                    IconButton(onClick = handoff::dismissProximitySuggestion) {
-                        Icon(Icons.Default.Close, contentDescription = "Dismiss suggestion")
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(tr("desk_ho_auto"), style = MaterialTheme.typography.labelSmall)
+                        Switch(
+                            checked = autoEnabled,
+                            onCheckedChange = { handoff.toggleRoomAutoSwitch(s.room, s.targetId, it) },
+                        )
+                        Button(onClick = handoff::acceptProximitySuggestion) { Text(tr("desk_ho_switch")) }
+                        IconButton(onClick = handoff::dismissProximitySuggestion) {
+                            Icon(Icons.Default.Close, contentDescription = "Dismiss suggestion")
+                        }
                     }
                 }
             }
