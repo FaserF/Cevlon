@@ -5,11 +5,14 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import os
 import time
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+
+_LOGGER = logging.getLogger("media_hub.ha_bridge")
 
 
 def _snapshot_digest(snapshot: dict[str, Any]) -> str:
@@ -61,6 +64,8 @@ def build_ha_bridge_router(state: Any) -> APIRouter:
                 if tok and auth.verify_token(tok):
                     principal = True
         if principal is None:
+            client_host = websocket.client.host if websocket.client else "unknown"
+            _LOGGER.warning("Rejected /api/ws/ha-bridge connection from %s (auth failed)", client_host)
             await websocket.close(code=1008)
             return
         await websocket.accept()

@@ -82,6 +82,26 @@ def _synthesized_feed(repo_url: str, owner: str, manifest: dict[str, Any], zip_u
     }
 
 
+def _is_repo_blocked(cache: ETagReleaseCache, url: str) -> bool:
+    entry = cache.get_entry(url)
+    if not entry:
+        return False
+    status = int(entry.get("last_status") or 0)
+    if status not in (401, 403, 429):
+        return False
+    return cache.is_rate_limited(url) or (status in (401, 403) and float(entry.get("next_allowed_at") or 0.0) > 0.0)
+
+
+def _record_repo_block(cache: ETagReleaseCache, repo_url: str, source_url: str) -> None:
+    import time
+
+    entry = cache.get_entry(source_url) or {}
+    status = int(entry.get("last_status") or 0)
+    if status in (401, 403, 429):
+        wait = max(600.0, float(entry.get("next_allowed_at") or 0.0) - time.time())
+        cache._record_backoff(repo_url, wait, time.time(), step=1, status=status)
+
+
 async def _resolve_github_repo(
     client: httpx.AsyncClient,
     repo_url: str,
@@ -92,14 +112,12 @@ async def _resolve_github_repo(
     cache: ETagReleaseCache | None = None,
     force: bool = False,
 ) -> dict[str, Any] | None:
+    active_cache = cache or _DEFAULT_CACHE
+    if _is_repo_blocked(active_cache, repo_url):
+        return None
+    idx_url = f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/index.json"
     if repo_url not in _SINGLE_EXT_REPOS:
-        idx = await _fetch_json(
-            client,
-            f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/index.json",
-            headers,
-            cache=cache,
-            force=force,
-        )
+        idx = await _fetch_json(client, idx_url, headers, cache=active_cache, force=force)
         if idx and isinstance(idx.get("extensions"), list):
             return {
                 "url": repo_url,
@@ -107,24 +125,19 @@ async def _resolve_github_repo(
                 "extensions": list(idx["extensions"]),
                 "error": None,
             }
-    manifest = await _fetch_json(
-        client,
-        f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/manifest.json",
-        headers,
-        cache=cache,
-        force=force,
-    )
+        if _is_repo_blocked(active_cache, idx_url):
+            _record_repo_block(active_cache, repo_url, idx_url)
+            return None
+    man_url = f"https://raw.githubusercontent.com/{owner}/{repo}/HEAD/manifest.json"
+    manifest = await _fetch_json(client, man_url, headers, cache=active_cache, force=force)
     if not manifest or not manifest.get("id"):
+        if _is_repo_blocked(active_cache, man_url):
+            _record_repo_block(active_cache, repo_url, man_url)
         return None
     _SINGLE_EXT_REPOS.add(repo_url)
     zip_url = f"https://github.com/{owner}/{repo}/archive/HEAD.zip"
-    rel = await _fetch_json(
-        client,
-        f"https://api.github.com/repos/{owner}/{repo}/releases/latest",
-        headers,
-        cache=cache,
-        force=force,
-    )
+    rel_url = f"https://api.github.com/repos/{owner}/{repo}/releases/latest"
+    rel = await _fetch_json(client, rel_url, headers, cache=active_cache, force=force)
     if rel and isinstance(rel.get("assets"), list):
         zip_asset = next((a for a in rel["assets"] if str(a.get("name", "")).endswith(".zip")), None)
         if zip_asset and zip_asset.get("browser_download_url"):
@@ -143,6 +156,8 @@ async def _resolve_gitlab_repo(
     force: bool = False,
 ) -> dict[str, Any] | None:
     active_cache = cache or _DEFAULT_CACHE
+    if _is_repo_blocked(active_cache, repo_url):
+        return None
     for branch in ("HEAD", "main", "master"):
         idx_url = f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/index.json"
         if repo_url not in _SINGLE_EXT_REPOS:
@@ -154,7 +169,8 @@ async def _resolve_gitlab_repo(
                     "extensions": list(idx["extensions"]),
                     "error": None,
                 }
-            if active_cache.is_rate_limited(idx_url):
+            if _is_repo_blocked(active_cache, idx_url):
+                _record_repo_block(active_cache, repo_url, idx_url)
                 return None
         man_url = f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/manifest.json"
         manifest = await _fetch_json(client, man_url, headers, cache=active_cache, force=force)
@@ -162,7 +178,8 @@ async def _resolve_gitlab_repo(
             _SINGLE_EXT_REPOS.add(repo_url)
             zip_url = f"https://gitlab.com/{owner}/{repo}/-/archive/{branch}/{repo}-{branch}.zip"
             return _synthesized_feed(repo_url, owner, manifest, zip_url)
-        if active_cache.is_rate_limited(man_url):
+        if _is_repo_blocked(active_cache, man_url):
+            _record_repo_block(active_cache, repo_url, man_url)
             return None
     return None
 

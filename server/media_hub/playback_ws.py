@@ -239,6 +239,12 @@ class PlaybackRealtimeHub:
         if sup_tok and auth_hdr == f"Bearer {sup_tok}":
             return AuthPrincipal(user_id="owner", role="owner", display_name="Supervisor", via_ingress=True)
 
+        auth = getattr(self.state, "auth", None)
+        if auth is not None and hasattr(auth, "resolve_request"):
+            resolved = auth.resolve_request(websocket, supervisor_token=sup_tok)
+            if resolved is not None:
+                return resolved
+
         token = ""
         if auth_hdr.startswith("Bearer "):
             token = auth_hdr[7:].strip()
@@ -337,7 +343,7 @@ def build_playback_ws_router(state: Any) -> APIRouter:
                     except Exception as exc:  # noqa: BLE001
                         _LOGGER.warning("WS playback command error: %s", exc)
                         await websocket.send_json({"type": "ack", "request_id": req_id, "ok": False, "error": str(exc)})
-        except (WebSocketDisconnect, RuntimeError):
+        except WebSocketDisconnect, RuntimeError:
             _LOGGER.debug("Playback WS disconnected")
         finally:
             hb_task.cancel()
