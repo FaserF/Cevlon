@@ -5,20 +5,18 @@ from __future__ import annotations
 
 import os
 import re
-import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
 try:
     from defusedxml import ElementTree as _DefusedET  # type: ignore[import-untyped]
-except ImportError:  # pragma: no cover - optional runtime dependency fallback
+except ImportError:  # pragma: no cover - runtime dependency listed in requirements.txt
     _DefusedET = None
 
 _LOG_SECRET_RE = re.compile(
     r"(?i)(bearer\s+|token=|api[_-]?key=|password=|passwd=|secret=|authorization[:=]\s*)[A-Za-z0-9._~+/=-]{4,}"
 )
-_XML_DANGEROUS_RE = re.compile(r"<!\s*(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 _COOKIE_SAFE_RE = re.compile(r"^[A-Za-z0-9._:@~+/\-]+$")
 _CRLF_RE = re.compile(r"[\r\n\t]+")
 
@@ -28,22 +26,19 @@ def safe_resolve_under(base: str | Path, user_path: str | Path) -> Path:
     raw = str(user_path)
     if "\x00" in raw:
         raise ValueError("Null byte in path is prohibited")
-    base_resolved = Path(base).resolve()
-    candidate = Path(raw)
-    resolved = candidate.resolve() if candidate.is_absolute() else (base_resolved / candidate).resolve()
-    if not resolved.is_relative_to(base_resolved):
-        raise ValueError(f"Path escapes allowed root directory: {base_resolved.name}")
-    return resolved
+    base_real = os.path.realpath(str(base))
+    target_input = raw if os.path.isabs(raw) else os.path.join(base_real, raw)
+    target_real = os.path.normpath(os.path.realpath(target_input))
+    if not (target_real == base_real or target_real.startswith(base_real + os.sep)):
+        raise ValueError(f"Path escapes allowed root directory: {os.path.basename(base_real)}")
+    return Path(target_real)
 
 
-def safe_xml_fromstring(data: str | bytes) -> ET.Element:
-    """Parse XML safely, preferring defusedxml and rejecting DOCTYPE/ENTITY declarations."""
-    if _DefusedET is not None:
-        return _DefusedET.fromstring(data)
-    text = data.decode("utf-8", errors="replace") if isinstance(data, (bytes, bytearray)) else str(data)
-    if "\x00" in text or _XML_DANGEROUS_RE.search(text):
-        raise ValueError("DOCTYPE/ENTITY declarations are disallowed in XML input")
-    return ET.fromstring(text)
+def safe_xml_fromstring(data: str | bytes) -> Any:
+    """Parse XML safely with defusedxml (blocks DOCTYPE/ENTITY expansion attacks)."""
+    if _DefusedET is None:
+        raise RuntimeError("defusedxml is required for safe XML parsing")
+    return _DefusedET.fromstring(data)
 
 
 def url_matches_host(

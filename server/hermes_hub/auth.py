@@ -10,6 +10,8 @@ from urllib.parse import quote, unquote, urlparse
 
 from aiohttp import web
 
+from server.security_utils import sanitize_cookie_token
+
 from .auth_pages import (  # noqa: F401
     ALLOWED_REDIRECT_DOMAINS,
     _is_safe_redirect,
@@ -189,7 +191,7 @@ def set_session_cookie(resp: web.Response, user_id: str, request: web.Request | 
     samesite_val = "None" if (is_iframe and not is_local_http) else "Lax"
     resp.set_cookie(
         COOKIE,
-        make_session(user_id),
+        sanitize_cookie_token(make_session(user_id)),
         max_age=SESSION_TTL,
         httponly=True,
         secure=not is_local_http,

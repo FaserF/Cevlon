@@ -337,9 +337,9 @@ async def stream_track_response(request: web.Request) -> web.StreamResponse:
 
     from urllib.parse import urljoin
 
-    safe_ok, safe_reason = is_safe_url(source_url, allow_tailnet=True)
+    safe_ok, _safe_reason = is_safe_url(source_url, allow_tailnet=True)
     if not safe_ok:
-        return web.Response(status=400, text=f"blocked_upstream_url: {safe_reason}")
+        return web.Response(status=400, text="blocked_upstream_url")
 
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=180)) as sess:
         cur_url = source_url
