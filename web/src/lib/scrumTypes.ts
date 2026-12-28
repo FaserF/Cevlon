@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 export type ScrumStatus =
+  | "idea"
+  | "triage"
   | "backlog"
   | "planned"
   | "queued"
@@ -81,6 +83,16 @@ export interface ScrumTask {
   pr_number?: number | null;
   issue_url?: string;
   issue_number?: number | null;
+  executor?: string;
+  resolved_executor?: string;
+  paseo_provider?: string;
+  paseo_mode?: string;
+  paseo_session_id?: string;
+  worktree_path?: string;
+  sandbox_status?: string;
+  sandbox_url?: string;
+  sandbox_evidence?: { target?: string; status?: string; duration_s?: number; url?: string; log_tail?: string };
+  idea_tags?: string[];
   comments?: ScrumComment[];
   comment_count?: number;
   subtasks?: ScrumSubtask[];
@@ -107,6 +119,7 @@ export interface ScrumStateResponse {
   repoPrefixes?: Record<string, string>;
   labelTaxonomy?: Record<string, ScrumLabelMeta>;
   links?: ScrumPeerLinks;
+  dbBackend?: { backend?: string; db_mode?: string; pending_outbox?: number; database?: string };
 }
 
 export const SCRUM_COLUMNS: Array<{ id: ScrumStatus; label: string }> = [

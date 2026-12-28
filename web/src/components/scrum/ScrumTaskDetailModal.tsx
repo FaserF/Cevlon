@@ -1,16 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { ExternalLink, GitCommit, MessageSquare, Play, Send, Trash2, X } from "lucide-react";
+import { ArrowRight, ExternalLink, FlaskConical, GitCommit, MessageSquare, Play, Send, Terminal, Trash2, X } from "lucide-react";
 import { apiJson } from "../../lib/api";
-import {
-  SCRUM_COLUMNS,
-  type ScrumLabelMeta,
-  type ScrumStatus,
-  type ScrumTask,
-} from "../../lib/scrumTypes";
-
+import { SCRUM_COLUMNS, type ScrumLabelMeta, type ScrumStatus, type ScrumTask } from "../../lib/scrumTypes";
 import { ScrumProposalCard } from "./ScrumProposalCard";
+
 interface ScrumTaskDetailModalProps {
   task: ScrumTask;
   labelTaxonomy: Record<string, ScrumLabelMeta>;
@@ -18,6 +13,7 @@ interface ScrumTaskDetailModalProps {
   onUpdated: () => Promise<void>;
 }
 
+type DrawerTab = "overview" | "logs" | "pr" | "sandbox" | "notes";
 const CHANNEL_STEPS = [
   { key: "reported", label: "Reported" },
   { key: "dev", label: "Dev" },
@@ -26,72 +22,29 @@ const CHANNEL_STEPS = [
   { key: "stable", label: "Stable" },
 ] as const;
 
-export function ScrumTaskDetailModal({
-  task,
-  labelTaxonomy,
-  onClose,
-  onUpdated,
-}: ScrumTaskDetailModalProps) {
+export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }: ScrumTaskDetailModalProps) {
+  const [drawerTab, setDrawerTab] = useState<DrawerTab>("overview");
   const [comment, setComment] = useState("");
   const [visibility, setVisibility] = useState<"internal" | "external">(task.internal_only ? "internal" : "external");
   const [subtask, setSubtask] = useState("");
+  const [followup, setFollowup] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const key = encodeURIComponent(task.issue_key || task.task_id);
   const patchTask = async (patch: Record<string, unknown>) => {
     setBusy(true);
     try {
-      await apiJson(`/api/scrum/tasks/${encodeURIComponent(task.issue_key || task.task_id)}`, {
-        method: "PATCH",
-        body: JSON.stringify(patch),
-      });
+      await apiJson(`/api/scrum/tasks/${key}`, { method: "PATCH", body: JSON.stringify(patch) });
       await onUpdated();
     } finally {
       setBusy(false);
     }
   };
 
-  const addComment = async () => {
-    if (!comment.trim()) return;
+  const postAction = async (path: string, body: Record<string, unknown> = {}) => {
     setBusy(true);
     try {
-      await apiJson(`/api/scrum/tasks/${encodeURIComponent(task.issue_key || task.task_id)}/comments`, {
-        method: "POST",
-        body: JSON.stringify({
-          body: comment.trim(),
-          visibility: task.internal_only ? "internal" : visibility,
-          kind: "note",
-          author: "user",
-        }),
-      });
-      setComment("");
-      await onUpdated();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const addSubtask = async () => {
-    if (!subtask.trim()) return;
-    setBusy(true);
-    try {
-      await apiJson(`/api/scrum/tasks/${encodeURIComponent(task.issue_key || task.task_id)}/subtasks`, {
-        method: "POST",
-        body: JSON.stringify({ prompt: subtask.trim() }),
-      });
-      setSubtask("");
-      await onUpdated();
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const dispatchNow = async () => {
-    setBusy(true);
-    try {
-      await apiJson(`/api/scrum/tasks/${encodeURIComponent(task.issue_key || task.task_id)}/dispatch`, {
-        method: "POST",
-        body: "{}",
-      });
+      await apiJson(`/api/scrum/tasks/${key}${path}`, { method: "POST", body: JSON.stringify(body) });
       await onUpdated();
     } finally {
       setBusy(false);
@@ -101,9 +54,7 @@ export function ScrumTaskDetailModal({
   const deleteTask = async () => {
     setBusy(true);
     try {
-      await apiJson(`/api/scrum/tasks/${encodeURIComponent(task.issue_key || task.task_id)}`, {
-        method: "DELETE",
-      });
+      await apiJson(`/api/scrum/tasks/${key}`, { method: "DELETE" });
       await onUpdated();
       onClose();
     } finally {
@@ -118,247 +69,216 @@ export function ScrumTaskDetailModal({
     rc: task.fixed_in_rc_version || undefined,
     stable: task.fixed_in_stable_version || undefined,
   };
-
   const links = task.jump_links || {};
+  const sbx = task.sandbox_evidence;
 
-  const modal = (
+  const drawer = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`${task.issue_key} ${task.title}`}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-border bg-surface p-5 shadow-2xl space-y-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent-text">
-                {task.issue_key || task.task_id}
-              </span>
-              {task.internal_only && (
-                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-300">
-                  Internal Only
-                </span>
-              )}
-              {(task.occurrence_count ?? 1) > 1 && (
-                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-semibold text-text-muted">
-                  ×{task.occurrence_count}
-                </span>
+      <div className="flex h-full w-full max-w-2xl flex-col overflow-hidden border-l border-border bg-surface shadow-2xl">
+        <div className="flex items-start justify-between gap-3 border-b border-border p-4">
+          <div className="min-w-0 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded bg-accent-soft px-2 py-0.5 font-mono text-xs font-bold text-accent-text">{task.issue_key || task.task_id}</span>
+              {task.internal_only && <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-amber-300">Internal Only</span>}
+              {(task.paseo_provider || task.resolved_executor) && (
+                <span className="rounded-full border border-accent/40 px-2 py-0.5 font-mono text-[10px] text-accent-text">{task.paseo_provider || task.resolved_executor}</span>
               )}
             </div>
-            <h2 className="text-lg font-semibold text-text">{task.title}</h2>
-            <p className="text-xs text-text-muted">
-              {task.repo_full_name || "default"} · {task.source || "manual"} · Priority {task.priority}
-            </p>
+            <h2 className="truncate text-base font-semibold text-text">{task.title}</h2>
+            <p className="text-[11px] text-text-muted">{task.repo_full_name || "default"} · {task.source || "manual"} · {task.priority}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close detail modal"
-            className="rounded-xl border border-border p-2 text-text-muted hover:text-text"
-          >
+          <button type="button" onClick={onClose} aria-label="Close drawer" className="rounded-xl border border-border p-2 text-text-muted hover:text-text">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {(task.labels || []).map((lbl) => {
-            const meta = labelTaxonomy[lbl];
-            const color = meta?.color ? `#${meta.color}` : undefined;
-            return (
-              <span
-                key={lbl}
-                className="rounded-full border px-2 py-0.5 text-[11px] font-medium text-text"
-                style={color ? { borderColor: `${color}80`, backgroundColor: `${color}22` } : undefined}
-              >
-                {lbl}
-              </span>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <select
-            aria-label="Task status"
-            value={task.status}
-            disabled={busy}
-            onChange={(e) => void patchTask({ status: e.target.value as ScrumStatus })}
-            className="rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
-          >
-            {SCRUM_COLUMNS.map((c) => (
-              <option key={c.id} value={c.id}>{c.label}</option>
-            ))}
+        <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
+          <select aria-label="Task status" value={task.status} disabled={busy} onChange={(e) => void patchTask({ status: e.target.value as ScrumStatus })} className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text">
+            {SCRUM_COLUMNS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
-          <select
-            aria-label="Task priority"
-            value={task.priority}
-            disabled={busy}
-            onChange={(e) => void patchTask({ priority: e.target.value })}
-            className="rounded-xl border border-border bg-bg px-3 py-2 text-xs text-text"
-          >
-            {["P0", "P1", "P2", "P3"].map((p) => (
-              <option key={p} value={p}>{p}</option>
-            ))}
+          <select aria-label="Task priority" value={task.priority} disabled={busy} onChange={(e) => void patchTask({ priority: e.target.value })} className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text">
+            {["P0", "P1", "P2", "P3"].map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
-          <div className="flex gap-1.5">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void dispatchNow()}
-              className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-on-accent"
-            >
-              <Play className="h-3.5 w-3.5" aria-hidden="true" /> Dispatch
+          <select aria-label="Executor override" value={task.executor || "auto"} disabled={busy} onChange={(e) => void patchTask({ executor: e.target.value })} className="rounded-lg border border-border bg-bg px-2.5 py-1.5 text-xs text-text">
+            <option value="auto">Auto Route</option>
+            <option value="paseo">Paseo (OpenCode/Kilo)</option>
+            <option value="agy">AGY Headless</option>
+          </select>
+          {(task.status === "idea" || task.status === "triage") && (
+            <button type="button" disabled={busy} onClick={() => void postAction("/promote", { target_status: "planned" })} className="inline-flex items-center gap-1 rounded-lg border border-accent/50 bg-accent-soft px-2.5 py-1.5 text-xs font-semibold text-accent-text">
+              <ArrowRight className="h-3 w-3" /> Promote
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void deleteTask()}
-              aria-label="Delete task"
-              className="rounded-xl border border-bad/40 px-2.5 text-bad hover:bg-bad/10"
-            >
-              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
-          </div>
+          )}
+          <button type="button" disabled={busy} onClick={() => void postAction("/dispatch")} className="ml-auto inline-flex items-center gap-1 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent">
+            <Play className="h-3.5 w-3.5" aria-hidden="true" /> Dispatch
+          </button>
+          <button type="button" disabled={busy} onClick={() => void deleteTask()} aria-label="Delete task" className="rounded-lg border border-bad/40 p-1.5 text-bad hover:bg-bad/10">
+            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {links.agy && (
-            <a href={links.agy} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-accent-text hover:border-accent">
-              Open in AGY Headless <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
-          {links.sentinel && (
-            <a href={links.sentinel} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-accent-text hover:border-accent">
-              Open in HA Sentinel <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
-          {links.github_issue && (
-            <a href={links.github_issue} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-text hover:border-accent">
-              GitHub #{task.issue_number} <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
-          {links.github_pr && (
-            <a href={links.github_pr} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-text hover:border-accent">
-              PR #{task.pr_number} <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
-          {links.github_release && (
-            <a href={links.github_release} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-ok hover:border-ok">
-              Release <ExternalLink className="h-3 w-3" aria-hidden="true" />
-            </a>
-          )}
+        <div className="flex gap-1 border-b border-border px-4 py-1.5">
+          {([
+            ["overview", "Overview"],
+            ["logs", "Live Logs"],
+            ["pr", "Diff & PR"],
+            ["sandbox", "Sandbox"],
+            ["notes", `Notes (${task.comments?.length || 0})`],
+          ] as Array<[DrawerTab, string]>).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setDrawerTab(id)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-medium ${drawerTab === id ? "bg-accent-soft text-accent-text" : "text-text-muted hover:text-text"}`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
-        <ScrumProposalCard task={task} onApproved={onUpdated} />
-
-        <section className="rounded-2xl border border-border bg-bg/60 p-3 space-y-2">
-          <h3 className="text-xs font-semibold text-text">Version Lifecycle</h3>
-          <div className="grid grid-cols-5 gap-1.5 text-center">
-            {CHANNEL_STEPS.map((step) => {
-              const ver = versionMap[step.key];
-              return (
-                <div
-                  key={step.key}
-                  className={`rounded-xl border px-2 py-1.5 text-[10px] ${
-                    ver ? "border-accent/50 bg-accent-soft text-text" : "border-border text-text-muted"
-                  }`}
-                >
-                  <div className="font-semibold">{step.label}</div>
-                  <div className="truncate font-mono">{ver || "—"}</div>
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {drawerTab === "overview" && (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {(task.labels || []).map((lbl) => {
+                  const color = labelTaxonomy[lbl]?.color ? `#${labelTaxonomy[lbl].color}` : undefined;
+                  return (
+                    <span key={lbl} className="rounded-full border px-2 py-0.5 text-[11px] text-text" style={color ? { borderColor: `${color}80`, backgroundColor: `${color}22` } : undefined}>
+                      {lbl}
+                    </span>
+                  );
+                })}
+              </div>
+              <ScrumProposalCard task={task} onApproved={onUpdated} />
+              <div className="flex flex-wrap gap-2">
+                {links.agy && <a href={links.agy} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-accent-text">AGY <ExternalLink className="h-3 w-3" /></a>}
+                {links.sentinel && <a href={links.sentinel} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-accent-text">Sentinel <ExternalLink className="h-3 w-3" /></a>}
+                {links.github_issue && <a href={links.github_issue} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-text">Issue #{task.issue_number} <ExternalLink className="h-3 w-3" /></a>}
+                {links.github_pr && <a href={links.github_pr} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 rounded-lg border border-border bg-bg px-2.5 py-1 text-xs text-text">PR #{task.pr_number} <ExternalLink className="h-3 w-3" /></a>}
+              </div>
+              <section className="rounded-2xl border border-border bg-bg/60 p-3 space-y-2">
+                <h3 className="text-xs font-semibold text-text">Version Lifecycle</h3>
+                <div className="grid grid-cols-5 gap-1.5 text-center">
+                  {CHANNEL_STEPS.map((step) => {
+                    const ver = versionMap[step.key];
+                    return (
+                      <div key={step.key} className={`rounded-xl border px-2 py-1.5 text-[10px] ${ver ? "border-accent/50 bg-accent-soft text-text" : "border-border text-text-muted"}`}>
+                        <div className="font-semibold">{step.label}</div>
+                        <div className="truncate font-mono">{ver || "—"}</div>
+                      </div>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-        </section>
+              </section>
+              <pre className="max-h-56 overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-bg p-3 font-mono text-xs text-text">{task.prompt}</pre>
+              <section className="space-y-2">
+                <h3 className="text-xs font-semibold text-text">Subtasks ({task.subtasks?.length || 0})</h3>
+                {(task.subtasks || []).map((s) => (
+                  <div key={s.subtask_id} className="rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text">↳ {s.prompt} <span className="text-text-muted">({s.status})</span></div>
+                ))}
+                <div className="flex gap-2">
+                  <input value={subtask} onChange={(e) => setSubtask(e.target.value)} placeholder="Add subtask…" className="flex-1 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text" />
+                  <button type="button" disabled={busy || !subtask.trim()} onClick={() => { void postAction("/subtasks", { prompt: subtask.trim() }); setSubtask(""); }} className="rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-text">+ Add</button>
+                </div>
+              </section>
+            </>
+          )}
 
-        <section className="space-y-1.5">
-          <h3 className="text-xs font-semibold text-text">Description / Diagnostics</h3>
-          <pre className="max-h-48 overflow-auto whitespace-pre-wrap rounded-2xl border border-border bg-bg p-3 font-mono text-xs text-text">
-            {task.prompt}
-          </pre>
-        </section>
+          {drawerTab === "logs" && (
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-xs text-text-muted">
+                <Terminal className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                <span>Executor: <strong className="text-text">{task.paseo_provider || task.resolved_executor || "idle"}</strong></span>
+                {task.paseo_session_id && <code className="font-mono text-[10px]">{task.paseo_session_id}</code>}
+              </div>
+              <div className="space-y-1.5">
+                {(task.comments || []).filter((c) => ["handoff", "permission", "followup", "sandbox"].includes(c.kind)).map((c) => (
+                  <div key={c.comment_id} className="rounded-xl border border-border bg-bg p-2.5 text-xs font-mono whitespace-pre-wrap text-text">{c.body}</div>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input value={followup} onChange={(e) => setFollowup(e.target.value)} placeholder="Send follow-up prompt to agent…" className="flex-1 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text" />
+                <button type="button" disabled={busy || !followup.trim()} onClick={() => { void postAction("/prompt", { prompt: followup.trim() }); setFollowup(""); }} className="inline-flex items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"><Send className="h-3.5 w-3.5" /> Send</button>
+              </div>
+            </div>
+          )}
 
-        {(task.commits || []).length > 0 && (
-          <section className="space-y-1.5">
-            <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text">
-              <GitCommit className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-              Linked Commits ({task.commits?.length})
-            </h3>
-            <div className="space-y-1">
-              {(task.commits || []).map((c) => (
-                <div key={c.sha} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs">
-                  <span className="truncate">
-                    <code className="font-mono text-accent-text">{c.sha.slice(0, 7)}</code> {c.message}
-                  </span>
-                  <span className="shrink-0 text-[10px] uppercase text-text-muted">{c.version || c.branch || c.action}</span>
+          {drawerTab === "pr" && (
+            <div className="space-y-3">
+              <div className="rounded-xl border border-border bg-bg p-3 text-xs space-y-1">
+                <div><strong>Branch:</strong> <code className="font-mono">{task.branch_name || "—"}</code></div>
+                <div><strong>Worktree:</strong> <code className="font-mono">{task.worktree_path || "—"}</code></div>
+                <div><strong>PR:</strong> {links.github_pr ? <a href={links.github_pr} target="_blank" rel="noreferrer" className="text-accent-text underline">PR #{task.pr_number}</a> : "No Draft PR yet"}</div>
+              </div>
+              {(task.commits || []).length > 0 && (
+                <div className="space-y-1">
+                  <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text"><GitCommit className="h-3.5 w-3.5 text-accent-text" /> Linked Commits ({task.commits?.length})</h3>
+                  {(task.commits || []).map((c) => (
+                    <div key={c.sha} className="flex items-center justify-between gap-2 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs">
+                      <span className="truncate"><code className="font-mono text-accent-text">{c.sha.slice(0, 7)}</code> {c.message}</span>
+                      <span className="shrink-0 text-[10px] uppercase text-text-muted">{c.version || c.branch || c.action}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {drawerTab === "sandbox" && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between rounded-xl border border-border bg-bg p-3 text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <FlaskConical className="h-4 w-4 text-accent-text" aria-hidden="true" />
+                  <span>Target: <strong>{sbx?.target || "auto"}</strong> · Status: <strong>{task.sandbox_status || sbx?.status || "not run"}</strong></span>
+                </span>
+                <button type="button" disabled={busy} onClick={() => void postAction("/sandbox")} className="rounded-lg bg-accent px-2.5 py-1 text-xs font-semibold text-on-accent">Run Sandbox</button>
+              </div>
+              {(task.sandbox_url || sbx?.url) && (
+                <a href={task.sandbox_url || sbx?.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-accent-text underline">
+                  Open Sandbox Preview <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+              {sbx?.log_tail && (
+                <pre className="max-h-72 overflow-auto whitespace-pre-wrap rounded-xl border border-border bg-bg p-3 font-mono text-[11px] text-text">{sbx.log_tail}</pre>
+              )}
+            </div>
+          )}
+
+          {drawerTab === "notes" && (
+            <div className="space-y-2">
+              <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text"><MessageSquare className="h-3.5 w-3.5 text-accent-text" /> Comments</h3>
+              {(task.comments || []).map((c) => (
+                <div key={c.comment_id} className="rounded-xl border border-border bg-bg p-2.5 text-xs space-y-1">
+                  <div className="flex items-center gap-2 text-[10px] text-text-muted">
+                    <span className="rounded border border-border px-1.5 uppercase">{c.visibility === "internal" ? "INT" : "EXT"}</span>
+                    <strong className="text-text">{c.author}</strong>
+                    <span>{c.kind}</span>
+                  </div>
+                  <div className="whitespace-pre-wrap text-text">{c.body}</div>
                 </div>
               ))}
-            </div>
-          </section>
-        )}
-
-        <section className="space-y-2">
-          <h3 className="text-xs font-semibold text-text">Subtasks ({task.subtasks?.length || 0})</h3>
-          {(task.subtasks || []).map((s) => (
-            <div key={s.subtask_id} className="rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text">
-              ↳ {s.prompt} <span className="text-text-muted">({s.status})</span>
-            </div>
-          ))}
-          <div className="flex gap-2">
-            <input
-              value={subtask}
-              onChange={(e) => setSubtask(e.target.value)}
-              placeholder="Add subtask…"
-              className="flex-1 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text"
-            />
-            <button type="button" disabled={busy} onClick={() => void addSubtask()} className="rounded-xl border border-border px-3 py-1.5 text-xs font-semibold text-text">
-              + Add
-            </button>
-          </div>
-        </section>
-
-        <section className="space-y-2">
-          <h3 className="flex items-center gap-1.5 text-xs font-semibold text-text">
-            <MessageSquare className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
-            Comments ({task.comments?.length || 0})
-          </h3>
-          <div className="max-h-48 space-y-1.5 overflow-y-auto">
-            {(task.comments || []).map((c) => (
-              <div key={c.comment_id} className="rounded-xl border border-border bg-bg p-2.5 text-xs space-y-1">
-                <div className="flex items-center gap-2 text-[10px] text-text-muted">
-                  <span className="rounded border border-border px-1.5 uppercase">{c.visibility === "internal" ? "INT" : "EXT"}</span>
-                  <strong className="text-text">{c.author}</strong>
-                  <span>{c.kind}</span>
-                </div>
-                <div className="whitespace-pre-wrap text-text">{c.body}</div>
+              <div className="flex gap-2">
+                {!task.internal_only && (
+                  <select aria-label="Comment visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as "internal" | "external")} className="rounded-xl border border-border bg-bg px-2 py-1.5 text-xs text-text">
+                    <option value="internal">Internal</option>
+                    <option value="external">External</option>
+                  </select>
+                )}
+                <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add note…" className="flex-1 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text" />
+                <button type="button" disabled={busy || !comment.trim()} onClick={() => { void postAction("/comments", { body: comment.trim(), visibility: task.internal_only ? "internal" : visibility, kind: "note", author: "user" }); setComment(""); }} className="inline-flex items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"><Send className="h-3.5 w-3.5" /> Post</button>
               </div>
-            ))}
-          </div>
-          <div className="flex gap-2">
-            {!task.internal_only && (
-              <select
-                value={visibility}
-                onChange={(e) => setVisibility(e.target.value as "internal" | "external")}
-                className="rounded-xl border border-border bg-bg px-2 py-1.5 text-xs text-text"
-              >
-                <option value="internal">Internal</option>
-                <option value="external">External</option>
-              </select>
-            )}
-            <input
-              value={comment}
-              onChange={(e) => setComment(e.target.value)}
-              placeholder={task.internal_only ? "Add internal comment…" : "Add comment…"}
-              className="flex-1 rounded-xl border border-border bg-bg px-3 py-1.5 text-xs text-text"
-            />
-            <button type="button" disabled={busy} onClick={() => void addComment()} className="inline-flex items-center gap-1 rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent">
-              <Send className="h-3.5 w-3.5" aria-hidden="true" /> Post
-            </button>
-          </div>
-        </section>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );
-  return typeof document !== "undefined" ? createPortal(modal, document.body) : modal;
+
+  return createPortal(drawer, document.body);
 }
