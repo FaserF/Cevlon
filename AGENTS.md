@@ -1,4 +1,4 @@
-# AGENTS.md — `FaserF/Cevlon`
+# AGENTS.md — `FaserF/smarthome-launcher`
 
 > Generic engineering, Git safety, exception hygiene, UTF-8, `<= 500` line limits, Late-2026 toolchain standards,
 > and bot identity (`faserf-hermes-agent[bot]`) live centrally in **[`faserf-agy-suite`](https://faserf.github.io/repo-template/docs/agy-suite/)**
@@ -24,7 +24,7 @@
 
 ## 2. Android TV & Phone Launcher (Successor to archived `FaserF/Jarvis`)
 
-- **Modules (23 Gradle):** `:app`, `:core:{ambilight-core,faserf-common,cinema-engine,video-engine}`, 17 `:feature:*` modules (incl. `hermes-jarvis`, `media-hub-ecosystem`, `ha-mqtt-bridge`, `launcher-ux`, `antigravity`, `tv-remote`, `nexscore`, `shorts-hub`), and `:app-desktop`. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- Modules: `feature/hermes-jarvis`, `feature/media-hub-ecosystem`, `feature/ha-mqtt-bridge`, `feature/launcher-ux`, `core/faserf-common`.
 - Consume centralized Android AARs from `FaserF/repo-template`; store private/infra docs in `FaserF/wiki-docs`.
 - Offload Gradle builds to `dell` via `/fswarm` or `/delegate`; test APKs via MCPHub ADB on the virtual Android testbed.
 - Verify privacy with `python3 scripts/check-privacy.py` before pushing.

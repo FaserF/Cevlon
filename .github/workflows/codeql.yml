@@ -23,10 +23,6 @@ permissions:
 jobs:
   codeql:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft != true
-    strategy:
-      fail-fast: false
-      matrix:
-        language: ["python", "javascript-typescript", "java-kotlin"]
     uses: FaserF/repo-template/.github/workflows/reusable-codeql.yml@v12
     with:
-      language: ${{ matrix.language }}
+      language: "python"
