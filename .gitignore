@@ -24,6 +24,7 @@ private/
 .DS_Store
 Thumbs.db
 .faserf-swarm/
+.quotanap/
 .idea/
 .vscode/
 *.iml
