@@ -16,5 +16,5 @@ object ProjectIdentityDefaults {
     const val CHANGELOG_URL: String = "https://github.com/FaserF/cevlon/blob/main/CHANGELOG.md"
     const val URI_SCHEME: String = "cevlon"
     const val PACKAGE_ID: String = "de.fabiseitz.launcher"
-    const val VERSION: String = "0.10.1"
+    const val VERSION: String = "0.10.2-dev0"
 }
