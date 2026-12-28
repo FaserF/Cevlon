@@ -391,8 +391,14 @@ jobs:
         run: |
           $appVersion = "0.8.2"
           $appBuild = "8002"
-          $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
-          if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("([^"]+)"\)') { $appVersion = $Matches[1] }
+          if (Test-Path -LiteralPath "app-identity.json" -PathType Leaf) {
+            $idMeta = Get-Content -LiteralPath "app-identity.json" -Raw | ConvertFrom-Json
+            if ($idMeta.version -and ([string]$idMeta.version -match '^(\d+\.\d+\.\d+)')) { $appVersion = $Matches[1] }
+            if ($idMeta.versionCode) { $appBuild = [string]$idMeta.versionCode }
+          } else {
+            $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
+            if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("(\d+\.\d+\.\d+)"\)') { $appVersion = $Matches[1] }
+          }
           $effVer = if ($env:BUILD_VERSION) { $env:BUILD_VERSION -replace '^v', '' } elseif ($env:GITHUB_REF -and $env:GITHUB_REF.StartsWith("refs/tags/v")) { $env:GITHUB_REF_NAME -replace '^v', '' } else { "" }
           if ($effVer) {
             $appVersion = $effVer
