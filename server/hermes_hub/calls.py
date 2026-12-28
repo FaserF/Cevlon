@@ -452,8 +452,11 @@ async def calls_summary(request: web.Request):
 @voice_routes.get("/api/events")
 async def events_stream(request: web.Request):
     """Real-time SSE channel for incoming calls and system events."""
-    resp = web.StreamResponse(
-        headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
+        headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
     await resp.prepare(request)
     q = subscribe_events()

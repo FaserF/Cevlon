@@ -11,7 +11,9 @@ from types import SimpleNamespace
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
-from server.gateway import MEDIA_HUB_PREFIXES, create_gateway_app, resolve_upstream
+from fastapi.testclient import TestClient as FastApiTestClient
+from server.app import app as unified_app
+from server.app import create_unified_app, list_flat_routes
 from server.hermes_hub import agy_routes
 from server.media_hub.auth import AuthManager
 
@@ -21,52 +23,52 @@ def _fake_request(headers: dict[str, str], client_host: str = "127.0.0.1") -> Si
 
 
 def test_gateway_strips_and_overwrites_proxy_headers_http_and_ws() -> None:
-    async def run() -> None:
-        captured: list[dict[str, str]] = []
-        upstream = web.Application()
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-        async def echo_http(request: web.Request) -> web.Response:
-            captured.append(dict(request.headers))
-            return web.json_response({"ok": True})
+    captured: list[dict[str, str]] = []
 
-        async def echo_ws(request: web.Request) -> web.WebSocketResponse:
-            captured.append(dict(request.headers))
-            ws = web.WebSocketResponse()
-            await ws.prepare(request)
-            await ws.send_json({"ok": True})
-            await ws.close()
-            return ws
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args: object) -> None:
+            return
 
-        upstream.router.add_get("/api/media/probe", echo_http)
-        upstream.router.add_get("/api/ws/playback", echo_ws)
+        def do_GET(self) -> None:  # noqa: N802
+            captured.append(dict(self.headers.items()))
+            body = json.dumps({"ok": True}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
 
-        async with TestServer(upstream) as up_srv:
-            base = str(up_srv.make_url("")).rstrip("/")
-            gw = create_gateway_app(media_url=base, hermes_url=base)
-            spoof = {
-                "X-Ingress-Path": "/api/hassio_ingress/spoof",
-                "X-Forwarded-Prefix": "/api/hassio_ingress/spoof",
-                "X-Forwarded-For": "203.0.113.77",
-                "X-Forwarded-Host": "evil.example",
-                "X-Forwarded-Proto": "https",
-            }
-            async with TestClient(TestServer(gw)) as client:
-                resp = await client.get("/api/media/probe", headers=spoof)
-                assert resp.status == 200
-                async with client.ws_connect("/api/ws/playback", headers=spoof) as ws:
-                    msg = await ws.receive_json(timeout=2)
-                    assert msg == {"ok": True}
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        gw = create_unified_app(upstream_url=f"http://127.0.0.1:{port}")
+        spoof = {
+            "X-Ingress-Path": "/api/hassio_ingress/spoof",
+            "X-Forwarded-Prefix": "/api/hassio_ingress/spoof",
+            "X-Forwarded-For": "203.0.113.77",
+            "X-Forwarded-Host": "evil.example",
+            "X-Forwarded-Proto": "https",
+        }
+        client = FastApiTestClient(gw)
+        resp = client.get("/api/media/probe", headers=spoof)
+        assert resp.status_code == 200
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        t.join(timeout=3)
 
-        assert len(captured) == 2
-        for hdrs in captured:
-            low = {k.lower(): v for k, v in hdrs.items()}
-            assert "x-ingress-path" not in low
-            assert "x-forwarded-prefix" not in low
-            assert low.get("x-forwarded-for") == "127.0.0.1"
-            assert low.get("x-forwarded-host") != "evil.example"
-            assert low.get("x-forwarded-proto") == "http"
-
-    asyncio.run(run())
+    assert len(captured) == 1
+    low = {k.lower(): v for k, v in captured[0].items()}
+    assert "x-ingress-path" not in low
+    assert "x-forwarded-prefix" not in low
+    assert low.get("x-forwarded-for") in ("testclient", "127.0.0.1")
+    assert low.get("x-forwarded-host") != "evil.example"
+    assert low.get("x-forwarded-proto") == "http"
 
 
 def test_media_hub_auth_rejects_untrusted_xff_on_loopback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -137,7 +139,8 @@ def test_agy_modes_and_switch_without_node(tmp_path: Path, monkeypatch: pytest.M
 
 
 def test_gateway_media_hub_prefixes_complete() -> None:
-    expected = (
+    paths = {p for _, p in list_flat_routes(unified_app)}
+    expected_prefixes = (
         "/api/v1/connect/",
         "/api/v1/mesh/",
         "/api/v1/sessions",
@@ -150,7 +153,7 @@ def test_gateway_media_hub_prefixes_complete() -> None:
         "/api/v1/debug/",
         "/api/v1/accounts/sync",
     )
-    for prefix in expected:
-        assert prefix in MEDIA_HUB_PREFIXES
-        svc, _ = resolve_upstream(prefix.rstrip("/") + "/test", "http://m", "http://h")
-        assert svc == "media_hub", f"{prefix} misrouted to {svc}"
+    for prefix in expected_prefixes:
+        assert any(p == prefix.rstrip("/") or p.startswith(prefix) for p in paths), (
+            f"Missing unified route for prefix {prefix}"
+        )

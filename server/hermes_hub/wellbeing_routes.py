@@ -426,7 +426,10 @@ async def api_wellbeing_stream(request: web.Request) -> web.StreamResponse:
     uid = _auth_uid(request)
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
-    resp = web.StreamResponse(
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
         status=200,
         headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive"},
     )

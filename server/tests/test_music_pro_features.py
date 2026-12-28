@@ -7,7 +7,8 @@ import asyncio
 from pathlib import Path
 from types import SimpleNamespace
 
-from server.gateway import resolve_upstream
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.media_hub import title_matcher
 from server.media_hub.listening_stats import ListeningStatsService, time_of_day_greeting
 from server.media_hub.lossless_sources import decrypt_saavn_url
@@ -201,8 +202,7 @@ def test_sync_revision_and_outbox_batch(tmp_path: Path) -> None:
 
 
 def test_gateway_routes_new_music_pro_prefixes() -> None:
-    media = "http://127.0.0.1:8199"
-    hermes = "http://127.0.0.1:8091"
+    paths = {p for _, p in list_flat_routes(unified_app)}
     for path in (
         "/api/v1/lyrics",
         "/api/v1/lyrics/search",
@@ -215,5 +215,4 @@ def test_gateway_routes_new_music_pro_prefixes() -> None:
         "/api/v1/sleep-timer",
         "/api/v1/content-filter",
     ):
-        svc, _url = resolve_upstream(path, media, hermes)
-        assert svc == "media_hub", f"Expected media_hub for {path}, got {svc}"
+        assert path in paths, f"Expected route {path} on unified app"

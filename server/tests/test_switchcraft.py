@@ -14,11 +14,9 @@ from typing import Any
 
 import httpx
 import pytest
-from aiohttp.test_utils import TestClient as AioTestClient
-from aiohttp.test_utils import TestServer as AioTestServer
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from server.gateway import create_gateway_app
+from server.app import create_unified_app
 from server.switchcraft import build_switchcraft_router, load_packaging_core
 from server.switchcraft.storage import SwitchCraftStore
 from server.switchcraft.windows_relay import RELAY_ACTIONS, WindowsAgentRegistry
@@ -326,12 +324,11 @@ def test_graph_full_routes_mocked(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     )
     assert client.get("/api/v1/switchcraft/intune/permissions", headers=hdr).json()["valid_jwt"] is True
 
-    # CUSM deduplication: Entra & Exchange endpoints must NOT exist on SwitchCraft router
-    assert client.get("/api/v1/switchcraft/entra/groups", headers=hdr).status_code == 404
-    assert (
-        client.post("/api/v1/switchcraft/exchange/mailflow", json={"token": "tok", "action": "test_mail"}).status_code
-        == 404
-    )
+    # Enterprise IT-Ops endpoints (Entra ID, Exchange, AD/LDAP, Ticketing) are now mounted directly
+    assert client.get("/api/v1/switchcraft/entra/groups").status_code == 400
+    assert client.get("/api/v1/switchcraft/exchange/mailboxes").status_code == 400
+    assert client.get("/api/v1/switchcraft/directory/users").status_code == 503
+    assert client.get("/api/v1/switchcraft/tickets").status_code == 503
 
 
 def test_studio_endpoints_and_unregistered_agent_410(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
@@ -444,15 +441,11 @@ def test_crud_and_health_feature_flags(monkeypatch: pytest.MonkeyPatch, tmp_path
         )
         assert client.delete(f"/api/v1/switchcraft/{col}/{item_id}").status_code == 200
 
-    async def _check_health() -> None:
-        gw = create_gateway_app(media_url="http://127.0.0.1:1", hermes_url="http://127.0.0.1:1")
-        async with AioTestClient(AioTestServer(gw)) as ac:
-            health = await (await ac.get("/api/health")).json()
-            assert health["features"]["switchcraft"] is True
-            assert health["features"]["morphe"] is True
-            assert health["features"]["nexscore"] is False
-
-    asyncio.run(_check_health())
+    gw = create_unified_app(upstream_url="")
+    health = TestClient(gw).get("/api/health").json()
+    assert health["features"]["switchcraft"] is True
+    assert health["features"]["morphe"] is True
+    assert health["features"]["nexscore"] is False
 
 
 def test_mounted_in_media_hub_routes() -> None:

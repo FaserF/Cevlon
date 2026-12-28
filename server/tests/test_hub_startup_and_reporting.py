@@ -96,13 +96,14 @@ def test_release_cache_tracks_rate_limit(tmp_path: Path) -> None:
 
 
 def test_gateway_includes_unified_logging_and_issue_reporter_routes() -> None:
-    from server.gateway import resolve_upstream
+    from server.app import app as unified_app
+    from server.app import list_flat_routes
 
-    media, hermes = "http://127.0.0.1:8199", "http://127.0.0.1:8091"
-    assert resolve_upstream("/api/issue-reporter/status", media, hermes) == ("media_hub", media)
-    assert resolve_upstream("/api/logs/client", media, hermes) == ("media_hub", media)
-    assert resolve_upstream("/api/logs/export/sentinel", media, hermes) == ("media_hub", media)
-    assert resolve_upstream("/api/mcp", media, hermes) == ("hermes_hub", hermes)
+    paths = {p for _, p in list_flat_routes(unified_app)}
+    assert "/api/issue-reporter/status" in paths
+    assert "/api/logs/client" in paths
+    assert "/api/logs/export/sentinel" in paths
+    assert "/api/mcp" in paths
 
 
 def test_gitlab_repo_resolver_short_circuits_on_403(tmp_path: Path) -> None:

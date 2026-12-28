@@ -13,7 +13,8 @@ from typing import Any
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from server.gateway import resolve_upstream
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.nexscore import (
     NexScoreRoomManager,
     NexScoreSyncStore,
@@ -266,13 +267,10 @@ def test_volleyball_pdf_generation_with_signatures(monkeypatch: pytest.MonkeyPat
 
 
 def test_gateway_and_presets_wired() -> None:
-    assert resolve_upstream("/api/v1/nexscore/status", "http://m:8199", "http://h:8091") == (
-        "media_hub",
-        "http://m:8199",
-    )
-    assert resolve_upstream("/api/v1/nexscore/rooms/12345/ws", "http://m:8199", "http://h:8091") == (
-        "media_hub",
-        "http://m:8199",
+    paths = {p for _, p in list_flat_routes(unified_app)}
+    assert "/api/v1/nexscore/status" in paths
+    assert "/api/v1/nexscore/rooms/{room_code}/ws" in paths or any(
+        p.startswith("/api/v1/nexscore/rooms/") and p.endswith("/ws") for p in paths
     )
     assert get_preset("minimal_standalone")["plugin_defaults"]["nexscore"] is True
     assert get_preset("default")["plugin_defaults"]["nexscore"] is True

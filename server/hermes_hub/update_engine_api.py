@@ -385,7 +385,9 @@ async def api_get_aggregated_changelog(request: web.Request) -> web.Response:
 async def api_updates_ws(request: web.Request) -> web.WebSocketResponse:
     if not request_user(request):
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
-    ws = web.WebSocketResponse(heartbeat=30)
+    from server.common.aiohttp_bridge import create_ws_response
+
+    ws = create_ws_response(request, heartbeat=30)
     await ws.prepare(request)
     engine = await get_update_engine()
     queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=64)

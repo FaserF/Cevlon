@@ -391,14 +391,6 @@ async def oci_webhook(request: web.Request) -> web.Response:
     return web.json_response({"ok": True})
 
 
-@webhook_routes.post("/api/webhook/traderepublic")
-async def traderepublic_webhook(request: web.Request) -> web.Response:
-    """Handle Trade Republic events (order executions, dividends, price triggers) via verified handler."""
-    from .trading_webhooks import traderepublic_webhook as _verified_tr_webhook
-
-    return await _verified_tr_webhook(request)
-
-
 @webhook_routes.post("/api/webhook/paseo")
 async def paseo_webhook(request: web.Request) -> web.Response:
     """Handle Paseo events from all nodes (Oracle VM, Dell Worker, HA Paseo)."""

@@ -16,7 +16,6 @@ telemetry_routes = web.RouteTableDef()
 
 
 @telemetry_routes.post("/api/telemetry/client")
-@telemetry_routes.post("/api/logs/client")
 async def telemetry_client(request: web.Request) -> web.Response:
     """Ingest browser / Mini App / Android JS & runtime error events."""
     uid = _uid(request)
@@ -36,7 +35,7 @@ async def telemetry_client(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "logged": entry.get("ts"), "accepted": 1})
 
 
-@telemetry_routes.get("/api/logs")
+@telemetry_routes.get("/api/telemetry/logs")
 async def logs_list(request: web.Request) -> web.Response:
     _require_perm(request, "view_telemetry")
     limit = min(int(request.query.get("limit", "100")), 300)

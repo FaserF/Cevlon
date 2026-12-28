@@ -331,23 +331,35 @@ app = create_addon_app(
 )
 
 
-def _get_media_user(request: Request) -> AuthPrincipal:
-    sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
-    return require_principal(state.auth.resolve_request(request, supervisor_token=sup_tok))
+def mount_media_hub_routers(
+    target_app: FastAPI,
+    hub_state: MediaHubState,
+    *,
+    include_observability: bool = True,
+    include_pwa_shell: bool = True,
+) -> None:
+    """Mount all Media Hub routers (without standalone SPA/health/static routes) onto ``target_app``."""
+    from .unified_observability import attach_unified_observability
+
+    def _resolve_user(request: Request) -> AuthPrincipal:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        return require_principal(hub_state.auth.resolve_request(request, supervisor_token=sup_tok))
+
+    target_app.include_router(build_router(hub_state))
+    target_app.include_router(build_cinema_router(hub_state, _resolve_user))
+    target_app.include_router(build_cinema_vault_router(hub_state, _resolve_user))
+    target_app.include_router(build_watch_party_relay_router(hub_state))
+    target_app.include_router(build_public_router(hub_state, include_pwa_shell=include_pwa_shell))
+    target_app.include_router(build_ha_bridge_router(hub_state))
+    target_app.include_router(build_mcp_router(hub_state))
+    target_app.include_router(build_tv_studio_router(hub_state))
+    if include_observability:
+        attach_unified_observability(target_app, hub_state, _resolve_user)
 
 
-app.include_router(build_router(state))
-app.include_router(build_cinema_router(state, _get_media_user))
-app.include_router(build_cinema_vault_router(state, _get_media_user))
-app.include_router(build_watch_party_relay_router(state))
-app.include_router(build_public_router(state))
-app.include_router(build_ha_bridge_router(state))
-app.include_router(build_mcp_router(state))
-app.include_router(build_tv_studio_router(state))
+media_hub_lifespan = _lifespan
 
-from .unified_observability import attach_unified_observability  # noqa: E402
-
-attach_unified_observability(app, state, _get_media_user)
+mount_media_hub_routers(app, state)
 if STATIC_DIR.is_dir():
     assets_dir = STATIC_DIR / "assets"
     if assets_dir.is_dir():

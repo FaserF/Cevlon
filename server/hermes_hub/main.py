@@ -3,118 +3,29 @@
 import asyncio
 import logging
 import os
+from typing import Any
 from urllib.parse import urlparse
 
 from aiohttp import web
 
 from . import auth
 from . import oidc as auth_oidc
-from .a2a_bridge import a2a_routes
-from .account_links import account_routes
-from .action_receipts import receipt_routes
 from .agents_unified import get_unified_agents_snapshot  # noqa: F401
-from .agora_routes import agora_routes
-from .agy_routes import agy_routes
-from .api_v1_bridge import api_v1_routes
-from .assistant_context import assistant_context_routes
-from .athena_governance import governance_routes
-from .automation_engine import automation_routes
-from .autopilot import autopilot_routes
-from .bot_templates import template_routes
-from .calls import voice_routes
-from .company import company_routes
-from .conductor import conductor_events, conductor_routes
-from .config import (
-    PORT,
-    PUBLIC_URL,
-    get_bot_username,
-)
-from .device_settings import device_settings_routes
-from .devices import update_routes
-from .endpoints import endpoints_routes
+from .conductor import conductor_events
+from .config import PORT, PUBLIC_URL, get_bot_username
 from .exclusive_apps_mesh import register_exclusive_apps_routes
-from .finance_engine import finance_routes, init_finance_db
-from .finance_market import finance_market_routes, init_finance_market_db
-from .ha_exec import ha_exec_routes
-from .hermes_mcp_api import hermes_mcp_routes
-from .hmas.routes import get_hmas_instances, hmas_routes
-from .instance_config import instance_routes
-from .interactive_chat_routes import interactive_routes
-from .jobs_routes import jobs_routes
-from .launcher_insights_routes import launcher_insights_routes
-from .live_sync import live_sync_routes
-from .media_backdrop import media_backdrop_routes
-from .media_converter import media_converter_routes
-from .media_gateway import media_gateway_routes
-from .media_sync import media_sync_routes
-from .memory_routes import memory_routes
-from .mobile_link import mobile_routes
-from .mobile_link_media_routes import mobile_media_routes
-from .news_engine import news_routes
-from .news_reader import news_reader_routes
-from .newsletter import newsletter_routes
-from .notification_mesh import notification_mesh_routes
-from .notification_router import notification_router_routes
-from .notification_source_registry import notification_source_routes
-from .notifications import notification_routes
-from .omni_hud import omni_hud_routes
-from .on_demand import (
-    handle_action_ondemand,
-    handle_list_ondemand,
-    start_on_demand_watchdog,
-)
-from .openwiki_routes import openwiki_routes
-from .pages_routes import pages_routes
-from .pairing import pairing_routes
+from .finance_engine import init_finance_db
+from .finance_market import init_finance_market_db
+from .hmas.routes import get_hmas_instances
+from .on_demand import handle_action_ondemand, handle_list_ondemand, start_on_demand_watchdog
 from .paseo_bridge import start_paseo_bridge, stop_paseo_bridge
-from .paseo_routes import routes as paseo_routes
-from .persona_card import persona_routes
-from .personalization import personalization_routes
 from .pg_pool import close_shared_pg_pool
 from .pg_state import close_pg_state, init_pg_state
-from .pwa_registry import pwa_routes
-from .routes import routes
-from .routes_routines import routine_studio_routes
-from .routines_routes import routine_routes
-from .runner_routes import runner_routes
-from .savings_and_boundary import savings_boundary_routes
-from .scrum_routes import scrum_routes
-from .scrum_webhooks import scrum_webhook_routes
-from .search_vector_routes import search_vector_routes
-from .security_guard import guard_routes
-from .seerr_interceptor import seerr_routes
-from .self_test import self_test_routes
-from .shorts_vector_routes import shorts_vector_routes
+from .route_registry import HERMES_ROUTE_TABLES, HERMES_WS_PATHS
+from .route_registry import register_hermes_routes_on_fastapi as _mount_fastapi
 from .smart_home import sync_ha_entities_from_mcp
-from .smarthome_routes import smarthome_routes
-from .surface_deliver import surface_deliver_routes
-from .sync_commands_routes import sync_commands_routes
-from .system_plugins_api import system_plugins_routes
-from .teams import teams_routes
-from .telegram_sync import telegram_sync_routes
-from .telegram_sync_actions import telegram_sync_action_routes
-from .telegram_sync_sse import telegram_sync_sse_routes
-from .telegram_sync_stream import telegram_sync_stream_routes
 from .telemetry import request_trace_middleware, setup_logging
-from .telemetry_routes import telemetry_routes
-from .timers import timer_routes
-from .topology import topology_routes
-from .trading_webhooks import trading_routes
-from .tv_launcher_wallpaper import tv_launcher_wallpaper_routes
-from .tv_remote_v1_routes import tv_remote_v1_routes
-from .tv_screensaver import tv_screensaver_routes
-from .update_engine_api import update_engine_routes
-from .updates import updates_v1_routes
 from .upstream import upstream
-from .voice_gateway import voice_gateway_routes
-from .voice_oversight import oversight_routes
-from .voice_talker import talker_routes
-from .voice_talker_v1 import voice_talker_v1_routes
-from .webhooks import webhook_routes
-from .webhooks_extra import extra_webhook_routes
-from .webrtc_remote import webrtc_remote_routes
-from .webrtc_signaling import webrtc_routes
-from .wellbeing_routes import wellbeing_routes
 
 setup_logging()
 log = logging.getLogger("hub")
@@ -122,7 +33,7 @@ STATIC = os.path.join(os.path.dirname(__file__), "static")
 BOT = {"username": ""}
 
 
-async def on_startup(_app: web.Application) -> None:
+async def on_startup(_app: Any) -> None:
     await init_pg_state()
     await init_finance_db()
     await init_finance_market_db()
@@ -134,24 +45,28 @@ async def on_startup(_app: web.Application) -> None:
     from .update_scheduler import start_update_scheduler
 
     start_update_scheduler(get_update_engine)
+    from .system_plugins_lifecycle import get_lifecycle_manager
+
+    await get_lifecycle_manager().startup()
+    from .workflows.scheduler import get_workflow_scheduler
+
+    get_workflow_scheduler().start()
     _, hmas_loop = get_hmas_instances()
     hmas_loop.start()
     BOT["username"] = get_bot_username()
 
 
-async def on_cleanup(_app: web.Application) -> None:
+async def on_cleanup(_app: Any) -> None:
     from .calls import notify_server_restarting
     from .conductor import broadcast_conductor_event
     from .mobile_link import drain_mobile_connections
 
-    # 1. Inform active SSE listeners with an explicit server_restarting frame
     try:
         notify_server_restarting()
         broadcast_conductor_event("server_restarting", {"status": "draining"})
     except Exception as exc:
         log.debug("SSE shutdown notification error: %s", exc)
 
-    # 2. Cleanly close active WebSocket channels (mobile_link & paseo_bridge)
     try:
         await drain_mobile_connections()
     except Exception as exc:
@@ -162,12 +77,17 @@ async def on_cleanup(_app: web.Application) -> None:
     from .update_scheduler import stop_update_scheduler
 
     await stop_update_scheduler()
+    from .system_plugins_lifecycle import get_lifecycle_manager
+
+    await get_lifecycle_manager().shutdown()
+    from .workflows.scheduler import get_workflow_scheduler
+
+    await get_workflow_scheduler().stop()
     await stop_paseo_bridge(_app)
     await close_pg_state()
     await close_shared_pg_pool()
     await upstream.close()
 
-    # 3. Cancel and drain all pending background asyncio tasks cleanly
     current_task = asyncio.current_task()
     pending = [t for t in asyncio.all_tasks() if t is not current_task and not t.done()]
     if pending:
@@ -201,25 +121,14 @@ async def static_root(request: web.Request) -> web.StreamResponse:
 
 
 async def bot_info(_request: web.Request) -> web.Response:
-    return web.json_response(
-        {
-            "bot_username": get_bot_username(),
-            "public_url": PUBLIC_URL,
-        }
-    )
+    return web.json_response({"bot_username": get_bot_username(), "public_url": PUBLIC_URL})
 
 
 async def me(request: web.Request) -> web.Response:
     from .users import get_user_profile
 
     uid = auth.request_user(request)
-    return web.json_response(
-        {
-            "authenticated": bool(uid),
-            "user_id": uid,
-            "user": get_user_profile(uid) if uid else None,
-        }
-    )
+    return web.json_response({"authenticated": bool(uid), "user_id": uid, "user": get_user_profile(uid) if uid else None})
 
 
 def _is_trusted_cors_origin(origin: str) -> bool:
@@ -260,7 +169,7 @@ def _apply_cors_headers(request: web.Request, response: web.StreamResponse) -> N
 
 
 @web.middleware
-async def security_headers(request: web.Request, handler):
+async def security_headers(request: web.Request, handler: Any) -> Any:
     origin = request.headers.get("Origin", "")
     is_trusted_origin = _is_trusted_cors_origin(origin)
     request["_cors_origin"] = origin if is_trusted_origin else ""
@@ -291,7 +200,7 @@ async def _on_response_prepare(request: web.Request, response: web.StreamRespons
     _apply_cors_headers(request, response)
 
 
-async def _assetlinks_json(request: web.Request) -> web.Response:
+async def _assetlinks_json(_request: web.Request) -> web.Response:
     """Serve Android App Links Digital Asset Links for de.fabiseitz.launcher."""
     raw = os.getenv("ANDROID_APP_SHA256_FINGERPRINTS", "").strip()
     fps = [fp.strip() for fp in raw.split(",") if fp.strip()]
@@ -312,17 +221,11 @@ async def _assetlinks_json(request: web.Request) -> web.Response:
     return web.json_response(payload)
 
 
-_COMPRESSIBLE_PREFIXES = (
-    "application/json",
-    "text/",
-    "application/javascript",
-    "image/svg+xml",
-)
+_COMPRESSIBLE_PREFIXES = ("application/json", "text/", "application/javascript", "image/svg+xml")
 
 
 @web.middleware
-async def gzip_compression_middleware(request: web.Request, handler):
-    """Enable gzip compression for non-streaming text/JSON responses >= 1 KB."""
+async def gzip_compression_middleware(request: web.Request, handler: Any) -> Any:
     resp = await handler(request)
     if (
         isinstance(resp, web.Response)
@@ -337,6 +240,44 @@ async def gzip_compression_middleware(request: web.Request, handler):
     ):
         resp.enable_compression(web.ContentCoding.gzip)
     return resp
+
+
+HERMES_EXPLICIT_ROUTES: tuple[tuple[str, str, Any], ...] = (
+    ("GET", "/api/auth/bot", bot_info),
+    ("GET", "/api/auth/me", me),
+    ("GET", "/api/auth/oidc/config", auth_oidc.oidc_config),
+    ("GET", "/api/auth/oidc/login", auth_oidc.oidc_login),
+    ("GET", "/api/auth/oidc/callback", auth_oidc.oidc_callback),
+    ("GET", "/api/auth/oidc/{provider}/login", auth_oidc.oidc_provider_login),
+    ("GET", "/api/auth/oidc/{provider}/callback", auth_oidc.oidc_provider_callback),
+    ("GET", "/api/auth/telegram", auth.login_widget),
+    ("POST", "/api/auth/telegram", auth.login_widget),
+    ("GET", "/api/auth/telegram/native", auth.login_telegram_native_page),
+    ("POST", "/api/auth/webapp", auth.login_init_data),
+    ("GET", "/api/auth/agent", auth.login_agent),
+    ("POST", "/api/auth/agent", auth.login_agent),
+    ("GET", "/api/auth/tv/code", auth.tv_create_code),
+    ("POST", "/api/auth/tv/code", auth.tv_create_code),
+    ("POST", "/api/auth/tv/approve", auth.tv_approve_code),
+    ("GET", "/api/auth/tv/poll", auth.tv_poll_code),
+    ("POST", "/api/auth/logout", auth.logout),
+    ("POST", "/api/auth/token", auth.exchange_token),
+    ("GET", "/api/auth/token", auth.exchange_token),
+    ("GET", "/api/ondemand", handle_list_ondemand),
+    ("POST", "/api/ondemand", handle_action_ondemand),
+    ("GET", "/v1/events", conductor_events),
+    ("GET", "/.well-known/assetlinks.json", _assetlinks_json),
+)
+
+
+def register_hermes_routes_on_fastapi(router: Any, *, app_state: dict[str, Any], feature_guard: Any = None) -> None:
+    _mount_fastapi(
+        router,
+        explicit_routes=HERMES_EXPLICIT_ROUTES,
+        middlewares=(security_headers, request_trace_middleware, auth.auth_middleware),
+        app_state=app_state,
+        feature_guard=feature_guard,
+    )
 
 
 def create_app() -> web.Application:
@@ -363,127 +304,15 @@ def create_app() -> web.Application:
         "/favicon.png",
     ):
         app.router.add_get(pwa_file, static_root)
-    app.router.add_get("/api/auth/bot", bot_info)
-    app.router.add_get("/api/auth/me", me)
-    app.router.add_get("/api/auth/oidc/config", auth_oidc.oidc_config)
-    app.router.add_get("/api/auth/oidc/login", auth_oidc.oidc_login)
-    app.router.add_get("/api/auth/oidc/callback", auth_oidc.oidc_callback)
-    app.router.add_get("/api/auth/oidc/{provider}/login", auth_oidc.oidc_provider_login)
-    app.router.add_get("/api/auth/oidc/{provider}/callback", auth_oidc.oidc_provider_callback)
-    app.router.add_get("/api/auth/telegram", auth.login_widget)
-    app.router.add_post("/api/auth/telegram", auth.login_widget)
-    app.router.add_get("/api/auth/telegram/native", auth.login_telegram_native_page)
-    app.router.add_post("/api/auth/webapp", auth.login_init_data)
-    app.router.add_get("/api/auth/agent", auth.login_agent)
-    app.router.add_post("/api/auth/agent", auth.login_agent)
-    app.router.add_get("/api/auth/tv/code", auth.tv_create_code)
-    app.router.add_post("/api/auth/tv/code", auth.tv_create_code)
-    app.router.add_post("/api/auth/tv/approve", auth.tv_approve_code)
-    app.router.add_get("/api/auth/tv/poll", auth.tv_poll_code)
-    app.router.add_post("/api/auth/logout", auth.logout)
-    app.router.add_post("/api/auth/token", auth.exchange_token)
-    app.router.add_get("/api/auth/token", auth.exchange_token)
-    app.router.add_get("/api/ondemand", handle_list_ondemand)
-    app.router.add_post("/api/ondemand", handle_action_ondemand)
-    app.router.add_routes(routes)
-    app.router.add_routes(jobs_routes)
-    app.router.add_routes(scrum_routes)
-    app.router.add_routes(scrum_webhook_routes)
-    app.router.add_routes(runner_routes)
-    app.router.add_routes(paseo_routes)
-    app.router.add_routes(company_routes)
-    app.router.add_routes(conductor_routes)
-    app.router.add_get("/v1/events", conductor_events)
-    app.router.add_routes(mobile_routes)
-    app.router.add_routes(mobile_media_routes)
-    app.router.add_routes(update_routes)
-    app.router.add_routes(updates_v1_routes)
-    app.router.add_routes(update_engine_routes)
-    app.router.add_routes(system_plugins_routes)
-    app.router.add_routes(notification_router_routes)
-    app.router.add_routes(notification_routes)
-    app.router.add_routes(notification_mesh_routes)
-    app.router.add_routes(notification_source_routes)
-    app.router.add_routes(wellbeing_routes)
-    app.router.add_routes(surface_deliver_routes)
-    app.router.add_routes(device_settings_routes)
-    app.router.add_routes(telegram_sync_sse_routes)
-    app.router.add_routes(telegram_sync_action_routes)
-    app.router.add_routes(telegram_sync_routes)
-    app.router.add_routes(telegram_sync_stream_routes)
-    app.router.add_routes(automation_routes)
-    app.router.add_routes(webrtc_remote_routes)
-    app.router.add_routes(timer_routes)
-    app.router.add_routes(assistant_context_routes)
-    app.router.add_routes(smarthome_routes)
-    app.router.add_routes(tv_screensaver_routes)
-    app.router.add_routes(tv_launcher_wallpaper_routes)
-    app.router.add_routes(teams_routes)
-    app.router.add_routes(voice_routes)
-    app.router.add_routes(voice_gateway_routes)
-    app.router.add_routes(oversight_routes)
-    app.router.add_routes(talker_routes)
-    app.router.add_routes(savings_boundary_routes)
-    app.router.add_routes(persona_routes)
-    app.router.add_routes(personalization_routes)
-    app.router.add_routes(newsletter_routes)
-    app.router.add_routes(news_routes)
-    app.router.add_routes(news_reader_routes)
-    app.router.add_routes(webhook_routes)
-    app.router.add_routes(extra_webhook_routes)
-    app.router.add_routes(seerr_routes)
-    app.router.add_routes(receipt_routes)
-    app.router.add_routes(governance_routes)
-    app.router.add_routes(memory_routes)
-    app.router.add_routes(launcher_insights_routes)
-    app.router.add_routes(shorts_vector_routes)
-    app.router.add_routes(search_vector_routes)
-    app.router.add_routes(guard_routes)
-    app.router.add_routes(webrtc_routes)
-    app.router.add_routes(trading_routes)
-    app.router.add_routes(topology_routes)
-    app.router.add_routes(omni_hud_routes)
-    app.router.add_routes(endpoints_routes)
-    app.router.add_routes(instance_routes)
-    app.router.add_routes(pairing_routes)
-    app.router.add_routes(live_sync_routes)
-    app.router.add_routes(pwa_routes)
-    app.router.add_routes(interactive_routes)
-    app.router.add_routes(hmas_routes)
-    app.router.add_routes(agora_routes)
-    app.router.add_routes(a2a_routes)
-    app.router.add_routes(agy_routes)
-    app.router.add_routes(autopilot_routes)
-    app.router.add_routes(self_test_routes)
-    app.router.add_routes(telemetry_routes)
-    app.router.add_routes(pages_routes)
-    app.router.add_routes(template_routes)
-    app.router.add_routes(routine_routes)
-    app.router.add_routes(routine_studio_routes)
-    app.router.add_routes(api_v1_routes)
-    app.router.add_routes(openwiki_routes)
-    app.router.add_routes(sync_commands_routes)
-    app.router.add_routes(tv_remote_v1_routes)
-    app.router.add_routes(voice_talker_v1_routes)
-    app.router.add_routes(ha_exec_routes)
-    app.router.add_routes(hermes_mcp_routes)
-    app.router.add_routes(finance_routes)
-    app.router.add_routes(finance_market_routes)
-    app.router.add_routes(media_backdrop_routes)
-    app.router.add_routes(media_converter_routes)
-    app.router.add_routes(media_gateway_routes)
-    app.router.add_routes(media_sync_routes)
+    for method, path, handler in HERMES_EXPLICIT_ROUTES:
+        app.router.add_route(method, path, handler)
+    for table in HERMES_ROUTE_TABLES:
+        app.router.add_routes(table)
     register_exclusive_apps_routes(app)
-    app.router.add_routes(account_routes)
-    for prefix, sub in (
-        ("/assets/", "assets"),
-        ("/icons/", "icons"),
-        ("/static/", ""),
-    ):
+    for prefix, sub in (("/assets/", "assets"), ("/icons/", "icons"), ("/static/", "")):
         path = os.path.join(STATIC, sub) if sub else STATIC
         if os.path.isdir(path):
             app.router.add_static(prefix, path)
-    app.router.add_get("/.well-known/assetlinks.json", _assetlinks_json)
     app.router.add_get("/app/{tail:.*}", index)
     app.router.add_get(r"/{fname:[^/]+\.(?:js|mjs|wasm|json|png|svg|ico|webmanifest|map|css)}", static_root)
     app.on_response_prepare.append(_on_response_prepare)
@@ -491,6 +320,16 @@ def create_app() -> web.Application:
     app.on_cleanup.append(on_cleanup)
     return app
 
+
+__all__ = [
+    "HERMES_EXPLICIT_ROUTES",
+    "HERMES_ROUTE_TABLES",
+    "HERMES_WS_PATHS",
+    "create_app",
+    "on_cleanup",
+    "on_startup",
+    "register_hermes_routes_on_fastapi",
+]
 
 if __name__ == "__main__":
     web.run_app(create_app(), host="0.0.0.0", port=PORT, access_log=None)

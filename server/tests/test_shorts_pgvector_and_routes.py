@@ -12,7 +12,8 @@ os.environ.setdefault("HUB_SESSION_SECRET", "test-secret-key-for-unit-tests-only
 
 import pytest
 from aiohttp.test_utils import make_mocked_request
-from server.gateway import resolve_upstream
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.hermes_hub import shorts_vector_routes as vec_mod
 from server.media_hub import routes_shorts as media_mod
 
@@ -43,13 +44,11 @@ class _FakePg:
         return _FakeCursor(self.queries)
 
 
-def test_gateway_routes_shorts_vector_to_hermes_and_resolve_to_media() -> None:
-    svc, _ = resolve_upstream("/api/v1/shorts/vector/signal", "http://media:8199", "http://hermes:8091")
-    assert svc == "hermes_hub"
-    svc, _ = resolve_upstream("/api/v1/shorts/wellbeing/sync", "http://media:8199", "http://hermes:8091")
-    assert svc == "hermes_hub"
-    svc, _ = resolve_upstream("/api/v1/shorts/resolve", "http://media:8199", "http://hermes:8091")
-    assert svc == "media_hub"
+def test_unified_app_mounts_shorts_vector_wellbeing_and_resolve_without_collision() -> None:
+    paths = {p for _, p in list_flat_routes(unified_app)}
+    assert "/api/v1/shorts/vector/signal" in paths
+    assert "/api/v1/shorts/wellbeing/sync" in paths
+    assert "/api/v1/shorts/resolve" in paths
 
 
 @pytest.mark.asyncio

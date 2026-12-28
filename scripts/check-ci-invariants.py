@@ -5,8 +5,9 @@ Checks:
 1. FILE_LINE_LIMIT: First-party source/config/doc files stay <= 500 lines.
 2. GRADLE_CI_TEST_PARITY: Every module in settings.gradle.kts (except :app-desktop)
    has a matching unit test task in .github/workflows/build.yml.
-3. GATEWAY_PREFIX_PARITY: Every /api/v1/<seg> and /api/ws/<seg> prefix in server/media_hub/
-   is routed in server/gateway.py MEDIA_HUB_PREFIXES.
+3. UNIFIED_SERVER_ROUTES: server/app.py exists with assert_no_duplicate_routes,
+   server/gateway.py is removed, and server/media_hub/ vs server/hermes_hub/ declare
+   no overlapping literal /api/* routes.
 4. WEB_API_AUTH_PARITY: web/src/**/*.{ts,tsx} does not call raw fetch("/api/...") bypassing apiFetch.
 5. WORKFLOW_HYGIENE: External actions use 40-hex SHAs and jobs set finite timeout-minutes.
 6. WORKFLOW_CONCURRENCY: Workflows declare concurrency + cancel-in-progress matching role.
@@ -208,41 +209,49 @@ def _prefix_covered(route: str, prefixes: list[str]) -> bool:
     )
 
 
-def check_gateway_prefix_parity(root: pathlib.Path) -> list[str]:
-    gateway = root / "server" / "gateway.py"
-    media_hub = root / "server" / "media_hub"
-    if not gateway.is_file() or not media_hub.is_dir():
-        return []
-    prefixes = _extract_gateway_prefixes(gateway.read_text(encoding="utf-8"))
-    if not prefixes:
-        return [
-            "server/gateway.py:1: [GATEWAY_PREFIX_PARITY] Could not parse MEDIA_HUB_PREFIXES"
-        ]
-    errors: list[str] = []
-    seen: set[str] = set()
-    for py_file in sorted(media_hub.rglob("*.py")):
+def _collect_literal_api_routes(base_dir: pathlib.Path, root: pathlib.Path) -> dict[tuple[str, str], str]:
+    routes: dict[tuple[str, str], str] = {}
+    if not base_dir.is_dir():
+        return routes
+    dec_re = re.compile(
+        r"""@\w+\.(get|post|put|patch|delete)\(\s*["'](/api/[^"'{}]+)["']"""
+    )
+    for py_file in sorted(base_dir.rglob("*.py")):
         if "tests" in py_file.parts:
             continue
         text = py_file.read_text(encoding="utf-8", errors="replace")
-        for regex in (ROUTER_PREFIX_RE, ROUTE_DECORATOR_RE):
-            for match in regex.finditer(text):
-                parts = [
-                    p
-                    for p in match.group(1).split("{", 1)[0].rstrip("/").split("/")
-                    if p
-                ]
-                if len(parts) < 3:
-                    continue
-                seg_path = "/" + "/".join(parts)
-                if seg_path in seen:
-                    continue
-                seen.add(seg_path)
-                if not _prefix_covered(seg_path, prefixes):
-                    ln = text.count("\n", 0, match.start()) + 1
-                    errors.append(
-                        f"{py_file.relative_to(root)}:{ln}: [GATEWAY_PREFIX_PARITY] "
-                        f"Route '{seg_path}' not covered by server/gateway.py MEDIA_HUB_PREFIXES"
-                    )
+        rel = py_file.relative_to(root).as_posix()
+        for match in dec_re.finditer(text):
+            key = (match.group(1).upper(), match.group(2).rstrip("/"))
+            ln = text.count("\n", 0, match.start()) + 1
+            routes.setdefault(key, f"{rel}:{ln}")
+    return routes
+
+
+def check_unified_server_routes(root: pathlib.Path) -> list[str]:
+    errors: list[str] = []
+    if (root / "server" / "gateway.py").is_file():
+        errors.append(
+            "server/gateway.py:1: [UNIFIED_SERVER_ROUTES] Legacy gateway.py must be removed (use server/app.py)"
+        )
+    app_py = root / "server" / "app.py"
+    if app_py.is_file():
+        app_text = app_py.read_text(encoding="utf-8", errors="replace")
+        if "assert_no_duplicate_routes" not in app_text:
+            errors.append(
+                "server/app.py:1: [UNIFIED_SERVER_ROUTES] Missing assert_no_duplicate_routes guard"
+            )
+    elif (root / "server" / "media_hub").is_dir():
+        errors.append(
+            "server/app.py:1: [UNIFIED_SERVER_ROUTES] Missing unified FastAPI entrypoint server/app.py"
+        )
+    media_routes = _collect_literal_api_routes(root / "server" / "media_hub", root)
+    hermes_routes = _collect_literal_api_routes(root / "server" / "hermes_hub", root)
+    for key in sorted(set(media_routes) & set(hermes_routes)):
+        errors.append(
+            f"{hermes_routes[key]}: [UNIFIED_SERVER_ROUTES] Duplicate route {key[0]} {key[1]} "
+            f"(also in {media_routes[key]})"
+        )
     return errors
 
 
@@ -425,7 +434,7 @@ def run_all_checks(root: pathlib.Path) -> list[str]:
     return [
         *check_file_line_limits(root),
         *check_gradle_ci_test_parity(root),
-        *check_gateway_prefix_parity(root),
+        *check_unified_server_routes(root),
         *check_web_api_auth_parity(root),
         *check_workflow_hygiene(root),
         *check_workflow_concurrency(root),
@@ -442,7 +451,7 @@ def self_test() -> int:
     return run_self_test(
         check_file_line_limits=check_file_line_limits,
         check_gradle_ci_test_parity=check_gradle_ci_test_parity,
-        check_gateway_prefix_parity=check_gateway_prefix_parity,
+        check_unified_server_routes=check_unified_server_routes,
         check_web_api_auth_parity=check_web_api_auth_parity,
         check_workflow_hygiene=check_workflow_hygiene,
         check_workflow_concurrency=check_workflow_concurrency,

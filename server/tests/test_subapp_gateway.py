@@ -7,8 +7,8 @@ import json
 from pathlib import Path
 
 import pytest
-from aiohttp.test_utils import TestClient, TestServer
-from server.gateway import create_gateway_app
+from fastapi.testclient import TestClient
+from server.app import create_unified_app
 from server.subapps import (
     SUBAPP_CATALOG,
     SubAppConfig,
@@ -75,8 +75,7 @@ def test_manifest_icon_and_head_injection() -> None:
     assert "window.__FASERF_SUBAPP__" in injected
 
 
-@pytest.mark.asyncio
-async def test_gateway_serves_dynamic_subapp_manifest_icon_sw_and_html(
+def test_gateway_serves_dynamic_subapp_manifest_icon_sw_and_html(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -89,38 +88,39 @@ async def test_gateway_serves_dynamic_subapp_manifest_icon_sw_and_html(
 
     monkeypatch.setenv("SUBAPP_BASE_DOMAIN", "example.com")
     monkeypatch.setenv("SUBAPP_SSO_COOKIE_DOMAIN", ".example.com")
-    app = create_gateway_app(static_dir=static_dir, upstream_url="")
+    app = create_unified_app(static_dir=static_dir, upstream_url="")
 
-    async with TestClient(TestServer(app)) as client:
+    client = TestClient(app)
+    if True:
         # Main hub host keeps hub manifest
-        resp = await client.get("/manifest.webmanifest", headers={"X-Forwarded-Host": "example.com"})
-        assert resp.status == 200
-        assert (await resp.json())["name"] == "Launcher Hub"
+        resp = client.get("/manifest.webmanifest", headers={"X-Forwarded-Host": "example.com"})
+        assert resp.status_code == 200
+        assert resp.json()["name"] == "Launcher Hub"
 
         # Sub-app host gets dynamic manifest, SW, icon, and injected HTML
-        m_resp = await client.get("/manifest.webmanifest", headers={"X-Forwarded-Host": "music.example.com"})
-        assert m_resp.status == 200
-        manifest = await m_resp.json()
+        m_resp = client.get("/manifest.webmanifest", headers={"X-Forwarded-Host": "music.example.com"})
+        assert m_resp.status_code == 200
+        manifest = m_resp.json()
         assert manifest["id"] == "faserf-subapp-music"
         assert manifest["name"] == "Music"
 
-        sw_resp = await client.get("/sw.js", headers={"X-Forwarded-Host": "music.example.com"})
-        assert sw_resp.status == 200
-        assert 'SUBAPP_ID = "music"' in await sw_resp.text()
+        sw_resp = client.get("/sw.js", headers={"X-Forwarded-Host": "music.example.com"})
+        assert sw_resp.status_code == 200
+        assert 'SUBAPP_ID = "music"' in sw_resp.text
 
-        icon_resp = await client.get("/subapp-icon/music.svg")
-        assert icon_resp.status == 200
-        assert "<svg" in await icon_resp.text()
+        icon_resp = client.get("/subapp-icon/music.svg")
+        assert icon_resp.status_code == 200
+        assert "<svg" in icon_resp.text
 
-        html_resp = await client.get("/", headers={"X-Forwarded-Host": "music.example.com"})
-        assert html_resp.status == 200
-        body = await html_resp.text()
+        html_resp = client.get("/", headers={"X-Forwarded-Host": "music.example.com"})
+        assert html_resp.status_code == 200
+        body = html_resp.text
         assert "<title>Music</title>" in body
         assert '"id": "music"' in body
 
-        cfg_resp = await client.get("/api/v1/subapps/config", headers={"X-Forwarded-Host": "music.example.com"})
-        assert cfg_resp.status == 200
-        cfg = await cfg_resp.json()
+        cfg_resp = client.get("/api/v1/subapps/config", headers={"X-Forwarded-Host": "music.example.com"})
+        assert cfg_resp.status_code == 200
+        cfg = cfg_resp.json()
         assert cfg["activeSubAppId"] == "music"
         assert cfg["ssoEnabled"] is True
         assert cfg["links"]["hermes"] == "https://hermes.example.com"

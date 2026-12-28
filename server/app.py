@@ -193,7 +193,7 @@ def _build_proxy_headers(headers: Any, scheme: str, host: str, client_host: str 
 
 async def _probe_http(url: str) -> dict[str, Any]:
     try:
-        client = get_http_client(timeout=2.0)
+        client = await get_http_client(timeout=2.0)
         resp = await client.get(url)
         return {"ok": resp.status_code < 500, "status": resp.status_code}
     except (httpx.HTTPError, OSError) as exc:
@@ -253,7 +253,7 @@ def _attach_proxy_routes(target_app: FastAPI, upstream_url: str, identity: Any) 
             if is_stream
             else httpx.Timeout(120.0)
         )
-        client = get_http_client(timeout=120.0)
+        client = await get_http_client(timeout=120.0)
         try:
             req = client.build_request(request.method, target, headers=fwd_headers, content=body, timeout=req_timeout)
             up_resp = await client.send(req, stream=True)

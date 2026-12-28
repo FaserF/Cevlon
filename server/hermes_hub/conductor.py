@@ -93,7 +93,10 @@ def broadcast_conductor_event(event_type: str, payload: dict) -> None:
 @conductor_routes.get("/conductor/v1/events")
 async def conductor_events(request: web.Request) -> web.StreamResponse:
     """SSE endpoint for OmniRoute conductor-bridge real-time synchronization."""
-    response = web.StreamResponse(
+    from server.common.aiohttp_bridge import create_stream_response
+
+    response = create_stream_response(
+        request,
         status=200,
         reason="OK",
         headers={

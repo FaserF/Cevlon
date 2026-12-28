@@ -207,7 +207,9 @@ async def mobile_link_ws(request: web.Request) -> web.StreamResponse:
     device_id = normalize_device_id(
         request.query.get("device_id") or request.headers.get("X-Device-Id") or "hermes-client-1"
     )
-    ws = web.WebSocketResponse(heartbeat=45.0, max_msg_size=10 * 1024**2)
+    from server.common.aiohttp_bridge import create_ws_response
+
+    ws = create_ws_response(request, heartbeat=45.0, max_msg_size=10 * 1024**2)
     await ws.prepare(request)
 
     if (old_ws := _WS_CONNECTIONS.get(device_id)) is not None and not old_ws.closed:

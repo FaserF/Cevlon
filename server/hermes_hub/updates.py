@@ -97,7 +97,7 @@ async def _fetch_releases(repo: str) -> list[dict[str, Any]]:
     if gh_tok:
         headers["Authorization"] = f"Bearer {gh_tok}"
     try:
-        client = get_http_client()
+        client = await get_http_client()
         data = await _RELEASE_ETAG_CACHE.fetch_json(client, url, headers=headers)
         if isinstance(data, list):
             return data
