@@ -96,9 +96,13 @@ class CinemaMedia3Player(
                 surfaceView?.let(it::setVideoSurfaceView)
                 exoPlayer = it
             }
+        val cleanPath = request.url.substringBefore('?').lowercase()
         val mime = when {
-            request.url.contains(".m3u8", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
-            request.url.contains(".mpd", ignoreCase = true) -> MimeTypes.APPLICATION_MPD
+            cleanPath.endsWith(".m3u8") || request.url.contains("master.m3u8", ignoreCase = true) || request.url.contains("format=hls", ignoreCase = true) -> MimeTypes.APPLICATION_M3U8
+            cleanPath.endsWith(".mpd") -> MimeTypes.APPLICATION_MPD
+            cleanPath.endsWith(".mkv") -> MimeTypes.VIDEO_MATROSKA
+            cleanPath.endsWith(".mp4") || cleanPath.endsWith(".m4v") -> MimeTypes.VIDEO_MP4
+            cleanPath.endsWith(".webm") -> MimeTypes.VIDEO_WEBM
             else -> null
         }
         val item = MediaItem.Builder()

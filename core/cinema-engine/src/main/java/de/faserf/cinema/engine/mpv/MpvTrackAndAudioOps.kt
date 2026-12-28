@@ -109,8 +109,9 @@ internal class MpvTrackAndAudioOps(
     ) {
         voController.resetForNewFile()
         player.setProperty("start", if (request.startSeconds > 0.0) request.startSeconds.toString() else "none")
-        if (request.headers.isNotEmpty()) {
-            player.setProperty("http-header-fields", MpvOptions.formatHeaders(request.headers))
+        player.command("change-list", "http-header-fields", "clr", "")
+        MpvOptions.headerEntries(request.headers).forEach { entry ->
+            player.command("change-list", "http-header-fields", "append", entry)
         }
         request.hwdecOverride?.let { player.setProperty("hwdec", it) }
         request.options.forEach { (k, v) -> if (!activeUserConfig.overrides(k)) player.setProperty(k, v) }

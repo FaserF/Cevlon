@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -165,6 +166,11 @@ internal fun UnifiedMediaForYouTab(
     val videoUi by ecosystem.videoHubController.uiState.collectAsStateWithLifecycle()
     val streamUi by ecosystem.pluginRuntime.streamingHubController.state.collectAsStateWithLifecycle()
 
+    LaunchedEffect(Unit) {
+        runCatching { ecosystem.videoHubController.loadFeeds() }
+        runCatching { ecosystem.pluginRuntime.streamingHubController.refresh() }
+    }
+
     val ecoCfg by ecosystem.configStore.state.collectAsStateWithLifecycle()
     val crossRanked = remember(continueEntries, videoUi.recommendedItems, videoUi.subscriptionItems, streamUi.allMerged, ecoCfg.jellyfinLibraryBadgeMappings) {
         rankCrossProviderForYou(
@@ -175,103 +181,101 @@ internal fun UnifiedMediaForYouTab(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        val heroCard = crossRanked.firstOrNull()
-        if (heroCard != null) {
-            FaserfMediaBarHero(
-                model = MediaHeroModel(
-                    title = heroCard.title,
-                    subtitle = heroCard.subtitle,
-                    badges = listOf(MediaHeroBadge(heroCard.providerTag, Color(0xFF38BDF8), filled = true)),
-                    primaryActionLabel = if (heroCard.progress > 0.01f) "Resume" else "Play",
-                    secondaryActionLabel = "Details",
-                ),
-                onPrimaryAction = {
-                    when (heroCard.kind) {
-                        "cinema" -> onOpenCinemaById(heroCard.payloadId, heroCard.serverId)
-                        "video" -> onOpenVideoId(heroCard.payloadId)
-                        "streaming" -> onOpenStreamingTab()
-                    }
-                },
-                onSecondaryAction = {
-                    when (heroCard.kind) {
-                        "cinema" -> onOpenCinemaById(heroCard.payloadId, heroCard.serverId)
-                        "video" -> onOpenVideoId(heroCard.payloadId)
-                        "streaming" -> onOpenStreamingTab()
-                    }
-                },
-                isTv = isTv,
-                accentColor = Color(0xFF38BDF8),
-                backdropContent = if (!heroCard.imageUrl.isNullOrBlank()) {
-                    {
-                        AsyncImage(
-                            model = heroCard.imageUrl,
-                            contentDescription = heroCard.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    }
-                } else null,
-                modifier = Modifier.padding(horizontal = if (isTv) 36.dp else 16.dp, vertical = 10.dp),
-            )
-        }
-        if (crossRanked.isNotEmpty()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    "Continue Watching & For You",
-                    color = FaserfDarkColors.Text,
-                    fontSize = if (isTv) 16.sp else 14.5.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = if (isTv) 36.dp else 16.dp),
-                )
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = if (isTv) 36.dp else 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+    DiscoverTab(
+        coordinator = ecosystem.cinemaCoordinator,
+        onOpenItem = onOpenCinemaItem,
+        onPlayItem = onPlayCinemaItem,
+        isTv = isTv,
+        onConnectServer = onConnectServer,
+        onOpenDownloads = onOpenDownloads,
+        hideContinueWatching = crossRanked.any { it.kind == "cinema" },
+        headerContent = if (crossRanked.isEmpty()) null else ({
+            Column(modifier = Modifier.fillMaxWidth()) {
+                val heroCard = crossRanked.firstOrNull()
+                if (heroCard != null) {
+                    FaserfMediaBarHero(
+                        model = MediaHeroModel(
+                            title = heroCard.title,
+                            subtitle = heroCard.subtitle,
+                            badges = listOf(MediaHeroBadge(heroCard.providerTag, Color(0xFF38BDF8), filled = true)),
+                            primaryActionLabel = if (heroCard.progress > 0.01f) "Resume" else "Play",
+                            secondaryActionLabel = "Details",
+                        ),
+                        onPrimaryAction = {
+                            when (heroCard.kind) {
+                                "cinema" -> onOpenCinemaById(heroCard.payloadId, heroCard.serverId)
+                                "video" -> onOpenVideoId(heroCard.payloadId)
+                                "streaming" -> onOpenStreamingTab()
+                            }
+                        },
+                        onSecondaryAction = {
+                            when (heroCard.kind) {
+                                "cinema" -> onOpenCinemaById(heroCard.payloadId, heroCard.serverId)
+                                "video" -> onOpenVideoId(heroCard.payloadId)
+                                "streaming" -> onOpenStreamingTab()
+                            }
+                        },
+                        isTv = isTv,
+                        accentColor = Color(0xFF38BDF8),
+                        backdropContent = if (!heroCard.imageUrl.isNullOrBlank()) {
+                            {
+                                AsyncImage(
+                                    model = heroCard.imageUrl,
+                                    contentDescription = heroCard.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                        } else null,
+                        modifier = Modifier.padding(horizontal = if (isTv) 36.dp else 16.dp, vertical = 10.dp),
+                    )
+                }
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(crossRanked, key = { it.id }) { card ->
-                        FaserfLandscapeThumbCard(
-                            title = card.title,
-                            subtitle = card.subtitle,
-                            width = if (isTv) 248.dp else 208.dp,
-                            progressFraction = card.progress,
-                            topLeftBadge = card.providerTag,
-                            isTv = isTv,
-                            accentColor = Color(0xFF38BDF8),
-                            onClick = {
-                                when (card.kind) {
-                                    "cinema" -> onOpenCinemaById(card.payloadId, card.serverId)
-                                    "video" -> onOpenVideoId(card.payloadId)
-                                    "streaming" -> onOpenStreamingTab()
-                                }
-                            },
-                            imageContent = if (!card.imageUrl.isNullOrBlank()) {
-                                {
-                                    AsyncImage(
-                                        model = card.imageUrl,
-                                        contentDescription = card.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                }
-                            } else null,
-                        )
+                    Text(
+                        "Continue Watching & For You",
+                        color = FaserfDarkColors.Text,
+                        fontSize = if (isTv) 16.sp else 14.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = if (isTv) 36.dp else 16.dp),
+                    )
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = if (isTv) 36.dp else 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(crossRanked, key = { it.id }) { card ->
+                            FaserfLandscapeThumbCard(
+                                title = card.title,
+                                subtitle = card.subtitle,
+                                width = if (isTv) 248.dp else 208.dp,
+                                progressFraction = card.progress,
+                                topLeftBadge = card.providerTag,
+                                isTv = isTv,
+                                accentColor = Color(0xFF38BDF8),
+                                onClick = {
+                                    when (card.kind) {
+                                        "cinema" -> onOpenCinemaById(card.payloadId, card.serverId)
+                                        "video" -> onOpenVideoId(card.payloadId)
+                                        "streaming" -> onOpenStreamingTab()
+                                    }
+                                },
+                                imageContent = if (!card.imageUrl.isNullOrBlank()) {
+                                    {
+                                        AsyncImage(
+                                            model = card.imageUrl,
+                                            contentDescription = card.title,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxSize(),
+                                        )
+                                    }
+                                } else null,
+                            )
+                        }
                     }
                 }
             }
-        }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-            DiscoverTab(
-                coordinator = ecosystem.cinemaCoordinator,
-                onOpenItem = onOpenCinemaItem,
-                onPlayItem = onPlayCinemaItem,
-                isTv = isTv,
-                onConnectServer = onConnectServer,
-                onOpenDownloads = onOpenDownloads,
-                hideContinueWatching = crossRanked.any { it.kind == "cinema" },
-            )
-        }
-    }
+        }),
+    )
 }

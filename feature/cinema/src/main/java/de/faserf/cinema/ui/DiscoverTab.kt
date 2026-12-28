@@ -76,6 +76,7 @@ fun DiscoverTab(
     onConnectServer: (() -> Unit)? = null,
     onOpenDownloads: (() -> Unit)? = null,
     hideContinueWatching: Boolean = false,
+    headerContent: (@Composable () -> Unit)? = null,
 ) {
     val vault by coordinator.vaultManager.vault.collectAsState()
     var continueWatching by remember { mutableStateOf<List<DeduplicatedItem<MediaItem>>>(emptyList()) }
@@ -85,7 +86,7 @@ fun DiscoverTab(
     var isLoading by remember { mutableStateOf(true) }
     var multiCopyDialog by remember { mutableStateOf<DeduplicatedItem<MediaItem>?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size) {
+    LaunchedEffect(vault.activeServerId, vault.activeServer?.primaryBaseUrl, vault.activeServer?.token, vault.activeServer?.userId, vault.servers.size) {
         if (vault.servers.isEmpty()) {
             isLoading = false
             return@LaunchedEffect
@@ -149,6 +150,11 @@ fun DiscoverTab(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        if (headerContent != null) {
+            item(key = "discover_external_header") {
+                headerContent()
+            }
+        }
         if (!hideContinueWatching) {
             hero?.let { spotlight ->
                 item {

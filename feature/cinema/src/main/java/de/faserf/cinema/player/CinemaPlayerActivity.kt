@@ -120,7 +120,7 @@ class CinemaPlayerActivity : ComponentActivity() {
             scope = lifecycleScope,
             windowProvider = { window },
             isTvMode = isTvMode,
-            useMedia3Engine = useMedia3,
+            initialUseMedia3Engine = useMedia3,
             vaultManager = vaultManager,
             settingsStore = settingsStore,
             offlineStore = offlineStore,
@@ -160,12 +160,17 @@ class CinemaPlayerActivity : ComponentActivity() {
             CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
             ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                val activeEngine = state.activeEngineLabel
                 AndroidView(
-                    factory = { ctx ->
-                        FrameLayout(ctx).apply {
-                            val activeView = if (controller.useMedia3Engine) controller.media3View else controller.mpvView
-                            activeView?.let(::addView)
+                    factory = { ctx -> FrameLayout(ctx) },
+                    update = { container ->
+                        val desired = if (controller.useMedia3Engine) controller.media3View else controller.mpvView
+                        if (desired != null && (container.childCount != 1 || container.getChildAt(0) !== desired)) {
+                            container.removeAllViews()
+                            (desired.parent as? android.view.ViewGroup)?.removeView(desired)
+                            container.addView(desired)
                         }
+                        container.tag = activeEngine
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -249,8 +254,8 @@ class CinemaPlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (::controller.isInitialized) {
-            if (isInPictureInPictureMode) controller.ambientLighting.enterPictureInPicture()
-            else controller.ambientLighting.exitPictureInPicture()
+            if (isInPictureInPictureMode) controller.ambientLightingOrNull()?.enterPictureInPicture()
+            else controller.ambientLightingOrNull()?.exitPictureInPicture()
         }
         uiState.update { it.copy(isInPip = isInPictureInPictureMode, isOsdVisible = !isInPictureInPictureMode) }
     }
@@ -387,7 +392,7 @@ class CinemaPlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             controller.reportPlayState(stopped = true)
             CinemaWatchNextSyncWorker.triggerNow(this@CinemaPlayerActivity)
-            if (::controller.isInitialized) controller.playbackOutput.restoreBeforeExit()
+            if (::controller.isInitialized) controller.playbackOutputOrNull()?.restoreBeforeExit()
             finish()
         }
     }

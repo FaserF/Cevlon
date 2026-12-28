@@ -120,6 +120,7 @@ class CinemaVaultManager(
             val mergedUrls = (listOf(normalizedUrl) + existing.normalizedBaseUrls).distinct()
             val updated = existing.copy(
                 baseUrls = mergedUrls,
+                preferredUrl = normalizedUrl,
                 token = token ?: existing.token,
                 seerrUrl = seerrUrl ?: existing.seerrUrl,
                 seerrApiKey = seerrKey ?: existing.seerrApiKey,
@@ -273,7 +274,6 @@ class CinemaVaultManager(
             .url(url)
             .header("Authorization", auth)
             .header("X-Emby-Token", token)
-            .header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-vault\", Version=\"1.0\", Token=\"$token\"")
             .header("X-MediaBrowser-Token", token)
             .get()
             .build()

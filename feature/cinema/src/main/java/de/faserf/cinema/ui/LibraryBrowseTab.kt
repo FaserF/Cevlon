@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.ui
 
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.cinema.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -104,7 +105,8 @@ fun LibraryBrowseTab(
     var isLoading by remember { mutableStateOf(true) }
     var contextItem by remember { mutableStateOf<MediaItem?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size, initialFilter) {
+    val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.activeServer?.userId.orEmpty()}|${vault.servers.size}"
+    LaunchedEffect(srvKey, initialFilter) {
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         try {
@@ -123,8 +125,9 @@ fun LibraryBrowseTab(
         }
     }
 
-    LaunchedEffect(vault.activeServerId, selectedLibrary, mode) {
-        val client = coordinator.vaultManager.activeClient() ?: return@LaunchedEffect
+    LaunchedEffect(srvKey, selectedLibrary, mode) {
+        val srv = coordinator.vaultManager.ensureUserIdResolved()
+        val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
         val lib = selectedLibrary
         availableFilters = if (mode == LibraryMode.LIBRARY && lib != null) {
             runCatching { client.personAndFilters.getFilters(parentId = lib.id) }.getOrDefault(LibraryFilters())
@@ -133,8 +136,9 @@ fun LibraryBrowseTab(
         }
     }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
-        val client = coordinator.vaultManager.activeClient() ?: return@LaunchedEffect
+    LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
+        val srv = coordinator.vaultManager.ensureUserIdResolved()
+        val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
         isLoading = true
         try {
             items = when (mode) {
@@ -188,7 +192,9 @@ fun LibraryBrowseTab(
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = CinemaColors.SurfaceElevated,
-                    modifier = Modifier.clickable { showLibraryMenu = true },
+                    modifier = Modifier
+                        .faserfFocus(RoundedCornerShape(999.dp), accent = CinemaColors.Accent, borderWidth = 2.dp, focusedScale = 1.04f)
+                        .clickable { showLibraryMenu = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
