@@ -1,0 +1,63 @@
+name: Docker Stacks Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docker/**"
+      - "Dockerfile"
+      - "docker-compose*.yml"
+      - ".github/workflows/docker-stacks.yml"
+  pull_request:
+    paths:
+      - "docker/**"
+      - "Dockerfile"
+      - "docker-compose*.yml"
+      - ".github/workflows/docker-stacks.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: docker-stacks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-stacks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.14"
+
+      - name: Validate Docker Compose Stacks
+        env:
+          CEVLON_HUB_IMAGE: "ghcr.io/faserf/cevlon-hub:latest"
+          AGY_DOMAIN: "example.invalid"
+          GEMINI_API_KEY: "dummy-ci-key"
+          MCP_GUARD_TOKEN: "dummy-ci-token"
+          PRIVADO_USER: "dummy-user"
+          PRIVADO_PASS: "dummy-pass"
+          PRIVADO_SERVER: "example.invalid"
+          OIDC_CLIENT_ID: "dummy-client-id"
+          OIDC_CLIENT_SECRET: "dummy-client-secret"
+          SESSION_SECRET: "dummy-session-secret"
+          HUB_TOKEN: "dummy-hub-token"
+          RCLONE_RC_USER: "dummy-user"
+          RCLONE_RC_PASS: "dummy-pass"
+        run: |
+          set -euo pipefail
+          for compose_file in docker-compose.example.yml docker/*/compose*.yaml e2e/fixtures/docker-compose.yml; do
+            [ -f "$compose_file" ] || continue
+            echo "Validating $compose_file"
+            docker compose -f "$compose_file" config -q
+          done
+
+      - name: Test Gemini MCP Guard
+        run: |
+          python3 -m pip install --quiet pytest httpx fastapi
+          python3 -m pytest docker/gemini-mcp-guard/test_app.py -q

@@ -1,5 +1,5 @@
-# Multi-stage Dockerfile for Smart Home Launcher Super-App Hub
-# Builds unified React 19 EN+DE Web PWA + Python Media Hub (FastAPI) & Hermes Hub (aiohttp) gateway.
+# Multi-stage Dockerfile for Cevlon Super-App Hub
+# Builds unified React 19 EN+DE Web PWA + Python Media Hub (FastAPI) & Hermes Hub gateway.
 
 ARG PYTHON_VERSION=3.14
 FROM --platform=$BUILDPLATFORM node:24-alpine AS web-builder
@@ -38,7 +38,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     HUB_STATIC_DIR=/srv/web/dist \
     DATA_DIR=/data
 
-LABEL org.opencontainers.image.title="Smart Home Launcher Super-App Hub" \
+LABEL org.opencontainers.image.title="Cevlon Super-App Hub" \
       org.opencontainers.image.description="Unified Web PWA, Telegram Mini App, Media Hub & Smart Home Control Center" \
       org.opencontainers.image.source="https://github.com/FaserF/Cevlon" \
       org.opencontainers.image.licenses="GPL-3.0-only"
