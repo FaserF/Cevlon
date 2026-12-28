@@ -55,13 +55,13 @@ services:
       - OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true
       - CLI_ALLOW_CONFIG_WRITES=true
       - CLI_EXTRA_PATHS=${CLI_EXTRA_PATHS:-/usr/local/bin}
-      - CONDUCTOR_HUB_URL=http://cevlon-hub:8090/conductor
-      - CONDUCTOR_SPOKESPERSON_URL=http://cevlon-hub:8090/conductor
+      - CONDUCTOR_HUB_URL=http://cevlon-hub:8198/conductor
+      - CONDUCTOR_SPOKESPERSON_URL=http://cevlon-hub:8198/conductor
     volumes:
       - ${STACK_DATA_DIR:-./data}/omniroute:/app/data
       - ${PASEO_HOME_DIR:-./paseo-home}/.local/bin:${PASEO_CONTAINER_BIN_DIR:-/usr/local/bin}:ro
     networks:
-      - jarvis-net
+      - cevlon-net
     blkio_config:
       weight: 800
   cevlon-hub:
@@ -79,11 +79,11 @@ services:
           cpus: '1.0'
           memory: 1024M
     ports:
-      - 127.0.0.1:8090:8090
+      - 127.0.0.1:8198:8198
     healthcheck:
       test:
         - CMD-SHELL
-        - curl -fsS http://127.0.0.1:8090/api/health || exit 1
+        - curl -fsS http://127.0.0.1:8198/api/health || exit 1
       interval: 120s
       timeout: 5s
       retries: 3
@@ -95,7 +95,7 @@ services:
       - AGY_DELL_URL=http://127.0.0.1:7681
       - AGY_HA_URL=http://127.0.0.1:7681
       - HUB_PUBLIC_URL=https://example.com
-      - HUB_PORT=8090
+      - HUB_PORT=8198
       - HUB_ENABLE_MEDIA=true
       - HUB_ENABLE_HERMES=true
       - HUB_ENABLE_FINANCE=true
@@ -149,7 +149,7 @@ services:
     depends_on:
       - hermes
     networks:
-      jarvis-net:
+      cevlon-net:
         aliases:
           - cevlon-hub
       paseo-net: {}
@@ -181,7 +181,7 @@ services:
           cpus: '0.5'
           memory: 256M
     networks:
-      - jarvis-net
+      - cevlon-net
   hermes:
     image: nousresearch/hermes-agent:latest@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
     container_name: hermes
@@ -270,7 +270,7 @@ services:
       retries: 5
       start_period: 180s
     networks:
-      - jarvis-net
+      - cevlon-net
       - paseo-net
     blkio_config:
       weight: 800
@@ -312,13 +312,13 @@ services:
       - ${STACK_ENV_FILE:-.env}:/host${STACK_ENV_FILE:-.env}:ro
       - ${STACK_DATA_DIR:-./data}/mcphub:/app/data
     networks:
-      - jarvis-net
+      - cevlon-net
       - paseo-net
       - media-net
     blkio_config:
       weight: 800
 networks:
-  jarvis-net:
+  cevlon-net:
     driver: bridge
   paseo-net:
     name: paseo_default

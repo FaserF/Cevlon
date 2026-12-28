@@ -31,7 +31,7 @@ services:
           cpus: '1.0'
           memory: 1024M
     networks:
-      - jarvis-net
+      - cevlon-net
       - paseo-net
   ntfy:
     image: binwiederhier/ntfy:latest@sha256:0d9454429e6ae94723076da75068319e9ad6a9a0d1a4cf73004ba9f21a48e16d
@@ -61,7 +61,7 @@ services:
           cpus: '0.25'
           memory: 128M
     networks:
-      - jarvis-net
+      - cevlon-net
   mail-relay:
     image: python:3.15-alpine@sha256:13776e2caf0d34b5e76aedb7cec8682d4912b694e2cfda15ec7391124c1d211b
     container_name: jarvis-mail-relay
@@ -90,7 +90,7 @@ services:
         limits:
           memory: 128M
     networks:
-      - jarvis-net
+      - cevlon-net
       - media-net
   onnx-embeddings:
     image: jarvis-onnx-embeddings:latest
@@ -110,7 +110,7 @@ services:
         limits:
           memory: 512M
     networks:
-      - jarvis-net
+      - cevlon-net
     pull_policy: never
   searxng:
     image: searxng/searxng:latest@sha256:65fbc80818551d6709ec3e231a4c33fa10fa51102be750fae1cffa0f5d29103b
@@ -140,7 +140,7 @@ services:
         limits:
           memory: 384M
     networks:
-      - jarvis-net
+      - cevlon-net
   crawl4ai:
     image: unclecode/crawl4ai:latest@sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c
     container_name: crawl4ai
@@ -164,7 +164,7 @@ services:
           cpus: '1.0'
           memory: 1024M
     networks:
-      - jarvis-net
+      - cevlon-net
   falkordb:
     image: falkordb/falkordb:latest@sha256:581f33b16b77e4eaf07ad5c862c470d02bd53113b06aad9b8030620e730d8977
     container_name: falkordb
@@ -178,7 +178,7 @@ services:
         limits:
           memory: 768M
     networks:
-      - jarvis-net
+      - cevlon-net
   agx:
     build:
       context: ../agx
@@ -221,7 +221,7 @@ services:
           cpus: '1.0'
           memory: 1536M
     networks:
-      - jarvis-net
+      - cevlon-net
       - paseo-net
   aegisbot:
     image: aegisbot:prod
@@ -283,9 +283,9 @@ services:
           cpus: '1.5'
           memory: 1536M
     networks:
-      - jarvis-net
+      - cevlon-net
 networks:
-  jarvis-net:
+  cevlon-net:
     driver: bridge
   paseo-net:
     name: paseo_default

@@ -479,7 +479,6 @@ def create_app() -> web.Application:
     app.router.add_routes(account_routes)
     for prefix, sub in (
         ("/assets/", "assets"),
-        ("/canvaskit/", "canvaskit"),
         ("/icons/", "icons"),
         ("/static/", ""),
     ):

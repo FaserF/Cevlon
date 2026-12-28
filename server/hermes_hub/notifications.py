@@ -234,16 +234,6 @@ def get_recent_notifications(limit: int = 30) -> list[dict[str, Any]]:
     return items[-limit:] if limit > 0 else items
 
 
-@notification_routes.get("/api/v1/notifications")
-async def api_list_notifications(request: web.Request) -> web.Response:
-    """List recent in-memory notifications (delegates to notification_router in full Hub app)."""
-    if not _check_mobile_auth(request):
-        return web.json_response({"error": "unauthorized"}, status=401)
-    limit = min(int(request.query.get("limit", 30)), 100)
-    items = get_recent_notifications(limit)
-    return web.json_response({"ok": True, "count": len(items), "notifications": items})
-
-
 @notification_routes.get("/api/v1/notifications/history")
 async def api_notification_history(request: web.Request) -> web.Response:
     """Query persistent historical notifications across Windows and Android devices."""
