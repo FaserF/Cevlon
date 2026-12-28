@@ -44,15 +44,19 @@ object LauncherUpdateNotifier {
         val nm = app.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
         val suppressAlert = isMediaPlaying && otaSettings.deferDuringPlayback
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
         val title = if (stagedReady) {
-            "Update v$version ready ($channel)"
+            if (isDe) "Update v$version bereit ($channel)" else "Update v$version ready ($channel)"
         } else {
-            "Smart Home Launcher v$version available ($channel)"
+            if (isDe) "Cevlon v$version verfügbar ($channel)" else "Cevlon v$version available ($channel)"
         }
         val body = changelogSummary?.trim()?.takeIf { it.isNotBlank() }?.take(220)
-            ?: if (stagedReady) "Verified & ready to install." else "Tap to view changelog or update."
+            ?: if (stagedReady) {
+                if (isDe) "Verifiziert & bereit zur Installation." else "Verified & ready to install."
+            } else {
+                if (isDe) "Tippen für Changelog oder Update." else "Tap to view changelog or update."
+            }
 
-        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
         val openIntent = deepLinkIntent(app, "faserf://updates?tab=ota&action=install", 10)
         val snoozeIntent = actionBroadcastIntent(app, ACTION_SNOOZE_24H, version, 12)
         val skipIntent = actionBroadcastIntent(app, ACTION_SKIP_VERSION, version, 13)
@@ -141,20 +145,22 @@ object LauncherUpdateNotifier {
             else "${pendingItems.size} updates in Central Updater"
         }
 
-        val lines = pendingItems.take(6).map { item ->
-            val ver = item.latestVersion.takeIf { it.isNotBlank() }?.let { " → $it" }.orEmpty()
-            "• ${item.title}$ver (${item.sourceLabel.ifBlank { item.categoryLabel }})"
-        }
-        val extraCount = (pendingItems.size - lines.size).coerceAtLeast(0)
+        val (displayLines, extraCount) = buildFleetDisplayLines(pendingItems)
+        val extraLabel = if (isDe) "+$extraCount weitere Updates" else "+$extraCount more updates"
         val summaryLine = buildString {
-            append(lines.joinToString("\n"))
-            if (extraCount > 0) append(if (isDe) "\n+$extraCount weitere Updates" else "\n+$extraCount more updates")
+            append(displayLines.joinToString("\n"))
+            if (extraCount > 0) append("\n$extraLabel")
         }
-        val compactText = pendingItems.take(3).joinToString(", ") { "${it.title} ${it.latestVersion}".trim() }
+        val compactText = pendingItems.take(3).joinToString(", ") {
+            "${compactFleetTitle(it.title)} ${it.latestVersion.removePrefix("v")}".trim()
+        }
 
         val inbox = NotificationCompat.InboxStyle().setBigContentTitle(title)
-        lines.forEach { inbox.addLine(it) }
-        if (extraCount > 0) inbox.setSummaryText(if (isDe) "+$extraCount weitere" else "+$extraCount more")
+        displayLines.forEach { inbox.addLine(it) }
+        if (extraCount > 0) {
+            inbox.addLine(extraLabel)
+            inbox.setSummaryText(if (isDe) "+$extraCount weitere" else "+$extraCount more")
+        }
 
         val snoozeIntent = actionBroadcastIntent(app, ACTION_SNOOZE_24H, "", 22)
         val builder = NotificationCompat.Builder(app, FaserfNotificationChannelRegistry.CH_SYS_UPDATES)
@@ -184,6 +190,43 @@ object LauncherUpdateNotifier {
         }
 
         nm.notify(FLEET_NOTIFICATION_ID, builder.build())
+    }
+
+    internal fun compactFleetTitle(rawTitle: String): String {
+        val clean = rawTitle.trim()
+        return when {
+            clean.equals("Home Assistant Companion", ignoreCase = true) -> "HA Companion"
+            clean.equals("Google Play Store", ignoreCase = true) -> "Play Store"
+            else -> clean
+        }
+    }
+
+    internal fun normalizeFleetSource(title: String, rawSource: String): String {
+        val src = rawSource.trim()
+        val t = title.trim()
+        if (src.isEmpty()) return ""
+        val srcLow = src.lowercase()
+        val tLow = t.lowercase()
+        if (srcLow.startsWith("jellyfin-plugin-") || srcLow.startsWith("jellyfin_plugin_")) return "Jellyfin"
+        if (srcLow == tLow) return ""
+        if (tLow.length >= 4 && (srcLow.contains(tLow) || tLow.contains(srcLow))) return ""
+        if (srcLow.startsWith("jellyfin") && src.length > 16) return "Jellyfin"
+        if (src.contains('-') && !src.contains(' ')) return ""
+        if (src.length > 18) return ""
+        return src
+    }
+
+    internal fun formatFleetUpdateLine(item: ManagedUpdateItem): String {
+        val title = compactFleetTitle(item.title)
+        val ver = item.latestVersion.trim().removePrefix("v").takeIf { it.isNotBlank() }?.let { " → $it" }.orEmpty()
+        val src = normalizeFleetSource(item.title, item.sourceLabel.ifBlank { item.categoryLabel })
+        return if (src.isNotEmpty()) "• $title$ver ($src)" else "• $title$ver"
+    }
+
+    internal fun buildFleetDisplayLines(items: List<ManagedUpdateItem>): Pair<List<String>, Int> {
+        val limit = if (items.size > 6) 5 else 6
+        val shown = items.take(limit).map(::formatFleetUpdateLine)
+        return shown to (items.size - shown.size).coerceAtLeast(0)
     }
 
     internal fun buildFleetFingerprint(items: List<ManagedUpdateItem>): String =
