@@ -18,7 +18,7 @@ _SPEC.loader.exec_module(vp)
 def _make_v2_fixture(
     root: Path,
     *,
-    schema_version: str = "2.0",
+    schema_version: str = "2.1",
     removable: bool = True,
     core_protected: bool = False,
     availability: str = "default_on",
@@ -83,7 +83,7 @@ def test_valid_v2_and_rejects_v1(tmp_path: Path) -> None:
     r1 = tmp_path / "v1"
     _make_v2_fixture(r1, schema_version="1.0")
     errs = vp.validate_plugins_dir(r1, require_official=False, validate_examples=False)
-    assert any("2.0" in e for e in errs)
+    assert any("2.1" in e for e in errs)
 
 
 def test_translation_mismatch_and_core_protected(tmp_path: Path) -> None:
@@ -122,5 +122,5 @@ def test_repo_plugins_and_changelog_cache_pass() -> None:
     assert cache_path.is_file()
     cache = json.loads(cache_path.read_text(encoding="utf-8"))
     repo = json.loads((REPO_ROOT / "plugins" / "repository.json").read_text(encoding="utf-8"))
-    assert cache["schema_version"] == "2.0"
+    assert cache["schema_version"] == "2.1"
     assert {e["slug"] for e in repo["plugins"]}.issubset(set(cache["plugins"].keys()))
