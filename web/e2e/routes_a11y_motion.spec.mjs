@@ -154,7 +154,7 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
   }));
   assert.equal(lightState.hasDark, false, "Light theme must remove .dark class on <html>");
-  assert.equal(lightState.theme, "light", `Expected data-theme="light", got ${lightState.theme}`);
+  assert.equal(lightState.theme, "light", `Expected data-faserf-theme="light", got ${lightState.theme}`);
 
   // Dark mode -> html.dark
   const darkBtn = page.getByRole("button", { name: /^Dark$|^Dunkel$/i }).first();
@@ -166,9 +166,9 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
   }));
   assert.equal(darkState.hasDark, true, "Dark theme must set .dark class on <html>");
-  assert.equal(darkState.theme, "dark", `Expected data-theme="dark", got ${darkState.theme}`);
+  assert.equal(darkState.theme, "dark", `Expected data-faserf-theme="dark", got ${darkState.theme}`);
 
-  // OLED mode -> data-theme="oled" + data-faserf-oled attribute
+  // OLED mode -> data-faserf-theme="oled" + data-faserf-oled attribute
   const oledBtn = page.getByRole("button", { name: /OLED/i }).first();
   assert.ok(await oledBtn.isVisible().catch(() => false), "OLED theme button not visible");
   await oledBtn.click({ timeout: 5000 });
@@ -177,7 +177,7 @@ async function verifyThemes(page, hubUrl) {
     theme: document.documentElement.dataset.theme || "",
     oled: "faserfOled" in document.documentElement.dataset,
   }));
-  assert.equal(oledState.theme, "oled", `Expected data-theme="oled", got ${oledState.theme}`);
+  assert.equal(oledState.theme, "oled", `Expected data-faserf-theme="oled", got ${oledState.theme}`);
   assert.equal(oledState.oled, true, "OLED theme must set data-faserf-oled attribute");
 }
 
