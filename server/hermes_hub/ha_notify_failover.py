@@ -14,6 +14,7 @@ from typing import Any
 
 import aiohttp
 from aiohttp import web
+from faserf_hub_core import NotifyFailoverOutbox
 
 from .aegisbot_client import resolve_aegisbot_config, send_via_aegisbot
 from .config import ALLOWED_USER_ID, DATA_DIR, HERMES_KEY
@@ -46,47 +47,17 @@ def _outbox_db_path() -> str:
 
 
 def _ensure_outbox_db(db_path: str) -> None:
-    with sqlite3.connect(db_path, timeout=10.0) as conn:
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS ha_telegram_outbox "
-            "(id INTEGER PRIMARY KEY AUTOINCREMENT, method TEXT NOT NULL, payload_json TEXT NOT NULL, "
-            "attempts INTEGER NOT NULL DEFAULT 0, next_retry_at REAL NOT NULL, last_error TEXT NOT NULL DEFAULT '', created_at REAL NOT NULL)"
-        )
+    NotifyFailoverOutbox(db_path).ensure_schema()
 
 
 def enqueue_outbox(
     method: str, payload: dict[str, Any], error: str = "", delay_sec: float = 5.0, db_path: str | None = None
 ) -> int:
-    path, now = db_path or _outbox_db_path(), time.time()
-    _ensure_outbox_db(path)
-    with sqlite3.connect(path, timeout=10.0) as conn:
-        cur = conn.execute(
-            "INSERT INTO ha_telegram_outbox (method, payload_json, attempts, next_retry_at, last_error, created_at) VALUES (?, ?, 1, ?, ?, ?)",
-            (method, json.dumps(payload, ensure_ascii=False), now + max(1.0, delay_sec), error[:300], now),
-        )
-        return int(cur.lastrowid or 0)
+    return NotifyFailoverOutbox(db_path or _outbox_db_path()).enqueue(method, payload, error=error, delay_sec=delay_sec)
 
 
 def list_outbox_entries(db_path: str | None = None) -> list[dict[str, Any]]:
-    path = db_path or _outbox_db_path()
-    if not os.path.isfile(path):
-        return []
-    _ensure_outbox_db(path)
-    with sqlite3.connect(path, timeout=10.0) as conn:
-        rows = conn.execute(
-            "SELECT id, method, payload_json, attempts, next_retry_at, last_error FROM ha_telegram_outbox ORDER BY id ASC"
-        ).fetchall()
-    return [
-        {
-            "id": r[0],
-            "method": r[1],
-            "payload": json.loads(r[2]),
-            "attempts": r[3],
-            "next_retry_at": r[4],
-            "last_error": r[5],
-        }
-        for r in rows
-    ]
+    return NotifyFailoverOutbox(db_path or _outbox_db_path()).list_entries()
 
 
 def _is_authorized(request: web.Request) -> bool:

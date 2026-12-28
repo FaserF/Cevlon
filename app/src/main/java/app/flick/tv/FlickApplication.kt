@@ -51,6 +51,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onCreate() {
         super.onCreate()
+        CevlonIdentityDefaults.apply()
         UpdateForegroundCoordinator.install(this)
         app.flick.tv.diagnostics.LauncherIssueReporterBridge.install(this)
         FaserfMemoryPressureGovernor.install(this)

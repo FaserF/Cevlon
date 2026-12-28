@@ -35,7 +35,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     api("de.faserf:plugin-core:12.3.0")
     api("de.faserf:mini-os-kernel:12.3.0")
     api("de.faserf:pwa-engine-core:11.2.0")

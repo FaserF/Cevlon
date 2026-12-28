@@ -193,11 +193,11 @@ composeCompiler {
 }
 
 dependencies {
-    implementation(project(":core:ambilight-core"))
+    implementation("de.faserf:ambilight-core:12.5.0")
     implementation(project(":shared:tv-ui-android"))
-    implementation(project(":core:faserf-common"))
+    implementation("de.faserf:faserf-common:12.5.0")
     implementation(project(":core:cinema-engine"))
-    implementation(project(":core:video-engine"))
+    implementation("de.faserf:video-engine:12.5.0")
     implementation(project(":feature:ha-mqtt-bridge"))
     implementation(project(":feature:hermes-jarvis"))
     implementation(project(":feature:media-hub-ecosystem"))

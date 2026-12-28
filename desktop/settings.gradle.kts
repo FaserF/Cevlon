@@ -40,10 +40,7 @@ dependencyResolutionManagement {
 rootProject.name = "SmartHomeLauncherDesktop"
 
 include(":app")
-include(":core:ambilight-core")
 include(":shared:tv-ui-desktop")
-project(":core").projectDir = file("../core")
-project(":core:ambilight-core").projectDir = file("../core/ambilight-core")
 project(":shared").projectDir = file("../shared")
 project(":shared:tv-ui-desktop").projectDir = file("../shared/tv-ui-desktop")
 
@@ -96,6 +93,7 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:profiles-core")).using(project(":profiles-core"))
             substitute(module("de.faserf:weather-core")).using(project(":weather-core"))
             substitute(module("de.faserf:phone-link-core")).using(project(":phone-link-core"))
+            substitute(module("de.faserf:ambilight-core")).using(project(":ambilight-core"))
             substitute(module("de.faserf:hermes-domain-core")).using(project(":hermes-domain-core"))
         }
     }

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import hashlib
-import hmac
 import json
 import logging
 import os
@@ -13,6 +11,7 @@ import uuid
 from typing import Any
 
 from aiohttp import web
+from faserf_hub_core import read_jsonl_tail, sign_receipt, verify_receipt_signature
 
 from .config import DATA_DIR, SESSION_SECRET
 
@@ -25,8 +24,7 @@ _receipts_cache: list[dict[str, Any]] = []
 
 
 def _sign_receipt(receipt_id: str, action: str, timestamp: float) -> str:
-    msg = f"{receipt_id}:{action}:{timestamp}".encode()
-    return hmac.new(SESSION_SECRET, msg, hashlib.sha256).hexdigest()[:24]
+    return sign_receipt(SESSION_SECRET, receipt_id, action, timestamp)
 
 
 def _load_receipts_from_disk() -> list[dict[str, Any]]:
@@ -35,9 +33,7 @@ def _load_receipts_from_disk() -> list[dict[str, Any]]:
         return _receipts_cache
     if not os.path.isfile(RECEIPTS_FILE):
         return []
-    from .athena_governance import read_jsonl_tail_records
-
-    _receipts_cache = read_jsonl_tail_records(RECEIPTS_FILE, max_bytes=131072, max_lines=_MAX_MEMORY_RECEIPTS)
+    _receipts_cache = read_jsonl_tail(RECEIPTS_FILE, max_bytes=131072, max_lines=_MAX_MEMORY_RECEIPTS)
     return _receipts_cache
 
 
@@ -175,9 +171,8 @@ async def rollback_receipt_route(request: web.Request) -> web.Response:
     if not target:
         return web.json_response({"error": "receipt not found"}, status=404)
 
-    # Verify signature
-    expected_sig = _sign_receipt(target["receipt_id"], target["action"], float(target["created_at"]))
-    if not hmac.compare_digest(target.get("signature", ""), expected_sig):
+    # Verify signature via faserf-hub-core
+    if not verify_receipt_signature(SESSION_SECRET, target):
         return web.json_response({"error": "tampered receipt signature"}, status=403)
 
     if target.get("status") == "rolled_back":

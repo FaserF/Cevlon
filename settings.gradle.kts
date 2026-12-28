@@ -25,10 +25,7 @@ dependencyResolutionManagement {
 rootProject.name = "Smart Home Launcher"
 include(
     ":app",
-    ":core:ambilight-core",
-    ":core:faserf-common",
     ":core:cinema-engine",
-    ":core:video-engine",
     ":feature:ha-mqtt-bridge",
     ":feature:hermes-jarvis",
     ":feature:media-hub-ecosystem",
@@ -123,6 +120,9 @@ if (localPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:profiles-core")).using(project(":profiles-core"))
             substitute(module("de.faserf:weather-core")).using(project(":weather-core"))
             substitute(module("de.faserf:phone-link-core")).using(project(":phone-link-core"))
+            substitute(module("de.faserf:ambilight-core")).using(project(":ambilight-core"))
+            substitute(module("de.faserf:faserf-common")).using(project(":faserf-common"))
+            substitute(module("de.faserf:video-engine")).using(project(":video-engine"))
         }
     }
 }

@@ -44,7 +44,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     api(project(":feature:ha-mqtt-bridge"))
     api(project(":feature:pixel-ai"))
     api("de.faserf:google-home-core:11.2.0")

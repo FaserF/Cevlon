@@ -35,7 +35,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     api("de.faserf:remote-control-core:11.1.0")
     implementation("de.faserf:compose-designsystem:11.2.0")
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))

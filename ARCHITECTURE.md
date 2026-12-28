@@ -14,15 +14,12 @@ flowchart LR
   Phone <-->|"MQTT · REST · WS · Cast :48640 · ADB :5555"| Home
 ```
 
-## Local Modules (23 Gradle Modules + Server + Web)
+## Local Modules (20 Gradle Modules + Server + Web)
 
 | Module | Responsibility |
 | --- | --- |
-| `:app` | Lifecycle, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 69 official plugins: 48 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 56 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
-| `:core:ambilight-core` | Pure-JVM spatial color math, dynamic brightness, neutral room presets & HA light client |
-| `:core:faserf-common` | Encrypted runtime config (`EcosystemConfigStore`), `TuningConfigStore`, `DeviceModeHelper`, redacted JSON logger |
+| `:app` | Lifecycle, `CevlonIdentityDefaults`, `MainActivity`, `EcosystemDeepLinkRouter`, `FaserfEcosystemHost`, `FaserfOverlayHost`, `PluginRuntimeBinder` (all 69 official plugins: 48 primary + 10 `notification_source` + 7 `update_source` + 4 `autonomous_assistant`; 4 core OS/non-removable, 56 default-on, 9 opt-in), `GoogleHomeHaFallback`, `FaserfConfigReceiver`, launcher aliases |
 | `:core:cinema-engine` | V3 native `libmpv`/Media3 engine, 13 GLSL shaders, AFR/HDR/DV output policy, ambient glow |
-| `:core:video-engine` | Video bridge configuration, backend modes & state models |
 | `:feature:cinema` | Multi-server Jellyfin/Emby vault, Live TV 2D EPG, Seerr, offline `WorkManager` downloads, bitrate presets |
 | `:feature:media-hub-ecosystem` | Native multi-provider `Music` app, SponsorBlock, synced lyrics, `LyricsLiveWallpaperService`, Android Auto, Cast Queue |
 | `:feature:video-hub` | 4-tier Video bridge (`SmartTube → Morphe YT → ReVanced YT → Official YT`), Preview Channels, native player |

@@ -24,7 +24,7 @@
 
 ## 2. Android TV & Phone Launcher (Successor to archived `FaserF/Jarvis`)
 
-- **Modules (23 Gradle):** `:app`, `:core:{ambilight-core,faserf-common,cinema-engine,video-engine}`, 17 `:feature:*` modules (incl. `hermes-jarvis`, `media-hub-ecosystem`, `ha-mqtt-bridge`, `launcher-ux`, `antigravity`, `tv-remote`, `nexscore`, `shorts-hub`), and `:app-desktop`. See [ARCHITECTURE.md](ARCHITECTURE.md).
+- **Modules (20 Gradle):** `:app`, `:core:cinema-engine`, 17 `:feature:*` modules (incl. `hermes-jarvis`, `media-hub-ecosystem`, `ha-mqtt-bridge`, `launcher-ux`, `antigravity`, `tv-remote`, `nexscore`, `shorts-hub`), and `:app-desktop`. Centralized in `FaserF/repo-template`: `ambilight-core`, `faserf-common`, `video-engine`, `profiles-core`, `weather-core`, `phone-link-core`, and `faserf-hub-core`. See [ARCHITECTURE.md](ARCHITECTURE.md).
 - Consume centralized Android AARs from `FaserF/repo-template`; store private/infra docs in `FaserF/wiki-docs`.
 - Offload Gradle builds to `dell` via `/fswarm` or `/delegate`; test APKs via MCPHub ADB on the virtual Android testbed.
 - Verify privacy with `python3 scripts/check-privacy.py` before pushing.

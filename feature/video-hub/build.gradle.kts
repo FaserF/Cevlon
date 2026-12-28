@@ -35,8 +35,8 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
-    api(project(":core:video-engine"))
+    api("de.faserf:faserf-common:12.5.0")
+    api("de.faserf:video-engine:12.5.0")
     api("de.faserf:video-bridge-core:11.2.0")
     implementation("de.faserf:cast-core:11.2.0")
     implementation(project(":core:cinema-engine"))

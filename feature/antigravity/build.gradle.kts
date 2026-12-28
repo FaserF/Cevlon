@@ -35,7 +35,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     api("de.faserf:agy-core:12.3.0")
     implementation("de.faserf:compose-designsystem:11.2.0")
     implementation("de.faserf:hermes-virtual-apps:12.3.0")

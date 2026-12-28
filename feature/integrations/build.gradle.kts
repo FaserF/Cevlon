@@ -31,7 +31,7 @@ kotlin {
 }
 
 dependencies {
-    api(project(":core:faserf-common"))
+    api("de.faserf:faserf-common:12.5.0")
     api("de.faserf:integration-core:12.3.0")
     api("de.faserf:integration-android-ui:12.3.0")
     api("de.faserf:privatedns-core:11.2.0")
