@@ -32,6 +32,7 @@ import type {
 } from "../lib/remoteSettingsTypes";
 import { FleetDeviceSwitcherBar, RemoteDeviceSettingsPanel } from "./RemoteDeviceSettingsPanel";
 import { BackupRestoreCard } from "./BackupRestoreCard";
+import { DiagnosticsAndGithubCard } from "./DiagnosticsAndGithubCard";
 import { HaExclusionsCard } from "./HaExclusionsCard";
 import { MediaHubSettingsSection } from "./media/MediaHubSettingsSection";
 import { PermissionsCapabilitiesPanel } from "./pwa/PermissionsCapabilitiesPanel";
@@ -476,6 +477,7 @@ export function SettingsView({
           onFeatureChange={onFeatureChange}
         />
         <PermissionsCapabilitiesPanel />
+        <DiagnosticsAndGithubCard />
         <SettingsUpdatesAboutSections
           appVersion={APP_VERSION}
           releaseDate={APP_RELEASE_DATE}
