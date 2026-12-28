@@ -82,7 +82,11 @@ class DesktopMusicApi(
         track.streamUrl?.takeIf { it.isNotBlank() }?.let { return it }
         val base = baseUrl.trim().trimEnd('/')
         val id = URLEncoder.encode(track.id, Charsets.UTF_8)
-        return "$base/api/v1/playback/stream?id=$id&source=${track.provider.wire}&quality=$qualityKbps"
+        val extra = buildString {
+            if (track.title.isNotBlank()) append("&title=${URLEncoder.encode(track.title, Charsets.UTF_8)}")
+            if (track.artist.isNotBlank()) append("&artist=${URLEncoder.encode(track.artist, Charsets.UTF_8)}")
+        }
+        return "$base/api/v1/playback/stream?id=$id&source=${track.provider.wire}&quality=$qualityKbps$extra"
     }
 
     suspend fun fetchLyrics(
@@ -96,11 +100,44 @@ class DesktopMusicApi(
         if (base.isEmpty()) return@withContext emptyList()
         val q = "title=${URLEncoder.encode(title, Charsets.UTF_8)}&artist=${URLEncoder.encode(artist, Charsets.UTF_8)}&duration_ms=$durationMs"
         val json = try {
-            fetchJson("$base/api/v1/playback/lyrics?$q", authToken)
+            fetchJson("$base/api/v1/lyrics?$q", authToken)
         } catch (_: IOException) {
-            return@withContext emptyList()
+            null
         }
-        parseLyrics(json)
+        val hubLines = json?.let(::parseLyrics).orEmpty()
+        if (hubLines.isNotEmpty()) return@withContext hubLines
+        fetchLrclibFallback(title, artist, durationMs)
+    }
+
+    private fun fetchLrclibFallback(title: String, artist: String, durationMs: Long): List<DesktopLyricsLine> {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return emptyList()
+        val encTitle = URLEncoder.encode(cleanTitle, Charsets.UTF_8)
+        val encArtist = URLEncoder.encode(artist.trim(), Charsets.UTF_8)
+        val durParam = if (durationMs > 0L) "&duration=${durationMs / 1000L}" else ""
+        val url = "https://lrclib.net/api/get?track_name=$encTitle&artist_name=$encArtist$durParam"
+        val obj = runCatching {
+            val req = Request.Builder().url(url).header("User-Agent", "Cevlon-Desktop/1.0").get().build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) null else JSONObject(resp.body?.string().orEmpty())
+            }
+        }.getOrNull() ?: return emptyList()
+        val synced = obj.optString("syncedLyrics").trim()
+        if (synced.isNotEmpty()) {
+            val rx = Regex("""\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?](.*)""")
+            val parsed = synced.lineSequence().mapNotNull { line ->
+                val m = rx.matchEntire(line.trim()) ?: return@mapNotNull null
+                val mins = m.groupValues[1].toLongOrNull() ?: 0L
+                val secs = m.groupValues[2].toLongOrNull() ?: 0L
+                val frac = m.groupValues[3]
+                val ms = when (frac.length) { 0 -> 0L; 1 -> frac.toLong() * 100L; 2 -> frac.toLong() * 10L; else -> frac.take(3).toLong() }
+                val text = m.groupValues[4].trim()
+                if (text.isEmpty()) null else DesktopLyricsLine(timeMs = mins * 60_000L + secs * 1_000L + ms, text = text)
+            }.toList()
+            if (parsed.isNotEmpty()) return parsed
+        }
+        return obj.optString("plainLyrics").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            .mapIndexed { idx, text -> DesktopLyricsLine(timeMs = idx * 3_000L, text = text) }
     }
 
     suspend fun fetchSkipSegments(
@@ -113,7 +150,7 @@ class DesktopMusicApi(
         if (base.isEmpty() || trackId.isBlank()) return@withContext emptyList()
         val id = URLEncoder.encode(trackId, Charsets.UTF_8)
         val json = try {
-            fetchJson("$base/api/v1/playback/skip-segments?id=$id&source=${provider.wire}", authToken)
+            fetchJson("$base/api/v1/video/sponsorblock?video_id=$id&source=${provider.wire}", authToken)
         } catch (_: IOException) {
             return@withContext emptyList()
         }

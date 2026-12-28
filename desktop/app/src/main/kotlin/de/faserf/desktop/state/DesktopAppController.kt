@@ -348,6 +348,7 @@ class DesktopAppController(
         val next = transform(_state.value.preferences)
         settingsStore.savePreferences(next)
         _state.update { it.copy(preferences = next) }
+        if (next.mediaHubBaseUrl.isNotBlank()) musicController.configureServer(next.mediaHubBaseUrl, getSecret("launcher_bearer_token"))
     }
 
     fun addOrUpdateServer(config: MediaServerConfig, setActive: Boolean = true) {

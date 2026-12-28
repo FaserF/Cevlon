@@ -146,14 +146,23 @@ internal fun DesktopAppController.startMpvPlayback(
             )
         }
         mpvHost.setAudioPassthrough(_state.value.preferences.cinema.audioPassthroughEnabled)
+        val hubBase = _state.value.preferences.mediaHubBaseUrl.trim().trimEnd('/')
+        val hubToken = getSecret("launcher_bearer_token")
         val headers = buildList {
             if (!tokenHeader.isNullOrBlank()) {
                 add("X-Emby-Token: $tokenHeader")
                 add("Authorization: MediaBrowser Client=\"Cevlon Desktop\", Device=\"Desktop\", DeviceId=\"cevlon-desktop\", Version=\"1.0\", Token=\"$tokenHeader\"")
+            } else if (hubBase.isNotEmpty() && hubToken.isNotBlank() && url.startsWith(hubBase, ignoreCase = true) && extraHeaders.keys.none { it.equals("Authorization", ignoreCase = true) }) {
+                add("Authorization: Bearer $hubToken")
             }
             extraHeaders.forEach { (k, v) -> if (k.isNotBlank() && v.isNotBlank()) add("$k: $v") }
         }
-        if (headers.isNotEmpty()) mpvHost.setProperty("http-header-fields", headers.joinToString(","))
+        val framedHeaders = headers.joinToString(",") { entry ->
+            if (entry.contains(',') || entry.contains('%') || entry.contains('"')) {
+                "%${entry.toByteArray(Charsets.UTF_8).size}%$entry"
+            } else entry
+        }
+        if (framedHeaders.isNotEmpty()) mpvHost.setProperty("http-header-fields", framedHeaders)
         mpvHost.setSpeed(playbackSpeed)
         mpvHost.setProperty("audio-pitch-correction", if (preservePitch) "yes" else "no")
         if (!audioLanguage.isNullOrBlank()) mpvHost.setProperty("alang", audioLanguage)
