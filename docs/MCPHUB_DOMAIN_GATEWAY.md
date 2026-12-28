@@ -1,3 +1,10 @@
+---
+title: "MCPHub Domain Gateway"
+description: "OIDC RS256 and read/write domain-scoped MCP gateway configuration."
+group: "Plugins & Integrations"
+order: 62
+---
+
 # MCPHub Domain-Scoped Gateway (Claude & Gemini Support)
 
 Public AI web connectors (Claude.ai, Gemini Enterprise / CLI, future Gemini DE web) connect through a hardened domain-scoped MCP gateway that exposes **12 compact annotated tools** instead of hundreds of raw tool definitions — preserving context quota and providing per-area **Read-only** vs. **Write/delete** permission toggles.

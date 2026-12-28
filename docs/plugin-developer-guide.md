@@ -1,3 +1,10 @@
+---
+title: "Plugin Developer Guide"
+description: "Build, validate, document, and publish modular Cevlon plugins."
+group: "Plugins & Integrations"
+order: 58
+---
+
 # Plugin Developer Guide
 
 Build, test, validate, and publish a `schema_version: "2.0"` Cevlon plugin that runs across

@@ -1,3 +1,10 @@
+---
+title: "Plugin SPI Reference"
+description: "Host bridge APIs, manifest schema v2.1, and permission scopes."
+group: "Plugins & Integrations"
+order: 60
+---
+
 # Plugin SPI Reference (`schema_version: "2.1"`)
 
 Complete contract for `plugins/repository.json`, `<slug>/config.yaml`, `PluginKind`, `PluginPlatform`,
@@ -106,7 +113,7 @@ python3 scripts/validate-plugins.py
 python3 scripts/generate-plugins-catalog.py --check
 ```
 
-`validate-plugins.py` checks `repository.json`, all **69 official plugins** (`4` core OS/non-removable, `56` default-on, `9` opt-in), all **4 reference examples**
+`validate-plugins.py` checks `repository.json`, all **69 official plugins** ({{plugins.summary}}), all **4 reference examples**
 under `plugins/examples/` (including required JS hook functions), SVG validity, YAML option/schema parity,
 `v2.1` HA-style fields (`integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, `events`), mandatory `DOCS.md` sections for `core_system`/`internal` plugins,
 `availability`/`preset_defaults`/`platform_capabilities`/`companion_requirements` contracts,

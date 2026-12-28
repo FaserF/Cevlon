@@ -1,4 +1,16 @@
+---
+title: "Cinema, Music, Video & Cast"
+description: "Native libmpv HDR/DV playback, GLSL shaders, multi-provider Music Hub, 4-tier Video Bridge, and AES-256-GCM Cast."
+group: "Media & Cast"
+order: 30
+---
+
 # Cinema, Music, Video, Cast & Per-ABI Packaging
+
+<div class="wt-doc-shots">
+  <figure><img src="assets/screenshots/phone-music.png" alt="Cevlon Music Hub" loading="lazy" /><figcaption>Native Music Hub &amp; queue</figcaption></figure>
+  <figure><img src="assets/screenshots/web-media-dark.webp" alt="Cevlon Web Media Hub" loading="lazy" /><figcaption>Web Media Hub (Cinema &amp; Live TV)</figcaption></figure>
+</div>
 
 Cevlon (`GPL-3.0-only`) unifies media playback, streaming music, YouTube-family video,
 cross-device casting, and smart-home control across Android TV, Android smartphones/tablets, and
@@ -11,7 +23,7 @@ Windows Desktop.
 
 ## Core Media & Control Entrypoints
 
-> Part of the full **25 Virtual Apps** catalog — see [Features & Virtual Apps](features-and-virtual-apps.md) for all 13 Core + 12 Hermes domain apps (including `Shorts`, `Store`, `Messages`, `Google Home`, `Cloud Phone`, and `Agents`).
+> Part of the full **{{virtual_apps.total}} Virtual Apps** catalog — see [Features & Virtual Apps](features-and-virtual-apps.md) for all 13 Core + 12 Hermes domain apps (including `Shorts`, `Store`, `Messages`, `Google Home`, `Cloud Phone`, and `Agents`).
 
 | Virtual App | Deep Link | Activity Alias | Primary Module |
 |---|---|---|---|
@@ -156,6 +168,6 @@ scanned with `python3 scripts/check-branding.py`, and published with `SHA256SUMS
 
 ## Related Documentation
 
-- [Features & All 25 Virtual Apps](features-and-virtual-apps.md)
+- [Features & All {{virtual_apps.total}} Virtual Apps](features-and-virtual-apps.md)
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Native Android Capabilities](native-android-capabilities.md)

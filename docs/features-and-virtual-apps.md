@@ -1,130 +1,85 @@
-# Features & Virtual Apps Catalog
-
-**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) provides **25 registered Virtual Apps**, modular plugins (`1` core OS, `33` default-on, `4` opt-in: `omnidesk-peripherals`, `switchcraft`, `morphe`, `nexscore`), **9 home/network/cloud connectors**, Generic PWA Host (`pwa-apps`), and **native OS services** across Android TV, Android smartphones/tablets, Windows Desktop, and the React Web PWA.
-
-> **Source of truth:** `VirtualAppRegistry.kt` (`de.faserf:virtual-apps-core`), `EcosystemDeepLinkRouter.kt`, and `EcosystemOverlay.kt`.
-
 ---
+title: Features & Virtual Apps Catalog
+description: Complete catalog of all {{virtual_apps.total}} Virtual Apps, {{plugins.total}} modular plugins, navigation surfaces, overlays, and deep links.
+group: Start Here
+order: 10
+---
+
+**Cevlon** (`de.fabiseitz.launcher`, `GPL-3.0-only`) ships **{{virtual_apps.total}} Virtual Apps**, **{{plugins.summary}}**, home/network/cloud connectors, the Generic PWA Host (`pwa-apps`), and native OS integrations across Android TV, Smartphones, Windows Desktop, and Web PWA.
+
+> **Live plugin catalog:** See the auto-generated [Built-In Plugins Catalog](reference/plugins-catalog.md) or browse the [Interactive Plugin Store](https://faserf.github.io/cevlon/store/).
 
 ## Platform Surfaces
 
-| Surface | Shell & Interaction | Core Capabilities |
+| Surface | Interaction Model | Key Capabilities |
 | :--- | :--- | :--- |
-| **Android TV / Google TV** | 10-ft D-Pad, `TV_TONAL_GLASS`, Floating Glass Pill bar | Home dock, Smart Feed, Movies & TV, Home Assistant drawer, Hermes AI, Apps, Cinema (`libmpv`), Music, Video, Profiles & Kids Mode, Ambilight, Screensaver |
-| **Android Phone / Tablet** | Material 3 Expressive, Adaptive Glass, Predictive Back | Home launcher, Universal Search, all 25 Virtual Apps, Phone Link, TV Remote, Cast Sender, NFC Handoff, QS Tiles, Glance Widgets, Live Wallpaper |
-| **Windows Desktop (`.exe`)** | Compose Desktop, persistent rail, Force 10-ft TV Mode, `XInput` | Native `libmpv-2.dll` Cinema, Music, Store/WinGet, Streaming, Messaging, Google Home, Agents, Hermes, TV Remote, DPAPI vault, bidirectional Cast |
-| **Web PWA / Telegram Mini App** | React 19 + TypeScript + Vite + Tailwind v4 (`base: "./"`) | HA Ingress dashboard, Overview, Media/Cinema/Video/Radio, Smart Home, Routine Studio, Hermes, Comms, Antigravity, Plugins Sync, Phone Link, Cast Receiver |
+| **Android TV / Google TV** | 10-ft D-Pad · Floating Glass Pill bar · `TV_TONAL_GLASS` | Home dock, Smart Feed, Movies & TV, HA drawer, Hermes AI, Cinema (`libmpv`), Music, Video, Profiles & Kids Mode, Ambilight |
+| **Android Phone / Tablet** | Material 3 Expressive · Adaptive Glass · Predictive Back | Launcher Home, Universal Search, Virtual Apps, Phone Link, TV Remote, Cast Sender, NFC Handoff, QS Tiles, Glance Widgets |
+| **Windows Desktop** | Compose Desktop · Persistent rail · `XInput` gamepad | Bundled `libmpv-2.dll`, Music, Store/WinGet, Streaming, Messages, Google Home, Agents, Hermes, TV Remote, DPAPI vault |
+| **Web PWA / Telegram** | React 19 + Vite + Tailwind v4 · HA Ingress | Overview, Media/Cinema/Video/Radio, Smart Home, Routine Studio, Hermes, Comms, Agents, Plugins Sync, Cast Receiver |
 
----
+<div class="wt-doc-shots">
+  <figure>
+    <img src="assets/screenshots/tv-home-assistant.webp" alt="Android TV Home Assistant drawer" loading="lazy" />
+    <figcaption>Android TV — Home Assistant drawer &amp; live entity controls</figcaption>
+  </figure>
+  <figure>
+    <img src="assets/screenshots/phone-media.png" alt="Android Phone Media Hub" loading="lazy" />
+    <figcaption>Android Phone — Unified Media Hub</figcaption>
+  </figure>
+</div>
 
-## All 25 Virtual Apps (`13 Core` + `12 Hermes Domain`)
+## Core Virtual Apps (13)
 
-Virtual Apps behave like native installed apps inside the launcher drawer, home dock, Android Shortcuts, and Activity Aliases (with bespoke adaptive icons on phones and 16:9 dark-glass banners on Android TV).
+| App & ID | Form Factors & Offline | Purpose & Aliases |
+| :--- | :--- | :--- |
+| **Settings**<br>`settings` · `faserf-app://settings` | Phone + TV · Offline | Unified OS, Launcher, Cinema, Video Bridge, Cast, Servers & Plugins. Alias: `central_settings` |
+| **Remote**<br>`tv_remote` · `faserf-app://tv_remote` | Phone (+ TV host) · Offline | Dual-transport TV companion (`:8765` WS + Wireless ADB): D-Pad, touchpad, APK sideload & tweaks |
+| **Media**<br>`media` · `faserf-app://media` | Phone + TV · Offline | Cinema (`libmpv`), 4-tier Video Bridge, Streaming Hub, Live TV EPG, Seerr & Offline Downloads |
+| **Music**<br>`music` · `faserf-app://music` | Phone + TV · Online | Spotify, YT Music, Jellyfin/Emby, SoundCloud & Radio with synced lyrics, SponsorBlock & Cast Queue |
+| **Shorts**<br>`shorts` · `faserf-app://shorts` | Phone · Online | Vertical feed for Shorts, Reels & TikTok with focus/wellbeing limits |
+| **Hermes**<br>`hermes` · `faserf-app://hermes` | Phone + TV · Offline | AI Command Center & launcher for Hermes domain apps and device vitals |
+| **Agents**<br>`agents` · `faserf-app://agents` | Phone + TV · Online | Antigravity fleet control center, native chat, quota failover & Android 17 AVF node control |
+| **Plugins**<br>`integrations` · `faserf-app://integrations` | Phone + TV · Offline | Connected servers, home/network/cloud connectors, plugins & extensions |
+| **Updates**<br>`updates` · `faserf-app://updates` | Hidden alias · Offline | Fleet & launcher updates, release notes & channel manager |
+| **Store**<br>`store` · `faserf-app://store` | Phone + TV · Offline | F-Droid, GitHub Releases, Play intents, WinGet, Official Plugins, Audio Extensions & AI Studio |
+| **Messages**<br>`messaging_hub` · `faserf-app://messaging-hub` | Phone + TV · Offline | Unified WhatsApp, Telegram & Signal inbox with privacy blur & Kids blocking |
+| **Google Home**<br>`google_home` · `faserf-app://google-home` | Phone + TV · Online | Merged Google Home + Home Assistant rooms/devices, Matter commissioning & Gemini for Home |
+| **Cloud Phone**<br>`virtual_android` · `faserf-app://virtual-android` | Phone · Online | Remote virtual Android screen stream, installed apps & notification bridge (hidden until configured) |
 
-### Core Virtual Apps (13)
+## Hermes Domain Virtual Apps (11)
 
-| ID | Title | Virtual Package | Deep Link | Form Factors | Offline | Notes & Legacy Aliases |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `settings` | **Settings** | `de.faserf.virtual.settings` | `faserf-app://settings` | Phone + TV | Yes | Unified adaptive settings (OS, Launcher, ~49 Cinema options, Video Bridge, Cast, Servers, Plugins, Credits). Alias: `central_settings` |
-| `tv_remote` | **Remote** | `de.faserf.virtual.tvremote` | `faserf-app://tv_remote` | Phone (+ TV host) | Yes | Dual-transport TV companion (`:8765` WS + Wireless ADB): D-Pad/Touchpad/Keyboard, Apps, Cast/Files/APK sideload, Safety Rule 1 debloat & tweaks. Aliases: `remote_devices`, `remote` |
-| `media` | **Media** | `de.faserf.virtual.media` | `faserf-app://media` | Phone + TV | Yes | Unified hub combining **Cinema (`libmpv`)**, **Video (4-tier YT bridge)**, **Streaming Hub**, **Live TV EPG**, **Seerr**, and **Offline Downloads**. Requires `media_hub`. Aliases: `cinema`, `video`, `streaming_hub`, `media_hub` |
-| `music` | **Music** | `de.faserf.virtual.music` | `faserf-app://music` | Phone + TV | No | Native multi-provider audio (Spotify, YT Music, Jellyfin/Emby, SoundCloud, Radio) with dual-deck playback, synced karaoke lyrics, SponsorBlock, and Cast Queue. Requires `media_hub` |
-| `shorts` | **Shorts** | `de.faserf.virtual.shorts` | `faserf-app://shorts` | Phone | No | Vertical feed for YouTube Shorts, Instagram Reels, and TikTok with focus/wellbeing limits. Aliases: `shorts_hub`, `reels`, `short_video` |
-| `hermes` | **Hermes** | `de.faserf.virtual.hermes` | `faserf-app://hermes` | Phone + TV | Yes | Command Center & launcher for all 12 Hermes domain apps, quick AI chips, and device vitals |
-| `agents` | **Agents** | `de.faserf.virtual.hermes.agy` | `faserf-app://agents` | Phone + TV | No | Antigravity fleet control center, native chat, smart quota failover, Android 17 AVF node control, and Zero-G companion. Requires `home_assistant`. Aliases: `agy_headless`, `agy`, `antigravity` |
-| `integrations` | **Plugins** | `de.faserf.virtual.integrations` | `faserf-app://integrations` | Phone + TV | Yes | Connected servers, home/network/cloud connectors, plugins, and extensions |
-| `updates` | **Updates** | `de.faserf.virtual.updates` | `faserf-app://updates` | Hidden alias | Yes | Fleet & launcher updates, release notes, and channel manager (`defaultHiddenInLauncher = true`) |
-| `store` | **Store** | `de.faserf.virtual.store` | `faserf-app://store` | Phone + TV | Yes | Unified Store Hub: **F-Droid**, **GitHub Releases**, **Play intents / opt-in `gplayapi`**, **WinGet**, **Official Plugins**, **Audio Extensions**, **GitHub JS Plugins**, and **AI Studio** |
-| `messaging_hub` | **Messages** | `de.faserf.virtual.messaginghub` | `faserf-app://messaging-hub` | Phone + TV | Yes | Unified WhatsApp, Telegram (incl. optional TDLib), and Signal inbox with inline reply, contacts enrichment, encrypted 50-message ring buffer, TV privacy blur, and Kids blocking |
-| `google_home` | **Google Home** | `de.faserf.virtual.googlehome` | `faserf-app://google-home` | Phone + TV | No | `Merged / Google Home / Home Assistant` source switcher, rooms/devices, Matter commissioning relay, Gemini for Home, and Home Brief |
-| `virtual_android` | **Cloud Phone** | `de.faserf.virtual.android` | `faserf-app://virtual-android` | Phone | No | Remote virtual/cloud Android screen stream, installed apps, and notification bridge (`enabledByDefault = false`, hidden until configured) |
+| App & Package | Category & Offline | Purpose |
+| :--- | :--- | :--- |
+| **Chats**<br>`de.faserf.virtual.hermes.chats` | Assistant · Offline | Specialist AI chat threads synced with Telegram, live event stream & `ActionReceipt` Undo |
+| **Monitor**<br>`de.faserf.virtual.hermes.monitor` | Fleet · Online | Live services, Docker/Komodo stacks, cron actions & health |
+| **Routines**<br>`de.faserf.virtual.hermes.automations` | Fleet · Offline | Visual Routine Studio (`LocalAutomationStore`), launcher toggles, scenes & schedules |
+| **News**<br>`de.faserf.virtual.hermes.news` | Knowledge · Offline | Personalized feed, reader view, bookmarks & Save to Memory |
+| **Coding**<br>`de.faserf.virtual.hermes.coding` | Fleet · Online | Hidden shortcut (`faserf-app://agents?tab=coding`) into Unified Agents Hub |
+| **Agora**<br>`de.faserf.virtual.hermes.agora` | Assistant · Online | Hidden shortcut (`faserf-app://agents?tab=agora`) into Unified Agents Hub (Council & Kanban) |
+| **Memory**<br>`de.faserf.virtual.hermes.memory` | Knowledge · Offline | Hybrid RAG search/notes, Pinned, OpenWiki & Action Receipts (`Undo / Rollback`) |
+| **Finance**<br>`de.faserf.virtual.hermes.finance` | Lifestyle · Online | Portfolio X-Ray, cashflow, Beleg-OCR tax classifier & Trading Sentinel alerts |
+| **NexScore**<br>`de.faserf.virtual.nexscore` | Gaming · Offline | 29 games & couch boards, Jackbox QR controller, deals/wishlist & career |
+| **OmniDesk**<br>`de.faserf.virtual.hermes.omnidesk` | Fleet · Offline | 8000 Hz keyboard control, Desk Glow & Ambilight tuning |
+| **Web Apps**<br>`de.faserf.virtual.hermes.pwa` | Web · Offline | Generic PWA Host for self-hosted web panels & pinned shortcuts |
 
-### Hermes Domain Virtual Apps (10 Active)
+## TV Navigation & Default Dock (12 Slots)
 
-| ID | Title | Virtual Package | Category | Offline | Required Capability | Purpose |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `chats` | **Chats** | `de.faserf.virtual.hermes.chats` | Assistant | Yes | — | Main & specialist AI chat threads synced with Telegram, live event stream & `ActionReceipt` Undo |
-| `monitor` | **Monitor** | `de.faserf.virtual.hermes.monitor` | Fleet | No | — | Live services, Docker/Komodo stacks, cron actions & health. Alias: `control_center` |
-| `automations` | **Routines** | `de.faserf.virtual.hermes.automations` | Fleet | Yes | `home_assistant` | Visual Routine Studio (`LocalAutomationStore`), launcher toggles, scenes & cross-device schedules. Aliases: `routines`, `routine_studio`, `automation` |
-| `news` | **News** | `de.faserf.virtual.hermes.news` | Knowledge | Yes | — | Personalized feed, reader view, bookmarks & Save to Memory. Alias: `briefings_news` |
-| `coding_fleet` | **Coding** | `de.faserf.virtual.hermes.coding` | Fleet | No | `paseo` | Hidden shortcut (`faserf-app://agents?tab=coding`) into Unified `Agents` Super-Hub (Paseo & Jules) |
-| `team_agora` | **Agora** | `de.faserf.virtual.hermes.agora` | Assistant | No | — | Hidden shortcut (`faserf-app://agents?tab=agora`) into Unified `Agents` Super-Hub (Council & Kanban) |
-| `knowledge_memory` | **Memory** | `de.faserf.virtual.hermes.memory` | Knowledge | Yes | — | 4-tab Hub: Hybrid RAG Search/Notes, Pinned, **OpenWiki**, & Action Receipts (`Undo / Rollback`) |
-| `finance` | **Finance** | `de.faserf.virtual.hermes.finance` | Lifestyle | No | — | Portfolio X-Ray, cashflow, **Beleg-OCR -> Tax Classifier**, & Trading Sentinel alerts |
-| `nexscore` | **NexScore** | `de.faserf.virtual.nexscore` | Gaming | Yes | — | Built-in gaming hub: 29 games & couch boards, Jackbox QR controller, discovery/deals/wishlist & ecosystem career. Aliases: `games`, `games_hub` |
-| `omnidesk` | **OmniDesk** | `de.faserf.virtual.hermes.omnidesk` | Fleet | Yes | `omnidesk` | 8000 Hz keyboard control, Desk Glow & Ambilight tuning |
-| `pwa_host` | **Web Apps** | `de.faserf.virtual.hermes.pwa` | Web | Yes | — | Self-hosted web panels & pinned PWA shortcuts |
+- **Top Bar:** `Start · Media · Music · Home · Hermes · Widgets` (Liquid-Glass pill styling)
+- **Home Tabs:** `For You` · `Movies & TV` · `Home Assistant` · `Hermes AI` · `Apps`
 
-> Retired apps `GameSeerr` and `Shop Studio` have been cleanly removed across Server, Web, Android, and Desktop.
-
----
-
-## Navigation Surfaces & Overlays
-
-### Android TV Navigation
-
-- **Top Bar:** `Start · Media · Music · Home · Hermes · Widgets` (direct full-screen overlays, Liquid-Glass pill styling)
-- **Home Tabs:** `For You` (Smart Feed, dock, Continue Watching), `Movies & TV` (Hero spotlight, Jellyfin/Emby, Seerr), `Home Assistant` (live entity drawer with room/domain filters), `Hermes AI` (command center + vitals), `Apps` (installed + virtual app grid with managed-icon hiding)
-
-### Dynamic Default TV Dock Layout (12 Slots)
-
-| Slot | Default App / Fallback Order | Slot | Default App / Fallback Order |
-| :--- | :--- | :--- | :--- |
-| 1 | Settings Virtual App | 7 | Google Play Store Virtual App |
+| Slot | Default App / Fallback | Slot | Default App / Fallback |
+| :---: | :--- | :---: | :--- |
+| 1 | Settings Virtual App | 7 | Store Virtual App |
 | 2 | Media/Cinema → Jellyfin → Emby → Netflix | 8 | ZDF |
 | 3 | Music Virtual App | 9 | ARD |
 | 4 | Video Virtual App | 10 | Twitch |
 | 5 | Disney+ | 11 | SoundCloud |
 | 6 | Prime Video | 12 | Hermes Virtual App |
 
-> **Managed Icon Suppression:** When native hubs (`Media`, `Music`, `Video`) are active, raw backend app icons (YouTube, SmartTube, Spotify, YouTube Music) are automatically suppressed from the TV app grid to avoid duplicates.
+> **Managed Icon Suppression:** When native hubs (`Media`, `Music`, `Video`) are active, duplicate raw backend icons (YouTube, SmartTube, Spotify, YT Music) are automatically hidden from the TV app grid.
 
-### Utility & System Overlays (`EcosystemOverlay.kt`)
+## Utility Overlays & Deep Links
 
-Beyond the 25 Virtual Apps, the launcher hosts dedicated adaptive overlays:
-
-- **Setup Wizard** & **QR SSO Login** (OIDC / Launcher Login pairing)
-- **Wallpaper & Style** (Material You palettes, built-in 4K wallpapers, custom photo folders, dimming, slideshow)
-- **Home Channels Manager** (configure Android TV preview channels and home rows)
-- **Routine Studio** (visual trigger/condition/action automation builder)
-- **Notification Blocker** & **AI Notification Hub** (clustered digests, snoozes, smart filtering)
-- **PWA Manager**, **HA Hybrid App**, & **HA App Builder**
-- **Issue Reporter / Diagnostics** (redacted logs & structured diagnostics)
-- **Tailscale Screen** & **DBF Departures Screen** (dedicated native UIs)
-- **App Updated / Update Available** modals (SHA-256 & signing-certificate verified OTA)
-
----
-
-## Deep Links & Verified App Links
-
-### Custom URL Schemes (`AndroidManifest.xml` & `EcosystemDeepLinkRouter.kt`)
-
-| Scheme | Example | Target |
-| :--- | :--- | :--- |
-| `faserf-app://` | `faserf-app://play?type=movie&tmdb=...` | Primary router for all 25 Virtual Apps, `play`, `live`, `feed`, `search`, `routines`, `notification-blocker`, `ai-notifications`, `issue-reporter`, `updates` |
-| `smarthome-launcher://` | `smarthome-launcher://settings` | Alternate launcher surface alias |
-| `homeassistant://` | `homeassistant://` | Opens Settings / Home Assistant pairing |
-| `faserf-handoff://tap` | `faserf-handoff://tap?...` | NFC & cross-device continuity handoff trigger |
-| `faserf-vapp://` | `faserf-vapp://...` | Virtual App shortcut launch scheme |
-| `mediahub://` / `orpheon://pass` | `mediahub://...` | Legacy Media Hub & pass receiver links |
-| `hermes://` / `hermeslink://` | `hermes://...` | Hermes Hub & cross-device links |
-| `de.fabiseitz.launcher://` | — | Package-scoped launcher intent scheme |
-
-### Verified HTTP(S) App Links
-
-The router intercepts supported public media and messaging links directly on Android:
-
-- **Music:** `open.spotify.com`, `music.youtube.com`
-- **Video:** `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be`
-- **Shorts:** `instagram.com`, `www.instagram.com`, `tiktok.com`, `www.tiktok.com`, `vm.tiktok.com`, `vt.tiktok.com`, `m.tiktok.com`
-- **Messaging:** `t.me`, `wa.me`
-
----
-
-## Related Documentation
-
-- [Virtual Sub-Apps & Subdomain PWA Guide](virtual-subapps-pwa.md) — Subdomain PWAs, wildcard DNS/proxy configs, SSO cookies, Android 18 Beta 1 Recents, Live Updates & Bubbles
-- [Integrations & Interfaces](integrations-and-interfaces.md) — All 9 connectors, Home Assistant, Cast, Phone Link, APIs
-- [Native Android Capabilities](native-android-capabilities.md) — QS Tiles, Glance Widgets, DreamServices, Assistant, Shizuku
-- [Cinema, Music, Video & Cast](cinema-music-video-cast.md) — Playback engines, shaders, HDR/DV, Audio & Video Bridge
-- [Plugins & Store Hub](plugins.md) — 38 official plugins (`1` core OS, `33` default-on, `4` opt-in), Rhino/Node 24 sandboxes & fleet sync
+- **System Overlays:** Setup Wizard, QR SSO Login, Wallpaper & Style, Home Channels Manager, Routine Studio, Notification Blocker, AI Notification Hub, PWA Manager, Diagnostics, Tailscale, DBF Departures, and SHA-256 verified OTA update modals.
+- **Custom URL Scheme:** `faserf-app://<id>` (e.g. `faserf-app://settings`, `faserf-app://media`, `faserf-app://music`, `faserf-app://routines`, `faserf-app://agents?tab=coding`).

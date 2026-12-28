@@ -1,4 +1,16 @@
+---
+title: "Home Assistant Examples"
+description: "Quick start, TV notifications, camera streams, and dashboard YAML examples."
+group: "Smart Home"
+order: 40
+---
+
 # Home Assistant on Cevlon
+
+<div class="wt-doc-shots">
+  <figure><img src="assets/screenshots/tv-home-assistant.webp" alt="TV Home Assistant Drawer" loading="lazy" /><figcaption>Android TV — Home Assistant Drawer</figcaption></figure>
+  <figure><img src="assets/screenshots/web-smarthome-dark.webp" alt="Web Smart Home Panel" loading="lazy" /><figcaption>Web Hub — Smart Home Controls</figcaption></figure>
+</div>
 
 Use the built-in **Home Assistant** drawer and **Routine Studio** to control lights, switches, scripts, sensors, and HLS cameras over REST and **MQTT Auto-Discovery**. Add the optional WebSocket TV integration (`flick_tv` compatible) when you also want rich TV notifications and remote launcher management from Home Assistant.
 

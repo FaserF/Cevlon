@@ -1,3 +1,10 @@
+---
+title: "Backup & Restore"
+description: "Encrypted archive format, exclusions, and cross-device migration."
+group: "Operations & Reference"
+order: 72
+---
+
 # Backup, Declarative Config & Sync (v2)
 
 Cevlon uses the centralized **`faserf.launcher.config` v2** format (defined in `FaserF/repo-template/contracts/launcher-config-v2.schema.json`) across **Android TV**, **Android Smartphone**, **Windows Desktop**, and **Web PWA**.

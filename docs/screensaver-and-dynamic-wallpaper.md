@@ -1,3 +1,10 @@
+---
+title: "Screensaver & Wallpapers"
+description: "DreamService, lockscreen wallpapers, dynamic auto-dimming, and ambient widgets."
+group: "Media & Cast"
+order: 34
+---
+
 # Dynamic Media Wallpapers, Auto-Dimming & Rich Widgets
 
 The launcher provides an opt-out (enabled by default) dynamic wallpaper engine shared across **Android TV Screensaver (`DreamService`)**, **Smartphone Lockscreen (`WallpaperManager.FLAG_LOCK`)**, **Native Android Live Wallpaper (`WallpaperService`)**, and **Quick Settings Tiles**.

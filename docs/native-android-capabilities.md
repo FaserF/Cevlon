@@ -1,3 +1,10 @@
+---
+title: "Native Android Capabilities"
+description: "Quick Settings tiles, Glance widgets, DreamServices, Live Wallpaper, Assistant, Android Auto, and AppFunctions."
+group: "Platforms"
+order: 20
+---
+
 # Native Android Capabilities & Packaging
 
 Beyond its UI surfaces, **Cevlon** integrates directly into Android OS subsystems — Quick Settings, Home Widgets, Power Menu Device Controls, Digital Assistant, Live Wallpaper, Screensavers, Android Auto, AppFunctions, Share Sheet, Shizuku, and NFC Handoff.
@@ -100,6 +107,6 @@ All APKs are verified in CI with `zipalign -c -P 16 -v 4` for **16 KB ELF page-s
 
 ## Related Documentation
 
-- [Features & Virtual Apps](features-and-virtual-apps.md) — All 25 Virtual Apps & deep links
+- [Features & Virtual Apps](features-and-virtual-apps.md) — All {{virtual_apps.total}} Virtual Apps & deep links
 - [Screensaver & Dynamic Wallpapers](screensaver-and-dynamic-wallpaper.md) — Dimming & wallpaper engine
 - [ADB Settings Reference](adb-settings.md) — Full `FaserfConfigReceiver` command list

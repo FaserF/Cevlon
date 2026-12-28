@@ -1,6 +1,6 @@
 site:
   title: Cevlon
-  description: Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — 69 modular plugins (4 core OS/non-removable, 56 default-on, 9 opt-in), Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast.
+  description: "Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — {{plugins.summary}}, {{virtual_apps.total}} Virtual Apps, Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast."
   url: https://faserf.github.io/cevlon/
   base_path: /cevlon
   repo_url: https://github.com/FaserF/cevlon
@@ -52,7 +52,7 @@ hero:
   status_icon: home
   title: Your Unified Mini-OS Hub for
   highlight: TV, Phone, Desktop & Web
-  subtitle: "One open-source Mini-OS uniting 69 modular plugins (4 core OS/non-removable + 56 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+  subtitle: "One open-source Mini-OS uniting {{plugins.summary}}, {{virtual_apps.total}} Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
   light_image: docs/assets/screenshots/tv-home.webp
   dark_image: docs/assets/screenshots/tv-home.webp
   image_alt: Cevlon Compose TV home screen with apps dock and wallpapers
@@ -171,12 +171,12 @@ bento:
   lead: Not just an app grid — a modular Kotlin, Compose Desktop, FastAPI & React 19 ecosystem connecting every interface at home.
   cards:
     - eyebrow: Super-App Hub
-      title: 23 Virtual Apps & Store Hub
-      body: 13 Core apps (Settings, Remote, Media, Music, Shorts, Hermes, Agents, Plugins, Updates, Store, Messages, Google Home, Cloud Phone) plus 10 Hermes domain apps, all deep-linkable via faserf-app://.
+      title: "{{virtual_apps.total}} Virtual Apps & Store Hub"
+      body: "Core super-apps (Settings, Remote, Media, Music, Shorts, Hermes, Agents, Plugins, Updates, Store, Messages, Google Home, Cloud Phone) plus Hermes domain apps, all deep-linkable via faserf-app://."
       icon: layers
       col_span: 4
       href: /docs/features-and-virtual-apps/
-      link_label: All 25 apps
+      link_label: "All {{virtual_apps.total}} apps"
     - eyebrow: 9 Connectors
       title: Home, Network & Cloud Interfaces
       body: Tailscale, OpenWrt + Wake-on-LAN, ShieldDNS / Private DNS, Paperless-ngx (Share target), DBF Departures, FinanceHub, MailHub, AegisBot & Cloud Phone in one unified hub.
@@ -216,8 +216,8 @@ bento:
       dark_image: docs/assets/screenshots/web-hermes-dark.webp
       image_alt: Cevlon Web Hub Hermes view
     - eyebrow: Plugin Platform
-      title: 69 Modular Plugins & Generic PWA Host
-      body: 4 core OS/non-removable (app-store, backup, diagnostics, nexscore), 56 default-on, and 9 opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync.
+      title: "{{plugins.total}} Modular Plugins & Generic PWA Host"
+      body: "{{plugins.core_os}} core OS/non-removable, {{plugins.default_on}} default-on, and {{plugins.opt_in}} opt-in plugins, Generic PWA Host (pwa-apps), Rhino 1.7.15 & Node.js 24 sandboxes, and AES-256-GCM E2EE Fleet Sync."
       icon: sliders
       col_span: 4
       href: /store/
@@ -269,17 +269,19 @@ contact_modal:
 demo:
   enabled: true
   label: Live Demo
-  mode: multi-device-launcher
+  mode: multi-device-studio
   source_dir: demo-site
-  build_cmd: node build.mjs
-  dist_subdir: dist
+  data_file: demo-site/demo-data.json
+  wallpapers_dir: wallpapers
+  web_hub_dir: web
+  logo: docs/assets/logo.png
+  default_device: tv
   fixture_script: scripts/generate_launcher_demo.mjs
   fixture_file: demo-site/demo-fixture.json
   routes: [/demo/, /demo/web-hub/]
   scenarios: [living_room, cinema_night, kids_mode]
   expected_api_endpoints: [/api/health, /api/playback/state, /api/v1/chats/threads]
   interactive_selectors: ["#tab-tv", "#tab-phone", "#tab-web", "#faserf-demo-reset-btn"]
-
 docs:
   enabled: true
   dir: docs
@@ -288,24 +290,21 @@ docs:
   include_security: true
   include_architecture: true
   exclude: ["screenshots/about.png", "screenshots/README.md"]
-
 store:
   enabled: true
   title: Cevlon Store
-  subtitle: Home Assistant-style Marketplace for all 69 modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links.
+  subtitle: "Home Assistant-style Marketplace for all {{plugins.total}} modular plugins, audio extensions, and SDK examples — with 1:1 version parity, git changelogs, and universal /my/ App Links."
   app_scheme: faserf-app
   android_package: de.fabiseitz.launcher
   pwa_protocol: web+smarthome
   releases_url: https://github.com/FaserF/Cevlon/releases
   my_enabled: true
-
 static_mounts:
   - name: installer
     source_dir: installer-site
     dist_subdir: dist
     build_cmd: node build.mjs
     mount_path: installer
-
 i18n:
   en:
     nav:
@@ -324,7 +323,7 @@ i18n:
       status_pill: Mini-OS Control Center · GPL-3.0-only
       title: Your Unified Mini-OS Hub for
       highlight: TV, Phone, Desktop & Web
-      subtitle: "One open-source Mini-OS uniting 69 modular plugins (4 core OS/non-removable + 56 default-on + 9 opt-in), 23 Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
+      subtitle: "One open-source Mini-OS uniting {{plugins.summary}}, {{virtual_apps.total}} Virtual Apps, Generic PWA Host, 3 built-in presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music, 4-tier Video & AI agents."
       action:
         "0": Download Releases
         "1": Read Docs
@@ -352,9 +351,9 @@ i18n:
         title: Live Home Assistant & Google Home Hub
         subtitle: Control lights, scenes, cameras, and Matter devices via Home Assistant MQTT/REST/WS and the Google Home & Gemini switcher.
       phone-apps:
-        label: 23 Virtual Apps
-        title: 23 Virtual Apps & Unified Store Hub
-        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
+        label: "{{virtual_apps.total}} Virtual Apps"
+        title: "{{virtual_apps.total}} Virtual Apps & Unified Store Hub"
+        subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       phone-remote:
         label: TV Remote & ADB
         title: Dual-Transport TV Remote & Phone Link
@@ -368,9 +367,9 @@ i18n:
       lead: Not just an app grid — a modular Kotlin, Compose Desktop, FastAPI & React 19 ecosystem connecting every interface at home.
       "0":
         eyebrow: Super-App Hub
-        title: 23 Virtual Apps & Store Hub
-        body: 13 Core apps plus 12 Hermes domain apps, all deep-linkable via faserf-app://.
-        link_label: All 25 apps
+        title: "{{virtual_apps.total}} Virtual Apps & Store Hub"
+        body: Core apps plus Hermes domain apps, all deep-linkable via faserf-app://.
+        link_label: "All {{virtual_apps.total}} apps"
       "1":
         eyebrow: 9 Connectors
         title: Home, Network & Cloud Interfaces
@@ -395,8 +394,8 @@ i18n:
         body: MQTT Auto-Discovery, REST drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin Platform
-        title: 38 Modular Plugins & Generic PWA Host
-        body: 1 core OS, 33 default-on, 4 opt-in (OmniDesk, SwitchCraft, Morphe, NexScore), Rhino 1.7.15 & Node.js 24 sandboxes, and E2EE Fleet Sync.
+        title: "{{plugins.total}} Modular Plugins & Generic PWA Host"
+        body: "{{plugins.core_os}} core OS, {{plugins.default_on}} default-on, {{plugins.opt_in}} opt-in, Rhino 1.7.15 & Node.js 24 sandboxes, and E2EE Fleet Sync."
         link_label: Plugin docs
       "7":
         eyebrow: Cross-Device Security
@@ -419,7 +418,7 @@ i18n:
       status_pill: Mini-OS-Steuerzentrale · GPL-3.0-only
       title: Dein zentraler Mini-OS-Hub für
       highlight: TV, Smartphone, Desktop & Web
-      subtitle: "Ein modulares Mini-OS mit 38 Plugins (1 Core-OS + 33 Standard + 4 Opt-in: OmniDesk, SwitchCraft, Morphe, NexScore), 25 virtuellen Apps, Generic PWA Host, 3 Presets, Single-Docker-Quickstart, Home Assistant MQTT, Cinema (libmpv), Musik, 4-Stufen-Video & KI-Agenten."
+      subtitle: "Ein modulares Mini-OS mit {{plugins.summary_de}}, {{virtual_apps.total}} virtuellen Apps, Generic PWA Host, 3 Presets, Single-Docker-Quickstart, Home Assistant MQTT, Cinema (libmpv), Musik, 4-Stufen-Video & KI-Agenten."
       action:
         "0": Releases herunterladen
         "1": Doku lesen
@@ -447,9 +446,9 @@ i18n:
         title: Live Home Assistant & Google Home Hub
         subtitle: Lampen, Szenen, Kameras & Matter-Geräte via MQTT/REST/WS sowie Google Home & Gemini-Umschalter.
       phone-apps:
-        label: 25 Virtuelle Apps
-        title: 25 Virtuelle Apps & Store-Hub
-        subtitle: 13 Core-Apps plus 12 Hermes-Domain-Apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance & mehr.
+        label: "{{virtual_apps.total}} Virtuelle Apps"
+        title: "{{virtual_apps.total}} Virtuelle Apps & Store-Hub"
+        subtitle: Core-Apps plus Hermes-Domain-Apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance & mehr.
       phone-remote:
         label: TV-Remote & ADB
         title: Dual-Transport-TV-Remote & Phone Link
@@ -463,9 +462,9 @@ i18n:
       lead: Kein bloßes App-Raster — ein modulares Kotlin-, Compose-Desktop-, FastAPI- & React-19-Ökosystem für dein ganzes Zuhause.
       "0":
         eyebrow: Super-App-Hub
-        title: 25 Virtuelle Apps & Store-Hub
-        body: 13 Core-Apps plus 12 Hermes-Domain-Apps, direkt per faserf-app:// aufrufbar.
-        link_label: Alle 25 Apps
+        title: "{{virtual_apps.total}} Virtuelle Apps & Store-Hub"
+        body: Core-Apps plus Hermes-Domain-Apps, direkt per faserf-app:// aufrufbar.
+        link_label: "Alle {{virtual_apps.total}} Apps"
       "1":
         eyebrow: 9 Konnektoren
         title: Heim-, Netzwerk- & Cloud-Schnittstellen
@@ -490,8 +489,8 @@ i18n:
         body: MQTT Auto-Discovery, REST-Drawer, Google Home + Matter, Gemini for Home, Hermes & Antigravity Agents.
       "6":
         eyebrow: Plugin-Plattform
-        title: 69 modulare Plugins & Generic PWA Host
-        body: 4 Core-OS/fest integriert (app-store, backup, diagnostics, nexscore), 51 Standard, 9 Opt-in, Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync.
+        title: "{{plugins.total}} modulare Plugins & Generic PWA Host"
+        body: "{{plugins.core_os}} Core-OS, {{plugins.default_on}} Standard, {{plugins.opt_in}} Opt-in, Rhino 1.7.15 & Node.js 24 Sandboxes & E2EE Fleet Sync."
         link_label: Plugin-Doku
       "7":
         eyebrow: Geräteübergreifend

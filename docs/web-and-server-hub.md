@@ -1,4 +1,16 @@
+---
+title: "Web PWA & Unified Server Hub"
+description: "React 19 PWA, Telegram Mini App, HA Ingress, gateway, media hub, assistant hub, and Docker flags."
+group: "Platforms"
+order: 26
+---
+
 # Web PWA & Unified Server Hub
+
+<div class="wt-doc-shots">
+  <figure><img src="assets/screenshots/web-overview-dark.webp" alt="Web Hub Overview" loading="lazy" /><figcaption>Web Hub Overview (React 19 PWA)</figcaption></figure>
+  <figure><img src="assets/screenshots/web-hermes-dark.webp" alt="Web Hub Hermes View" loading="lazy" /><figcaption>Hermes AI Hub &amp; Threads</figcaption></figure>
+</div>
 
 The **Cevlon Hub** combines a **React 19 + TypeScript + Vite PWA** (`web/`) with a supervised multi-process Python backend (`server/`) packaged as a multi-arch Docker image (`ghcr.io/faserf/cevlon-hub:latest`) and a Home Assistant Add-on (`ha-cevlon`).
 

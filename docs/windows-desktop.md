@@ -1,3 +1,10 @@
+---
+title: "Windows Desktop"
+description: "Compose Desktop app with bundled libmpv-2.dll, XInput gamepad, DPAPI vault, and installers."
+group: "Platforms"
+order: 22
+---
+
 # Windows Desktop (`Cevlon.exe`)
 
 Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose Desktop client for Windows (`x86_64` and `aarch64`, with Linux dev-host compatibility), targeting **JDK 17–21** and Kotlin `2.0.21` with no `--enable-preview` flags.
@@ -157,6 +164,6 @@ Licensed under **GNU General Public License v3.0 only (`GPL-3.0-only`)**. Third-
 
 ## Related Documentation
 
-- [Features & All 23 Virtual Apps](features-and-virtual-apps.md)
+- [Features & All {{virtual_apps.total}} Virtual Apps](features-and-virtual-apps.md)
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Setup Guide](../SETUP.md)

@@ -1,3 +1,10 @@
+---
+title: "Kids Profiles & Accounts"
+description: "PIN lockouts, app allowlists, screen-time limits, and household setup."
+group: "Smart Home"
+order: 46
+---
+
 # Set Up a TV Home for Kids
 
 Cevlon can give a child a short list of allowed apps and keep adult profiles behind a 4-digit PIN.

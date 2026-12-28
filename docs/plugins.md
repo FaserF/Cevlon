@@ -1,4 +1,16 @@
+---
+title: "Plugins Standard & Store Hub"
+description: "Unified Plugin Store, lifecycle, sandboxes, and encrypted Fleet Sync for all {{plugins.total}} plugins."
+group: "Plugins & Integrations"
+order: 50
+---
+
 # Cevlon Plugins & Unified Store
+
+<div class="wt-doc-shots wt-doc-shots--phone">
+  <figure><img src="assets/screenshots/phone-store-plugins.png" alt="Plugin Store on Android" loading="lazy" /><figcaption>Unified Store &amp; Plugins</figcaption></figure>
+  <figure><img src="assets/screenshots/phone-integrations.png" alt="Integrations Hub on Android" loading="lazy" /><figcaption>Integrations Hub</figcaption></figure>
+</div>
 
 [![Open Store in Cevlon](https://img.shields.io/badge/Open%20Store-Cevlon-0284c7?style=flat-square)](https://faserf.github.io/Cevlon/my/?redirect=store)
 

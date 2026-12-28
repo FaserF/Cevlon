@@ -1,3 +1,10 @@
+---
+title: "ADB Settings Reference"
+description: "FaserfConfigReceiver broadcast commands and runtime tuning keys."
+group: "Operations & Reference"
+order: 70
+---
+
 # ADB Settings Reference
 
 Every launcher, tuning, and ecosystem setting can be inspected, modified, or reset over ADB using `FaserfConfigReceiver`.

@@ -1,3 +1,10 @@
+---
+title: "Streaming & FFmpeg Offload"
+description: "Offloading remux and transcoding outside Home Assistant Core."
+group: "Media & Cast"
+order: 32
+---
+
 # Streaming, FFmpeg & Jellyfin Offload Guide
 
 Heavy media streaming, FFmpeg remux/transcoding, and rclone range-request

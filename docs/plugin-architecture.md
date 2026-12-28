@@ -1,3 +1,10 @@
+---
+title: "Plugin Architecture"
+description: "Sandbox boundaries, capability manifests, and runtime isolation."
+group: "Plugins & Integrations"
+order: 56
+---
+
 # Plugin Architecture — Core Runtime & Official Plugins
 
 Cevlon uses a **Core Runtime + Modular Plugin** architecture (`schema_version: "2.0"`).
@@ -90,4 +97,4 @@ Uninstalling a built-in (non-core) or third-party plugin performs a **soft-unins
 
 - [Plugin Developer Guide](plugin-developer-guide.md) — Scaffold, test, and publish a plugin
 - [Plugin SPI v2.0 Reference](plugin-spi-reference.md) — Complete schema, kinds, platforms, facets, and JS hooks
-- [Built-In Plugins Catalog](reference/plugins-catalog.md) — All 38 official plugins & 4 examples
+- [Built-In Plugins Catalog](reference/plugins-catalog.md) — All {{plugins.total}} official plugins & 4 examples
