@@ -56,8 +56,10 @@ export const TvLivePreviewCanvas = ({
   const activePinned = [...pinnedApps]
     .filter((a) => a.pinned)
     .sort((a, b) => a.order - b.order);
-  const bgUrl = sources.length > 0 ? sources[slideIdx % sources.length] : null;
-  const filterStyle = `brightness(${Math.max(40, appearance.brightness + 50)}%) contrast(${Math.max(60, appearance.contrast)}%)`;
+  const bgUrl = !appearance.oled && wallpaper?.mode !== "solid" && sources.length > 0
+    ? sources[slideIdx % sources.length]
+    : null;
+  const filterStyle = `brightness(${Math.max(40, (Number.isFinite(appearance.brightness) ? appearance.brightness : 50) + 50)}%) contrast(${Math.max(60, Number.isFinite(appearance.contrast) ? appearance.contrast : 100)}%)`;
 
   return (
     <div
@@ -84,7 +86,9 @@ export const TvLivePreviewCanvas = ({
               style={{ backgroundImage: `url("${bgUrl}")` }}
             />
           )}
-          <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/75 to-slate-950/95" />
+          {!appearance.oled && (
+            <div className="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/75 to-slate-950/95" />
+          )}
 
           <div className="relative z-10 flex h-full flex-col p-4 sm:p-5">
             <header className="flex items-center justify-between gap-3 pb-3">
