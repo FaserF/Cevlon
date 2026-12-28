@@ -56,6 +56,10 @@ export interface ScrumTask {
   source?: string;
   kind?: string;
   severity?: string;
+  complexity_tier?: string;
+  sanity_score?: number | null;
+  design_spec_md?: string;
+  autopilot_session_id?: string;
   internal_only?: boolean;
   labels?: string[];
   reported_version?: string;

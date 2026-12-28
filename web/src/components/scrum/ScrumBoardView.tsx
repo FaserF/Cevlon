@@ -23,7 +23,7 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [repoFilter, setRepoFilter] = useState("all");
-  const [originFilter, setOriginFilter] = useState<"all" | "internal" | "github">("all");
+  const [originFilter, setOriginFilter] = useState<"all" | "internal" | "github" | "proposals">("all");
   const [selectedKey, setSelectedKey] = useState<string | null>(initialIssueKey);
 
   const [newTitle, setNewTitle] = useState("");
@@ -66,6 +66,7 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
       if (repoFilter !== "all" && t.repo_full_name !== repoFilter) return false;
       if (originFilter === "internal" && !t.internal_only) return false;
       if (originFilter === "github" && t.internal_only) return false;
+      if (originFilter === "proposals" && t.kind !== "proposal") return false;
       if (!needle) return true;
       return (
         (t.issue_key || "").toLowerCase().includes(needle) ||
@@ -207,7 +208,7 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
             <option key={r} value={r}>{r}</option>
           ))}
         </select>
-        {(["all", "internal", "github"] as const).map((o) => (
+        {(["all", "internal", "github", "proposals"] as const).map((o) => (
           <button
             key={o}
             type="button"
@@ -249,6 +250,16 @@ export function ScrumBoardView({ initialIssueKey = null }: ScrumBoardViewProps) 
                   </div>
                   <div className="line-clamp-2 text-xs font-semibold text-text">{t.title}</div>
                   <div className="flex flex-wrap gap-1">
+                    {t.kind === "proposal" && (
+                      <span className="rounded-full border border-accent/40 bg-accent-soft px-1.5 py-0.5 text-[9px] font-semibold text-accent-text">
+                        Proposal
+                      </span>
+                    )}
+                    {typeof t.sanity_score === "number" && (
+                      <span className="rounded-full border border-ok/40 bg-ok/10 px-1.5 py-0.5 text-[9px] font-mono text-ok">
+                        ROI {Math.round(t.sanity_score * 100)}%
+                      </span>
+                    )}
                     {t.internal_only && (
                       <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold text-amber-300">
                         Internal

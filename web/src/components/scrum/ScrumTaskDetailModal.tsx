@@ -10,6 +10,7 @@ import {
   type ScrumTask,
 } from "../../lib/scrumTypes";
 
+import { ScrumProposalCard } from "./ScrumProposalCard";
 interface ScrumTaskDetailModalProps {
   task: ScrumTask;
   labelTaxonomy: Record<string, ScrumLabelMeta>;
@@ -248,6 +249,8 @@ export function ScrumTaskDetailModal({
             </a>
           )}
         </div>
+
+        <ScrumProposalCard task={task} onApproved={onUpdated} />
 
         <section className="rounded-2xl border border-border bg-bg/60 p-3 space-y-2">
           <h3 className="text-xs font-semibold text-text">Version Lifecycle</h3>

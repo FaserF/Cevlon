@@ -220,6 +220,32 @@ async def scrum_lifecycle_action(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "task": attach_jump_links(updated, resolve_peer_urls(store))})
 
 
+@scrum_routes.post("/api/scrum/tasks/{key_or_id}/approve")
+async def scrum_approve_proposal(request: web.Request) -> web.Response:
+    if not is_scrum_authorized(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    store = get_scrum_store()
+    key = request.match_info["key_or_id"]
+    body = (await _json_dict(request)) or {}
+    reviewer = str(body.get("reviewer") or request_user(request) or "user")
+    note = str(body.get("note") or "")
+    try:
+        res = store.approve_proposal(key, reviewer=reviewer, note=note)
+    except ValueError:
+        return web.json_response({"ok": False, "error": "task_not_found"}, status=404)
+    if not res.get("ok"):
+        return web.json_response(res, status=409)
+    task = res["task"]
+    dispatch_res = None
+    if bool(body.get("dispatch", True)):
+        dispatch_res = await dispatch_task_to_agy(task)
+    broadcast_scrum_update("approved", str(task.get("issue_key") or ""))
+    out: dict[str, Any] = {"ok": True, "task": attach_jump_links(task, resolve_peer_urls(store))}
+    if dispatch_res is not None:
+        out["dispatch"] = dispatch_res
+    return web.json_response(out)
+
+
 @scrum_routes.post("/api/scrum/tasks/{key_or_id}/dispatch")
 async def scrum_dispatch(request: web.Request) -> web.Response:
     if not is_scrum_authorized(request):

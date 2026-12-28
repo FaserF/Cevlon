@@ -193,3 +193,50 @@ async def test_github_webhook_commit_and_release_version_lifecycle(tmp_path, mon
         assert rs.status == 200
         card = (await (await client.get(f"/api/scrum/tasks/{key}", headers=headers)).json())["task"]
         assert card["status"] == "done" and card["fixed_channel"] == "stable" and "fixed:stable" in card["labels"]
+
+
+@pytest.mark.asyncio
+async def test_scrum_proposal_create_and_approve_route(tmp_path, monkeypatch):
+    app = _make_app(tmp_path, monkeypatch)
+    headers = {"Authorization": "Bearer test-scrum-secret"}
+    async with TestClient(TestServer(app)) as client:
+        r_create = await client.post(
+            "/api/scrum/tasks",
+            headers=headers,
+            json={
+                "title": "Epic: Smart caching layer",
+                "prompt": "Plan ETag delta cache",
+                "repo_full_name": "FaserF/Cevlon",
+                "kind": "proposal",
+                "status": "planned",
+                "labels": ["proposal", "area:backend"],
+                "complexity_tier": "complex_epic",
+                "sanity_score": 0.88,
+                "design_spec_md": "## Spec\n- Add ETag map",
+                "autopilot_session_id": "ap_route1",
+            },
+        )
+        assert r_create.status == 200
+        task = (await r_create.json())["task"]
+        key = task["issue_key"]
+        assert task["complexity_tier"] == "complex_epic"
+        assert task["sanity_score"] == 0.88
+
+        r_app = await client.post(
+            f"/api/scrum/tasks/{key}/approve",
+            headers=headers,
+            json={"reviewer": "fabian", "note": "Looks good", "dispatch": False},
+        )
+        assert r_app.status == 200
+        approved = (await r_app.json())["task"]
+        assert approved["status"] == "queued"
+        assert approved["kind"] == "feature"
+        assert "status:ai-ready" in approved["labels"]
+        assert any(c["kind"] == "approval" for c in approved["comments"])
+
+        r_again = await client.post(
+            f"/api/scrum/tasks/{key}/approve",
+            headers=headers,
+            json={"dispatch": False},
+        )
+        assert r_again.status == 409
