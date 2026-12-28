@@ -145,17 +145,17 @@ export const TvStudioView = ({
   const allChannels = channels;
 
   return (
-    <div className="bg-[var(--faserf-surface-0)] min-h-screen">
+    <div className="bg-[var(--faserf-bg)] text-[var(--faserf-text)] min-h-screen">
       {/* Header */}
       <header className="border-b border-[var(--faserf-border)] p-4 bg-[var(--faserf-surface-1)]">
         <h1 className="text-xl font-medium">TV Studio</h1>
         <div className="flex items-center gap-4">
-          <span className="text-sm text-[var(--faserf-on-surface)]">
+          <span className="text-sm text-[var(--faserf-text)]">
             {deviceState.name || deviceId}
           </span>
           <button
             onClick={() => setDeviceId(undefined)}
-            className="text-[var(--faserf-primary)] hover:underline"
+            className="text-[var(--faserf-accent)] hover:underline"
           >
             Disconnect
           </button>
@@ -205,7 +205,7 @@ export const TvStudioView = ({
                     {ch.title} ({ch.size})
                   </span>
                   <button
-                    className="text-[var(--faserf-primary)] text-xs hover:underline"
+                    className="text-[var(--faserf-accent)] text-xs hover:underline"
                     onClick={() => applyDeviceUpdates(deviceId!, { channels: visibleChannels })}
                   >
                     Apply
@@ -261,7 +261,7 @@ export const TvStudioView = ({
                 >
                   <span className="flex-1 text-sm truncate">{app.name}</span>
                   <button
-                    className="text-[var(--faserf-primary)] text-xs hover:underline"
+                    className="text-[var(--faserf-accent)] text-xs hover:underline"
                     onClick={() => setPinnedApps(prev => prev.filter((a: any) => a.id !== app.id))}
                   >
                     Remove
@@ -276,7 +276,7 @@ export const TvStudioView = ({
                 placeholder="App name"
                 className="mt-1 p-1 border rounded w-full"
               />
-              <button className="mt-1 px-2 rounded bg-[var(--faserf-primary)] text-white text-sm">
+              <button className="mt-1 px-2 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] text-sm">
                 Pin
               </button>
             </div>
@@ -361,7 +361,7 @@ export const TvStudioView = ({
             <button
               onClick={handleApply}
               disabled={isPushingLive}
-              className="w-full py-2 px-4 rounded bg-[var(--faserf-primary)] text-white font-medium hover:bg-[var(--faserf-primary-dark)] transition-colors"
+              className="w-full py-2 px-4 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] font-medium hover:bg-[var(--faserf-accent-hover)] transition-colors"
             >
               {isPushingLive ? "Saving..." : "Push Live to TV"}
             </button>
@@ -377,7 +377,7 @@ export const TvStudioView = ({
             <button
               onClick={handleCaptureScreenshot}
               disabled={isPushingLive}
-              className="w-full py-2 px-4 rounded mt-2 bg-[var(--faserf-on-surface)] text-[var(--faserf-on-surface-variant)] font-medium hover:bg-[var(--faserf-on-surface-variant)] transition-colors"
+              className="w-full py-2 px-4 rounded mt-2 bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] border border-[var(--faserf-border)] font-medium hover:bg-[var(--faserf-surface-3)] transition-colors"
             >
               {deviceState.online ? "Capture Real TV Screenshot" : "Companion Offline (503)"}
             </button>
@@ -396,7 +396,7 @@ export const TvStudioView = ({
             />
             <button
               onClick={() => setShowScreenshot(false)}
-              className="absolute top-4 right-4 text-[var(--faserf-on-surface)] hover:text-[var(--faserf-primary)]"
+              className="absolute top-4 right-4 text-[var(--faserf-text)] hover:text-[var(--faserf-accent)]"
             >
               ✕
             </button>

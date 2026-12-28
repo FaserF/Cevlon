@@ -94,7 +94,7 @@ Cevlon runs on four client platforms plus an optional self-hosted backend. Featu
 | **Windows Desktop** | Compose Desktop app with bundled `libmpv`, gamepad navigation, tray integration, and encrypted credential storage |
 | **Web PWA & Server Hub** | React PWA, Telegram Mini App, Home Assistant Ingress support, and optional Docker / HA Add-on backend |
 
-Explore plugins and developer docs: [Plugins Overview](docs/plugins.md) · [Plugins Catalog](docs/reference/plugins-catalog.md) · [Plugin Architecture](docs/plugin-architecture.md) · [Developer Guide](docs/plugin-developer-guide.md) · [Example Plugins](plugins/examples/)
+Explore plugins and developer docs: [Plugins Overview](docs/plugins.md) · [Plugins Catalog](docs/reference/plugins-catalog.md) · [Plugin Architecture](docs/plugin-architecture.md) · [Developer Guide](docs/plugin-developer-guide.md) · [Example Plugins](plugins/examples/) · [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md)
 
 ---
 
