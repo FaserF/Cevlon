@@ -52,4 +52,16 @@ class LauncherOtaPolicyRulesTest {
         assertTrue(LauncherOtaPolicyRules.shouldSkipVersion("v2.0.0", null, 5_000L, 100L))
         assertFalse(LauncherOtaPolicyRules.shouldSkipVersion("v2.0.0", "1.9.0", 50L, 100L))
     }
+
+    @Test
+    fun legacyPrereleaseMigratesToBetaNotDev() {
+        assertEquals(
+            UpdateChannel.BETA,
+            de.faserf.updater.UpdatePolicyRules.migrateLegacyPrereleaseFlag(true),
+        )
+        assertEquals(
+            UpdateChannel.STABLE,
+            de.faserf.updater.UpdatePolicyRules.migrateLegacyPrereleaseFlag(false),
+        )
+    }
 }

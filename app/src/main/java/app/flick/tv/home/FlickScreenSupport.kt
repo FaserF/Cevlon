@@ -61,7 +61,6 @@ internal sealed interface HomePanel {
     data object Integration : HomePanel
     data object Theme : HomePanel
     data object Backup : HomePanel
-    data object Updates : HomePanel
     data object ManageProfiles : HomePanel
     data object ProfileStartup : HomePanel
     data object TvStandby : HomePanel

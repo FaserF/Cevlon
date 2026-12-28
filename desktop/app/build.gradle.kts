@@ -100,6 +100,7 @@ dependencies {
     implementation("de.faserf:desktop-linux-core:12.0.4")
     implementation("de.faserf:tv-shell-core:12.0.4")
     implementation("de.faserf:desktop-remote-agent:11.1.0")
+    implementation("de.faserf:desktop-updater-core:12.5.2")
     implementation("de.faserf:remote-control-core:11.1.0")
     implementation("de.faserf:remote-settings-core:11.3.0")
     implementation("de.faserf:device-mesh-core:12.3.0")

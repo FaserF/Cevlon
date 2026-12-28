@@ -2,8 +2,12 @@
 package app.flick.tv.updates
 
 import android.app.AlertDialog
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,33 +20,36 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import app.flick.tv.BuildConfig
 import app.flick.tv.R
-import de.faserf.common.FaserfRuntimeConfig
+import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
+import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.hamqtt.FleetUpdateOrchestrator
-import de.faserf.hamqtt.HaMqttBridgeService
 import de.faserf.notify.android.NotificationPermissionStep
 import de.faserf.notify.android.UpdateNotificationPermissionHelper
-import de.faserf.updater.AutoUpdatePolicy
+import de.faserf.updater.BuiltInUpdateCatalog
 import de.faserf.updater.FaserfGithubLinks
 import de.faserf.updater.LocalNetworkGuard
-import de.faserf.updater.UpdateChannel
+import de.faserf.updater.ManagedUpdateItem
+import de.faserf.updater.UpdateAutoPolicy
+import de.faserf.updater.UpdateNotifyMode
+import de.faserf.updater.UpdatePolicyRules
 import de.faserf.updater.UpdatePreferencesStore
-import de.faserf.updater.UpdateScheduleInterval
-import de.faserf.updater.UpdateWorker
-import de.faserf.updater.ui.CentralizedUpdateScreen
-import de.faserf.updater.ui.FaserfOtaUpdateScreen
+import de.faserf.updater.UpdateRowItem
+import de.faserf.updater.UpdateSettingsState
+import de.faserf.updater.ui.AddCustomSourceDialog
 import de.faserf.updater.ui.OtaMeteredConfirmDialog
-import de.faserf.updater.ui.UpdateSettingsUiModel
+import de.faserf.updater.ui.shared.UnifiedUpdateCenter
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Extracted 3-tab glass Updater Hub host used by both `FaserfOverlayHost` and
- * `VirtualAppHostActivity` (keeping `FaserfOverlayHost.kt` well under the 500-line ceiling).
+ * Single centralized Update Center host for Android TV & Phone, delegating all rendering to
+ * `repo-template`'s shared Compose Multiplatform [UnifiedUpdateCenter].
  */
 @Composable
 internal fun UpdatesOverlayContent(
@@ -50,7 +57,7 @@ internal fun UpdatesOverlayContent(
     updateController: UpdateController?,
     updateState: UpdateState,
     scope: CoroutineScope,
-    initialTabIndex: Int = UpdatesDeepLinkState.pendingTabIndex,
+    @Suppress("UNUSED_PARAMETER") initialTabIndex: Int = UpdatesDeepLinkState.pendingTabIndex,
     focusChangelog: Boolean = UpdatesDeepLinkState.pendingFocusChangelog,
     dismissOverlay: () -> Unit,
     openAndroid: (Intent) -> Unit,
@@ -58,186 +65,227 @@ internal fun UpdatesOverlayContent(
     onMessage: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
+    val configuration = LocalConfiguration.current
+    val isGerman = remember(configuration) { configuration.locales[0].language.equals("de", ignoreCase = true) }
+    val isTv = remember(context, ecoCfg.formFactorOverride) {
+        BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
+    }
+
     val prefs = remember(context) { UpdatePreferencesStore(context) }
+    val otaSettings = remember(context) { LauncherOtaSettings(context) }
     val fleet = remember(context) { FleetUpdateOrchestrator.getOrCreate(context) }
-    val items by fleet.allItems.collectAsState()
-    val categories by fleet.categories.collectAsState()
-    val checking by fleet.isChecking.collectAsState()
-    val morpheRun by fleet.morpheLastRun.collectAsState()
+    val fleetItems by fleet.allItems.collectAsState()
+    val checkingFleet by fleet.isChecking.collectAsState()
     val installedApps = remember(fleet) { fleet.installedAppSummaries() }
 
-    var interval by remember { mutableStateOf(prefs.scheduleInterval) }
-    var bgNotifs by remember { mutableStateOf(prefs.backgroundNotificationsEnabled) }
-    var meteredGuard by remember { mutableStateOf(prefs.wifiOnlyMeteredGuard) }
-    var includePre by remember { mutableStateOf(prefs.includePrerelease) }
-    var ignoredVer by remember { mutableStateOf(prefs.ignoredVersion) }
-    var notifGranted by remember { mutableStateOf(UpdateNotificationPermissionHelper.isGranted(context)) }
-    var localNetNeeded by remember { mutableStateOf(LocalNetworkGuard.needsPermission(context)) }
-    var showMeteredDialog by remember { mutableStateOf(false) }
     var settingsTick by remember { mutableIntStateOf(0) }
+    var showMeteredDialog by remember { mutableStateOf(false) }
+    var showAddSourceDialog by remember { mutableStateOf(false) }
+    var localNetNeeded by remember { mutableStateOf(LocalNetworkGuard.needsPermission(context)) }
+    var notifGranted by remember { mutableStateOf(UpdateNotificationPermissionHelper.isGranted(context)) }
 
     val localNetLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
         localNetNeeded = LocalNetworkGuard.needsPermission(context)
-        if (granted && fleet != null) scope.launch { fleet.checkAll() }
+        if (granted) scope.launch { fleet.checkAll() }
     }
 
-    LaunchedEffect(Unit) {
-        UpdatesDeepLinkState.consume()
-    }
+    LaunchedEffect(Unit) { UpdatesDeepLinkState.consume() }
     LaunchedEffect(updateController) {
         if (updateController != null && updateState.phase == UpdatePhase.Idle) updateController.check()
     }
     LaunchedEffect(fleet) {
-        if (fleet != null && items.isEmpty()) fleet.checkAll()
+        if (fleetItems.isEmpty()) fleet.checkAll()
     }
 
-    fun rescheduleWorker(
-        newInterval: UpdateScheduleInterval = interval,
-        enabled: Boolean = bgNotifs,
-        pre: Boolean = includePre,
-        wifiOnly: Boolean = meteredGuard,
-    ) {
-        val ota = LauncherOtaSettings(context)
-        val hours = when (newInterval) {
-            UpdateScheduleInterval.HOURLY -> 4
-            UpdateScheduleInterval.SIX_HOURS -> 6
-            UpdateScheduleInterval.TWELVE_HOURS -> 12
-            UpdateScheduleInterval.DAILY -> 24
-            UpdateScheduleInterval.WEEKLY -> 24
-        }
-        ota.checkIntervalHours = hours
-        prefs.backgroundNotificationsEnabled = enabled
-        prefs.wifiOnlyMeteredGuard = wifiOnly
-        if (!enabled) {
-            LauncherOtaScheduler.cancelAll(context)
-        } else {
-            LauncherOtaScheduler.reschedule(context)
+    fun launchSystemIntent(primary: Intent, fallback: Intent?, label: String) {
+        val ok = runCatching { context.startActivity(primary.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+        if (!ok && fallback != null) {
+            runCatching { context.startActivity(fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                .onFailure { onMessage("Unable to open $label") }
+        } else if (!ok) {
+            onMessage("Unable to open $label")
         }
     }
 
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
-    val isGerman = remember(configuration) { configuration.locales[0].language.equals("de", ignoreCase = true) }
-    val sizeLabel = updateState.release?.let { Formatter.formatShortFileSize(context, it.size) }
-    val permNeeded = updateState.phase == UpdatePhase.Ready && !context.packageManager.canRequestPackageInstalls()
-    val fleetPending = items.count { it.hasUpdate }
+    val systemShortcutRows = remember(context, isGerman) {
+        listOf(
+            UpdateRowItem(
+                id = "sys_android_os",
+                title = if (isGerman) "Android System-Update" else "Android System Update",
+                subtitle = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · Patch ${Build.VERSION.SECURITY_PATCH}",
+                categoryId = "system",
+                categoryLabel = "System & Play",
+                sourceLabel = "OS",
+                supportsOpenUrl = true,
+                releaseUrl = "system://os",
+            ),
+            UpdateRowItem(
+                id = "sys_play_mainline",
+                title = if (isGerman) "Google Play Systemupdate" else "Google Play System Update",
+                subtitle = if (isGerman) "Project Mainline Module" else "Project Mainline modules",
+                categoryId = "system",
+                categoryLabel = "System & Play",
+                sourceLabel = "Mainline",
+                supportsOpenUrl = true,
+                releaseUrl = "system://mainline",
+            ),
+            UpdateRowItem(
+                id = "sys_play_store",
+                title = if (isGerman) "Google Play Store Updates" else "Google Play Store Updates",
+                subtitle = if (isGerman) "Apps & Updates verwalten" else "Manage installed Play Store apps",
+                categoryId = "system",
+                categoryLabel = "System & Play",
+                sourceLabel = "Play",
+                supportsOpenUrl = true,
+                releaseUrl = "system://play",
+            ),
+        )
+    }
+
     val silentEngine = remember(context) { updateController?.silentInstallEngine() }
-    val otaModel = mapUpdateStateToOtaModel(
-        state = updateState,
-        buildLabel = "${BuildConfig.TARGET_ABI}${if (BuildConfig.FULL_FLEET) " · fullFleet" else ""}",
-        downloadSizeLabel = sizeLabel,
-        permissionNeeded = permNeeded,
-        fleetPendingCount = fleetPending,
-        silentInstallEngine = silentEngine,
-    )
-    val settingsModel = remember(interval, bgNotifs, notifGranted, meteredGuard, includePre, localNetNeeded, isGerman, settingsTick) {
-        UpdateSettingsUiModel(
-            scheduleInterval = interval,
-            backgroundNotificationsEnabled = bgNotifs,
+    val channel = remember(settingsTick, updateState.channel) {
+        if (UpdatePreferencesStore.isPrereleaseVersion(updateState.currentVersion)) {
+            de.faserf.updater.UpdateChannel.DEV
+        } else {
+            otaSettings.channel
+        }
+    }
+    val settingsState = remember(settingsTick, channel, notifGranted, localNetNeeded, updateState.ignoredVersion, isGerman) {
+        UpdateSettingsState(
+            channel = channel,
+            channelLockedReason = if (UpdatePreferencesStore.isPrereleaseVersion(updateState.currentVersion)) {
+                if (isGerman) "Dev-Build folgt automatisch dem Dev-Kanal" else "Dev builds automatically track the Dev channel"
+            } else null,
+            checkIntervalHours = otaSettings.checkIntervalHours,
+            autoPolicy = UpdateAutoPolicy.fromWire(otaSettings.autoUpdatePolicy.wire),
+            notifyMode = UpdateNotifyMode.fromWire(otaSettings.notifyMode.wire),
             notificationPermissionGranted = notifGranted,
-            wifiOnlyMeteredGuard = meteredGuard,
-            includePrerelease = includePre,
-            isDevBuild = UpdatePreferencesStore.isPrereleaseVersion(BuildConfig.VERSION_NAME),
-            localNetworkPermissionNeeded = localNetNeeded,
+            deferDuringPlayback = otaSettings.deferDuringPlayback,
+            silentInstallEnabled = otaSettings.silentInstallEnabled,
+            silentInstallAvailable = silentEngine != null,
+            silentInstallEngineLabel = silentEngine,
+            wifiOnlyMeteredGuard = prefs.wifiOnlyMeteredGuard,
+            localNetworkPermissionNeeded = Build.VERSION.SDK_INT >= 37 && localNetNeeded,
+            ignoredVersion = prefs.ignoredVersion,
+            showAddSourceAction = true,
+            showMeteredGuard = true,
             isGerman = isGerman,
         )
     }
 
-    val isTv = remember(context, ecoCfg.formFactorOverride) {
-        BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride)
-    }
-    val fleetContent: (@Composable () -> Unit) = {
-            CentralizedUpdateScreen(
-                items = items,
-                localDeviceId = ecoCfg.deviceId,
-                isChecking = checking,
-                morpheConfigured = ecoCfg.morpheConfigured || ecoCfg.mediaHubUrl.isNotBlank(),
-                morpheLastRun = morpheRun,
-                installedApps = installedApps,
-                isTv = isTv,
-                showTopBar = false,
-                onBack = dismissOverlay,
-                onCheckAll = { scope.launch { fleet.checkAll() } },
-                onUpdateItem = { item, backup -> scope.launch { fleet.runUpdate(item, backup = backup) } },
-                onCancelItem = { item ->
-                    updateController?.cancel()
-                    scope.launch {
-                        runCatching { fleet.haClient.callUpdateService("cancel", item.id) }
-                            .onFailure { FaserfLogger.w("UpdatesOverlay", "Cancel update failed for ${item.id}", it) }
-                    }
-                    onMessage(resources.getString(R.string.update_cancelled, item.title))
-                },
-                onSkipItem = { item -> scope.launch { fleet.skipItem(item) } },
-                onClearSkipItem = { item -> scope.launch { fleet.clearSkipItem(item) } },
-                onRefreshItem = { item -> scope.launch { fleet.refreshItem(item) } },
-                onLoadReleaseNotes = { item -> fleet.loadReleaseNotes(item) },
-                registeredCategories = categories,
-                defaultHaBackup = fleet.haOptionsProvider().backupBeforeUpdate,
-                onUpdateAll = { pending -> scope.launch { pending.forEach { fleet.runUpdate(it) } } },
-                onTriggerMorpheRebuild = { scope.launch { fleet.triggerMorpheRebuild(); onMessage("Morphe rebuild triggered") } },
-                onAddCustomSource = { src ->
-                    fleet.addAndSyncCustomSource(src)
-                    scope.launch { fleet.checkAll() }
-                    onMessage("Added ${src.name} and synced across fleet")
-                },
-                onOpenUrl = openDocsUrl,
-            )
+    val sizeLabel = updateState.release?.let { Formatter.formatShortFileSize(context, it.size) }
+    val permNeeded = updateState.phase == UpdatePhase.Ready && !context.packageManager.canRequestPackageInstalls()
+    val centerState = remember(updateState, fleetItems, systemShortcutRows, checkingFleet, settingsState, sizeLabel, permNeeded) {
+        mapToUpdateCenterState(
+            appTitle = if (isGerman) "System & Updates" else "System & Updates",
+            state = updateState.copy(channel = channel),
+            buildLabel = "${BuildConfig.TARGET_ABI}${if (BuildConfig.FULL_FLEET) " · fullFleet" else ""}",
+            downloadSizeLabel = sizeLabel,
+            permissionNeeded = permNeeded,
+            fleetItems = fleetItems,
+            extraSystemItems = systemShortcutRows,
+            isCheckingFleet = checkingFleet,
+            settings = settingsState,
+            isGerman = isGerman,
+        )
     }
 
-    FaserfOtaUpdateScreen(
-        model = otaModel,
+    UnifiedUpdateCenter(
+        state = centerState,
+        isTv = isTv,
+        focusChangelog = focusChangelog,
         onBack = dismissOverlay,
-        onCheck = {
-            if (updateController != null) {
-                onMessage("Checking for updates…")
-                updateController.check()
-            } else {
-                onMessage("Update checker unavailable in this view.")
-            }
-            if (fleet != null) scope.launch { fleet.checkAll() }
+        onCheckAll = {
+            updateController?.check(replaceInFlight = true)
+            scope.launch { fleet.checkAll() }
+            onMessage(if (isGerman) "Suche nach Updates…" else "Checking for updates…")
         },
-        onDownload = {
+        onDownloadOrInstall = {
             if (updateController != null && updateController.needsMeteredConfirmation()) {
                 showMeteredDialog = true
             } else {
-                updateController?.download()
+                updateController?.downloadAndInstall(onPermissionRequired = openAndroid)
             }
         },
-        onInstall = { updateController?.install(onPermissionRequired = openAndroid) },
+        onInstallReady = { updateController?.install(onPermissionRequired = openAndroid) },
         onCancel = { updateController?.cancel() },
-        onRequestPermission = {
-            openAndroid(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+        onUpdateItem = { row ->
+            val managed = row.payload as? ManagedUpdateItem ?: return@UnifiedUpdateCenter
+            scope.launch { fleet.runUpdate(managed, backup = fleet.haOptionsProvider().backupBeforeUpdate) }
         },
-        onOpenReleasePage = { openDocsUrl("${FaserfGithubLinks.releasesUrl(ecoCfg.launcherRepo)}/latest") },
-        fleetTabContent = fleetContent,
-        onIgnoreVersion = {
-            updateController?.ignoreAvailableVersion()
-            ignoredVer = prefs.ignoredVersion
-            onMessage("Skipped v${updateState.release?.version.orEmpty()}")
+        onUpdateAllItems = { rows ->
+            val targets = rows.mapNotNull { it.payload as? ManagedUpdateItem }
+            scope.launch { targets.forEach { fleet.runUpdate(it) } }
+            if (targets.isNotEmpty()) onMessage("Started ${targets.size} update(s)")
         },
-        onTogglePrerelease = { enabled ->
-            includePre = enabled
-            updateController?.setIncludePrerelease(enabled)
-            rescheduleWorker(pre = enabled)
+        onCancelItem = { row ->
+            val managed = row.payload as? ManagedUpdateItem ?: return@UnifiedUpdateCenter
+            updateController?.cancel()
+            scope.launch {
+                runCatching { fleet.haClient.callUpdateService("cancel", managed.id) }
+                    .onFailure { FaserfLogger.w("UpdatesOverlay", "Cancel failed for ${managed.id}", it) }
+            }
+            onMessage(resources.getString(R.string.update_cancelled, managed.title))
+        },
+        onSkipItem = { row ->
+            val managed = row.payload as? ManagedUpdateItem ?: return@UnifiedUpdateCenter
+            scope.launch { fleet.skipItem(managed) }
+        },
+        onClearSkipItem = { row ->
+            val managed = row.payload as? ManagedUpdateItem ?: return@UnifiedUpdateCenter
+            scope.launch { fleet.clearSkipItem(managed) }
+        },
+        onOpenItemUrl = { row ->
+            when (row.releaseUrl) {
+                "system://os" -> launchSystemIntent(Intent("android.settings.SYSTEM_UPDATE_SETTINGS"), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS), "Android System Update")
+                "system://mainline" -> launchSystemIntent(Intent("android.settings.MODULE_UPDATE_SETTINGS"), Intent(Settings.ACTION_SECURITY_SETTINGS), "Play System Update")
+                "system://play" -> launchSystemIntent(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("market://myapps")),
+                    context.packageManager.getLaunchIntentForPackage(BuiltInUpdateCatalog.PKG_PLAY_STORE),
+                    "Google Play Store",
+                )
+                else -> if (row.releaseUrl.isNotBlank()) openDocsUrl(row.releaseUrl)
+            }
+        },
+        onSelectChannel = { ch ->
+            val nextHrs = updateController?.setChannel(ch) ?: otaSettings.setChannel(ch)
+            settingsTick++
+            onMessage("${UpdatePolicyRules.channelLabel(ch, isGerman)} · ${UpdatePolicyRules.cadenceLabel(nextHrs, isGerman)}")
+        },
+        onSelectCadenceHours = { hrs ->
+            otaSettings.checkIntervalHours = hrs
+            LauncherOtaScheduler.reschedule(context)
             settingsTick++
         },
-        settingsModel = settingsModel,
-        onSelectInterval = { newInterval ->
-            interval = newInterval
-            prefs.scheduleInterval = newInterval
-            rescheduleWorker(newInterval = newInterval)
+        onSelectAutoPolicy = { policy ->
+            otaSettings.autoUpdatePolicy = LauncherAutoUpdatePolicy.fromWire(policy.wire)
             settingsTick++
         },
-        onToggleBackgroundNotifications = { enabled ->
-            bgNotifs = enabled
-            prefs.backgroundNotificationsEnabled = enabled
-            rescheduleWorker(enabled = enabled)
+        onSelectNotifyMode = { mode ->
+            val next = LauncherNotifyMode.fromWire(mode.wire)
+            otaSettings.notifyMode = next
+            prefs.backgroundNotificationsEnabled = next != LauncherNotifyMode.SILENT
+            LauncherOtaScheduler.reschedule(context)
+            settingsTick++
+        },
+        onToggleDeferPlayback = { enabled ->
+            otaSettings.deferDuringPlayback = enabled
+            settingsTick++
+        },
+        onToggleSilentInstall = { enabled ->
+            otaSettings.silentInstallEnabled = enabled
+            settingsTick++
+        },
+        onToggleMeteredGuard = { enabled ->
+            prefs.wifiOnlyMeteredGuard = enabled
+            LauncherOtaScheduler.reschedule(context)
             settingsTick++
         },
         onRequestNotificationPermission = {
-            val activity = UpdateForegroundCoordinator.currentActivity() ?: return@FaserfOtaUpdateScreen
+            val activity = UpdateForegroundCoordinator.currentActivity() ?: return@UnifiedUpdateCenter
             when (UpdateNotificationPermissionHelper.currentStep(activity)) {
                 NotificationPermissionStep.REQUEST_SYSTEM -> UpdateNotificationPermissionHelper.requestSystemPrompt(activity)
                 NotificationPermissionStep.SHOW_RATIONALE -> AlertDialog.Builder(activity)
@@ -245,29 +293,38 @@ internal fun UpdatesOverlayContent(
                     .setMessage(de.faserf.updater.ui.R.string.update_settings_bg_notifs_summary)
                     .setPositiveButton(android.R.string.ok) { _, _ -> UpdateNotificationPermissionHelper.requestSystemPrompt(activity) }
                     .setNegativeButton(android.R.string.cancel, null)
-                    .setNeutralButton("Don't ask") { _, _ -> UpdateNotificationPermissionHelper.dismissPromptsForever(activity) }
                     .show()
                 NotificationPermissionStep.OPEN_SETTINGS -> UpdateNotificationPermissionHelper.openAppNotificationSettings(activity)
-                else -> notifGranted = UpdateNotificationPermissionHelper.isGranted(context)
+                else -> Unit
             }
             notifGranted = UpdateNotificationPermissionHelper.isGranted(context)
-        },
-        onToggleMeteredGuard = { enabled ->
-            meteredGuard = enabled
-            prefs.wifiOnlyMeteredGuard = enabled
-            rescheduleWorker(wifiOnly = enabled)
-            settingsTick++
         },
         onRequestLocalNetworkPermission = {
             localNetLauncher.launch(LocalNetworkGuard.PERMISSION_ACCESS_LOCAL_NETWORK)
         },
+        onRequestPermission = {
+            openAndroid(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
+        },
+        onSnooze = {
+            updateController?.snoozeAvailableVersion(24)
+            onMessage(if (isGerman) "Update für 24h zurückgestellt" else "Update snoozed for 24h")
+        },
+        onSkipAvailable = {
+            updateController?.ignoreAvailableVersion()
+            settingsTick++
+            onMessage("Skipped v${updateState.release?.version.orEmpty()}")
+        },
         onResetIgnoredVersion = {
             updateController?.resetIgnoredVersion()
-            ignoredVer = null
             settingsTick++
         },
-        initialTabIndex = initialTabIndex,
-        focusChangelog = focusChangelog,
+        onAddCustomSource = { showAddSourceDialog = true },
+        onCopySha256 = { sha ->
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("SHA-256", sha))
+            onMessage("Copied SHA-256")
+        },
+        onOpenReleasesPage = { openDocsUrl(FaserfGithubLinks.releasesUrl(ecoCfg.launcherRepo)) },
     )
 
     if (showMeteredDialog) {
@@ -275,9 +332,22 @@ internal fun UpdatesOverlayContent(
             sizeLabel = sizeLabel,
             onConfirm = {
                 showMeteredDialog = false
-                updateController?.download(ignoreMetered = true)
+                updateController?.downloadAndInstall(onPermissionRequired = openAndroid, ignoreMetered = true)
             },
             onDismiss = { showMeteredDialog = false },
+        )
+    }
+
+    if (showAddSourceDialog) {
+        AddCustomSourceDialog(
+            installedApps = installedApps,
+            onAdd = { src ->
+                showAddSourceDialog = false
+                fleet.addAndSyncCustomSource(src)
+                scope.launch { fleet.checkAll() }
+                onMessage("Added ${src.name}")
+            },
+            onDismiss = { showAddSourceDialog = false },
         )
     }
 }

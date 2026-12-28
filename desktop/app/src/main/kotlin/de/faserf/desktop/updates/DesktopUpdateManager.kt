@@ -6,6 +6,8 @@ import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.state.DesktopPreferences
 import de.faserf.desktop.ui.DesktopAboutMetadata
 import de.faserf.desktop.windows.LauncherWindowsSupport
+import de.faserf.updater.AppUpdateCheck
+import de.faserf.updater.desktop.DesktopGitHubUpdateSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -56,6 +58,7 @@ class DesktopUpdateManager(
     )
     val state: StateFlow<DesktopUpdateState> = _state.asStateFlow()
 
+    private val githubSource = DesktopGitHubUpdateSource(http)
     private var schedulerJob: Job? = null
     private var activeJob: Job? = null
     private var countdownJob: Job? = null
@@ -76,9 +79,13 @@ class DesktopUpdateManager(
             explicitIntervalHours = explicitIntervalHours,
         )
         onUpdatePreferences { it.copy(updateChannel = channel.wire, updateCheckIntervalHours = nextInterval) }
-        _state.update { it.copy(channel = channel, checkIntervalHours = nextInterval) }
-        restartScheduler(initialDelayMs = 0L)
-        checkNow(userInitiated = true)
+        if (_state.value.phase == DesktopUpdatePhase.CHECKING) {
+            activeJob?.cancel()
+            activeJob = null
+        }
+        _state.update { it.copy(channel = channel, checkIntervalHours = nextInterval, available = null) }
+        restartScheduler(initialDelayMs = nextInterval * 3_600_000L)
+        checkNow(userInitiated = true, replaceInFlight = true)
     }
 
     fun setCheckIntervalHours(hours: Int) {
@@ -126,8 +133,15 @@ class DesktopUpdateManager(
         }
     }
 
-    fun checkNow(userInitiated: Boolean = true) {
-        if (activeJob?.isActive == true) return
+    fun checkNow(userInitiated: Boolean = true, replaceInFlight: Boolean = false) {
+        if (activeJob?.isActive == true) {
+            if (replaceInFlight && _state.value.phase == DesktopUpdatePhase.CHECKING) {
+                activeJob?.cancel()
+                activeJob = null
+            } else {
+                return
+            }
+        }
         activeJob = scope.launch {
             runCheck(userInitiated)
         }
@@ -290,61 +304,64 @@ class DesktopUpdateManager(
         installedVersion: String,
         channel: DesktopUpdateChannel,
     ): DesktopAvailableUpdate? = withContext(Dispatchers.IO) {
-        val req = Request.Builder()
-            .url("https://api.github.com/repos/$repo/releases?per_page=20")
-            .header("Accept", "application/vnd.github+json")
-            .build()
-        val body = http.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) error("GitHub API returned HTTP ${resp.code}")
-            resp.body?.string().orEmpty()
+        val osName = System.getProperty("os.name").lowercase()
+        val osToken = when {
+            osName.contains("win") -> "windows"
+            osName.contains("mac") || osName.contains("darwin") -> "macos"
+            else -> "linux"
         }
-        val arr = JSONArray(body)
-        val eligible = (0 until arr.length()).mapNotNull { i ->
-            val obj = arr.optJSONObject(i) ?: return@mapNotNull null
-            if (obj.optBoolean("draft", false)) return@mapNotNull null
-            val tag = obj.optString("tag_name")
-            val pre = obj.optBoolean("prerelease", false)
-            if (!DesktopUpdateLogic.matchesChannel(tag, pre, channel)) return@mapNotNull null
-            if (!DesktopUpdateLogic.isNewerVersion(tag, installedVersion)) return@mapNotNull null
-            obj
-        }
-        val target = eligible.firstOrNull() ?: return@withContext null
-        val assets = target.optJSONArray("assets") ?: JSONArray()
-        var sumsUrl: String? = null
-        for (i in 0 until assets.length()) {
-            val a = assets.optJSONObject(i) ?: continue
-            if (a.optString("name").equals("SHA256SUMS.txt", ignoreCase = true)) {
-                sumsUrl = a.optString("browser_download_url")
+        val archRaw = System.getProperty("os.arch").lowercase()
+        val archToken = if (archRaw.contains("aarch64") || archRaw.contains("arm64")) "arm64" else "x64"
+        val patterns = if (osToken == "windows") listOf("*.exe", "*.msi", "*.zip") else listOf("*.deb", "*.AppImage", "*.zip")
+        val checked = githubSource.check(
+            ownerRepo = repo,
+            installedVersion = installedVersion,
+            channel = channel.toShared(),
+            patterns = patterns,
+            os = osToken,
+            arch = archToken,
+            requireAsset = true,
+        )
+        when (checked) {
+            is AppUpdateCheck.UpToDate -> null
+            is AppUpdateCheck.Failed -> {
+                if (checked.reason == "fallback_missing_assets") {
+                    val tag = checked.lastKnown?.tagName ?: "a newer release"
+                    error("GitHub API rate-limited; detected $tag without installer assets yet. Please retry shortly.")
+                }
+                error("Update check failed (${checked.reason})")
+            }
+            is AppUpdateCheck.Available -> {
+                val asset = checked.asset ?: return@withContext null
+                val target = checked.target
+                val entries = checked.between.map { rel ->
+                    val md = rel.body.trim()
+                    DesktopReleaseNotesEntry(
+                        tag = rel.tagName,
+                        version = rel.tagName.removePrefix("v"),
+                        publishedAt = rel.publishedAt.take(10),
+                        sections = DesktopUpdateLogic.parseChangelogSections(md),
+                        rawMarkdown = md,
+                    )
+                }
+                val combinedMd = entries.joinToString("\n\n---\n\n") { "## ${it.tag}\n\n${it.rawMarkdown}" }
+                val checksumUrl = target.assets.firstOrNull { it.name.equals("SHA256SUMS.txt", ignoreCase = true) }?.browserDownloadUrl
+                DesktopAvailableUpdate(
+                    version = target.tagName.removePrefix("v"),
+                    tag = target.tagName,
+                    publishedAt = target.publishedAt.take(10),
+                    downloadUrl = asset.browserDownloadUrl,
+                    assetName = asset.name,
+                    sizeBytes = asset.size,
+                    sha256 = checked.sha256,
+                    checksumsUrl = checksumUrl,
+                    channel = channel,
+                    changelogMarkdown = combinedMd,
+                    changelogEntries = entries,
+                    releaseUrl = target.htmlUrl,
+                )
             }
         }
-        val selectedAsset = DesktopPlatformUpdateHelper.selectAsset(assets) ?: return@withContext null
-        val entries = eligible.map { rel ->
-            val relTag = rel.optString("tag_name")
-            val md = rel.optString("body").trim()
-            DesktopReleaseNotesEntry(
-                tag = relTag,
-                version = relTag.removePrefix("v"),
-                publishedAt = rel.optString("published_at").take(10),
-                sections = DesktopUpdateLogic.parseChangelogSections(md),
-                rawMarkdown = md,
-            )
-        }
-        val combinedMd = entries.joinToString("\n\n---\n\n") { "## ${it.tag}\n\n${it.rawMarkdown}" }
-        val tag = target.optString("tag_name")
-        DesktopAvailableUpdate(
-            version = tag.removePrefix("v"),
-            tag = tag,
-            publishedAt = target.optString("published_at").take(10),
-            downloadUrl = selectedAsset.optString("browser_download_url"),
-            assetName = selectedAsset.optString("name"),
-            sizeBytes = selectedAsset.optLong("size", 0L),
-            sha256 = selectedAsset.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 },
-            checksumsUrl = sumsUrl,
-            channel = channel,
-            changelogMarkdown = combinedMd,
-            changelogEntries = entries,
-            releaseUrl = target.optString("html_url"),
-        )
     }
 
     private suspend fun fetchReleaseForTag(repo: String, version: String): DesktopReleaseNotesEntry? = withContext(Dispatchers.IO) {

@@ -41,11 +41,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
-enum class UpdatePhase { Idle, Checking, Current, Available, Downloading, Verifying, Ready, Installing }
+enum class UpdatePhase { Idle, Checking, Current, Available, Downloading, Verifying, Ready, Installing, Error }
 
 data class UpdateState(
     val currentVersion: String = BuildConfig.VERSION_NAME,
     val phase: UpdatePhase = UpdatePhase.Idle,
+    val channel: UpdateChannel = UpdateChannel.STABLE,
     val release: UpdateRelease? = null,
     val progress: Int = 0,
     val message: String? = null,
@@ -81,7 +82,8 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
     private val mutableState = MutableStateFlow(
         UpdateState(
             currentVersion = installedVersionName,
-            includePrerelease = prefs.includePrerelease || UpdatePreferencesStore.isPrereleaseVersion(installedVersionName),
+            channel = otaSettings.channel,
+            includePrerelease = otaSettings.channel != UpdateChannel.STABLE || UpdatePreferencesStore.isPrereleaseVersion(installedVersionName),
             isDevBuild = UpdatePreferencesStore.isPrereleaseVersion(installedVersionName),
             ignoredVersion = prefs.ignoredVersion,
             abiWarningMessage = if (ApkSafetyChecker.isArm64OnlyOn32BitProcess(app)) {
@@ -101,17 +103,18 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
         return cm.isActiveNetworkMetered
     }
 
-    fun setIncludePrerelease(enabled: Boolean) {
-        if (UpdatePreferencesStore.isPrereleaseVersion(BuildConfig.VERSION_NAME)) return
-        setChannel(if (enabled) UpdateChannel.DEV else UpdateChannel.STABLE)
-    }
-
     fun setChannel(channel: UpdateChannel, explicitIntervalHours: Int? = null): Int {
         val nextInterval = otaSettings.setChannel(channel, explicitIntervalHours)
         EcosystemConfigStore.get(app).update { it.copy(updateChannel = channel.wire) }
         LauncherOtaScheduler.reschedule(app)
-        mutableState.update { it.copy(includePrerelease = channel != UpdateChannel.STABLE) }
-        check()
+        mutableState.update {
+            it.copy(
+                channel = channel,
+                includePrerelease = channel != UpdateChannel.STABLE,
+                release = if (it.phase == UpdatePhase.Available || it.phase == UpdatePhase.Current || it.phase == UpdatePhase.Error) null else it.release,
+            )
+        }
+        check(replaceInFlight = true)
         return nextInterval
     }
 
@@ -157,25 +160,31 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
         }
     }
 
-    fun check() {
+    fun check(replaceInFlight: Boolean = false) {
         if (busy()) {
-            mutableState.update { it.copy(message = "An update operation is already running…") }
-            return
+            if (replaceInFlight && state.value.phase == UpdatePhase.Checking) {
+                generation.incrementAndGet()
+                operation?.cancel()
+                operation = null
+            } else {
+                mutableState.update { it.copy(message = "An update operation is already running…") }
+                return
+            }
         }
         val epoch = generation.incrementAndGet()
         start(epoch) {
             deleteReadyFile()
-            val includePre = prefs.includePrerelease || UpdatePreferencesStore.isPrereleaseVersion(installedVersionName)
+            val channel = if (UpdatePreferencesStore.isPrereleaseVersion(installedVersionName)) UpdateChannel.DEV else otaSettings.channel
+            val includePre = channel != UpdateChannel.STABLE
             mutableState.update {
                 it.copy(
-                    currentVersion = installedVersionName, phase = UpdatePhase.Checking,
-                    message = "Checking for updates…", includePrerelease = includePre,
+                    currentVersion = installedVersionName, phase = UpdatePhase.Checking, channel = channel,
+                    message = "Checking for updates (${channel.wire})…", includePrerelease = includePre,
                     ignoredVersion = prefs.ignoredVersion,
                 )
             }
             val deviceAbi = BuildConfig.TARGET_ABI.takeIf { it != "universal" } ?: ApkSafetyChecker.preferredDeviceAbi()
             val ownerRepo = EcosystemConfigStore.get(app).current.launcherRepo.trim().ifBlank { ProjectIdentityDefaults.REPO_SLUG }
-            val channel = if (UpdatePreferencesStore.isPrereleaseVersion(installedVersionName)) UpdateChannel.DEV else otaSettings.channel
             val checked = withTimeout(30_000) {
                 repository.check(
                     ownerRepo = ownerRepo, installedVersion = installedVersionName, channel = channel,
@@ -232,13 +241,19 @@ class UpdateController(context: Context, private val scope: CoroutineScope, priv
                     }
                 }
                 is AppUpdateCheck.Failed -> {
-                    val detail = if (checked.reason == "no_matching_asset") {
-                        val tag = checked.lastKnown?.tagName ?: "new release"
-                        "Found $tag, but no matching APK asset for this device (${if (BuildConfig.TV_ONLY) "tv" else "phone"}/${deviceAbi ?: "unknown"})."
-                    } else {
-                        "Update check failed (${checked.reason}). Check your connection and try again."
+                    val detail = when (checked.reason) {
+                        "fallback_missing_assets" -> {
+                            val tag = checked.lastKnown?.tagName ?: "a newer release"
+                            "GitHub API rate-limited; detected $tag without download assets yet. Please retry shortly."
+                        }
+                        "no_matching_asset" -> {
+                            val tag = checked.lastKnown?.tagName ?: "new release"
+                            "Found $tag, but no matching APK asset for this device (${if (BuildConfig.TV_ONLY) "tv" else "phone"}/${deviceAbi ?: "unknown"})."
+                        }
+                        else -> "Update check failed (${checked.reason}). Check your connection and try again."
                     }
-                    throw UpdateException(detail)
+                    mutableState.update { it.copy(phase = UpdatePhase.Error, channel = channel, message = detail) }
+                    return@start
                 }
             }
         }

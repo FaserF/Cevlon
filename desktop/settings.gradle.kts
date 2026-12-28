@@ -112,6 +112,7 @@ if (localDesktopPackagesDir.resolve("settings.gradle.kts").exists()) {
             substitute(module("de.faserf:desktop-linux-core")).using(project(":desktop-linux-core"))
             substitute(module("de.faserf:tv-ui-core-desktop")).using(project(":tv-ui-core"))
             substitute(module("de.faserf:desktop-remote-agent")).using(project(":desktop-remote-agent"))
+            substitute(module("de.faserf:desktop-updater-core")).using(project(":desktop-updater-core"))
         }
     }
 }
