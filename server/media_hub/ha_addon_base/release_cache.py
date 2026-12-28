@@ -31,11 +31,9 @@ def _compute_rate_limit_wait(headers: Any, now: float) -> float:
         try:
             delta = parsedate_to_datetime(retry_after).timestamp() - now
             return max(60.0, min(delta, 86400.0))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             _LOGGER.debug("Ignoring unparseable Retry-After header: %s", retry_after)
-    reset = str(
-        headers.get("X-RateLimit-Reset") or headers.get("x-ratelimit-reset") or ""
-    ).strip()
+    reset = str(headers.get("X-RateLimit-Reset") or headers.get("x-ratelimit-reset") or "").strip()
     if reset.isdigit():
         return max(60.0, min(float(int(reset) - int(now)), 86400.0))
     return 3600.0
@@ -110,12 +108,21 @@ class ETagReleaseCache:
         return headers
 
     def _should_use_cached(self, entry: dict[str, Any] | None, *, now: float, force: bool) -> bool:
-        if not entry or "data" not in entry:
+        if not entry:
             return False
         if float(entry.get("next_allowed_at") or 0.0) > now:
             return True
+        if "data" not in entry:
+            return False
         age = now - float(entry.get("checked_at") or 0.0)
         return age < (self.force_cooldown_seconds if force else self.ttl_seconds)
+
+    def is_rate_limited(self, url: str, *, now: float | None = None) -> bool:
+        ts = time.time() if now is None else now
+        entry = self.get_entry(url)
+        return bool(
+            entry and entry.get("last_status") in (403, 429) and float(entry.get("next_allowed_at") or 0.0) > ts
+        )
 
     def _store(self, url: str, data: Any, etag: str, now: float) -> None:
         with self._lock:
@@ -128,11 +135,13 @@ class ETagReleaseCache:
             }
             self._save()
 
-    def _record_backoff(self, url: str, wait_seconds: float, now: float, *, step: int) -> None:
+    def _record_backoff(self, url: str, wait_seconds: float, now: float, *, step: int, status: int = 0) -> None:
         with self._lock:
             cur = self._entries.setdefault(url, {})
             cur["next_allowed_at"] = now + wait_seconds
             cur["backoff_step"] = step
+            if status:
+                cur["last_status"] = status
             self._save()
 
     def _touch(self, url: str, now: float) -> None:
@@ -156,7 +165,7 @@ class ETagReleaseCache:
         ts = time.time() if now is None else now
         entry = self.get_entry(url)
         if self._should_use_cached(entry, now=ts, force=force):
-            return entry["data"] if entry else None
+            return entry.get("data") if entry else None
 
         etag = str(entry.get("etag") or "") if entry else ""
         req_headers = self._build_headers(headers, etag=etag)
@@ -170,12 +179,12 @@ class ETagReleaseCache:
                 if resp.status_code == 429 or rem in ("", "0"):
                     wait = _compute_rate_limit_wait(resp.headers, ts)
                     step = int((entry or {}).get("backoff_step") or 0)
-                    self._record_backoff(url, wait, ts, step=step)
+                    self._record_backoff(url, wait, ts, step=step, status=resp.status_code)
                 return entry["data"] if entry is not None and "data" in entry else None
             if resp.status_code >= 400:
                 step = int((entry or {}).get("backoff_step") or 0) + 1
                 wait = min(_BACKOFF_BASE_SECONDS * (2 ** (step - 1)), _BACKOFF_MAX_SECONDS)
-                self._record_backoff(url, wait, ts, step=step)
+                self._record_backoff(url, wait, ts, step=step, status=resp.status_code)
                 return entry["data"] if entry is not None and "data" in entry else None
             data = resp.json()
             new_etag = str(resp.headers.get("ETag") or resp.headers.get("etag") or "")

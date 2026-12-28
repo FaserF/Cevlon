@@ -344,6 +344,10 @@ app.include_router(build_public_router(state))
 app.include_router(build_ha_bridge_router(state))
 app.include_router(build_mcp_router(state))
 app.include_router(build_tv_studio_router(state))
+
+from .unified_observability import attach_unified_observability  # noqa: E402
+
+attach_unified_observability(app, state, _get_media_user)
 if STATIC_DIR.is_dir():
     assets_dir = STATIC_DIR / "assets"
     if assets_dir.is_dir():

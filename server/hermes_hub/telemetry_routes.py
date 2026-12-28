@@ -16,6 +16,7 @@ telemetry_routes = web.RouteTableDef()
 
 
 @telemetry_routes.post("/api/telemetry/client")
+@telemetry_routes.post("/api/logs/client")
 async def telemetry_client(request: web.Request) -> web.Response:
     """Ingest browser / Mini App / Android JS & runtime error events."""
     uid = _uid(request)
@@ -24,8 +25,15 @@ async def telemetry_client(request: web.Request) -> web.Response:
     except Exception:
         return web.json_response({"error": "Malformed JSON payload"}, status=400)
     ua = request.headers.get("User-Agent", "")
+    if isinstance(body, dict) and isinstance(body.get("events"), list):
+        accepted = 0
+        for ev in body["events"][:20]:
+            if isinstance(ev, dict):
+                record_client_telemetry(user_id=uid, payload=ev, user_agent=ua)
+                accepted += 1
+        return web.json_response({"ok": True, "accepted": accepted})
     entry = record_client_telemetry(user_id=uid, payload=body if isinstance(body, dict) else {}, user_agent=ua)
-    return web.json_response({"ok": True, "logged": entry.get("ts")})
+    return web.json_response({"ok": True, "logged": entry.get("ts"), "accepted": 1})
 
 
 @telemetry_routes.get("/api/logs")

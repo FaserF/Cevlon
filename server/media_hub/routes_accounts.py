@@ -158,4 +158,46 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         return _get_store(state).delete_account(principal.user_id, norm, device_id=device_id)
 
+    @router.post("/api/v1/accounts/sync/github/device/start")
+    async def github_device_start(principal: AuthPrincipal = user_dep) -> dict[str, Any]:
+        _require_non_guest(principal)
+        import asyncio
+
+        from faserf_addon_sdk import AddonIssueReporter, IssueReporterSettings
+
+        reporter = getattr(state, "issue_reporter", None) or AddonIssueReporter(
+            IssueReporterSettings(app_name="Cevlon")
+        )
+        return await asyncio.to_thread(reporter.start_device_flow)
+
+    @router.post("/api/v1/accounts/sync/github/device/poll")
+    async def github_device_poll(body: dict[str, Any], principal: AuthPrincipal = user_dep) -> dict[str, Any]:
+        _require_non_guest(principal)
+        import asyncio
+
+        from faserf_addon_sdk import AddonIssueReporter, IssueReporterSettings
+
+        reporter = getattr(state, "issue_reporter", None) or AddonIssueReporter(
+            IssueReporterSettings(app_name="Cevlon")
+        )
+        res = await asyncio.to_thread(reporter.poll_device_flow, str(body.get("device_code") or ""))
+        if res.get("ok") and res.get("access_token"):
+            user = dict(res.get("user") or {})
+            login = str(user.get("login") or "")
+            _get_store(state).upsert_accounts(
+                principal.user_id,
+                {
+                    "github": {
+                        "enabled": True,
+                        "username": login,
+                        "display_name": str(user.get("name") or login or "GitHub"),
+                        "metadata": {"auth_mode": "device_flow", "avatar_url": str(user.get("avatar_url") or "")},
+                        "credentials": {"access_token": str(res["access_token"])},
+                    }
+                },
+                device_id=str(body.get("device_id") or "hub"),
+            )
+            res.pop("access_token", None)
+        return res
+
     return router

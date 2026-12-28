@@ -303,6 +303,7 @@ PRESETS: dict[str, dict[str, Any]] = {
                 "dynamic_color_enabled": True,
                 "dbf_walk_time_minutes": 5,
                 "dbf_auto_location_enabled": True,
+                "auto_report_issues": True,
             },
             "tv": {
                 "tv_home_tab_enabled": True,

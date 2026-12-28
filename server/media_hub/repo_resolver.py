@@ -142,15 +142,11 @@ async def _resolve_gitlab_repo(
     cache: ETagReleaseCache | None = None,
     force: bool = False,
 ) -> dict[str, Any] | None:
+    active_cache = cache or _DEFAULT_CACHE
     for branch in ("HEAD", "main", "master"):
+        idx_url = f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/index.json"
         if repo_url not in _SINGLE_EXT_REPOS:
-            idx = await _fetch_json(
-                client,
-                f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/index.json",
-                headers,
-                cache=cache,
-                force=force,
-            )
+            idx = await _fetch_json(client, idx_url, headers, cache=active_cache, force=force)
             if idx and isinstance(idx.get("extensions"), list):
                 return {
                     "url": repo_url,
@@ -158,17 +154,16 @@ async def _resolve_gitlab_repo(
                     "extensions": list(idx["extensions"]),
                     "error": None,
                 }
-        manifest = await _fetch_json(
-            client,
-            f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/manifest.json",
-            headers,
-            cache=cache,
-            force=force,
-        )
+            if active_cache.is_rate_limited(idx_url):
+                return None
+        man_url = f"https://gitlab.com/{owner}/{repo}/-/raw/{branch}/manifest.json"
+        manifest = await _fetch_json(client, man_url, headers, cache=active_cache, force=force)
         if manifest and manifest.get("id"):
             _SINGLE_EXT_REPOS.add(repo_url)
             zip_url = f"https://gitlab.com/{owner}/{repo}/-/archive/{branch}/{repo}-{branch}.zip"
             return _synthesized_feed(repo_url, owner, manifest, zip_url)
+        if active_cache.is_rate_limited(man_url):
+            return None
     return None
 
 

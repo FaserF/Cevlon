@@ -15,6 +15,7 @@ from urllib.parse import urlencode
 import aiohttp
 from aiohttp import web
 
+from .account_providers import SUPPORTED_PROVIDERS
 from .auth import request_user
 from .config import DATA_DIR, PUBLIC_URL
 from .live_sync import publish_sync_event
@@ -55,26 +56,7 @@ _SPOTIFY_SCOPES = (
     "user-read-recently-played"
 )
 
-SUPPORTED_PROVIDERS: dict[str, dict[str, Any]] = {
-    "spotify": {
-        "id": "spotify",
-        "name": "Spotify",
-        "auth_modes": ["oauth", "sp_dc"],
-        "description": "Spotify catalog, library, collaborative playlists, and Connect routing",
-    },
-    "ytmusic": {
-        "id": "ytmusic",
-        "name": "YouTube Music",
-        "auth_modes": ["cookie", "oauth"],
-        "description": "YouTube Music Home shelves, Speed Dial, Library, and playback",
-    },
-    "soundcloud": {
-        "id": "soundcloud",
-        "name": "SoundCloud",
-        "auth_modes": ["token", "username"],
-        "description": "SoundCloud Free streaming, public Likes/Playlists, and optional oauth_token",
-    },
-}
+__all__ = ["SUPPORTED_PROVIDERS", "account_routes", "get_linked_account"]
 
 
 def _read_vault() -> dict[str, Any]:
@@ -326,7 +308,7 @@ async def api_link_account(request: web.Request) -> web.Response:
     provider = request.match_info["provider"]
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)
@@ -421,7 +403,7 @@ async def api_ytmusic_verify(request: web.Request) -> web.Response:
     uid = request_user(request)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)
@@ -460,7 +442,7 @@ async def api_soundcloud_verify(request: web.Request) -> web.Response:
     uid = request_user(request)
     try:
         body = await request.json()
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         return web.json_response({"error": "invalid json"}, status=400)
     if not isinstance(body, dict):
         return web.json_response({"error": "json object required"}, status=400)
@@ -490,5 +472,14 @@ async def api_soundcloud_verify(request: web.Request) -> web.Response:
                         {"ok": False, "error": f"SoundCloud profile HTTP {resp.status}"}, status=404
                     )
 
-    accounts = await link_user_account(uid, "soundcloud", {"display_name": resolved_name, "auth_mode": "token" if token else "username", "access_token": token, "username": username})
+    accounts = await link_user_account(
+        uid,
+        "soundcloud",
+        {
+            "display_name": resolved_name,
+            "auth_mode": "token" if token else "username",
+            "access_token": token,
+            "username": username,
+        },
+    )
     return web.json_response({"ok": True, "accounts": accounts})

@@ -257,23 +257,32 @@ class DatabaseManager:
             self._sqlite_conn = None
 
     async def execute(self, sql_sqlite: str, params: tuple[Any, ...] = (), sql_mysql: str | None = None) -> None:
-        if self.backend == "mariadb" and self._mysql_pool is not None:
-            query = (sql_mysql or sql_sqlite).replace("?", "%s")
-            async with self._mysql_pool.acquire() as conn:
-                async with conn.cursor() as cur:
-                    await cur.execute(query, params)
-            return
+        try:
+            if self.backend == "mariadb" and self._mysql_pool is not None:
+                query = (sql_mysql or sql_sqlite).replace("?", "%s")
+                async with self._mysql_pool.acquire() as conn:
+                    async with conn.cursor() as cur:
+                        await cur.execute(query, params)
+                return
 
-        if self._sqlite_conn is None:
-            return
-        async with self._sqlite_lock:
+            if self._sqlite_conn is None:
+                return
+            async with self._sqlite_lock:
 
-            def _run() -> None:
-                assert self._sqlite_conn is not None
-                self._sqlite_conn.execute(sql_sqlite, params)
-                self._sqlite_conn.commit()
+                def _run() -> None:
+                    assert self._sqlite_conn is not None
+                    self._sqlite_conn.execute(sql_sqlite, params)
+                    self._sqlite_conn.commit()
 
-            await asyncio.to_thread(_run)
+                await asyncio.to_thread(_run)
+        except Exception as exc:
+            logger.error(
+                "Database error during execute: %s",
+                exc,
+                exc_info=True,
+                extra={"origin": "backend", "component": "database"},
+            )
+            raise
 
     async def fetch_all(self, sql: str, params: tuple[Any, ...] = ()) -> list[dict[str, Any]]:
         if self.backend == "mariadb" and self._mysql_pool is not None:
@@ -329,7 +338,7 @@ class DatabaseManager:
             await self.execute("DELETE FROM stream_cache WHERE cache_key = ?", (row["cache_key"],))
             local_path = row.get("local_path") or ""
             if local_path:
-                Path(local_path).unlink(missing_ok=True)
+                await asyncio.to_thread(Path(local_path).unlink, missing_ok=True)
             total_bytes -= int(row.get("size_bytes") or 0)
             removed += 1
         return removed

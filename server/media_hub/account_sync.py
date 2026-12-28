@@ -20,6 +20,7 @@ _LOGGER = logging.getLogger("media_hub.account_sync")
 
 KNOWN_SYNC_PROVIDERS: frozenset[str] = frozenset(
     {
+        "github",
         "home_assistant",
         "jellyfin",
         "seerr",

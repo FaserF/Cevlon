@@ -118,7 +118,7 @@ class AudioPipeline:
                     await proc.wait()
 
     def discover_chromecasts(self, timeout: float = 3.5, *, force_refresh: bool = False) -> list[dict[str, Any]]:
-        """Discover Cast targets on the LAN using pychromecast (>=14 safe, 30s cache)."""
+        """Discover Cast targets on the LAN using pychromecast CastBrowser (no deprecated helpers)."""
         import time
 
         now = time.monotonic()
@@ -126,36 +126,46 @@ class AudioPipeline:
         cache_ts = float(getattr(self, "_cast_cache_ts", 0.0))
         if not force_refresh and cached is not None and (now - cache_ts) < 30.0:
             return list(cached)
+        browser = None
+        zconf = None
         try:
             import pychromecast
+            from pychromecast.discovery import CastBrowser, SimpleCastListener
+            from zeroconf import Zeroconf
 
-            chromecasts, browser = pychromecast.get_chromecasts(timeout=timeout)
+            zconf = Zeroconf()
+            listener = SimpleCastListener()
+            browser = CastBrowser(listener, zconf)
+            browser.start_discovery()
+            time.sleep(max(0.5, min(float(timeout), 8.0)))
             devices: list[dict[str, Any]] = []
             self._cast_devices.clear()
-            for cc in chromecasts:
-                uuid_str = str(cc.uuid)
-                info = getattr(cc, "cast_info", None)
-                name = str(getattr(info, "friendly_name", None) or getattr(cc, "name", None) or uuid_str).strip()
-                model = str(
-                    getattr(info, "model_name", None) or getattr(cc, "model_name", None) or "Chromecast"
-                ).strip()
+            for uuid_obj, info in list(getattr(browser, "devices", {}).items()):
+                uuid_str = str(uuid_obj)
+                name = str(getattr(info, "friendly_name", None) or uuid_str).strip()
+                model = str(getattr(info, "model_name", None) or "Chromecast").strip()
+                host = str(getattr(info, "host", "") or "")
+                port = int(getattr(info, "port", 8009) or 8009)
+                cc = pychromecast.get_chromecast_from_cast_info(info, zconf)
                 self._cast_devices[uuid_str] = cc
-                devices.append(
-                    {
-                        "id": uuid_str,
-                        "name": name,
-                        "model": model,
-                        "host": str(getattr(info, "host", "") or ""),
-                        "port": int(getattr(info, "port", 8009) or 8009),
-                    }
-                )
-            browser.stop_discovery()
+                devices.append({"id": uuid_str, "name": name, "model": model, "host": host, "port": port})
             self._cast_cache = list(devices)
             self._cast_cache_ts = now
             return devices
         except Exception as exc:  # noqa: BLE001
             _LOGGER.warning("Chromecast discovery unavailable: %s", exc)
             return list(cached) if cached else []
+        finally:
+            if browser is not None:
+                try:
+                    browser.stop_discovery()
+                except Exception as exc:  # noqa: BLE001
+                    _LOGGER.debug("CastBrowser stop warning: %s", exc)
+            if zconf is not None:
+                try:
+                    zconf.close()
+                except Exception as exc:  # noqa: BLE001
+                    _LOGGER.debug("Zeroconf close warning: %s", exc)
 
     def cast_url(self, device_id: str, stream_url: str, *, title: str = APP_DISPLAY_NAME) -> bool:
         """Cast an authenticated audio stream URL to a discovered Chromecast device."""

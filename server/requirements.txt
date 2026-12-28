@@ -25,8 +25,8 @@ websockets>=13.0
 yt-dlp>=2026.1.0
 zeroconf>=0.135.0
 faserf-ai-core @ git+https://github.com/FaserF/repo-template.git@v12#subdirectory=packages/faserf-ai-core
-faserf-addon-sdk @ git+https://github.com/FaserF/repo-template.git@e7921873#subdirectory=packages/faserf-addon-sdk
-faserf-update-core @ git+https://github.com/FaserF/repo-template.git@e7921873#subdirectory=packages/faserf-update-core
+faserf-addon-sdk @ git+https://github.com/FaserF/repo-template.git@dc9b4d82#subdirectory=packages/faserf-addon-sdk
+faserf-update-core @ git+https://github.com/FaserF/repo-template.git@dc9b4d82#subdirectory=packages/faserf-update-core
 # Optional SwitchCraft & Morphe single-container dependencies (opt-in at runtime)
 boto3>=1.35.0
 olefile>=0.47

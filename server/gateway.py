@@ -56,6 +56,12 @@ KEY_HTTP_SESSION = web.AppKey("http", aiohttp.ClientSession)
 
 MEDIA_HUB_PREFIXES: tuple[str, ...] = (
     "/api/mcp",
+    "/api/issue-reporter/",
+    "/api/logs/client",
+    "/api/logs/download",
+    "/api/logs/export/",
+    "/api/logs/level",
+    "/api/logs/stream",
     "/api/media/",
     "/api/playback/",
     "/api/extensions/",
@@ -231,7 +237,12 @@ def create_gateway_app(
     app[KEY_STATIC_DIR] = resolved_static
 
     async def on_startup(application: web.Application) -> None:
-        application[KEY_HTTP_SESSION] = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120))
+        # Keepalive below uvicorn's 5s default prevents "Cannot write to closing transport".
+        connector = aiohttp.TCPConnector(keepalive_timeout=4.0)
+        application[KEY_HTTP_SESSION] = aiohttp.ClientSession(
+            connector=connector,
+            timeout=aiohttp.ClientTimeout(total=120),
+        )
 
     async def on_cleanup(application: web.Application) -> None:
         session: aiohttp.ClientSession | None = application.get(KEY_HTTP_SESSION)
@@ -353,50 +364,68 @@ def create_gateway_app(
 
         body = await request.read() if request.can_read_body else None
         session: aiohttp.ClientSession = request.app[KEY_HTTP_SESSION]
-        try:
-            async with session.request(
-                request.method,
-                target_url,
-                headers=fwd_headers,
-                data=body,
-                allow_redirects=False,
-            ) as upstream_resp:
-                skip_resp = set(HOP_BY_HOP_HEADERS) | {"set-cookie"}
-                if "content-encoding" in {k.lower() for k in upstream_resp.headers}:
-                    # aiohttp auto-decompresses upstream responses when reading chunks.
-                    skip_resp |= {"content-encoding", "content-length"}
-                resp_headers = {k: v for k, v in upstream_resp.headers.items() if k.lower() not in skip_resp}
-                if request.path.startswith("/api/v1/stream/"):
-                    resp_headers.setdefault(
-                        "Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length"
-                    )
-                stream = web.StreamResponse(status=upstream_resp.status, headers=resp_headers)
-                subapp_cfg = load_subapp_config(get_subapp_yaml_config())
-                for cookie_val in upstream_resp.headers.getall("Set-Cookie", []):
-                    rewritten = (
-                        rewrite_sso_set_cookie(cookie_val, subapp_cfg.sso_cookie_domain)
-                        if subapp_cfg.sso_cookie_domain
-                        else cookie_val
-                    )
-                    stream.headers.add("Set-Cookie", rewritten)
-                await stream.prepare(request)
-                try:
-                    async for chunk in upstream_resp.content.iter_chunked(64 * 1024):
-                        await stream.write(chunk)
-                    await stream.write_eof()
-                except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, RuntimeError) as exc:
-                    msg = str(exc).lower()
-                    if (
-                        isinstance(exc, RuntimeError)
-                        and "closing transport" not in msg
-                        and "client disconnected" not in msg
-                    ):
-                        raise
-                    log.debug("Client disconnected during proxied %s stream (%s)", service, _redact_url(target_url))
-                return stream
-        except aiohttp.ClientError as exc:
-            log.warning("Upstream %s unavailable (%s): %s", service, _redact_url(target_url), exc)
-            return web.json_response({"error": "upstream_unavailable", "service": service}, status=502)
+        idempotent = request.method.upper() in ("GET", "HEAD")
+        max_attempts = 2 if idempotent else 1
+        last_exc: Exception | None = None
+        for attempt in range(max_attempts):
+            try:
+                async with session.request(
+                    request.method,
+                    target_url,
+                    headers=fwd_headers,
+                    data=body,
+                    allow_redirects=False,
+                ) as upstream_resp:
+                    skip_resp = set(HOP_BY_HOP_HEADERS) | {"set-cookie"}
+                    if "content-encoding" in {k.lower() for k in upstream_resp.headers}:
+                        skip_resp |= {"content-encoding", "content-length"}
+                    resp_headers = {k: v for k, v in upstream_resp.headers.items() if k.lower() not in skip_resp}
+                    if request.path.startswith("/api/v1/stream/"):
+                        resp_headers.setdefault(
+                            "Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length"
+                        )
+                    stream = web.StreamResponse(status=upstream_resp.status, headers=resp_headers)
+                    subapp_cfg = load_subapp_config(get_subapp_yaml_config())
+                    for cookie_val in upstream_resp.headers.getall("Set-Cookie", []):
+                        rewritten = (
+                            rewrite_sso_set_cookie(cookie_val, subapp_cfg.sso_cookie_domain)
+                            if subapp_cfg.sso_cookie_domain
+                            else cookie_val
+                        )
+                        stream.headers.add("Set-Cookie", rewritten)
+                    await stream.prepare(request)
+                    try:
+                        async for chunk in upstream_resp.content.iter_chunked(64 * 1024):
+                            await stream.write(chunk)
+                        await stream.write_eof()
+                    except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, RuntimeError) as exc:
+                        msg = str(exc).lower()
+                        if (
+                            isinstance(exc, RuntimeError)
+                            and "closing transport" not in msg
+                            and "client disconnected" not in msg
+                        ):
+                            raise
+                        log.debug("Client disconnected during proxied %s stream (%s)", service, _redact_url(target_url))
+                    return stream
+            except (aiohttp.ClientError, RuntimeError) as exc:
+                last_exc = exc
+                msg = str(exc).lower()
+                is_closing = (
+                    isinstance(exc, (aiohttp.ServerDisconnectedError, aiohttp.ClientOSError))
+                    or "closing transport" in msg
+                )
+                if request.transport is None or request.transport.is_closing():
+                    log.debug("Client transport closed before upstream response (%s)", _redact_url(target_url))
+                    return web.Response(status=499)
+                if idempotent and is_closing and attempt + 1 < max_attempts:
+                    continue
+                if isinstance(exc, RuntimeError) and "closing transport" not in msg:
+                    raise
+                log.warning("Upstream %s unavailable (%s): %s", service, _redact_url(target_url), exc)
+                return web.json_response({"error": "upstream_unavailable", "service": service}, status=502)
+        log.warning("Upstream %s unavailable (%s): %s", service, _redact_url(target_url), last_exc)
+        return web.json_response({"error": "upstream_unavailable", "service": service}, status=502)
 
     from server.gateway_subapps import register_subapp_routes
 
