@@ -262,8 +262,11 @@ internal fun MainActivityRootContent(
                             var phoneBackdropProvider by remember { mutableStateOf<() -> Float>({ 0f }) }
                             var phoneParallaxProvider by remember { mutableStateOf<() -> Float>({ 0f }) }
                             LaunchedEffect(isPhoneMode) { configureWindowMode(isPhoneMode) }
-                            val bgUrl = if (unifiedWall.sourceMode == WallpaperSourceMode.Local) state.displayedWallpaperUri ?: unifiedWall.currentUrl
-                            else unifiedWall.currentUrl.ifBlank { state.displayedWallpaperUri }
+                            val bgUrl = when (unifiedWall.sourceMode) {
+                                WallpaperSourceMode.Local -> state.displayedWallpaperUri ?: unifiedWall.currentUrl
+                                WallpaperSourceMode.Url -> unifiedWall.customUrl.ifBlank { state.displayedWallpaperUri ?: unifiedWall.currentUrl }
+                                else -> unifiedWall.currentUrl.ifBlank { state.displayedWallpaperUri }
+                            }
                             TvBackdropSlot(
                                 backdropFocus = backdropFocus,
                                 heroBrowse = heroBrowse,

@@ -71,10 +71,30 @@ class MainActivity : ComponentActivity() {
         }
     }
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null && model.canManage()) model.selectWallpaperFolder(uri.toString())
+        if (uri != null && model.canManage()) {
+            model.selectWallpaperFolder(uri.toString())
+            model.message("Wallpaper folder saved")
+        }
     }
     private val wallpaperPicker = activityResultRegistry.register("wallpaper.photos", this, ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        if (uris.isNotEmpty() && model.canManage()) model.addWallpaperPhotos(uris.map(Uri::toString))
+        if (uris.isNotEmpty() && model.canManage()) {
+            val uriStrings = uris.map(Uri::toString)
+            model.addWallpaperPhotos(uriStrings)
+            val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
+            if (isPhone) {
+                val chosen = uriStrings.last()
+                lifecycleScope.launch {
+                    val res = app.flick.tv.style.WallpaperSystemApplier.applySystemWallpaper(
+                        this@MainActivity,
+                        chosen,
+                        de.faserf.wallpaperstyle.SystemWallpaperTarget.HOME_SCREEN,
+                    )
+                    model.message(res.fold({ "Wallpaper saved & applied" }, { "Saved in launcher (system apply failed: ${it.message})" }))
+                }
+            } else {
+                model.message("Wallpaper saved")
+            }
+        }
     }
     private val themePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null && model.canManage()) model.importTheme(uri)
@@ -282,6 +302,11 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
         if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+        if (de.faserf.hamqtt.LauncherNotificationListenerService.instance != null) {
+            lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { de.faserf.hamqtt.LauncherNotificationListenerService.refreshMediaSession(this@MainActivity) }
+            }
+        }
         scheduleAliasSync()
     }
     override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); super.onPause() }

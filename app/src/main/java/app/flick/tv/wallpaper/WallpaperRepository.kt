@@ -124,7 +124,14 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
             val latest = settings.value
             val merged = validate(mergeWallpaperChanges(latest, before, requested))
             require(merged.folderUri == latest.folderUri || merged.folderUri == null) { "Choose photo folders using Android's folder picker" }
-            persist(merged, if (merged.folderUri == null) emptyList() else folderCache)
+            val photoChanged = before.photos != requested.photos
+            val prefer = if (photoChanged) merged.photos.lastOrNull()?.uri else null
+            persist(
+                merged,
+                if (merged.folderUri == null) emptyList() else folderCache,
+                preferUri = prefer,
+                syncMode = photoChanged,
+            )
         }
     }
 
@@ -141,7 +148,7 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
                 currentCoroutineContext().ensureActive()
                 val latest = settings.value
                 val merged = validate(latest.copy(photos = mergeSelectedPhotos(latest.photos, selected)))
-                persist(merged, folderCache)
+                persist(merged, folderCache, preferUri = selected.last(), syncMode = true)
             }
         } catch (failure: Exception) {
             releaseUnusedReadPermissions(acquired)
@@ -159,7 +166,7 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
             changes.withLock {
                 currentCoroutineContext().ensureActive()
                 val merged = validate(settings.value.copy(folderUri = uri))
-                persist(merged, photos)
+                persist(merged, photos, preferUri = photos.firstOrNull()?.uri, syncMode = true)
             }
         } catch (failure: Exception) {
             releaseUnusedReadPermissions(acquired)
@@ -194,7 +201,12 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
     }
 
     /** Finish the local commit and its StateFlow publication together, including cancellation at return. */
-    private suspend fun persist(value: WallpaperSettings, folder: List<WallpaperPhoto>) = withContext(NonCancellable + Dispatchers.IO) {
+    private suspend fun persist(
+        value: WallpaperSettings,
+        folder: List<WallpaperPhoto>,
+        preferUri: String? = null,
+        syncMode: Boolean = false,
+    ) = withContext(NonCancellable + Dispatchers.IO) {
         val previousSettings = preferences.getString("settings", null)
         val previousSnapshot = preferences.getString("folderSnapshot", null)
         val edit = preferences.edit().putString("settings", encode(value).toString())
@@ -206,7 +218,7 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
             throw IOException("Wallpaper settings could not be saved")
         }
         folderCache = folder
-        publish(value, folder)
+        publish(value, folder, preferUri = preferUri, syncMode = syncMode)
     }
 
     fun setIdle(isIdle: Boolean) { idle.value = isIdle }
@@ -248,14 +260,25 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
 
     fun close() { worker.cancel(); provider.shutdownNow() }
 
-    private fun publish(value: WallpaperSettings, folder: List<WallpaperPhoto>) {
+    private fun publish(
+        value: WallpaperSettings,
+        folder: List<WallpaperPhoto>,
+        preferUri: String? = null,
+        syncMode: Boolean = false,
+    ) {
         available = (value.photos + folder).distinctBy { it.uri }.take(MAX_PHOTOS)
         mutableSettings.value = value
-        val selected = available.firstOrNull { it.uri == current.value?.uri }
+        val selected = preferUri?.let { p -> available.firstOrNull { it.uri == p } }
+            ?: available.firstOrNull { it.uri == current.value?.uri }
             ?: if (value.shuffle) available.randomOrNull() else available.firstOrNull()
         mutableCurrent.value = selected
+        val nextMode = if (syncMode && selected != null) {
+            if (selected.uri.startsWith("http")) de.faserf.common.WallpaperSourceMode.Url
+            else de.faserf.common.WallpaperSourceMode.Local
+        } else null
         de.faserf.common.UnifiedWallpaperStore.updateSettings(
             context = app,
+            sourceMode = nextMode,
             intervalSeconds = value.intervalSeconds.coerceIn(15, 900),
             dimPercent = (value.dimAmount * 100f).toInt().coerceIn(10, 85),
             customUrl = selected?.uri?.takeIf { it.startsWith("http") }.orEmpty(),

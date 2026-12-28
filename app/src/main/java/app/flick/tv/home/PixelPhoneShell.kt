@@ -274,6 +274,7 @@ fun PixelPhoneShell(
                 if (!GeminiAppBridge.launch(context, GeminiLaunchAction.CAMERA_LENS)) onOpenQrLogin()
             },
             onOpenAi = { oneHandPulledDown = false; DeviceModeHelper.launchAiAssistant(context, cfg, onOpenHermes) },
+            onOpenHermes = { _ -> oneHandPulledDown = false; onOpenHermes() },
             onLongPressAi = { oneHandPulledDown = false; GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE) },
             modifier = if (isRail) Modifier else Modifier
                 .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity) { oneHandPulledDown = !oneHandPulledDown }

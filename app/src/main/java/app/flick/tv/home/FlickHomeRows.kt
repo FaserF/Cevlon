@@ -96,6 +96,8 @@ internal data class FlickHomeRowContext(
     val onOpenPluginLink: (String) -> Unit = {},
     val pluginQuickBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
     val rowFocusRestorer: (String) -> FocusRequester = { FocusRequester.Default },
+    val nowPlayingEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope = de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
+    val unifiedMediaActions: app.flick.tv.media.UnifiedMediaActions? = null,
 )
 /**
  * Renders every visible TV Home channel in the exact Projectivy-style personalized order,
@@ -215,27 +217,18 @@ internal fun LazyListScope.renderFlickHomeRows(
                 if (!ctx.child && hero != null && hero.items.isNotEmpty()) {
                     val itemKey = "hero-carousel"
                     item(key = itemKey, contentType = "hero_carousel") {
-                        androidx.compose.runtime.LaunchedEffect(hero.items) {
-                            de.faserf.common.notify.LauncherNotificationHub.updateHeroExcludedTitles(
-                                hero.items.map { it.title }.toSet(),
-                            )
-                        }
+                        androidx.compose.runtime.LaunchedEffect(hero.items) { de.faserf.common.notify.LauncherNotificationHub.updateHeroExcludedTitles(hero.items.map { it.title }.toSet()) }
                         WrapChannel(itemKey) { startPad ->
-                            HeroCarouselRow(
-                                items = hero.items,
-                                activeIndex = hero.browse.index,
-                                direction = hero.browse.direction,
-                                enabled = ctx.backgroundEnabled,
-                                cardHeight = (248 * scale.coerceIn(0.88f, 1.15f)).dp,
-                                onStep = { hero.step(it) },
-                                onOpenDetail = ctx.onOpenHeroDetail,
-                                onHeroFocusChanged = { focused ->
-                                    hero.isHeroHighlighted = focused
-                                    if (focused) ctx.onActiveRowChange("hero_carousel")
-                                },
-                                modifier = Modifier
-                                    .padding(start = startPad, end = TvLayout.SafeHorizontal, top = 4.dp, bottom = 6.dp)
-                                    .then(ctx.homeFocus("hero:carousel", !showGutter, false, "hero_carousel", 0)),
+                            val hasActiveMedia = ctx.nowPlayingEnvelope.isActive && ctx.unifiedMediaActions != null
+                            TvSplitHeroStage(
+                                items = hero.items, activeIndex = hero.browse.index, direction = hero.browse.direction,
+                                enabled = ctx.backgroundEnabled, cardHeight = (248 * scale.coerceIn(0.88f, 1.15f)).dp,
+                                envelope = ctx.nowPlayingEnvelope, mediaActions = ctx.unifiedMediaActions,
+                                onStep = { hero.step(it) }, onOpenDetail = ctx.onOpenHeroDetail,
+                                onHeroFocusChanged = { focused -> hero.isHeroHighlighted = focused; if (focused) ctx.onActiveRowChange("hero_carousel") },
+                                heroModifier = ctx.homeFocus("hero:carousel", !showGutter && !hasActiveMedia, false, "hero_carousel", if (hasActiveMedia) 1 else 0),
+                                mediaCardPlayFocusModifier = ctx.homeFocus("media:hero:card", !showGutter, false, "hero_carousel", 0),
+                                modifier = Modifier.padding(start = startPad, end = TvLayout.SafeHorizontal, top = 4.dp, bottom = 6.dp),
                             )
                         }
                     }
@@ -324,7 +317,9 @@ internal fun LazyListScope.renderFlickHomeRows(
                 }
             }
             rowKey == "continue_watching" -> if (!ctx.child && ctx.state.settings.showContinue) {
-                if (ctx.state.continueItems.isNotEmpty()) {
+                val heroVisible = ctx.heroBrowse != null && ctx.heroBrowse.items.isNotEmpty()
+                val showContinueLeadMedia = !heroVisible && ctx.nowPlayingEnvelope.isActive && ctx.unifiedMediaActions != null
+                if (ctx.state.continueItems.isNotEmpty() || showContinueLeadMedia) {
                     val itemKey = "continue-watching"
                     item(key = itemKey, contentType = "continue_row") {
                         val shown = remember(ctx.state.continueItems, ch.maxItems) { ctx.state.continueItems.take(ch.maxItems) }
@@ -333,6 +328,13 @@ internal fun LazyListScope.renderFlickHomeRows(
                             val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
                             val headerAlpha = rowStyle.headerAlpha
                             val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
+                            val leadSlot: (@androidx.compose.runtime.Composable () -> Unit)? = if (showContinueLeadMedia) ({
+                                TvInlineContinueMediaCard(
+                                    envelope = ctx.nowPlayingEnvelope, mediaActions = ctx.unifiedMediaActions!!,
+                                    cardWidth = mediaWidth, cardHeight = (mediaWidth.value * 0.56f).coerceIn(112f, 152f).dp,
+                                    modifier = ctx.homeFocus("media:continue:lead", !showGutter, false, "continue_watching", 0),
+                                )
+                            }) else null
                             MediaContinueChannelBody(
                                 title = ch.customTitle.ifBlank { "Continue watching" }, showTitle = ch.showTitle,
                                 items = shown, keyPrefix = "show:", rowKey = "continue_watching",
@@ -342,6 +344,7 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 ctx = ctx, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA,
                                 aspectRatio = ch.aspectRatio, showSourceBadge = ch.showSourceBadge,
                                 showItemTitle = ch.showItemTitle, showProgress = ch.showProgress,
+                                leadMediaCard = leadSlot,
                             )
                         }
                     }

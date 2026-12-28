@@ -48,6 +48,11 @@ internal fun buildUnifiedNowPlayingEnvelope(
             durationMs = musicUi.durationMs.coerceAtLeast(track.durationMs).coerceAtLeast(0L),
             mediaId = track.id,
             canSwitchAudioVideo = true,
+            canSkipPrev = true,
+            canSkipNext = true,
+            isRetained = !musicUi.isPlaying,
+            canDismiss = true,
+            sessionFingerprint = "music:${track.id}:${track.title}",
         )
     }
     val videoEnv = videoUi?.activePlayingItem?.let { vid ->
@@ -68,6 +73,11 @@ internal fun buildUnifiedNowPlayingEnvelope(
             mediaId = vid.videoId.ifBlank { vid.id },
             streamUrl = vid.watchUrl,
             canSwitchAudioVideo = true,
+            canSkipPrev = false,
+            canSkipNext = false,
+            isRetained = !resolvedPlaying,
+            canDismiss = true,
+            sessionFingerprint = "video:${vid.videoId.ifBlank { vid.id }}",
         )
     } ?: videoUi?.nowPlayingSnapshot?.takeIf { it.title.isNotBlank() }?.let { snap ->
         NowPlayingEnvelope(
@@ -97,6 +107,13 @@ internal fun buildUnifiedNowPlayingEnvelope(
             durationMs = systemMedia.durationMs.coerceAtLeast(0L),
             packageName = systemMedia.packageName,
             canSwitchAudioVideo = false,
+            canSkipPrev = systemMedia.canSkipPrev,
+            canSkipNext = systemMedia.canSkipNext,
+            isRetained = systemMedia.isRetained,
+            canDismiss = true,
+            sessionFingerprint = systemMedia.sessionFingerprint.ifBlank {
+                "sys:${systemMedia.packageName}:${systemMedia.title}"
+            },
         )
     } else null
 
@@ -128,6 +145,91 @@ internal fun rememberActiveNowPlayingEnvelope(
 }
 
 /**
+ * Reusable action bundle driving Split Hero Stage, Continue lead card, Header pill, and Overlay bar
+ * from one unified dispatch path.
+ */
+data class UnifiedMediaActions(
+    val onOpenPlayer: () -> Unit,
+    val onTogglePlayPause: () -> Unit,
+    val onSkipPrevious: () -> Unit,
+    val onSkipNext: () -> Unit,
+    val onSwitchAudioVideo: () -> Unit,
+    val onDismiss: () -> Unit,
+)
+
+@Composable
+internal fun rememberUnifiedMediaActions(
+    ecosystem: FaserfEcosystemHost,
+    envelope: NowPlayingEnvelope,
+    onSwitchToVideo: (() -> Unit)? = null,
+): UnifiedMediaActions {
+    val context = LocalContext.current
+    return remember(ecosystem, envelope, onSwitchToVideo, context) {
+        UnifiedMediaActions(
+            onOpenPlayer = {
+                when (envelope.source) {
+                    NowPlayingSource.MUSIC -> ecosystem.openOverlay(EcosystemOverlay.Music)
+                    NowPlayingSource.VIDEO -> onSwitchToVideo?.invoke()
+                        ?: ecosystem.openVideoOrBridge(envelope.mediaId.ifBlank { null })
+                    NowPlayingSource.CINEMA -> ecosystem.openOverlay(
+                        EcosystemOverlay.Cinema(initialItemId = envelope.mediaId.ifBlank { null }),
+                    )
+                    NowPlayingSource.SYSTEM_MEDIA, NowPlayingSource.NONE -> {
+                        if (!LauncherNotificationListenerService.openActiveApp(context)) {
+                            ecosystem.openOverlay(EcosystemOverlay.Music)
+                        }
+                    }
+                }
+            },
+            onTogglePlayPause = {
+                when (envelope.source) {
+                    NowPlayingSource.MUSIC -> ecosystem.playbackController.togglePlayPause()
+                    else -> LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
+                }
+            },
+            onSkipPrevious = {
+                when (envelope.source) {
+                    NowPlayingSource.MUSIC -> ecosystem.playbackController.skipPrevious()
+                    else -> LauncherNotificationListenerService.sendTransportCommand(context, "previous")
+                }
+            },
+            onSkipNext = {
+                when (envelope.source) {
+                    NowPlayingSource.MUSIC -> ecosystem.playbackController.skipNext()
+                    else -> LauncherNotificationListenerService.sendTransportCommand(context, "next")
+                }
+            },
+            onSwitchAudioVideo = {
+                when (envelope.source) {
+                    NowPlayingSource.VIDEO -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(
+                        ecosystem = ecosystem,
+                        videoId = envelope.mediaId,
+                        title = envelope.title,
+                        streamUrl = envelope.streamUrl,
+                    )
+                    NowPlayingSource.MUSIC -> onSwitchToVideo?.invoke()
+                        ?: ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"))
+                    else -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"))
+                }
+            },
+            onDismiss = {
+                when (envelope.source) {
+                    NowPlayingSource.MUSIC -> {
+                        if (ecosystem.playbackController.uiState.value.isPlaying) {
+                            ecosystem.playbackController.togglePlayPause()
+                        }
+                    }
+                    NowPlayingSource.CINEMA -> CinemaPlaybackBroadcastReceiver.clear()
+                    NowPlayingSource.VIDEO -> ecosystem.videoHubController.dismissPlayer()
+                    NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.dismissCurrentMedia()
+                    NowPlayingSource.NONE -> Unit
+                }
+            },
+        )
+    }
+}
+
+/**
  * Omnipresent Now Playing Mini-Player mounted inside `FaserfMediaShell.miniPlayerSlot`,
  * `FaserfOverlayHost` overlays, TV Top Bar, and Phone Dock Island.
  */
@@ -139,9 +241,9 @@ fun UnifiedMediaMiniPlayerBar(
     onOpenQuickRemote: (() -> Unit)? = { TvRemoteSessionCoordinator.toggleFloatingRemote() },
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     val envelope = rememberActiveNowPlayingEnvelope(ecosystem)
     if (!envelope.isActive) return
+    val actions = rememberUnifiedMediaActions(ecosystem, envelope, onSwitchToVideo)
 
     val artworkSlot: (@Composable () -> Unit)? = if (envelope.artworkUrl.isNotBlank()) {
         {
@@ -157,47 +259,13 @@ fun UnifiedMediaMiniPlayerBar(
     FaserfOmnipresentMiniPlayer(
         envelope = envelope,
         presentation = presentation,
-        onOpenPlayer = {
-            when (envelope.source) {
-                NowPlayingSource.MUSIC -> ecosystem.openOverlay(EcosystemOverlay.Music)
-                NowPlayingSource.VIDEO -> onSwitchToVideo?.invoke()
-                    ?: ecosystem.openVideoOrBridge(envelope.mediaId.ifBlank { null })
-                NowPlayingSource.CINEMA -> ecosystem.openOverlay(
-                    EcosystemOverlay.Cinema(initialItemId = envelope.mediaId.ifBlank { null }),
-                )
-                NowPlayingSource.SYSTEM_MEDIA, NowPlayingSource.NONE -> {
-                    if (!LauncherNotificationListenerService.openActiveApp(context)) {
-                        ecosystem.openOverlay(EcosystemOverlay.Music)
-                    }
-                }
-            }
-        },
-        onTogglePlayPause = {
-            when (envelope.source) {
-                NowPlayingSource.MUSIC -> ecosystem.playbackController.togglePlayPause()
-                else -> LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
-            }
-        },
-        onSkipNext = {
-            when (envelope.source) {
-                NowPlayingSource.MUSIC -> ecosystem.playbackController.skipNext()
-                else -> LauncherNotificationListenerService.sendTransportCommand(context, "next")
-            }
-        },
-        onSwitchAudioVideo = {
-            when (envelope.source) {
-                NowPlayingSource.VIDEO -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(
-                    ecosystem = ecosystem,
-                    videoId = envelope.mediaId,
-                    title = envelope.title,
-                    streamUrl = envelope.streamUrl,
-                )
-                NowPlayingSource.MUSIC -> onSwitchToVideo?.invoke()
-                    ?: ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"))
-                else -> ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "video"))
-            }
-        },
+        onOpenPlayer = actions.onOpenPlayer,
+        onTogglePlayPause = actions.onTogglePlayPause,
+        onSkipPrevious = actions.onSkipPrevious,
+        onSkipNext = actions.onSkipNext,
+        onSwitchAudioVideo = actions.onSwitchAudioVideo,
         onOpenQuickRemote = onOpenQuickRemote,
+        onDismiss = actions.onDismiss,
         artworkSlot = artworkSlot,
         modifier = modifier.padding(vertical = if (presentation == MiniPlayerPresentation.OVERLAY_BAR) 4.dp else 0.dp),
     )
