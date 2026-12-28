@@ -6,9 +6,7 @@ on:
   pull_request:
     types: [labeled]
   workflow_run:
-    workflows:
-      - "CI"
-      - "Release"
+    workflows: ["CI", "Linter", "Release"]
     types: [completed]
   workflow_dispatch:
     inputs:
@@ -38,4 +36,5 @@ jobs:
     with:
       target_number: ${{ github.event.inputs.target_number || '' }}
       template_ref: "v12"
+      dispatch_mode: "sentinel"
     secrets: inherit
