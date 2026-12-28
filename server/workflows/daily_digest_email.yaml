@@ -1,0 +1,25 @@
+id: daily_digest_email
+name: Daily Digest Email
+description: Builds a daily digest summary via Python AST sandbox and sends via SMTP.
+scope: hybrid
+enabled: false
+trigger:
+  type: cron
+  cron: "30 7 * * *"
+steps:
+  - id: build_summary
+    kind: script_python
+    label: Build Digest
+    assign_to: digest
+    code: |
+      import datetime
+      today = datetime.date.today().isoformat()
+      result = {"subject": f"Cevlon Digest {today}", "body": f"Daily status digest for {today}."}
+  - id: send_mail
+    kind: connector
+    connector: smtp-outbound
+    action: send
+    label: Send SMTP Email
+    params:
+      subject: "{{digest.subject}}"
+      body: "{{digest.body}}"

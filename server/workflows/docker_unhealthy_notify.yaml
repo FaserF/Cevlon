@@ -1,0 +1,22 @@
+id: docker_unhealthy_notify
+name: Docker Unhealthy Monitor
+description: Polls docker-host container health and notifies if any container is unhealthy.
+scope: hybrid
+enabled: false
+trigger:
+  type: interval
+  interval_seconds: 900
+steps:
+  - id: fetch_containers
+    kind: connector
+    connector: docker-host
+    action: list_containers
+    label: List Docker Containers
+    assign_to: docker_state
+  - id: notify_if_bad
+    kind: script_python
+    label: Summarize Unhealthy
+    code: |
+      items = context.get("docker_state", {}).get("containers", [])
+      bad = [c.get("name") for c in items if "unhealthy" in str(c.get("status", "")).lower()]
+      result = {"unhealthy": bad, "count": len(bad)}

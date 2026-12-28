@@ -1,0 +1,18 @@
+id: backup_reminder
+name: Weekly Backup Reminder
+description: Dispatches a weekly backup reminder every Sunday at 20:00 UTC.
+scope: hybrid
+enabled: false
+trigger:
+  type: cron
+  cron: "0 20 * * 0"
+steps:
+  - id: notify_backup
+    kind: action
+    label: Send Backup Reminder
+    action: notify
+    params:
+      title: Weekly Backup Check
+      body: Verify Cevlon Hub and Home Assistant snapshots completed cleanly.
+      category: maintenance
+      priority: 3

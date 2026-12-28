@@ -118,6 +118,14 @@ export function describeStep(role: RoutineStepRole, step: RoutineStepJson): Step
       return { role, title: "Device Control", summary: `${String(step.k ?? "RING_MODE")}: ${String(step.v ?? "silent")}`, categoryLabel: "Device" };
     case "notice":
       return { role, title: "Show Notice", summary: `"${String(step.m ?? "Routine active")}"`, categoryLabel: "Notifications" };
+    case "script_js":
+      return { role, title: "JS Sandbox", summary: "Run isolated JavaScript (node:vm)", categoryLabel: "Script" };
+    case "script_python":
+      return { role, title: "Python Sandbox", summary: "Run AST-validated Python snippet", categoryLabel: "Script" };
+    case "script_powershell":
+      return { role, title: "PowerShell Relay", summary: "Run on paired SwitchCraft Windows agent", categoryLabel: "Script" };
+    case "connector":
+      return { role, title: "Connector Action", summary: `${String(step.connector ?? "connector")}.${String(step.action ?? "send")}`, categoryLabel: "Connector" };
     case "switchcraft_winget_audit":
       return { role, title: "WinGet Stack Audit", summary: `Check updates for ${String(step.stack ?? "stack")}`, categoryLabel: "Packaging" };
     case "switchcraft_stack_deploy":

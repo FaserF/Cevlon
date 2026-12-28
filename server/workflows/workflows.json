@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "workflows": [
+    {
+      "id": "backup_reminder",
+      "name": "Weekly Backup Reminder",
+      "category": "maintenance",
+      "description": "Checks Sunday night via cron and dispatches a backup reminder notification.",
+      "file": "backup_reminder.yaml",
+      "version": "1.0.0"
+    },
+    {
+      "id": "webhook_alert_router",
+      "name": "Webhook Alert Router",
+      "category": "alerting",
+      "description": "Routes inbound webhook alerts to chat webhooks when severity is critical.",
+      "file": "webhook_alert_router.yaml",
+      "version": "1.0.0"
+    },
+    {
+      "id": "docker_unhealthy_notify",
+      "name": "Docker Unhealthy Monitor",
+      "category": "infrastructure",
+      "description": "Polls Docker host status every 15 minutes and alerts on unhealthy containers.",
+      "file": "docker_unhealthy_notify.yaml",
+      "version": "1.0.0"
+    },
+    {
+      "id": "daily_digest_email",
+      "name": "Daily Digest Email",
+      "category": "notifications",
+      "description": "Formats a morning summary in the Python AST sandbox and sends via SMTP.",
+      "file": "daily_digest_email.yaml",
+      "version": "1.0.0"
+    },
+    {
+      "id": "switchcraft_ps_health",
+      "name": "SwitchCraft Windows Health",
+      "category": "it_ops",
+      "description": "Runs a gated PowerShell health check on a paired SwitchCraft Windows agent.",
+      "file": "switchcraft_ps_health.yaml",
+      "version": "1.0.0"
+    }
+  ]
+}

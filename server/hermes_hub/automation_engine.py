@@ -101,11 +101,61 @@ async def _execute_flow_node(node: dict[str, Any], uid: str) -> dict[str, Any]:
         sec = min(float(params.get("seconds") or 0.1), 5.0)
         await asyncio.sleep(max(0.0, sec))
         return {"node_id": node.get("id"), "label": label, "kind": kind, "status": "completed"}
+    if kind in ("script_js", "script_python", "script_powershell", "connector"):
+        from .workflows.evaluator import execute_v2_steps
+
+        res = await execute_v2_steps(
+            [
+                {
+                    "id": str(node.get("id") or "n"),
+                    "kind": kind,
+                    "label": label,
+                    "action": action,
+                    "params": params,
+                    "code": str(node.get("code") or params.get("code") or ""),
+                    "connector": str(node.get("connector") or params.get("connector") or ""),
+                }
+            ],
+            {},
+            uid,
+            action_handler=_execute_v2_action,
+        )
+        first = res[0] if res else {"status": "failed"}
+        return {"node_id": node.get("id"), "label": label, "kind": kind, "status": first.get("status", "completed"), "output": first.get("output")}
     return {"node_id": node.get("id"), "label": label, "kind": kind, "status": "completed"}
 
 
-async def execute_flow_on_hub(flow: dict[str, Any], uid: str) -> dict[str, Any]:
-    """Execute automation flow graph nodes sequentially following true/false branches and record trace."""
+async def _execute_v2_action(action: str, params: dict[str, Any], uid: str) -> dict[str, Any]:
+    res = await _execute_flow_node({"kind": "action", "action": action, "params": params}, uid)
+    return {"ok": res.get("status") != "failed", **res}
+
+
+async def execute_flow_on_hub(
+    flow: dict[str, Any],
+    uid: str,
+    *,
+    trigger_context: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Execute automation flow (v2 steps or legacy node-graph) and record execution trace."""
+    v2_steps = flow.get("steps")
+    if isinstance(v2_steps, list) and v2_steps:
+        from .workflows.evaluator import execute_v2_steps
+
+        ctx: dict[str, Any] = dict(trigger_context or {})
+        steps = await execute_v2_steps(v2_steps, ctx, uid, action_handler=_execute_v2_action)
+        failed = sum(1 for s in steps if s.get("status") == "failed")
+        return {
+            "run_id": f"run_{uuid.uuid4().hex[:10]}",
+            "flow_id": flow.get("flow_id"),
+            "name": flow.get("name"),
+            "scope": flow.get("scope"),
+            "status": "completed" if failed == 0 else "partial",
+            "steps_count": len(steps),
+            "steps": steps,
+            "started_at": time.time(),
+            "finished_at": time.time(),
+        }
+
     nodes_by_id = {str(n.get("id")): n for n in (flow.get("nodes") or []) if isinstance(n, dict) and n.get("id")}
     edges = [e for e in (flow.get("edges") or []) if isinstance(e, dict)]
     queue = find_entry_nodes(flow)

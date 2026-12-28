@@ -1,0 +1,36 @@
+id: webhook_alert_router
+name: Webhook Alert Router
+description: Receives inbound alerts and forwards critical events to chat-webhooks.
+scope: hybrid
+enabled: false
+trigger:
+  type: webhook
+  webhook_slug: ops-alerts
+  webhook_secret_ref: WORKFLOW_WEBHOOK_SECRET
+steps:
+  - id: route_severity
+    kind: if_else
+    label: Check Severity
+    if_condition:
+      - field: payload.severity
+        operator: in
+        value: ["critical", "high"]
+    then:
+      - id: send_chat
+        kind: connector
+        connector: chat-webhooks
+        action: send
+        label: Post Critical Alert
+        params:
+          title: "{{payload.title}}"
+          message: "{{payload.message}}"
+          severity: "{{payload.severity}}"
+    else_:
+      - id: log_notice
+        kind: action
+        label: Low Severity Notice
+        action: notify
+        params:
+          title: "Info: {{payload.title}}"
+          body: "{{payload.message}}"
+          priority: 2
