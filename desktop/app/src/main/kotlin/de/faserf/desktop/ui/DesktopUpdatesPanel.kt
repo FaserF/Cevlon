@@ -1,14 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
 import de.faserf.desktop.DesktopProjectIdentity
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.updates.DesktopAutoUpdatePolicy
@@ -90,37 +102,53 @@ internal fun DesktopUpdatesPanel(controller: DesktopAppController) {
         settings = settingsState,
     )
 
-    UnifiedUpdateCenter(
-        state = centerState,
-        isTv = false,
-        showTopBar = false,
-        onBack = null,
-        onCheckAll = {
-            statusNote = null
-            controller.updateManager.checkNow(userInitiated = true, replaceInFlight = true)
-        },
-        onDownloadOrInstall = { controller.updateManager.downloadAndInstall(installAfterDownload = true) },
-        onInstallReady = { controller.updateManager.downloadAndInstall(installAfterDownload = true) },
-        onCancel = { controller.updateManager.cancelActiveOperation() },
-        onUpdateItem = {},
-        onUpdateAllItems = {},
-        onSelectChannel = { ch -> controller.updateManager.setChannel(DesktopUpdateChannel.fromShared(ch)) },
-        onSelectCadenceHours = { hrs -> controller.updateManager.setCheckIntervalHours(hrs) },
-        onSelectAutoPolicy = { policy -> controller.updateManager.setAutoPolicy(DesktopAutoUpdatePolicy.fromWire(policy.wire)) },
-        onSelectNotifyMode = { mode -> controller.updatePreferences { it.copy(updateNotifyMode = mode.wire) } },
-        onToggleDeferPlayback = { enabled -> controller.updatePreferences { it.copy(updateDeferDuringPlayback = enabled) } },
-        onToggleSilentInstall = { enabled -> controller.updatePreferences { it.copy(updateSilentInstall = enabled) } },
-        onSnooze = { controller.updateManager.snoozeFor24Hours() },
-        onSkipAvailable = { controller.updateManager.skipAvailableVersion() },
-        onResetIgnoredVersion = { controller.updatePreferences { it.copy(updateSkippedVersion = "") } },
-        onSaveCustomEndpoints = { repo, feed ->
-            controller.updatePreferences { it.copy(updateCustomRepo = repo, updateFeedUrl = feed) }
-            statusNote = "Saved update endpoints"
-        },
-        onCopySha256 = { sha ->
-            clipboard.setText(AnnotatedString(sha))
-            statusNote = "Copied SHA-256: ${sha.take(16)}…"
-        },
-        onOpenReleasesPage = { statusNote = openSettingsUri(DesktopAboutMetadata.releasesUrl()) },
-    )
+    val triggerCheck: () -> Unit = {
+        statusNote = null
+        controller.updateManager.checkNow(userInitiated = true, replaceInFlight = true)
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedButton(
+                onClick = triggerCheck,
+                modifier = Modifier.testTag("action/update.check"),
+            ) {
+                Text("Check for updates")
+            }
+        }
+        UnifiedUpdateCenter(
+            state = centerState,
+            modifier = Modifier.fillMaxWidth().height(560.dp),
+            isTv = false,
+            showTopBar = false,
+            onBack = null,
+            onCheckAll = triggerCheck,
+            onDownloadOrInstall = { controller.updateManager.downloadAndInstall(installAfterDownload = true) },
+            onInstallReady = { controller.updateManager.downloadAndInstall(installAfterDownload = true) },
+            onCancel = { controller.updateManager.cancelActiveOperation() },
+            onUpdateItem = {},
+            onUpdateAllItems = {},
+            onSelectChannel = { ch -> controller.updateManager.setChannel(DesktopUpdateChannel.fromShared(ch)) },
+            onSelectCadenceHours = { hrs -> controller.updateManager.setCheckIntervalHours(hrs) },
+            onSelectAutoPolicy = { policy -> controller.updateManager.setAutoPolicy(DesktopAutoUpdatePolicy.fromWire(policy.wire)) },
+            onSelectNotifyMode = { mode -> controller.updatePreferences { it.copy(updateNotifyMode = mode.wire) } },
+            onToggleDeferPlayback = { enabled -> controller.updatePreferences { it.copy(updateDeferDuringPlayback = enabled) } },
+            onToggleSilentInstall = { enabled -> controller.updatePreferences { it.copy(updateSilentInstall = enabled) } },
+            onSnooze = { controller.updateManager.snoozeFor24Hours() },
+            onSkipAvailable = { controller.updateManager.skipAvailableVersion() },
+            onResetIgnoredVersion = { controller.updatePreferences { it.copy(updateSkippedVersion = "") } },
+            onSaveCustomEndpoints = { repo, feed ->
+                controller.updatePreferences { it.copy(updateCustomRepo = repo, updateFeedUrl = feed) }
+                statusNote = "Saved update endpoints"
+            },
+            onCopySha256 = { sha ->
+                clipboard.setText(AnnotatedString(sha))
+                statusNote = "Copied SHA-256: ${sha.take(16)}…"
+            },
+            onOpenReleasesPage = { statusNote = openSettingsUri(DesktopAboutMetadata.releasesUrl()) },
+        )
+    }
 }
