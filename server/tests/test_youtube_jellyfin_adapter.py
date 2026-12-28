@@ -48,7 +48,7 @@ def test_try_plugin_resolve_delegates_when_opted_in() -> None:
             return _fake_resp(200, {"likes": 100, "dislikes": 2})
         return _fake_resp(404, {})
 
-    with patch("server.media_hub.youtube_jellyfin_adapter.httpx.AsyncClient") as mock_client:
+    with patch("faserf_addon_sdk.youtube_plugin_adapter.httpx.AsyncClient") as mock_client:
         mock_client.return_value.__aenter__.return_value.get.side_effect = _fake_get
         result = asyncio.run(try_plugin_resolve(state, "dQw4w9WgXcQ"))
 
@@ -67,7 +67,7 @@ def test_try_plugin_search_delegates_and_normalizes() -> None:
     async def _fake_get(_url: str, **_kwargs: object) -> MagicMock:
         return _fake_resp(200, {"items": [{"videoId": "abc123def45", "title": "Trailer", "channelTitle": "Studio"}]})
 
-    with patch("server.media_hub.youtube_jellyfin_adapter.httpx.AsyncClient") as mock_client:
+    with patch("faserf_addon_sdk.youtube_plugin_adapter.httpx.AsyncClient") as mock_client:
         mock_client.return_value.__aenter__.return_value.get.side_effect = _fake_get
         items = asyncio.run(try_plugin_search(state, "trailer", limit=5))
 

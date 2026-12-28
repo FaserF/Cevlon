@@ -32,7 +32,8 @@ def _matches(path: str, server_routes: set[str]) -> bool:
     base = path.split("?")[0].rstrip("/").replace("%s", "SEG") or "/"
     for sr in server_routes:
         sr_clean = sr.rstrip("/") or "/"
-        pat = "^" + re.sub(r"\{[^}]+\}", "[^/]+", sr_clean) + "$"
+        escaped = re.escape(sr_clean)
+        pat = "^" + re.sub(r"\\\{.*?\\\}", "[^/]+", escaped) + "$"
         if re.match(pat, base):
             return True
     return False
