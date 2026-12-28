@@ -66,7 +66,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
-@Composable
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) @Composable
 internal fun MainActivityRootContent(
     activity: ComponentActivity,
     model: LauncherViewModel,
@@ -240,7 +240,7 @@ internal fun MainActivityRootContent(
                     }
                     rootHost { Box(Modifier.fillMaxSize()) {
                         val backPeekP = if (ecoOverlay != EcosystemOverlay.None) overlayBackProgress.floatValue else 0f
-                        Box(Modifier.fillMaxSize().focusProperties { canFocus = ecoOverlay == EcosystemOverlay.None }.graphicsLayer { if (backPeekP > 0.005f) { val s = 0.94f + 0.06f * backPeekP; scaleX = s; scaleY = s } }) {
+                        Box(Modifier.fillMaxSize().focusProperties { canFocus = ecoOverlay == EcosystemOverlay.None; enter = { if (ecoOverlay != EcosystemOverlay.None) androidx.compose.ui.focus.FocusRequester.Cancel else androidx.compose.ui.focus.FocusRequester.Default } }.graphicsLayer { if (backPeekP > 0.005f) { val s = 0.94f + 0.06f * backPeekP; scaleX = s; scaleY = s } }) {
                             val activeProf = HomePolicy.profile(state.settings)
                             val context = LocalContext.current
                             val isPhoneMode = remember(ecoCfg.formFactorOverride) { DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride) }

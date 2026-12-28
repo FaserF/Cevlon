@@ -43,11 +43,7 @@ internal fun FaserfOverlayMiniPlayerAndPip(
     modifier: Modifier = Modifier,
 ) {
     val showFloatingMiniPlayer = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled &&
-        ecoOverlay != EcosystemOverlay.None &&
-        ecoOverlay != EcosystemOverlay.Music &&
-        ecoOverlay !is EcosystemOverlay.Media &&
-        ecoOverlay !is EcosystemOverlay.Cinema &&
-        ecoOverlay !is EcosystemOverlay.Video
+        ecoOverlay.showsFloatingMiniPlayer
     if (showFloatingMiniPlayer) {
         Box(modifier = modifier) {
             app.flick.tv.media.UnifiedMediaMiniPlayerBar(

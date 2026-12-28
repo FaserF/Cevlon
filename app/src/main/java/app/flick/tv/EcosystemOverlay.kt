@@ -53,4 +53,25 @@ sealed interface EcosystemOverlay {
     data class NexScore(val initialGameId: String? = null, val initialRoomCode: String? = null) : EcosystemOverlay
     data class SwitchCraft(val initialQuery: String? = null, val initialRoute: String? = null) : EcosystemOverlay
     data class VirtualApp(val appId: String) : EcosystemOverlay
+
+    val showsFloatingMiniPlayer: Boolean
+        get() = when (this) {
+            None,
+            Music,
+            is Media,
+            is Cinema,
+            is Video,
+            is Shorts,
+            is AppUpdated,
+            UpdateAvailable,
+            SetupWizard,
+            QrSsoLogin,
+            Updates,
+            LauncherThreeWay,
+            TvRemote,
+            is PcRemote,
+            IssueReporter,
+            -> false
+            else -> true
+        }
 }

@@ -148,11 +148,7 @@ internal fun FaserfOverlayHost(
     }
 
     val showFloatingMiniPlayer = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled &&
-        ecoOverlay != EcosystemOverlay.None &&
-        ecoOverlay != EcosystemOverlay.Music &&
-        ecoOverlay !is EcosystemOverlay.Media &&
-        ecoOverlay !is EcosystemOverlay.Cinema &&
-        ecoOverlay !is EcosystemOverlay.Video
+        ecoOverlay.showsFloatingMiniPlayer
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
         de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
