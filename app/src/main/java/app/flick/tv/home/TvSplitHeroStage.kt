@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -66,6 +68,7 @@ internal fun TvSplitHeroStage(
     val showMedia = envelope.isActive && mediaActions != null
     val livePosMs = rememberLivePlaybackPositionMs(envelope)
     val accent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
+    val mediaPlayRequester = remember { FocusRequester() }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -92,7 +95,7 @@ internal fun TvSplitHeroStage(
                     livePositionMs = livePosMs,
                     backdropSlot = heroCardBackdropSlot(envelope),
                     artworkSlot = heroCardArtworkSlot(envelope),
-                    playFocusModifier = mediaCardPlayFocusModifier,
+                    playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -106,6 +109,7 @@ internal fun TvSplitHeroStage(
             onStep = onStep,
             onOpenDetail = onOpenDetail,
             onHeroFocusChanged = onHeroFocusChanged,
+            onEscapeLeft = if (showMedia) { { runCatching { mediaPlayRequester.requestFocus() }.isSuccess } } else null,
             modifier = Modifier.weight(if (showMedia) 0.64f else 1f).then(heroModifier),
         )
     }
@@ -177,8 +181,8 @@ private fun heroCardBackdropSlot(envelope: NowPlayingEnvelope): (@Composable () 
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = 0.42f }
-                .blur(18.dp),
+                .graphicsLayer { alpha = 0.72f }
+                .blur(10.dp),
         )
     }
 }

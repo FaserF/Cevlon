@@ -21,10 +21,8 @@ internal fun Modifier.navigationFeedback(): Modifier {
     return onPreviewKeyEvent { event ->
         val key = event.nativeKeyEvent
         if (isNavigationFeedback(key.action, key.keyCode, key.repeatCount, key.isLongPress)) {
-            play()
-            if (surface.allowsLauncherSound) {
-                LauncherSoundscapeHost.play(context, SoundCue.NAV_MOVE, surface)
-            }
+            val playedSoundscape = surface.allowsLauncherSound && LauncherSoundscapeHost.play(context, SoundCue.NAV_MOVE, surface)
+            if (!playedSoundscape) play()
         }
         false
     }

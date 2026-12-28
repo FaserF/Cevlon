@@ -325,19 +325,20 @@ fun FlickScreen(
         state.homeText.visibleFor(profile.id, child, state.profileSession.generation)?.text
     } else null
     val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
+    var lastVerticalNavMs by remember { mutableLongStateOf(0L) }
+    var verticalFocusJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastVerticalNavMs < 110L) return true
+        lastVerticalNavMs = now
+        verticalFocusJob?.cancel()
         val rowScroll = rowScrollStates[target.rowKey]
         val startKey = rowStartKey(target.rowKey)
-        val candidateKey = target.focusKey.takeIf { it in requesters } ?: startKey
-        val immediateOk = candidateKey?.let { key ->
-            runCatching { requesters[key]?.requestFocus() }.getOrDefault(false)
-        } == true
+        val req = requesters[target.focusKey.takeIf { it in requesters } ?: startKey]
+        val immediateOk = req?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
         if (immediateOk) return true
-        // Fallback: scroll vertical list (and horizontal row back to start if unmounted) then focus.
-        shortcutScope.launch {
-            if (rowScroll != null && target.focusKey == startKey) {
-                runCatching { rowScroll.animateScrollToItem(0) }
-            }
+        verticalFocusJob = shortcutScope.launch {
+            if (rowScroll != null && target.focusKey == startKey) runCatching { rowScroll.animateScrollToItem(0) }
             scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey)
         }
         return true

@@ -96,6 +96,7 @@ fun HeroCarouselRow(
     onStep: (Int) -> Unit,
     onOpenDetail: (SeerrWallpaperItem) -> Unit,
     onHeroFocusChanged: (Boolean) -> Unit = {},
+    onEscapeLeft: (() -> Boolean)? = null,
     isIdle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -174,16 +175,20 @@ fun HeroCarouselRow(
                 onHeroFocusChanged(focused)
             }
             .onPreviewKeyEvent { ev ->
-                if (!enabled || ev.type != KeyEventType.KeyDown || items.size <= 1) return@onPreviewKeyEvent false
+                if (!enabled || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (ev.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (safeIndex == 0 && onEscapeLeft != null && onEscapeLeft()) true
+                        else if (items.size > 1) { onStep(-1); true }
+                        else false
+                    }
                     android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
                     android.view.KeyEvent.KEYCODE_CHANNEL_DOWN,
-                    -> { onStep(-1); true }
+                    -> if (items.size > 1) { onStep(-1); true } else false
                     android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
                     android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
                     android.view.KeyEvent.KEYCODE_CHANNEL_UP,
-                    -> { onStep(1); true }
+                    -> if (items.size > 1) { onStep(1); true } else false
                     else -> false
                 }
             },

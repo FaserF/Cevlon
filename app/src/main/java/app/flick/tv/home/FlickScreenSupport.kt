@@ -173,7 +173,7 @@ internal fun handleFlickHomeKeyEvent(
         if (event.type == KeyEventType.KeyDown && !child) onOpenSettings()
         return true
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && panel == null && moving == null && backgroundEnabled) {
+    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusUp()) return true
         val atTopRow = activeRowKey == visibleRowKeys.firstOrNull()
         if (onMoveToHeader != null && atTopRow) {
@@ -182,7 +182,7 @@ internal fun handleFlickHomeKeyEvent(
         }
         return false
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && panel == null && moving == null && backgroundEnabled) {
+    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusDown()) return true
         return false
     }

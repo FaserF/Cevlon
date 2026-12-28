@@ -383,11 +383,18 @@ internal object EcosystemDeepLinkRouter {
         val serverId = uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }
         val startMs = uri.getQueryParameter("startMs")?.toLongOrNull() ?: 0L
         if (firstSeg == "play" && itemId != null) {
+            val vault = ecosystem.cinemaVaultManager.vault.value
+            val targetServer = serverId?.let { vault.findById(it) } ?: vault.activeServer
+            val srvJson = targetServer?.toJson()?.toString()
+            val cfgJson = ecosystem.cinemaSettingsStore.current.exportJson(0)
             val launch = de.faserf.cinema.player.CinemaPlayerIntentBuilder.playItem(
                 context = context,
-                serverId = serverId.orEmpty(),
+                serverId = targetServer?.id ?: serverId.orEmpty(),
                 itemId = itemId,
+                title = uri.getQueryParameter("title"),
                 startMs = startMs,
+                serverSnapshotJson = srvJson,
+                settingsSnapshotJson = cfgJson,
             ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             runCatching { context.startActivity(launch) }
                 .onFailure { FaserfLogger.w(TAG, "Cinema direct play failed for $itemId", it) }
