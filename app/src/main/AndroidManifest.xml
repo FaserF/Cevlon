@@ -475,5 +475,24 @@
                 <action android:name="android.app.action.ACTION_PASSWORD_FAILED" />
             </intent-filter>
         </receiver>
+        <activity android:name=".widgets.glance.GlanceWidgetConfigActivity" android:exported="true" android:theme="@style/Theme.Flick">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".widgets.glance.CevlonAtAGlanceWidgetReceiver" android:exported="true" android:label="Cevlon At a Glance">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_at_a_glance_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonWeatherGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Weather">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_weather_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonLiveUpdatesGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Live Updates">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_live_updates_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonHomeControlsGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Home Controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_home_controls_widget_info" />
+        </receiver>
     </application>
 </manifest>

@@ -196,30 +196,20 @@ fun PhoneMinusOneDashboard(
 
     LaunchedEffect(refreshNonce, discoverCfg.enabledModules, discoverCfg.financeTickers) {
         if (DiscoverModuleId.FINANCE_TRANSIT_PACKAGES in discoverCfg.enabledModules && discoverCfg.financeTickers.isNotEmpty()) {
-            val fetched = FinanceWatchlistClient.fetchQuotes(discoverCfg.financeTickers)
-            if (fetched.isNotEmpty()) {
+            FinanceWatchlistClient.fetchQuotes(discoverCfg.financeTickers).takeIf { it.isNotEmpty() }?.let { fetched ->
                 financeQuotes = fetched
                 cachePrefs.edit().putString(K_FINANCE_CACHE, FinanceWatchlistClient.encodeCacheJson(fetched)).apply()
             }
         }
     }
-
     LaunchedEffect(refreshNonce, discoverCfg.enabledModules, discoverCfg.customApiCards) {
-        if (DiscoverModuleId.PLUGINS_CUSTOM_API in discoverCfg.enabledModules && discoverCfg.customApiCards.isNotEmpty()) {
-            customApiResults = CustomApiWebhookCardClient.fetchAll(discoverCfg.customApiCards)
-        }
+        if (DiscoverModuleId.PLUGINS_CUSTOM_API in discoverCfg.enabledModules && discoverCfg.customApiCards.isNotEmpty()) customApiResults = CustomApiWebhookCardClient.fetchAll(discoverCfg.customApiCards)
     }
-
     LaunchedEffect(refreshNonce, discoverCfg.enabledModules) {
-        if (DiscoverModuleId.CALENDAR_ALARM in discoverCfg.enabledModules) {
-            calendarEvents = LocalCalendarAndContactsProvider.loadUpcomingEvents(context, horizonDays = 3)
-        }
+        if (DiscoverModuleId.CALENDAR_ALARM in discoverCfg.enabledModules) calendarEvents = LocalCalendarAndContactsProvider.loadUpcomingEvents(context, horizonDays = 3)
     }
-
     LaunchedEffect(refreshNonce, ecoConfig?.haUrl, ecoConfig?.hermesUrl, discoverCfg.enabledModules) {
-        if (DiscoverModuleId.AI_FLEET_HUB in discoverCfg.enabledModules && ecoConfig != null && (briefings.isEmpty() || refreshNonce > 0)) {
-            briefings = listOf(HermesIntelligenceClient.fetchAutoBriefing(ecoConfig, JSONObject(), false))
-        }
+        if (DiscoverModuleId.AI_FLEET_HUB in discoverCfg.enabledModules && ecoConfig != null && (briefings.isEmpty() || refreshNonce > 0)) briefings = listOf(HermesIntelligenceClient.fetchAutoBriefing(ecoConfig, JSONObject(), false))
         isRefreshing = false
     }
 
@@ -282,6 +272,18 @@ fun PhoneMinusOneDashboard(
                     german = german,
                     onSelect = { selectedTab = it },
                 )
+            }
+
+            if (selectedTab == DiscoverHubTab.FOR_YOU) {
+                item(key = "cevlon_smart_briefing") {
+                    app.flick.tv.phone.discover.CevlonSmartBriefingCard(
+                        weather = weather, haEntities = haEntities, topStory = forYouArticles.firstOrNull(),
+                        nextEventTitle = calendarEvents.firstOrNull()?.title.orEmpty(), nextDepartureLabel = "",
+                        german = german, calmMode = phonePrefs.minusOneCalmMode,
+                        onOpenStory = { art -> personalizationStore.recordRead(art); readerArticle = art },
+                        onOpenSmartHome = onOpenHomeAssistant,
+                    )
+                }
             }
 
             if (tabModules.isEmpty()) {

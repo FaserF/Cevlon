@@ -128,6 +128,7 @@ data class DiscoverConfig(
     val newsLanguageOverride: String = "",
     val financeTickers: List<FinanceTickerSpec> = emptyList(),
     val customApiCards: List<CustomApiCardSpec> = emptyList(),
+    val hubScrimOpacity: Float = 0.38f,
 ) {
     fun orderedEnabledModules(): List<DiscoverModuleId> {
         val fullOrder = (moduleOrder + DiscoverModuleId.entries).distinct()
@@ -263,6 +264,7 @@ object DiscoverAndSmartSpaceCodec {
                 put(JSONObject().put("id", a.id).put("title", a.title).put("url", a.url).put("authHeader", a.authHeader).put("valuePath", a.valuePath).put("subtitlePath", a.subtitlePath).put("unit", a.unit).put("accentHex", a.accentHex).put("tapUrl", a.tapUrl).put("enabled", a.enabled))
             }
         })
+        .put("hub_scrim_opacity", c.hubScrimOpacity.coerceIn(0.10f, 0.85f).toDouble())
 
     fun encodeSmartSpace(c: SmartSpaceConfig): JSONObject = JSONObject()
         .put("surface_style", c.surfaceStyle.name)
@@ -330,6 +332,7 @@ object DiscoverAndSmartSpaceCodec {
             customRssFeeds = rss, mutedNewsSources = obj.optJSONArray("news_muted").toStringList().toSet(),
             bookmarkedArticles = bookmarks, newsLanguageOverride = obj.optString("news_lang"),
             financeTickers = finance, customApiCards = apis,
+            hubScrimOpacity = obj.optDouble("hub_scrim_opacity", 0.38).toFloat().coerceIn(0.10f, 0.85f),
         )
     }
 

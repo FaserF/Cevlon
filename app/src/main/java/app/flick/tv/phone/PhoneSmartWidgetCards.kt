@@ -62,14 +62,21 @@ import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.JellyfinRecItem
 import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.NowPlayingDreamBus
+import de.faserf.common.widgets.ResolvedWidgetVisualConfig
+import de.faserf.common.widgets.WidgetFreshnessState
+import de.faserf.common.widgets.WidgetPresentationPolicy
 import de.faserf.common.widgets.WidgetSnapshot
+import de.faserf.common.widgets.WidgetTapBehavior
+import de.faserf.common.widgets.WidgetTileConfigCodec
 import de.faserf.designsystem.widgets.FaserfMediaPosterStrip
 import de.faserf.designsystem.widgets.FaserfPosterItem
-import de.faserf.designsystem.widgets.FaserfSlimWidgetStatusRow
-import de.faserf.designsystem.widgets.FaserfSmartWidgetCard
-import de.faserf.designsystem.widgets.FaserfWidgetHeader
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.widgetui.FaserfResponsiveWidgetScope
+import de.faserf.widgetui.FaserfUnifiedWidgetHeader
+import de.faserf.widgetui.FaserfWidgetStatusBody
+import de.faserf.widgetui.FaserfWidgetSurface
+import de.faserf.widgetui.WidgetLayoutInfo
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -81,6 +88,7 @@ fun SmartWidgetM3Card(
     onLongClick: () -> Unit,
     onExitResize: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenStudio: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -95,64 +103,120 @@ fun SmartWidgetM3Card(
         WidgetDataRepository.refresh(context, german, force = false)
     }
 
+    val tileConfig = remember(tile.configJson) { WidgetTileConfigCodec.decode(tile.configJson) }
     val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(tile.widgetId)
     val snapshot = smartId?.let { board.snapshots[it] }
     val cardAccent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.primary
+    val ambientTint = when (tile.widgetId.uppercase()) {
+        "WEATHER" -> widgetContext.weather?.let {
+            when {
+                it.code >= 61 -> androidx.compose.ui.graphics.Color(0xFF38BDF8)
+                it.isDay && it.code <= 2 -> androidx.compose.ui.graphics.Color(0xFFF59E0B)
+                else -> androidx.compose.ui.graphics.Color(0xFF818CF8)
+            }
+        }
+        "MEDIA_NOW_PLAYING" -> cs.tertiary
+        "JELLYFIN_PICKS" -> cs.secondary
+        else -> null
+    }
 
-    FaserfSmartWidgetCard(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(5.dp)
-            .combinedClickable(
-                onClick = { if (isResizing) onExitResize() else routeSmartWidgetTap(tile.widgetId, widgetContext) },
-                onLongClick = onLongClick,
-            ),
-        accent = cardAccent,
-        cornerRadius = 24.dp,
-        contentPadding = PaddingValues(horizontal = 13.dp, vertical = 10.dp),
-        containerAlpha = 0.72f,
-        isEditing = isResizing,
-    ) {
-        when (tile.widgetId.uppercase()) {
-            "HOME_CONTROLS" -> SmartHomeWidgetContent(
-                tile = tile, entities = widgetContext.haEntities, haConfigured = eco.haConfigured,
-                german = german, isResizing = isResizing,
-                onToggle = { entity -> PhoneHaptics.tick(view); widgetContext.onToggleHaEntity(entity) },
-                onOpen = widgetContext.onOpenSmartHome,
-            )
-            "MEDIA_NOW_PLAYING" -> NowPlayingWidgetContent(
-                tile = tile, controller = widgetContext.playbackController,
-                isResizing = isResizing, german = german, onOpenHub = widgetContext.onOpenMediaHub,
-            )
-            "JELLYFIN_PICKS" -> JellyfinPicksWidgetContent(
-                tile = tile, german = german, isResizing = isResizing,
-                onOpenItem = { item -> widgetContext.onOpenCinemaItem?.invoke(item.id) ?: widgetContext.onOpenMediaHub() },
-                onOpenHub = widgetContext.onOpenMediaHub,
-            )
-            "HERMES_AI" -> HermesAiWidgetContent(
-                tile = tile, snapshot = snapshot, german = german, isResizing = isResizing,
-                onAsk = widgetContext.onOpenHermes,
-                onOpenSmartHome = widgetContext.onOpenSmartHome,
-                onOpenFleet = { widgetContext.onOpenOverlay(EcosystemOverlay.Agents()) },
-            )
-            else -> LivePhoneSmartWidgetContent(
-                tile = tile,
-                eco = eco,
-                weather = widgetContext.weather,
-                haEntities = widgetContext.haEntities,
-                snapshot = snapshot,
-                dbfState = board.dbfState,
-                german = german,
-                isResizing = isResizing,
-                onQuickAction = { wId, action ->
-                    PhoneHaptics.tick(view)
-                    scope.launch { WidgetDataRepository.executeQuickAction(context, wId, action.id, german) }
-                },
-                onRefresh = {
+    val handleTap: () -> Unit = {
+        if (isResizing) {
+            onExitResize()
+        } else {
+            when (tileConfig.data.tapBehavior) {
+                WidgetTapBehavior.REFRESH_INLINE -> {
                     PhoneHaptics.tick(view)
                     scope.launch { WidgetDataRepository.refresh(context, german, force = true) }
-                },
-            )
+                }
+                WidgetTapBehavior.OPEN_STUDIO -> onOpenStudio?.invoke(0) ?: routeSmartWidgetTap(tile.widgetId, widgetContext)
+                WidgetTapBehavior.RUN_PRIMARY_ACTION -> {
+                    val act = snapshot?.actions?.firstOrNull()
+                    if (act != null && smartId != null) {
+                        PhoneHaptics.tick(view)
+                        scope.launch { WidgetDataRepository.executeQuickAction(context, smartId, act.id, german) }
+                    } else routeSmartWidgetTap(tile.widgetId, widgetContext)
+                }
+                WidgetTapBehavior.LAUNCH_APP -> {
+                    val pkg = tileConfig.data.tapTargetPackage
+                    val launch = if (pkg.isNotBlank()) context.packageManager.getLaunchIntentForPackage(pkg) else null
+                    if (launch != null) runCatching { context.startActivity(launch) }
+                    else routeSmartWidgetTap(tile.widgetId, widgetContext)
+                }
+                WidgetTapBehavior.OPEN_DEFAULT -> routeSmartWidgetTap(tile.widgetId, widgetContext)
+            }
+        }
+    }
+
+    FaserfWidgetSurface(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(4.dp)
+            .combinedClickable(onClick = handleTap, onLongClick = onLongClick),
+        healthAccent = cardAccent,
+        visualOverride = tileConfig.visual,
+        ambientTint = ambientTint,
+        isEditing = isResizing,
+    ) { visual, resolvedAccent ->
+        FaserfResponsiveWidgetScope(modifier = Modifier.fillMaxSize(), density = visual.density) { layout ->
+            when (tile.widgetId.uppercase()) {
+                "HOME_CONTROLS" -> SmartHomeWidgetContent(
+                    tile = tile, entities = widgetContext.haEntities, haConfigured = eco.haConfigured,
+                    visual = visual, layout = layout, german = german, isResizing = isResizing,
+                    onToggle = { entity -> PhoneHaptics.tick(view); widgetContext.onToggleHaEntity(entity) },
+                    onOpen = widgetContext.onOpenSmartHome,
+                )
+                "MEDIA_NOW_PLAYING" -> NowPlayingWidgetContent(
+                    tile = tile, controller = widgetContext.playbackController,
+                    visual = visual, layout = layout,
+                    isResizing = isResizing, german = german, onOpenHub = widgetContext.onOpenMediaHub,
+                )
+                "JELLYFIN_PICKS" -> JellyfinPicksWidgetContent(
+                    tile = tile, visual = visual, layout = layout, german = german, isResizing = isResizing,
+                    onOpenItem = { item -> widgetContext.onOpenCinemaItem?.invoke(item.id) ?: widgetContext.onOpenMediaHub() },
+                    onOpenHub = widgetContext.onOpenMediaHub,
+                )
+                "HERMES_AI" -> HermesAiWidgetContent(
+                    tile = tile, snapshot = snapshot, visual = visual, layout = layout, german = german, isResizing = isResizing,
+                    onAsk = widgetContext.onOpenHermes,
+                    onOpenSmartHome = widgetContext.onOpenSmartHome,
+                    onOpenFleet = { widgetContext.onOpenOverlay(EcosystemOverlay.Agents()) },
+                )
+                "CUSTOM_METRIC" -> CustomMetricWidgetContent(
+                    tileId = tile.id,
+                    titleOverride = tile.titleOverride,
+                    binding = tileConfig.data,
+                    haEntities = widgetContext.haEntities,
+                    visual = visual,
+                    layout = layout,
+                    german = german,
+                    isResizing = isResizing,
+                    onToggleHaEntity = { entity -> PhoneHaptics.tick(view); widgetContext.onToggleHaEntity(entity) },
+                    onOpenStudio = { onOpenStudio?.invoke(1) },
+                )
+                else -> LivePhoneSmartWidgetContent(
+                    tile = tile,
+                    eco = eco,
+                    weather = widgetContext.weather,
+                    haEntities = widgetContext.haEntities,
+                    snapshot = snapshot,
+                    dbfState = board.dbfState,
+                    visual = visual,
+                    layout = layout,
+                    dataBinding = tileConfig.data,
+                    accentOverride = resolvedAccent,
+                    german = german,
+                    isResizing = isResizing,
+                    onQuickAction = { wId, action ->
+                        PhoneHaptics.tick(view)
+                        scope.launch { WidgetDataRepository.executeQuickAction(context, wId, action.id, german) }
+                    },
+                    onRefresh = {
+                        PhoneHaptics.tick(view)
+                        scope.launch { WidgetDataRepository.refresh(context, german, force = true) }
+                    },
+                )
+            }
         }
     }
 }
@@ -162,6 +226,8 @@ private fun SmartHomeWidgetContent(
     tile: PhoneGridItem.SmartWidgetTile,
     entities: List<HaLiveEntity>,
     haConfigured: Boolean,
+    visual: ResolvedWidgetVisualConfig,
+    layout: WidgetLayoutInfo,
     german: Boolean,
     isResizing: Boolean,
     onToggle: (HaLiveEntity) -> Unit,
@@ -172,35 +238,32 @@ private fun SmartHomeWidgetContent(
     val featured = remember(entities, maxItems) { PhoneSmartWidgetHelpers.selectFeaturedHaEntities(entities, maxItems) }
     val summary = remember(entities, german) { PhoneSmartWidgetHelpers.haSummaryLabel(entities, german) }
 
-    if (!haConfigured || featured.isEmpty()) {
-        FaserfSlimWidgetStatusRow(
-            title = tile.titleOverride.ifBlank { "Smart Home" },
-            subtitle = if (haConfigured) {
-                if (german) "Keine Favoriten synchronisiert" else "No favorites synced yet"
-            } else {
-                if (german) "Home Assistant verbinden" else "Connect Home Assistant"
-            },
-            icon = Icons.Rounded.Home,
-            accent = cs.primary,
-            actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Verbinden" else "Connect"),
-            onAction = if (!isResizing) onOpen else null,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        return
-    }
-
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FaserfWidgetHeader(
-            title = tile.titleOverride.ifBlank { "Smart Home" },
-            icon = Icons.Rounded.Home,
-            accent = cs.primary,
-            badge = summary,
-            showChevron = true,
-        )
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (visual.showHeader) {
+            FaserfUnifiedWidgetHeader(
+                title = tile.titleOverride.ifBlank { "Smart Home" },
+                icon = Icons.Rounded.Home,
+                accent = cs.primary,
+                layout = layout,
+                badge = if (featured.isNotEmpty()) summary else null,
+                showChevron = true,
+            )
+        }
+        if (!haConfigured || featured.isEmpty()) {
+            FaserfWidgetStatusBody(
+                title = if (haConfigured) (if (german) "Keine Favoriten" else "No favorites") else (if (german) "HA verbinden" else "Connect HA"),
+                subtitle = if (german) "Smart Home öffnen" else "Open Smart Home",
+                accent = cs.primary,
+                actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Setup" else "Setup"),
+                onAction = if (!isResizing) onOpen else null,
+                compact = layout.isCompactWidth,
+            )
+            return@Column
+        }
         val cols = if (tile.spanX >= 3) 3 else 2
-        Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             featured.chunked(cols).forEach { rowItems ->
-                Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(modifier = Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     rowItems.forEach { entity ->
                         HaControlPill(
                             entity = entity,
@@ -249,6 +312,8 @@ private fun HaControlPill(entity: HaLiveEntity, enabled: Boolean, onClick: () ->
 private fun NowPlayingWidgetContent(
     tile: PhoneGridItem.SmartWidgetTile,
     controller: FaserfPlaybackController?,
+    visual: ResolvedWidgetVisualConfig,
+    layout: WidgetLayoutInfo,
     isResizing: Boolean,
     german: Boolean,
     onOpenHub: () -> Unit,
@@ -262,14 +327,24 @@ private fun NowPlayingWidgetContent(
     val isPlaying = uiState?.isPlaying ?: (bus?.isPlaying == true)
 
     if (title.isBlank()) {
-        FaserfSlimWidgetStatusRow(
-            title = tile.titleOverride.ifBlank { if (german) "Aktuelle Wiedergabe" else "Nothing playing" },
-            subtitle = if (german) "Media Hub öffnen" else "Open Media Hub",
-            icon = Icons.Rounded.MusicNote,
-            accent = cs.primary,
-            actionLabel = if (tile.spanX >= 3) (if (german) "Öffnen" else "Browse") else null,
-            onAction = if (!isResizing) onOpenHub else null,
-        )
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (visual.showHeader) {
+                FaserfUnifiedWidgetHeader(
+                    title = tile.titleOverride.ifBlank { if (german) "Wiedergabe" else "Now Playing" },
+                    icon = Icons.Rounded.MusicNote,
+                    accent = cs.primary,
+                    layout = layout,
+                )
+            }
+            FaserfWidgetStatusBody(
+                title = if (german) "Nichts läuft" else "Nothing playing",
+                subtitle = if (german) "Media Hub" else "Open Media Hub",
+                accent = cs.primary,
+                actionLabel = if (!layout.isCompactWidth) (if (german) "Öffnen" else "Browse") else null,
+                onAction = if (!isResizing) onOpenHub else null,
+                compact = layout.isCompactWidth,
+            )
+        }
         return
     }
 
@@ -305,6 +380,8 @@ private fun NowPlayingWidgetContent(
 @Composable
 private fun JellyfinPicksWidgetContent(
     tile: PhoneGridItem.SmartWidgetTile,
+    visual: ResolvedWidgetVisualConfig,
+    layout: WidgetLayoutInfo,
     german: Boolean,
     isResizing: Boolean,
     onOpenItem: (JellyfinRecItem) -> Unit,
@@ -325,21 +402,24 @@ private fun JellyfinPicksWidgetContent(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FaserfWidgetHeader(
-            title = tile.titleOverride.ifBlank { if (german) "Jellyfin" else "Jellyfin Picks" },
-            icon = Icons.Rounded.Movie,
-            accent = cs.secondary,
-            showChevron = true,
-        )
-        if (picks.isEmpty()) {
-            FaserfSlimWidgetStatusRow(
-                title = if (german) "Keine Vorschläge" else "No picks cached",
-                subtitle = if (german) "Weiterschauen öffnen" else "Open continue watching",
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (visual.showHeader) {
+            FaserfUnifiedWidgetHeader(
+                title = tile.titleOverride.ifBlank { if (german) "Jellyfin" else "Jellyfin Picks" },
                 icon = Icons.Rounded.Movie,
+                accent = cs.secondary,
+                layout = layout,
+                showChevron = true,
+            )
+        }
+        if (picks.isEmpty()) {
+            FaserfWidgetStatusBody(
+                title = if (german) "Keine Vorschläge" else "No picks cached",
+                subtitle = if (german) "Weiterschauen" else "Continue watching",
                 accent = cs.secondary,
                 actionLabel = if (german) "Öffnen" else "Open",
                 onAction = if (!isResizing) onOpenHub else null,
+                compact = layout.isCompactWidth,
             )
         } else {
             val posterItems = remember(picks, isResizing) {
@@ -365,58 +445,3 @@ private fun JellyfinPicksWidgetContent(
     }
 }
 
-@Composable
-private fun HermesAiWidgetContent(
-    tile: PhoneGridItem.SmartWidgetTile,
-    snapshot: WidgetSnapshot?,
-    german: Boolean,
-    isResizing: Boolean,
-    onAsk: () -> Unit,
-    onOpenSmartHome: () -> Unit,
-    onOpenFleet: () -> Unit,
-) {
-    val cs = MaterialTheme.colorScheme
-    val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.tertiary
-    val isNarrow = tile.spanX <= 2
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        FaserfWidgetHeader(
-            title = tile.titleOverride.ifBlank { if (isNarrow) "Hermes" else "Hermes AI" },
-            icon = Icons.Rounded.AutoAwesome,
-            accent = accent,
-            badge = snapshot?.badge?.takeIf(String::isNotBlank),
-            badgeColor = accent,
-        )
-        snapshot?.headline?.takeIf { it.isNotBlank() && tile.spanY >= 2 }?.let { snippet ->
-            Text(snippet, color = cs.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
-                .background(cs.tertiaryContainer.copy(alpha = 0.88f))
-                .clickable(enabled = !isResizing) { onAsk() }
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        ) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(14.dp))
-            Text(
-                text = when {
-                    isNarrow && german -> "Fragen"
-                    isNarrow -> "Ask"
-                    german -> "Hermes fragen…"
-                    else -> "Ask Hermes…"
-                },
-                color = cs.onTertiaryContainer,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-            )
-        }
-        if (tile.spanX >= 3 || tile.spanY >= 2) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(if (german) "Routinen" else "Routines", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenSmartHome() }.padding(horizontal = 9.dp, vertical = 3.dp))
-                Text(if (german) "Flotte" else "Fleet", color = cs.onSurfaceVariant, fontSize = 10.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest).clickable(enabled = !isResizing) { onOpenFleet() }.padding(horizontal = 9.dp, vertical = 3.dp))
-            }
-        }
-    }
-}

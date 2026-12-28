@@ -91,7 +91,7 @@ fun DiscoverStudioSheet(
         contentColor = cs.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 680.dp).padding(horizontal = 16.dp).padding(bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (german) "Discover+ Studio" else "Discover+ Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(if (german) "Hub Studio" else "Hub Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             TabRow(selectedTabIndex = tab) {
                 tabs.forEachIndexed { idx, title -> Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(title, maxLines = 1) }) }
             }
@@ -115,6 +115,16 @@ fun DiscoverStudioSheet(
                             Text(if (german) "Alerts automatisch nach oben" else "Boost urgent alerts automatically", style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = cfg.autoContextualBoost, onCheckedChange = { on -> store.updateDiscover { it.copy(autoContextualBoost = on) } })
                         }
+                        Text(
+                            text = "${if (german) "Hintergrund-Deckkraft" else "Backdrop scrim"} · ${(cfg.hubScrimOpacity * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                        androidx.compose.material3.Slider(
+                            value = cfg.hubScrimOpacity,
+                            onValueChange = { v -> store.updateDiscover { it.copy(hubScrimOpacity = v) } },
+                            valueRange = 0.10f..0.85f,
+                        )
                     }
                     items((cfg.moduleOrder + DiscoverModuleId.entries).distinct(), key = { it.name }) { mod ->
                         val active = mod in cfg.enabledModules

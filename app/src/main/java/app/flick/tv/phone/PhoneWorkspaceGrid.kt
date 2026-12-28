@@ -91,6 +91,7 @@ fun PhoneWorkspaceGrid(
     appsByRef: Map<PhoneAppRef, AppEntry> = emptyMap(),
     onRequestPageShift: ((delta: Int, itemId: String) -> Unit)? = null,
     smartWidgetContext: PhoneSmartWidgetContext = PhoneSmartWidgetContext(),
+    onOpenWidgetStudio: ((tile: PhoneGridItem.SmartWidgetTile, initialTab: Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -355,6 +356,7 @@ fun PhoneWorkspaceGrid(
                                     }
                                 },
                                 onExitResize = { onSetResizingWidget(null) },
+                                onOpenStudio = onOpenWidgetStudio?.let { cb -> { tab -> cb(item, tab) } },
                             )
                             if (isResizing) {
                                 WidgetResizeFrame(
@@ -362,6 +364,8 @@ fun PhoneWorkspaceGrid(
                                     onShrinkX = { onResizeWidget(item.id, item.spanX - 1, item.spanY) },
                                     onGrowY = { onResizeWidget(item.id, item.spanX, item.spanY + 1) },
                                     onShrinkY = { onResizeWidget(item.id, item.spanX, item.spanY - 1) },
+                                    onCustomize = onOpenWidgetStudio?.let { cb -> { cb(item, 0); onSetResizingWidget(null) } },
+                                    onStack = onOpenWidgetStudio?.let { cb -> { cb(item, 2); onSetResizingWidget(null) } },
                                     onRemove = { onRemoveItem(item.id); onSetResizingWidget(null) },
                                     onDone = { onSetResizingWidget(null) },
                                 )
@@ -377,18 +381,16 @@ fun PhoneWorkspaceGrid(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .padding(6.dp)
+                                .padding(4.dp)
                                 .clip(RoundedCornerShape(22.dp))
-                                .background(Color(0x660F172A))
-                                .border(
-                                    width = if (isResizing) 2.dp else 1.dp,
-                                    color = if (isResizing) MaterialTheme.colorScheme.primary else M3ExpressiveTokens.GlassHairline,
-                                    shape = RoundedCornerShape(22.dp),
-                                ),
+                                .let { mod ->
+                                    if (isResizing) mod.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(22.dp))
+                                    else mod
+                                },
                         ) {
                             if (widgetInfo != null) {
-                                val wDp = (tileW.value - 12f).toInt().coerceAtLeast(40)
-                                val hDp = (tileH.value - 12f).toInt().coerceAtLeast(40)
+                                val wDp = (tileW.value - 8f).toInt().coerceAtLeast(40)
+                                val hDp = (tileH.value - 8f).toInt().coerceAtLeast(40)
                                 val lastSizeTag = remember(item.id) { mutableStateOf<Pair<Int, Int>?>(null) }
                                 AndroidView(
                                     factory = { ctx ->
@@ -410,6 +412,12 @@ fun PhoneWorkspaceGrid(
                                                 putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, wDp)
                                                 putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, hDp)
                                                 putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, hDp)
+                                                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                                                    putParcelableArrayList(
+                                                        AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                                                        arrayListOf(android.util.SizeF(wDp.toFloat(), hDp.toFloat())),
+                                                    )
+                                                }
                                             }
                                             runCatching { hv.updateAppWidgetOptions(opts) }
                                         }

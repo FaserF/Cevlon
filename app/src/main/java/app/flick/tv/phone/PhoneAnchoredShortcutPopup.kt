@@ -167,7 +167,7 @@ fun PhoneAnchoredShortcutPopup(
     val anchorBottom = anchorBounds?.bottom ?: (containerHPx * 0.52f)
     val spaceAbove = anchorTop - gapPx - topSafePx
     val spaceBelow = (containerHPx - bottomSafePx) - (anchorBottom + gapPx)
-    val placeAbove = spaceAbove >= popupHPx || (spaceAbove >= spaceBelow && spaceBelow < popupHPx)
+    val placeAbove = anchorTop >= containerHPx * 0.45f && (spaceAbove >= popupHPx || (spaceAbove >= spaceBelow && spaceBelow < popupHPx))
 
     val maxLeftPx = (containerWPx - popupWPx - edgeMarginPx).coerceAtLeast(edgeMarginPx)
     val leftPx = (anchorX - popupWPx / 2f).coerceIn(edgeMarginPx, maxLeftPx)
@@ -239,7 +239,7 @@ fun PhoneAnchoredShortcutPopup(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showHeaderPill) {
-                PopupHeaderPill(app.name, pwaBadge, app.isWorkProfile) {
+                PopupHeaderPill(app.name, pwaBadge, app.isWorkProfile, phoneCfg.workProfileMode) {
                     PhoneHaptics.tick(view)
                     onDismiss()
                 }
@@ -345,7 +345,13 @@ fun PhoneAnchoredShortcutPopup(
 }
 
 @Composable
-private fun PopupHeaderPill(title: String, pwaBadge: String?, isWorkProfile: Boolean, onClose: () -> Unit) {
+private fun PopupHeaderPill(
+    title: String,
+    pwaBadge: String?,
+    isWorkProfile: Boolean,
+    workProfileMode: PhoneWorkProfileMode,
+    onClose: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     ExpressivePopupCard {
         Row(
@@ -364,7 +370,10 @@ private fun PopupHeaderPill(title: String, pwaBadge: String?, isWorkProfile: Boo
             )
             if (isWorkProfile) {
                 Text(
-                    text = stringResource(R.string.phone_popup_work_badge),
+                    text = stringResource(
+                        if (workProfileMode == PhoneWorkProfileMode.DUPLICATE) R.string.phone_popup_duplicate_badge
+                        else R.string.phone_popup_work_badge,
+                    ),
                     color = scheme.onTertiaryContainer,
                     fontSize = 10.5.sp,
                     fontWeight = FontWeight.SemiBold,

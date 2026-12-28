@@ -57,6 +57,8 @@ import kotlinx.coroutines.withContext
  * album artwork, crisp vector transport controls (zero emojis), and [GlanceTheme] colors.
  */
 class FaserfMediaGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val snap = NowPlayingDreamBus.state.value
         val isPlaying = snap?.isPlaying == true
@@ -70,6 +72,7 @@ class FaserfMediaGlanceWidget : GlanceAppWidget() {
         val subtitle = snap?.artist?.takeIf { it.isNotBlank() } ?: "Tap to open Media Hub"
         val accent = M3ExpressiveTokens.AccentPrimary
         val artBitmap = loadArtworkBitmap(context, snap?.artworkUrl.orEmpty())
+            ?.let { de.faserf.widgetglance.Android18GlanceCompat.downsampleForRemoteViews(it) }
 
         provideContent {
             GlanceTheme {

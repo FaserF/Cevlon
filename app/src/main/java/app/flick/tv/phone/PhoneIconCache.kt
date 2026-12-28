@@ -128,23 +128,10 @@ object PhoneIconCache {
             targetPx = targetPx,
             providedDrawable = providedDrawable,
         )
-        // Guard against Android 13-17 monochrome / adaptive drawables rendering as blank solid circles.
+        // Guard against genuinely blank/transparent bitmaps while keeping synthesized monochrome glyphs intact.
         val validBitmap = when {
             rendered != null && hasVisibleIconContent(rendered) -> rendered
-            themed -> AdaptiveAppIconRenderer.renderBitmap(
-                context = context,
-                packageName = entry.packageName,
-                componentName = entry.componentName.ifBlank { null },
-                userHandle = userHandle,
-                userSerial = entry.userSerial,
-                shape = toLauncherShape(shape),
-                themed = false,
-                bgTint = bgTint,
-                fgTint = fgTint,
-                targetPx = targetPx,
-                providedDrawable = providedDrawable,
-            )?.takeIf(::hasVisibleIconContent)
-                ?: renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx)
+            rendered != null -> renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx)
             else -> renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx)
         } ?: return null
 

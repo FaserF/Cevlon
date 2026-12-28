@@ -4,18 +4,12 @@ package app.flick.tv.phone
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,22 +32,29 @@ import app.flick.tv.home.widgetIconFor
 import app.flick.tv.weather.WeatherReading
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.OsDateTimeFormat
+import de.faserf.common.widgets.ResolvedWidgetVisualConfig
 import de.faserf.common.widgets.WidgetActionSpec
-import de.faserf.common.widgets.WidgetFreshnessFormatter
+import de.faserf.common.widgets.WidgetDataBinding
+import de.faserf.common.widgets.WidgetFreshnessState
 import de.faserf.common.widgets.WidgetHealth
+import de.faserf.common.widgets.WidgetPresentationPolicy
 import de.faserf.common.widgets.WidgetSnapshot
-import de.faserf.designsystem.widgets.FaserfSlimWidgetStatusRow
-import de.faserf.designsystem.widgets.FaserfWidgetHeader
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.integration.transit.TransitDensity
 import de.faserf.integration.transit.TransitDepartureFormatter
 import de.faserf.integration.transit.TransitLocationResolver
+import de.faserf.widgetui.FaserfQuietAmbientStrip
+import de.faserf.widgetui.FaserfUnifiedWidgetHeader
+import de.faserf.widgetui.FaserfWidgetActionBar
+import de.faserf.widgetui.FaserfWidgetMetricRow
+import de.faserf.widgetui.FaserfWidgetStatusBody
+import de.faserf.widgetui.WidgetLayoutInfo
 import java.util.Date
 
 /**
- * Rich live content renderers for Phone Home Grid Smart Widgets (WEATHER, DBF_DEPARTURES,
- * CALENDAR, LIVE_UPDATES, AT_A_GLANCE, FLEET_STATUS, PRIVATE_DNS, TAILSCALE, OPENWRT,
- * SHIELD_DNS, AEGIS_BOT, FINANCE_HUB, PAPERLESS_NGX).
+ * Unified zero-duplicate-icon live renderers for Phone Home Grid Smart Widgets
+ * backed by `de.faserf:widget-ui` (`FaserfUnifiedWidgetHeader`, `FaserfWidgetStatusBody`,
+ * `FaserfQuietAmbientStrip`).
  */
 @Composable
 internal fun LivePhoneSmartWidgetContent(
@@ -63,6 +64,10 @@ internal fun LivePhoneSmartWidgetContent(
     haEntities: List<HaLiveEntity> = emptyList(),
     snapshot: WidgetSnapshot?,
     dbfState: DbfWidgetState?,
+    visual: ResolvedWidgetVisualConfig,
+    layout: WidgetLayoutInfo,
+    dataBinding: WidgetDataBinding = WidgetDataBinding(),
+    accentOverride: Color? = null,
     german: Boolean,
     isResizing: Boolean,
     onQuickAction: (SmartWidgetId, WidgetActionSpec) -> Unit,
@@ -72,43 +77,53 @@ internal fun LivePhoneSmartWidgetContent(
     val cs = MaterialTheme.colorScheme
     val id = tile.widgetId.uppercase()
     val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(id)
+    val freshness = snapshot?.let {
+        WidgetPresentationPolicy.freshnessState(
+            updatedAtEpochMs = it.updatedAtEpochMs,
+            isStale = it.isStale,
+            cachedFallback = it.cachedFallback,
+        )
+    } ?: WidgetFreshnessState.LIVE
 
     when (id) {
         "WEATHER" -> {
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val haWeather = haEntities.firstOrNull {
-                it.domain == "weather" && !it.state.equals("unavailable", true)
-            }
+            val haWeather = haEntities.firstOrNull { it.domain == "weather" && !it.state.equals("unavailable", true) }
             val tempText = weather?.let { "${it.temperature}°" }
                 ?: haWeather?.currentTemp?.takeIf(String::isNotBlank)?.let { if (it.endsWith("°")) it else "$it°" }
             val condText = weather?.condition?.label?.takeIf(String::isNotBlank)
                 ?: haWeather?.state?.replace('_', ' ')?.replaceFirstChar(Char::uppercase)
             val hiLo = weather?.takeIf { it.highTemp != null && it.lowTemp != null }
-                ?.let { "H ${it.highTemp}° / L ${it.lowTemp}°" }
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FaserfWidgetHeader(
-                    title = tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title },
-                    icon = meta.icon,
-                    accent = meta.accent,
-                    badge = hiLo,
-                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
-                    onRefresh = if (!isResizing) onRefresh else null,
-                )
+                ?.let { "${it.highTemp}° / ${it.lowTemp}°" }
+            val title = tile.titleOverride.ifBlank {
+                dataBinding.weatherLocationName.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
+            }
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (visual.showHeader) {
+                    FaserfUnifiedWidgetHeader(
+                        title = title,
+                        icon = meta.icon,
+                        accent = accentOverride ?: meta.accent,
+                        layout = layout,
+                        badge = hiLo,
+                        freshness = freshness,
+                        updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
+                        showFreshness = visual.showFreshnessBadge,
+                        onRefresh = if (!isResizing) onRefresh else null,
+                    )
+                }
                 if (!tempText.isNullOrBlank()) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(tempText, color = cs.onSurface, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tempText, color = cs.onSurface, fontSize = if (layout.isCompactWidth) 20.sp else 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (!condText.isNullOrBlank()) {
                             Text(condText, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
                         }
                     }
-                    val feels = weather?.apparentTemp?.takeIf { it != weather.temperature }
-                    if (feels != null && (tile.spanX < 3 || weather.hourlySlots.isEmpty())) {
-                        Text("${if (german) "Gefühlt" else "Feels"} ${feels}°", color = cs.onSurfaceVariant, fontSize = 10.sp, maxLines = 1)
-                    } else if (tile.spanX >= 3 && weather?.hourlySlots?.isNotEmpty() == true) {
+                    if (tile.spanX >= 3 && weather?.hourlySlots?.isNotEmpty() == true) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             weather.hourlySlots.take(4).forEach { slot ->
                                 Column(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.65f)).padding(vertical = 4.dp),
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.50f)).padding(vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     Text(slot.hourLabel, color = cs.onSurfaceVariant, fontSize = 9.sp, maxLines = 1)
@@ -118,16 +133,13 @@ internal fun LivePhoneSmartWidgetContent(
                         }
                     }
                 } else {
-                    val reason = snapshot?.errorReason?.takeIf(String::isNotBlank)
-                        ?: snapshot?.subtitle?.takeIf { it.isNotBlank() && !it.contains("Tap for forecast", true) }
-                        ?: if (german) "Keine Live-Wetterdaten" else "No live weather data"
-                    FaserfSlimWidgetStatusRow(
-                        title = if (german) "Offline" else "Unavailable",
-                        subtitle = reason,
-                        icon = meta.icon,
-                        accent = meta.accent,
-                        actionLabel = if (!isResizing) (if (german) "Retry" else "Retry") else null,
-                        onAction = if (!isResizing) onRefresh else null,
+                    FaserfWidgetStatusBody(
+                        title = if (german) "Keine Live-Daten" else "No weather yet",
+                        subtitle = if (german) "Tippen zum Laden" else "Tap to refresh",
+                        accent = accentOverride ?: meta.accent,
+                        actionLabel = if (!isResizing && !layout.isCompactWidth) (if (german) "Laden" else "Retry") else null,
+                        onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
+                        compact = layout.isCompactWidth,
                     )
                 }
             }
@@ -135,96 +147,80 @@ internal fun LivePhoneSmartWidgetContent(
         "DBF_DEPARTURES" -> {
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
             val deps = dbfState?.displayDepartures.orEmpty()
-            val haTransit = if (deps.isEmpty()) {
-                haEntities.filter {
-                    it.domain == "sensor" &&
-                        (it.entityId.contains("depart", true) || it.entityId.contains("db_infoscreen", true)) &&
-                        !it.state.equals("unavailable", true) && !it.state.equals("unknown", true)
-                }.take(2)
-            } else emptyList()
-            val accent = deps.firstOrNull()?.let { transitSeverityColor(it.severity) } ?: meta.accent
+            val accent = deps.firstOrNull()?.let { transitSeverityColor(it.severity) } ?: accentOverride ?: meta.accent
             val stationTitle = tile.titleOverride.ifBlank {
-                (snapshot?.title?.ifBlank { meta.title } ?: meta.title)
-                    .substringBefore(" via ").substringBefore(",").trim()
+                dataBinding.transitStation.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
             }
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FaserfWidgetHeader(
-                    title = stationTitle,
-                    icon = meta.icon,
-                    accent = accent,
-                    badge = if (deps.isNotEmpty() || haTransit.isNotEmpty()) "LIVE" else snapshot?.badge?.takeIf(String::isNotBlank),
-                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
-                    onRefresh = if (!isResizing) onRefresh else null,
-                )
-                when {
-                    deps.isNotEmpty() -> deps.take(if (tile.spanY >= 2) 3 else 2).forEach { dep ->
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (visual.showHeader) {
+                    FaserfUnifiedWidgetHeader(
+                        title = stationTitle,
+                        icon = meta.icon,
+                        accent = accent,
+                        layout = layout,
+                        badge = if (deps.isNotEmpty() && freshness == WidgetFreshnessState.LIVE) "LIVE" else null,
+                        freshness = freshness,
+                        updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
+                        showFreshness = visual.showFreshnessBadge,
+                        onRefresh = if (!isResizing) onRefresh else null,
+                    )
+                }
+                if (deps.isNotEmpty()) {
+                    deps.take(if (layout.isSingleRow) 2 else 3).forEach { dep ->
                         val summary = TransitDepartureFormatter.formatDeparture(dep, TransitDensity.WIDGET_ROW, german)
                         val rowAccent = transitSeverityColor(summary.severity)
-                        val walk = TransitLocationResolver.computeWalkAdvice(dep, dbfState?.walkMinutes ?: eco.dbfWalkTimeMinutes, german)
+                        val walkMin = dataBinding.transitWalkMinutes ?: dbfState?.walkMinutes ?: eco.dbfWalkTimeMinutes
+                        val walk = TransitLocationResolver.computeWalkAdvice(dep, walkMin, german)
                         Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(summary.headline, color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            if (walk.label.isNotBlank() && tile.spanX >= 3) {
+                            if (walk.label.isNotBlank() && !layout.isCompactWidth) {
                                 Text(walk.label, color = walkAdviceColor(walk.reachability), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                             Text(summary.badge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
-                    haTransit.isNotEmpty() -> haTransit.forEach { ent ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(ent.name.substringBefore(" via ").trim(), color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            Text(ent.state, color = accent, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                        }
-                    }
-                    else -> FaserfSlimWidgetStatusRow(
-                        title = if (german) "Keine Abfahrten" else "Offline",
-                        subtitle = snapshot?.errorReason?.takeIf(String::isNotBlank)
-                            ?: snapshot?.subtitle?.ifBlank { if (german) "Feed nicht erreichbar" else "Feed unreachable" }
-                            ?: if (german) "Feed nicht erreichbar" else "Feed unreachable",
-                        icon = meta.icon,
+                } else {
+                    FaserfWidgetStatusBody(
+                        title = if (german) "Keine Abfahrten" else "No departures",
+                        subtitle = if (german) "Tippen zum Laden" else "Feed offline",
                         accent = accent,
-                        isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
-                        actionLabel = if (!isResizing && tile.spanX >= 3) (if (german) "Retry" else "Retry") else null,
-                        onAction = if (!isResizing && tile.spanX >= 3) onRefresh else null,
+                        actionLabel = if (!isResizing && !layout.isCompactWidth) "Retry" else null,
+                        onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
+                        compact = layout.isCompactWidth,
                     )
                 }
             }
         }
         "CALENDAR" -> {
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val haCalendars = haEntities.filter {
-                it.domain == "calendar" && !it.state.equals("unavailable", true) && !it.state.equals("unknown", true)
-            }
-            val eventLines = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty().ifEmpty {
-                haCalendars.filter { it.state.equals("on", true) }.map { it.name }.take(2)
-            }
-            val headline = snapshot?.headline?.takeIf { it.isNotBlank() && !it.matches(Regex("""^[A-Za-z]{3},\s*\d{2}\.\d{2}\.\d{4}$""")) }
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FaserfWidgetHeader(
-                    title = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+            val eventLines = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty()
+            val todayPill = OsDateTimeFormat.formatShortDate(context, Date()).substringBefore(",")
+            if (eventLines.isEmpty() && visual.smartQuietEnabled) {
+                FaserfQuietAmbientStrip(
                     icon = meta.icon,
-                    accent = meta.accent,
-                    badge = if (eventLines.isNotEmpty()) "${eventLines.size}" else OsDateTimeFormat.formatShortDate(context, Date()).substringBefore(","),
+                    label = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+                    detail = if (german) "Keine Termine" else "Clear schedule",
+                    accent = accentOverride ?: meta.accent,
+                    trailingPill = todayPill,
                 )
-                when {
-                    eventLines.isNotEmpty() -> eventLines.take(2).forEach { ev ->
+            } else {
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (visual.showHeader) {
+                        FaserfUnifiedWidgetHeader(
+                            title = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+                            icon = meta.icon,
+                            accent = accentOverride ?: meta.accent,
+                            layout = layout,
+                            badge = if (eventLines.isNotEmpty()) "${eventLines.size}" else todayPill,
+                        )
+                    }
+                    eventLines.take(if (layout.isSingleRow) 1 else 3).forEach { ev ->
                         Text("• $ev", color = cs.onSurface, fontSize = 11.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    headline != null -> Text(headline, color = cs.onSurface, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    else -> Text(
-                        if (german) "Keine weiteren Termine heute" else "Clear schedule today",
-                        color = cs.onSurfaceVariant,
-                        fontSize = 11.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
                 }
             }
         }
@@ -232,134 +228,86 @@ internal fun LivePhoneSmartWidgetContent(
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
             val dateStr = OsDateTimeFormat.formatShortDate(context, Date())
             val tempStr = weather?.let { "${it.temperature}° ${it.condition.label}" }.orEmpty()
-            val detail = snapshot?.headline?.takeIf(String::isNotBlank)
-                ?: snapshot?.subtitle?.takeIf(String::isNotBlank)
-                ?: snapshot?.metrics?.firstOrNull()?.displayText().orEmpty()
+            val detail = snapshot?.headline?.takeIf(String::isNotBlank) ?: snapshot?.subtitle.orEmpty()
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(dateStr, color = cs.onSurface, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                    Text(dateStr, color = cs.onSurface, fontSize = if (layout.isCompactWidth) 14.sp else 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
                     if (tempStr.isNotBlank()) {
-                        Text(tempStr, color = cs.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        Text(tempStr, color = accentOverride ?: cs.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                 }
-                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val metricsText = snapshot?.metrics?.take(2)?.joinToString(" · ") { it.displayText() }.orEmpty()
-                    Text(
-                        detail.ifBlank { meta.subtitle },
-                        color = cs.onSurfaceVariant,
-                        fontSize = 11.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (metricsText.isNotBlank() && metricsText != detail) {
-                        Text(
-                            metricsText,
-                            color = cs.onSurface,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(999.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.7f)).padding(horizontal = 8.dp, vertical = 2.dp),
-                        )
-                    }
+                val metrics = snapshot?.metrics.orEmpty()
+                if (metrics.isNotEmpty() && !layout.isCompactWidth) {
+                    FaserfWidgetMetricRow(metrics = metrics, accent = accentOverride ?: meta.accent, maxItems = 3)
+                } else if (detail.isNotBlank()) {
+                    Text(detail, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         "LIVE_UPDATES" -> {
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: meta.accent
-            val count = snapshot?.heroValue?.trim()?.toIntOrNull()
+            val accent = accentOverride ?: snapshot?.let { widgetHealthAccent(it.health) } ?: meta.accent
+            val count = snapshot?.heroValue?.trim()?.toIntOrNull() ?: 0
             val extras = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty()
-            val isQuiet = count == 0 && extras.isEmpty()
-            val badge = if (isQuiet) (if (german) "RUHIG" else "QUIET") else snapshot?.badge?.takeIf(String::isNotBlank)
-            if (isQuiet) {
-                FaserfSlimWidgetStatusRow(
-                    title = tile.titleOverride.ifBlank { meta.title },
-                    subtitle = if (german) "Ruhig · Keine aktiven Hinweise" else "Quiet · No active alerts",
+            if (count == 0 && extras.isEmpty() && visual.smartQuietEnabled) {
+                FaserfQuietAmbientStrip(
                     icon = meta.icon,
+                    label = tile.titleOverride.ifBlank { meta.title },
+                    detail = if (german) "Keine Hinweise" else "All clear",
                     accent = accent,
+                    trailingPill = if (german) "Ruhig" else "Quiet",
                 )
             } else {
-                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    FaserfWidgetHeader(
-                        title = tile.titleOverride.ifBlank { meta.title },
-                        icon = meta.icon,
-                        accent = accent,
-                        badge = badge,
-                    )
-                    when {
-                        extras.isNotEmpty() -> extras.take(2).forEach { line ->
-                            Text("• $line", color = cs.onSurface, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        else -> Text(
-                            snapshot?.subtitle?.ifBlank { meta.subtitle } ?: meta.subtitle,
-                            color = cs.onSurfaceVariant,
-                            fontSize = 11.5.sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (visual.showHeader) {
+                        FaserfUnifiedWidgetHeader(
+                            title = tile.titleOverride.ifBlank { meta.title },
+                            icon = meta.icon,
+                            accent = accent,
+                            layout = layout,
+                            badge = if (count > 0) "$count" else snapshot?.badge?.takeIf(String::isNotBlank),
                         )
+                    }
+                    extras.take(if (layout.isSingleRow) 1 else 3).forEach { line ->
+                        Text("• $line", color = cs.onSurface, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
         else -> {
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: meta.accent
+            val accent = accentOverride ?: snapshot?.let { widgetHealthAccent(it.health) } ?: meta.accent
             val title = tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
             val subtitle = snapshot?.subtitle?.takeIf(String::isNotBlank)
-                ?: smartId?.let { widgetFallbackSubtitle(it, german) }
-                ?: meta.subtitle
-            val badge = snapshot?.badge?.takeIf(String::isNotBlank)
-                ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null
-
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                FaserfWidgetHeader(
-                    title = title,
-                    icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
-                    accent = accent,
-                    badge = badge,
-                    isStale = snapshot?.isStale == true || snapshot?.cachedFallback == true,
-                )
+                ?: smartId?.let { widgetFallbackSubtitle(it, german) } ?: meta.subtitle
+            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (visual.showHeader) {
+                    FaserfUnifiedWidgetHeader(
+                        title = title,
+                        icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
+                        accent = accent,
+                        layout = layout,
+                        badge = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null,
+                        freshness = freshness,
+                        updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
+                        showFreshness = visual.showFreshnessBadge,
+                    )
+                }
                 if (!snapshot?.heroValue.isNullOrBlank()) {
                     Text(snapshot?.heroValue.orEmpty(), color = cs.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                val extras = snapshot?.extraLines.orEmpty()
-                if (extras.isNotEmpty() && tile.spanY >= 2) {
-                    extras.take(2).forEach { line ->
-                        Text(line, color = cs.onSurface, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
                 } else {
                     Text(subtitle, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
-                val metricLine = snapshot?.metrics?.take(2)?.joinToString(" · ") { it.displayText() }.orEmpty()
-                if (metricLine.isNotBlank() && tile.spanX >= 2) {
-                    Text(metricLine, color = cs.onSurface.copy(alpha = 0.85f), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                val primaryAction = snapshot?.actions?.firstOrNull()
-                if (primaryAction != null && smartId != null) {
-                    Text(
-                        text = primaryAction.label,
-                        color = accent,
-                        fontSize = 10.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(999.dp))
-                            .background(accent.copy(alpha = 0.16f))
-                            .clickable(enabled = !isResizing) { onQuickAction(smartId, primaryAction) }
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                if (visual.showQuickActions && smartId != null && snapshot?.actions?.isNotEmpty() == true) {
+                    FaserfWidgetActionBar(
+                        actions = snapshot.actions,
+                        accent = accent,
+                        onAction = { act -> if (!isResizing) onQuickAction(smartId, act) },
                     )
-                } else if (snapshot?.isStale == true && snapshot.updatedAtEpochMs > 0L) {
-                    Text(
-                        WidgetFreshnessFormatter.formatRelativeAge(snapshot.updatedAtEpochMs, german),
-                        color = cs.onSurfaceVariant.copy(alpha = 0.7f),
-                        fontSize = 9.5.sp,
-                        maxLines = 1,
-                    )
+                } else if (!layout.isCompactWidth && snapshot?.metrics?.isNotEmpty() == true) {
+                    FaserfWidgetMetricRow(metrics = snapshot.metrics, accent = accent, maxItems = 2)
                 }
             }
         }
     }
 }
-
-

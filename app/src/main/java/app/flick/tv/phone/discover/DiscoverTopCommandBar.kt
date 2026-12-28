@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import java.util.Calendar
 
 /**
- * Top Liquid-Glass command bar for the Discover+ Minus-One Hub:
- * Greeting + Search pill (Search, Voice, Lens) + AI quick-prompt + Studio customize trigger.
+ * Top Liquid-Glass command bar for the Cevlon Hub Minus-One surface:
+ * Greeting + Search pill (Search, Voice, Lens) + AI quick-prompt + Hub Studio trigger.
  */
 @Composable
 internal fun DiscoverTopCommandBar(
@@ -64,7 +64,7 @@ internal fun DiscoverTopCommandBar(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Discover+",
+                    text = "Cevlon Hub",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = cs.onSurface,
@@ -94,8 +94,8 @@ internal fun DiscoverTopCommandBar(
                 Surface(
                     onClick = onOpenStudio,
                     shape = RoundedCornerShape(999.dp),
-                    color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.3f)),
+                    color = cs.surfaceContainerHigh.copy(alpha = 0.62f),
+                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
@@ -117,8 +117,8 @@ internal fun DiscoverTopCommandBar(
         Surface(
             onClick = onSearch,
             shape = RoundedCornerShape(999.dp),
-            color = cs.surfaceContainerHigh.copy(alpha = 0.92f),
-            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.32f)),
+            color = cs.surfaceContainerHigh.copy(alpha = 0.62f),
+            border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(

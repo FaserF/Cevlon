@@ -55,10 +55,24 @@ internal object WidgetDataRepository {
             .entries
             .associate { (k, v) -> SmartWidgetId.fromSnapshotId(k) to v }
         val lastMs = WidgetSnapshotCache.lastRefreshEpochMs(context)
-        if (cached.isNotEmpty() || lastMs > 0L) {
+        val ecoCfg = EcosystemConfigStore.get(context).current
+        val stationEntry = TransitLocationResolver
+            .parseStationConfigs(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes)
+            .firstOrNull()
+        val cachedDbf = stationEntry?.let { entry ->
+            WidgetStructuredPersistence.loadTransit(context, entry.name)?.let { (deps, _) ->
+                DbfWidgetState(
+                    board = de.faserf.integration.transit.TransitStationBoard(entry.name, deps),
+                    displayDepartures = deps,
+                    walkMinutes = entry.walkMinutes,
+                )
+            }
+        }
+        if (cached.isNotEmpty() || lastMs > 0L || cachedDbf != null) {
             _state.update {
                 it.copy(
                     snapshots = cached,
+                    dbfState = cachedDbf ?: it.dbfState,
                     lastRefreshEpochMs = lastMs,
                     hasLoadedOnce = cached.isNotEmpty(),
                 )
@@ -94,6 +108,9 @@ internal object WidgetDataRepository {
                     val previousDbf = _state.value.dbfState
                     val previousSnap = _state.value.snapshots[SmartWidgetId.DBF_DEPARTURES]
                     val depCount = freshDbf?.displayDepartures?.size ?: 0
+                    if (depCount > 0 && freshDbf != null) {
+                        WidgetStructuredPersistence.saveTransit(appCtx, station, freshDbf.displayDepartures, now)
+                    }
                     val retainedDeps = freshDbf?.displayDepartures?.takeIf { it.isNotEmpty() }
                         ?: previousDbf?.displayDepartures.orEmpty()
                     val usingCache = depCount == 0 && retainedDeps.isNotEmpty()

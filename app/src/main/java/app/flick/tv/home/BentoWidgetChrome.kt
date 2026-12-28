@@ -82,6 +82,7 @@ internal fun widgetIconFor(id: SmartWidgetId): ImageVector = when (id) {
     SmartWidgetId.JELLYFIN_PICKS -> Icons.Rounded.Movie
     SmartWidgetId.LIVE_UPDATES -> Icons.Rounded.NotificationsActive
     SmartWidgetId.FLEET_STATUS -> Icons.Rounded.Hub
+    SmartWidgetId.CUSTOM_METRIC -> Icons.Rounded.Widgets
 }
 
 @Composable
@@ -94,50 +95,20 @@ internal fun WidgetCardShell(
     customizeBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
-    val radius = (if (isHero) WidgetDesignSpec.CORNER_HERO_DP else WidgetDesignSpec.CORNER_CARD_DP).dp
-    val shape = RoundedCornerShape(radius)
-    val bgBrush = Brush.linearGradient(
-        listOf(
-            M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.86f),
-            accent.copy(alpha = 0.14f),
-        ),
-    )
-    val inner: @Composable () -> Unit = {
+    de.faserf.widgetui.FaserfWidgetSurface(
+        modifier = modifier.fillMaxWidth(),
+        healthAccent = accent,
+        isHero = isHero,
+        isTvFocusable = !isPhone,
+        onClick = onClick,
+    ) { _, _ ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(bgBrush)
-                .padding(if (isHero) 20.dp else if (isPhone) 15.dp else 17.dp),
-            verticalArrangement = Arrangement.spacedBy(if (isHero) 12.dp else 9.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(if (isHero) 10.dp else 7.dp),
         ) {
             content()
             if (customizeBar != null) customizeBar()
         }
-    }
-
-    if (isPhone) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .border(1.dp, accent.copy(alpha = 0.22f), shape)
-                .clickable(onClick = onClick),
-        ) { inner() }
-    } else {
-        Surface(
-            onClick = onClick,
-            shape = ClickableSurfaceDefaults.shape(shape),
-            colors = ClickableSurfaceDefaults.colors(
-                containerColor = Color.Transparent,
-                focusedContainerColor = M3Theme.colorScheme.surfaceContainerHighest.copy(alpha = 0.42f),
-            ),
-            border = ClickableSurfaceDefaults.border(
-                border = Border(BorderStroke(1.dp, M3Theme.colorScheme.outlineVariant.copy(alpha = 0.45f)), shape = shape),
-                focusedBorder = Border(BorderStroke(2.4.dp, M3Theme.colorScheme.onSurface), shape = shape),
-            ),
-            scale = ClickableSurfaceDefaults.scale(focusedScale = 1.025f),
-            modifier = modifier.fillMaxWidth(),
-        ) { inner() }
     }
 }
 

@@ -40,6 +40,7 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
  * Per-widget visibility, pin, and size override manager dialog shared across TV & Phone.
  * Replaces nuclear "Reset all" as the only way to restore hidden widgets.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 internal fun WidgetManagerDialog(
     prefs: SmartWidgetPrefs,
@@ -51,7 +52,7 @@ internal fun WidgetManagerDialog(
     onDismiss: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss) {
+    val sheetBody: @Composable () -> Unit = {
         Surface(
             shape = RoundedCornerShape(26.dp),
             color = cs.surfaceContainerHigh,
@@ -213,6 +214,18 @@ internal fun WidgetManagerDialog(
                     )
                 }
             }
+        }
+    }
+    if (isPhone) {
+        androidx.compose.material3.ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            containerColor = cs.surfaceContainerLow,
+        ) {
+            sheetBody()
+        }
+    } else {
+        Dialog(onDismissRequest = onDismiss) {
+            sheetBody()
         }
     }
 }

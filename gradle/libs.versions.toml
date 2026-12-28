@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 composeMultiplatform = "1.13.0"
 composeBom = "2026.12.00"
-faserfRepoTemplate = "12.5.5"
+faserfRepoTemplate = "12.6.0"
 
 # AndroidX
 activityCompose = "1.13.1"
@@ -13,7 +13,7 @@ carApp = "1.7.0"
 coreKtx = "1.20.0"
 documentfile = "1.1.0"
 fragmentKtx = "1.8.6"
-glance = "1.1.1"
+glance = "1.2.0"
 lifecycle = "2.11.1"
 materialIconsExtended = "1.7.8"
 media = "1.7.0"
@@ -194,4 +194,6 @@ faserf-virtual-apps-core = { module = "de.faserf:virtual-apps-core", version.ref
 faserf-virtual-apps-model = { module = "de.faserf:virtual-apps-model", version.ref = "faserfRepoTemplate" }
 faserf-wallpaper-style-core = { module = "de.faserf:wallpaper-style-core", version.ref = "faserfRepoTemplate" }
 faserf-weather-core = { module = "de.faserf:weather-core", version.ref = "faserfRepoTemplate" }
+faserf-widget-glance = { module = "de.faserf:widget-glance", version.ref = "faserfRepoTemplate" }
+faserf-widget-ui = { module = "de.faserf:widget-ui", version.ref = "faserfRepoTemplate" }
 faserf-wellbeing-core = { module = "de.faserf:wellbeing-core", version.ref = "faserfRepoTemplate" }

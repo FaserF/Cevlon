@@ -9,6 +9,7 @@ dependencies {
     api(libs.faserf.common)
     api(libs.faserf.agy.core)
     implementation(libs.faserf.compose.designsystem)
+    implementation(libs.faserf.widget.glance)
     implementation(libs.faserf.hermes.virtual.apps)
     implementation(libs.faserf.updater.shizuku)
     implementation(platform(libs.androidx.compose.bom))

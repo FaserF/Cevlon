@@ -441,6 +441,7 @@ internal fun widgetFallbackTitle(id: SmartWidgetId, german: Boolean = false): St
     SmartWidgetId.JELLYFIN_PICKS -> "Jellyfin Picks"
     SmartWidgetId.LIVE_UPDATES -> "Live Updates"
     SmartWidgetId.FLEET_STATUS -> "Fleet Status"
+    SmartWidgetId.CUSTOM_METRIC -> "Custom Metric"
 }
 
 internal fun widgetFallbackSubtitle(id: SmartWidgetId, german: Boolean): String = when (id) {
@@ -462,6 +463,7 @@ internal fun widgetFallbackSubtitle(id: SmartWidgetId, german: Boolean): String 
     SmartWidgetId.JELLYFIN_PICKS -> if (german) "Jellyfin für Empfehlungen verbinden" else "Connect Jellyfin for picks"
     SmartWidgetId.LIVE_UPDATES -> if (german) "Keine offenen Hinweise oder Pakete" else "No active alerts or packages"
     SmartWidgetId.FLEET_STATUS -> if (german) "TV, Desktop & Testbed verbinden" else "Connect TV, desktop & testbed"
+    SmartWidgetId.CUSTOM_METRIC -> if (german) "HA-Entitäten oder JSON-API" else "HA entities or JSON API"
 }
 
 internal fun widgetFallbackBadge(id: SmartWidgetId, german: Boolean): String = when (id) {
@@ -483,4 +485,5 @@ internal fun widgetFallbackBadge(id: SmartWidgetId, german: Boolean): String = w
     SmartWidgetId.JELLYFIN_PICKS -> "MEDIA"
     SmartWidgetId.LIVE_UPDATES -> if (german) "RUHIG" else "CALM"
     SmartWidgetId.FLEET_STATUS -> "FLEET"
+    SmartWidgetId.CUSTOM_METRIC -> "CUSTOM"
 }

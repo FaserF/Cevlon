@@ -23,7 +23,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Layers
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
+import de.faserf.common.widgets.WidgetTileConfigCodec
+import de.faserf.widgetui.FaserfWidgetStackHost
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -56,15 +60,48 @@ fun SmartWidgetGridCard(
     widgetContext: PhoneSmartWidgetContext = PhoneSmartWidgetContext(),
     onLongClick: () -> Unit = onClick,
     onExitResize: () -> Unit = {},
+    onOpenStudio: ((Int) -> Unit)? = null,
 ) {
-    SmartWidgetM3Card(
-        tile = tile,
-        widgetContext = widgetContext,
-        isResizing = isResizing,
-        onLongClick = onLongClick,
-        onExitResize = onExitResize,
-        modifier = modifier,
-    )
+    val tileConfig = remember(tile.configJson) { WidgetTileConfigCodec.decode(tile.configJson) }
+    if (tileConfig.stack.isStack) {
+        FaserfWidgetStackHost(
+            entries = tileConfig.stack.entries,
+            smartRotate = tileConfig.stack.smartRotate && !isResizing,
+            initialIndex = tileConfig.stack.activeIndex,
+            healthByEntryIndex = emptyMap(),
+            modifier = modifier,
+        ) { _, entry ->
+            val subTile = tile.copy(
+                widgetId = entry.widgetId,
+                titleOverride = entry.titleOverride.ifBlank { tile.titleOverride },
+                configJson = WidgetTileConfigCodec.encode(
+                    tileConfig.copy(
+                        data = entry.dataBinding,
+                        stack = de.faserf.common.widgets.WidgetStackConfig(),
+                    ),
+                ),
+            )
+            SmartWidgetM3Card(
+                tile = subTile,
+                widgetContext = widgetContext,
+                isResizing = isResizing,
+                onLongClick = onLongClick,
+                onExitResize = onExitResize,
+                onOpenStudio = onOpenStudio,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    } else {
+        SmartWidgetM3Card(
+            tile = tile,
+            widgetContext = widgetContext,
+            isResizing = isResizing,
+            onLongClick = onLongClick,
+            onExitResize = onExitResize,
+            onOpenStudio = onOpenStudio,
+            modifier = modifier,
+        )
+    }
 }
 
 @Composable
@@ -129,6 +166,8 @@ internal fun WidgetResizeFrame(
     onRemove: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
+    onCustomize: (() -> Unit)? = null,
+    onStack: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val stepPx = with(LocalDensity.current) { 52.dp.toPx() }
@@ -173,6 +212,8 @@ internal fun WidgetResizeFrame(
             modifier = Modifier.align(Alignment.TopCenter).padding(top = 2.dp),
         )
         WidgetResizeToolbar(
+            onCustomize = onCustomize,
+            onStack = onStack,
             onRemove = onRemove,
             onDone = onDone,
             modifier = Modifier.align(Alignment.TopEnd).padding(6.dp),
@@ -228,6 +269,8 @@ private fun EdgeResizeHandle(
 
 @Composable
 private fun WidgetResizeToolbar(
+    onCustomize: (() -> Unit)?,
+    onStack: (() -> Unit)?,
     onRemove: () -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
@@ -242,6 +285,30 @@ private fun WidgetResizeToolbar(
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onCustomize != null) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(cs.secondaryContainer)
+                    .clickable(onClick = onCustomize),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Tune, contentDescription = "Customize", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+            }
+        }
+        if (onStack != null) {
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(cs.secondaryContainer)
+                    .clickable(onClick = onStack),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Layers, contentDescription = "Stack", tint = cs.onSecondaryContainer, modifier = Modifier.size(15.dp))
+            }
+        }
         Box(
             modifier = Modifier
                 .size(28.dp)

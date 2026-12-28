@@ -17,6 +17,7 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.faserf.widget.glance)
     implementation(libs.kotlinx.coroutines.android)
     testImplementation(libs.junit)
 }

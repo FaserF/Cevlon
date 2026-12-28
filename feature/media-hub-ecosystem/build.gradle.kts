@@ -26,6 +26,7 @@ dependencies {
     implementation(libs.androidx.car.app)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.faserf.widget.glance)
     implementation(libs.androidx.tvprovider)
     implementation(libs.coil.compose)
     implementation(libs.zxing.core)

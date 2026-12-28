@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
+    implementation(libs.faserf.widget.glance)
     implementation(libs.okhttp)
     implementation(libs.zxing.core)
     implementation(libs.kotlinx.coroutines.android)

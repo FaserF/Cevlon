@@ -51,6 +51,8 @@ import de.faserf.integration.transit.TransitWalkAdvice
 
 /** Modern M3 Glance AppWidget with train icon, manual refresh button, walk advice, and delay pills. */
 class DbfGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val cfg = EcosystemConfigStore.get(context).current
         val sysLang = context.resources.configuration.locales[0]?.language.orEmpty()

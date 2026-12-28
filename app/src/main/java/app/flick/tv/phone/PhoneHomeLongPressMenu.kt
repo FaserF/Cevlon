@@ -78,11 +78,12 @@ fun PhoneHomeLongPressMenu(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.24f))
             .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
+                .fillMaxWidth(0.92f)
+                .padding(bottom = 24.dp)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
