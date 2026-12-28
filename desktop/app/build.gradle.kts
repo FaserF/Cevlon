@@ -108,10 +108,8 @@ dependencies {
     implementation("de.faserf:notify-core:12.3.0")
     implementation("de.faserf:switchcraft-core:12.1.0")
 
-    if (isIsolatedDesktopBuild) {
-        implementation("dev.edde746:compose-dcomp-host:0.5.0") {
-            if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
-        }
+    implementation("dev.edde746:compose-dcomp-host:0.5.0") {
+        if (!isWindows) exclude(group = "dev.edde746", module = "compose-dcomp-shims")
     }
 
     // Compose Desktop Super-App UI.

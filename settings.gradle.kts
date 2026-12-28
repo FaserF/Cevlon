@@ -5,6 +5,10 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         mavenLocal()
+        exclusiveContent {
+            forRepository { maven("https://maven.edde746.dev/") }
+            filter { includeGroup("dev.edde746") }
+        }
         google()
         mavenCentral()
         maven {
