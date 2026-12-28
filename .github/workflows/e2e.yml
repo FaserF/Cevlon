@@ -91,14 +91,17 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/tpl
-          curl -fsSL "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh
-          bash /tmp/fetch_tpl.sh v12 /tmp/tpl
-          python3 /tmp/tpl/ci_runner_selector.py --github-output "$GITHUB_OUTPUT" || {
+          if curl -fsSL --connect-timeout 10 --max-time 30 --retry 4 --retry-delay 3 --retry-all-errors \
+            "https://raw.githubusercontent.com/FaserF/repo-template/v12/scripts/fetch_template_scripts.sh" -o /tmp/fetch_tpl.sh \
+            && bash /tmp/fetch_tpl.sh v12 /tmp/tpl \
+            && python3 /tmp/tpl/ci_runner_selector.py --github-output "$GITHUB_OUTPUT"; then
+            true
+          else
             {
               echo 'runner_json="ubuntu-latest"'
               echo 'heavy_runner_json="ubuntu-latest"'
             } >> "$GITHUB_OUTPUT"
-          }
+          fi
 
   build-windows-e2e:
     if: ${{ inputs.run_desktop != false && inputs.installer_artifact_name == '' }}
