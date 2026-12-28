@@ -9,7 +9,7 @@ import org.junit.Test
 
 class PhoneSmartHomeSearchProviderTest {
     @Test
-    fun excludesAutomationsScenesAndScripts() {
+    fun includesScenesAndScriptsWhileExcludingAutomationsConfigAndDiagnostic() {
         val sample = listOf(
             HaLiveEntity("light.tv_leds", "light", "Fernseher LEDs", "on", "80%"),
             HaLiveEntity("switch.pc", "switch", "PC Steckdose", "off", "OFF"),
@@ -17,11 +17,18 @@ class PhoneSmartHomeSearchProviderTest {
             HaLiveEntity("automation.night", "automation", "Nacht Modus", "on", "ON"),
             HaLiveEntity("scene.movie", "scene", "Kino Szene", "scening", "SCENING"),
             HaLiveEntity("script.bedtime", "script", "Schlafenszeit", "off", "OFF"),
+            HaLiveEntity("switch.cfg", "switch", "Config", "on", "ON", entityCategory = "config"),
+            HaLiveEntity("switch.diag", "switch", "Diag", "on", "ON", entityCategory = "diagnostic"),
         )
         val filtered = PhoneSmartHomeSearchProvider.filterInteractiveDevices(sample)
-        assertEquals(3, filtered.size)
-        assertFalse(filtered.any { it.domain == "automation" || it.domain == "scene" || it.domain == "script" })
-        assertTrue(filtered.any { it.entityId == "light.tv_leds" })
+        val ids = filtered.map { it.entityId }.toSet()
+        assertEquals(5, filtered.size)
+        assertTrue("light.tv_leds" in ids)
+        assertTrue("scene.movie" in ids)
+        assertTrue("script.bedtime" in ids)
+        assertFalse("automation.night" in ids)
+        assertFalse("switch.cfg" in ids)
+        assertFalse("switch.diag" in ids)
     }
 
     @Test

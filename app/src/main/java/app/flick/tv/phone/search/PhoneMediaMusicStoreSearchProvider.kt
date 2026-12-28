@@ -45,22 +45,23 @@ class PhoneMusicSearchProvider(
     override suspend fun search(query: ParsedSearchQuery): List<UniversalSearchItem> {
         if (!enabledProvider()) return emptyList()
         val q = query.cleanQuery.trim()
-        if (q.length < 2) return emptyList()
+        val minLen = if (query.isExplicitCommand) 2 else 4
+        if (q.length < minLen) return emptyList()
         val out = mutableListOf<UniversalSearchItem>()
 
         if (ecosystem != null) {
-            val res = GlobalMediaSearchOrchestrator.searchAll(q, ecosystem, providerFilter = GlobalMediaProvider.MUSIC)
-            res.hits.take(if (query.isExplicitCommand) 8 else 4).forEachIndexed { idx, hit ->
+            val res = GlobalMediaSearchOrchestrator.searchAll(q, ecosystem, providerFilter = GlobalMediaProvider.MUSIC, minLen = minLen)
+            res.hits.take(if (query.isExplicitCommand) 8 else 6).forEachIndexed { idx, hit ->
                 out += UniversalSearchItem(
                     id = "music:${hit.id}",
                     kind = SearchResultKind.MUSIC_TRACK,
                     scope = SearchScope.MUSIC,
                     title = hit.title,
-                    subtitle = hit.subtitle.ifBlank { "Music Hub" },
+                    subtitle = hit.subtitle.ifBlank { "Music" },
                     badge = "PLAY",
                     iconKey = "music",
                     imageUrl = hit.imageUrl,
-                    baseScore = (if (query.isExplicitCommand) 96.0 else 72.0) - idx * 2.0,
+                    baseScore = (if (query.isExplicitCommand) 96.0 else 74.0) - idx * 2.0,
                     inlineControl = InlineControl.QuickActions(
                         listOf(
                             SearchSecondaryAction("play", "Play", "play") {
@@ -77,38 +78,48 @@ class PhoneMusicSearchProvider(
             }
         }
 
-        val enc = URLEncoder.encode(q, Charsets.UTF_8.name())
-        out += UniversalSearchItem(
-            id = "music:spotify:$q",
-            kind = SearchResultKind.MUSIC_TRACK,
-            scope = SearchScope.MUSIC,
-            title = "Spotify: \"$q\"",
-            subtitle = "In Spotify abspielen / suchen",
-            badge = "Spotify",
-            iconKey = "spotify",
-            baseScore = if (query.isExplicitCommand) 82.0 else 58.0,
-            onPrimaryAction = {
-                onCloseDrawer()
-                PhoneLiveSearchEngine.openSpotifySearch(context, q)
-            },
-        )
-        out += UniversalSearchItem(
-            id = "music:ytm:$q",
-            kind = SearchResultKind.MUSIC_TRACK,
-            scope = SearchScope.MUSIC,
-            title = "YouTube Music: \"$q\"",
-            subtitle = "Direkt auf YT Music suchen",
-            badge = "YT Music",
-            iconKey = "ytm",
-            baseScore = if (query.isExplicitCommand) 80.0 else 55.0,
-            onPrimaryAction = {
-                onCloseDrawer()
-                val uri = Uri.parse("https://music.youtube.com/search?q=$enc")
-                val ytm = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.youtube.music").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val opened = runCatching { context.startActivity(ytm); true }.getOrDefault(false)
-                if (!opened) GoogleAiSearchLauncher.openUrlInBrowser(context, uri.toString())
-            },
-        )
+        val allowSynthetic = query.isExplicitCommand || query.scope == SearchScope.MUSIC || (q.length >= 4 && out.isEmpty())
+        if (allowSynthetic) {
+            val enc = URLEncoder.encode(q, Charsets.UTF_8.name())
+            val pm = context.packageManager
+            val hasSpotify = runCatching { pm.getPackageInfo("com.spotify.music", 0); true }.getOrDefault(false)
+            val hasYtm = runCatching { pm.getPackageInfo("com.google.android.apps.youtube.music", 0); true }.getOrDefault(false)
+            if (hasSpotify) {
+                out += UniversalSearchItem(
+                    id = "music:spotify:$q",
+                    kind = SearchResultKind.MUSIC_TRACK,
+                    scope = SearchScope.MUSIC,
+                    title = "Spotify: \"$q\"",
+                    subtitle = "In Spotify öffnen",
+                    badge = "Spotify",
+                    iconKey = "spotify",
+                    baseScore = if (query.isExplicitCommand) 82.0 else 54.0,
+                    onPrimaryAction = {
+                        onCloseDrawer()
+                        PhoneLiveSearchEngine.openSpotifySearch(context, q)
+                    },
+                )
+            }
+            if (hasYtm) {
+                out += UniversalSearchItem(
+                    id = "music:ytm:$q",
+                    kind = SearchResultKind.MUSIC_TRACK,
+                    scope = SearchScope.MUSIC,
+                    title = "YouTube Music: \"$q\"",
+                    subtitle = "Auf YT Music suchen",
+                    badge = "YT Music",
+                    iconKey = "ytm",
+                    baseScore = if (query.isExplicitCommand) 80.0 else 52.0,
+                    onPrimaryAction = {
+                        onCloseDrawer()
+                        val uri = Uri.parse("https://music.youtube.com/search?q=$enc")
+                        val ytm = Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.youtube.music").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        val opened = runCatching { context.startActivity(ytm); true }.getOrDefault(false)
+                        if (!opened) GoogleAiSearchLauncher.openUrlInBrowser(context, uri.toString())
+                    },
+                )
+            }
+        }
         return out
     }
 }
@@ -127,28 +138,43 @@ class PhoneMediaSearchProvider(
     override suspend fun search(query: ParsedSearchQuery): List<UniversalSearchItem> {
         if (!enabledProvider() || ecosystem == null) return emptyList()
         val q = query.cleanQuery.trim()
-        if (q.length < 2) return emptyList()
-        val res = GlobalMediaSearchOrchestrator.searchAll(q, ecosystem)
-        val ql = q.lowercase(Locale.ROOT)
+        val minLen = if (query.isExplicitCommand) 2 else 4
+        if (q.length < minLen) return emptyList()
+        val res = GlobalMediaSearchOrchestrator.searchAll(q, ecosystem, minLen = minLen)
         return res.hits
             .filter { it.provider != GlobalMediaProvider.APP && it.provider != GlobalMediaProvider.MUSIC }
-            .take(if (query.isExplicitCommand) 10 else 6)
+            .take(if (query.isExplicitCommand) 12 else 8)
             .mapIndexed { idx, hit ->
                 val isSeerr = hit.provider == GlobalMediaProvider.SEERR
-                val tl = hit.title.trim().lowercase(Locale.ROOT)
-                val titleMatches = tl == ql || tl.startsWith(ql) || tl.contains(ql)
-                val baseScore = when {
-                    query.isExplicitCommand -> 96.0 - idx * 2.0
-                    titleMatches -> (72.0 - idx * 2.0).coerceAtLeast(50.0)
-                    else -> (40.0 - idx * 2.0).coerceAtLeast(20.0)
-                }
+                val isLive = hit.provider == GlobalMediaProvider.LIVE_TV
+                val badge = de.faserf.search.MediaSearchIntelligence.mediaBadge(
+                    mediaType = hit.mediaType,
+                    isSeerr = isSeerr,
+                    isLiveTv = isLive,
+                )
+                val cleanSub = de.faserf.search.MediaSearchIntelligence.formatCleanMediaSubtitle(
+                    providerLabel = hit.provider.label,
+                    badge = badge,
+                    seriesName = hit.seriesName,
+                    mediaType = hit.mediaType,
+                    year = hit.year,
+                    rawSubtitle = hit.subtitle,
+                )
+                val baseScore = de.faserf.search.MediaSearchIntelligence.rankMediaHitScore(
+                    query = q,
+                    title = hit.title,
+                    subtitle = cleanSub,
+                    mediaType = hit.mediaType,
+                    isExplicitCommand = query.isExplicitCommand,
+                    index = idx,
+                )
                 UniversalSearchItem(
                     id = "media:${hit.provider.name}:${hit.id}",
                     kind = SearchResultKind.MEDIA_ITEM,
                     scope = SearchScope.MEDIA,
                     title = hit.title,
-                    subtitle = "${hit.provider.label} · ${hit.subtitle}".trimEnd(' ', '·'),
-                    badge = if (isSeerr) "ANFRAGEN" else hit.provider.label,
+                    subtitle = cleanSub,
+                    badge = badge,
                     iconKey = if (isSeerr) "seerr" else "media",
                     imageUrl = hit.imageUrl,
                     baseScore = baseScore,
@@ -178,7 +204,7 @@ class PhoneStoreSearchProvider(
     override suspend fun search(query: ParsedSearchQuery): List<UniversalSearchItem> = withContext(Dispatchers.IO) {
         if (!enabledProvider()) return@withContext emptyList()
         val q = query.cleanQuery.trim()
-        if (q.length < 2) return@withContext emptyList()
+        if (q.length < if (query.isExplicitCommand) 2 else 4) return@withContext emptyList()
         val out = mutableListOf<UniversalSearchItem>()
 
         // Always provide a direct Google Play Store search jump
@@ -287,7 +313,7 @@ class PhoneGoogleSearchProvider(
     override suspend fun search(query: ParsedSearchQuery): List<UniversalSearchItem> = withContext(Dispatchers.IO) {
         if (!enabledProvider()) return@withContext emptyList()
         val q = query.cleanQuery.trim()
-        if (q.length < 2) return@withContext emptyList()
+        if (q.length < if (query.isExplicitCommand) 2 else 4) return@withContext emptyList()
         val ql = q.lowercase(Locale.ROOT)
         val out = mutableListOf<UniversalSearchItem>()
 

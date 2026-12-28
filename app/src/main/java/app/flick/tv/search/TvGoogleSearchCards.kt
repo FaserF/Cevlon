@@ -20,12 +20,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storefront
+import androidx.compose.material.icons.rounded.ViewKanban
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,6 +61,9 @@ internal fun scopeIcon(scope: SearchScope): ImageVector = when (scope) {
     SearchScope.MUSIC -> Icons.Rounded.MusicNote
     SearchScope.STORE -> Icons.Rounded.Storefront
     SearchScope.SMART_HOME -> Icons.Rounded.Home
+    SearchScope.SCRUM -> Icons.Rounded.ViewKanban
+    SearchScope.HERMES -> Icons.Rounded.Psychology
+    SearchScope.INTEGRATIONS -> Icons.Rounded.Extension
     SearchScope.SETTINGS -> Icons.Rounded.Settings
     SearchScope.AI -> Icons.Rounded.AutoAwesome
     else -> Icons.Rounded.PlayArrow
@@ -66,6 +72,9 @@ internal fun scopeIcon(scope: SearchScope): ImageVector = when (scope) {
 internal fun scopeAccent(scope: SearchScope): Color = when (scope) {
     SearchScope.AI -> Color(0xFFA78BFA)
     SearchScope.SMART_HOME -> Color(0xFF34D399)
+    SearchScope.SCRUM -> Color(0xFFF59E0B)
+    SearchScope.HERMES -> Color(0xFF818CF8)
+    SearchScope.INTEGRATIONS -> Color(0xFF2DD4BF)
     SearchScope.MUSIC -> Color(0xFFFB7185)
     SearchScope.STORE -> Color(0xFFFBBF24)
     SearchScope.MEDIA -> Color(0xFF38BDF8)

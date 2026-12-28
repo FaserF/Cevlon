@@ -28,8 +28,14 @@ import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.ecosystem.ha.HaLiveStateRepository
 import de.faserf.plugin.PluginSearchHit
+import de.faserf.search.ConfiguredIntegrationsSearchProvider
+import de.faserf.search.HermesEcosystemSearchProvider
+import de.faserf.search.HermesSearchPersonalizationSync
+import de.faserf.search.ScrumBoardSearchProvider
 import de.faserf.search.UniversalSearchEngine
+import de.faserf.search.UniversalSearchEngineConfig
 import de.faserf.search.UniversalSearchPersonalizer
+import de.faserf.search.UserContextMode
 import kotlinx.coroutines.CoroutineScope
 import java.util.Locale
 
@@ -154,11 +160,63 @@ object LauncherUniversalSearchFactory {
                 cfgProvider = ecoCfgProvider,
                 enabledProvider = { prefsStore.state.value.liveSearchInlineAi },
             ),
+            ScrumBoardSearchProvider(
+                clientProvider = { ecosystem?.hermesDomainClient },
+                enabledProvider = { ecoCfgProvider().hermesUrl.isNotBlank() },
+                germanLabels = german,
+                onOpenTask = { onClose(); ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.HermesAgent) },
+            ),
+            HermesEcosystemSearchProvider(
+                clientProvider = { ecosystem?.hermesDomainClient },
+                enabledProvider = { ecoCfgProvider().hermesUrl.isNotBlank() },
+                onOpenDeepLink = { uri ->
+                    onClose()
+                    if (ecosystem != null) app.flick.tv.dispatchPluginDeepLink(context, ecosystem, uri)
+                },
+            ),
+            ConfiguredIntegrationsSearchProvider(
+                registryProvider = {
+                    val cfg = ecoCfgProvider()
+                    val configs = buildMap {
+                        put(de.faserf.integration.IntegrationId.TAILSCALE, de.faserf.integration.IntegrationEndpointConfig(cfg.tailscaleApiUrl, cfg.tailscaleApiKey))
+                        put(de.faserf.integration.IntegrationId.SHIELD_DNS, de.faserf.integration.IntegrationEndpointConfig(cfg.shieldDnsUrl, cfg.shieldDnsToken))
+                        put(de.faserf.integration.IntegrationId.AEGIS_BOT, de.faserf.integration.IntegrationEndpointConfig(cfg.aegisBotUrl, cfg.aegisBotToken))
+                        put(de.faserf.integration.IntegrationId.PAPERLESS_NGX, de.faserf.integration.IntegrationEndpointConfig(cfg.paperlessUrl, cfg.paperlessToken))
+                        put(de.faserf.integration.IntegrationId.SEERR, de.faserf.integration.IntegrationEndpointConfig(cfg.seerrUrl, cfg.seerrApiKey))
+                        put(de.faserf.integration.IntegrationId.JELLYFIN, de.faserf.integration.IntegrationEndpointConfig(cfg.jellyfinUrl, cfg.jellyfinApiKey))
+                        put(de.faserf.integration.IntegrationId.DBF, de.faserf.integration.IntegrationEndpointConfig(cfg.dbfBaseUrl))
+                        put(de.faserf.integration.IntegrationId.VIRTUAL_ANDROID, de.faserf.integration.IntegrationEndpointConfig(cfg.virtualAndroidUrl, cfg.virtualAndroidApiToken))
+                    }
+                    de.faserf.integration.UnifiedIntegrationsFactory.buildRegistry(
+                        configs = configs,
+                        haBridge = de.faserf.integration.HaPanelAuthBridge({ cfg.haUrl }, { cfg.haToken }),
+                        availableHaDomains = haEntitiesProvider().mapTo(HashSet()) { it.domain },
+                    )
+                },
+                onOpenDeepLink = { uri ->
+                    onClose()
+                    if (ecosystem != null) app.flick.tv.dispatchPluginDeepLink(context, ecosystem, uri)
+                },
+            ),
         )
+        if (ecosystem != null) {
+            personalizer.syncAdapter = HermesSearchPersonalizationSync(
+                clientProvider = { ecosystem.hermesDomainClient },
+                scope = scope,
+            )
+        }
+        val contextCoord = app.flick.tv.phone.search.PhoneContextAndAssistCoordinator(context, scope, ecoCfgProvider)
         return UniversalSearchEngine(
             providers = providers,
             personalizer = personalizer,
             germanLabels = german,
+            contextModeProvider = { contextCoord.detectCurrentContext(haEntitiesProvider()) },
+            config = UniversalSearchEngineConfig(
+                externalMinQueryLength = 4,
+                externalDebounceMs = 280L,
+                explicitExternalMinQueryLength = 2,
+                explicitExternalDebounceMs = 200L,
+            ),
         )
     }
 

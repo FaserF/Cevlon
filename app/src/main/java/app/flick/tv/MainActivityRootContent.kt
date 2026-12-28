@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -178,6 +179,7 @@ internal fun MainActivityRootContent(
         val frameGovernor = remember(detectedGlassTier) { FrameTimeGovernor(initialTier = detectedGlassTier) }
         val morphOrigins = remember { MorphOriginRegistry() }
         val overlayBackProgress = remember { mutableFloatStateOf(0f) }
+        val overlayBackEdge = remember { androidx.compose.runtime.mutableIntStateOf(0) }
         // On TV, only accept monotonic downgrades (higher ordinal = lighter tier) so root tree never ping-pongs.
         AttachFrameTimeGovernor(governor = frameGovernor, window = activity.window) { next ->
             if (isPhoneDevice || next.ordinal > activeGlassTier.ordinal) {
@@ -212,15 +214,8 @@ internal fun MainActivityRootContent(
             Android18PlatformCompat.requestHighRefreshSpringBurst(activity.window?.decorView)
         }
         PredictiveBackHandler(enabled = ecoOverlay != EcosystemOverlay.None) { progressFlow ->
-            try {
-                progressFlow.collect { ev -> overlayBackProgress.floatValue = ev.progress }
-                overlayBackProgress.floatValue = 0f
-                val standalone = ecosystem.launchedStandalone
-                ecosystem.closeOverlay()
-                if (standalone) activity.finish()
-            } catch (_: CancellationException) {
-                overlayBackProgress.floatValue = 0f
-            }
+            try { progressFlow.collect { ev -> overlayBackEdge.intValue = ev.swipeEdge; overlayBackProgress.floatValue = ev.progress.coerceIn(0f, 1f) }; overlayBackProgress.floatValue = 0f; val standalone = ecosystem.launchedStandalone; ecosystem.closeOverlay(); if (standalone) activity.finish() }
+            catch (_: CancellationException) { overlayBackProgress.floatValue = 0f }
         }
         LaunchedEffect(ecoCfg.launcherSoundscapesEnabled, ecoCfg.launcherSoundscapeProfile, ecoCfg.launcherSoundscapeVolumePct) {
             app.flick.tv.ui.components.LauncherSoundscapeHost.syncFromConfig(activity, ecoCfg)
@@ -243,9 +238,9 @@ internal fun MainActivityRootContent(
                         if (isPhoneDevice) FaserfSharedTransitionHost(modifier = Modifier.fillMaxSize()) { inner() }
                         else inner()
                     }
-                    rootHost {
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.fillMaxSize().focusProperties { canFocus = ecoOverlay == EcosystemOverlay.None }) {
+                    rootHost { Box(Modifier.fillMaxSize()) {
+                        val backPeekP = if (ecoOverlay != EcosystemOverlay.None) overlayBackProgress.floatValue else 0f
+                        Box(Modifier.fillMaxSize().focusProperties { canFocus = ecoOverlay == EcosystemOverlay.None }.graphicsLayer { if (backPeekP > 0.005f) { val s = 0.94f + 0.06f * backPeekP; scaleX = s; scaleY = s } }) {
                             val activeProf = HomePolicy.profile(state.settings)
                             val context = LocalContext.current
                             val isPhoneMode = remember(ecoCfg.formFactorOverride) { DeviceModeHelper.isPhoneMode(context, ecoCfg.formFactorOverride) }

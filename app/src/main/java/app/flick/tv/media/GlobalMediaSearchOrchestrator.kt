@@ -37,6 +37,7 @@ data class GlobalMediaSearchHit(
     val year: Int? = null,
     val mediaType: String = "",
     val packageName: String = "",
+    val seriesName: String = "",
 )
 
 data class GlobalMediaSearchResult(
@@ -62,9 +63,10 @@ object GlobalMediaSearchOrchestrator {
         ecosystem: FaserfEcosystemHost,
         installedApps: List<AppEntry> = emptyList(),
         providerFilter: GlobalMediaProvider? = null,
+        minLen: Int = 4,
     ): GlobalMediaSearchResult = withContext(Dispatchers.IO) {
         val q = query.trim()
-        if (q.length < 2) return@withContext GlobalMediaSearchResult(query = q)
+        if (q.length < minLen) return@withContext GlobalMediaSearchResult(query = q)
         var partial = false
 
         val collected = coroutineScope {
@@ -132,16 +134,15 @@ object GlobalMediaSearchOrchestrator {
         val qLower = query.trim().lowercase(Locale.ROOT)
         if (qLower.isEmpty() || rawHits.isEmpty()) return emptyList()
 
-        val scored = rawHits.map { hit ->
-            val tLower = hit.title.trim().lowercase(Locale.ROOT)
-            val sLower = hit.subtitle.trim().lowercase(Locale.ROOT)
-            val textBonus = when {
-                tLower == qLower -> 100.0
-                tLower.startsWith(qLower) -> 78.0
-                tLower.contains(qLower) -> 55.0
-                sLower.contains(qLower) -> 28.0
-                else -> 10.0
-            }
+        val scored = rawHits.mapIndexed { idx, hit ->
+            val mediaBonus = de.faserf.search.MediaSearchIntelligence.rankMediaHitScore(
+                query = query,
+                title = hit.title,
+                subtitle = hit.subtitle,
+                mediaType = hit.mediaType,
+                seriesName = hit.seriesName,
+                index = idx,
+            )
             val providerPrior = when (hit.provider) {
                 GlobalMediaProvider.APP -> 16.0
                 GlobalMediaProvider.CINEMA -> 14.0
@@ -151,7 +152,7 @@ object GlobalMediaSearchOrchestrator {
                 GlobalMediaProvider.LIVE_TV -> 8.0
                 GlobalMediaProvider.SEERR -> 7.0
             }
-            hit.copy(score = hit.score + textBonus + providerPrior)
+            hit.copy(score = hit.score + mediaBonus + providerPrior)
         }
 
         val deduped = LinkedHashMap<String, GlobalMediaSearchHit>()
@@ -176,16 +177,29 @@ object GlobalMediaSearchOrchestrator {
                 val isLive = item.type.equals("TvChannel", ignoreCase = true) || item.type.equals("LiveTvChannel", ignoreCase = true)
                 val encId = URLEncoder.encode(item.id, "UTF-8")
                 val encSrv = URLEncoder.encode(item.serverId, "UTF-8")
+                val apiKey = ecosystem.cinemaCoordinator.vaultManager.vault.value.servers
+                    .firstOrNull { it.id == item.serverId }?.token
+                    ?: ecosystem.cinemaCoordinator.vaultManager.activeServer?.token
+                val imageUrl = de.faserf.search.MediaSearchIntelligence.resolveAuthenticatedImageUrl(
+                    primaryUrl = item.primaryImageUrl,
+                    seriesPrimaryUrl = item.seriesPrimaryImageUrl,
+                    parentThumbUrl = item.parentThumbImageUrl,
+                    thumbUrl = item.thumbImageUrl,
+                    backdropUrl = item.backdropImageUrl,
+                    mediaType = item.type,
+                    apiKey = apiKey,
+                )
                 GlobalMediaSearchHit(
                     id = item.id,
                     title = item.name,
                     subtitle = listOfNotNull(item.seriesName, item.type, item.productionYear?.toString()).joinToString(" · "),
                     provider = if (isLive) GlobalMediaProvider.LIVE_TV else GlobalMediaProvider.CINEMA,
-                    imageUrl = item.primaryImageUrl ?: item.backdropImageUrl,
+                    imageUrl = imageUrl,
                     deepLinkUri = "faserf-app://cinema?id=$encId&server=$encSrv",
                     serverId = item.serverId,
                     year = item.productionYear,
                     mediaType = item.type,
+                    seriesName = item.seriesName.orEmpty(),
                 )
             }
         } catch (ex: CancellationException) {

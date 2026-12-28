@@ -81,6 +81,7 @@ from .runner_routes import runner_routes
 from .savings_and_boundary import savings_boundary_routes
 from .scrum_routes import scrum_routes
 from .scrum_webhooks import scrum_webhook_routes
+from .search_vector_routes import search_vector_routes
 from .security_guard import guard_routes
 from .seerr_interceptor import seerr_routes
 from .self_test import self_test_routes
@@ -433,6 +434,7 @@ def create_app() -> web.Application:
     app.router.add_routes(memory_routes)
     app.router.add_routes(launcher_insights_routes)
     app.router.add_routes(shorts_vector_routes)
+    app.router.add_routes(search_vector_routes)
     app.router.add_routes(guard_routes)
     app.router.add_routes(webrtc_routes)
     app.router.add_routes(trading_routes)
