@@ -117,7 +117,73 @@ async def _search_provider(state: Any, query: str, limit: int = 12) -> list[dict
                 return [x for x in items if isinstance(x, dict)][:limit]
         except Exception as exc:  # noqa: BLE001
             _LOGGER.debug("Provider search fallback for '%s': %s", query, exc)
-    return []
+    clean_q = query.strip()
+    if not clean_q:
+        return []
+    out: list[dict[str, Any]] = []
+    # Fallback 1: Jellyfin audio library search (if configured)
+    try:
+        import httpx
+
+        from .cinema_watch_party import configured_cinema_servers, resolve_cinema_user_id
+        from .jellyfin_auth import jellyfin_auth_headers
+
+        servers = configured_cinema_servers(state)
+        if servers:
+            srv = servers[0]
+            async with httpx.AsyncClient(timeout=5.0) as client:
+                uid = await resolve_cinema_user_id(client, srv)
+                params: dict[str, Any] = {
+                    "SearchTerm": clean_q,
+                    "IncludeItemTypes": "Audio",
+                    "Recursive": "true",
+                    "Limit": min(limit, 12),
+                    "Fields": "Artists,Album,RunTimeTicks",
+                }
+                if uid:
+                    params["UserId"] = uid
+                resp = await client.get(f"{srv['url']}/Items", headers=jellyfin_auth_headers(srv["api_key"]), params=params)
+                if resp.status_code == 200:
+                    for it in (resp.json() or {}).get("Items") or []:
+                        if not isinstance(it, dict) or not it.get("Id"):
+                            continue
+                        iid = str(it["Id"])
+                        artists = [str(a) for a in (it.get("Artists") or []) if a]
+                        out.append(
+                            {
+                                "id": iid,
+                                "title": str(it.get("Name") or iid),
+                                "artist": ", ".join(artists),
+                                "album": str(it.get("Album") or ""),
+                                "duration_s": float(it.get("RunTimeTicks") or 0) / 10_000_000.0,
+                                "source": str(srv.get("type") or "jellyfin"),
+                                "artwork_url": f"{srv['url']}/Items/{iid}/Images/Primary?maxWidth=400",
+                            }
+                        )
+    except Exception as exc:  # noqa: BLE001
+        _LOGGER.debug("Jellyfin parity search skipped for '%s': %s", clean_q, exc)
+    # Fallback 2: YouTube Music InnerTube audio search (if still short)
+    if len(out) < limit:
+        try:
+            from .video_innertube_fallback import search_audio_innertube
+
+            hit = await search_audio_innertube(clean_q)
+            if isinstance(hit, dict) and hit.get("video_id"):
+                out.append(
+                    {
+                        "id": str(hit["video_id"]),
+                        "video_id": str(hit["video_id"]),
+                        "title": str(hit.get("title") or clean_q),
+                        "artist": str(hit.get("artist") or hit.get("channel") or ""),
+                        "duration_s": float(hit.get("duration_s") or 0.0),
+                        "source": "youtube_music",
+                        "stream_url": str(hit.get("url") or ""),
+                        "artwork_url": str(hit.get("thumbnail") or ""),
+                    }
+                )
+        except Exception as exc:  # noqa: BLE001
+            _LOGGER.debug("InnerTube parity search skipped for '%s': %s", clean_q, exc)
+    return out[:limit]
 
 
 def build_music_parity_router(state: Any, get_user: Any) -> APIRouter:

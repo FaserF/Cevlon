@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any
 from urllib.parse import urlencode
 
@@ -18,14 +19,16 @@ _LOGGER = logging.getLogger("media_hub.ecosystem")
 
 
 def _jf_cfg(state: Any) -> tuple[str, str]:
-    url = str(state.options.get("jellyfin_url") or "").strip().rstrip("/")
-    key = str(state.options.get("jellyfin_api_key") or "").strip()
+    opts = getattr(state, "options", {}) or {}
+    url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip().rstrip("/")
+    key = str(opts.get("jellyfin_api_key") or os.getenv("JELLYFIN_API_KEY") or "").strip()
     return url, key
 
 
 def _seerr_cfg(state: Any) -> tuple[str, str]:
-    url = str(state.options.get("seerr_url") or "").strip().rstrip("/")
-    key = str(state.options.get("seerr_api_key") or "").strip()
+    opts = getattr(state, "options", {}) or {}
+    url = str(opts.get("seerr_url") or os.getenv("SEERR_URL") or os.getenv("JELLYSEERR_URL") or "").strip().rstrip("/")
+    key = str(opts.get("seerr_api_key") or os.getenv("SEERR_API_KEY") or os.getenv("JELLYSEERR_API_KEY") or "").strip()
     return url, key
 
 
@@ -192,6 +195,41 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 }
             )
         return {"configured": True, "channels": channels, "items": channels}
+
+    @router.get("/iptv/tune/{channel_id}", dependencies=user_auth)
+    @router.get("/livetv/tune/{channel_id}", dependencies=user_auth)
+    async def iptv_tune_channel(channel_id: str) -> dict[str, Any]:
+        jf_url, jf_key = _jf_cfg(state)
+        if not jf_url or not jf_key:
+            raise HTTPException(status_code=503, detail="Jellyfin not configured")
+        cid = channel_id.strip()
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                pb_resp = await client.post(
+                    f"{jf_url}/Items/{cid}/PlaybackInfo",
+                    headers=jellyfin_auth_headers(jf_key),
+                    params={"AutoOpenLiveStream": "true"},
+                    json={"AutoOpenLiveStream": True},
+                )
+                pb_resp.raise_for_status()
+                pb = pb_resp.json() or {}
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail=f"Jellyfin Live TV PlaybackInfo error: {exc}") from exc
+        sources = pb.get("MediaSources") or []
+        chosen = sources[0] if sources and isinstance(sources[0], dict) else {}
+        trans_url = str(chosen.get("TranscodingUrl") or "").strip()
+        stream_url = (
+            (trans_url if trans_url.startswith("http") else f"{jf_url}{trans_url}")
+            if trans_url
+            else f"{jf_url}/Videos/{cid}/master.m3u8?{urlencode({'api_key': jf_key, 'MediaSourceId': str(chosen.get('Id') or cid)})}"
+        )
+        return {
+            "channel_id": cid,
+            "live_stream_id": str(chosen.get("LiveStreamId") or ""),
+            "play_session_id": str(pb.get("PlaySessionId") or ""),
+            "media_source_id": str(chosen.get("Id") or cid),
+            "stream_url": stream_url,
+        }
 
     @router.get("/iptv/epg", dependencies=user_auth)
     @router.get("/livetv/epg", dependencies=user_auth)

@@ -51,8 +51,8 @@ def _is_ip_literal(host: str) -> bool:
         return False
 
 
-def is_allowed_video_proxy_url(raw_url: str) -> bool:
-    """Validate that a proxy target URL is strictly HTTPS on an allowlisted YouTube/Google Video CDN host."""
+def is_allowed_video_proxy_url(raw_url: str, *, extra_allowed_suffixes: tuple[str, ...] = ()) -> bool:
+    """Validate that a proxy target URL is strictly HTTPS on an allowlisted CDN host (plus optional suffixes)."""
     try:
         parsed = urlparse(raw_url.strip())
     except ValueError:
@@ -60,11 +60,12 @@ def is_allowed_video_proxy_url(raw_url: str) -> bool:
     if parsed.scheme.lower() != "https" or not parsed.netloc or parsed.username or parsed.password:
         return False
     host = (parsed.hostname or "").strip().lower().rstrip(".")
-    if not host or host == "localhost" or host.endswith(".local") or _is_ip_literal(host):
+    if not host or host == "localhost" or host.endswith((".local", ".internal")) or _is_ip_literal(host):
         return False
     if parsed.port not in (None, 443):
         return False
-    return host in _ALLOWED_PROXY_EXACT or any(host.endswith(suffix) for suffix in _ALLOWED_PROXY_SUFFIXES)
+    suffixes = _ALLOWED_PROXY_SUFFIXES + extra_allowed_suffixes
+    return host in _ALLOWED_PROXY_EXACT or any(host.endswith(suffix) for suffix in suffixes)
 
 
 def build_synthetic_dash_mpd(
@@ -155,14 +156,21 @@ def build_synthetic_dash_mpd(
     return "\n".join(lines)
 
 
-async def proxy_video_stream(request: Request, url: str) -> Response:
-    """Stream an allowlisted YouTube CDN asset with Range header pass-through and CORS headers."""
+async def proxy_video_stream(
+    request: Request, url: str, *, extra_allowed_suffixes: tuple[str, ...] = ()
+) -> Response:
+    """Stream an allowlisted CDN asset with DNS SSRF guard, cached headers, Range pass-through & CORS."""
+    from .stream_helpers import assert_safe_public_url, get_cached_stream_headers
+
     target = url.strip()
-    if not is_allowed_video_proxy_url(target):
-        raise HTTPException(status_code=403, detail="Proxy target host is not in the YouTube CDN allowlist.")
+    if not is_allowed_video_proxy_url(target, extra_allowed_suffixes=extra_allowed_suffixes):
+        raise HTTPException(status_code=403, detail="Proxy target host is not in the video CDN allowlist.")
+    if not await assert_safe_public_url(target):
+        raise HTTPException(status_code=403, detail="Proxy target resolved to a disallowed IP address.")
     req_headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/134.0.0.0 Safari/537.36"
     }
+    req_headers.update(get_cached_stream_headers(target))
     if request.headers.get("range"):
         req_headers["Range"] = request.headers["range"]
 
@@ -179,11 +187,9 @@ async def proxy_video_stream(request: Request, url: str) -> Response:
             if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
                 next_url = urljoin(current_url, resp.headers["location"])
                 await resp.aclose()
-                if not is_allowed_video_proxy_url(next_url):
+                if not is_allowed_video_proxy_url(next_url, extra_allowed_suffixes=extra_allowed_suffixes) or not await assert_safe_public_url(next_url):
                     await client.aclose()
-                    raise HTTPException(
-                        status_code=403, detail="Redirect target host is not in the YouTube CDN allowlist."
-                    )
+                    raise HTTPException(status_code=403, detail="Redirect target host is not allowed.")
                 current_url = next_url
                 continue
             upstream = resp
@@ -468,13 +474,7 @@ def normalize_comments(raw_comments: list[dict[str, Any]], *, sort: str, include
         av, pub = str(c.get("author_avatar") or ""), str(c.get("published_at") or c.get("published_text") or "")
         pinned, creator, rc = bool(c.get("pinned")), bool(c.get("is_creator")), int(c.get("reply_count") or 0)
         base = {"id": cid, "author": str(c.get("author") or ""), "text": str(c.get("text") or ""), "replies": []}
-        aliases = {
-            "author_avatar": av,
-            "authorAvatarUrl": av,
-            "likes": likes,
-            "like_count": likes,
-            "likeCountText": str(likes),
-        }
+        aliases = {"author_avatar": av, "authorAvatarUrl": av, "likes": likes, "like_count": likes, "likeCountText": str(likes)}
         extra = {"published_at": pub, "published_text": pub, "publishedText": pub, "published": pub, "pinned": pinned}
         tail = {"isPinned": pinned, "is_creator": creator, "isCreator": creator, "reply_count": rc, "replyCount": rc}
         item = {**base, **aliases, **extra, **tail}

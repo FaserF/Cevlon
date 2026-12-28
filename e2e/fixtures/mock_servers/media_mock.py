@@ -165,6 +165,19 @@ def build_media_mock_app(*, oidc_issuer: str = "http://127.0.0.1:18123/oidc") ->
         state["requests"].append(item)
         return web.json_response(item, status=201)
 
+    async def playback_stream(req: web.Request) -> web.Response:
+        return web.Response(body=b"", status=200, content_type="audio/mpeg")
+
+    async def video_resolve(req: web.Request) -> web.Response:
+        vid = req.query.get("id", "e2eVid00001")
+        return web.json_response({"resolved": True, "video_id": vid, "stream_url": "http://127.0.0.1/stream.mp4", "mime_type": "video/mp4"})
+
+    async def lyrics(req: web.Request) -> web.Response:
+        return web.json_response({"lines": [{"start_ms": 0, "text": "E2E synced lyric"}]})
+
+    async def cinema_servers(req: web.Request) -> web.Response:
+        return web.json_response({"servers": []})
+
     app.router.add_get("/api/health", health)
     app.router.add_get("/api/v1/auth/oidc/config", oidc_config)
     app.router.add_get("/api/v1/auth/oidc/login", oidc_login)
@@ -173,7 +186,12 @@ def build_media_mock_app(*, oidc_issuer: str = "http://127.0.0.1:18123/oidc") ->
     app.router.add_put("/api/v1/accounts/sync", push_accounts)
     app.router.add_post("/api/v1/accounts/sync", push_accounts)
     app.router.add_get("/api/v1/search", music_search)
-    app.router.add_get("/api/v1/radio/stations", radio_stations)
-    app.router.add_get("/youtube/search", youtube_search)
-    app.router.add_post("/api/v1/request", seerr_request)
+    app.router.add_get("/api/v1/radio/top", radio_stations)
+    app.router.add_get("/api/v1/radio/search", radio_stations)
+    app.router.add_get("/api/v1/video/search", youtube_search)
+    app.router.add_get("/api/v1/video/resolve", video_resolve)
+    app.router.add_get("/api/v1/playback/stream", playback_stream)
+    app.router.add_get("/api/v1/lyrics", lyrics)
+    app.router.add_get("/api/v1/cinema/servers", cinema_servers)
+    app.router.add_post("/api/v1/ecosystem/seerr/request", seerr_request)
     return app

@@ -25,7 +25,7 @@ def resolve_youtube_backend(state: Any) -> str:
 
 def _jellyfin_target(state: Any) -> tuple[str, str]:
     opts = getattr(state, "options", {}) or {}
-    url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip().rstrip("/")
+    url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip().rstrip("/")
     key = str(opts.get("jellyfin_api_key") or os.getenv("JELLYFIN_API_KEY") or "").strip()
     return url, key
 
@@ -48,7 +48,28 @@ async def try_plugin_resolve(
     sb = (await fetch_plugin_sponsorblock(base, key, video_id) or []) if with_enhancements else []
     ryd = (await fetch_plugin_ryd(base, key, video_id) or {}) if with_enhancements else {}
     target_url = info["audio_url"] if audio_only else info["hls_url"]
-    return {**info, "stream_url": target_url, "proxy_url": target_url, "sponsorblock": sb, "ryd": ryd, "backend": "jellyfin_plugin"}
+    v_streams = list(info.get("video_streams") or [])
+    a_tracks = list(info.get("audio_tracks") or [])
+    if audio_only and not a_tracks and target_url:
+        a_tracks = [{"url": target_url, "mime_type": "audio/mp4", "format_id": "plugin_audio", "is_default": True}]
+    elif not audio_only and not v_streams and target_url:
+        v_streams = [{"url": target_url, "mime_type": "application/x-mpegURL", "format_id": "plugin_hls", "height": max_height}]
+    return {
+        **info,
+        "resolved": bool(target_url),
+        "video_id": str(info.get("video_id") or video_id),
+        "stream_url": target_url,
+        "proxy_url": target_url,
+        "formats": list(info.get("formats") or v_streams or a_tracks),
+        "video_streams": v_streams,
+        "audio_tracks": a_tracks,
+        "duration_ms": int(info.get("duration_ms") or 0),
+        "subtitles": list(info.get("subtitles") or []),
+        "headers": dict(info.get("headers") or {}),
+        "sponsorblock": sb,
+        "ryd": ryd,
+        "backend": "jellyfin_plugin",
+    }
 
 
 async def try_plugin_search(state: Any, query: str, *, limit: int = 20) -> list[dict[str, Any]] | None:

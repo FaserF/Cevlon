@@ -18,13 +18,19 @@ from .video_ytdlp_resolver import resolve_video_ytdlp
 
 _LOGGER = logging.getLogger("media_hub.music_spotify_bridge")
 _SPOTIFY_ID_RE = re.compile(r"(?:spotify:track:|open\.spotify\.com/(?:intl-[a-z]{2}/)?track/)([A-Za-z0-9]{22})")
+_BARE_SPOTIFY_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
 _YT_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
 
-def extract_spotify_track_id(raw: str) -> str:
-    """Return 22-char Spotify track ID when input is a Spotify URI or URL."""
-    match = _SPOTIFY_ID_RE.search(raw.strip())
-    return match.group(1) if match else ""
+def extract_spotify_track_id(raw: str, *, allow_bare: bool = False) -> str:
+    """Return 22-char Spotify track ID when input is a Spotify URI, URL, or (if allow_bare) raw ID."""
+    clean = raw.strip()
+    match = _SPOTIFY_ID_RE.search(clean)
+    if match:
+        return match.group(1)
+    if allow_bare and _BARE_SPOTIFY_ID_RE.match(clean):
+        return clean
+    return ""
 
 
 def is_spotify_ref(track: dict[str, Any]) -> bool:
@@ -49,8 +55,9 @@ async def normalize_spotify_track(
     if title and artist:
         return track
     sp_id = ""
+    allow_bare = str(track.get("source") or track.get("provider") or "").strip().lower() == "spotify"
     for key in ("uri", "url", "id", "track_id", "spotify_url"):
-        sp_id = extract_spotify_track_id(str(track.get(key) or ""))
+        sp_id = extract_spotify_track_id(str(track.get(key) or ""), allow_bare=allow_bare)
         if sp_id:
             break
     if not sp_id:
