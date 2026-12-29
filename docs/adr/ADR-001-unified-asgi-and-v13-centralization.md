@@ -10,7 +10,7 @@ Cevlon serves Android TV, Android Phone, Windows Desktop, and Web PWA/Telegram M
 ## Decision
 
 1. **Unified ASGI Server:** Route REST, WebSocket, MCP, Home Assistant Ingress, and Web Hub static assets through a single FastAPI/ASGI gateway (`server/`, default port `:8198`) with feature-flagged adapters and zero hardcoded personal state.
-2. **Centralized Template SSoT (`FaserF/repo-template`):** Consume reusable GitHub Actions workflows (`reusable-*.yml@v12`), design tokens (`@faserf/tokens@^12.5.0`), Android/Desktop JVM libraries (`de.faserf:*` pinned via `faserfRepoTemplate` in `gradle/libs.versions.toml` with optional local composite substitutions), and shared validation scripts loaded via `scripts/_repo_template_loader.py` (preparing migration toward v13 centralization).
+2. **Centralized Template SSoT (`FaserF/repo-template`):** Consume reusable GitHub Actions workflows (`reusable-*.yml@v12`), design tokens (`@faserf/tokens@12`), Android/Desktop JVM libraries (`de.faserf:*` pinned via `faserfRepoTemplate` in `gradle/libs.versions.toml` with optional local composite substitutions), and shared validation scripts loaded via `scripts/_repo_template_loader.py` (preparing migration toward v13 centralization).
 3. **Auditable Decision Trails:** Record architectural and business decisions as one file per decision under `docs/adr/` and `docs/bdr/`, indexed in their respective `INDEX.md` tables.
 
 ## Consequences & Proof

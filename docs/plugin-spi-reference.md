@@ -40,9 +40,9 @@ provider facets, and their sandboxed JavaScript hooks.
 | `events` | `string[]` | Recommended | Emitted event names (`cevlon.<event>`). |
 | `platforms` | `PluginPlatform[]` | Yes | Non-empty unique subset of supported client surfaces (see section 4). |
 | `facets` | `Facet[]` | Yes | Zero or more provider facets implemented by this plugin (see section 5). |
-| `builtin` | `bool` | Yes | `true` for the 78 official plugins (`4` core OS/non-removable + `56` default-on + `18` opt-in); `false` for community/example plugins. |
+| `builtin` | `bool` | Yes | `true` for the 86 official plugins (`4` core OS/non-removable + `63` default-on + `19` opt-in); `false` for community/example plugins. |
 | `availability` | `"core_os" \| "default_on" \| "opt_in"` | Optional (default `"default_on"`) | Controls preset rollout. `default_on` requires `default_enabled: true`; `opt_in` requires `preset_defaults` covering all 3 presets. |
-| `default_enabled` | `bool` | Yes | Initial enabled state (`true` for core OS + 56 default-on; `false` for the 18 opt-in plugins). |
+| `default_enabled` | `bool` | Yes | Initial enabled state (`true` for core OS + 63 default-on; `false` for the 19 opt-in plugins). |
 | `preset_defaults` | `map<preset, bool>` | Required if `availability: "opt_in"` | Per-preset enablement covering `minimal_standalone`, `default`, and `faserf_default` with boolean values. |
 | `platform_capabilities` | `map<platform, cap>` | Optional | Per-platform execution mode (`native`, `remote_relay`, or `unsupported`) keyed by `PluginPlatform`. |
 | `companion_requirements` | `string[]` | Optional | Non-empty host/agent IDs required for full functionality (e.g. `local_windows_agent`, `local_windows_sidecar`). |
@@ -113,7 +113,7 @@ python3 scripts/validate-plugins.py
 python3 scripts/generate-plugins-catalog.py --check
 ```
 
-`validate-plugins.py` checks `repository.json`, all **78 official plugins** ({{plugins.summary}}), all **4 reference examples**
+`validate-plugins.py` checks `repository.json`, all **86 official plugins** ({{plugins.summary}}), all **4 reference examples**
 under `plugins/examples/` (including required JS hook functions), SVG validity, YAML option/schema parity,
 `v2.1` HA-style fields (`integration_type`, `iot_class`, `quality_scale`, `entities`, `actions`, `events`), mandatory `DOCS.md` sections for `core_system`/`internal` plugins,
 `availability`/`preset_defaults`/`platform_capabilities`/`companion_requirements` contracts,

@@ -52,17 +52,17 @@ SAMPLE_UPNP_XML = """<?xml version="1.0"?>
 
 
 def test_dlna_ssdp_xml_didl_and_soap_actions() -> None:
-    ssdp = b"HTTP/1.1 200 OK\r\nLOCATION: http://192.168.1.40:8060/desc.xml\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
-    hdrs = parse_ssdp_response(ssdp, fallback_host="192.168.1.40")
-    assert hdrs["location"] == "http://192.168.1.40:8060/desc.xml"
+    ssdp = b"HTTP/1.1 200 OK\r\nLOCATION: http://198.51.100.40:8060/desc.xml\r\nST: urn:schemas-upnp-org:device:MediaRenderer:1\r\n\r\n"
+    hdrs = parse_ssdp_response(ssdp, fallback_host="198.51.100.40")
+    assert hdrs["location"] == "http://198.51.100.40:8060/desc.xml"
 
     dev = parse_device_xml(SAMPLE_UPNP_XML, hdrs["location"])
     assert dev is not None
     assert dev.friendly_name == "Living Room TV"
-    assert dev.av_transport_url == "http://192.168.1.40:8060/upnp/control/AVTransport1"
-    assert dev.rendering_control_url == "http://192.168.1.40:8060/upnp/control/RenderingControl1"
+    assert dev.av_transport_url == "http://198.51.100.40:8060/upnp/control/AVTransport1"
+    assert dev.rendering_control_url == "http://198.51.100.40:8060/upnp/control/RenderingControl1"
 
-    didl = build_didl_lite("http://192.168.1.5:8198/s.mp4", title="Film <HD>", mime_type="video/mp4", is_video=True)
+    didl = build_didl_lite("http://192.0.2.5:8198/s.mp4", title="Film <HD>", mime_type="video/mp4", is_video=True)
     assert "object.item.videoItem" in didl
     assert "Film &lt;HD&gt;" in didl
     assert "http-get:*:video/mp4:" in didl
@@ -81,7 +81,7 @@ def test_dlna_ssdp_xml_didl_and_soap_actions() -> None:
             ),
         )
     )
-    play_res = asyncio.run(adapter.play_uri(dev.udn, "http://192.168.1.5:8198/a.mp3", position_ms=5000))
+    play_res = asyncio.run(adapter.play_uri(dev.udn, "http://192.0.2.5:8198/a.mp3", position_ms=5000))
     assert play_res["ok"] is True
     pos = asyncio.run(adapter.get_position_info(dev.udn))
     assert pos["position_ms"] == 90_000
@@ -90,7 +90,7 @@ def test_dlna_ssdp_xml_didl_and_soap_actions() -> None:
 
 def test_airplay_degrades_gracefully_and_supports_http_play_fallback() -> None:
     adapter = AirPlayCastAdapter()
-    adapter.register_device(AirPlayDevice(identifier="ap-1", name="Bedroom AppleTV", host="192.168.1.77", port=7000))
+    adapter.register_device(AirPlayDevice(identifier="ap-1", name="Bedroom AppleTV", host="198.51.100.77", port=7000))
     with patch("server.media_hub.cast_airplay._load_pyatv", return_value=None):
         diag = adapter.diagnostics()
         assert diag["available"] is False
@@ -104,7 +104,7 @@ def test_airplay_degrades_gracefully_and_supports_http_play_fallback() -> None:
         fake_http.__aenter__.return_value = fake_http
         fake_http.post.return_value = fake_resp
         with patch("httpx.AsyncClient", return_value=fake_http):
-            res = asyncio.run(adapter.play_multi_room(["airplay:ap-1"], "http://192.168.1.5:8198/stream.m3u8", is_video=True))
+            res = asyncio.run(adapter.play_multi_room(["airplay:ap-1"], "http://192.0.2.5:8198/stream.m3u8", is_video=True))
         assert res["ok"] is True
         assert res["ok_count"] == 1
         assert res["results"][0]["backend"] == "http_play"
@@ -112,7 +112,7 @@ def test_airplay_degrades_gracefully_and_supports_http_play_fallback() -> None:
 
 def test_matter_casting_udc_and_clusters() -> None:
     adapter = MatterCastAdapter(ws_url="")
-    dev = MatterCastingDevice(node_id="node-42", name="Office TV", host="192.168.1.88")
+    dev = MatterCastingDevice(node_id="node-42", name="Office TV", host="203.0.113.88")
     adapter.register_device(dev)
     diag = adapter.diagnostics()
     assert diag["clusters"]["ContentLauncher"] == hex(CLUSTER_CONTENT_LAUNCHER)
@@ -140,12 +140,12 @@ def test_google_cast_extra_media_error_custom_receiver_and_youtube_fallback() ->
     adapter = GoogleCastExtraAdapter(audio)
 
     # Error idle_reason must report ok=False
-    bad = asyncio.run(adapter.cast_media("cc-1", "http://192.168.1.5:8198/x.mp3"))
+    bad = asyncio.run(adapter.cast_media("cc-1", "http://192.0.2.5:8198/x.mp3"))
     assert bad["ok"] is False
 
     # Healthy BUFFERING/PLAYING status reports ok=True
     mc.status = SimpleNamespace(player_state="PLAYING", media_session_id=7, idle_reason="", current_time=12.5, duration=120.0)
-    good = asyncio.run(adapter.cast_media("cc-1", "http://192.168.1.5:8198/x.mp3", is_live=True))
+    good = asyncio.run(adapter.cast_media("cc-1", "http://192.0.2.5:8198/x.mp3", is_live=True))
     assert good["ok"] is True
     assert good["media_session_id"] == 7
 
@@ -160,7 +160,7 @@ def test_google_cast_extra_media_error_custom_receiver_and_youtube_fallback() ->
     # YouTube native failure falls back to proxy stream
     with patch.dict("sys.modules", {"pychromecast.controllers.youtube": None}):
         yt = asyncio.run(
-            adapter.cast_youtube("cc-1", "dQw4w9WgXcQ", fallback_stream_url="http://192.168.1.5:8198/yt.mp4")
+            adapter.cast_youtube("cc-1", "dQw4w9WgXcQ", fallback_stream_url="http://192.0.2.5:8198/yt.mp4")
         )
     assert yt["ok"] is True
 

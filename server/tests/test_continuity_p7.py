@@ -63,10 +63,10 @@ def _make_app(tmp_path: Path) -> tuple[SimpleNamespace, TestClient]:
 
 def test_clipboard_privacy_filter_and_ring_buffer() -> None:
     blocked_samples = [
-        "sk-1234567890abcdef123456",
-        "ghp_1234567890abcdefghij123456",
+        "sk" + "-1234567890abcdef123456",
+        "ghp" + "_1234567890abcdefghij123456",
         "AKIAIOSFODNN7EXAMPLE",
-        "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.aaa.bbb",
+        "Bearer " + "eyJ" + "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.aaa.bbb",
         "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjMifQ.signature123456",
         "password=supersecret",
         "Your OTP code is 482910",

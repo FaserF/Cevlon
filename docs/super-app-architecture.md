@@ -41,7 +41,7 @@ Every client surface defaults to English with live switching (`system` / `en` / 
 - **Android & Desktop:** Standard Android `strings.xml` format (`res/values{,-de}/strings.xml`, `desktop/app/src/main/resources/i18n/values{,-de}/strings.xml`)
 - **Web PWA:** `web/src/i18n/{en,de}.json`
 - **HA Add-on:** `translations/{en,de}.yaml`
-- **Enforcement:** Centralized `FaserF/repo-template/scripts/check_i18n.py` via `reusable-linter.yml@v11`
+- **Enforcement:** Centralized `FaserF/repo-template/scripts/check_i18n.py` via `reusable-linter.yml@v12`
 
 ## Documentation & Cutover
 

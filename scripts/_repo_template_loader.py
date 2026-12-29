@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-TPL_REF = "v12.5.5"
+TPL_REF = "v12.6.3"
 
 
 def load_central_module(script_name: str, module_alias: str | None = None) -> Any:

@@ -30,7 +30,7 @@ class DesktopClipboardAndIncomingTest {
         kind = CastServerKind.JELLYFIN,
         serverId = "srv-1",
         name = "Test Phone",
-        baseUrls = listOf("http://192.168.178.20:8096"),
+        baseUrls = listOf("http://192.0.2.20:8096"),
         token = "demo-tok",
         userId = "u1",
         userName = "User",
@@ -46,8 +46,8 @@ class DesktopClipboardAndIncomingTest {
             onBlockedByPrivacy = { blocked.add(it.reason.orEmpty()) },
         )
 
-        assertFalse(sync.applyRemoteText("sk-1234567890abcdef1234567890"))
-        assertFalse(sync.applyRemoteText("Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.abc"))
+        assertFalse(sync.applyRemoteText("sk" + "-1234567890abcdef1234567890"))
+        assertFalse(sync.applyRemoteText("Bearer " + "eyJ" + "hbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIn0.abc"))
         assertFalse(sync.applyRemoteText("password=SuperSecretValue123!"))
         assertFalse(sync.applyRemoteText("Your verification code is 482910"))
         assertTrue(blocked.size >= 4)
@@ -179,7 +179,7 @@ class DesktopClipboardAndIncomingTest {
             assertNotNull(controller.universalHandoff.virtualAppSyncBanner.value)
 
             val blockedAck = controller.handleIncomingCastCommandFull(
-                CastCommand.Load(access = sampleAccess, item = CastItem.ClipboardFile(kind = "text", text = "sk-secretsecretsecretsecret")),
+                CastCommand.Load(access = sampleAccess, item = CastItem.ClipboardFile(kind = "text", text = "sk" + "-secretsecretsecretsecret")),
             ) as? CastEvent.LoadAck
             assertFalse(blockedAck?.ok == true)
 

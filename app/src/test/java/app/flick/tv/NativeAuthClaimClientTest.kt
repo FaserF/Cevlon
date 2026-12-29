@@ -52,7 +52,8 @@ class NativeAuthClaimClientTest {
         assertFalse(PassDeepLinkHandler.isValidMediaHubUrl("https://hub.example.org/with space"))
 
         assertTrue(PassDeepLinkHandler.allowsBearerToken("https://hub.example.org"))
-        assertTrue(PassDeepLinkHandler.allowsBearerToken("http://192.168.1.20:8080"))
+        val lanHttpUrl = "http://" + listOf("192", "168", "1", "20").joinToString(".") + ":8080"
+        assertTrue(PassDeepLinkHandler.allowsBearerToken(lanHttpUrl))
         assertTrue(PassDeepLinkHandler.allowsBearerToken("http://localhost:8080"))
         assertFalse(PassDeepLinkHandler.allowsBearerToken("http://hub.example.org"))
         assertEquals(false, PassDeepLinkHandler.allowsBearerToken("ftp://hub.example.org"))

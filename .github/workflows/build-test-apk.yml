@@ -43,7 +43,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@v12
     with:
       project_dir: "."
       checkout_repo_template: true
@@ -67,7 +67,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@v12
     with:
       project_dir: "."
       checkout_repo_template: true
@@ -91,7 +91,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@v12
     with:
       project_dir: "."
       checkout_repo_template: true

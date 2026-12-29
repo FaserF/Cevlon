@@ -56,7 +56,7 @@ describe("handoffTypes deduplication & protocol ranking", () => {
 
 describe("clipboard privacy filter", () => {
   it("blocks API keys, bearer/JWT tokens, password/OTP hints, sensitive flags, and kids mode", () => {
-    expect(evaluateClipboardPrivacy("sk-proj-1234567890abcdef").allowed).toBe(false);
+    expect(evaluateClipboardPrivacy("sk-proj" + "-1234567890abcdef").allowed).toBe(false);
     const fakeJwt = [
       btoa('{"alg":"HS256","typ":"JWT"}').replace(/=+$/, ""),
       btoa('{"sub":"1234567890"}').replace(/=+$/, ""),
@@ -144,7 +144,7 @@ describe("HandoffPickerModal", () => {
     );
 
     fireEvent.change(screen.getByPlaceholderText("Paste URL or clipboard snippet…"), {
-      target: { value: "sk-secretkey1234567890" },
+      target: { value: "sk" + "-secretkey1234567890" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send" }));
 

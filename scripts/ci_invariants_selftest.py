@@ -82,7 +82,7 @@ def check_template_checkout_refs(
                     if not ref or ref in MUTABLE_TEMPLATE_REFS:
                         errors.append(
                             f"{rel}:1: [TEMPLATE_CHECKOUT_REF] Job '{job_name}' checks out "
-                            f"FaserF/repo-template with mutable ref '{ref or '<unset>'}' (pin to v11 or SHA)"
+                            f"FaserF/repo-template with mutable ref '{ref or '<unset>'}' (pin to v12 or SHA)"
                         )
     return errors
 

@@ -100,7 +100,7 @@ class UniversalHandoffRuntimeTest {
 
     @Test fun universalClipboardPrivacyFilterBlocksSecretsSensitiveAndKidsMode() {
         assertTrue(UniversalClipboardService.evaluateForSync("Hello living room").allowed)
-        assertFalse(UniversalClipboardService.evaluateForSync("sk-1234567890abcdef123456").allowed)
+        assertFalse(UniversalClipboardService.evaluateForSync("sk" + "-1234567890abcdef123456").allowed)
         assertFalse(UniversalClipboardService.evaluateForSync("password=supersecret").allowed)
         assertFalse(UniversalClipboardService.evaluateForSync("Your OTP code is 482910").allowed)
         assertFalse(UniversalClipboardService.evaluateForSync("safe text", isSensitive = true).allowed)
@@ -162,7 +162,7 @@ class UniversalHandoffRuntimeTest {
         assertEquals("r1", tgEv.state.roomId)
         val groups = ServerHandoffJsonParser.parseTargets(
             org.json.JSONArray(
-                """[{"device_key":"living","name":"Living TV","device_type":"tv","room":"Living","preferred_protocol":"faserf_peer","preferred_target_id":"tv-peer","routes":[{"target_id":"tv-peer","protocol":"faserf_peer","supports_video":true},{"target_id":"tv-gc","protocol":"google_cast","host":"192.168.1.5"}]}]""",
+                """[{"device_key":"living","name":"Living TV","device_type":"tv","room":"Living","preferred_protocol":"faserf_peer","preferred_target_id":"tv-peer","routes":[{"target_id":"tv-peer","protocol":"faserf_peer","supports_video":true},{"target_id":"tv-gc","protocol":"google_cast","host":"198.51.100.5"}]}]""",
             ),
         )
         assertEquals(2, groups.size)

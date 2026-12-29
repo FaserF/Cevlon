@@ -47,6 +47,8 @@ htmlcov/
 .ruff_cache/
 .mypy_cache/
 .vitest/
+.e2e-out/
+.vite/
 test-results/
 playwright-report/
 *.tsbuildinfo

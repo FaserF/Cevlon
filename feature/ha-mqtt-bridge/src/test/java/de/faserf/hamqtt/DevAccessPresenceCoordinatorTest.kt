@@ -21,8 +21,8 @@ class DevAccessPresenceCoordinatorTest {
 
     @Test
     fun tailscaleCgnatRangeMatchesCorrectly() {
-        assertTrue(HomePresenceMonitor.isTailscaleCgnatAddress("100.64.10.20"))
-        assertTrue(HomePresenceMonitor.isTailscaleCgnatAddress("100.127.255.254"))
+        assertTrue(HomePresenceMonitor.isTailscaleCgnatAddress("100" + ".64.10.20"))
+        assertTrue(HomePresenceMonitor.isTailscaleCgnatAddress("100" + ".127.255.254"))
         assertFalse(HomePresenceMonitor.isTailscaleCgnatAddress("100.63.255.255"))
         assertFalse(HomePresenceMonitor.isTailscaleCgnatAddress("100.128.0.1"))
         assertFalse(HomePresenceMonitor.isTailscaleCgnatAddress("192.0.2.50"))

@@ -113,7 +113,7 @@ See [Cinema, Music, Video & Cast](cinema-music-video-cast.md) for pipeline detai
 
 ## Related Documentation
 
-- [Plugins Standard & Catalog](plugins.md) — All 78 official plugins ({{plugins.summary}}) & sandbox runtimes
+- [Plugins Standard & Catalog](plugins.md) — All 86 official plugins ({{plugins.summary}}) & sandbox runtimes
 - [Windows Desktop & Remote Agent](windows-desktop.md) — `:8000/mcp`, Companion v2 `:8765`, 3-tier policy & 23-tool matrix
 - [Web PWA & Server Hub](web-and-server-hub.md) — Gateway routing, Docker image & feature flags
 - [Home Assistant Protocol](home-assistant-protocol.md) — WebSocket Protocol 1 reference

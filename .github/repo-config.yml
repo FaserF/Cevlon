@@ -15,7 +15,6 @@ keep_local_workflows:
   - pages.yml
   - release.yml
   - ui-audit.yml
-  - update-mediaservicecore.yml
 frontend:
   enabled: true
   mode: web-spa

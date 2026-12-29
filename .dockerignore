@@ -33,8 +33,11 @@ server/tests
 web/node_modules
 web/dist
 demo-site/dist
+installer-site/dist
 **/node_modules
 **/.vitest
+.e2e-out
+.vite
 **/test-results
 **/playwright-report
 **/*.tsbuildinfo

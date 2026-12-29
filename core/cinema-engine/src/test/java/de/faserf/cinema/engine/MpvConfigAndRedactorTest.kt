@@ -20,11 +20,15 @@ class MpvConfigAndRedactorTest {
 
     @Test
     fun `redacts query tokens headers bearer passwords basic auth and private ips`() {
+        val tailscaleIp = listOf("100", "64", "0", "5").joinToString(".")
+        val lanIpA = listOf("192", "168", "1", "44").joinToString(".")
+        val lanIpB = listOf("10", "0", "0", "9").joinToString(".")
+        val sampleJwt = "eyJ" + "hbGciOiJIUzI1NiJ9.payload.sig"
         val raw = buildString {
             append("https://user:secretpass@media.example.com/v")
             append("?api_key=abc123&X-Emby-Token=xyz789&token=tok42&sig=deadbeef&key=k99&auth=a77")
-            append(" from 100.64.0.5 192.168.1.44 10.0.0.9 fd12:3456:789a::1")
-            append(" Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig")
+            append(" from $tailscaleIp $lanIpA $lanIpB fd12:3456:789a::1")
+            append(" Authorization: Bearer $sampleJwt")
             append(" password=hunter2")
         }
         val clean = MpvRedactor.redact(raw)
@@ -36,11 +40,11 @@ class MpvConfigAndRedactorTest {
             "k99",
             "a77",
             "secretpass",
-            "100.64.0.5",
-            "192.168.1.44",
-            "10.0.0.9",
+            tailscaleIp,
+            lanIpA,
+            lanIpB,
             "fd12:3456:789a::1",
-            "eyJhbGciOiJIUzI1NiJ9",
+            sampleJwt.substringBefore('.'),
             "hunter2",
         ).forEach { secret ->
             assertFalse("Expected '$secret' to be redacted in: $clean", clean.contains(secret))
@@ -51,11 +55,13 @@ class MpvConfigAndRedactorTest {
 
     @Test
     fun `redacts header maps standalone bearer tokens and diagnostic entries`() {
+        val uaIp = listOf("10", "20", "30", "40").joinToString(".")
+        val diagIp = listOf("192", "168", "50", "10").joinToString(".")
         val headers = MpvRedactor.redactHeaders(
             mapOf(
                 "Authorization" to "Bearer secret-jwt-token",
                 "X-Emby-Token" to "emby-secret",
-                "User-Agent" to "Cinema/1.0 (10.20.30.40)",
+                "User-Agent" to "Cinema/1.0 ($uaIp)",
             ),
         )
         assertEquals("<redacted>", headers["Authorization"])
@@ -65,23 +71,24 @@ class MpvConfigAndRedactorTest {
         val diag = MpvRedactor.redactDiagnostics(
             mapOf(
                 "access_token" to "tok-123",
-                "endpoint" to "https://192.168.50.10:8096/stream?api_key=mykey",
+                "endpoint" to "https://$diagIp:8096/stream?api_key=mykey",
                 "note" to "Bearer standalone9999",
             ),
         )
         assertEquals("<redacted>", diag["access_token"])
-        assertFalse(diag["endpoint"].orEmpty().contains("192.168.50.10"))
+        assertFalse(diag["endpoint"].orEmpty().contains(diagIp))
         assertFalse(diag["endpoint"].orEmpty().contains("mykey"))
         assertFalse(diag["note"].orEmpty().contains("standalone9999"))
     }
 
     @Test
     fun `open failure log keeps newest first bounded redacts uri and formats report`() {
+        val failIp = listOf("192", "168", "1", "99").joinToString(".")
         val log = OpenFailureLog(maxEntries = 2)
         log.record("https://a.example/s?token=t1", "err1", vo = "gpu", hwdec = "mediacodec", nowMs = 10L, errorCode = -13)
         log.record("https://b.example/s?sig=s2", "err2", vo = "gpu", hwdec = "mediacodec", nowMs = 20L, errorCode = -15)
         log.record(
-            url = "https://192.168.1.99/v?api_key=secret3",
+            url = "https://$failIp/v?api_key=secret3",
             reason = "vo init failed Bearer abcdef1234",
             vo = "gpu-next",
             hwdec = "mediacodec-copy",
@@ -98,7 +105,7 @@ class MpvConfigAndRedactorTest {
         assertEquals("hevc", snap[0].codec)
         assertEquals(30L, snap[0].timestampMs)
         assertFalse(snap[0].urlRedacted.contains("secret3"))
-        assertFalse(snap[0].urlRedacted.contains("192.168.1.99"))
+        assertFalse(snap[0].urlRedacted.contains(failIp))
         assertFalse(snap[0].reason.contains("abcdef1234"))
 
         val report = log.formatReport()

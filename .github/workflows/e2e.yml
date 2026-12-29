@@ -296,7 +296,7 @@ jobs:
           node --test demo-site/demo-site.test.mjs
 
       - name: Setup Hub Server & Playwright (Cached)
-        uses: FaserF/repo-template/.github/actions/setup-playwright-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
+        uses: FaserF/repo-template/.github/actions/setup-playwright-cached@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           browsers: chromium
 

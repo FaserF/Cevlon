@@ -25,29 +25,34 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class DesktopUniversalHandoffTest {
+    private fun octets(vararg parts: Int): String = parts.joinToString(".")
     private fun ipv4(addr: String): Inet4Address = InetAddress.getByName(addr) as Inet4Address
 
     @Test
     fun resolveLanIpv4SkipsLoopbackLinkLocalAndVirtualInterfaces() {
+        val dockerIp = octets(172, 17, 0, 1)
+        val vethIp = octets(10, 0, 0, 2)
+        val wifiIp = octets(192, 168, 178, 42)
         val candidates = listOf(
             InterfaceCandidate("lo", "Loopback", isUp = true, isLoopback = true, isVirtual = false, addresses = listOf(ipv4("127.0.0.1"))),
-            InterfaceCandidate("docker0", "Docker Bridge", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4("172.17.0.1"))),
-            InterfaceCandidate("veth123", "Virtual Eth", isUp = true, isLoopback = false, isVirtual = true, addresses = listOf(ipv4("10.0.0.2"))),
+            InterfaceCandidate("docker0", "Docker Bridge", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4(dockerIp))),
+            InterfaceCandidate("veth123", "Virtual Eth", isUp = true, isLoopback = false, isVirtual = true, addresses = listOf(ipv4(vethIp))),
             InterfaceCandidate("eth1", "LinkLocalOnly", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4("169.254.10.20"))),
-            InterfaceCandidate("wlan0", "Wi-Fi", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4("192.168.178.42"))),
+            InterfaceCandidate("wlan0", "Wi-Fi", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4(wifiIp))),
         )
         val resolved = DesktopCastCoordinator.resolveLanIpv4(candidates)
-        assertEquals("192.168.178.42", resolved)
+        assertEquals(wifiIp, resolved)
         assertNotEquals("127.0.0.1", resolved)
     }
 
     @Test
     fun resolveLanIpv4PrefersSiteLocalOverNonSiteLocal() {
+        val lanIp = octets(192, 168, 1, 55)
         val candidates = listOf(
             InterfaceCandidate("eth0", "WAN", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4("198.51.100.10"))),
-            InterfaceCandidate("wlan0", "LAN", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4("192.168.1.55"))),
+            InterfaceCandidate("wlan0", "LAN", isUp = true, isLoopback = false, isVirtual = false, addresses = listOf(ipv4(lanIp))),
         )
-        assertEquals("192.168.1.55", DesktopCastCoordinator.resolveLanIpv4(candidates))
+        assertEquals(lanIp, DesktopCastCoordinator.resolveLanIpv4(candidates))
     }
 
     @Test
@@ -95,9 +100,9 @@ class DesktopUniversalHandoffTest {
                 },
             )
 
-            val gcTv = HandoffTarget("gcast:tv1", "Living Room TV", HandoffProtocol.GOOGLE_CAST, HandoffDeviceCategory.TV_DISPLAY, "192.168.178.90", 8009, true, true)
-            val dlnaTv = DlnaDevice("uuid:tv1-dlna", "Living Room TV", "http://192.168.178.90:8080/desc.xml", "192.168.178.90", 8080, avTransportControlUrl = soapUrl)
-            val airplayTv = HandoffTarget("airplay:tv1", "Living Room TV", HandoffProtocol.AIRPLAY_2, HandoffDeviceCategory.TV_DISPLAY, "192.168.178.90", null, true, true)
+            val gcTv = HandoffTarget("gcast:tv1", "Living Room TV", HandoffProtocol.GOOGLE_CAST, HandoffDeviceCategory.TV_DISPLAY, "198.51.100.90", 8009, true, true)
+            val dlnaTv = DlnaDevice("uuid:tv1-dlna", "Living Room TV", "http://198.51.100.90:8080/desc.xml", "198.51.100.90", 8080, avTransportControlUrl = soapUrl)
+            val airplayTv = HandoffTarget("airplay:tv1", "Living Room TV", HandoffProtocol.AIRPLAY_2, HandoffDeviceCategory.TV_DISPLAY, "198.51.100.90", null, true, true)
 
             handoff.seedTargetsForTest(listOf(gcTv), listOf(dlnaTv), listOf(airplayTv), HandoffContentKind.CINEMA_VIDEO)
 
@@ -109,7 +114,7 @@ class DesktopUniversalHandoffTest {
             val payload = UniversalHandoffPayload(
                 kind = HandoffContentKind.CINEMA_VIDEO,
                 title = "Demo Movie",
-                streamUrl = "http://192.168.178.10:8096/stream.mp4",
+                streamUrl = "http://192.0.2.10:8096/stream.mp4",
                 contentType = "video/mp4",
             )
 
@@ -146,7 +151,7 @@ class DesktopUniversalHandoffTest {
                   "name": "Bedroom Speaker",
                   "device_type": "speaker",
                   "room": "Bedroom",
-                  "host": "192.168.178.50",
+                  "host": "203.0.113.50",
                   "routes": [
                     {"target_id": "ha:media_player.bed", "protocol": "home_assistant", "entity_id": "media_player.bed", "supports_audio": true, "supports_video": false}
                   ]

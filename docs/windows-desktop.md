@@ -129,7 +129,7 @@ Policy configuration and history are exposed via `GET`/`POST /api/v1/remote/wind
 - **Windows Toasts & Focus Assist**: Native toast notifications (`WindowsToastBridge`) respecting Focus Assist quiet hours (`focus_assist_busy` reported in `/api/v1/vitals`).
 - **DPI Clamping & Window Placement**: Multi-monitor DPI-aware scaling clamps and crash-safe `WINDOWPLACEMENT` restoration across Aero Snap and borderless fullscreen states.
 - **Keyboard Shortcuts**: Customizable global and in-window hotkeys (`DesktopHotkeyConfig`, e.g., `hk.openSearch`) with interactive rebinding inside Settings. `Ctrl+K` Global Search queries Cinema, Video, Music, Routines, and app destinations (Agents Hub, Memory & OpenWiki, Finance & Beleg-OCR, 13 Integrations, OmniDesk, Plugin Store).
-- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **78 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
+- **Official Plugin Parity**: `DesktopPluginV2Support` resolves all **86 official slugs** directly from `OfficialPluginCatalog` (pure-JVM `mini-os-kernel`); retired `GameSeerr` and `Shop Studio` panels have been removed from the Desktop Hub.
 
 ## Bidirectional Cast & Self-Updater
 

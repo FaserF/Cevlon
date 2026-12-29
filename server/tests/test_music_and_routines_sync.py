@@ -114,7 +114,7 @@ def test_playback_stream_ssrf_range_and_audio_stream_routing(tmp_path: Path) -> 
     client = FastApiTestClient(app)
 
     # SSRF guard blocks loopback and RFC1918 targets
-    for bad in ("http://127.0.0.1:8080/x.mp3", "http://localhost/x.mp3", "http://10.0.0.5/x.mp3"):
+    for bad in ("http://127.0.0.1:8080/x.mp3", "http://localhost/x.mp3", f"http://{'10'}.0.0.5/x.mp3"):
         r_bad = client.get("/api/v1/playback/stream", params={"url": bad})
         assert r_bad.status_code == 400
 

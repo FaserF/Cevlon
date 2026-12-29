@@ -1,0 +1,37 @@
+name: Swarm Review
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Review mode ('audit-only' or 'autofix')"
+        type: choice
+        options: [audit-only, autofix]
+        default: audit-only
+      pillars:
+        description: "Comma-separated pillars or 'all'"
+        type: string
+        default: "all"
+      target_number:
+        description: "Optional Issue or PR number to post report comment"
+        type: string
+        default: ""
+
+concurrency:
+  group: swarm-review-${{ github.repository }}-${{ inputs.target_number || github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  swarm-review:
+    uses: FaserF/repo-template/.github/workflows/reusable-swarm-review.yml@v12
+    with:
+      mode: ${{ inputs.mode }}
+      pillars: ${{ inputs.pillars }}
+      target_number: ${{ inputs.target_number }}
+    secrets: inherit
