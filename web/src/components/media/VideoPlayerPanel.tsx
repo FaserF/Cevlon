@@ -49,6 +49,7 @@ export interface VideoPlayerPanelProps {
   inWatchLater: boolean;
   settings: VideoSettingsConfig;
   initialPositionSec?: number;
+  startMs?: number;
   onAddBookmark: (positionSec: number, label: string) => void;
   onDeleteBookmark: (bookmarkId: string) => void;
   onToggleWatchLater: (video: VideoItem) => void;
@@ -90,6 +91,7 @@ export function VideoPlayerPanel({
   inWatchLater,
   settings,
   initialPositionSec = 0,
+  startMs = 0,
   onAddBookmark,
   onDeleteBookmark,
   onToggleWatchLater,
@@ -100,8 +102,9 @@ export function VideoPlayerPanel({
   onCast,
   onProgress,
 }: VideoPlayerPanelProps) {
+  const effectiveStartSec = startMs > 0 ? Math.floor(startMs / 1000) : initialPositionSec;
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [currentSec, setCurrentSec] = useState(initialPositionSec);
+  const [currentSec, setCurrentSec] = useState(effectiveStartSec);
   const [durationSec, setDurationSec] = useState(Math.max(0, (resolved?.duration_ms ?? video.duration_ms) / 1000));
   const [speed, setSpeed] = useState(settings.defaultSpeed);
   const [selectedAudioId, setSelectedAudioId] = useState("");
@@ -222,7 +225,7 @@ export function VideoPlayerPanel({
             onLoadedMetadata={() => {
               const el = videoRef.current;
               if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && initialPositionSec > 1) el.currentTime = initialPositionSec;
+              if (el && effectiveStartSec > 0) el.currentTime = effectiveStartSec;
             }}
             onTimeUpdate={handleTimeUpdate}
             className="h-full w-full bg-bg object-contain"

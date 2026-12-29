@@ -13,6 +13,38 @@ import {
 } from "../../media/cinemaRecommendationsTypes";
 import type { CinemaItem, SeerrDiscoverItem, SeerrRequestItem } from "../../media/cinemaApi";
 import { CinemaSeerrShelf } from "./CinemaSeerrShelf";
+import { TvInlinePreviewCard } from "./TvInlinePreviewCard";
+
+export function CinemaPreviewCard({
+  item,
+  isTv = false,
+  surface = "cover",
+  onOpen,
+  children,
+}: {
+  item: { id: string; backdrop_url?: string; image_url?: string; position_ticks?: number };
+  isTv?: boolean;
+  surface?: "hero" | "cover";
+  onOpen: (startMs: number) => void;
+  children: React.ReactNode;
+}) {
+  if (!isTv) return <>{children}</>;
+  const resumeMs = item.position_ticks ? Math.floor(item.position_ticks / 10_000) : 0;
+  return (
+    <TvInlinePreviewCard
+      id={item.id}
+      sourcePlugin="jellyfin"
+      deepLink={`#cinema?id=${encodeURIComponent(item.id)}`}
+      isTv={true}
+      surface={surface}
+      posterUrl={item.backdrop_url || item.image_url}
+      resumePositionMs={resumeMs}
+      onActivate={(_url, startMs, isTrailer) => onOpen(isTrailer ? 0 : startMs)}
+    >
+      {children}
+    </TvInlinePreviewCard>
+  );
+}
 
 export interface CinemaEveningSectionProps {
   presetId: string;
@@ -26,10 +58,11 @@ export interface CinemaEveningSectionProps {
   seerrItems: SeerrDiscoverItem[];
   seerrRequests: SeerrRequestItem[];
   hasServers: boolean;
+  isTv?: boolean;
   onPresetChange: (presetId: string) => void;
   onRefreshFeed: () => void;
-  onOpenItem: (item: CinemaItem) => void;
-  onOpenRecommendation: (item: EveningRecommendationItem) => void;
+  onOpenItem: (item: CinemaItem, startMs?: number) => void;
+  onOpenRecommendation: (item: EveningRecommendationItem, startMs?: number) => void;
   onToggleIncludeWatched: (nextVal: boolean) => void;
   onSeerrKindChange: (kind: "trending" | "movies" | "tv") => void;
   onSeerrRequest: (item: SeerrDiscoverItem) => void;
@@ -51,6 +84,7 @@ export function CinemaEveningSection({
   seerrItems,
   seerrRequests,
   hasServers,
+  isTv = false,
   onPresetChange,
   onRefreshFeed,
   onOpenItem,
@@ -129,16 +163,18 @@ export function CinemaEveningSection({
           <>
             {continueWatching.map((item) => (
               <div key={`cw-${item.id}`} className="w-56 shrink-0">
-                <ArtworkCard
-                  title={item.title}
-                  subtitle={item.series_name || (item.production_year ? String(item.production_year) : "Weiterschauen")}
-                  artwork={item.backdrop_url || item.image_url}
-                  shape="video"
-                  badge={item.progress_pct ? `${Math.round(item.progress_pct)}%` : "Resume"}
-                  fallbackIcon={<Film className="h-6 w-6" />}
-                  onClick={() => onOpenItem(item)}
-                  onPlay={() => onOpenItem(item)}
-                />
+                <CinemaPreviewCard item={item} isTv={isTv} surface="hero" onOpen={(ms) => onOpenItem(item, ms)}>
+                  <ArtworkCard
+                    title={item.title}
+                    subtitle={item.series_name || (item.production_year ? String(item.production_year) : "Weiterschauen")}
+                    artwork={item.backdrop_url || item.image_url}
+                    shape="video"
+                    badge={item.progress_pct ? `${Math.round(item.progress_pct)}%` : "Resume"}
+                    fallbackIcon={<Film className="h-6 w-6" />}
+                    onClick={() => onOpenItem(item)}
+                    onPlay={() => onOpenItem(item)}
+                  />
+                </CinemaPreviewCard>
               </div>
             ))}
             {catchUpEpisodes.map((ep) => (
@@ -196,16 +232,22 @@ export function CinemaEveningSection({
                     : undefined;
             return (
               <div key={`rec-${item.id}`} className="w-44 shrink-0 space-y-1">
-                <ArtworkCard
-                  title={item.title}
-                  subtitle={item.reason || (item.year ? String(item.year) : item.mediaType)}
-                  artwork={item.posterUrl ?? undefined}
-                  shape="video"
-                  badge={badge}
-                  fallbackIcon={<Sparkles className="h-5 w-5" />}
-                  onClick={() => onOpenRecommendation(item)}
-                  onPlay={() => onOpenRecommendation(item)}
-                />
+                <CinemaPreviewCard
+                  item={{ id: item.id, image_url: item.posterUrl ?? undefined }}
+                  isTv={isTv}
+                  onOpen={(ms) => onOpenRecommendation(item, ms)}
+                >
+                  <ArtworkCard
+                    title={item.title}
+                    subtitle={item.reason || (item.year ? String(item.year) : item.mediaType)}
+                    artwork={item.posterUrl ?? undefined}
+                    shape="video"
+                    badge={badge}
+                    fallbackIcon={<Sparkles className="h-5 w-5" />}
+                    onClick={() => onOpenRecommendation(item)}
+                    onPlay={() => onOpenRecommendation(item)}
+                  />
+                </CinemaPreviewCard>
                 {providers.length > 0 && (
                   <div className="flex flex-wrap gap-1 px-0.5">
                     {providers.slice(0, 2).map((prov) => (

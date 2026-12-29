@@ -164,4 +164,33 @@ internal object DesktopPluginV2Support {
         }
         return candidates.firstOrNull { Files.isDirectory(it) && Files.isRegularFile(it.resolve("repository.json")) }
     }
+
+    suspend fun upgradePluginBySlug(
+        host: DesktopPluginHost,
+        slug: String,
+        sourceUrl: String?,
+    ): Result<PluginManifest> {
+        val state = host.state.value
+        val fetchedEntry = state.fetchedRepoEntries.firstOrNull { it.slug == slug }
+        if (fetchedEntry != null && state.fetchedRepo != null) {
+            return host.installRemoteEntry(fetchedEntry)
+        }
+        val indexUrl = host.repositoryIndex
+            ?.takeIf { idx -> idx.plugins.any { it.slug == slug } }
+            ?.url
+            ?.takeIf { it.startsWith("http", ignoreCase = true) }
+        val candidateUrl = listOfNotNull(
+            sourceUrl?.takeIf { it.startsWith("http", ignoreCase = true) },
+            indexUrl,
+            fetchedEntry?.releaseUrl?.takeIf { it.startsWith("http", ignoreCase = true) },
+        ).firstOrNull()
+            ?: return Result.failure(IllegalStateException("No remote update source found for plugin '$slug'"))
+
+        val index = host.fetchRemoteRepo(candidateUrl).getOrElse { err ->
+            return Result.failure(err)
+        }
+        val matched = index.plugins.firstOrNull { it.slug == slug }
+            ?: return Result.failure(IllegalStateException("Plugin '$slug' not found in $candidateUrl"))
+        return host.installRemoteEntry(matched)
+    }
 }

@@ -41,7 +41,7 @@ describe("SwitchCraftView", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enable SwitchCraft" }));
     await waitFor(() => expect(onEnable).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/launcher/plugins/switchcraft/toggle"),
+      expect.stringContaining("/api/v1/plugins/switchcraft/toggle"),
       expect.objectContaining({ method: "POST", body: JSON.stringify({ enabled: true }) }),
     );
     expect(screen.getByRole("tab", { name: /Directory & Entra/i })).toBeTruthy();

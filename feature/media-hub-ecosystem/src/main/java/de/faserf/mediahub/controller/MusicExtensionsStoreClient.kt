@@ -64,7 +64,7 @@ data class ExtensionsStoreSnapshot(
 )
 
 /**
- * Full REST client for Media Hub `/api/v1/extensions*`:
+ * Full REST client for unified `/api/v1/plugins*`:
  * - Browse installed & available QuickJS audio/source/UI extensions
  * - Add/remove community `index.json` repos (with curated 1-click presets)
  * - Install from repo ID or direct `.zip` URL, uninstall, enable/disable
@@ -95,7 +95,7 @@ class MusicExtensionsStoreClient(
             return@withContext ExtensionsStoreSnapshot(error = "Configure Media Hub URL in Settings first.")
         }
         runCatching {
-            http.newCall(req("/api/v1/extensions").get().build()).execute().use { resp ->
+            http.newCall(req("/api/v1/plugins").get().build()).execute().use { resp ->
                 if (!resp.isSuccessful) {
                     val hint = if (resp.code in 401..403) "Sign in as Owner/Admin in Media Hub to manage plugins." else "HTTP ${resp.code}"
                     return@withContext ExtensionsStoreSnapshot(error = hint)
@@ -106,29 +106,29 @@ class MusicExtensionsStoreClient(
             .getOrElse { ExtensionsStoreSnapshot(error = it.message ?: "Failed loading plugins") }
     }
 
-    suspend fun addRepository(repoUrl: String): Result<Unit> = postJson("/api/v1/extensions/repos", JSONObject().put("url", repoUrl.trim()))
+    suspend fun addRepository(repoUrl: String): Result<Unit> = postJson("/api/v1/plugins/repos", JSONObject().put("url", repoUrl.trim()))
 
     suspend fun removeRepository(repoUrl: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
             val enc = URLEncoder.encode(repoUrl.trim(), "UTF-8")
-            http.newCall(req("/api/v1/extensions/repos?url=$enc").delete().build()).execute().use { resp ->
+            http.newCall(req("/api/v1/plugins/repos?url=$enc").delete().build()).execute().use { resp ->
                 check(resp.isSuccessful) { "Remove repo HTTP ${resp.code}" }
             }
         }
     }
 
     suspend fun installById(extId: String): Result<Unit> =
-        postJson("/api/v1/extensions/install", JSONObject().put("id", extId).put("approve_escalations", true))
+        postJson("/api/v1/plugins/install", JSONObject().put("id", extId).put("approve_escalations", true))
 
     suspend fun installByZipUrl(zipUrl: String): Result<Unit> =
-        postJson("/api/v1/extensions/install", JSONObject().put("url", zipUrl.trim()).put("approve_escalations", true))
+        postJson("/api/v1/plugins/install", JSONObject().put("url", zipUrl.trim()).put("approve_escalations", true))
 
     suspend fun toggleEnabled(extId: String, enabled: Boolean): Result<Unit> =
-        postJson("/api/v1/extensions/$extId/toggle?enabled=$enabled", JSONObject())
+        postJson("/api/v1/plugins/$extId/toggle?enabled=$enabled", JSONObject())
 
     suspend fun uninstall(extId: String): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            http.newCall(req("/api/v1/extensions/$extId").delete().build()).execute().use { resp ->
+            http.newCall(req("/api/v1/plugins/$extId").delete().build()).execute().use { resp ->
                 check(resp.isSuccessful) { "Uninstall HTTP ${resp.code}" }
             }
         }
@@ -136,24 +136,26 @@ class MusicExtensionsStoreClient(
 
     suspend fun checkUpdates(): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
-            http.newCall(req("/api/v1/extensions/check-updates").post("{}".toRequestBody(JSON_MEDIA)).build()).execute().use { resp ->
+            http.newCall(req("/api/v1/updates/check").post("{}".toRequestBody(JSON_MEDIA)).build()).execute().use { resp ->
                 check(resp.isSuccessful) { "Update check HTTP ${resp.code}" }
-                JSONObject(resp.body?.string().orEmpty()).optInt("updates_available", 0)
+                val json = JSONObject(resp.body?.string().orEmpty())
+                json.optInt("updates_available", json.optJSONArray("items")?.length() ?: 0)
             }
         }
     }
 
     suspend fun updateAll(): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
-            http.newCall(req("/api/v1/extensions/update-all").post("{}".toRequestBody(JSON_MEDIA)).build()).execute().use { resp ->
+            http.newCall(req("/api/v1/plugins/sync").post("{}".toRequestBody(JSON_MEDIA)).build()).execute().use { resp ->
                 check(resp.isSuccessful) { "Update all HTTP ${resp.code}" }
-                JSONObject(resp.body?.string().orEmpty()).optJSONArray("updated")?.length() ?: 0
+                val json = JSONObject(resp.body?.string().orEmpty())
+                json.optJSONArray("updated")?.length() ?: json.optJSONArray("plugins")?.length() ?: 0
             }
         }
     }
 
     suspend fun saveSettings(extId: String, settings: Map<String, String>): Result<Unit> =
-        postJson("/api/v1/extensions/$extId/settings", JSONObject().put("settings", JSONObject(settings)))
+        postJson("/api/v1/plugins/$extId/settings", JSONObject().put("settings", JSONObject(settings)))
 
     private suspend fun postJson(path: String, body: JSONObject): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {

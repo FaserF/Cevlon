@@ -84,6 +84,7 @@ fun NativeVideoHubScreen(
     onOpenShorts: ((videoId: String?) -> Unit)? = null,
     onSwitchToMusic: ((videoId: String, positionMs: Long, handoffUri: String) -> Unit)? = null,
     initialVideoId: String? = null,
+    initialStartMs: Long = 0L,
     finishOnEnded: Boolean = false,
     onVideoEnded: (() -> Unit)? = null,
     embedded: Boolean = false,
@@ -95,9 +96,9 @@ fun NativeVideoHubScreen(
     LaunchedEffect(Unit) {
         controller.loadFeeds(isAutoLoad = true)
     }
-    LaunchedEffect(initialVideoId, finishOnEnded) {
+    LaunchedEffect(initialVideoId, initialStartMs, finishOnEnded) {
         if (!initialVideoId.isNullOrBlank()) {
-            controller.playVideoById(initialVideoId, startSeconds = 0L, finishOnEnded = finishOnEnded)
+            controller.playVideoById(initialVideoId, startSeconds = (initialStartMs / 1000L).coerceAtLeast(0L), finishOnEnded = finishOnEnded)
         }
     }
 

@@ -90,8 +90,8 @@ class DesktopScreensTest {
         composeRule.onAllNodesWithTag("route/settings").onFirst().assertExists()
         composeRule.onNodeWithTag("route/active/settings").assertExists()
 
-        // Verify v12.3 unified 4-group Settings (+ OS Settings shortcut).
-        for (pillarId in listOf("os_settings", "general", "appearance", "connections", "advanced")) {
+        // Verify 5-pillar Settings (+ OS Settings shortcut).
+        for (pillarId in listOf("os_settings", "general", "appearance", "connections", "plugins_updates", "advanced")) {
             composeRule.onNodeWithTag("pillar/$pillarId").assertExists()
         }
 
@@ -104,9 +104,12 @@ class DesktopScreensTest {
         composeRule.onNodeWithTag("setting/forceTvMode").assertExists()
         composeRule.onNodeWithTag("setting/cinema.autoFrameRate").assertExists()
 
-        composeRule.onNodeWithTag("pillar/advanced").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.onNodeWithTag("pillar/plugins_updates").performSemanticsAction(SemanticsActions.OnClick)
         composeRule.waitForIdle()
         composeRule.onNodeWithTag("action/update.check").assertExists()
+
+        composeRule.onNodeWithTag("pillar/advanced").performSemanticsAction(SemanticsActions.OnClick)
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("settings/about_card").assertExists()
         composeRule.onNodeWithTag("about/repo").assertExists()
         composeRule.onNodeWithTag("about/docs").assertExists()

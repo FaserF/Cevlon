@@ -11,12 +11,12 @@ os.environ.setdefault("HUB_SESSION_SECRET", "test-secret-for-unit-tests-only")
 
 from server.media_hub.routes_plugin_sync import (
     PluginSyncLedgerPayload,
-    build_plugin_sync_router,
     empty_ledger,
     load_ledger,
     merge_ledgers,
     save_ledger,
 )
+from server.media_hub.routes_plugins_unified import build_unified_plugins_router
 
 
 def test_empty_ledger_and_v1_backward_compat() -> None:
@@ -190,7 +190,9 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
     _get_user.__annotations__ = {"request": Request, "return": AuthPrincipal}
 
     app = FastAPI()
-    app.include_router(build_plugin_sync_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, tmp_path))
+    app.include_router(
+        build_unified_plugins_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, _get_user, tmp_path)
+    )
     client = TestClient(app)
     headers = {"Authorization": "Bearer valid-v2-token"}
 
@@ -211,7 +213,7 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
         pwa_apps=[{"id": "jf", "name": "Jellyfin", "url": "https://jf.example.invalid", "updated_at_ms": 5000}],
     ).model_dump()
 
-    resp = client.post("/api/v1/launcher/plugins/sync", json=payload, headers=headers)
+    resp = client.post("/api/v1/plugins/sync", json=payload, headers=headers)
     assert resp.status_code == 200
     body = resp.json()
     assert body["entries"]["soundscapes"]["installed"] is False
@@ -223,7 +225,7 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
     save_ledger(tmp_path, "user_v2", loaded)
     assert load_ledger(tmp_path, "user_v2")["entries"]["soundscapes"]["kind"] == "system_feature"
 
-    cat_resp = client.get("/api/v1/launcher/plugins/catalog", headers=headers)
+    cat_resp = client.get("/api/v1/plugins/catalog", headers=headers)
     assert cat_resp.status_code == 200
     cat = cat_resp.json()
     assert len(cat["plugins"]) >= 38

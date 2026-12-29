@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import pytest
-from aiohttp.test_utils import make_mocked_request
 from server.hermes_hub import system_plugins_api
 from server.hermes_hub.system_plugins_lifecycle import (
     SystemPluginLifecycleManager,
@@ -63,25 +62,15 @@ async def test_startup_shutdown_hooks_order_and_required_fail_fast() -> None:
 
 
 @pytest.mark.asyncio
-async def test_system_plugins_api_exposes_lifecycle(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(system_plugins_api, "request_user", lambda _req: "owner-1")
-    req = make_mocked_request("GET", "/api/v1/system-plugins")
-    resp = await system_plugins_api.api_list_system_plugins(req)
-    assert resp.status == 200
-    import json
-
-    payload = json.loads(resp.body.decode("utf-8"))
-    assert payload["ok"] is True
-    assert payload["plugins"]
-    sample = payload["plugins"][0]
+async def test_system_plugins_api_exposes_lifecycle() -> None:
+    plugins = list(system_plugins_api.load_system_plugins().values())
+    assert plugins
+    sample = plugins[0]
     assert "initialization_order" in sample
     assert "system_dependencies" in sample
     assert "lifecycle_status" in sample
 
-    diag_req = make_mocked_request("GET", "/api/v1/system-plugins/diagnostics/state")
-    diag_req.match_info["slug"] = "diagnostics"
-    diag_resp = await system_plugins_api.api_get_system_plugin_state(diag_req)
-    assert diag_resp.status == 200
-    diag_payload = json.loads(diag_resp.body.decode("utf-8"))
-    assert "lifecycle" in diag_payload["state"]
-    assert "boot_order" in diag_payload["state"]["lifecycle"]
+    diag_state = await system_plugins_api.read_system_plugin_state("diagnostics")
+    assert diag_state is not None
+    assert "lifecycle" in diag_state
+    assert "boot_order" in diag_state["lifecycle"]

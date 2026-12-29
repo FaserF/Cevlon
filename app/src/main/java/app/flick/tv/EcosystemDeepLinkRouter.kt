@@ -36,7 +36,25 @@ internal object EcosystemDeepLinkRouter {
         val firstSeg = uri.pathSegments.firstOrNull()?.lowercase().orEmpty()
 
         return when (host) {
-            "store", "plugins", "plugin_store" -> dispatchStoreDeepLink(uri, host, ecosystem, standalone)
+            "store", "plugin_store" -> dispatchStoreDeepLink(uri, host, ecosystem, standalone)
+            "plugins" -> {
+                val tabParam = uri.getQueryParameter("tab")?.lowercase().orEmpty()
+                val seg = uri.pathSegments.firstOrNull()?.lowercase().orEmpty()
+                val targetTab = when {
+                    tabParam in setOf("marketplace", "discover", "github", "github_plugins") ||
+                        seg in setOf("marketplace", "install", "discover") -> "marketplace"
+                    tabParam == "updates" || seg == "updates" -> "updates"
+                    else -> "installed"
+                }
+                ecosystem.openOverlay(
+                    EcosystemOverlay.LauncherSettings(
+                        initialSectionId = "plugins_updates",
+                        initialEntryId = targetTab,
+                    ),
+                    standalone,
+                )
+                true
+            }
             "app-store", "app_store", "appstore" -> {
                 val appId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
                     ?: uri.pathSegments.lastOrNull()?.takeIf { it.isNotBlank() && it != "details" }
@@ -85,17 +103,31 @@ internal object EcosystemDeepLinkRouter {
             "media" -> {
                 val tab = firstSeg.ifBlank { uri.getQueryParameter("tab").orEmpty() }.takeIf { it.isNotBlank() }
                 val itemId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
+                    ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
                 val serverId = uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }
                 val videoId = uri.getQueryParameter("videoId")?.takeIf { it.isNotBlank() }
-                ecosystem.openOverlay(
-                    EcosystemOverlay.Media(
-                        initialTab = tab,
-                        initialItemId = itemId,
-                        serverId = serverId,
-                        initialVideoId = videoId,
-                    ),
-                    standalone,
-                )
+                    ?: uri.getQueryParameter("video_id")?.takeIf { it.isNotBlank() }
+                val startMs = (uri.getQueryParameter("startMs")?.toLongOrNull()
+                    ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+                    ?: 0L).coerceAtLeast(0L)
+                if (tab.equals("cinema", ignoreCase = true) && itemId != null && startMs > 0L) {
+                    launchCinemaDirectPlay(context, ecosystem, itemId, serverId, uri.getQueryParameter("title"), startMs)
+                } else if (tab.equals("video", ignoreCase = true) && (videoId != null || startMs > 0L)) {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.Video(initialVideoId = videoId ?: itemId, startMs = startMs),
+                        standalone,
+                    )
+                } else {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.Media(
+                            initialTab = tab,
+                            initialItemId = itemId,
+                            serverId = serverId,
+                            initialVideoId = videoId,
+                        ),
+                        standalone,
+                    )
+                }
                 true
             }
             "cinema" -> dispatchCinema(context, uri, firstSeg, ecosystem, standalone)
@@ -181,7 +213,13 @@ internal object EcosystemDeepLinkRouter {
                     tabParam = uri.getQueryParameter("tab"),
                     changelogParam = uri.getQueryParameter("changelog"),
                 )
-                ecosystem.openOverlay(EcosystemOverlay.Updates, standalone)
+                ecosystem.openOverlay(
+                    EcosystemOverlay.LauncherSettings(
+                        initialSectionId = "plugins_updates",
+                        initialEntryId = "updates",
+                    ),
+                    standalone,
+                )
                 true
             }
             else -> if (host.isNotBlank()) ecosystem.openSurfaceById(host, standalone = standalone) else false
@@ -327,8 +365,11 @@ internal object EcosystemDeepLinkRouter {
         standalone: Boolean,
     ): Boolean {
         val itemId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
+            ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
         val serverId = uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }
-        val startMs = uri.getQueryParameter("startMs")?.toLongOrNull() ?: 0L
+        val startMs = (uri.getQueryParameter("startMs")?.toLongOrNull()
+            ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+            ?: 0L).coerceAtLeast(0L)
         if (firstSeg == "play" && itemId != null) {
             launchCinemaDirectPlay(context, ecosystem, itemId, serverId, uri.getQueryParameter("title"), startMs)
             return true
@@ -370,15 +411,23 @@ internal object EcosystemDeepLinkRouter {
         standalone: Boolean,
     ): Boolean {
         val videoId = uri.getQueryParameter("videoId")?.takeIf { it.isNotBlank() }
+            ?: uri.getQueryParameter("video_id")?.takeIf { it.isNotBlank() }
             ?: uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
-        val startSec = (uri.getQueryParameter("startMs")?.toLongOrNull() ?: 0L) / 1000L
+            ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
+        val startMs = uri.getQueryParameter("startMs")?.toLongOrNull()
+            ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+            ?: uri.getQueryParameter("startSec")?.toLongOrNull()?.times(1000L)
+            ?: uri.getQueryParameter("start_sec")?.toLongOrNull()?.times(1000L)
+            ?: 0L
+        val startSec = startMs / 1000L
         val videoSettings = VideoSettingsConfig.fromJson(ecosystem.configStore.current.videoSettingsJson)
         if (videoSettings.backendMode != VideoBackendMode.EXTERNAL_BRIDGE) {
             val isDirectPlay = firstSeg == "play" && videoId != null
             ecosystem.openOverlay(
                 EcosystemOverlay.Video(
-                    initialVideoId = if (isDirectPlay) videoId else videoId,
+                    initialVideoId = videoId,
                     finishOnEnded = isDirectPlay,
+                    startMs = startMs.coerceAtLeast(0L),
                 ),
                 standalone = standalone,
             )

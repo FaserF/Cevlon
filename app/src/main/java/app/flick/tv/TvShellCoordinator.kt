@@ -316,8 +316,9 @@ internal fun TvShellCoordinator(
         Box(Modifier.fillMaxSize().background(M3ExpressiveTokens.SurfaceBase.copy(alpha = subScrimAlpha)))
     }
 
+    val tvPreviewCoordinator = app.flick.tv.home.rememberTvInlinePreviewCoordinator(isTv = true)
     app.flick.tv.ui.components.ProvideTvRemotePressCoordinator {
-    CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
+    CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier, app.flick.tv.home.LocalTvInlinePreviewCoordinator provides tvPreviewCoordinator) {
     ProvideFaserfTvPivotScroll(anchorFraction = if (selectedTab == LauncherTab.ForYou) 0.28f else 0.35f) {
     Box(
         modifier = app.flick.tv.home.applyHeroWallpaperGlobalKeys(Modifier.fillMaxSize(), selectedTab == LauncherTab.ForYou && (heroBrowse?.count ?: 0) > 1 && selectedMediaDetail == null) { heroBrowse?.step(it) }.onPreviewKeyEvent { ev ->

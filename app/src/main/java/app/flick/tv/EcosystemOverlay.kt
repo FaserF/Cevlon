@@ -13,7 +13,11 @@ sealed interface EcosystemOverlay {
         val initialProvider: String? = null,
         val initialTab: String? = null,
     ) : EcosystemOverlay
-    data class Video(val initialVideoId: String? = null, val finishOnEnded: Boolean = false) : EcosystemOverlay
+    data class Video(
+        val initialVideoId: String? = null,
+        val finishOnEnded: Boolean = false,
+        val startMs: Long = 0L,
+    ) : EcosystemOverlay
     data object MediaHub : EcosystemOverlay
     data class LauncherSettings(
         val initialSectionId: String? = null,

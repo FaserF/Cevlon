@@ -301,7 +301,13 @@ private fun PluginDisabledCard(messageKey: String, controller: DesktopAppControl
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(tr(messageKey), color = DesktopColors.TextMuted)
-            androidx.compose.material3.OutlinedButton(onClick = { controller.navigate(DesktopRoute.STORE) }) {
+            androidx.compose.material3.OutlinedButton(onClick = {
+                DesktopSettingsNavigationState.openPillar(
+                    DesktopSettingsGroupId.PLUGINS_UPDATES,
+                    hubTab = de.faserf.pluginhub.PluginHubTab.INSTALLED,
+                )
+                controller.navigate(DesktopRoute.SETTINGS)
+            }) {
                 Text(tr("desk_store_tab_plugins"))
             }
         }

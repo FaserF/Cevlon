@@ -72,6 +72,10 @@ fun CevlonTvShell(
     onUpdateCastReceivers: (CastReceiverConfig) -> Unit = {},
     onRefreshQr: () -> Unit = {},
     onLocalRemoteInteraction: () -> Unit = {},
+    isTv: Boolean = false,
+    previewCoordinator: de.faserf.tvui.preview.TvInlinePreviewCoordinator? = null,
+    onPreviewActivate: ((itemId: String?, startSeconds: Double) -> Unit)? = null,
+    previewVideoSlot: (@Composable (de.faserf.tvui.preview.TvActivePreviewState, (Long, Long, Boolean, Boolean) -> Unit) -> Unit)? = null,
     hermesSlot: (@Composable () -> Unit)? = null,
     subTabOverrideSlot: (@Composable (TvLauncherTab) -> Unit)? = null,
 ) {
@@ -158,6 +162,10 @@ fun CevlonTvShell(
                     onOpenAllApps = { onUserActivity(); drawer = drawer.copy(showAllApps = true, showSettings = false, showNotifications = false) },
                     onMediaClick = { onUserActivity(); onMediaClick(it) },
                     onHaToggle = { onUserActivity(); onHaToggle(it) },
+                    isTv = isTv,
+                    previewCoordinator = previewCoordinator,
+                    onPreviewActivate = onPreviewActivate,
+                    previewVideoSlot = previewVideoSlot,
                 )
             } else {
                 CevlonTvSubTabContent(

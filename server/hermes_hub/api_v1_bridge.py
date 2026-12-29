@@ -407,7 +407,7 @@ async def v1_discovery_bootstrap(_request: web.Request) -> web.Response:
             "omniroute_url": os.getenv("OMNIROUTE_URL", ""),
             "voice_ws_url": f"{base}/api/v1/voice/talker" if base else "/api/v1/voice/talker",
             "events_sse_url": f"{base}/api/v1/events/stream" if base else "/api/v1/events/stream",
-            "plugin_sync_url": f"{base}/api/v1/launcher/plugins/sync" if base else "/api/v1/launcher/plugins/sync",
+            "plugin_sync_url": f"{base}/api/v1/plugins/sync" if base else "/api/v1/plugins/sync",
             "capabilities": [
                 "hermes",
                 "coding",

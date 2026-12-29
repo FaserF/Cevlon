@@ -29,6 +29,7 @@ internal object VirtualAppOverlayCodec {
     const val EXTRA_SERVER_ID = "server_id"
     const val EXTRA_VIDEO_ID = "video_id"
     const val EXTRA_FINISH_ON_ENDED = "finish_on_ended"
+    const val EXTRA_START_MS = "startMs"
     const val EXTRA_THREAD_ID = "thread_id"
     const val EXTRA_FOCUS_ID = "focus_id"
     const val EXTRA_KIND = "kind"
@@ -102,6 +103,7 @@ internal object VirtualAppOverlayCodec {
             extras = extrasOf(
                 EXTRA_VIDEO_ID to overlay.initialVideoId,
                 EXTRA_FINISH_ON_ENDED to if (overlay.finishOnEnded) "true" else null,
+                EXTRA_START_MS to overlay.startMs.takeIf { it > 0L }?.toString(),
             ),
         )
         EcosystemOverlay.Music -> VirtualAppLaunchSpec(surfaceId = VirtualAppRegistry.CORE_MUSIC)
@@ -230,8 +232,9 @@ internal object VirtualAppOverlayCodec {
             VirtualAppRegistry.CORE_VIDEO, "video" -> {
                 val vid = str(EXTRA_VIDEO_ID)
                 val finishOnEnded = bool(EXTRA_FINISH_ON_ENDED)
-                if (vid != null || finishOnEnded) {
-                    EcosystemOverlay.Video(initialVideoId = vid, finishOnEnded = finishOnEnded)
+                val startMs = (str(EXTRA_START_MS)?.toLongOrNull() ?: str("start_ms")?.toLongOrNull() ?: 0L).coerceAtLeast(0L)
+                if (vid != null || finishOnEnded || startMs > 0L) {
+                    EcosystemOverlay.Video(initialVideoId = vid, finishOnEnded = finishOnEnded, startMs = startMs)
                 } else {
                     EcosystemOverlay.Media(initialTab = "videos")
                 }

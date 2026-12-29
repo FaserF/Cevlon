@@ -342,7 +342,7 @@ def test_studio_endpoints_and_unregistered_agent_410(monkeypatch: pytest.MonkeyP
     reg = client.post("/api/v1/switchcraft/windows-agent/register", json={"agent_id": "win-pre", "hostname": "pc"})
     assert reg.status_code == 200 and state.switchcraft_agents.is_registered("win-pre") is True
 
-    # Enable live via options (same path as /api/v1/launcher/plugins/switchcraft/toggle)
+    # Enable live via options (same path as /api/v1/plugins/switchcraft/toggle)
     state.options["switchcraft_enabled"] = True
     assert client.get("/api/v1/switchcraft/status").json()["enabled"] is True
 

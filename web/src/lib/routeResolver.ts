@@ -6,6 +6,7 @@ export type AppRouteId =
   | "antigravity"
   | "scrum"
   | "plugins"
+  | "updates"
   | "smarthome"
   | "routines"
   | "notifications"
@@ -63,6 +64,7 @@ const ALL_ROUTES: ReadonlySet<string> = new Set([
   "antigravity",
   "scrum",
   "plugins",
+  "updates",
   "smarthome",
   "routines",
   "notifications",

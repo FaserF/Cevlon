@@ -42,7 +42,7 @@ PUBLIC_API_ALLOWLIST: tuple[str, ...] = (
     "/api/v1/auth/tv/pair/start",
     "/api/v1/auth/tv/pair/poll",
     "/api/v1/cast/stream",
-    "/api/v1/extensions/{ext_id}/icon",
+    "/api/v1/plugins/{slug}/icon",
     "/api/v1/handoff/file/{token}",
     "/api/v1/handoff/receiver-session/{token}",
     "/api/v1/group-sessions/{token}",

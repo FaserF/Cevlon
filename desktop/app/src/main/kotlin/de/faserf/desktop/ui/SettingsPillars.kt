@@ -39,6 +39,52 @@ import de.faserf.desktop.windows.LauncherWindowsSupport
 import java.awt.Desktop
 import java.net.URI
 import org.json.JSONObject
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import de.faserf.pluginhub.PluginHubTab
+
+/**
+ * 5-pillar Desktop settings navigation aligned with the unified cross-platform layout
+ * (`General · Appearance · Connections · Plugins & Updates · Advanced` + optional `OS Settings`).
+ */
+enum class DesktopSettingsGroupId(val wireId: String, val label: String, val order: Int) {
+    OS_SETTINGS("os_settings", "Windows Settings", 0),
+    GENERAL("general", "General", 1),
+    APPEARANCE("appearance", "Appearance", 2),
+    CONNECTIONS("connections", "Connections", 3),
+    PLUGINS_UPDATES("plugins_updates", "Plugins & Updates", 4),
+    ADVANCED("advanced", "Advanced", 5),
+    ;
+
+    companion object {
+        val fivePillars: List<DesktopSettingsGroupId> = listOf(
+            GENERAL, APPEARANCE, CONNECTIONS, PLUGINS_UPDATES, ADVANCED,
+        )
+        val renderedOrder: List<DesktopSettingsGroupId> = listOf(OS_SETTINGS) + fivePillars
+    }
+}
+
+/** One-shot deep-link target for opening Settings directly on a specific pillar or hub tab. */
+object DesktopSettingsNavigationState {
+    data class Request(
+        val pillar: DesktopSettingsGroupId,
+        val hubTab: PluginHubTab? = null,
+        val seq: Long = 0L,
+    )
+
+    private val _pending = MutableStateFlow<Request?>(null)
+    val pending: StateFlow<Request?> = _pending.asStateFlow()
+
+    fun openPillar(pillar: DesktopSettingsGroupId, hubTab: PluginHubTab? = null) {
+        val nextSeq = (_pending.value?.seq ?: 0L) + 1L
+        _pending.value = Request(pillar = pillar, hubTab = hubTab, seq = nextSeq)
+    }
+
+    fun consume() {
+        _pending.value = null
+    }
+}
 
 internal data class WindowsSettingsDeepLink(
     val id: String,

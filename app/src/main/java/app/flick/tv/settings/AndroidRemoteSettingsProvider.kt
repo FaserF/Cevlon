@@ -11,6 +11,8 @@ import app.flick.tv.BuildConfig
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.TuningConfigStore
+import de.faserf.plugin.PluginConfigStore
+import de.faserf.plugin.PluginRegistry
 import de.faserf.remotesettings.RemoteDevicePlatform
 import de.faserf.remotesettings.RemoteSettingsChoiceOption
 import de.faserf.remotesettings.RemoteSettingsEntry
@@ -33,6 +35,8 @@ class AndroidRemoteSettingsProvider(
     private val tuningStore: TuningConfigStore? = null,
     private val isTv: Boolean = false,
     private val onCheckUpdates: () -> Unit = {},
+    private val pluginRegistry: PluginRegistry? = null,
+    private val pluginConfigStore: PluginConfigStore? = null,
 ) {
     private val revision = AtomicLong(1L)
 
@@ -42,19 +46,21 @@ class AndroidRemoteSettingsProvider(
     fun buildSchema(): RemoteSettingsSchema {
         val cfg = configStore.current
         val deviceName = resolveDeviceName(cfg)
+        val baseSections = listOf(
+            buildOsSection(),
+            buildGeneralSection(cfg),
+            buildAppearanceSection(cfg),
+            buildConnectionsSection(cfg),
+            buildPluginsAndUpdatesSection(cfg),
+            buildAdvancedSection(cfg, deviceName),
+        )
         return RemoteSettingsSchema(
             deviceId = cfg.deviceId.ifBlank { Build.MODEL.orEmpty().ifBlank { "android" } },
             deviceName = deviceName,
             platform = currentPlatform(),
             revision = revision.get(),
             updatedAtEpochMs = System.currentTimeMillis(),
-            sections = listOf(
-                buildOsSection(),
-                buildLauncherSection(cfg),
-                buildInAppSection(cfg),
-                buildUpdatesSection(cfg),
-                buildAboutSection(cfg, deviceName),
-            ),
+            sections = baseSections,
         )
     }
 
@@ -183,6 +189,17 @@ class AndroidRemoteSettingsProvider(
             "google_home_enabled" -> { configStore.update { it.copy(googleHomeEnabled = req.boolValue ?: it.googleHomeEnabled) }; null }
             "hermes_hub_enabled" -> { configStore.update { it.copy(hermesHubEnabled = req.boolValue ?: it.hermesHubEnabled) }; null }
             "plugin_auto_sync_enabled" -> { configStore.update { it.copy(pluginAutoSyncEnabled = req.boolValue ?: it.pluginAutoSyncEnabled) }; null }
+            "tv_inline_preview_enabled" -> { configStore.update { it.copy(tvInlinePreviewEnabled = req.boolValue ?: it.tvInlinePreviewEnabled) }; null }
+            "tv_inline_preview_dwell_mode" -> {
+                val mode = req.stringValue?.trim()?.lowercase()?.takeIf { it in setOf("fast", "normal", "relaxed") } ?: return "Invalid dwell mode"
+                configStore.update { it.copy(tvInlinePreviewDwellMode = mode) }
+                null
+            }
+            "tv_inline_preview_max_height" -> {
+                val height = req.stringValue?.toIntOrNull()?.coerceIn(360, 1080) ?: return "Invalid max height"
+                configStore.update { it.copy(tvInlinePreviewMaxHeight = height) }
+                null
+            }
             "update_wifi_only" -> { configStore.update { it.copy(updateWifiOnly = req.boolValue ?: it.updateWifiOnly) }; null }
             "update_channel" -> {
                 val ota = app.flick.tv.updates.LauncherOtaSettings(context)
@@ -215,7 +232,7 @@ class AndroidRemoteSettingsProvider(
                 store.update { it.copy(ambilightRoomProfile = req.stringValue ?: it.ambilightRoomProfile) }
                 null
             }
-            else -> "Unsupported setting '${req.entryId}'"
+            else -> AndroidRemoteSettingsPlugins.applyMutation(req, pluginRegistry, pluginConfigStore)
         }
     } catch (sec: SecurityException) {
         "Permission required on target device: ${sec.message}"
@@ -291,23 +308,40 @@ class AndroidRemoteSettingsProvider(
         )
     }
 
-    private fun buildLauncherSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection = RemoteSettingsSection(
-        id = "launcher_settings",
-        title = "Launcher Settings",
+    private fun buildGeneralSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection = RemoteSettingsSection(
+        id = "general",
+        title = "General",
         pillar = RemoteSettingsPillar.LAUNCHER_SETTINGS,
-        iconKey = "launcher",
+        iconKey = "general",
         iconTint = "PRIMARY",
         order = 1,
         groups = listOf(
             RemoteSettingsGroup(
                 id = "launcher_core",
-                title = "Appearance & Behavior",
+                title = "Home & Behavior",
                 entries = listOf(
-                    RemoteSettingsEntry("dynamic_color_enabled", RemoteSettingsEntryKind.TOGGLE, "Material You Dynamic Color", checked = cfg.dynamicColorEnabled, iconKey = "palette"),
                     RemoteSettingsEntry("auto_hide_bottom_bar_enabled", RemoteSettingsEntryKind.TOGGLE, "Auto-fade bottom bar on scroll", checked = cfg.autoHideBottomBarEnabled, iconKey = "display"),
                     RemoteSettingsEntry("apps_only_mode", RemoteSettingsEntryKind.TOGGLE, "Apps-Only Mode", checked = cfg.appsOnlyMode, iconKey = "apps"),
                     RemoteSettingsEntry("launcher_soundscapes_enabled", RemoteSettingsEntryKind.TOGGLE, "Launcher Soundscapes", checked = cfg.launcherSoundscapesEnabled, iconKey = "music"),
                     RemoteSettingsEntry("launcher_soundscape_volume_pct", RemoteSettingsEntryKind.SLIDER, "Soundscape Volume", value = cfg.launcherSoundscapeVolumePct.toFloat(), min = 0f, max = 100f, unit = "%"),
+                ),
+            ),
+        ),
+    )
+
+    private fun buildAppearanceSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection = RemoteSettingsSection(
+        id = "appearance",
+        title = "Appearance",
+        pillar = RemoteSettingsPillar.LAUNCHER_SETTINGS,
+        iconKey = "appearance",
+        iconTint = "PURPLE",
+        order = 2,
+        groups = listOf(
+            RemoteSettingsGroup(
+                id = "appearance_theme",
+                title = "Theme & Ambilight",
+                entries = listOf(
+                    RemoteSettingsEntry("dynamic_color_enabled", RemoteSettingsEntryKind.TOGGLE, "Material You Dynamic Color", checked = cfg.dynamicColorEnabled, iconKey = "palette"),
                     RemoteSettingsEntry(
                         "ambilight_room_profile", RemoteSettingsEntryKind.SINGLE_CHOICE, "Ambilight Profile",
                         selectedId = tuningStore?.current?.ambilightRoomProfile ?: "default",
@@ -322,48 +356,66 @@ class AndroidRemoteSettingsProvider(
         ),
     )
 
-    private fun buildInAppSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection = RemoteSettingsSection(
-        id = "in_app_settings",
-        title = "In-App Settings",
+    private fun buildConnectionsSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection = RemoteSettingsSection(
+        id = "connections",
+        title = "Connections",
         pillar = RemoteSettingsPillar.IN_APP_SETTINGS,
-        iconKey = "apps",
+        iconKey = "connections",
         iconTint = "TEAL",
-        order = 2,
+        order = 3,
         groups = listOf(
             RemoteSettingsGroup(
                 id = "modules",
-                title = "Media, Smart Home & Modules",
+                title = "Media, Smart Home & Previews",
                 entries = listOf(
                     RemoteSettingsEntry("media_hub_native_enabled", RemoteSettingsEntryKind.TOGGLE, "Media Hub Native", checked = cfg.mediaHubNativeEnabled),
                     RemoteSettingsEntry("sponsorblock_enabled", RemoteSettingsEntryKind.TOGGLE, "SponsorBlock", checked = cfg.sponsorBlockEnabled),
                     RemoteSettingsEntry("gapless_preload", RemoteSettingsEntryKind.TOGGLE, "Gapless Playback Preload", checked = cfg.gaplessPreload),
                     RemoteSettingsEntry("normalize_volume", RemoteSettingsEntryKind.TOGGLE, "Normalize Volume", checked = cfg.normalizeVolume),
+                    RemoteSettingsEntry("tv_inline_preview_enabled", RemoteSettingsEntryKind.TOGGLE, "TV Inline Previews", checked = cfg.tvInlinePreviewEnabled),
+                    RemoteSettingsEntry(
+                        "tv_inline_preview_dwell_mode", RemoteSettingsEntryKind.SINGLE_CHOICE, "Preview Dwell Timing",
+                        selectedId = cfg.tvInlinePreviewDwellMode.lowercase().ifBlank { "normal" },
+                        options = listOf(
+                            RemoteSettingsChoiceOption("fast", "Fast"),
+                            RemoteSettingsChoiceOption("normal", "Normal"),
+                            RemoteSettingsChoiceOption("relaxed", "Relaxed"),
+                        ),
+                    ),
+                    RemoteSettingsEntry(
+                        "tv_inline_preview_max_height", RemoteSettingsEntryKind.SINGLE_CHOICE, "Preview Max Quality",
+                        selectedId = if (cfg.tvInlinePreviewMaxHeight <= 720) "720" else "1080",
+                        options = listOf(
+                            RemoteSettingsChoiceOption("720", "720p HD"),
+                            RemoteSettingsChoiceOption("1080", "Auto / 1080p"),
+                        ),
+                    ),
                     RemoteSettingsEntry("streaming_hub_enabled", RemoteSettingsEntryKind.TOGGLE, "Streaming Hub", checked = cfg.streamingHubEnabled),
                     RemoteSettingsEntry("messaging_hub_enabled", RemoteSettingsEntryKind.TOGGLE, "Messaging Hub", checked = cfg.messagingHubEnabled),
                     RemoteSettingsEntry("messaging_tv_privacy_mode", RemoteSettingsEntryKind.TOGGLE, "TV Chat Privacy Mode", checked = cfg.messagingTvPrivacyMode),
                     RemoteSettingsEntry("app_store_enabled", RemoteSettingsEntryKind.TOGGLE, "App Store", checked = cfg.appStoreEnabled),
                     RemoteSettingsEntry("google_home_enabled", RemoteSettingsEntryKind.TOGGLE, "Google Home", checked = cfg.googleHomeEnabled),
                     RemoteSettingsEntry("hermes_hub_enabled", RemoteSettingsEntryKind.TOGGLE, "Hermes Hub", checked = cfg.hermesHubEnabled),
-                    RemoteSettingsEntry("plugin_auto_sync_enabled", RemoteSettingsEntryKind.TOGGLE, "Plugin Auto-Sync", checked = cfg.pluginAutoSyncEnabled),
                 ),
             ),
-        ),
+        ) + AndroidRemoteSettingsPlugins.buildGroups(pluginRegistry, pluginConfigStore),
     )
 
-    private fun buildUpdatesSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection {
+    private fun buildPluginsAndUpdatesSection(cfg: FaserfRuntimeConfig): RemoteSettingsSection {
         val ota = app.flick.tv.updates.LauncherOtaSettings(context)
         return RemoteSettingsSection(
-            id = "updates",
-            title = "Updates",
+            id = "plugins_updates",
+            title = "Plugins & Updates",
             pillar = RemoteSettingsPillar.UPDATES,
-            iconKey = "update",
+            iconKey = "plugins_updates",
             iconTint = "INFO",
-            order = 3,
+            order = 4,
             groups = listOf(
                 RemoteSettingsGroup(
                     id = "upd",
-                    title = "Update Preferences",
+                    title = "Sync & Update Preferences",
                     entries = listOf(
+                        RemoteSettingsEntry("plugin_auto_sync_enabled", RemoteSettingsEntryKind.TOGGLE, "Plugin Auto-Sync", checked = cfg.pluginAutoSyncEnabled),
                         RemoteSettingsEntry(
                             "update_channel", RemoteSettingsEntryKind.SINGLE_CHOICE, "Update Channel",
                             selectedId = ota.channel.wire,
@@ -402,13 +454,13 @@ class AndroidRemoteSettingsProvider(
         )
     }
 
-    private fun buildAboutSection(cfg: FaserfRuntimeConfig, deviceName: String): RemoteSettingsSection = RemoteSettingsSection(
-        id = "about",
-        title = "About",
+    private fun buildAdvancedSection(cfg: FaserfRuntimeConfig, deviceName: String): RemoteSettingsSection = RemoteSettingsSection(
+        id = "advanced",
+        title = "Advanced",
         pillar = RemoteSettingsPillar.ABOUT,
-        iconKey = "info",
+        iconKey = "advanced",
         iconTint = "DEFAULT",
-        order = 4,
+        order = 5,
         groups = listOf(
             RemoteSettingsGroup(
                 id = "info",

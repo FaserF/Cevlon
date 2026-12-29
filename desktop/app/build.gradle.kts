@@ -59,6 +59,14 @@ base {
     archivesName.set("app-desktop")
 }
 
+// Conditionally include pure-CMP shared/plugin-hub-ui until desktop-updater-core publishes it.
+val pluginHubSharedSrc = File(repoRoot, "../repo-template/shared/plugin-hub-ui/src/commonMain/kotlin")
+val updaterCoreBuildFile = File(repoRoot, "../repo-template/desktop-packages/desktop-updater-core/build.gradle.kts")
+val updaterCoreIncludesHub = updaterCoreBuildFile.isFile && updaterCoreBuildFile.readText(Charsets.UTF_8).contains("plugin-hub-ui")
+if (pluginHubSharedSrc.isDirectory && !updaterCoreIncludesHub) {
+    sourceSets["main"].kotlin.srcDir(pluginHubSharedSrc)
+}
+
 if (isIsolatedDesktopBuild) {
     kotlin {
         jvmToolchain(25)

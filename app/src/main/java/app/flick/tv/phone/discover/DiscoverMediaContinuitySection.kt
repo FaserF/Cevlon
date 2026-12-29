@@ -56,7 +56,6 @@ import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.UniversalHandoffPayload
 import de.faserf.common.JellyfinRecItem
 import de.faserf.mediahub.controller.FaserfPlaybackController
-import de.faserf.videohub.InlineVideoFocusPreview
 import de.faserf.videohub.VideoHubItem
 
 @Immutable
@@ -189,7 +188,6 @@ private fun DiscoverMediaCard(
 ) {
     val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
-    var previewArmed by remember(videoIdForPreview) { mutableStateOf(false) }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -203,11 +201,8 @@ private fun DiscoverMediaCard(
                     val req = remember(thumbUrl) { ImageRequest.Builder(ctx).data(thumbUrl).size(512, 288).crossfade(false).build() }
                     AsyncImage(model = req, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 }
-                if (!videoIdForPreview.isNullOrBlank()) {
-                    InlineVideoFocusPreview(focused = previewArmed, videoUrlOrId = videoIdForPreview, thumbnailUrl = thumbUrl)
-                }
                 Box(
-                    modifier = Modifier.align(Alignment.BottomEnd).size(48.dp).clip(CircleShape).clickable { previewArmed = !previewArmed; onCast() },
+                    modifier = Modifier.align(Alignment.BottomEnd).size(48.dp).clip(CircleShape).clickable { onCast() },
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(

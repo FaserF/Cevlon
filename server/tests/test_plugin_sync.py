@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -13,10 +12,10 @@ os.environ.setdefault("HUB_SESSION_SECRET", "test-secret-for-unit-tests-only")
 from server.media_hub.routes_plugin_sync import (
     PluginSyncLedgerPayload,
     bridge_media_hub_extensions,
-    build_plugin_sync_router,
     merge_ledgers,
     parse_semver,
 )
+from server.media_hub.routes_plugins_unified import build_unified_plugins_router
 
 
 def test_parse_semver_orders_correctly() -> None:
@@ -226,11 +225,11 @@ def test_plugin_sync_fastapi_requires_auth_and_roundtrips(tmp_path: Path) -> Non
 
     app = FastAPI()
     state = SimpleNamespace(extensions=None, ws_bus=None)
-    app.include_router(build_plugin_sync_router(state, _get_user, tmp_path))
+    app.include_router(build_unified_plugins_router(state, _get_user, _get_user, tmp_path))
     client = TestClient(app)
 
-    assert client.get("/api/v1/launcher/plugins/sync").status_code == 401
-    assert client.post("/api/v1/launcher/plugins/sync", json={}).status_code == 401
+    assert client.get("/api/v1/plugins/sync").status_code == 401
+    assert client.post("/api/v1/plugins/sync", json={}).status_code == 401
 
     headers = {"Authorization": "Bearer valid-test-token"}
     payload = PluginSyncLedgerPayload(
@@ -245,25 +244,143 @@ def test_plugin_sync_fastapi_requires_auth_and_roundtrips(tmp_path: Path) -> Non
             }
         },
     ).model_dump()
-    post_resp = client.post("/api/v1/launcher/plugins/sync", json=payload, headers=headers)
+    post_resp = client.post("/api/v1/plugins/sync", json=payload, headers=headers)
     assert post_resp.status_code == 200
     assert post_resp.json()["entries"]["ext.demo"]["encrypted_secrets_blob"] == "ENC:xyz"
 
-    get_resp = client.get("/api/v1/launcher/plugins/sync", headers=headers)
+    get_resp = client.get("/api/v1/plugins/sync", headers=headers)
     assert get_resp.status_code == 200
     assert get_resp.json()["custom_repos"] == ["https://plugins.example/index.json"]
 
 
-def test_hermes_hub_plugin_sync_requires_auth() -> None:
-    from aiohttp.test_utils import TestClient, TestServer
-    from server.hermes_hub.main import create_app
+def test_unified_app_plugin_sync_requires_auth() -> None:
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.testclient import TestClient
 
-    async def _run() -> None:
-        app = create_app()
-        async with TestClient(TestServer(app)) as client:
-            resp_get = await client.get("/api/v1/launcher/plugins/sync")
-            resp_post = await client.post("/api/v1/launcher/plugins/sync", json={})
-            assert resp_get.status == 401
-            assert resp_post.status == 401
+    def _deny(request: Request) -> None:
+        del request
+        raise HTTPException(status_code=401, detail="Authentication required")
 
-    asyncio.run(_run())
+    _deny.__annotations__ = {"request": Request, "return": None}
+
+    app = FastAPI()
+    app.include_router(
+        build_unified_plugins_router(SimpleNamespace(extensions=None, ws_bus=None), _deny, _deny, Path("/tmp"))
+    )
+    client = TestClient(app)
+    assert client.get("/api/v1/plugins/sync").status_code == 401
+    assert client.post("/api/v1/plugins/sync", json={}).status_code == 401
+
+
+def test_non_admin_blocked_from_global_plugin_mutations_and_sync(tmp_path: Path) -> None:
+    from fastapi import FastAPI, HTTPException, Request
+    from fastapi.testclient import TestClient
+    from server.media_hub.auth import AuthPrincipal
+
+    def _get_user(request: Request) -> AuthPrincipal:
+        tok = request.headers.get("Authorization")
+        if tok == "Bearer admin-tok":
+            return AuthPrincipal(user_id="admin_1", role="owner", provider="oidc")
+        if tok == "Bearer user-tok":
+            return AuthPrincipal(user_id="user_1", role="user", provider="oidc")
+        raise HTTPException(status_code=401, detail="Authentication required")
+
+    def _get_admin(request: Request) -> AuthPrincipal:
+        principal = _get_user(request)
+        if not principal.is_admin:
+            raise HTTPException(status_code=403, detail="Admin access required")
+        return principal
+
+    _get_user.__annotations__ = {"request": Request, "return": AuthPrincipal}
+    _get_admin.__annotations__ = {"request": Request, "return": AuthPrincipal}
+
+    app = FastAPI()
+    state = SimpleNamespace(extensions=None, ws_bus=None)
+    app.include_router(build_unified_plugins_router(state, _get_user, _get_admin, tmp_path))
+    client = TestClient(app)
+
+    user_hdr = {"Authorization": "Bearer user-tok"}
+    admin_hdr = {"Authorization": "Bearer admin-tok"}
+
+    assert client.post("/api/v1/plugins/media-hub/toggle", json={"enabled": False}, headers=user_hdr).status_code == 403
+    assert client.put("/api/v1/plugins/media-hub/settings", json={"options": {"a": 1}}, headers=user_hdr).status_code == 403
+    assert client.post("/api/v1/plugins/install", json={"slug": "labs-extra"}, headers=user_hdr).status_code == 403
+    assert client.delete("/api/v1/plugins/labs-extra", headers=user_hdr).status_code == 403
+    assert client.post("/api/v1/plugins/repos", json={"url": "https://example.invalid/r"}, headers=user_hdr).status_code == 403
+    assert client.delete("/api/v1/plugins/repos?url=https://example.invalid/r", headers=user_hdr).status_code == 403
+    assert client.post("/api/v1/plugins/themes/actions/theme.set", json={"theme_id": "graphite"}, headers=user_hdr).status_code == 403
+
+    # Non-admin sync updates personal ledger but does NOT mutate global hub state
+    sync_payload = PluginSyncLedgerPayload(
+        custom_repos=["https://user-repo.example.invalid/index.json"],
+        entries={
+            "ext.user": {
+                "slug": "ext.user",
+                "kind": "AUDIO_EXTENSION",
+                "version": "1.0.0",
+                "enabled": False,
+                "updated_at_ms": 9_999_999_999_999,
+            }
+        },
+        updated_at_ms=9_999_999_999_999,
+    ).model_dump()
+    user_sync = client.post("/api/v1/plugins/sync", json=sync_payload, headers=user_hdr)
+    assert user_sync.status_code == 200
+    assert "ext.user" in user_sync.json()["entries"]
+    assert "ext.user" not in user_sync.json()["enabled"]
+    assert "https://user-repo.example.invalid/index.json" not in user_sync.json()["repos"]
+
+    # Admin sync DOES mutate global hub state
+    admin_sync = client.post("/api/v1/plugins/sync", json=sync_payload, headers=admin_hdr)
+    assert admin_sync.status_code == 200
+    assert admin_sync.json()["enabled"].get("ext.user") is False
+    assert "https://user-repo.example.invalid/index.json" in admin_sync.json()["repos"]
+
+
+def test_plugin_hub_sqlite_persistence_migration_and_encrypted_secrets(tmp_path: Path) -> None:
+    import json
+    import sqlite3
+
+    from server.media_hub.plugin_hub_bridge import create_plugin_hub
+
+    legacy_json = tmp_path / "plugin_hub_state.json"
+    legacy_json.write_text(
+        json.dumps(
+            {
+                "installed": {"legacy-mod": {"version": "1.0.0"}},
+                "enabled": {"legacy-mod": True},
+                "soft_uninstalled": [],
+                "options": {"legacy-mod": {"mode": "auto"}},
+                "secrets": {"legacy-mod": {"api_key": "migrated-plain-secret"}},
+                "repos": ["https://legacy.example.invalid/repo"],
+                "system_state": {},
+                "updated_at": 1000,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    hub = create_plugin_hub(tmp_path)
+    assert hub.get_secret("legacy-mod", "api_key") == "migrated-plain-secret"
+    hub.update_settings("media-hub", {"quality": "high"}, secrets={"token": "super-secret-value"})
+    assert hub.get_secret("media-hub", "token") == "super-secret-value"
+    assert "super-secret-value" not in json.dumps(hub.get_settings("media-hub"))
+
+    # Inspect raw SQLite row: ZERO plaintext secrets stored
+    db_file = tmp_path / "media_hub.db"
+    assert db_file.is_file()
+    conn = sqlite3.connect(str(db_file))
+    try:
+        row = conn.execute("SELECT payload_json FROM plugin_hub_state WHERE state_key = 'global'").fetchone()
+    finally:
+        conn.close()
+    assert row is not None
+    raw_payload = row[0]
+    assert "migrated-plain-secret" not in raw_payload
+    assert "super-secret-value" not in raw_payload
+    assert "enc:" in raw_payload
+
+    # Reload new hub instance pointing at same data_dir
+    hub2 = create_plugin_hub(tmp_path)
+    assert hub2.get_secret("media-hub", "token") == "super-secret-value"
+    assert "https://legacy.example.invalid/repo" in hub2.list_repos()

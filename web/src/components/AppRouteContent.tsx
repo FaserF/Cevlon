@@ -3,10 +3,11 @@ import { lazy, Suspense } from "react";
 import { OverviewView } from "./OverviewView";
 import type { HubHealth, PresetId } from "../lib/api";
 import type { UniversalHandoffPayload } from "../lib/handoffTypes";
+import type { PluginsHubTab } from "../lib/appRoutes";
 import type { AppRouteId, MediaSuiteTab } from "../lib/routeResolver";
+import type { UnifiedSettingsGroupId } from "../lib/uiCoreContracts";
 
 const MediaView = lazy(() => import("./MediaView").then((m) => ({ default: m.MediaView })));
-const PluginsSyncView = lazy(() => import("./PluginsSyncView").then((m) => ({ default: m.PluginsSyncView })));
 const SwitchCraftView = lazy(() => import("./switchcraft/SwitchCraftView").then((m) => ({ default: m.SwitchCraftView })));
 const NexScoreView = lazy(() => import("./nexscore/NexScoreView").then((m) => ({ default: m.NexScoreView })));
 const SmartHomeView = lazy(() => import("./SmartHomeView").then((m) => ({ default: m.SmartHomeView })));
@@ -40,6 +41,8 @@ export interface AppRouteContentProps {
   setRoute: (r: AppRouteId) => void;
   initialPluginSlug?: string | null;
   initialInstallRepoUrl?: string | null;
+  initialSettingsPillar?: UnifiedSettingsGroupId;
+  initialHubTab?: PluginsHubTab;
   mergedHealth: HubHealth | null;
   featureOverrides: Record<string, boolean>;
   setFeatureOverrides: React.Dispatch<React.SetStateAction<Record<string, boolean>>>;
@@ -88,16 +91,6 @@ export function AppRouteContent(p: AppRouteContentProps) {
             }
           />
         )}
-        {p.route === "plugins" && (
-          <PluginsSyncView
-            initialPluginSlug={p.initialPluginSlug}
-            initialInstallRepoUrl={p.initialInstallRepoUrl}
-            onHandoff={p.openHandoffPicker}
-            onOpenSwitchCraft={() => p.setRoute("switchcraft")}
-            onOpenNexScore={() => p.setRoute("nexscore")}
-            onNavigate={p.setRoute}
-          />
-        )}
         {p.route === "switchcraft" && (
           <SwitchCraftView
             optInDisabled={!p.switchcraftEnabled}
@@ -130,17 +123,21 @@ export function AppRouteContent(p: AppRouteContentProps) {
         {p.route === "comms" && <CommsView health={p.mergedHealth} onHandoff={p.openHandoffPicker} />}
         {p.route === "tv_studio" && <TvStudioView />}
         {p.route === "about" && <AboutView onNavigate={p.setRoute} />}
-        {p.route === "settings" && (
+        {(p.route === "settings" || p.route === "plugins") && (
           <SettingsView
             health={p.mergedHealth}
             featureOverrides={p.featureOverrides}
             onFeatureChange={(id, enabled) => p.setFeatureOverrides((prev) => ({ ...prev, [id]: enabled }))}
             onOpenPlugins={() => p.setRoute("plugins")}
+            onOpenSwitchCraft={() => p.setRoute("switchcraft")}
+            onOpenNexScore={() => p.setRoute("nexscore")}
             activePreset={p.activePreset}
             hideUnavailableFeatures={p.hideUnavailableFeatures}
             onPresetChange={(preset) => void p.handlePresetChange(preset)}
             onHideUnavailableChange={p.handleHideUnavailableChange}
             onOpenSetupWizard={p.openWizard}
+            initialPillar={p.route === "plugins" ? "plugins_updates" : (p.initialSettingsPillar ?? "general")}
+            initialHubTab={p.route === "plugins" ? "installed" : (p.initialHubTab ?? "updates")}
           />
         )}
       </Suspense>

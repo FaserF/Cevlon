@@ -27,12 +27,14 @@ facets:
   - home_shelves
   - media_provider
   - search_provider
+  - inline_preview
 capabilities:
   - virtual_app
   - home_shelves
   - media_provider
   - search_provider
   - settings_panel
+  - inline_preview
 permissions:
   - network
 allowed_domains: []

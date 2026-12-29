@@ -77,7 +77,13 @@ internal fun DesktopUpdateBannerAndModal(
                             Button(onClick = { controller.updateManager.downloadAndInstall(installAfterDownload = true) }) {
                                 Text(if (upd.phase == DesktopUpdatePhase.READY) "Install" else "Update")
                             }
-                            OutlinedButton(onClick = { controller.navigate(DesktopRoute.SETTINGS) }) { Text(tr("desk_ui_changelog")) }
+                            OutlinedButton(onClick = {
+                                DesktopSettingsNavigationState.openPillar(
+                                    DesktopSettingsGroupId.PLUGINS_UPDATES,
+                                    hubTab = de.faserf.pluginhub.PluginHubTab.UPDATES,
+                                )
+                                controller.navigate(DesktopRoute.SETTINGS)
+                            }) { Text(tr("desk_ui_changelog")) }
                             TextButton(onClick = { controller.updateManager.snoozeFor24Hours() }) { Text(tr("desk_ui_snooze")) }
                             TextButton(onClick = { controller.updateManager.skipAvailableVersion() }) { Text(tr("desk_ns_skip_card")) }
                         }

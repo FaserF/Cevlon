@@ -75,7 +75,6 @@ from .shorts_vector_routes import shorts_vector_routes
 from .smarthome_routes import smarthome_routes
 from .surface_deliver import surface_deliver_routes
 from .sync_commands_routes import sync_commands_routes
-from .system_plugins_api import system_plugins_routes
 from .teams import teams_routes
 from .telegram_sync import telegram_sync_routes
 from .telegram_sync_actions import telegram_sync_action_routes
@@ -89,7 +88,6 @@ from .tv_launcher_wallpaper import tv_launcher_wallpaper_routes
 from .tv_remote_v1_routes import tv_remote_v1_routes
 from .tv_screensaver import tv_screensaver_routes
 from .update_engine_api import update_engine_routes
-from .updates import updates_v1_routes
 from .voice_gateway import voice_gateway_routes
 from .voice_oversight import oversight_routes
 from .voice_talker import talker_routes
@@ -124,9 +122,7 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
     mobile_routes,
     mobile_media_routes,
     update_routes,
-    updates_v1_routes,
     update_engine_routes,
-    system_plugins_routes,
     notification_router_routes,
     notification_routes,
     notification_mesh_routes,

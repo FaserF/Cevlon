@@ -49,6 +49,44 @@ export interface PluginSchemaField {
   placeholder?: string;
 }
 
+export interface PluginSettingsPlacementMeta {
+  target_group?: string;
+  mount_mode?: string;
+  order?: number;
+  title?: string;
+  subtitle?: string;
+  icon_key?: string;
+  keywords?: string[];
+}
+
+export function parsePluginSchemaMap(raw: Record<string, unknown>): Record<string, string> | undefined {
+  const src =
+    raw.settings_schema && typeof raw.settings_schema === "object" && !Array.isArray(raw.settings_schema)
+      ? (raw.settings_schema as Record<string, unknown>)
+      : raw.schema && typeof raw.schema === "object" && !Array.isArray(raw.schema)
+        ? (raw.schema as Record<string, unknown>)
+        : undefined;
+  if (!src) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(src)) out[k] = typeof v === "string" ? v : String(v ?? "str");
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function parsePluginPlacement(raw: unknown): PluginSettingsPlacementMeta | string | undefined {
+  if (typeof raw === "string") return raw.trim() || undefined;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return undefined;
+  const p = raw as Record<string, unknown>;
+  const out: PluginSettingsPlacementMeta = {};
+  if (typeof p.target_group === "string" && p.target_group.trim()) out.target_group = p.target_group.trim();
+  if (typeof p.mount_mode === "string" && p.mount_mode.trim()) out.mount_mode = p.mount_mode.trim();
+  if (typeof p.order === "number" && Number.isFinite(p.order)) out.order = p.order;
+  if (typeof p.title === "string" && p.title.trim()) out.title = p.title.trim();
+  if (typeof p.subtitle === "string" && p.subtitle.trim()) out.subtitle = p.subtitle.trim();
+  if (typeof p.icon_key === "string" && p.icon_key.trim()) out.icon_key = p.icon_key.trim();
+  if (Array.isArray(p.keywords)) out.keywords = p.keywords.map(String).filter(Boolean);
+  return Object.keys(out).length > 0 ? out : undefined;
+}
+
 export interface PluginChangelogEntry {
   date: string;
   sha: string;

@@ -76,6 +76,9 @@ data class TvMediaItemModel(
     val artworkUrl: String? = null,
     val progress: Float = 0f,
     val landscape: Boolean = true,
+    val previewStreamUrl: String? = null,
+    val trailerUrl: String? = null,
+    val resumePositionMs: Long = 0L,
 )
 
 data class TvHeroModel(
@@ -84,6 +87,9 @@ data class TvHeroModel(
     val backdropUrl: String? = null,
     val primaryLabel: String = "Start",
     val secondaryLabel: String = "Store",
+    val previewStreamUrl: String? = null,
+    val trailerUrl: String? = null,
+    val resumePositionMs: Long = 0L,
 )
 
 data class TvHaTileModel(
@@ -122,6 +128,9 @@ data class TvDrawerState(
 data class TvSystemSettingsSnapshot(
     val layoutStyle: TvHomeLayoutStyle = TvHomeLayoutStyle.GOOGLE_TV_TABS,
     val wallpaperId: String = "alpine-dusk",
+    val tvInlinePreviewEnabled: Boolean = false,
+    val tvInlinePreviewDwellMode: String = "normal",
+    val tvInlinePreviewMaxHeight: Int = 720,
     val language: String = "en",
     val clock24: Boolean = true,
     val showWeather: Boolean = true,

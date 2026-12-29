@@ -125,6 +125,15 @@ class DesktopAppController(
             onNotifyToast = { title, body -> onTrayNotification?.invoke(title, body) },
         )
     }
+    val unifiedUpdateEngine: de.faserf.desktop.updates.DesktopUnifiedUpdateEngine by lazy {
+        de.faserf.desktop.updates.DesktopUnifiedUpdateEngine(
+            http = http,
+            updateManager = updateManager,
+            pluginHost = pluginHost,
+            prefsProvider = { _state.value.preferences },
+            tokenProvider = { getSecret("launcher_bearer_token") },
+        )
+    }
     val videoController: DesktopVideoController by lazy { createVideoController(http, scope) }
 
     private val initialPrefs = settingsStore.loadPreferences()

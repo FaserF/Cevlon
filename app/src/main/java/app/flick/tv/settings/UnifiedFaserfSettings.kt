@@ -1,44 +1,66 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.settings
 
-import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import app.flick.tv.BuildConfig
-import app.flick.tv.R
+import app.flick.tv.EcosystemOverlay
+import app.flick.tv.FlickApplication
+import app.flick.tv.settings.facets.CinemaSettingsPluginFacet
+import app.flick.tv.settings.facets.HermesSettingsPluginFacet
+import app.flick.tv.settings.facets.LauncherExtrasSettingsPluginFacet
+import app.flick.tv.settings.facets.MediaHubSettingsPluginFacet
+import app.flick.tv.settings.facets.PrivateDnsSettingsPluginFacet
+import app.flick.tv.settings.facets.ServersAndCastSettingsPluginFacet
+import app.flick.tv.settings.facets.VideoSettingsPluginFacet
+import app.flick.tv.ui.components.LauncherSoundscapeHost
 import app.flick.tv.updates.UpdatePhase
 import app.flick.tv.updates.UpdateState
 import de.faserf.cast.crypto.CastPairedPeer
 import de.faserf.cinemaproto.settings.CinemaSettings
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.common.NewsletterPreferencesHelper
 import de.faserf.common.TuningConfigStore
+import de.faserf.designsystem.tokens.LocalFaserfIsDark
+import de.faserf.designsystem.tokens.LocalFaserfIsOled
+import de.faserf.hamqtt.FleetUpdateOrchestrator
+import de.faserf.hamqtt.HaRemoteSettingsWsClient
+import de.faserf.remotesettings.HybridRemoteSettingsTransport
+import de.faserf.remotesettings.RemoteDevicePlatform
+import de.faserf.remotesettings.RemoteSettingsSessionManager
 import de.faserf.settingsui.AdaptiveFaserfSettingsHost
+import de.faserf.settingsui.GoogleTvStreamerSettingsShell
+import de.faserf.settingsui.PluginSettingsAggregator
+import de.faserf.settingsui.RemoteSettingsSchemaAdapter
 import de.faserf.settingsui.SettingsAccountHeader
 import de.faserf.settingsui.SettingsBadge
 import de.faserf.settingsui.SettingsCardGroup
+import de.faserf.settingsui.SettingsDeviceSwitcher
+import de.faserf.settingsui.SettingsDeviceTarget
 import de.faserf.settingsui.SettingsEntry
 import de.faserf.settingsui.SettingsSchema
 import de.faserf.settingsui.SettingsSection
 import de.faserf.settingsui.SettingsTone
+import de.faserf.settingsui.SettingsTopPillarId
 
 /**
- * Single unified adaptive Settings entrypoint exposing OS, Launcher, Remote,
- * Cinema (~49 V3 settings + Subtitles), Video Bridge (4-tier backend),
- * Servers & Cast paired devices, Music Hub, Hermes Core-6, and GPL-3.0 Credits.
+ * Single unified adaptive Settings host composing core OS/General/Appearance/Advanced sections,
+ * all built-in + third-party plugins via [PluginSettingsAggregator], and the embedded
+ * `UnifiedPluginAndUpdateHub` inside the `plugins_updates` pillar.
  */
 @Composable
 fun UnifiedFaserfSettingsHost(
@@ -79,40 +101,41 @@ fun UnifiedFaserfSettingsHost(
 ) {
     val context = LocalContext.current
     val cfg by configStore.state.collectAsState()
-    val activeSoundscape = remember(context, soundscapeEngine) {
-        soundscapeEngine ?: app.flick.tv.ui.components.LauncherSoundscapeHost.engine(context)
-    }
-    androidx.compose.runtime.LaunchedEffect(cfg.launcherSoundscapesEnabled, cfg.launcherSoundscapeProfile, cfg.launcherSoundscapeVolumePct, activeSoundscape) {
-        activeSoundscape.updateConfig(app.flick.tv.ui.components.LauncherSoundscapeHost.toSoundConfig(cfg))
-    }
     val tuning by tuningStore.state.collectAsState()
-    val phonePrefsStore = remember(context) { app.flick.tv.phone.PhoneLauncherPrefsStore.get(context) }
-    val phoneCfg by phonePrefsStore.state.collectAsState()
+    val eco = remember(context) { (context.applicationContext as? FlickApplication)?.ecosystem }
+    val orchestrator = remember(context) { FleetUpdateOrchestrator.getOrCreate(context) }
+    val updateItems by orchestrator.allItems.collectAsState()
+    val activeSoundscape = remember(context, soundscapeEngine) { soundscapeEngine ?: LauncherSoundscapeHost.engine(context) }
+    LaunchedEffect(cfg.launcherSoundscapesEnabled, cfg.launcherSoundscapeProfile, cfg.launcherSoundscapeVolumePct, activeSoundscape) {
+        activeSoundscape.updateConfig(LauncherSoundscapeHost.toSoundConfig(cfg))
+    }
+    val phoneCfg by remember(context) { app.flick.tv.phone.PhoneLauncherPrefsStore.get(context) }.state.collectAsState()
     val isTv = BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride)
-    var showCredits by remember { mutableStateOf(false) }; var showPresetPicker by remember { mutableStateOf(false) }
-    var editingMpvConf by remember { mutableStateOf(false) }; var editingVirtualAndroid by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val clipboard = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager }
+
+    var showCredits by remember { mutableStateOf(false) }
+    var showPresetPicker by remember { mutableStateOf(false) }
+    var editingMpvConf by remember { mutableStateOf(false) }
+    var editingVirtualAndroid by remember { mutableStateOf(false) }
     var editingLibraryBadges by remember { mutableStateOf(false) }
     var editingRecFilter by remember { mutableStateOf<RecFilterField?>(null) }
     var editingVideoFilter by remember { mutableStateOf<VideoFilterField?>(null) }
     var editingNewsletterEmail by remember { mutableStateOf(false) }
-    var newsletterPrefs by remember { mutableStateOf(de.faserf.common.NewsletterPreferencesHelper.defaultPreferences()) }
+    var newsletterPrefs by remember { mutableStateOf(NewsletterPreferencesHelper.defaultPreferences()) }
     var newsletterStatus by remember { mutableStateOf("Ready") }
-    val videoSettingsScope = rememberCoroutineScope()
-    var activeDeepLinkId by remember(initialSectionId) { mutableStateOf(initialSectionId) }
-    androidx.compose.runtime.LaunchedEffect(cfg.jellyfinUrl, cfg.jellyfinApiKey) {
+    var activeSectionId by remember(initialSectionId) { mutableStateOf(initialSectionId) }
+    var activeEntryId by remember(initialEntryId) { mutableStateOf(initialEntryId) }
+    var osStatusTick by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(cfg.jellyfinUrl, cfg.jellyfinApiKey) {
         if (cfg.jellyfinUrl.isNotBlank() && cfg.jellyfinApiKey.isNotBlank()) {
-            de.faserf.common.NewsletterPreferencesHelper.getPreferences(cfg)
+            NewsletterPreferencesHelper.getPreferences(cfg)
                 .onSuccess { newsletterPrefs = it; newsletterStatus = "Synced with StreamHub" }
         }
     }
-
-    val clipboard = remember(context) { context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager }
-    val exportCinemaJson: () -> Unit = { UnifiedSettingsClipboardHelper.exportCinemaJson(context, clipboard, cinemaSettings, onMessage) }
-    val importCinemaJson: () -> Unit = { UnifiedSettingsClipboardHelper.importCinemaJson(context, clipboard, onUpdateCinemaSettings, onMessage) }
-
-    var osStatusTick by remember { mutableStateOf(0) }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) osStatusTick++
         }
@@ -120,35 +143,36 @@ fun UnifiedFaserfSettingsHost(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val liveOsStatus = remember(context, osStatusTick) { PixelOsLiveStatusProvider.read(context) }
-    val eco = remember(context) { (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem }
+
     val haRemoteWsClient = remember(eco, context, configStore, tuningStore, isTv) {
         eco?.meshWsClient ?: run {
-            val remoteProvider = AndroidRemoteSettingsProvider(context, configStore, tuningStore, isTv = isTv)
-            de.faserf.hamqtt.HaRemoteSettingsWsClient(
+            val remoteProvider = AndroidRemoteSettingsProvider(
+                context, configStore, tuningStore, isTv = isTv,
+                pluginRegistry = eco?.pluginStoreController?.registry,
+                pluginConfigStore = eco?.pluginStoreController?.configStore,
+            )
+            HaRemoteSettingsWsClient(
                 localSchemaProvider = { remoteProvider.buildSchema() },
                 localMutator = { req -> remoteProvider.applyMutation(req) },
             )
         }
     }
-    val remoteSession = remember(cfg.deviceId, cfg.deviceName, isTv, haRemoteWsClient, videoSettingsScope) {
+    val remoteSession = remember(cfg.deviceId, cfg.deviceName, isTv, haRemoteWsClient, scope) {
         val localId = cfg.deviceId.ifBlank { android.os.Build.MODEL.orEmpty().ifBlank { "android" } }
         val localName = if (!isTv && cfg.deviceName.equals("Android TV", ignoreCase = true)) {
             android.os.Build.MODEL.orEmpty().ifBlank { "Android Phone" }
-        } else {
-            cfg.deviceName.ifBlank { "Android Device" }
-        }
-        val hybrid = de.faserf.remotesettings.HybridRemoteSettingsTransport(haTransport = haRemoteWsClient)
-        de.faserf.remotesettings.RemoteSettingsSessionManager(
+        } else cfg.deviceName.ifBlank { "Android Device" }
+        RemoteSettingsSessionManager(
             localDeviceId = localId,
             localDeviceName = localName,
-            localPlatform = if (isTv) de.faserf.remotesettings.RemoteDevicePlatform.ANDROID_TV else de.faserf.remotesettings.RemoteDevicePlatform.ANDROID_PHONE,
-            transport = hybrid,
-            scope = videoSettingsScope,
+            localPlatform = if (isTv) RemoteDevicePlatform.ANDROID_TV else RemoteDevicePlatform.ANDROID_PHONE,
+            transport = HybridRemoteSettingsTransport(haTransport = haRemoteWsClient),
+            scope = scope,
             onToast = onMessage,
         )
     }
     val remoteState by remoteSession.state.collectAsState()
-    androidx.compose.runtime.DisposableEffect(remoteSession, haRemoteWsClient, eco) {
+    DisposableEffect(remoteSession, haRemoteWsClient, eco) {
         remoteSession.start()
         onDispose {
             remoteSession.stop()
@@ -156,259 +180,165 @@ fun UnifiedFaserfSettingsHost(
         }
     }
     val deviceSwitcher = remember(remoteState.devices, remoteState.selectedDeviceId, remoteState.syncStatusLabel, remoteSession) {
-        de.faserf.settingsui.SettingsDeviceSwitcher(
+        SettingsDeviceSwitcher(
             devices = remoteState.devices.map { d ->
-                de.faserf.settingsui.SettingsDeviceTarget(
-                    id = d.deviceId,
-                    name = d.name,
-                    platform = d.platform.wireId,
-                    online = d.online,
-                    isLocal = d.isLocal,
-                    lastSeenLabel = d.lastSeenIso,
-                )
+                SettingsDeviceTarget(d.deviceId, d.name, d.platform.wireId, d.online, d.isLocal, d.lastSeenIso)
             },
             selectedDeviceId = remoteState.selectedDeviceId,
-            onSelectDevice = { id -> remoteSession.selectDevice(id) },
+            onSelectDevice = { remoteSession.selectDevice(it) },
             statusLabel = remoteState.syncStatusLabel.takeIf { it.isNotBlank() },
         )
     }
-    val schema = remember(context, cfg, phoneCfg, tuning, ambilightStatusText, isTv, cinemaSettings, castBoundPort, pairedCastPeers, updateState, liveOsStatus, newsletterPrefs, newsletterStatus, activeSoundscape, deviceSwitcher) {
+
+    val pluginStoreUiState = if (eco != null) eco.pluginStoreController.uiState.collectAsState().value else null
+    val pendingUpdateCount = remember(updateItems, updateState.phase, pluginStoreUiState) {
+        val pendingEngineItems = updateItems.filter { it.isDetected() && it.hasUpdate && it.skippedVersion != it.latestVersion }
+        val trackedPluginSlugs = pendingEngineItems
+            .filter { it.kind == de.faserf.updater.UpdateTargetKind.LAUNCHER_PLUGINS }
+            .mapTo(mutableSetOf()) { it.packageName.ifBlank { it.sourceRef } }
+        val baseCount = if (pendingEngineItems.isNotEmpty()) pendingEngineItems.size
+        else if (updateState.phase == UpdatePhase.Available || updateState.phase == UpdatePhase.Ready) 1 else 0
+        resolvePluginsUpdatesBadgeCount(baseCount, eco?.pluginStoreController, trackedPluginSlugs)
+    }
+
+    val schema = remember(
+        context, cfg, phoneCfg, tuning, ambilightStatusText, isTv, cinemaSettings, castBoundPort,
+        pairedCastPeers, updateState, liveOsStatus, newsletterPrefs, newsletterStatus, activeSoundscape,
+        deviceSwitcher, pendingUpdateCount,
+    ) {
+        val exportCinemaJson = { UnifiedSettingsClipboardHelper.exportCinemaJson(context, clipboard, cinemaSettings, onMessage) }
+        val importCinemaJson = { UnifiedSettingsClipboardHelper.importCinemaJson(context, clipboard, onUpdateCinemaSettings, onMessage) }
+        val openSettingsChildOverlay: (EcosystemOverlay) -> Unit = { target ->
+            if (eco != null) eco.openOverlay(target, pushToBackStack = true)
+            else onMessage("This screen is temporarily unavailable")
+        }
         val osAndLauncher = buildOsAndLauncherSections(
-            context = context, configStore = configStore, tuningStore = tuningStore,
-            phoneCfg = phoneCfg,
+            context = context, configStore = configStore, tuningStore = tuningStore, phoneCfg = phoneCfg,
             openIntent = openIntent, onOpenCoreSettings = onOpenCoreSettings,
             onOpenScreensaverSettings = onOpenScreensaverSettings, onResetDefaultLayout = onResetDefaultLayout,
             onTriggerBackup = onTriggerBackup, onTriggerRestore = onTriggerRestore,
-            onEditRecFilterField = { editingRecFilter = it }, soundscapeEngine = activeSoundscape, onOpenPwaManager = onOpenPwaManager,
-            liveStatus = liveOsStatus,
-            onOpenPrivateDns = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.PrivateDns) },
-            onOpenNotificationBlocker = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationBlocker) },
-            onOpenTailscale = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.Tailscale) },
-            onOpenDbf = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.DbfDepartures) },
-            onOpenIssueReporter = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.IssueReporter) },
-            onMessage = onMessage,
-        )
-        val cinemaSection = buildCinemaSection(
-            cinemaSettings, onUpdateCinemaSettings, onOpenCinema, exportCinemaJson, importCinemaJson,
-            onEditMpvConf = { editingMpvConf = true },
-            libraryBadgeMappingSummary = de.faserf.common.JellyfinLibraryBadgeMapper.formatSummary(cfg.jellyfinLibraryBadgeMappings),
-            onEditLibraryBadges = { editingLibraryBadges = true },
-        )
-        val subtitlesSection = buildCinemaSubtitlesSection(cinemaSettings, onUpdateCinemaSettings)
-        val videoSection = buildVideoBackendSection(
-            context = context,
-            configStore = configStore,
-            coroutineScope = videoSettingsScope,
-            onOpenVideo = onOpenVideo,
-            onEditVideoFilter = { editingVideoFilter = it },
-            onMessage = onMessage,
-        )
-        val serversSection = buildServersAndCastSection(configStore, castBoundPort, pairedCastPeers, onUnpairCastPeer, onOpenCinema, onOpenQrLogin, { editingVirtualAndroid = true }, { onOpenDocsUrl("faserf-app://virtual-android") })
-        val newsletterSubPage = buildNewsletterSettingsSubPage(
-            configStore = configStore, prefs = newsletterPrefs, statusLabel = newsletterStatus,
-            coroutineScope = videoSettingsScope,
-            onPrefsChanged = { newsletterPrefs = it }, onStatusChanged = { newsletterStatus = it },
-            onEditEmail = { editingNewsletterEmail = true }, onMessage = onMessage,
-        )
-        val newsletterGroup = SettingsCardGroup(id = "media_newsletter_group", title = "Media & Cinema · Newsletter", entries = listOf(newsletterSubPage))
-        val remoteAndMediaRaw = buildRemoteAndMediaSections(
-            context = context,
-            configStore = configStore,
-            tuningStore = tuningStore,
-            ambilightStatusText = ambilightStatusText,
-            onOpenRemote = onOpenRemote,
-            onOpenMediaHub = onOpenMediaHub,
-            onAmbilightCalibrate = onAmbilightCalibrate,
-            onAmbilightRestore = onAmbilightRestore,
-        )
-        val remoteAndMedia = remoteAndMediaRaw.dropLast(1) + remoteAndMediaRaw.last().copy(groups = remoteAndMediaRaw.last().groups + newsletterGroup)
-        val hermesAndAbout = buildHermesAndAboutSections(
-            context = context,
-            configStore = configStore,
-            updateState = updateState,
-            onOpenHermes = onOpenHermes,
-            onOpenQrLogin = onOpenQrLogin,
+            onEditRecFilterField = { editingRecFilter = it }, soundscapeEngine = activeSoundscape,
+            onOpenPwaManager = onOpenPwaManager, liveStatus = liveOsStatus,
             onOpenUpdates = onOpenUpdates,
-            onOpenDocsUrl = onOpenDocsUrl,
-            onOpenCredits = { showCredits = true },
+            onOpenPrivateDns = { openSettingsChildOverlay(EcosystemOverlay.PrivateDns) },
+            onOpenNotificationBlocker = { openSettingsChildOverlay(EcosystemOverlay.NotificationBlocker) },
+            onOpenTailscale = { openSettingsChildOverlay(EcosystemOverlay.Tailscale) },
+            onOpenDbf = { openSettingsChildOverlay(EcosystemOverlay.DbfDepartures) },
+            onOpenIssueReporter = { openSettingsChildOverlay(EcosystemOverlay.IssueReporter) },
             onMessage = onMessage,
+        )
+        val osSection = osAndLauncher.first().copy(id = SettingsTopPillarId.OS_SETTINGS.wireId, order = 0)
+        val launcherGroups = if (isTv) osAndLauncher.getOrNull(1)?.groups.orEmpty() else {
+            buildPhoneHomeSection(
+                context, onMessage, onOpenWallpaperAndStyle, configStore,
+                onOpenScreensaverSettings, onOpenPwaManager, osAndLauncher.getOrNull(1)?.groups.orEmpty(), phoneCfg = phoneCfg,
+            ).groups
+        }
+        val presetsSection = buildPresetsAndProfilesSection(
+            context, configStore, tuningStore, isTv, scope,
+            onOpenPresetPicker = { showPresetPicker = true },
+            onOpenSetupWizard = { openSettingsChildOverlay(EcosystemOverlay.SetupWizard) },
+            onMessage = onMessage,
+        )
+        val generalSection = SettingsSection(
+            id = SettingsTopPillarId.GENERAL.wireId, title = "General",
+            subtitle = "Home screen layout, presets, PWA apps & behavior",
+            iconKey = "general", iconTint = SettingsTone.PRIMARY, order = 1,
+            categoryGroup = SettingsTopPillarId.GENERAL.wireId,
+            keywords = listOf("general", "launcher", "home", "grid", "presets", "backup", "pwa"),
+            groups = launcherGroups + presetsSection.groups,
+        )
+        val appearanceSection = SettingsSection(
+            id = SettingsTopPillarId.APPEARANCE.wireId, title = "Appearance",
+            subtitle = "Wallpaper & style, Material You palettes, icons & clock",
+            iconKey = "appearance", iconTint = SettingsTone.PURPLE, order = 2,
+            categoryGroup = SettingsTopPillarId.APPEARANCE.wireId,
+            keywords = listOf("appearance", "wallpaper", "style", "theme", "material you", "color", "oled"),
+            groups = listOf(
+                SettingsCardGroup(
+                    id = "appearance_personalization", title = "Personalization",
+                    entries = listOf(
+                        SettingsEntry.Action("open_wallpaper_and_style", "Open Wallpaper & style", "Live Home preview, curated collections & Monet colors", iconKey = "palette", iconTint = SettingsTone.PURPLE, onClick = onOpenWallpaperAndStyle),
+                        SettingsEntry.Toggle("ws_dynamic_color_quick", "Material You Dynamic Color", "Tint surfaces and accents across Phone & TV", iconKey = "palette", iconTint = SettingsTone.PRIMARY, checked = cfg.dynamicColorEnabled, onCheckedChange = { v -> configStore.update { it.copy(dynamicColorEnabled = v) } }),
+                    ),
+                ),
+            ),
+        )
+        val connectionsSection = SettingsSection(
+            id = SettingsTopPillarId.CONNECTIONS.wireId, title = "Connections",
+            subtitle = "Servers, Cast, Cinema, Video Hub, Media Hub, Hermes & Private DNS",
+            iconKey = "connections", iconTint = SettingsTone.TEAL, order = 3,
+            categoryGroup = SettingsTopPillarId.CONNECTIONS.wireId,
+            keywords = listOf("connections", "servers", "cast", "cinema", "video", "music", "media", "hermes", "dns", "preview"),
+            groups = listOf(
+                SettingsCardGroup(
+                    id = "connections_facets_group", title = "Connected Services & Facets",
+                    entries = listOf(
+                        ServersAndCastSettingsPluginFacet.buildSubPage(context, configStore, castBoundPort, pairedCastPeers, onUnpairCastPeer, onOpenCinema, onOpenQrLogin, { editingVirtualAndroid = true }, { onOpenDocsUrl("faserf-app://virtual-android") }, onMessage),
+                        MediaHubSettingsPluginFacet.buildSubPage(context, configStore, tuningStore, ambilightStatusText, newsletterPrefs, newsletterStatus, scope, { newsletterPrefs = it }, { newsletterStatus = it }, { editingNewsletterEmail = true }, onOpenRemote, onOpenMediaHub, onAmbilightCalibrate, onAmbilightRestore, onMessage),
+                        CinemaSettingsPluginFacet.buildSubPage(cinemaSettings, cfg.jellyfinLibraryBadgeMappings, onUpdateCinemaSettings, onOpenCinema, exportCinemaJson, importCinemaJson, { editingMpvConf = true }, { editingLibraryBadges = true }),
+                        VideoSettingsPluginFacet.buildSubPage(context, configStore, scope, onOpenVideo, { editingVideoFilter = it }, onMessage),
+                        HermesSettingsPluginFacet.buildSubPage(context, configStore, updateState, onOpenHermes, onOpenQrLogin, onOpenUpdates, onOpenDocsUrl, { showCredits = true }, onMessage),
+                        PrivateDnsSettingsPluginFacet.buildSubPage { openSettingsChildOverlay(EcosystemOverlay.PrivateDns) },
+                    ),
+                ),
+            ),
+        )
+        val pluginsUpdatesSection = SettingsSection(
+            id = SettingsTopPillarId.PLUGINS_UPDATES.wireId, title = "Plugins & Updates",
+            subtitle = if (pendingUpdateCount > 0) "$pendingUpdateCount pending update(s) · Installed & Marketplace" else "Updates, Installed plugins & Marketplace",
+            iconKey = "plugins_updates", iconTint = if (pendingUpdateCount > 0) SettingsTone.PRIMARY else SettingsTone.TEAL,
+            badge = if (pendingUpdateCount > 0) SettingsBadge("$pendingUpdateCount", SettingsTone.ERROR) else null,
+            order = 4, categoryGroup = SettingsTopPillarId.PLUGINS_UPDATES.wireId,
+            keywords = listOf("plugins", "updates", "store", "marketplace", "ota", "extensions", "sync"),
+            groups = listOf(
+                SettingsCardGroup(
+                    id = "plugins_updates_hub_group", title = "Unified Hub",
+                    entries = listOf(
+                        SettingsEntry.CustomSlot(
+                            id = "plugins_updates_hub_entry", title = "Plugins & Updates Hub",
+                            summary = "Manage launcher OTA, fleet updates, installed plugins & marketplace",
+                            iconKey = "plugins_updates", slotKey = PLUGINS_UPDATES_HUB_SLOT,
+                            keywords = listOf("plugins", "updates", "ota", "marketplace"),
+                        ),
+                        SettingsEntry.Action("open_legacy_store", "Open Classic Store & AI Studio", "Full-screen plugin studio and audio extension tools", iconKey = "apps", onClick = onOpenStore),
+                    ),
+                ),
+            ),
+        )
+        val aboutGroups = buildUnifiedUpdateHubGroups(context, configStore, updateState, onOpenUpdates, onOpenDocsUrl, { showCredits = true }, onMessage)
+        val advancedSection = SettingsSection(
+            id = SettingsTopPillarId.ADVANCED.wireId, title = "Advanced",
+            subtitle = "Ambilight, Remote ADB, EyeCare, Diagnostics & About v${BuildConfig.VERSION_NAME}",
+            iconKey = "advanced", iconTint = SettingsTone.AMBER, order = 5,
+            categoryGroup = SettingsTopPillarId.ADVANCED.wireId,
+            keywords = listOf("advanced", "ambilight", "adb", "diagnostics", "about", "version", "credits", "eyecare", "dnd"),
+            groups = listOf(
+                SettingsCardGroup(
+                    id = "advanced_extras_group", title = "Device Utilities & Diagnostics",
+                    entries = listOf(
+                        LauncherExtrasSettingsPluginFacet.buildSubPage(
+                            context, configStore, tuningStore, ambilightStatusText, onOpenRemote, onOpenMediaHub,
+                            onAmbilightCalibrate, onAmbilightRestore,
+                            { openSettingsChildOverlay(EcosystemOverlay.NotificationBlocker) },
+                            { openSettingsChildOverlay(EcosystemOverlay.IssueReporter) },
+                            { openSettingsChildOverlay(EcosystemOverlay.Tailscale) },
+                            { openSettingsChildOverlay(EcosystemOverlay.DbfDepartures) },
+                        ),
+                    ),
+                ),
+            ) + aboutGroups,
         )
         val displayDevice = if (!isTv && cfg.deviceName.equals("Android TV", ignoreCase = true)) {
-            android.os.Build.MODEL.orEmpty().ifBlank { "Smart Home Launcher" }
-        } else {
-            cfg.deviceName
-        }
-        val storeSection = SettingsSection(
-            id = "section_store_plugins",
-            title = "Store & Plugins",
-            subtitle = "Official plugins, Audio Extensions, GitHub plugins & AI Studio",
-            iconKey = "apps",
-            iconTint = SettingsTone.TEAL,
-            order = 7,
-            keywords = listOf("store", "plugins", "extensions", "marketplace", "github", "studio", "ai"),
-            groups = listOf(
-                SettingsCardGroup(
-                    id = "store_plugins_group",
-                    title = "Marketplace & Configuration",
-                    entries = listOf(
-                        SettingsEntry.Action(
-                            id = "open_store_plugins",
-                            title = "Open Store & Plugins",
-                            summary = "Configure Media Hub, Jellyfin/Emby, Seerr & Home Assistant built-ins or install third-party plugins",
-                            iconKey = "apps",
-                            iconTint = SettingsTone.TEAL,
-                            onClick = onOpenStore,
-                        ),
-                    ),
-                ),
+            android.os.Build.MODEL.orEmpty().ifBlank { de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME }
+        } else cfg.deviceName
+        val baseSchema = SettingsSchema(
+            sections = listOf(osSection, generalSection, appearanceSection, connectionsSection, pluginsUpdatesSection, advancedSection),
+            tvTopLevelOrder = listOf(
+                SettingsTopPillarId.OS_SETTINGS.wireId, SettingsTopPillarId.GENERAL.wireId,
+                SettingsTopPillarId.APPEARANCE.wireId, SettingsTopPillarId.CONNECTIONS.wireId,
+                SettingsTopPillarId.PLUGINS_UPDATES.wireId, SettingsTopPillarId.ADVANCED.wireId,
             ),
-        )
-        val wallpaperStyleSection = SettingsSection(
-            id = "wallpaper_and_style",
-            title = "Wallpaper & style",
-            subtitle = "Material You palettes, wallpapers, icons, clock & backdrop",
-            iconKey = "palette",
-            iconTint = SettingsTone.PURPLE,
-            order = 0,
-            keywords = listOf("wallpaper", "style", "material you", "monet", "color", "theme", "icons", "clock", "blur", "dim"),
-            groups = listOf(
-                SettingsCardGroup(
-                    id = "wallpaper_style_open_group",
-                    title = "Personalization",
-                    entries = listOf(
-                        SettingsEntry.Action(
-                            id = "open_wallpaper_and_style",
-                            title = "Open Wallpaper & style",
-                            summary = "Live Home Screen preview, curated collections, Monet colors & contrast",
-                            iconKey = "palette",
-                            iconTint = SettingsTone.PURPLE,
-                            onClick = onOpenWallpaperAndStyle,
-                        ),
-                        SettingsEntry.Toggle(
-                            id = "ws_dynamic_color_quick",
-                            title = "Material You Dynamic Color",
-                            summary = "Tint surfaces and accents across Phone & TV",
-                            iconKey = "palette",
-                            iconTint = SettingsTone.PRIMARY,
-                            checked = cfg.dynamicColorEnabled,
-                            onCheckedChange = { v -> configStore.update { it.copy(dynamicColorEnabled = v) } },
-                        ),
-                    ),
-                ),
-            ),
-        )
-        val presetsSection = buildPresetsAndProfilesSection(
-            context = context, configStore = configStore, tuningStore = tuningStore,
-            isTv = isTv, coroutineScope = videoSettingsScope,
-            onOpenPresetPicker = { showPresetPicker = true },
-            onOpenSetupWizard = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.SetupWizard) },
-            onMessage = onMessage,
-        )
-        val sections = if (isTv) {
-            (listOf(wallpaperStyleSection.copy(order = 1), presetsSection) + osAndLauncher + cinemaSection + subtitlesSection + videoSection + serversSection + storeSection + remoteAndMedia + hermesAndAbout)
-                .sortedBy { it.order }
-        } else {
-            val hasUpdate = updateState.phase == UpdatePhase.Available || updateState.phase == UpdatePhase.Ready
-            val osSec = osAndLauncher.first()
-            val launcherSec = osAndLauncher.getOrNull(1)
-            val phoneLauncher = buildPhoneHomeSection(
-                context, onMessage, onOpenWallpaperAndStyle, configStore,
-                onOpenScreensaverSettings, onOpenPwaManager, launcherSec?.groups.orEmpty(),
-                phoneCfg = phoneCfg,
-            )
-            val remoteSec = remoteAndMedia.first()
-            val mediaHubSec = remoteAndMedia.last()
-            val hermesSec = hermesAndAbout.first()
-            val aboutSec = hermesAndAbout.last()
-            val movedToLauncherIds = setOf(
-                "dynamic_media_wallpaper", "dynamic_media_ha_players", "screensaver_auto_dim",
-                "screensaver_auto_dim_start", "screensaver_auto_dim_ramp", "screensaver_auto_dim_floor",
-                "time_format_mode", "date_format_mode",
-            )
-            val phoneMediaGroups = mediaHubSec.groups.mapNotNull { group ->
-                val filtered = group.entries.filterNot { it.id in movedToLauncherIds }
-                if (filtered.isEmpty()) null else group.copy(entries = filtered)
-            }
-            val systemUpdates = SettingsSection(
-                id = SettingsSchema.SECTION_ANDROID_OS,
-                title = "System & Updates",
-                subtitle = if (hasUpdate) "Update v${updateState.release?.version.orEmpty()} ready to install" else "OTA v${BuildConfig.VERSION_NAME}, Android OS & Diagnostics",
-                iconKey = "update",
-                iconTint = if (hasUpdate) SettingsTone.PRIMARY else SettingsTone.INFO,
-                badge = if (hasUpdate) SettingsBadge("Update", SettingsTone.PRIMARY) else SettingsBadge("v${BuildConfig.VERSION_NAME}", SettingsTone.SUCCESS),
-                order = 5,
-                categoryGroup = "system",
-                groups = listOf(
-                    SettingsCardGroup(
-                        id = "phone_ota_top",
-                        title = "In-App OTA Updater",
-                        entries = listOf(
-                            SettingsEntry.Action(
-                                id = "open_native_ota",
-                                title = "System Update (OTA)",
-                                summary = if (hasUpdate) "v${updateState.release?.version.orEmpty()} available — download & install directly" else "Check directly for signed releases (no MQTT required)",
-                                iconKey = "update",
-                                iconTint = SettingsTone.PRIMARY,
-                                badge = if (hasUpdate) SettingsBadge("New", SettingsTone.PRIMARY) else SettingsBadge("OTA", SettingsTone.INFO),
-                                onClick = onOpenUpdates,
-                            ),
-                        ),
-                    ),
-                ) + osSec.groups,
-            )
-            val smartHome = SettingsSection(
-                id = "phone_smarthome",
-                title = "Smart Home & Devices",
-                subtitle = if (cfg.haConfigured) "Home Assistant connected · Servers & Cast" else "Pair Home Assistant, Servers & Cast",
-                iconKey = "devices",
-                iconTint = SettingsTone.TEAL,
-                order = 2,
-                groups = serversSection.groups + listOf(
-                    SettingsCardGroup(
-                        id = "phone_integrations_group", title = "Integrations & Services",
-                        entries = listOf(
-                            SettingsEntry.Action(id = "sh_open_tailscale", title = "Tailscale VPN", summary = "Mesh VPN status, exit node & quick controls", iconKey = "shield", iconTint = SettingsTone.PRIMARY, keywords = listOf("tailscale", "vpn", "mesh"), onClick = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.Tailscale) }),
-                            SettingsEntry.Action(id = "sh_open_dbf", title = "DBF Departures", summary = "Live train & transit departure board", iconKey = "devices", iconTint = SettingsTone.TEAL, keywords = listOf("dbf", "bahn", "train", "departures"), onClick = { eco?.openOverlay(app.flick.tv.EcosystemOverlay.DbfDepartures) }),
-                            SettingsEntry.Action(id = "sh_open_pwa", title = "Web Apps (PWA)", summary = "Install any URL as a native launcher app", iconKey = "apps", iconTint = SettingsTone.TEAL, keywords = listOf("pwa", "web app", "url"), onClick = onOpenPwaManager),
-                        ),
-                    ),
-                    SettingsCardGroup(id = "phone_tv_bridge", title = "TV Bridge & Continuity", entries = remoteSec.groups.firstOrNull()?.entries.orEmpty()),
-                ),
-            )
-            val mediaAndApps = SettingsSection(
-                id = SettingsSchema.SECTION_MEDIA_HUB,
-                title = "Media, Store & Apps",
-                subtitle = "Music Hub, Store & Plugins, Cinema & Video",
-                iconKey = "music",
-                iconTint = SettingsTone.PURPLE,
-                order = 4,
-                groups = phoneMediaGroups + storeSection.groups + listOf(
-                    SettingsCardGroup(
-                        id = "phone_advanced_tv_media",
-                        title = "Advanced",
-                        entries = listOf(
-                            SettingsEntry.SubPage(
-                                id = "sub_advanced_cinema_tv",
-                                title = "Advanced · Cinema, Video & TV",
-                                summary = "Cinema V3 player, subtitles, video bridge & Ambilight",
-                                iconKey = "tune",
-                                iconTint = SettingsTone.AMBER,
-                                groups = cinemaSection.groups + subtitlesSection.groups + videoSection.groups + remoteSec.groups.drop(1),
-                            ),
-                        ),
-                    ),
-                ),
-            )
-            listOf(phoneLauncher, wallpaperStyleSection.copy(order = 1), presetsSection, smartHome, hermesSec.copy(order = 3), mediaAndApps, systemUpdates, aboutSec.copy(order = 6))
-        }
-        val tvOrder = listOf(
-            SettingsSchema.SECTION_LAUNCHER, "wallpaper_and_style", de.faserf.common.FeatureAvailabilityResolver.SECTION_PRESETS,
-            SettingsSchema.SECTION_ANDROID_OS, SettingsSchema.SECTION_TV_REMOTE, SettingsSchema.SECTION_MEDIA_HUB,
-            SettingsSchema.SECTION_HERMES_VIRTUAL_APPS, SettingsSchema.SECTION_UPDATES_ABOUT,
-        )
-        SettingsSchema(
-            sections = sections,
-            tvTopLevelOrder = tvOrder,
             deviceSwitcher = deviceSwitcher,
             accountHeader = SettingsAccountHeader(
                 displayName = displayDevice,
@@ -419,53 +349,61 @@ fun UnifiedFaserfSettingsHost(
                 onClick = onOpenQrLogin,
             ),
         )
+        val controller = eco?.pluginStoreController
+        if (controller != null) {
+            PluginSettingsAggregator.mergeIntoSchema(
+                baseSchema = baseSchema,
+                registry = controller.registry,
+                configStore = controller.configStore,
+                platform = controller.currentPlatform,
+                onAction = { slug, actionId, deepLink ->
+                    if (!deepLink.isNullOrBlank()) onOpenDocsUrl(deepLink)
+                    else onMessage("Action '$actionId' invoked on $slug")
+                },
+            )
+        } else baseSchema
     }
 
     val activeSchema = remember(schema, remoteState.isViewingRemote, remoteState.activeRemoteSchema, deviceSwitcher, remoteSession) {
         val remote = remoteState.activeRemoteSchema
         if (remoteState.isViewingRemote && remote != null) {
-            de.faserf.settingsui.RemoteSettingsSchemaAdapter.toSettingsSchema(
-                remote = remote,
-                deviceSwitcher = deviceSwitcher,
-                onMutate = { req -> remoteSession.requestMutation(req) },
-            )
-        } else {
-            schema
-        }
+            RemoteSettingsSchemaAdapter.toSettingsSchema(remote, deviceSwitcher) { req -> remoteSession.requestMutation(req) }
+        } else schema
     }
-
+    val customSlotRenderer: @Composable (String) -> Unit = { slotKey ->
+        UnifiedFaserfCustomSlotContent(
+            slotKey = slotKey, context = context, eco = eco, isTv = isTv,
+            initialHubTabWire = activeEntryId, scope = scope,
+            onOpenDocsUrl = onOpenDocsUrl,
+            onOpenPluginSettings = { slug ->
+                val (targetSection, targetEntry) = resolvePluginSettingsTarget(activeSchema, slug)
+                activeSectionId = targetSection
+                activeEntryId = targetEntry
+            },
+            onMessage = onMessage,
+        )
+    }
     val activeScheme = androidx.compose.material3.MaterialTheme.colorScheme
-    val isDarkResolved = de.faserf.designsystem.tokens.LocalFaserfIsDark.current
-    val isOledResolved = de.faserf.designsystem.tokens.LocalFaserfIsOled.current
     if (isTv) {
-        de.faserf.settingsui.GoogleTvStreamerSettingsShell(
-            schema = activeSchema,
-            title = "Settings",
-            oled = isOledResolved,
-            overrideColorScheme = activeScheme,
-            soundscapeEngine = activeSoundscape,
-            onDismissOverlay = onExit,
-            modifier = modifier,
+        GoogleTvStreamerSettingsShell(
+            schema = activeSchema, title = "Settings", oled = LocalFaserfIsOled.current,
+            overrideColorScheme = activeScheme, soundscapeEngine = activeSoundscape,
+            initialSectionId = activeSectionId, initialEntryId = activeEntryId,
+            customSlotRenderer = customSlotRenderer, onDismissOverlay = onExit, modifier = modifier,
         )
     } else {
         AdaptiveFaserfSettingsHost(
-            schema = activeSchema,
-            title = "Settings",
-            isTv = false,
-            isDark = isDarkResolved,
-            oled = isOledResolved,
-            followSystemTheme = cfg.dynamicColorEnabled,
-            overrideColorScheme = activeScheme,
-            initialSectionId = activeDeepLinkId,
-            initialEntryId = initialEntryId,
-            onExit = onExit,
-            modifier = modifier,
+            schema = activeSchema, title = "Settings", isTv = false,
+            isDark = LocalFaserfIsDark.current, oled = LocalFaserfIsOled.current,
+            followSystemTheme = cfg.dynamicColorEnabled, overrideColorScheme = activeScheme,
+            initialSectionId = activeSectionId, initialEntryId = activeEntryId,
+            customSlotRenderer = customSlotRenderer, onExit = onExit, modifier = modifier,
         )
     }
 
     UnifiedFaserfSettingsDialogs(
         cfg = cfg, isTv = isTv, configStore = configStore, tuningStore = tuningStore, eco = eco,
-        remoteSession = remoteSession, scope = videoSettingsScope, cinemaSettings = cinemaSettings,
+        remoteSession = remoteSession, scope = scope, cinemaSettings = cinemaSettings,
         onUpdateCinemaSettings = onUpdateCinemaSettings, newsletterPrefs = newsletterPrefs,
         onNewsletterPrefsChange = { p, st -> newsletterPrefs = p; if (st != null) newsletterStatus = st },
         editingNewsletterEmail = editingNewsletterEmail, onDismissNewsletterEmail = { editingNewsletterEmail = false },

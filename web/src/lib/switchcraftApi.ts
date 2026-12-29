@@ -353,7 +353,7 @@ export const fetchIntuneNews = async (limit = 6): Promise<Array<{ title: string;
   asArray((await apiJson<{ items?: Array<{ title: string; link: string; published: string }> }>(`/api/v1/switchcraft/intune/news?limit=${limit}`)).items);
 
 export const toggleLauncherPlugin = (slug: string, enabled: boolean): Promise<{ ok: boolean; slug: string; enabled: boolean }> =>
-  apiJson(`/api/v1/launcher/plugins/${encodeURIComponent(slug)}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) });
+  apiJson(`/api/v1/plugins/${encodeURIComponent(slug)}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) });
 
 export const fetchSwitchCraftDashboard = (): Promise<SwitchCraftDashboardData> =>
   apiJson<SwitchCraftDashboardData>("/api/v1/switchcraft/dashboard");

@@ -5,14 +5,15 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
 
 import pytest
-from aiohttp import web
-from aiohttp.test_utils import TestClient, TestServer
-from server.hermes_hub import system_plugins_api
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 from server.hermes_hub.system_plugins_tier2 import dispatch_tier2_action, read_tier2_state
 from server.hermes_hub.system_plugins_tier3 import TIER3_SLUGS, dispatch_tier3_action, read_tier3_state
+from server.media_hub.auth import AuthPrincipal
+from server.media_hub.routes_plugins_unified import build_unified_plugins_router
 
 
 def test_tier2_atomic_json_persistence(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -86,21 +87,54 @@ def test_tier3_atomic_json_persistence_and_validation(tmp_path: Path, monkeypatc
     assert dispatch_tier3_action("companion-adb", "unknown.action", {}).status == 404
 
 
-@pytest.mark.asyncio
-async def test_api_exposes_all_tier3_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_api_exposes_all_tier3_plugins(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATA_DIR", str(tmp_path))
-    app = web.Application()
-    app.router.add_routes(system_plugins_api.system_plugins_routes)
-    async with TestClient(TestServer(app)) as client:
-        with patch.object(system_plugins_api, "request_user", return_value="owner"):
-            data = await (await client.get("/api/v1/system-plugins")).json()
-            slugs = {p["slug"] for p in data["plugins"]}
-            assert TIER3_SLUGS <= slugs
-            for slug in TIER3_SLUGS:
-                resp = await client.get(f"/api/v1/system-plugins/{slug}/state")
-                assert resp.status == 200
-                assert (await resp.json())["state"]["slug"] == slug
-            thm = await client.post("/api/v1/system-plugins/themes/actions/theme.set", json={"theme_id": "warm"})
-            assert thm.status == 200
-            saved = json.loads((tmp_path / "system_plugins_state.json").read_text(encoding="utf-8"))
-            assert saved["active_theme"] == "warm"
+
+    def _get_user() -> AuthPrincipal:
+        return AuthPrincipal(user_id="owner", role="owner", provider="test")
+
+    app = FastAPI()
+    app.include_router(
+        build_unified_plugins_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, _get_user, tmp_path)
+    )
+    client = TestClient(app)
+    data = client.get("/api/v1/plugins").json()
+    slugs = {p["slug"] for p in data["plugins"]}
+    assert TIER3_SLUGS <= slugs
+    for slug in TIER3_SLUGS:
+        resp = client.get(f"/api/v1/plugins/{slug}/state")
+        assert resp.status_code == 200
+        assert resp.json()["state"]["slug"] == slug
+    thm = client.post("/api/v1/plugins/themes/actions/theme.set", json={"theme_id": "warm"})
+    assert thm.status_code == 200
+    saved = json.loads((tmp_path / "system_plugins_state.json").read_text(encoding="utf-8"))
+    assert saved["active_theme"] == "warm"
+
+
+def test_settings_features_persists_across_reload(tmp_path: Path) -> None:
+    from server.media_hub.routes_settings import build_settings_router, load_runtime_settings
+
+    def _admin() -> AuthPrincipal:
+        return AuthPrincipal(user_id="owner", role="owner", provider="test")
+
+    state = SimpleNamespace(
+        data_dir=tmp_path,
+        ui_prefs=load_runtime_settings(tmp_path, {}),
+        allow_guest_mode=False,
+        novnc_enabled=True,
+        public_url="",
+        db=SimpleNamespace(backend="sqlite"),
+        cache=SimpleNamespace(max_mb=512, ttl_days=30),
+        allowed_spotify_accounts=[],
+        allowed_youtube_accounts=[],
+    )
+    app = FastAPI()
+    app.include_router(build_settings_router(state, _admin, _admin))
+    client = TestClient(app)
+
+    resp = client.post("/api/v1/settings/features", json={"feature": "tv_preview", "enabled": True})
+    assert resp.status_code == 200
+    assert resp.json()["features"]["tv_preview"] is True
+
+    reloaded = load_runtime_settings(tmp_path, {})
+    assert reloaded["features"]["tv_preview"] is True

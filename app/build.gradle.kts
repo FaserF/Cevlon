@@ -82,6 +82,7 @@ android {
         buildConfigField("String", "APP_REPO_URL", "\"$idRepoUrl\"")
         buildConfigField("String", "APP_PAGES_URL", "\"$idPagesUrl\"")
         buildConfigField("String", "APP_ARTIFACT_PREFIX", "\"$idArtifactPrefix\"")
+        manifestPlaceholders["appDisplayName"] = idDisplayName
         manifestPlaceholders["appLinkPrivateHost"] = appLinkPrivateHost.ifBlank { "cevlon.invalid" }
         manifestPlaceholders["appLinkPrivateWildcardHost"] = if (appLinkPrivateHost.isNotBlank()) "*.$appLinkPrivateHost" else "*.cevlon.invalid"
         if (targetAbi != null) {
@@ -255,6 +256,7 @@ dependencies {
     implementation(libs.faserf.shorts.core)
     implementation(libs.faserf.media.core)
     implementation(libs.faserf.plugin.core)
+    implementation(libs.faserf.plugin.hub.ui)
     implementation(libs.faserf.mini.os.kernel)
     implementation(libs.faserf.wallpaper.style.core)
     implementation(libs.faserf.notify.core)

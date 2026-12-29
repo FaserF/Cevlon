@@ -202,20 +202,16 @@ class DesktopPluginHost(
         )
     }
 
-    fun selectTab(tab: String) {
-        _state.value = _state.value.copy(activeTab = tab)
-    }
-
+    fun selectTab(tab: String) { _state.value = _state.value.copy(activeTab = tab) }
     fun selectPlugin(slug: String?) {
-        _state.value = _state.value.copy(
-            activeTab = if (slug != null) "official" else _state.value.activeTab,
-            selectedPluginSlug = slug,
-        )
+        _state.value = _state.value.copy(activeTab = if (slug != null) "official" else _state.value.activeTab, selectedPluginSlug = slug)
     }
-
     fun queueInstallRepo(repoUrl: String) {
         _state.value = _state.value.copy(activeTab = "github", pendingInstallRepoUrl = repoUrl)
     }
+    fun sourceUrlFor(slug: String): String? = sourceUrls[slug]
+    suspend fun upgradePlugin(slug: String): Result<PluginManifest> =
+        DesktopPluginV2Support.upgradePluginBySlug(this, slug, sourceUrls[slug])
 
     fun setPluginEnabled(
         slug: String,
@@ -440,10 +436,7 @@ class DesktopPluginHost(
         }
     }
 
-    fun clearStatus() {
-        _state.value = _state.value.copy(statusMessage = null)
-    }
-
+    fun clearStatus() { _state.value = _state.value.copy(statusMessage = null) }
     fun sourceCodeFor(slug: String): String? = persistence.loadSourceJs(slug)
 
     private fun refreshState(
@@ -486,11 +479,8 @@ class DesktopPluginHost(
         }
     }
 
-    private fun serializeManifestYaml(m: PluginManifest): String =
-        DesktopPluginV2Support.serializeManifestYaml(m)
-
-    fun resolvePluginsRoot(): Path? =
-        DesktopPluginV2Support.resolvePluginsRoot(pluginsRootOverride)
+    private fun serializeManifestYaml(m: PluginManifest): String = DesktopPluginV2Support.serializeManifestYaml(m)
+    fun resolvePluginsRoot(): Path? = DesktopPluginV2Support.resolvePluginsRoot(pluginsRootOverride)
 
     companion object {
         private const val TAG = "DesktopPluginHost"

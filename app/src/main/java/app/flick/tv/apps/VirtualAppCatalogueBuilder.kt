@@ -24,6 +24,9 @@ object VirtualAppCatalogueBuilder {
     ): List<AppEntry> {
         val base = VirtualAppRegistry.allApps
             .filter { app ->
+                if (app.id == VirtualAppRegistry.CORE_INTEGRATIONS || app.id == VirtualAppRegistry.CORE_UPDATES) {
+                    return@filter false
+                }
                 if (!app.supportsFormFactor(isTv)) return@filter false
                 if (!isPluginActive(app.pluginSlug)) return@filter false
                 if (app.id == VirtualAppRegistry.CORE_AGENTS && !cfg.agyPluginEnabled) return@filter false

@@ -11,18 +11,71 @@ import de.faserf.plugin.sync.PluginSyncKind
 import de.faserf.plugin.sync.PluginSyncLedger
 import de.faserf.plugin.sync.PluginSyncRecord
 import de.faserf.plugin.sync.SyncActionType
-import de.faserf.plugin.sync.SyncDecision
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 /**
  * Persists uninstall tombstones and executes bidirectional fleet plugin sync
- * against `/api/v1/launcher/plugins/sync` via [PluginFleetSyncEngine] and [PluginSecretCrypto].
+ * against `/api/v1/plugins/sync` via [PluginFleetSyncEngine] and [PluginSecretCrypto].
  */
 internal object PluginStoreSyncHelper {
     private const val TAG = "PluginStoreSync"
     private const val TOMBSTONES_FILE = "tombstones.json"
+    const val UNIFIED_SYNC_PATH = "/api/v1/plugins/sync"
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    private val syncHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
+
+    private suspend fun fetchUnifiedLedger(baseUrl: String, bearerToken: String): Result<PluginSyncLedger> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(bearerToken.isNotBlank()) { "Bearer token must not be blank" }
+                val req = Request.Builder()
+                    .url("${baseUrl.trimEnd('/')}$UNIFIED_SYNC_PATH")
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer ${bearerToken.trim()}")
+                    .get()
+                    .build()
+                syncHttpClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) throw IOException("Sync GET HTTP ${resp.code}")
+                    PluginSyncLedger.fromJson(JSONObject(resp.body?.string().orEmpty()))
+                }
+            }
+        }
+
+    private suspend fun pushUnifiedLedger(
+        baseUrl: String,
+        bearerToken: String,
+        ledger: PluginSyncLedger,
+    ): Result<PluginSyncLedger> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(bearerToken.isNotBlank()) { "Bearer token must not be blank" }
+            val req = Request.Builder()
+                .url("${baseUrl.trimEnd('/')}$UNIFIED_SYNC_PATH")
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer ${bearerToken.trim()}")
+                .post(ledger.toJson().toString().toRequestBody(JSON_MEDIA))
+                .build()
+            syncHttpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw IOException("Sync POST HTTP ${resp.code}")
+                val text = resp.body?.string().orEmpty()
+                if (text.isBlank()) ledger else PluginSyncLedger.fromJson(JSONObject(text))
+            }
+        }
+    }
 
     fun recordTombstone(storageDir: File, slug: String, kind: PluginSyncKind, version: String, deviceId: String) {
         val current = loadTombstones(storageDir).toMutableMap()
@@ -177,7 +230,7 @@ internal object PluginStoreSyncHelper {
             return Result.failure(IllegalStateException("Media Hub URL and login token required for plugin sync."))
         }
         val local = buildLocalLedger(registry, configStore, storageDir, liveAudioExtensions, loginToken, deviceId)
-        val remote = syncEngine.fetchRemoteLedger(mediaHubUrl, loginToken).getOrElse { err ->
+        val remote = fetchUnifiedLedger(mediaHubUrl, loginToken).getOrElse { err ->
             FaserfLogger.w(TAG, "Plugin sync GET failed: ${err.message}", err)
             return Result.failure(err)
         }
@@ -273,7 +326,7 @@ internal object PluginStoreSyncHelper {
             }
         }
 
-        val pushed = syncEngine.pushLedger(
+        val pushed = pushUnifiedLedger(
             mediaHubUrl,
             loginToken,
             PluginSyncLedger(updatedAtEpochMs = System.currentTimeMillis(), records = merged),

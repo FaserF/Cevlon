@@ -37,6 +37,7 @@ val androidPackagesModules = listOf(
     "app-control-core",
     "video-bridge-core",
     "plugin-core",
+    "plugin-hub-ui",
     "mini-os-kernel",
     "agy-core",
     "integration-core",

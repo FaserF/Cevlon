@@ -103,10 +103,14 @@ fun DesktopAppController.recordTvUserActivity(source: String = "ui") {
     linuxTvRuntime?.powerManager?.recordActivity(source)
 }
 
-fun DesktopAppController.openMediaById(itemId: String) {
+fun DesktopAppController.openMediaById(itemId: String, startSeconds: Double = 0.0) {
     val item = _state.value.cinemaItems.firstOrNull { it.id == itemId } ?: return
     val server = _state.value.vault.activeServer ?: return
-    playVideo(item.name, buildAuthenticatedStreamUrl(server, item.id))
+    playVideo(
+        title = item.name,
+        streamUrl = buildAuthenticatedStreamUrl(server, item.id),
+        startSeconds = startSeconds.coerceAtLeast(0.0),
+    )
 }
 
 fun DesktopAppController.clearNotifications() {

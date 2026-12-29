@@ -20,6 +20,7 @@ export interface CinemaPlayerPanelProps {
   playback: CinemaPlaybackInfo | null;
   loading: boolean;
   serverId?: string;
+  startMs?: number;
   watchParty?: WatchPartyRoom | null;
   onSyncWatchParty?: (patch: { position_ms: number; is_playing: boolean; playback_rate?: number }) => void;
   onHandoff?: (payload: UniversalHandoffPayload) => void;
@@ -35,6 +36,7 @@ export function CinemaPlayerPanel({
   playback,
   loading,
   serverId = "",
+  startMs = 0,
   watchParty,
   onSyncWatchParty,
   onHandoff,
@@ -42,7 +44,8 @@ export function CinemaPlayerPanel({
 }: CinemaPlayerPanelProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastReportRef = useRef(0);
-  const [currentSec, setCurrentSec] = useState(ticksToSec(item.position_ticks));
+  const initialStartSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
+  const [currentSec, setCurrentSec] = useState(initialStartSec);
   const [durationSec, setDurationSec] = useState(ticksToSec(item.runtime_ticks));
   const [quality, setQuality] = useState<string>("direct");
   const [audioIdx, setAudioIdx] = useState<string>("");
@@ -307,9 +310,9 @@ export function CinemaPlayerPanel({
             style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
             onLoadedMetadata={() => {
               const el = videoRef.current;
-              const startSec = ticksToSec(item.position_ticks);
+              const startSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
               if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && startSec > 2) el.currentTime = startSec;
+              if (el && startSec > 0) el.currentTime = startSec;
             }}
             onTimeUpdate={handleTimeUpdate}
             className="h-full w-full object-contain"

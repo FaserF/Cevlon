@@ -10,11 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-
-from .auth import AuthPrincipal
-from .plugin_catalog_service import load_plugin_catalog
 
 _LOGGER = logging.getLogger("media_hub.plugin_sync")
 _SEMVER_PART_RE = re.compile(r"\d+")
@@ -312,69 +308,3 @@ def bridge_media_hub_extensions(ledger: dict[str, Any], ext_mgr: Any) -> dict[st
             )
     ledger["entries"] = entries
     return ledger
-
-
-def build_plugin_sync_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter:
-    """Create authenticated GET/POST `/api/v1/launcher/plugins/sync` routes."""
-    router = APIRouter(tags=["launcher-plugin-sync"])
-    user_auth = [Depends(get_user)]
-
-    @router.get("/api/v1/launcher/plugins/catalog", dependencies=user_auth)
-    async def get_plugin_catalog() -> dict[str, Any]:
-        return load_plugin_catalog()
-
-    @router.get("/api/v1/launcher/plugins/sync", dependencies=user_auth)
-    async def get_plugin_sync(
-        principal: AuthPrincipal = Depends(get_user),  # noqa: B008
-    ) -> dict[str, Any]:
-        ledger = load_ledger(data_dir, principal.user_id)
-        ledger = bridge_media_hub_extensions(ledger, getattr(state, "extensions", None))
-        save_ledger(data_dir, principal.user_id, ledger)
-        return ledger
-
-    @router.post("/api/v1/launcher/plugins/sync", dependencies=user_auth)
-    async def post_plugin_sync(
-        payload: PluginSyncLedgerPayload,
-        principal: AuthPrincipal = Depends(get_user),  # noqa: B008
-    ) -> dict[str, Any]:
-        server = load_ledger(data_dir, principal.user_id)
-        merged = merge_ledgers(server, payload.model_dump())
-        merged = bridge_media_hub_extensions(merged, getattr(state, "extensions", None))
-        save_ledger(data_dir, principal.user_id, merged)
-        ws_bus = getattr(state, "ws_bus", None)
-        if ws_bus is not None and hasattr(ws_bus, "broadcast"):
-            await ws_bus.broadcast("extensions_updated", {"reason": "plugin_sync", "user_id": principal.user_id})
-        return merged
-
-    @router.post("/api/v1/launcher/plugins/{slug}/toggle", dependencies=user_auth)
-    async def toggle_launcher_plugin(
-        slug: str,
-        body: dict[str, Any],
-        principal: AuthPrincipal = Depends(get_user),  # noqa: B008
-    ) -> dict[str, Any]:
-        clean_slug = slug.strip().lower()
-        enabled = bool(body.get("enabled", True))
-        ledger = load_ledger(data_dir, principal.user_id)
-        plugins_map = ledger.setdefault("plugins", {})
-        entry = plugins_map.get(clean_slug) if isinstance(plugins_map.get(clean_slug), dict) else {}
-        now_ms = int(time.time() * 1000)
-        plugins_map[clean_slug] = {
-            **entry,
-            "slug": clean_slug,
-            "enabled": enabled,
-            "updatedAtMs": now_ms,
-        }
-        save_ledger(data_dir, principal.user_id, ledger)
-        if hasattr(state, "options") and isinstance(state.options, dict):
-            state.options[f"{clean_slug}_enabled"] = enabled
-        if hasattr(state, "ui_prefs") and isinstance(state.ui_prefs, dict):
-            state.ui_prefs[f"{clean_slug}_enabled"] = enabled
-        ws_bus = getattr(state, "ws_bus", None)
-        if ws_bus is not None and hasattr(ws_bus, "broadcast"):
-            await ws_bus.broadcast(
-                "extensions_updated",
-                {"reason": "plugin_toggle", "slug": clean_slug, "enabled": enabled, "user_id": principal.user_id},
-            )
-        return {"ok": True, "slug": clean_slug, "enabled": enabled, "updatedAtMs": now_ms}
-
-    return router

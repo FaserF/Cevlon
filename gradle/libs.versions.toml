@@ -169,6 +169,7 @@ faserf-notify-core = { module = "de.faserf:notify-core", version.ref = "faserfRe
 faserf-phone-link-core = { module = "de.faserf:phone-link-core", version.ref = "faserfRepoTemplate" }
 faserf-pixel-ai-core = { module = "de.faserf:pixel-ai-core", version.ref = "faserfRepoTemplate" }
 faserf-plugin-core = { module = "de.faserf:plugin-core", version.ref = "faserfRepoTemplate" }
+faserf-plugin-hub-ui = { module = "de.faserf:plugin-hub-ui", version.ref = "faserfRepoTemplate" }
 faserf-privatedns-core = { module = "de.faserf:privatedns-core", version.ref = "faserfRepoTemplate" }
 faserf-profiles-core = { module = "de.faserf:profiles-core", version.ref = "faserfRepoTemplate" }
 faserf-pwa-engine-core = { module = "de.faserf:pwa-engine-core", version.ref = "faserfRepoTemplate" }
