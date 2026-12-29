@@ -147,7 +147,6 @@ internal fun recordAppChoiceWithSkip(
     )
     recordSearchChoiceWithSkip(personalizer, state, item, rawQuery, onRecentsUpdated)
 }
-}
 
 internal fun buildPhoneUniversalSearchEngine(
     context: Context,
