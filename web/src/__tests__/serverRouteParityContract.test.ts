@@ -35,7 +35,11 @@ async function loadNodeBuiltins(): Promise<{ fs: FsLike; path: PathLike; url: Ur
   return { fs, path, url };
 }
 
-const RUNTIME_EXTERNAL_PREFIXES = ["/api/hassio_ingress/"];
+const RUNTIME_EXTERNAL_PREFIXES = [
+  "/api/hassio_ingress/",
+  // Mounted at runtime from centralized faserf-addon-sdk (sibling repo-template absent in standalone CI)
+  "/api/issue-reporter/",
+];
 const LEGACY_HERMES_FALLTHROUGH = new Set([
   "/api/agents",
   "/api/shop/drafts",

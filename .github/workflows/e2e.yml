@@ -130,7 +130,7 @@ jobs:
           path: repo-template
 
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@00a3f5c49be54118eb3303432d34ccca05d31d49 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
         with:
           java_version: "21"
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
@@ -165,7 +165,7 @@ jobs:
           ref: v12
           path: repo-template
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@00a3f5c49be54118eb3303432d34ccca05d31d49 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
         with:
           java_version: "21"
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
@@ -266,6 +266,7 @@ jobs:
           sparse-checkout: |
             scripts/test_ui_e2e.mjs
             scripts/ui_e2e_crawler.mjs
+            scripts/install_frontend_with_fallback.sh
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
@@ -289,7 +290,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          sh ../repo-template/scripts/install_frontend_with_fallback.sh web "${NODE_AUTH_TOKEN:-}"
+          sh .faserf-template/scripts/install_frontend_with_fallback.sh web "${NODE_AUTH_TOKEN:-}"
           (cd web && npm run build)
           node demo-site/build.mjs
           node --test demo-site/demo-site.test.mjs

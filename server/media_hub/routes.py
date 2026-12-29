@@ -77,10 +77,9 @@ def build_router(state: Any) -> APIRouter:
     router.include_router(build_cast_router(state, _get_user))
     router.include_router(build_handoff_router(state, _get_user))
     router.include_router(build_ecosystem_router(state, _get_user))
-    import os as _os
-    from pathlib import Path
+    from .main import _resolve_data_dir
 
-    data_dir = Path(_os.getenv("DATA_DIR", "/data"))
+    data_dir = _resolve_data_dir()
     router.include_router(build_backups_router(state, _get_user, data_dir))
     router.include_router(build_unified_plugins_router(state, _get_user, _get_admin, data_dir))
     router.include_router(build_preview_router(state, _get_user))
@@ -121,12 +120,10 @@ def build_router(state: Any) -> APIRouter:
     @router.get("/api/backups/list", dependencies=user_auth)
     async def list_backups_alias(device_id: str = "default") -> dict[str, Any]:
         """Web SPA alias listing backup metadata for SmartHomeView."""
-        from pathlib import Path as _Path
-
         from .routes_backups import _list_device_backups
 
         safe_dev = "".join(c for c in device_id.strip() if c.isalnum() or c in "._-")[:64] or "default"
-        base_dir = _Path(_os.getenv("DATA_DIR", "/data")) / "launcher_backups"
+        base_dir = data_dir / "launcher_backups"
         return {"device_id": safe_dev, "backups": _list_device_backups(base_dir, safe_dev)}
 
     @router.get("/api/v1/guides/custom-extension", dependencies=admin_auth)

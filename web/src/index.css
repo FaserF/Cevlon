@@ -118,6 +118,7 @@ body {
   border-radius: var(--faserf-radius-xs, 6px);
 }
 
+:root { --faserf-motion-scale: 1; }
 :root[data-motion-mode="full"] { --faserf-motion-scale: 1; }
 :root[data-motion-mode="subtle"] { --faserf-motion-scale: 0.55; }
 :root[data-motion-mode="reduced"] { --faserf-motion-scale: 0; }

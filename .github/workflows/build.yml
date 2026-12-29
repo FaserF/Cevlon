@@ -95,7 +95,7 @@ jobs:
 
       - name: Setup Android & Gradle
         if: needs.changes.outputs.run_android_checks == 'true'
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@00a3f5c49be54118eb3303432d34ccca05d31d49 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
         with:
           java_version: "21"
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
@@ -171,7 +171,7 @@ jobs:
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@00a3f5c49be54118eb3303432d34ccca05d31d49 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
         with:
           java_version: "21"
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
@@ -203,7 +203,7 @@ jobs:
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@00a3f5c49be54118eb3303432d34ccca05d31d49 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
         with:
           java_version: "21"
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
