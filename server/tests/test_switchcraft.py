@@ -253,7 +253,7 @@ def test_generators_winget_community_and_ai(monkeypatch: pytest.MonkeyPatch, tmp
     async def _fake_chat(base_url: str, messages: Any, **kwargs: Any) -> str:
         return '{"silent_install": "/S", "silent_uninstall": "uninstall.exe /S", "detection_key": "HKLM\\\\SOFTWARE\\\\7-Zip", "rationale": "Standard NSIS flags"}'
 
-    monkeypatch.setattr("server.switchcraft.ops.omniroute_chat_text", _fake_chat)
+    monkeypatch.setattr("server.switchcraft.ops_ai.omniroute_chat_text", _fake_chat)
     state.options["omniroute_url"] = "https://omni.example.test/v1"
     ai_on = client.post("/api/v1/switchcraft/ai/suggest", json={"prompt": "flags?"}).json()
     assert (

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import logging
 from typing import Any
 from urllib.parse import quote
@@ -25,12 +26,25 @@ def _cfg(state: Any, body: dict[str, Any] | None = None) -> dict[str, str]:
     return {
         "provider": str(src.get("provider") or "").strip().lower(),
         "jira_base_url": str(src.get("jira_base_url") or get_switchcraft_secret("jira_base_url", state) or "").strip().rstrip("/"),
+        "jira_email": str(src.get("jira_email") or get_switchcraft_secret("jira_email", state) or "").strip(),
         "jira_api_token": str(src.get("jira_api_token") or get_switchcraft_secret("jira_api_token", state) or "").strip(),
         "jira_project_key": str(src.get("project_key") or "IT").strip(),
         "otobo_base_url": str(src.get("otobo_base_url") or get_switchcraft_secret("otobo_base_url", state) or "").strip().rstrip("/"),
         "otobo_password": str(src.get("otobo_password") or get_switchcraft_secret("otobo_password", state) or "").strip(),
         "otobo_user": str(src.get("otobo_user") or get_switchcraft_secret("otobo_user", state) or "api").strip(),
     }
+
+
+def _jira_headers(c: dict[str, str], *, json_body: bool = False) -> dict[str, str]:
+    if c.get("jira_email"):
+        raw = f"{c['jira_email']}:{c['jira_api_token']}".encode()
+        auth = f"Basic {base64.b64encode(raw).decode('ascii')}"
+    else:
+        auth = f"Bearer {c['jira_api_token']}"
+    headers = {"Authorization": auth}
+    if json_body:
+        headers["Content-Type"] = "application/json"
+    return headers
 
 
 def _resolve_provider(c: dict[str, str]) -> str:
@@ -61,7 +75,7 @@ async def create_ticket(
             if prov == "jira":
                 res = await client.post(
                     f"{c['jira_base_url']}/rest/api/2/issue",
-                    headers={"Authorization": f"Bearer {c['jira_api_token']}", "Content-Type": "application/json"},
+                    headers=_jira_headers(c, json_body=True),
                     json={"fields": {"project": {"key": c["jira_project_key"]}, "summary": title, "description": description, "issuetype": {"name": "Task"}}},
                 )
                 if res.status_code >= 400:
@@ -106,7 +120,7 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
                     jql = query.strip() or "statusCategory != Done ORDER BY updated DESC"
                     res = await client.get(
                         f"{c['jira_base_url']}/rest/api/2/search",
-                        headers={"Authorization": f"Bearer {c['jira_api_token']}"},
+                        headers=_jira_headers(c),
                         params={"jql": jql, "maxResults": max(1, min(max_results, 100))},
                     )
                     if res.status_code >= 400:
@@ -159,7 +173,7 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
                 if prov == "jira":
                     res = await client.post(
                         f"{c['jira_base_url']}/rest/api/2/issue/{tid}/comment",
-                        headers={"Authorization": f"Bearer {c['jira_api_token']}", "Content-Type": "application/json"},
+                        headers=_jira_headers(c, json_body=True),
                         json={"body": comment},
                     )
                 else:
@@ -192,7 +206,7 @@ def register_ticketing_routes(router: APIRouter, state: Any, auth_deps: list[Any
                 if prov == "jira":
                     res = await client.post(
                         f"{c['jira_base_url']}/rest/api/2/issue/{tid}/transitions",
-                        headers={"Authorization": f"Bearer {c['jira_api_token']}", "Content-Type": "application/json"},
+                        headers=_jira_headers(c, json_body=True),
                         json={"transition": {"id": status}},
                     )
                 else:

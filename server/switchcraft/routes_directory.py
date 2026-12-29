@@ -80,7 +80,10 @@ def register_directory_routes(
         cfg = _ldap_cfg(body if isinstance(body, dict) else {})
         agent = _relay_agent()
         if agent is not None:
-            res = await agents.dispatch(agent.agent_id, "ad_query", {"op": "ping"})
+            status_code, env = await agents.dispatch("ad_query", {"op": "ping"}, preferred_agent_id=agent.agent_id)
+            if status_code != 200:
+                return JSONResponse(env, status_code=status_code)
+            res = env.get("result") if isinstance(env.get("result"), dict) else env
             return {"ok": bool(res.get("ok", True)), "mode": "windows_relay", "agent_id": agent.agent_id, "result": res}
         ldap3 = _try_import_ldap3()
         if not cfg["url"]:
@@ -104,7 +107,14 @@ def register_directory_routes(
         ldap_filter = f"(&(objectClass=user)(|(sAMAccountName=*{safe_q}*)(displayName=*{safe_q}*)))" if safe_q else "(objectClass=user)"
         agent = _relay_agent()
         if agent is not None:
-            res = await agents.dispatch(agent.agent_id, "ad_query", {"op": "users", "filter": ldap_filter, "limit": max(1, min(limit, 200))})
+            status_code, env = await agents.dispatch(
+                "ad_query",
+                {"op": "users", "filter": ldap_filter, "limit": max(1, min(limit, 200))},
+                preferred_agent_id=agent.agent_id,
+            )
+            if status_code != 200:
+                return JSONResponse(env, status_code=status_code)
+            res = env.get("result") if isinstance(env.get("result"), dict) else env
             return {"ok": bool(res.get("ok", True)), "mode": "windows_relay", "filter": ldap_filter, "users": res.get("users", [])}
         cfg = _ldap_cfg()
         ldap3 = _try_import_ldap3()
@@ -128,7 +138,14 @@ def register_directory_routes(
         ldap_filter = f"(&(objectClass=group)(cn=*{safe_q}*))" if safe_q else "(objectClass=group)"
         agent = _relay_agent()
         if agent is not None:
-            res = await agents.dispatch(agent.agent_id, "ad_query", {"op": "groups", "filter": ldap_filter, "limit": max(1, min(limit, 200))})
+            status_code, env = await agents.dispatch(
+                "ad_query",
+                {"op": "groups", "filter": ldap_filter, "limit": max(1, min(limit, 200))},
+                preferred_agent_id=agent.agent_id,
+            )
+            if status_code != 200:
+                return JSONResponse(env, status_code=status_code)
+            res = env.get("result") if isinstance(env.get("result"), dict) else env
             return {"ok": bool(res.get("ok", True)), "mode": "windows_relay", "filter": ldap_filter, "groups": res.get("groups", [])}
         cfg = _ldap_cfg()
         ldap3 = _try_import_ldap3()
@@ -155,9 +172,12 @@ def register_directory_routes(
         agent = _relay_agent()
         if agent is None:
             return JSONResponse({"error": "windows_agent_offline", "message": "Directory write actions require an online 'ad_query' Windows agent."}, status_code=503)
-        res = await agents.dispatch(
-            agent.agent_id,
+        status_code, env = await agents.dispatch(
             "ad_query",
             {"op": action, "dn": dn.strip(), "group_dn": str(body.get("group_dn") or "").strip()},
+            preferred_agent_id=agent.agent_id,
         )
+        if status_code != 200:
+            return JSONResponse(env, status_code=status_code)
+        res = env.get("result") if isinstance(env.get("result"), dict) else env
         return {"ok": bool(res.get("ok", True)), "dn": dn, "action": action, "result": res}

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .core_loader import is_switchcraft_enabled
-from .graph_ops import resolve_graph_token
+from .graph_ops import extract_graph_error, resolve_graph_token_async
 
 _LOGGER = logging.getLogger("switchcraft.entra")
 GRAPH_BASE = "https://graph.microsoft.com/v1.0"
@@ -33,11 +33,11 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
     def _gate() -> JSONResponse | None:
         return None if is_switchcraft_enabled(state) else _disabled()
 
-    def _token(request: Request, body: dict[str, Any] | None = None) -> tuple[str | None, JSONResponse | None]:
+    async def _token(request: Request, body: dict[str, Any] | None = None) -> tuple[str | None, JSONResponse | None]:
         src = dict(body or {})
         if request.headers.get("X-Graph-Token"):
             src.setdefault("token", request.headers["X-Graph-Token"])
-        tok, err = resolve_graph_token(src, state)
+        tok, err = await resolve_graph_token_async(src, state)
         if not tok:
             return None, JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         return tok, None
@@ -46,7 +46,7 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
     async def list_entra_users(request: Request, search: str = "", top: int = 25) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        token, err_resp = _token(request)
+        token, err_resp = await _token(request)
         if err_resp is not None or not token:
             return err_resp
         params: dict[str, Any] = {
@@ -60,7 +60,10 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=_graph_headers(token), timeout=15.0) as client:
                 res = await client.get("/users", params=params)
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "users": res.json().get("value", [])}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Entra list users failed: %s", exc)
@@ -70,14 +73,17 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
     async def list_entra_groups(request: Request, top: int = 50) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        token, err_resp = _token(request)
+        token, err_resp = await _token(request)
         if err_resp is not None or not token:
             return err_resp
         try:
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=_graph_headers(token), timeout=15.0) as client:
                 res = await client.get("/groups", params={"$top": max(1, min(top, 100)), "$select": "id,displayName,mailEnabled,securityEnabled"})
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "groups": res.json().get("value", [])}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Entra list groups failed: %s", exc)
@@ -87,14 +93,17 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
     async def list_entra_licenses(request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        token, err_resp = _token(request)
+        token, err_resp = await _token(request)
         if err_resp is not None or not token:
             return err_resp
         try:
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=_graph_headers(token), timeout=15.0) as client:
                 res = await client.get("/subscribedSkus")
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "licenses": res.json().get("value", [])}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Entra list licenses failed: %s", exc)
@@ -108,7 +117,7 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
         action = str(body.get("action") or "").strip().lower()
         if action not in _ALLOWED_ACTIONS:
             return JSONResponse({"error": "invalid_action", "allowed": sorted(_ALLOWED_ACTIONS)}, status_code=400)
-        token, err_resp = _token(request, body)
+        token, err_resp = await _token(request, body)
         if err_resp is not None or not token:
             return err_resp
         uid_enc = quote(user_id.strip(), safe="")
@@ -135,7 +144,10 @@ def register_entra_routes(router: APIRouter, state: Any, auth_deps: list[Any]) -
                         json={"@odata.id": f"{GRAPH_BASE}/directoryObjects/{uid_enc}"},
                     )
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "user_id": user_id, "action": action}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Entra user action '%s' failed: %s", action, exc)

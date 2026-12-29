@@ -43,6 +43,9 @@ def test_entra_and_exchange_graph_routes(monkeypatch: pytest.MonkeyPatch, tmp_pa
 
     def handler(req: httpx.Request) -> httpx.Response:
         if req.url.path.endswith("/users") and req.method == "GET":
+            if "mail ne null" in str(req.url.params.get("$filter") or ""):
+                assert req.headers.get("ConsistencyLevel") == "eventual"
+                assert req.url.params.get("$count") == "true"
             return httpx.Response(200, json={"value": [{"id": "u1", "displayName": "Alice", "mail": "alice@example.org"}]})
         if req.url.path.endswith("/groups"):
             return httpx.Response(200, json={"value": [{"id": "g1", "displayName": "IT Ops"}]})
@@ -72,11 +75,18 @@ def test_entra_and_exchange_graph_routes(monkeypatch: pytest.MonkeyPatch, tmp_pa
     assert client.post("/api/v1/switchcraft/exchange/onprem/run", json={"cmdlet": "Remove-Mailbox"}).status_code == 400
     assert client.post("/api/v1/switchcraft/exchange/onprem/run", json={"cmdlet": "Get-Mailbox"}).status_code == 503
 
-    # Register capable Windows agent and mock dispatch
+    # Register capable Windows agent and mock dispatch with real signature
     state.switchcraft_agents.register(agent_id="win-ex", hostname="DC01", capabilities=["exchange_ps", "ad_query"])
 
-    async def fake_dispatch(_aid: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:
-        return {"ok": True, "action": action, "users": [], "echo": payload}
+    async def fake_dispatch(
+        action: str,
+        payload: dict[str, Any],
+        *,
+        preferred_agent_id: str | None = None,
+        timeout_s: float = 25.0,
+    ) -> tuple[int, dict[str, Any]]:
+        assert preferred_agent_id == "win-ex"
+        return 200, {"ok": True, "agent_id": preferred_agent_id, "action": action, "result": {"ok": True, "users": [], "echo": payload}}
 
     monkeypatch.setattr(state.switchcraft_agents, "dispatch", fake_dispatch)
     res_ps = client.post("/api/v1/switchcraft/exchange/onprem/run", json={"cmdlet": "Get-Mailbox", "parameters": {"Identity": "alice"}})

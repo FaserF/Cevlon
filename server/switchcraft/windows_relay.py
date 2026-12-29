@@ -238,6 +238,19 @@ class WindowsAgentRegistry:
                     },
                 )
             agent = match
+        else:
+            capable = [rec for rec in online if not rec.capabilities or action in rec.capabilities]
+            if not capable:
+                return (
+                    503,
+                    {
+                        "ok": False,
+                        "error": "no_capable_agent",
+                        "action": action,
+                        "message": f"No online Windows agent advertises capability '{action}'.",
+                    },
+                )
+            agent = capable[0]
 
         if self._dispatcher is not None:
             res = self._dispatcher(agent, action, payload)

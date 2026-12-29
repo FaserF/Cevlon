@@ -145,6 +145,9 @@ def register_generator_routes(
             )
             result["mobileconfig"] = profile
             files["profile.mobileconfig"] = profile
+            if body.get("only_mobileconfig") or str(body.get("format") or "").lower() == "mobileconfig":
+                result["content"] = profile
+                result["filename"] = "profile.mobileconfig"
         return result
 
     @router.post("/generate/winget-manifest", dependencies=auth_deps)

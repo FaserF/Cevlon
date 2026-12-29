@@ -53,9 +53,10 @@ def register_studio_routes(
         day_counts: Counter[str] = Counter()
         now = time.time()
         for entry in history:
-            ts = float(entry.get("created_at") or entry.get("timestamp") or now)
-            if now - ts <= 30 * 86_400:
-                day_key = time.strftime("%Y-%m-%d", time.gmtime(ts))
+            raw_ts = float(entry.get("created_at") or entry.get("timestamp") or now)
+            ts_s = raw_ts / 1000.0 if raw_ts > 1e12 else raw_ts
+            if now - ts_s <= 30 * 86_400:
+                day_key = time.strftime("%Y-%m-%d", time.gmtime(ts_s))
                 day_counts[day_key] += 1
         return {
             "ok": True,
@@ -239,12 +240,21 @@ def register_studio_routes(
             if res is None:
                 return JSONResponse({"ok": False, "error": "gist_not_found"}, status_code=404)
             snap = res.get("snapshot") or {}
+            imported = 0
             for col in ("library", "stacks", "history"):
                 if isinstance(snap.get(col), list):
+                    existing_ids = {str(x.get("id")) for x in store.list_items(col, state=state) if x.get("id")}
                     for item in snap[col]:
-                        if isinstance(item, dict):
-                            store.add_item(col, item, state=state)
-            return {"ok": True, **res}
+                        if not isinstance(item, dict):
+                            continue
+                        item_id = str(item.get("id") or "")
+                        if item_id and item_id in existing_ids:
+                            continue
+                        store.add_item(col, item, state=state)
+                        if item_id:
+                            existing_ids.add(item_id)
+                        imported += 1
+            return {"ok": True, "imported": imported, **res}
         except Exception as exc:  # noqa: BLE001
             _LOGGER.warning("SwitchCraft gist pull failed: %s", exc)
             return JSONResponse({"ok": False, "error": "gist_pull_failed", "message": "Gist pull failed"}, status_code=502)

@@ -12,7 +12,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 from .core_loader import is_switchcraft_enabled
-from .graph_ops import resolve_graph_token
+from .graph_ops import extract_graph_error, resolve_graph_token_async
 from .windows_relay import WindowsAgentRegistry
 
 _LOGGER = logging.getLogger("switchcraft.exchange")
@@ -41,11 +41,11 @@ def register_exchange_routes(
     def _gate() -> JSONResponse | None:
         return None if is_switchcraft_enabled(state) else _disabled()
 
-    def _token(request: Request, body: dict[str, Any] | None = None) -> tuple[str | None, JSONResponse | None]:
+    async def _token(request: Request, body: dict[str, Any] | None = None) -> tuple[str | None, JSONResponse | None]:
         src = dict(body or {})
         if request.headers.get("X-Graph-Token"):
             src.setdefault("token", request.headers["X-Graph-Token"])
-        tok, err = resolve_graph_token(src, state)
+        tok, err = await resolve_graph_token_async(src, state)
         if not tok:
             return None, JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         return tok, None
@@ -54,10 +54,10 @@ def register_exchange_routes(
     async def list_mailboxes(request: Request, top: int = 25) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        token, err_resp = _token(request)
+        token, err_resp = await _token(request)
         if err_resp is not None or not token:
             return err_resp
-        headers = {"Authorization": f"Bearer {token}"}
+        headers = {"Authorization": f"Bearer {token}", "ConsistencyLevel": "eventual"}
         try:
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=headers, timeout=15.0) as client:
                 res = await client.get(
@@ -66,10 +66,14 @@ def register_exchange_routes(
                         "$top": max(1, min(top, 100)),
                         "$select": "id,displayName,mail,userPrincipalName,accountEnabled",
                         "$filter": "mail ne null",
+                        "$count": "true",
                     },
                 )
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "mailboxes": res.json().get("value", [])}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Exchange list mailboxes failed: %s", exc)
@@ -80,7 +84,7 @@ def register_exchange_routes(
         if (resp := _gate()) is not None:
             return resp
         body = await request.json()
-        token, err_resp = _token(request, body)
+        token, err_resp = await _token(request, body)
         if err_resp is not None or not token:
             return err_resp
         payload = {
@@ -95,7 +99,10 @@ def register_exchange_routes(
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=headers, timeout=15.0) as client:
                 res = await client.patch(f"/users/{quote(mailbox_id.strip(), safe='')}/mailboxSettings", json=payload)
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "mailbox_id": mailbox_id, "updated": True}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Exchange OOOF update failed: %s", exc)
@@ -106,7 +113,7 @@ def register_exchange_routes(
         if (resp := _gate()) is not None:
             return resp
         body = await request.json()
-        token, err_resp = _token(request, body)
+        token, err_resp = await _token(request, body)
         if err_resp is not None or not token:
             return err_resp
         sender = str(body.get("from") or "").strip()
@@ -126,7 +133,10 @@ def register_exchange_routes(
             async with httpx.AsyncClient(base_url=GRAPH_BASE, headers=headers, timeout=15.0) as client:
                 res = await client.post(f"/users/{quote(sender, safe='')}/sendMail", json=mail_body)
             if res.status_code >= 400:
-                return JSONResponse({"error": "graph_error", "status": res.status_code}, status_code=502)
+                return JSONResponse(
+                    {"error": "graph_error", "status": res.status_code, "message": extract_graph_error(res)},
+                    status_code=502,
+                )
             return {"ok": True, "from": sender, "to": to_addr}
         except httpx.HTTPError as exc:
             _LOGGER.warning("Exchange sendMail failed: %s", exc)
@@ -151,7 +161,14 @@ def register_exchange_routes(
             )
         params = body.get("parameters") if isinstance(body.get("parameters"), dict) else {}
         try:
-            result = await agents.dispatch(online[0].agent_id, "exchange_ps", {"cmdlet": cmdlet, "parameters": params})
+            status_code, env = await agents.dispatch(
+                "exchange_ps",
+                {"cmdlet": cmdlet, "parameters": params},
+                preferred_agent_id=online[0].agent_id,
+            )
+            if status_code != 200:
+                return JSONResponse(env, status_code=status_code)
+            result = env.get("result") if isinstance(env.get("result"), dict) else env
             return {"ok": bool(result.get("ok", True)), "cmdlet": cmdlet, "result": result}
         except Exception as exc:
             _LOGGER.warning("Exchange on-prem relay failed: %s", exc)

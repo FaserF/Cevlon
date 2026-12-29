@@ -18,7 +18,7 @@ from .core_loader import (
     is_switchcraft_enabled,
     load_packaging_core,
 )
-from .graph_ops import get_intune_client, resolve_graph_token
+from .graph_ops import get_intune_client, resolve_graph_token_async
 from .ops import resolve_artifact_path, save_upload_limited
 from .routes_crud import register_crud_routes
 from .routes_relay import register_windows_relay_routes
@@ -34,6 +34,24 @@ def _disabled() -> JSONResponse:
         status_code=503,
         content={"error": "switchcraft_disabled", "message": "SwitchCraft is disabled."},
     )
+
+
+def _normalize_graph_app(item: dict[str, Any]) -> dict[str, Any]:
+    out = dict(item)
+    out.setdefault("display_name", str(item.get("displayName") or ""))
+    out.setdefault("version", str(item.get("displayVersion") or item.get("productVersion") or ""))
+    out.setdefault("publisher", str(item.get("publisher") or ""))
+    out.setdefault("odata_type", str(item.get("@odata.type") or ""))
+    out.setdefault("last_modified", str(item.get("lastModifiedDateTime") or ""))
+    return out
+
+
+def _normalize_graph_script(item: dict[str, Any]) -> dict[str, Any]:
+    out = dict(item)
+    out.setdefault("display_name", str(item.get("displayName") or ""))
+    out.setdefault("description", str(item.get("description") or ""))
+    out.setdefault("last_modified", str(item.get("lastModifiedDateTime") or ""))
+    return out
 
 
 def register_graph_crud_and_relay_routes(
@@ -66,12 +84,14 @@ def register_graph_crud_and_relay_routes(
         if not load_packaging_core():
             return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async(
+            {"token": request.headers.get("X-Graph-Token", "")}, state, client=client
+        )
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
             apps = await asyncio.to_thread(client.list_apps, token, filter_query=filter_query)
-            return {"ok": True, "apps": apps}
+            return {"ok": True, "apps": [_normalize_graph_app(a) if isinstance(a, dict) else a for a in apps]}
         except Exception as exc:  # noqa: BLE001
             _LOGGER.warning("SwitchCraft graph error: %s", exc)
             return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
@@ -84,7 +104,7 @@ def register_graph_crud_and_relay_routes(
             return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         body = await request.json()
         client = get_intune_client(state)
-        token, err = resolve_graph_token(body, state, client=client)
+        token, err = await resolve_graph_token_async(body, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         action = str(body.get("action") or "list").strip().lower()
@@ -100,9 +120,9 @@ def register_graph_crud_and_relay_routes(
                 return {"ok": True, "assignment": res}
             if action == "search_store":
                 apps = await asyncio.to_thread(client.search_store_apps, token, str(body.get("query") or ""))
-                return {"ok": True, "apps": apps}
+                return {"ok": True, "apps": [_normalize_graph_app(a) if isinstance(a, dict) else a for a in apps]}
             apps = await asyncio.to_thread(client.list_apps, token, filter_query=body.get("filter_query"))
-            return {"ok": True, "apps": apps}
+            return {"ok": True, "apps": [_normalize_graph_app(a) if isinstance(a, dict) else a for a in apps]}
         except KeyError as exc:
             _LOGGER.warning("SwitchCraft missing field: %s", exc)
             return JSONResponse({"error": "missing_field", "message": "Missing required field"}, status_code=400)
@@ -131,7 +151,7 @@ def register_graph_crud_and_relay_routes(
             upload = form.get("file")
             if upload is None or not hasattr(upload, "read"):
                 return JSONResponse({"error": "missing_file"}, status_code=400)
-            token, err = resolve_graph_token({"token": token_hint}, state, client=client)
+            token, err = await resolve_graph_token_async({"token": token_hint}, state, client=client)
             if not token:
                 return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
             orig_name = Path(getattr(upload, "filename", "app.msi") or "app.msi").name
@@ -151,6 +171,21 @@ def register_graph_crud_and_relay_routes(
                         pkg_arg = await asyncio.to_thread(
                             inspect_intunewin_metadata, dest, setup_file_hint=app_info.get("setup_file")
                         )
+                    else:
+                        from faserf_packaging.packers.intunewin_packer import build_intunewin
+
+                        src_dir = Path(tmp) / "src"
+                        out_dir = Path(tmp) / "out"
+                        src_dir.mkdir(exist_ok=True)
+                        staged = src_dir / orig_name
+                        staged.write_bytes(dest.read_bytes())
+                        pkg_arg = await asyncio.to_thread(
+                            build_intunewin,
+                            src_dir,
+                            orig_name,
+                            out_dir,
+                            package_name=str(app_info.get("displayName") or app_info.get("display_name") or orig_name),
+                        )
                     app_id = await asyncio.to_thread(client.create_and_upload_win32_app, token, pkg_arg, app_info)
                     store.add_item(
                         "history", {"kind": "intune_upload", "file_name": orig_name, "app_id": app_id}, state=state
@@ -162,7 +197,7 @@ def register_graph_crud_and_relay_routes(
                     return JSONResponse({"error": "graph_error", "message": "Graph API request failed"}, status_code=502)
 
         body = await request.json()
-        token, err = resolve_graph_token(body, state, client=client)
+        token, err = await resolve_graph_token_async(body, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         artifact_id = str(body.get("artifact_id") or "").strip()
@@ -190,7 +225,7 @@ def register_graph_crud_and_relay_routes(
             return resp
         body = await request.json()
         client = get_intune_client(state)
-        token, err = resolve_graph_token(body, state, client=client)
+        token, err = await resolve_graph_token_async(body, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -205,7 +240,7 @@ def register_graph_crud_and_relay_routes(
         if (resp := _gate()) is not None:
             return resp
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -219,7 +254,7 @@ def register_graph_crud_and_relay_routes(
         if (resp := _gate()) is not None:
             return resp
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -234,7 +269,7 @@ def register_graph_crud_and_relay_routes(
         if (resp := _gate()) is not None:
             return resp
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -249,7 +284,7 @@ def register_graph_crud_and_relay_routes(
             return resp
         body = await request.json()
         client = get_intune_client(state)
-        token, err = resolve_graph_token(body, state, client=client)
+        token, err = await resolve_graph_token_async(body, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -272,11 +307,14 @@ def register_graph_crud_and_relay_routes(
         if not load_packaging_core():
             return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async(
+            {"token": request.headers.get("X-Graph-Token", "")}, state, client=client
+        )
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
-            return {"ok": True, "scripts": await asyncio.to_thread(client.list_scripts, token, kind=kind)}
+            scripts = await asyncio.to_thread(client.list_scripts, token, kind=kind)
+            return {"ok": True, "scripts": [_normalize_graph_script(s) if isinstance(s, dict) else s for s in scripts]}
         except ValueError as exc:
             _LOGGER.warning("SwitchCraft invalid kind: %s", exc)
             return JSONResponse({"error": "invalid_kind", "message": "Invalid resource kind"}, status_code=400)
@@ -292,7 +330,7 @@ def register_graph_crud_and_relay_routes(
             return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         body = await request.json()
         client = get_intune_client(state)
-        token, err = resolve_graph_token(body, state, client=client)
+        token, err = await resolve_graph_token_async(body, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         kind = str(body.get("kind") or "powershell").strip().lower()
@@ -342,7 +380,7 @@ def register_graph_crud_and_relay_routes(
         if (resp := _gate()) is not None:
             return resp
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         try:
@@ -371,7 +409,7 @@ def register_graph_crud_and_relay_routes(
         if not load_packaging_core():
             return JSONResponse({"error": "packaging_core_unavailable"}, status_code=503)
         client = get_intune_client(state)
-        token, err = resolve_graph_token({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
+        token, err = await resolve_graph_token_async({"token": request.headers.get("X-Graph-Token", "")}, state, client=client)
         if not token:
             return JSONResponse({"error": "missing_credentials", "message": err}, status_code=400)
         return {"ok": True, **client.verify_token_permissions(token)}
