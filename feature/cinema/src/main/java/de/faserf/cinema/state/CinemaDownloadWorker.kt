@@ -253,7 +253,7 @@ class CinemaDownloadWorker(
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE,
         )
         val notification = NotificationCompat.Builder(applicationContext, CHANNEL_ID)
-            .setContentTitle(if (isDe) "SmartHome Cinema-Download" else "SmartHome Cinema download")
+            .setContentTitle(if (isDe) "${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema-Download" else "${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema download")
             .setSubText("Cinema")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_download)

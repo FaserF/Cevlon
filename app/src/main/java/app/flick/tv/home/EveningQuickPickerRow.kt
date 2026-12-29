@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import app.flick.tv.R
-import app.flick.tv.ui.components.TvFocusSurface
+import app.flick.tv.ui.components.TvFilterChip
 import app.flick.tv.ui.theme.TvLayout
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.EveningFeedResult
@@ -163,10 +163,10 @@ internal fun EveningQuickPickerRow(
         contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 2.dp, bottom = 2.dp),
     ) {
         itemsIndexed(shownOptions, key = { _, it -> it.id }) { idx, opt ->
-            val active = selectedPresetId == opt.id
-            EveningChipButton(
+            val active = EveningPresetSelector.normalizePresetId(selectedPresetId) == opt.id
+            TvFilterChip(
                 label = stringResource(opt.labelRes),
-                active = active,
+                selected = active,
                 accentColor = if (opt.id == EveningQuickPresets.SURPRISE_ID) Color(0xFFF59E0B) else M3Theme.colorScheme.primary,
                 enabled = enabled,
                 modifier = chipModifier(idx, "jfchip:${opt.id}", false),
@@ -181,9 +181,9 @@ internal fun EveningQuickPickerRow(
             )
         }
         item(key = "weekly_digest_btn") {
-            EveningChipButton(
+            TvFilterChip(
                 label = "✦ ${stringResource(R.string.evening_weekly_digest)}",
-                active = false,
+                selected = false,
                 accentColor = M3Theme.colorScheme.tertiary,
                 enabled = enabled,
                 modifier = chipModifier(shownOptions.size, "jfchip:weekly_digest", true),
@@ -210,39 +210,6 @@ internal fun EveningQuickPickerRow(
                 onOpenDigestItem?.invoke(item)
             },
             onDismiss = { showDigest = false },
-        )
-    }
-}
-
-@Composable
-private fun EveningChipButton(
-    label: String,
-    active: Boolean,
-    accentColor: Color,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit,
-) {
-    TvFocusSurface(
-        onClick = onClick,
-        enabled = enabled,
-        focusedScale = 1.05f,
-        focusedBorderColor = Color.White,
-        focusedBorderWidth = 1.5.dp,
-        focusedGlowColor = accentColor.copy(alpha = 0.45f),
-        focusedGlowElevation = 8.dp,
-        modifier = modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) accentColor.copy(alpha = 0.28f) else M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.60f))
-            .border(1.dp, if (active) accentColor else M3Theme.colorScheme.outlineVariant, RoundedCornerShape(999.dp)),
-    ) {
-        Text(
-            text = label,
-            color = M3Theme.colorScheme.onSurface,
-            fontSize = 11.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
     }
 }

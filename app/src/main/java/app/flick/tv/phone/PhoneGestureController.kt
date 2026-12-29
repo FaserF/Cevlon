@@ -242,6 +242,7 @@ fun Modifier.phoneHomeGestures(
     canTriggerRecentsHold: () -> Boolean = { true },
     sensitivity: PhoneGestureSensitivity = PhoneGestureSensitivity.BALANCED,
     allowSwipeDown: () -> Boolean = { true },
+    allowSwipeUp: () -> Boolean = { true },
     tileSwipeCoordinator: HomeTileSwipeCoordinator? = null,
 ): Modifier = this.pointerInput(sensitivity) {
     val spec = PhoneGestureArbitrator.specFor(sensitivity)
@@ -301,7 +302,8 @@ fun Modifier.phoneHomeGestures(
                 when (axisLock) {
                     GestureAxisLock.HORIZONTAL -> break
                     GestureAxisLock.VERTICAL_UP -> {
-                        if (tileSwipeCoordinator?.isTileSwipeActive == true ||
+                        if (!allowSwipeUp() ||
+                            tileSwipeCoordinator?.isTileSwipeActive == true ||
                             tileSwipeCoordinator?.isInsideSwipeableTile(down.position) == true
                         ) {
                             break

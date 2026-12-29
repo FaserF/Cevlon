@@ -40,7 +40,7 @@
     <string name="cinema_request_4k_seasons">4K / Staffeln anfragen</string>
     <string name="cinema_request_seerr">Über Seerr anfragen</string>
     <string name="cinema_scan_lan">LAN scannen</string>
-    <string name="cinema_qr_resume_hint">Scanne oder öffne diesen Link auf einem beliebigen SmartHome-Launcher-Gerät zum sofortigen Weiterschauen.</string>
+    <string name="cinema_qr_resume_hint">Scanne oder öffne diesen Link auf einem beliebigen %1$s-Gerät zum sofortigen Weiterschauen.</string>
     <string name="cinema_search_catalog">Katalog durchsuchen…</string>
     <string name="cinema_search_all_servers">Filme, Serien, Schauspieler, Regie auf allen Servern suchen…</string>
     <string name="cinema_server_label">Servername</string>

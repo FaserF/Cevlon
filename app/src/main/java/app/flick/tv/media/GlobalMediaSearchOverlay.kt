@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -263,24 +264,14 @@ private fun GlobalFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(999.dp)
-    TvSurface(
+    app.flick.tv.ui.components.TvFilterChip(
+        label = label,
+        selected = selected,
         onClick = onClick,
         modifier = modifier,
-        shape = ClickableSurfaceDefaults.shape(shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) M3ExpressiveTokens.AccentPrimary else Color(0x26FFFFFF),
-            contentColor = if (selected) Color(0xFF070C18) else Color.White,
-            focusedContainerColor = Color.White,
-            focusedContentColor = Color(0xFF070C18),
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-        )
-    }
+        accentColor = M3ExpressiveTokens.AccentPrimary,
+        fontSize = MaterialTheme.typography.labelLarge.fontSize,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+        focusedScale = 1.04f,
+    )
 }

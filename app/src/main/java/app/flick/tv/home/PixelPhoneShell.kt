@@ -316,6 +316,7 @@ fun PixelPhoneShell(
                         canTriggerRecentsHold = { PhoneSystemActions.isAccessibilityEnabled() },
                         sensitivity = phoneCfg.gestureSensitivity,
                         allowSwipeDown = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        allowSwipeUp = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
                         tileSwipeCoordinator = tileSwipeCoordinator,
                     ),
                 ) {

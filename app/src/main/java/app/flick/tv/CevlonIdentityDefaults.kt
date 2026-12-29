@@ -6,19 +6,19 @@ package app.flick.tv
 import de.faserf.common.ProjectIdentityDefaults
 
 object CevlonIdentityDefaults {
-    const val DISPLAY_NAME: String = "Cevlon"
-    const val SHORT_NAME: String = "Cevlon"
-    const val SLUG: String = "cevlon"
-    const val SERVICE_ID: String = "cevlon-hub"
-    const val REPO_SLUG: String = "FaserF/cevlon"
-    const val REPO_URL: String = "https://github.com/FaserF/cevlon"
-    const val PAGES_URL: String = "https://faserf.github.io/cevlon/"
-    const val PAGES_HOST: String = "faserf.github.io/cevlon"
-    const val RELEASES_URL: String = "https://github.com/FaserF/cevlon/releases"
-    const val CHANGELOG_URL: String = "https://github.com/FaserF/cevlon/blob/main/CHANGELOG.md"
-    const val URI_SCHEME: String = "cevlon"
-    const val PACKAGE_ID: String = "de.fabiseitz.launcher"
-    const val VERSION: String = "0.10.2-dev0"
+    val DISPLAY_NAME: String = BuildConfig.APP_DISPLAY_NAME
+    val SHORT_NAME: String = BuildConfig.APP_DISPLAY_NAME
+    val SLUG: String = BuildConfig.APP_SLUG
+    val SERVICE_ID: String = "${BuildConfig.APP_SLUG}-hub"
+    val REPO_SLUG: String = BuildConfig.APP_REPO_SLUG
+    val REPO_URL: String = BuildConfig.APP_REPO_URL
+    val PAGES_URL: String = BuildConfig.APP_PAGES_URL
+    val PAGES_HOST: String = BuildConfig.APP_PAGES_URL.removePrefix("https://").removePrefix("http://").trimEnd('/')
+    val RELEASES_URL: String = "${BuildConfig.APP_REPO_URL}/releases"
+    val CHANGELOG_URL: String = "${BuildConfig.APP_REPO_URL}/blob/main/CHANGELOG.md"
+    val URI_SCHEME: String = BuildConfig.APP_SLUG
+    val PACKAGE_ID: String = BuildConfig.APPLICATION_ID
+    val VERSION: String = BuildConfig.VERSION_NAME
 
     fun apply() {
         ProjectIdentityDefaults.configure(

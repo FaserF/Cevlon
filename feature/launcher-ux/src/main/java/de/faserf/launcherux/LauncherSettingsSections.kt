@@ -246,7 +246,7 @@ internal fun LazyListScope.renderSettingsCategoryItems(
         }
         SettingsCategory.Updates -> {
             item { OsStatusPill("Android TV OS", "Managed via MQTT update entity", true) }
-            item { OsStatusPill("Smart Home Launcher", "GitHub Releases (${cfg.launcherRepo})", true) }
+            item { OsStatusPill(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME, "GitHub Releases (${cfg.launcherRepo})", true) }
             item { OsStatusPill("SmartTube", cfg.smartTubePackage, true) }
             item { OsStatusPill("Google Play Store (Aggregated)", "Batch Play updates via MQTT", true) }
             item { OsSettingRow("Open Core Update Panel", "Check & download signed APK update", Icons.Default.SystemUpdate, onClick = onOpenCoreSettings) }
@@ -275,7 +275,7 @@ internal fun LazyListScope.renderSettingsCategoryItems(
             item { OsSettingRow("Wallpapers, Themes & Profiles", "Open visual customization drawer", Icons.Default.Palette, onClick = onOpenCoreSettings) }
         }
         SettingsCategory.About -> {
-            item { OsStatusPill("App", "Smart Home Launcher", true) }
+            item { OsStatusPill("App", de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME, true) }
             item { OsStatusPill("Maintainer", "@FaserF", true) }
             item {
                 val repoLabel = FaserfGithubLinks.repoUrl(cfg.launcherRepo.ifBlank { ProjectIdentityDefaults.REPO_SLUG })

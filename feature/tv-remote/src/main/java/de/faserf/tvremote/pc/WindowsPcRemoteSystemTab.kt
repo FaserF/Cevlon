@@ -45,7 +45,7 @@ internal fun SystemAndVitalsTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var toastTitle by remember { mutableStateOf("Smart Home Launcher") }
+    var toastTitle by remember { mutableStateOf(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME) }
     var toastBody by remember { mutableStateOf("") }
     var clipboardDraft by remember(state.remoteClipboard) { mutableStateOf(state.remoteClipboard) }
 

@@ -40,7 +40,7 @@
     <string name="cinema_request_4k_seasons">Request 4K / Seasons</string>
     <string name="cinema_request_seerr">Request via Seerr</string>
     <string name="cinema_scan_lan">Scan LAN</string>
-    <string name="cinema_qr_resume_hint">Scan or open this link on any SmartHome Launcher device to resume immediately.</string>
+    <string name="cinema_qr_resume_hint">Scan or open this link on any %1$s device to resume immediately.</string>
     <string name="cinema_search_catalog">Search catalog...</string>
     <string name="cinema_search_all_servers">Search movies, series, actors, directors across all servers...</string>
     <string name="cinema_server_label">Server Label</string>

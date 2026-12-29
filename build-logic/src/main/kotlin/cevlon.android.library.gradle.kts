@@ -8,12 +8,21 @@ plugins {
     id("com.android.library")
 }
 
+private fun resolveAppDisplayName(project: org.gradle.api.Project): String {
+    val identityFile = project.rootProject.file("app-identity.json")
+    if (!identityFile.isFile) return "Cevlon"
+    val match = Regex(""""displayName"\s*:\s*"([^"]+)"""").find(identityFile.readText(Charsets.UTF_8))
+    return match?.groupValues?.getOrNull(1)?.takeIf { it.isNotBlank() } ?: "Cevlon"
+}
+
 extensions.configure<LibraryExtension> {
+    val appDisplayName = resolveAppDisplayName(project)
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
     defaultConfig {
         minSdk = 26
+        manifestPlaceholders["appDisplayName"] = appDisplayName
         val consumerRules = file("consumer-rules.pro")
         if (consumerRules.exists()) {
             consumerProguardFiles(consumerRules)

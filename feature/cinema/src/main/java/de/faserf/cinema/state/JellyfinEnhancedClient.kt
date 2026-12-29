@@ -75,7 +75,7 @@ class JellyfinEnhancedClient(
             }
             header(
                 "Authorization",
-                "MediaBrowser Client=\"SmartHome Cinema\", Device=\"Android\", DeviceId=\"${server.deviceId}\", Version=\"10.0.0\"",
+                "MediaBrowser Client=\"${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema\", Device=\"Android\", DeviceId=\"${server.deviceId}\", Version=\"10.0.0\"",
             )
         }
 

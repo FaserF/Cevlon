@@ -2,7 +2,7 @@
     <string name="nexscore_title">NexScore</string>
     <string name="nexscore_subtitle">Scoreboards, Digital AI Games, Party Decks &amp; Sudoku</string>
     <string name="nexscore_disabled_title">NexScore Plugin Disabled</string>
-    <string name="nexscore_disabled_body">Enable the optional NexScore plugin in Store &amp; Plugins or switch to the FaserF Default preset to launch tabletop games.</string>
+    <string name="nexscore_disabled_body">Enable the optional NexScore plugin in Store &amp; Plugins or switch to the Cevlon Default preset to launch tabletop games.</string>
     <string name="nexscore_tab_hub">Hub</string>
     <string name="nexscore_tab_players">Players</string>
     <string name="nexscore_tab_history">History</string>

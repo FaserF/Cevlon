@@ -65,7 +65,7 @@ class CinemaVaultManager(
         return MediaServerApiClient(
             config = config,
             httpClient = httpClient,
-            clientName = "SmartHome Cinema",
+            clientName = "${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema",
             deviceName = android.os.Build.MODEL.orEmpty().ifBlank { "Android" },
             clientVersion = "8.10.0",
         ).also { clients[config.id] = it }
@@ -269,7 +269,7 @@ class CinemaVaultManager(
     }
 
     private fun buildUserRequest(url: String, token: String, deviceId: String): Request {
-        val auth = "MediaBrowser Client=\"SmartHome Cinema\", Device=\"Android\", DeviceId=\"$deviceId\", Version=\"8.10.0\", Token=\"$token\""
+        val auth = "MediaBrowser Client=\"${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema\", Device=\"Android\", DeviceId=\"$deviceId\", Version=\"8.10.0\", Token=\"$token\""
         return Request.Builder()
             .url(url)
             .header("Authorization", auth)

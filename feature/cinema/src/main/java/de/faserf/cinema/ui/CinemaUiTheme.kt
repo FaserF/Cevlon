@@ -201,7 +201,7 @@ fun CinemaShareLinkDialog(
                 Surface(shape = RoundedCornerShape(10.dp), color = CinemaColors.Bg) {
                     Text(deepLinkUri, color = CinemaColors.Accent, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 }
-                Text(stringResource(R.string.cinema_qr_resume_hint), color = CinemaColors.TextMuted, fontSize = 11.sp)
+                Text(stringResource(R.string.cinema_qr_resume_hint, de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME), color = CinemaColors.TextMuted, fontSize = 11.sp)
             }
         },
         confirmButton = {

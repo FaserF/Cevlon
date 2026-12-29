@@ -391,42 +391,25 @@ internal fun DrawerFilterChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = RoundedCornerShape(999.dp)
-    val bg = if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.08f)
-    val border = if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.14f)
-    Surface(
+    app.flick.tv.ui.components.TvFilterChip(
+        selected = selected,
         onClick = onClick,
         modifier = modifier.height(34.dp),
-        shape = ClickableSurfaceDefaults.shape(shape),
-        colors = ClickableSurfaceDefaults.colors(
-            containerColor = bg,
-            contentColor = M3Theme.colorScheme.onSurface,
-            focusedContainerColor = M3Theme.colorScheme.inverseSurface,
-            focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
-        ),
-        border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, border), shape = shape),
-            focusedBorder = Border(BorderStroke(1.5.dp, Color.White), shape = shape),
-        ),
-        scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
+        accentColor = M3ExpressiveTokens.AccentPrimary,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+        focusedScale = 1.04f,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-        ) {
-            Text(label, fontSize = 11.5.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-            if (count > 0) {
-                Text(
-                    count.toString(),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.14f))
-                        .padding(horizontal = 5.dp, vertical = 1.dp),
-                )
-            }
+        Text(label, fontSize = 11.5.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        if (count > 0) {
+            Text(
+                count.toString(),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (selected) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.38f) else Color.White.copy(alpha = 0.14f))
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            )
         }
     }
 }
