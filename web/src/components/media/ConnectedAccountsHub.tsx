@@ -281,7 +281,7 @@ export function ConnectedAccountsHub({
             onClick={() => void refresh()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-overlay/50 px-3 py-2 text-xs font-medium text-text hover:bg-surface-3"
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} /> Sync
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} /> Sync
           </button>
         </div>
       </div>
