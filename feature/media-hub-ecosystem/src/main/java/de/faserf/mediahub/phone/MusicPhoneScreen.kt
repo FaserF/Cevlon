@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +31,7 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -106,6 +109,7 @@ private enum class MusicPhoneTab(val id: String, val label: String) {
     LIBRARY("library", "Library"),
     RADIO("radio", "Radio"),
     STUDIO("studio", "Studio"),
+    ACCOUNTS("accounts", "Accounts"),
     SEARCH("search", "Search"),
 }
 
@@ -151,67 +155,30 @@ fun MusicPhoneScreen(
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     var activeMood by remember { mutableStateOf("") }
     var moodTracks by remember { mutableStateOf<List<PlaybackTrack>>(emptyList()) }
+    var linkedAccountCount by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(Unit) {
-        controller.connect()
-        controller.refreshHomeAndLibrary()
-        controller.refreshServerMusic()
+        controller.connect(); controller.refreshHomeAndLibrary(); controller.refreshServerMusic()
+        if (configStore != null) {
+            linkedAccountCount = de.faserf.mediahub.accounts.HubAccountsClient(configStore).fetchStatus().takeIf { it.ok }?.connectedCount
+        }
     }
     LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
         controller.restoreLastQueueIfIdle()
     }
 
-    if (expandedPlayer) {
-        ImmersivePlayerOverlay(
-            controller = controller,
-            tier = tier,
-            onCollapse = { expandedPlayer = false },
-            onCastClick = { expandedPlayer = false; showCastPicker = true },
-        )
-        return
-    }
-    activeArtist?.let { artist ->
-        MusicArtistDetailView(
-            artist = artist,
-            activeTrackId = ui.track?.id,
-            onPlayTrack = { t, list -> controller.playTrack(t, list) },
-            onStartRadio = {
-                controller.searchCatalog(artist.name, ui.activeProviderFilter)
-                activeArtist = null
-                activeTab = MusicPhoneTab.SEARCH
-            },
-            onOpenAlbum = { album ->
-                activeArtist = null
-                activeCollection = album
-            },
-            onOpenSimilarArtist = { name ->
-                controller.searchCatalog(name, ui.activeProviderFilter)
-                activeArtist = null
-                activeTab = MusicPhoneTab.SEARCH
-            },
-            onBack = { activeArtist = null },
-            isTv = isTv,
-        )
-        return
-    }
-    activeCollection?.let { col ->
-        de.faserf.mediahub.ui.MusicCollectionDetailView(
-            collection = col,
-            activeTrackId = ui.track?.id,
-            onPlayTrack = { t, list -> controller.playTrack(t, list) },
-            onPlayNext = controller::playNext,
-            onBack = { activeCollection = null },
-        )
-        return
-    }
-
-    BackHandler {
+    val hasSubScreen = expandedPlayer || activeArtist != null || activeCollection != null
+    val hasOverlay = showCastPicker || showQueueSheet || showPluginsSheet || showToolsSheet
+    val backState = rememberPredictiveBackScrubState(enabled = hasOverlay || hasSubScreen || activeTab != MusicPhoneTab.HOME) {
         when {
             showCastPicker -> showCastPicker = false
             showQueueSheet -> showQueueSheet = false
             showPluginsSheet -> showPluginsSheet = false
+            showToolsSheet -> showToolsSheet = false
+            expandedPlayer -> expandedPlayer = false
+            activeArtist != null -> activeArtist = null
+            activeCollection != null -> activeCollection = null
             activeTab != MusicPhoneTab.HOME -> activeTab = MusicPhoneTab.HOME
-            onBack != null -> onBack()
         }
     }
 
@@ -237,6 +204,7 @@ fun MusicPhoneScreen(
         FaserfVirtualTab(MusicPhoneTab.LIBRARY.id, MusicPhoneTab.LIBRARY.label, Icons.Rounded.LibraryMusic),
         FaserfVirtualTab(MusicPhoneTab.RADIO.id, MusicPhoneTab.RADIO.label, Icons.Rounded.Radio),
         FaserfVirtualTab(MusicPhoneTab.STUDIO.id, MusicPhoneTab.STUDIO.label, Icons.Rounded.AutoAwesome),
+        FaserfVirtualTab(MusicPhoneTab.ACCOUNTS.id, MusicPhoneTab.ACCOUNTS.label, Icons.Rounded.Key),
     )
 
     val visualLook = if (ui.amoledBlack) {
@@ -244,6 +212,7 @@ fun MusicPhoneScreen(
     } else {
         FaserfMediaVisualLook.IMMERSIVE
     }
+    val musicRoot: @Composable () -> Unit = {
     FaserfGlassAmbientStage(
         modifier = modifier.fillMaxSize(),
         accentPrimary = ui.palette.vibrant,
@@ -384,6 +353,9 @@ fun MusicPhoneScreen(
                             .distinctBy { "${it.source}:${it.id}" }
 
                         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (configStore != null && linkedAccountCount == 0) {
+                                de.faserf.mediahub.accounts.PhoneZeroAccountsBanner(onOpenAccounts = { activeTab = MusicPhoneTab.ACCOUNTS })
+                            }
                             if (configStore != null && configStore.current.mediaHubConfigured && (combined.isNotEmpty() || !ui.catalogError.contains("401"))) {
                                 LazyRow(
                                     modifier = Modifier.fillMaxWidth(),
@@ -453,42 +425,50 @@ fun MusicPhoneScreen(
                     )
                     MusicPhoneTab.RADIO -> MusicRadioAndPodcastsTabView(controller = controller)
                     MusicPhoneTab.STUDIO -> MusicStudioAndReplayTabView(controller = controller)
+                    MusicPhoneTab.ACCOUNTS -> if (configStore != null) {
+                        de.faserf.mediahub.accounts.PhoneConnectedAccountsTab(configStore, { onOpenSettings?.invoke() }) { if (it.ok) linkedAccountCount = it.connectedCount }
+                    }
                     MusicPhoneTab.SEARCH -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FaserfGlassSearchBar(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            onSubmit = { controller.searchCatalog(searchQuery, ui.activeProviderFilter) },
-                            placeholder = "Search tracks, artists, albums",
-                        )
-                        DiscoverList(
-                            tracks = ui.searchResults,
-                            error = ui.catalogError,
-                            accentColor = musicAccent,
-                            onPlay = { t, list -> controller.playTrack(t, list) },
-                            onPlayNext = controller::playNext,
-                            onAddToQueue = controller::addToQueue,
-                        )
+                        FaserfGlassSearchBar(searchQuery, { searchQuery = it }, { controller.searchCatalog(searchQuery, ui.activeProviderFilter) }, placeholder = "Search tracks, artists, albums")
+                        DiscoverList(ui.searchResults, ui.catalogError, musicAccent, { t, list -> controller.playTrack(t, list) }, controller::playNext, controller::addToQueue)
                     }
                     }
                     }
                 }
             }
         }
-
-        if (showToolsSheet) {
-            MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
-        }
+        if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
         if (showCastPicker) {
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                MusicCastPickerDialog(
-                    bridge = controller.castBridge,
-                    onSelectPeer = { peer -> controller.castCurrentQueueTo(peer) },
-                    onDismiss = { showCastPicker = false },
-                )
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp), contentAlignment = Alignment.Center) {
+                MusicCastPickerDialog(controller.castBridge, onSelectPeer = { controller.castCurrentQueueTo(it) }, onDismiss = { showCastPicker = false })
             }
         }
     }
+    }
+    if (hasSubScreen) {
+        PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, Modifier.fillMaxSize(), rememberIsReducedMotion(), underneathContent = musicRoot) {
+            when {
+                expandedPlayer -> ImmersivePlayerOverlay(controller, tier, onCollapse = { expandedPlayer = false }, onCastClick = { expandedPlayer = false; showCastPicker = true })
+                activeArtist != null -> {
+                    val artist = activeArtist ?: return@PredictiveLayerPeekContainer
+                    MusicArtistDetailView(
+                        artist = artist, activeTrackId = ui.track?.id,
+                        onPlayTrack = { t, list -> controller.playTrack(t, list) },
+                        onStartRadio = { controller.searchCatalog(artist.name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
+                        onOpenAlbum = { album -> activeArtist = null; activeCollection = album },
+                        onOpenSimilarArtist = { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
+                        onBack = { activeArtist = null }, isTv = isTv, handleBack = false,
+                    )
+                }
+                activeCollection != null -> {
+                    val col = activeCollection ?: return@PredictiveLayerPeekContainer
+                    de.faserf.mediahub.ui.MusicCollectionDetailView(
+                        collection = col, activeTrackId = ui.track?.id,
+                        onPlayTrack = { t, list -> controller.playTrack(t, list) },
+                        onPlayNext = controller::playNext, onBack = { activeCollection = null }, handleBack = false,
+                    )
+                }
+            }
+        }
+    } else musicRoot()
 }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.tv
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Equalizer
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -97,6 +100,7 @@ private enum class MusicTvHubTab(val id: String, val label: String) {
     LIBRARY("library", "Library"),
     RADIO("radio", "Radio & Pods"),
     STUDIO("studio", "Studio"),
+    ACCOUNTS("accounts", "Accounts"),
     SEARCH("search", "Search"),
 }
 
@@ -143,6 +147,13 @@ fun MusicAudioTvScreen(
     }
     var isGeneratingMood by remember { mutableStateOf(false) }
     var heroStatus by remember { mutableStateOf("") }
+    var linkedAccountCount by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(configStore) {
+        if (configStore != null) {
+            linkedAccountCount = de.faserf.mediahub.accounts.HubAccountsClient(configStore).fetchStatus().takeIf { it.ok }?.connectedCount
+        }
+    }
 
     val visualLook = if (ui.amoledBlack) {
         FaserfMediaVisualLook.CLASSIC_DARK
@@ -230,57 +241,15 @@ fun MusicAudioTvScreen(
         if (!showFullNowPlaying) onBindFocusAction?.invoke { runCatching { entryFocus.requestFocus() } }
     }
 
-    if (showFullNowPlaying) {
-        val ctx = LocalContext.current
-        TvNowPlayingScreen(
-            controller = controller,
-            onBack = { showFullNowPlaying = false },
-            onToggleAudioOnly = {
-                ctx.sendBroadcast(android.content.Intent("de.faserf.launcher.ACTION_TCL_AUDIO_ONLY").setPackage(ctx.packageName))
-            },
-        )
-        return
-    }
-    activeArtist?.let { artist ->
-        MusicArtistDetailView(
-            artist = artist,
-            activeTrackId = ui.track?.id,
-            onPlayTrack = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
-            onStartRadio = {
-                controller.startTunedRadio(listOf(artist.name))
-                activeArtist = null
-                showFullNowPlaying = true
-            },
-            onOpenAlbum = { album ->
-                activeArtist = null
-                activeCollection = album
-            },
-            onOpenSimilarArtist = { name ->
-                controller.searchCatalog(name, ui.activeProviderFilter)
-                activeArtist = null
-                activeTab = MusicTvHubTab.SEARCH
-            },
-            onBack = { activeArtist = null },
-            isTv = true,
-        )
-        return
-    }
-    activeCollection?.let { col ->
-        MusicCollectionDetailView(
-            collection = col,
-            activeTrackId = ui.track?.id,
-            onPlayTrack = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
-            onPlayNext = controller::playNext,
-            onBack = { activeCollection = null },
-        )
-        return
-    }
-
-    BackHandler {
+    val hasSubScreen = showFullNowPlaying || activeArtist != null || activeCollection != null
+    val backState = rememberPredictiveBackScrubState(enabled = showCastPicker || showToolsSheet || hasSubScreen || activeTab != MusicTvHubTab.HOME) {
         when {
             showCastPicker -> showCastPicker = false
+            showToolsSheet -> showToolsSheet = false
+            showFullNowPlaying -> showFullNowPlaying = false
+            activeArtist != null -> activeArtist = null
+            activeCollection != null -> activeCollection = null
             activeTab != MusicTvHubTab.HOME -> activeTab = MusicTvHubTab.HOME
-            else -> onBackHome()
         }
     }
 
@@ -306,10 +275,12 @@ fun MusicAudioTvScreen(
         FaserfVirtualTab(MusicTvHubTab.LIBRARY.id, MusicTvHubTab.LIBRARY.label, Icons.Rounded.LibraryMusic),
         FaserfVirtualTab(MusicTvHubTab.RADIO.id, MusicTvHubTab.RADIO.label, Icons.Rounded.Radio),
         FaserfVirtualTab(MusicTvHubTab.STUDIO.id, MusicTvHubTab.STUDIO.label, Icons.Rounded.Equalizer),
+        FaserfVirtualTab(MusicTvHubTab.ACCOUNTS.id, MusicTvHubTab.ACCOUNTS.label, Icons.Rounded.Key),
     )
 
     val ctx = LocalContext.current
     val backdropUrl = focusedRec?.artworkUrl ?: ui.track?.artworkUrl
+    val tvMusicRoot: @Composable () -> Unit = {
     FaserfGlassAmbientStage(
         backdropContent = if (!backdropUrl.isNullOrBlank()) {
             {
@@ -377,32 +348,37 @@ fun MusicAudioTvScreen(
         ) {
             Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp).focusRequester(entryFocus)) {
                 when (activeTab) {
-                    MusicTvHubTab.HOME, MusicTvHubTab.LIBRARY -> ShelvesAndLibrarySection(
-                        ui = ui,
-                        isLibrary = activeTab == MusicTvHubTab.LIBRARY,
-                        onRetry = controller::refreshHomeAndLibrary,
-                        onOpenQrLogin = onOpenQrLogin,
-                        onPlay = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
-                        discovery = discovery,
-                        aiPlaylistShelf = aiPlaylistShelf,
-                        activeMood = activeMood,
-                        isGeneratingMood = isGeneratingMood,
-                        onSelectMood = ::triggerMoodMix,
-                        onRecFocused = { focusedRec = it },
-                        onPlayRec = { playRecItem(it) },
-                        heroContent = {
-                            MusicHeroSpotlight(
-                                item = focusedRec ?: discovery?.hero,
-                                activeMood = activeMood,
-                                sourceLabel = discovery?.source.orEmpty(),
-                                statusNote = heroStatus,
-                                isGenerating = isGeneratingMood,
-                                onPlayMix = { playRecItem(it) },
-                                onSearchNative = ::searchNativeItem,
-                                onGenerateMoodMix = { triggerMoodMix(activeMood) },
-                            )
-                        },
-                    )
+                    MusicTvHubTab.HOME, MusicTvHubTab.LIBRARY -> Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (configStore != null && activeTab == MusicTvHubTab.HOME && linkedAccountCount == 0) {
+                            de.faserf.mediahub.accounts.TvZeroAccountsBanner(onOpenAccounts = { activeTab = MusicTvHubTab.ACCOUNTS })
+                        }
+                        ShelvesAndLibrarySection(
+                            ui = ui,
+                            isLibrary = activeTab == MusicTvHubTab.LIBRARY,
+                            onRetry = controller::refreshHomeAndLibrary,
+                            onOpenQrLogin = onOpenQrLogin,
+                            onPlay = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
+                            discovery = discovery,
+                            aiPlaylistShelf = aiPlaylistShelf,
+                            activeMood = activeMood,
+                            isGeneratingMood = isGeneratingMood,
+                            onSelectMood = ::triggerMoodMix,
+                            onRecFocused = { focusedRec = it },
+                            onPlayRec = { playRecItem(it) },
+                            heroContent = {
+                                MusicHeroSpotlight(
+                                    item = focusedRec ?: discovery?.hero,
+                                    activeMood = activeMood,
+                                    sourceLabel = discovery?.source.orEmpty(),
+                                    statusNote = heroStatus,
+                                    isGenerating = isGeneratingMood,
+                                    onPlayMix = { playRecItem(it) },
+                                    onSearchNative = ::searchNativeItem,
+                                    onGenerateMoodMix = { triggerMoodMix(activeMood) },
+                                )
+                            },
+                        )
+                    }
                     MusicTvHubTab.SAMPLES -> LocalTvSection(ui, controller) { t, q ->
                         controller.playTrack(t, q)
                         showFullNowPlaying = true
@@ -414,6 +390,13 @@ fun MusicAudioTvScreen(
                     MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q ->
                         controller.playTrack(t, q)
                         showFullNowPlaying = true
+                    }
+                    MusicTvHubTab.ACCOUNTS -> if (configStore != null) {
+                        de.faserf.mediahub.accounts.TvConnectedAccountsTab(
+                            configStore = configStore,
+                            onOpenQrLogin = onOpenQrLogin,
+                            onStatusUpdated = { if (it.ok) linkedAccountCount = it.connectedCount },
+                        )
                     }
                     MusicTvHubTab.STUDIO -> LazyColumn(
                         modifier = Modifier.fillMaxSize(),
@@ -453,44 +436,31 @@ fun MusicAudioTvScreen(
             de.faserf.mediahub.phone.MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = { showFullNowPlaying = true }, onDismiss = { showToolsSheet = false })
         }
     }
-}
-
-@Composable
-private fun TvFloatingMiniPlayerPill(
-    track: PlaybackTrack?,
-    isPlaying: Boolean,
-    onOpen: () -> Unit,
-    onTogglePlay: () -> Unit,
-) {
-    if (track == null) return
-    val ctx = LocalContext.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)
-            .clip(RoundedCornerShape(999.dp))
-            .background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.82f))
-            .faserfFocus(RoundedCornerShape(999.dp), accent = M3ExpressiveTokens.AccentPrimary)
-            .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        AsyncImage(
-            model = remember(track.artworkUrl, ctx) {
-                ImageRequest.Builder(ctx).data(track.artworkUrl).size(96, 96).build()
-            },
-            contentDescription = track.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
-        )
-        Column(modifier = Modifier.weight(1f)) {
-            Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
-        IconButton(onClick = onTogglePlay, modifier = Modifier.size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)) {
-            Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = Color.White)
-        }
     }
+    if (hasSubScreen) {
+        PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, Modifier.fillMaxSize(), rememberIsReducedMotion(), underneathContent = tvMusicRoot) {
+            when {
+                showFullNowPlaying -> TvNowPlayingScreen(controller, onBack = { showFullNowPlaying = false }, onToggleAudioOnly = { ctx.sendBroadcast(android.content.Intent("de.faserf.launcher.ACTION_TCL_AUDIO_ONLY").setPackage(ctx.packageName)) }, handleBack = false)
+                activeArtist != null -> {
+                    val artist = activeArtist ?: return@PredictiveLayerPeekContainer
+                    MusicArtistDetailView(
+                        artist = artist, activeTrackId = ui.track?.id,
+                        onPlayTrack = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
+                        onStartRadio = { controller.startTunedRadio(listOf(artist.name)); activeArtist = null; showFullNowPlaying = true },
+                        onOpenAlbum = { album -> activeArtist = null; activeCollection = album },
+                        onOpenSimilarArtist = { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicTvHubTab.SEARCH },
+                        onBack = { activeArtist = null }, isTv = true, handleBack = false,
+                    )
+                }
+                activeCollection != null -> {
+                    val col = activeCollection ?: return@PredictiveLayerPeekContainer
+                    MusicCollectionDetailView(
+                        collection = col, activeTrackId = ui.track?.id,
+                        onPlayTrack = { t, q -> controller.playTrack(t, q); showFullNowPlaying = true },
+                        onPlayNext = controller::playNext, onBack = { activeCollection = null }, handleBack = false,
+                    )
+                }
+            }
+        }
+    } else tvMusicRoot()
 }
