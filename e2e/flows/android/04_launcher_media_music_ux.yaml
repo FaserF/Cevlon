@@ -45,7 +45,7 @@ steps:
   - snapshot:
       name: android_phone_launcher_dock
   - navigate:
-      route: media
+      route: media_hub
   - snapshot:
       name: android_phone_media_ux
   - navigate:

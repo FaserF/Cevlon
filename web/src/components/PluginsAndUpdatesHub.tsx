@@ -11,6 +11,7 @@ import {
   toggleExtensionState,
   type SyncedPluginItem,
 } from "../lib/pluginsApi";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { PluginsSyncView } from "./PluginsSyncView";
 import { UpdatesHubPanel } from "./UpdatesHubPanel";
 
@@ -76,15 +77,28 @@ export function PluginsAndUpdatesHub({
 
   useEffect(() => {
     if (typeof window === "undefined" || typeof WebSocket === "undefined") return;
+    const win = window as {
+      FaserfDemo?: unknown;
+      __FASERF_DEMO_CONFIG__?: unknown;
+      __FASERF_DEMO_RUNTIME_LOADED__?: boolean;
+    };
+    if (win.FaserfDemo || win.__FASERF_DEMO_CONFIG__ || win.__FASERF_DEMO_RUNTIME_LOADED__) return;
     let ws: WebSocket | null = null;
-    try {
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      ws = new WebSocket(`${proto}//${window.location.host}/api/ws/updates`);
-      ws.onmessage = () => void refreshUpdateCount();
-    } catch {
-      // Ignore WS errors in environments without backend WS
-    }
-    return () => ws?.close();
+    let cancelled = false;
+    void hasSessionAuth().then((authed) => {
+      if (cancelled || !authed) return;
+      try {
+        const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${proto}//${window.location.host}/api/ws/updates`);
+        ws.onmessage = () => void refreshUpdateCount();
+      } catch {
+        // Ignore WS errors in environments without backend WS
+      }
+    });
+    return () => {
+      cancelled = true;
+      ws?.close();
+    };
   }, [refreshUpdateCount]);
 
   const handleSyncNow = async () => {
