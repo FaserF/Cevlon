@@ -323,6 +323,7 @@ jobs:
           DEMO_URL: "http://127.0.0.1:18200"
           ADDON_API_TOKEN: "ci-e2e-ephemeral-token"
           API_TOKEN: "ci-e2e-ephemeral-token"
+          MEDIA_HUB_STRICT_AUTH: "1"
           MOBILE_LINK_TOKEN: "ci-e2e-ephemeral-token"
         run: |
           mkdir -p "$DATA_DIR"
