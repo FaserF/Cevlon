@@ -218,7 +218,14 @@ class PhoneSystemAndCalcSearchProvider(
                             val action = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) Settings.Panel.ACTION_VOLUME else Settings.ACTION_SOUND_SETTINGS
                             launchIntent(Intent(action))
                         }
-                        "dnd" -> { onCloseDrawer(); launchIntent(Intent("android.settings.ZEN_MODE_SETTINGS")) }
+                        "dnd" -> {
+                            if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+                                val next = if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()) "off" else "on"
+                                de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride(next, originDeviceId = "search")
+                            } else {
+                                onCloseDrawer(); launchIntent(Intent("android.settings.ZEN_MODE_SETTINGS"))
+                            }
+                        }
                         "lock" -> { onCloseDrawer(); PhoneSystemActions.tryLockScreen() }
                     }
                 },

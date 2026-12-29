@@ -88,6 +88,14 @@ class DesktopAppController(
     val secretsVersion: StateFlow<Int> = _secretsVersion.asStateFlow()
     internal fun bumpSecretsVersion() { _secretsVersion.value++ }
     val okHttpClient: OkHttpClient get() = http
+    val dnd = de.faserf.desktop.dnd.DesktopDndCoordinator(
+        http = http,
+        hubBaseUrlProvider = { _state.value.preferences.launcherAccountBaseUrl.ifBlank { _state.value.preferences.mediaHubBaseUrl } },
+        hubTokenProvider = { getSecret("launcher_bearer_token") },
+        optedOutProvider = { _state.value.preferences.dndOptOut },
+        syncEnabledProvider = { _state.value.preferences.dndSyncWithHub },
+        respectOsDndProvider = { _state.value.preferences.respectFocusAssist },
+    )
     @Volatile var onTrayNotification: ((String, String) -> Unit)? = null
     val phoneLink = DesktopPhoneLinkClient(
         http = http,
@@ -97,7 +105,9 @@ class DesktopAppController(
         secretSetter = { key, value ->
             scope.launch { runCatching { secretStore.put(key, value.toByteArray(Charsets.UTF_8)) } }
         },
-        onToastNotify = { title, body -> onTrayNotification?.invoke(title, body) },
+        onToastNotify = { title, body ->
+            if (!dnd.shouldSuppressNotification()) onTrayNotification?.invoke(title, body)
+        },
     )
     val hubApi = DesktopHubApiClient(
         http = http,

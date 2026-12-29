@@ -143,6 +143,29 @@ object ChargingAmbientPriorityBuilder {
             artist.isEmpty() -> "♪ $title"
             else -> "♪ $title · $artist"
         }
-        return ChargingAmbientDisplay(batteryLine, isMinimalIdle = !urgentOrActive, priorityItems = pills.take(MAX_PILLS), mediaLine = mediaLine)
+        val focusLine = if (input.focusActive) {
+            val mode = input.focusModeLabel.ifBlank { if (de) "Fokus" else "Focus" }
+            val until = input.focusUntilLabel.takeIf { it.isNotBlank() }?.let { if (de) " · bis $it" else " · until $it" }.orEmpty()
+            "🌙 $mode$until"
+        } else null
+        val standby = input.standbyNightMode || (input.isCharging && input.focusActive)
+        val filteredPills = if (standby) pills.filter { it.level == AmbientPriorityLevel.CRITICAL || it.id == "next_alarm" } else pills
+        val capped = buildList {
+            if (focusLine != null && standby) {
+                add(AmbientPriorityPill("focus_status", "🌙", input.focusModeLabel.ifBlank { if (de) "Fokus" else "Focus" }, input.focusUntilLabel.takeIf { it.isNotBlank() }?.let { if (de) "bis $it" else "until $it" }.orEmpty(), AmbientPriorityLevel.INFO, "#DC2626"))
+            }
+            if (input.pendingDigestCount > 0 && !standby) {
+                add(AmbientPriorityPill("digest_pending", "📬", if (de) "${input.pendingDigestCount} im Digest" else "${input.pendingDigestCount} in Digest", "", AmbientPriorityLevel.INFO, "#A78BFA"))
+            }
+            addAll(filteredPills)
+        }.take(MAX_PILLS)
+        return ChargingAmbientDisplay(
+            batteryLine = batteryLine,
+            isMinimalIdle = if (standby) capped.isEmpty() else !urgentOrActive,
+            priorityItems = capped,
+            mediaLine = if (standby) null else mediaLine,
+            standbyNightMode = standby,
+            focusLine = focusLine,
+        )
     }
 }

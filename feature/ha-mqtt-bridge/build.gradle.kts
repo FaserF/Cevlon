@@ -16,6 +16,7 @@ dependencies {
     implementation(libs.faserf.notify.android)
     api(libs.faserf.updater.core)
     implementation(libs.faserf.updater.shizuku)
+    implementation(libs.shizuku.provider)
     implementation(libs.faserf.updater.root)
     implementation(libs.faserf.virtual.apps.core)
     implementation(libs.androidx.core.ktx)

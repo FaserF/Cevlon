@@ -410,6 +410,16 @@ class UniversalHandoffCoordinator(
                                 webUrl = nested.optString("web_url").takeIf { it.isNotBlank() },
                                 pullFromDeviceId = event.raw.optString("source_device").takeIf { it.isNotBlank() },
                             )
+                            de.faserf.hamqtt.dnd.CevlonDndCoordinator.handoffVolumeCapPctOrNull()?.let { capPct ->
+                                val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                                am?.let { audio ->
+                                    val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                                    val maxSafe = (max * capPct) / 100
+                                    if (audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > maxSafe) {
+                                        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, maxSafe, 0)
+                                    }
+                                }
+                            }
                             onIncomingMediaHandoff?.invoke(payload)
                         }
                     }

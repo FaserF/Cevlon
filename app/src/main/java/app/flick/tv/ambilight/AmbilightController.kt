@@ -283,9 +283,10 @@ class AmbilightController(
                     brightnessEngine.shouldSend(prevBri, target.brightnessPct)
 
                 if ((colorChanged || briChanged) && budget.canConsume(cfg.ambilightDailyBudget, 1)) {
-                    val sendBri = if (cfg.ambilightDynamicBrightness || prevBri == null) {
+                    val rawBri = if (cfg.ambilightDynamicBrightness || prevBri == null) {
                         target.brightnessPct.coerceAtLeast(target.spec.minBrightnessPct)
                     } else null
+                    val sendBri = rawBri?.let { if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()) (it * 0.55f).toInt().coerceAtLeast(target.spec.minBrightnessPct) else it }
                     val ok = haClient.setColor(
                         entities = listOf(id),
                         color = smoothed,

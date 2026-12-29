@@ -71,7 +71,8 @@ object SystemSignalsCollector {
         val (batPct, charging, tempC, chargeMin) = readBattery(context)
         val (alarmLabel, alarmMs) = readNextAlarm(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        val dnd = nm?.let { it.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL } == true
+        val osDnd = nm?.let { it.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL } == true
+        val dnd = de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice() || osDnd
         val airplane = runCatching {
             Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
         }.getOrDefault(false)

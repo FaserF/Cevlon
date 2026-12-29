@@ -407,6 +407,7 @@ internal fun buildOsAndLauncherSections(
                     ),
                     buildRecommendationSettingsEntry(configStore, onEditRecFilterField),
                     buildEyeCareSettingsEntry(context, tuningStore, onMessage),
+                    app.flick.tv.dnd.buildDndSettingsEntry(context, onMessage),
                     SettingsEntry.Toggle(
                         id = "auto_backup",
                         title = "Auto Backup to Media Hub",

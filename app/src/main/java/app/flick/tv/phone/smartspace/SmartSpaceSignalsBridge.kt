@@ -117,9 +117,15 @@ object SmartSpaceSignalsBridge {
             )
         }
         if (deviceEnabled && input.dndActive) {
+            val st = de.faserf.hamqtt.dnd.CevlonDndCoordinator.status.value
+            val label = if (st.active) {
+                if (german) st.focusMode.displayDe else st.focusMode.displayEn
+            } else {
+                if (german) "Ruhe" else "DND"
+            }
             chips += SmartSpaceTelemetryChip(
                 id = "chip_dnd",
-                label = if (german) "Ruhe" else "DND",
+                label = label,
                 iconKey = "night",
                 action = SmartSpaceChipAction.OPEN_NOTIFICATIONS,
                 isWarning = false,

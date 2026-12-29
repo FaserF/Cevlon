@@ -313,9 +313,12 @@ class EyeCareEcosystemCoordinator(
             val deltaMin = ((nowMs - lastWellbeingTickMs) / 60_000L).toInt().coerceIn(0, 2)
             if (deltaMin > 0) {
                 lastWellbeingTickMs = nowMs
+                val dndActive = de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice()
                 val suppression = PresenceSuppression(
                     cinema = state.cinemaPaused || (isTv && usage?.suppressedByContext == true),
-                    quietHours = zdt.hour >= 23 || zdt.hour < 6,
+                    quietHours = dndActive || de.faserf.hamqtt.dnd.CevlonDndCoordinator.isInWindDown() || zdt.hour >= 23 || zdt.hour < 6,
+                    dndActive = dndActive,
+                    dndPauseShorts = de.faserf.hamqtt.dnd.CevlonDndCoordinator.isPauseShortsActive(),
                 )
                 val dueEnvs = wellbeingSync.evaluateTick(
                     deltaMinutes = deltaMin, nowMs = nowMs, suppression = suppression,

@@ -449,8 +449,24 @@ object AutomationRuntimeBridge {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
                 ActionStepResult("set_volume", true, "${spec.volumePercent}%")
             }
-            AudioControlKind.ENABLE_DND -> { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); ActionStepResult("enable_dnd", nm.isNotificationPolicyAccessGranted) }
-            AudioControlKind.DISABLE_DND -> { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL); ActionStepResult("disable_dnd", nm.isNotificationPolicyAccessGranted) }
+            AudioControlKind.ENABLE_DND -> {
+                if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+                    de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride("on", originDeviceId = "automation")
+                    ActionStepResult("enable_dnd", true, "cevlon_dnd")
+                } else {
+                    if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                    ActionStepResult("enable_dnd", nm.isNotificationPolicyAccessGranted)
+                }
+            }
+            AudioControlKind.DISABLE_DND -> {
+                if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+                    de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride("off", originDeviceId = "automation")
+                    ActionStepResult("disable_dnd", true, "cevlon_dnd")
+                } else {
+                    if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                    ActionStepResult("disable_dnd", nm.isNotificationPolicyAccessGranted)
+                }
+            }
         }
     }
 

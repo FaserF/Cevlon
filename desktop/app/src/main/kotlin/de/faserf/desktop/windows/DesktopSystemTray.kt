@@ -29,6 +29,9 @@ class DesktopSystemTray(
     private val onOpenSwitchCraft: () -> Unit = onShowWindow,
     private val onOpenSettings: () -> Unit = onShowWindow,
     private val onCheckUpdates: (() -> Unit)? = null,
+    private val onToggleFocusDnd: (() -> Unit)? = null,
+    private val focusDndLabelProvider: (() -> String)? = null,
+    private val isFocusDndActive: () -> Boolean = { false },
     private val iconPathProvider: () -> Path? = { AppWindow.resolveBrandIconPath("tray.ico") },
 ) : Closeable {
     @Volatile private var nativeTray: Win32SystemTray? = null
@@ -93,6 +96,15 @@ class DesktopSystemTray(
         if (onCheckUpdates != null) {
             add(TrayMenuItem(id = 115, label = "Check for Updates", onClick = onCheckUpdates))
         }
+        if (onToggleFocusDnd != null) {
+            add(
+                TrayMenuItem(
+                    id = 116,
+                    label = focusDndLabelProvider?.invoke() ?: "Focus / DND — Toggle",
+                    onClick = onToggleFocusDnd,
+                ),
+            )
+        }
         add(TrayMenuItem.separator(108))
         add(TrayMenuItem(id = 109, label = "Continuity: Pull to Here", onClick = onPullToHere))
         add(
@@ -145,15 +157,22 @@ class DesktopSystemTray(
         message: String,
         mutedApps: Set<String> = emptySet(),
         respectFocusAssist: Boolean = true,
-    ): Boolean = WindowsToastBridge.showToast(
-        title = title,
-        body = message,
-        appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
-        appLabel = LauncherWindowsSupport.APP_LABEL,
-        mutedApps = mutedApps,
-        respectFocusAssist = respectFocusAssist,
-        fallbackTrayNotify = { t, b -> showNotification(t, b) },
-    )
+        urgent: Boolean = false,
+    ): Boolean {
+        if (!urgent && isFocusDndActive()) {
+            showNotification(title, message)
+            return false
+        }
+        return WindowsToastBridge.showToast(
+            title = title,
+            body = message,
+            appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
+            appLabel = LauncherWindowsSupport.APP_LABEL,
+            mutedApps = mutedApps,
+            respectFocusAssist = respectFocusAssist,
+            fallbackTrayNotify = { t, b -> showNotification(t, b) },
+        )
+    }
 
     /** Fallback notification hook when Windows toast bridge falls back to tray tooltip update. */
     fun showNotification(title: String, message: String) {

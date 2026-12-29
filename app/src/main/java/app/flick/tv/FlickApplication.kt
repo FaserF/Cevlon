@@ -52,6 +52,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
     override fun onCreate() {
         super.onCreate()
         val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
+        runCatching { rikka.shizuku.ShizukuProvider.enableMultiProcessSupport(procName == packageName) }
         if (procName.endsWith(":dream")) {
             if (android.os.Build.VERSION.SDK_INT >= 28) {
                 runCatching { android.webkit.WebView.setDataDirectorySuffix("dream") }
@@ -102,6 +103,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             if (ecosystem.isPluginActiveFast("eye-care-wellbeing")) {
                 runCatching { ecosystem.eyeCare.start() }
             }
+            runCatching { de.faserf.hamqtt.dnd.CevlonDndCoordinator.init(this@FlickApplication, ecosystem.configStore) }
             runCatching { CinemaWatchNextSyncWorker.schedulePeriodic(this@FlickApplication) }
             runCatching { app.flick.tv.backup.AutoBackupScheduler.syncWithConfig(this@FlickApplication) }
             runCatching { app.flick.tv.diagnostics.LauncherIssueReporterBridge.processPendingAsync(this@FlickApplication) }
@@ -127,10 +129,40 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     val eco = ecosystem.configStore.current
                     val plCfg = de.faserf.hamqtt.phonelink.PhoneLinkConfigStore(this@FlickApplication)
                     plCfg.syncFromEcosystem(eco.hermesHubUrl.ifBlank { eco.hermesUrl }, eco.hermesToken)
-                    if (plCfg.enabled) {
+                    if (plCfg.enabled && !eco.mqttConfigured) {
                         de.faserf.hamqtt.phonelink.PhoneLinkService.start(this@FlickApplication)
                     }
                 }
+            }
+            runCatching {
+                de.faserf.hamqtt.HaMqttUnifiedControlHelper.unifiedPushRegisteredProvider = { ctx ->
+                    app.flick.tv.notifications.LauncherNtfyWakeReceiver.isUnifiedPushRegistered(ctx)
+                }
+                de.faserf.hamqtt.HaMqttUnifiedControlHelper.onIncomingControlEvent = { eventType, payloadJson ->
+                    ecosystem.serverHandoffClient.ingestMqttRawEvent(eventType, payloadJson)
+                }
+            }
+            runCatching {
+                ForegroundSocketGate(
+                    scope = appScope,
+                    onEnterForeground = {
+                        runCatching { runtime.homeAssistant.resume() }
+                        runCatching { runtime.bridge.resume() }
+                        runCatching { ecosystem.serverHandoffClient.connectWebSocket() }
+                        runCatching {
+                            val cfg = ecosystem.configStore.current
+                            if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
+                                ecosystem.meshWsClient.connect(cfg.haUrl, cfg.haToken, cfg.deviceId, cfg.mediaHubToken)
+                            }
+                        }
+                    },
+                    onEnterBackground = {
+                        runCatching { runtime.homeAssistant.pause() }
+                        runCatching { runtime.bridge.pause() }
+                        runCatching { ecosystem.meshWsClient.disconnect() }
+                        runCatching { ecosystem.serverHandoffClient.disconnectWebSocket() }
+                    },
+                ).register(this@FlickApplication)
             }
             runCatching {
                 val isDe = de.faserf.common.FaserfLocaleManager.resolveLocale(
