@@ -4,6 +4,8 @@ package app.flick.tv.cast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import de.faserf.common.FaserfRuntimeConfig
@@ -45,6 +47,15 @@ fun TvCastOnlyHostOverlay(
         )
     }
     val platformBridge = remember { object : TvPlatformBridge {} }
+    val activeCastHost = AndroidExternalCastHost.activeInstance
+    val ytCodeFlow = activeCastHost?.youtubePairingCode
+    val ytCode = if (ytCodeFlow != null) ytCodeFlow.collectAsState().value else ""
+    val mergedPills = buildList {
+        addAll(subtlePills)
+        if (config.castOnly.showYoutubePairingCodeOnAmbient && ytCode.isNotBlank()) {
+            add(TvAmbientPill(id = "yt_code", label = "YT Code: $ytCode"))
+        }
+    }.take(3)
     val ambientState = TvAmbientState(
         deviceName = config.deviceName.ifBlank { "Android TV" },
         backdropUrl = backdropUrl,
@@ -57,7 +68,7 @@ fun TvCastOnlyHostOverlay(
         language = config.appLanguage.ifBlank { "en" },
         companionHintUrl = companionHintUrl,
         activeReceivers = receivers.activeProtocolLabels(),
-        subtlePills = subtlePills.take(3),
+        subtlePills = mergedPills,
         showExitHint = true,
     )
     CompositionLocalProvider(LocalTvPlatformBridge provides platformBridge) {

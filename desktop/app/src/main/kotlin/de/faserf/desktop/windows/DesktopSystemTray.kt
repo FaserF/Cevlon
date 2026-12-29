@@ -32,6 +32,9 @@ class DesktopSystemTray(
     private val onToggleFocusDnd: (() -> Unit)? = null,
     private val focusDndLabelProvider: (() -> String)? = null,
     private val isFocusDndActive: () -> Boolean = { false },
+    private val onEnterCastOnly: (() -> Unit)? = null,
+    private val onEnterTvMode: (() -> Unit)? = null,
+    private val onExitToDesktop: (() -> Unit)? = null,
     private val iconPathProvider: () -> Path? = { AppWindow.resolveBrandIconPath("tray.ico") },
 ) : Closeable {
     @Volatile private var nativeTray: Win32SystemTray? = null
@@ -80,6 +83,15 @@ class DesktopSystemTray(
             ),
         )
         add(TrayMenuItem(id = 102, label = "Play / Pause", onClick = onRemotePlayPause))
+        if (onEnterCastOnly != null) {
+            add(TrayMenuItem(id = 117, label = "Enter Cast-Only Mode (Fullscreen)", onClick = onEnterCastOnly))
+        }
+        if (onEnterTvMode != null) {
+            add(TrayMenuItem(id = 118, label = "Switch to TV Big Picture", onClick = onEnterTvMode))
+        }
+        if (onExitToDesktop != null) {
+            add(TrayMenuItem(id = 119, label = "Switch to Desktop Mode", onClick = onExitToDesktop))
+        }
         if (onToggleRemoteAgent != null) {
             add(
                 TrayMenuItem(

@@ -40,11 +40,10 @@ import de.faserf.desktop.DesktopCache
 import de.faserf.desktop.i18n.DesktopI18n
 import de.faserf.desktop.i18n.LocalDesktopI18n
 import de.faserf.desktop.i18n.tr
-import de.faserf.desktop.shell.DesktopSettingsPillarId
 import de.faserf.desktop.shell.FaserfHeroBanner
 import de.faserf.desktop.shell.FaserfScrollableColumn
-import de.faserf.desktop.shell.SettingsTopPillarSpec
 import de.faserf.desktop.shell.faserfPointerHand
+import de.faserf.updater.ui.shared.UpdatePillBadge
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopHotkeyConfig
 import de.faserf.desktop.state.DesktopPreferences
@@ -110,7 +109,19 @@ fun SettingsView(
             remoteSession.stop()
         }
     }
-    var activePillar by remember { mutableStateOf(DesktopSettingsPillarId.GENERAL) }
+    var activePillar by remember { mutableStateOf(DesktopSettingsGroupId.GENERAL) }
+    val pendingNavRequest by DesktopSettingsNavigationState.pending.collectAsState()
+    LaunchedEffect(pendingNavRequest?.seq) {
+        val req = pendingNavRequest ?: return@LaunchedEffect
+        activePillar = req.pillar
+        req.hubTab?.let { controller.unifiedUpdateEngine.selectTab(it) }
+        DesktopSettingsNavigationState.consume()
+    }
+    val updState by controller.updateManager.state.collectAsState()
+    val pluginStoreState by controller.pluginHost.state.collectAsState()
+    val pendingUpdateBadge = remember(updState, state.preferences, pluginStoreState) {
+        controller.unifiedUpdateEngine.buildUiState(updState, state.preferences, pluginStoreState).pendingUpdateCount
+    }
     var mediaHubUrl by remember(state.preferences.mediaHubBaseUrl) { mutableStateOf(state.preferences.mediaHubBaseUrl) }
     var accountUrl by remember(state.preferences.launcherAccountBaseUrl) { mutableStateOf(state.preferences.launcherAccountBaseUrl) }
     var accountToken by remember { mutableStateOf(controller.getSecret("launcher_bearer_token")) }
@@ -189,37 +200,56 @@ fun SettingsView(
             return@FaserfScrollableColumn
         }
 
-        // v12.3 unified 4-group Settings (+ OS Settings shortcut).
+        // 5-pillar Settings: General · Appearance · Connections · Plugins & Updates · Advanced (+ OS Settings shortcut).
         FlowRow(
             modifier = Modifier.fillMaxWidth().testTag("settings/pillars"),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            val osShortcut = SettingsTopPillarSpec.desktopPillars.firstOrNull { it.id == DesktopSettingsPillarId.OS_SETTINGS }
-            val renderedPillars = listOfNotNull(osShortcut) + SettingsTopPillarSpec.unifiedDesktopGroups.sortedBy { it.id.order }
-            for (pillar in renderedPillars) {
-                val selected = activePillar == pillar.id
+            for (pillar in DesktopSettingsGroupId.renderedOrder) {
+                val selected = activePillar == pillar
+                val badge = if (pillar == DesktopSettingsGroupId.PLUGINS_UPDATES && pendingUpdateBadge > 0) {
+                    pendingUpdateBadge
+                } else {
+                    0
+                }
+                val content: @Composable () -> Unit = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(pillar.label)
+                        if (badge > 0) {
+                            UpdatePillBadge(
+                                text = if (badge > 99) "99+" else "$badge",
+                                containerColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.error,
+                                contentColor = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.testTag("badge/plugins_updates"),
+                            )
+                        }
+                    }
+                }
                 if (selected) {
                     Button(
-                        modifier = Modifier.testTag("pillar/${pillar.id.wireId}"),
-                        onClick = { activePillar = pillar.id },
-                    ) { Text(pillar.label) }
+                        modifier = Modifier.testTag("pillar/${pillar.wireId}"),
+                        onClick = { activePillar = pillar },
+                    ) { content() }
                 } else {
                     OutlinedButton(
-                        modifier = Modifier.testTag("pillar/${pillar.id.wireId}"),
-                        onClick = { activePillar = pillar.id },
-                    ) { Text(pillar.label) }
+                        modifier = Modifier.testTag("pillar/${pillar.wireId}"),
+                        onClick = { activePillar = pillar },
+                    ) { content() }
                 }
             }
         }
 
         when (activePillar) {
-            DesktopSettingsPillarId.OS_SETTINGS -> {
+            DesktopSettingsGroupId.OS_SETTINGS -> {
                 WindowsSettingsDeepLinksCard()
                 WindowsPermissionsPanel(preferences = state.preferences, controller = controller)
             }
 
-            DesktopSettingsPillarId.GENERAL, DesktopSettingsPillarId.LAUNCHER_SETTINGS -> {
+            DesktopSettingsGroupId.GENERAL -> {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(
@@ -302,10 +332,13 @@ fun SettingsView(
                         OutlinedButton(onClick = { controller.updatePreferences { it.copy(hotkeys = DesktopHotkeyConfig()) } }) { Text(tr("desk_reset_hotkeys")) }
                     }
                 }
+
+                DesktopPluginSettingsSection(group = DesktopSettingsGroupId.GENERAL, controller = controller)
             }
 
-            DesktopSettingsPillarId.APPEARANCE -> {
+            DesktopSettingsGroupId.APPEARANCE -> {
                 de.faserf.desktop.style.DesktopWallpaperStylePanel()
+                DesktopBigPictureSettingsCard(prefs = state.preferences, controller = controller)
 
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -326,9 +359,11 @@ fun SettingsView(
                         }
                     }
                 }
+
+                DesktopPluginSettingsSection(group = DesktopSettingsGroupId.APPEARANCE, controller = controller)
             }
 
-            DesktopSettingsPillarId.CONNECTIONS, DesktopSettingsPillarId.IN_APP_SETTINGS -> {
+            DesktopSettingsGroupId.CONNECTIONS -> {
                 RemoteAgentSettingsPanel(
                     state = remoteAgentState,
                     callbacks = remoteAgentCallbacks,
@@ -373,10 +408,14 @@ fun SettingsView(
                     }
                 }
 
-                PluginStoreView(controller = controller)
+                DesktopPluginSettingsSection(group = DesktopSettingsGroupId.CONNECTIONS, controller = controller)
             }
 
-            DesktopSettingsPillarId.ADVANCED, DesktopSettingsPillarId.UPDATES, DesktopSettingsPillarId.ABOUT -> {
+            DesktopSettingsGroupId.PLUGINS_UPDATES -> {
+                DesktopUpdatesPanel(controller = controller, showHeader = false)
+            }
+
+            DesktopSettingsGroupId.ADVANCED -> {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(tr("desk_ui_advanced_conn_player"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
@@ -402,7 +441,7 @@ fun SettingsView(
                     }
                 }
                 DesktopBackupRestoreCard(state = state, controller = controller)
-                DesktopUpdatesPanel(controller = controller)
+                DesktopPluginSettingsSection(group = DesktopSettingsGroupId.ADVANCED, controller = controller)
                 AboutPillarCard()
             }
         }
@@ -410,7 +449,7 @@ fun SettingsView(
 }
 
 @Composable
-private fun ToggleRow(label: String, checked: Boolean, tag: String? = null, onCheckedChange: (Boolean) -> Unit) {
+internal fun ToggleRow(label: String, checked: Boolean, tag: String? = null, onCheckedChange: (Boolean) -> Unit) {
     val rowMod = if (tag != null) Modifier.fillMaxWidth().testTag(tag) else Modifier.fillMaxWidth()
     Row(modifier = rowMod, horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = DesktopColors.TextPrimary)

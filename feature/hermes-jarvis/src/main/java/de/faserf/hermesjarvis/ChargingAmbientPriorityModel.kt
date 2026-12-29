@@ -38,6 +38,11 @@ data class ChargingAmbientInput(
     val activeLiveUpdateTitle: String = "",
     val activeLiveUpdateDetail: String = "",
     val activeLiveUpdateChip: String = "",
+    val focusActive: Boolean = false,
+    val focusModeLabel: String = "",
+    val focusUntilLabel: String = "",
+    val standbyNightMode: Boolean = false,
+    val pendingDigestCount: Int = 0,
 )
 
 data class ChargingAmbientDisplay(
@@ -45,6 +50,8 @@ data class ChargingAmbientDisplay(
     val isMinimalIdle: Boolean,
     val priorityItems: List<AmbientPriorityPill>,
     val mediaLine: String?,
+    val standbyNightMode: Boolean = false,
+    val focusLine: String? = null,
 )
 
 /**

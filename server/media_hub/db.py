@@ -115,6 +115,11 @@ _SQLITE_DDL = [
         played_at REAL DEFAULT 0,
         synced_at REAL DEFAULT 0
     )""",
+    """CREATE TABLE IF NOT EXISTS plugin_hub_state (
+        state_key TEXT PRIMARY KEY,
+        payload_json TEXT NOT NULL,
+        updated_at REAL NOT NULL
+    )""",
 ]
 
 _MYSQL_DDL = [
@@ -215,6 +220,11 @@ _MYSQL_DDL = [
         listened_sec DOUBLE DEFAULT 0,
         played_at DOUBLE DEFAULT 0,
         synced_at DOUBLE DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS plugin_hub_state (
+        state_key VARCHAR(191) PRIMARY KEY,
+        payload_json LONGTEXT NOT NULL,
+        updated_at DOUBLE NOT NULL
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
 ]
 

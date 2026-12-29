@@ -289,14 +289,49 @@ class PullRequest(BaseModel):
     room: str = Field(default="", max_length=64)
 
 
+CONNECT_CONTROL_ACTIONS: frozenset[str] = frozenset(
+    {
+        "play",
+        "pause",
+        "seek",
+        "stop",
+        "status",
+        "next",
+        "previous",
+        "volume",
+        "volume_delta",
+        "mute",
+        "queue_add",
+        "queue_reorder",
+        "queue_remove",
+        "play_next",
+        "select_audio_track",
+        "select_subtitle_track",
+        "select_quality",
+        "set_shuffle",
+        "set_repeat",
+        "transfer_output",
+    }
+)
+
+
 class HandoffControlRequest(BaseModel):
-    """Uniform playback control routed to the active protocol adapter."""
+    """Uniform Spotify/SmartTube Connect playback control routed to the active Virtual App."""
 
     target_id: str = Field(min_length=1, max_length=128)
-    action: str = Field(min_length=1, max_length=32)  # play|pause|seek|stop|volume|status
+    action: str = Field(min_length=1, max_length=32)
     protocol: HandoffProtocol | None = None
     position_ms: int | None = Field(default=None, ge=0)
     volume: float | None = Field(default=None, ge=0.0, le=1.0)
+    volume_delta: float | None = Field(default=None, ge=-1.0, le=1.0)
+    target_app: str = Field(default="", max_length=64)
+    track_id: str = Field(default="", max_length=128)
+    queue_item: dict[str, Any] | None = None
+    from_index: int | None = Field(default=None, ge=0)
+    to_index: int | None = Field(default=None, ge=0)
+    shuffle: bool | None = None
+    repeat_mode: str = Field(default="", max_length=16)
+    extra: dict[str, Any] = Field(default_factory=dict)
 
 
 class ProximityEvent(BaseModel):

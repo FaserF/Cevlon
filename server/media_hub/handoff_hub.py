@@ -487,9 +487,10 @@ class HandoffHub:
                 return await self.dlna.set_volume(req.target_id, req.volume)
         if proto == HandoffProtocol.MATTER_CASTING:
             return await self.matter.media_playback_command(req.target_id, req.action, position_ms=req.position_ms or 0)
-        if proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.HOME_ASSISTANT):
+        if proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.HOME_ASSISTANT, HandoffProtocol.SERVER_RELAY):
             pb_hub = getattr(self.state, "playback_hub", None)
             if pb_hub is not None and hasattr(pb_hub, "broadcast_event"):
-                sent = await pb_hub.broadcast_event("remote_control", {"target_device": req.target_id, "protocol": proto.value, "action": req.action, "position_ms": req.position_ms, "volume": req.volume})
+                payload = {**req.model_dump(exclude_none=True), "target_device": req.target_id, "protocol": proto.value}
+                sent = await pb_hub.broadcast_event("remote_control", payload)
                 return {"ok": sent > 0, "ws_broadcast_clients": sent, "target_id": req.target_id, "action": req.action}
         return {"ok": False, "error": f"Control unsupported for {proto.value}:{req.action}"}

@@ -27,6 +27,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 class DesktopExternalCastHost(
     private val dataDir: File,
     private val deviceNameProvider: () -> String,
+    private val initialYoutubeScreenIdProvider: () -> String = { "" },
+    private val onYoutubeScreenIdAllocated: (String) -> Unit = {},
     private val onEvent: (IncomingExternalCastEvent) -> Unit,
     private val playbackStateProvider: () -> ExternalCastPlaybackState = { ExternalCastPlaybackState() },
 ) : Closeable {
@@ -42,8 +44,30 @@ class DesktopExternalCastHost(
 
     @Volatile var currentConfig: CastReceiverConfig = CastReceiverConfig()
         private set
+    @Volatile var youtubePairingCode: String = ""
+        private set
+    @Volatile var pairedYoutubeClients: List<String> = emptyList()
+        private set
 
-    private val callback = ExternalCastReceiverCallback { event -> onEvent(event) }
+    private val callback = ExternalCastReceiverCallback { event ->
+        when (event) {
+            is IncomingExternalCastEvent.PairingCodeUpdated -> youtubePairingCode = event.code
+            is IncomingExternalCastEvent.RemoteClientsUpdated -> pairedYoutubeClients = event.clientNames
+            else -> Unit
+        }
+        onEvent(event)
+    }
+
+    fun refreshYoutubePairingCode(): String? = youtubeLounge?.refreshPairingCode()?.also { youtubePairingCode = it }
+
+    fun resetYoutubePairing(): String? = youtubeLounge?.resetAndUnlinkAll()?.also {
+        youtubePairingCode = it
+        pairedYoutubeClients = emptyList()
+    }
+
+    fun publishPlaybackState(state: ExternalCastPlaybackState) {
+        youtubeLounge?.publishPlaybackState(state)
+    }
 
     fun applyConfig(config: CastReceiverConfig) {
         currentConfig = config
@@ -60,7 +84,9 @@ class DesktopExternalCastHost(
             if (youtubeLounge == null) {
                 youtubeLounge = YouTubeLoungeReceiver(
                     deviceName = devName,
+                    initialScreenId = initialYoutubeScreenIdProvider(),
                     callback = callback,
+                    onScreenIdAllocated = onYoutubeScreenIdAllocated,
                 ).also {
                     runCatching { it.start() }
                         .onFailure { err -> DesktopLog.w(TAG, err) { "YouTube Lounge receiver failed to start" } }

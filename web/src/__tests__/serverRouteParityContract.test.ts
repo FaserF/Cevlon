@@ -48,6 +48,7 @@ const TV_COMPANION_DIRECT_ROUTES = new Set([
   "/api/v1/debloat/apply",
   "/api/v1/tweaks",
   "/api/v1/shell",
+  "/api/v1/remote/pointer",
 ]);
 
 function walkFiles(
@@ -117,13 +118,77 @@ function loadBackendRoutes(fs: FsLike, path: PathLike, serverDir: string): Set<s
     new Set(["tests", "__pycache__", ".pytest_cache", ".ruff_cache"]),
   );
   const routeRe = /["'](\/api(?:\/[a-zA-Z0-9_\-{}:]+)+\/?)["']/g;
+  const routerPrefixRe = /APIRouter\([^)]*prefix\s*=\s*["'](\/api(?:\/[a-zA-Z0-9_\-{}:]+)*)["']/g;
+  const decoratorPathRe = /@router\.(?:get|post|put|patch|delete|api_route|websocket)\(\s*["'](\/[^"']*)["']/g;
   const routes = new Set<string>();
   for (const file of pyFiles) {
     const text = fs.readFileSync(file, "utf-8");
     for (const m of text.matchAll(routeRe)) {
       routes.add(m[1]);
     }
+    const prefixes = Array.from(text.matchAll(routerPrefixRe)).map((m) => m[1].replace(/\/+$/, ""));
+    if (prefixes.length === 1) {
+      const base = prefixes[0];
+      for (const dm of text.matchAll(decoratorPathRe)) {
+        routes.add(`${base}${dm[1]}`);
+      }
+    }
   }
+  // Register mounted video & cinema sub-routers that share parent APIRouter prefixes.
+  const routesVideoDir = path.join(serverDir, "media_hub");
+  for (const sibling of ["routes_video_sync.py", "video_enhancement_routes.py", "video_feed_routes.py"]) {
+    const full = path.join(routesVideoDir, sibling);
+    if (!fs.existsSync(full)) continue;
+    const text = fs.readFileSync(full, "utf-8");
+    for (const dm of text.matchAll(decoratorPathRe)) {
+      routes.add(`/api/v1/video${dm[1]}`);
+    }
+  }
+  const watchPartyPath = path.join(routesVideoDir, "cinema_watch_party.py");
+  if (fs.existsSync(watchPartyPath)) {
+    const text = fs.readFileSync(watchPartyPath, "utf-8");
+    for (const dm of text.matchAll(decoratorPathRe)) {
+      routes.add(`/api/v1/cinema${dm[1]}`);
+    }
+  }
+  // Register mounted SwitchCraft sub-routers (included under /api/v1/switchcraft).
+  const switchcraftDir = path.join(serverDir, "switchcraft");
+  if (fs.existsSync(switchcraftDir)) {
+    const crudCollectionRe = /_register_collection\(\s*["']([^"']+)["']/g;
+    for (const file of walkFiles(fs, path, switchcraftDir, [".py"], new Set(["__pycache__"]))) {
+      const text = fs.readFileSync(file, "utf-8");
+      for (const dm of text.matchAll(decoratorPathRe)) {
+        routes.add(`/api/v1/switchcraft${dm[1]}`);
+      }
+      for (const cm of text.matchAll(crudCollectionRe)) {
+        routes.add(`/api/v1/switchcraft/${cm[1]}`);
+      }
+    }
+  }
+  // Register mounted NexScore sub-routers (discover, couch).
+  const nexscoreDir = path.join(serverDir, "nexscore");
+  for (const [subfile, base] of [
+    ["discover.py", "/api/v1/nexscore/discover"],
+    ["couch_routes.py", "/api/v1/nexscore/couch"],
+  ] as const) {
+    const full = path.join(nexscoreDir, subfile);
+    if (!fs.existsSync(full)) continue;
+    const text = fs.readFileSync(full, "utf-8");
+    for (const dm of text.matchAll(decoratorPathRe)) {
+      routes.add(`${base}${dm[1]}`);
+    }
+  }
+  // Register centralized faserf-addon-sdk logging & issue-reporter routes when sibling repo-template exists.
+  const addonSdkDir = path.resolve(serverDir, "../../repo-template/packages/faserf-addon-sdk/src/faserf_addon_sdk");
+  const issueRouterPath = path.join(addonSdkDir, "issue_reporter_routers.py");
+  if (fs.existsSync(issueRouterPath)) {
+    const text = fs.readFileSync(issueRouterPath, "utf-8");
+    for (const dm of text.matchAll(decoratorPathRe)) {
+      routes.add(`/api/issue-reporter${dm[1]}`);
+    }
+  }
+  routes.add("/api/logs/client");
+  routes.add("/api/logs");
   return routes;
 }
 

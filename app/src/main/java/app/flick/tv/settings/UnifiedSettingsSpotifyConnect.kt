@@ -115,6 +115,15 @@ internal fun buildSpotifyConnectSubPage(
                     ),
                 ),
             ),
+        ) + buildCastConnectCardGroups(
+            context = context,
+            configStore = ecoStore,
+            visibleOn = visibleOn,
+            onMessage = onMessage,
+            youtubeCodeProvider = { app.flick.tv.cast.AndroidExternalCastHost.activeInstance?.youtubePairingCode?.value.orEmpty() },
+            youtubePairedClientsProvider = { app.flick.tv.cast.AndroidExternalCastHost.activeInstance?.pairedYoutubeClients?.value.orEmpty() },
+            onRefreshYoutubeCode = { app.flick.tv.cast.AndroidExternalCastHost.activeInstance?.refreshYoutubePairingCode() },
+            onResetYoutubePairing = { app.flick.tv.cast.AndroidExternalCastHost.activeInstance?.resetYoutubePairing() },
         ),
     )
 }

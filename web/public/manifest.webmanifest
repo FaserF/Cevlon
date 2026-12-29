@@ -120,6 +120,14 @@
       "url": "./#switchcraft"
     },
     {
+      "name": "Cast-Only Mode",
+      "url": "./?mode=cast-only"
+    },
+    {
+      "name": "TV Big Picture",
+      "url": "./?mode=tv"
+    },
+    {
       "name": "NexScore",
       "url": "./#nexscore"
     },

@@ -72,5 +72,68 @@ class CastOnlyAndShareHandoffTest {
         val xml = candidates.first { it.isFile }.readText(Charsets.UTF_8)
         assert(xml.contains("rikka.shizuku.ShizukuProvider")) { "Missing ShizukuProvider" }
         assert(xml.contains("moe.shizuku.manager.permission.API_V23")) { "Missing Shizuku manager permission" }
+        assert(xml.contains("CevlonMediaRoute2ProviderService")) { "Missing MediaRoute2ProviderService" }
+        assert(xml.contains("BIND_MEDIA_ROUTE_2_SERVICE")) { "Missing BIND_MEDIA_ROUTE_2_SERVICE" }
+    }
+
+    @Test
+    fun `native virtual app cast router honors android defaults and custom overrides`() {
+        val prefs = de.faserf.cast.receivers.ProtocolTargetPreferences()
+        assertEquals(
+            de.faserf.cast.receivers.VirtualAppCastTarget.VIDEO_HUB,
+            de.faserf.cast.receivers.NativeVirtualAppCastRouter.resolveTarget(
+                de.faserf.cast.receivers.IncomingExternalCastEvent.PlayYouTubeVideo("abc123"),
+                prefs,
+            ),
+        )
+        assertEquals(
+            de.faserf.cast.receivers.VirtualAppCastTarget.MUSIC_HUB,
+            de.faserf.cast.receivers.NativeVirtualAppCastRouter.resolveTarget(
+                de.faserf.cast.receivers.IncomingExternalCastEvent.PlayUrl("dlna_dmr", "http://example.invalid/a.flac"),
+                prefs,
+            ),
+        )
+        val override = prefs.copy(dlnaTarget = de.faserf.cast.receivers.VirtualAppCastTarget.CINEMA)
+        assertEquals(
+            de.faserf.cast.receivers.VirtualAppCastTarget.CINEMA,
+            de.faserf.cast.receivers.NativeVirtualAppCastRouter.resolveTarget(
+                de.faserf.cast.receivers.IncomingExternalCastEvent.PlayUrl("dlna_dmr", "http://example.invalid/a.flac"),
+                override,
+            ),
+        )
+    }
+
+    @Test
+    fun `media route2 bridge stores enabled toggles and callbacks cleanly`() {
+        var selected: Pair<String, String>? = null
+        var volume = -1
+        var released = false
+        CevlonMediaRoute2Bridge.outputSwitcherEnabledProvider = { true }
+        CevlonMediaRoute2Bridge.hardwareVolumeEnabledProvider = { true }
+        CevlonMediaRoute2Bridge.onSelectTarget = { id, name -> selected = id to name }
+        CevlonMediaRoute2Bridge.onSetVolume = { volume = it }
+        CevlonMediaRoute2Bridge.onReleaseSession = { released = true }
+
+        CevlonMediaRoute2Bridge.onSelectTarget("tv-1", "Living TV")
+        CevlonMediaRoute2Bridge.onSetVolume(65)
+        CevlonMediaRoute2Bridge.onReleaseSession()
+
+        assertEquals("tv-1" to "Living TV", selected)
+        assertEquals(65, volume)
+        assertEquals(true, released)
+        assertEquals(true, CevlonMediaRoute2Bridge.outputSwitcherEnabledProvider())
+    }
+
+    @Test
+    fun `android external cast host exposes empty default state and closes cleanly`() {
+        val host = AndroidExternalCastHost(
+            deviceNameProvider = { "Test TV" },
+            onEvent = {},
+        )
+        AndroidExternalCastHost.activeInstance = host
+        assertEquals("", AndroidExternalCastHost.activeInstance?.youtubePairingCode?.value)
+        assertEquals(emptyList<String>(), AndroidExternalCastHost.activeInstance?.pairedYoutubeClients?.value)
+        host.close()
+        assertEquals(null, AndroidExternalCastHost.activeInstance)
     }
 }

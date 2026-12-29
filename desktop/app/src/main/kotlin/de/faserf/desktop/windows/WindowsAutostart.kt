@@ -56,12 +56,31 @@ object WindowsAutostart {
         }.getOrNull()
     }
 
-    fun setEnabled(enabled: Boolean, exePath: String = resolveExecutablePath()): Boolean {
+    fun buildAutostartArgs(
+        startupMode: String = "desktop",
+        startFullscreen: Boolean = false,
+        startMinimized: Boolean = true,
+    ): String = when (startupMode.trim().lowercase()) {
+        "cast_only", "cast-only", "castonly" -> "--cast-only --fullscreen"
+        "tv", "big_picture", "tv_big_picture" -> if (startFullscreen) "--tv-os --fullscreen" else "--tv-os"
+        else -> when {
+            startFullscreen -> "--fullscreen"
+            startMinimized -> "--minimized"
+            else -> ""
+        }
+    }
+
+    fun setEnabled(
+        enabled: Boolean,
+        exePath: String = resolveExecutablePath(),
+        launchArgs: String = "--minimized",
+    ): Boolean {
         if (!isWindows()) return false
         return runCatching {
             if (enabled) {
                 val dataDir = """C:\ProgramData\FaserF\${DesktopProjectIdentity.exeName}"""
-                val taskCmd = "\"$exePath\" --minimized --data-dir \"$dataDir\""
+                val argsSuffix = launchArgs.trim().takeIf { it.isNotEmpty() }?.let { " $it" }.orEmpty()
+                val taskCmd = "\"$exePath\"$argsSuffix --data-dir \"$dataDir\""
                 val taskCreated = runCatching {
                     val proc = ProcessBuilder(
                         "schtasks.exe",
@@ -81,7 +100,7 @@ object WindowsAutostart {
                 val ok = if (taskCreated) {
                     true
                 } else {
-                    WindowsRegistry.setString(WindowsRegistry.Root.CURRENT_USER, RUN_KEY, VALUE_NAME, "\"$exePath\" --minimized")
+                    WindowsRegistry.setString(WindowsRegistry.Root.CURRENT_USER, RUN_KEY, VALUE_NAME, "\"$exePath\"$argsSuffix")
                 }
                 if (ok) removeLegacyAutostart()
                 ok

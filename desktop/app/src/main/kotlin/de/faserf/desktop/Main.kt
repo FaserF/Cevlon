@@ -163,6 +163,32 @@ fun main(args: Array<String>) {
             appScope.launch { controller.phoneLink.pullClipboard() }
         },
     )
+    val prefs0 = controller.state.value.preferences
+    val launchPlan = de.faserf.desktop.windows.WindowsLaunchPlan.resolve(
+        cliTvOs = cli.tvOs,
+        cliCastOnly = cli.castOnly,
+        cliFullscreen = cli.fullscreen,
+        cliUiModeOverride = cli.uiModeOverride,
+        prefStartupMode = prefs0.startupMode,
+        prefStartFullscreen = prefs0.startFullscreen,
+        prefMonitorTarget = prefs0.fullscreenMonitorTarget,
+        rememberedX = prefs0.rememberedMonitorX,
+        rememberedY = prefs0.rememberedMonitorY,
+    )
+    if (launchPlan.enterCastOnly) {
+        controller.isTvOsSession = true
+        controller.updatePreferences { it.copy(castOnlyMode = true) }
+        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
+    } else if (launchPlan.enterTvMode) {
+        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
+    }
+    val windowsCastRuntime = de.faserf.desktop.windows.WindowsCastAndBigPictureRuntime(
+        controller = controller,
+        onWakeWindow = { appWindow.show() },
+        onEnterFullscreen = { target, remembered -> appWindow.setFullscreen(true, target, remembered) },
+        onExitFullscreenIfAuto = { appWindow.setFullscreen(false) },
+    )
+    de.faserf.desktop.ui.tv.LinuxTvHostWiring.onCaptureMonitorOrigin = { appWindow.captureCurrentWindowOrigin() }
     val remoteAgent = DesktopRemoteAgentController(
         dataDir = DesktopCache.dataDirectory(),
         initialPreset = controller.state.value.preferences.activePreset,
@@ -174,10 +200,6 @@ fun main(args: Array<String>) {
             )
         },
     ).also { DesktopRemoteAgentController.activeInstance = it }
-    val spotifyConnect = de.faserf.desktop.audio.DesktopSpotifyConnectReceiver(
-        dataDir = DesktopCache.dataDirectory().toFile(),
-        deviceNameProvider = { "${DesktopProjectIdentity.displayName} PC" },
-    )
     val controlServer = if (!controlApiEnabled) null else {
         val target = DesktopControlTarget(controller)
         val dispatcher = ControlDispatcher(target)
@@ -234,6 +256,9 @@ fun main(args: Array<String>) {
             controller.updateManager.checkNow(userInitiated = true)
             appWindow.show()
         },
+        onEnterCastOnly = { windowsCastRuntime.enterCastOnlyMode(autoFullscreen = true) },
+        onEnterTvMode = { windowsCastRuntime.enterTvBigPicture(autoFullscreen = true) },
+        onExitToDesktop = { windowsCastRuntime.exitToDesktop() },
     )
 
     var exitCode = 0
@@ -242,7 +267,7 @@ fun main(args: Array<String>) {
         if (!closedOnce.compareAndSet(false, true)) return
         runCatching { nativeCoordinator.close() }
         runCatching { singleInstanceIpc.close() }
-        runCatching { spotifyConnect.stop() }
+        runCatching { windowsCastRuntime.close() }
         runCatching { controlServer?.close() }
         runCatching { remoteAgent.close() }
         runCatching { tray.close() }
@@ -262,7 +287,15 @@ fun main(args: Array<String>) {
     }
 
     try {
-        appWindow.run(widthDp = 1280, heightDp = 780, startHidden = cli.minimized) {
+        val targetMode = de.faserf.desktop.shell.MonitorTargetMode.fromWire(launchPlan.monitorTarget.wire)
+        appWindow.run(
+            widthDp = 1280,
+            heightDp = 780,
+            startHidden = cli.minimized,
+            startFullscreen = launchPlan.startFullscreen,
+            monitorTarget = targetMode,
+            rememberedPoint = launchPlan.rememberedOrigin,
+        ) {
             val styleState by DesktopWallpaperStyleStore.state.collectAsState()
             val isDark = styleState.style.themeMode != MaterialYouThemeMode.LIGHT
             appWindow.SyncDarkTitleBar(isDark)
@@ -291,7 +324,13 @@ fun main(args: Array<String>) {
                     controller.start(initialDeepLink = initialLink)
                 }
                 controller.phoneLink.startDiscovery()
-                spotifyConnect.start()
+                windowsCastRuntime.start(
+                    scope = appScope,
+                    startQrIfNeeded = cli.forceOobe || (launchPlan.enterCastOnly && !controller.state.value.preferences.setupCompleted),
+                )
+                if (launchPlan.enterTvMode && !cli.minimized) {
+                    windowsCastRuntime.syncDisplayAwake(true)
+                }
                 launch {
                     controller.clipboardSync.history.collect { entries ->
                         tray.updateClipboardHistoryItems(entries.map { it.text })

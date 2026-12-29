@@ -13,6 +13,7 @@ import de.faserf.desktop.cast.DesktopQrPairingController
 import de.faserf.desktop.companion.DesktopCompanionServer
 import de.faserf.desktop.desktopDeviceIdentity
 import de.faserf.desktop.state.DesktopAppController
+import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.state.dispatchTvRemoteAction
 import de.faserf.desktop.state.seekAbsolute
 import de.faserf.desktop.ui.DesktopShell
@@ -20,7 +21,10 @@ import de.faserf.desktop.ui.tv.LinuxTvHostWiring
 import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOperatingMode
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -43,29 +47,24 @@ internal fun runLinuxTvSession(
     )
     controller.linuxTvRuntime = linuxRuntime
 
+    val castDispatcher = de.faserf.desktop.cast.DesktopVirtualAppCastDispatcher(
+        controller = controller,
+        onWakeWindow = { linuxRuntime.wake("external-cast") },
+        onReturnToAmbient = {
+            controller.stopPlayback()
+            controller.navigate(DesktopRoute.HUB)
+        },
+    )
+
     val externalCastHost = DesktopExternalCastHost(
         dataDir = DesktopCache.dataDirectory().toFile(),
         deviceNameProvider = { controller.state.value.preferences.receiverName.ifBlank { "Cevlon Linux TV" } },
-        onEvent = { ev ->
-            linuxRuntime.wake("external-cast")
-            when (ev) {
-                is IncomingExternalCastEvent.PlayUrl ->
-                    controller.playVideo(ev.title.ifBlank { "Cast Stream" }, ev.url)
-                is IncomingExternalCastEvent.PlayYouTubeVideo ->
-                    controller.playVideo("YouTube", "https://www.youtube.com/watch?v=${ev.videoId}")
-                is IncomingExternalCastEvent.Play ->
-                    if (controller.state.value.playback?.paused == true) controller.togglePause()
-                is IncomingExternalCastEvent.Pause ->
-                    if (controller.state.value.playback?.paused == false) controller.togglePause()
-                is IncomingExternalCastEvent.Stop ->
-                    controller.stopPlayback()
-                is IncomingExternalCastEvent.SeekMs ->
-                    controller.seekAbsolute(ev.positionMs / 1000.0)
-                is IncomingExternalCastEvent.SetVolume ->
-                    controller.adjustVolume((ev.volumePercent.coerceIn(0, 100) - (controller.state.value.playback?.volume ?: 100.0)))
-                else -> Unit
-            }
+        initialYoutubeScreenIdProvider = { controller.state.value.preferences.youtubeScreenId },
+        onYoutubeScreenIdAllocated = { freshId ->
+            controller.updatePreferences { it.copy(youtubeScreenId = freshId) }
         },
+        playbackStateProvider = { castDispatcher.currentPlaybackState() },
+        onEvent = { ev -> castDispatcher.dispatch(ev) },
     )
 
     val qrPairing = DesktopQrPairingController(
@@ -159,6 +158,12 @@ internal fun runLinuxTvSession(
                 linuxRuntime.powerManager.start(appScope)
                 runCatching { linuxCompanion.start() }
                 externalCastHost.applyConfig(currentReceiverConfig())
+                appScope.launch(Dispatchers.IO) {
+                    while (!closedOnce.get()) {
+                        delay(5_000L)
+                        runCatching { castDispatcher.tickReturnPolicy(externalCastHost) }
+                    }
+                }
                 if (cli.forceOobe || !controller.state.value.preferences.setupCompleted) {
                     qrPairing.startSession(appScope, localPin = linuxCompanion.currentPin())
                 }

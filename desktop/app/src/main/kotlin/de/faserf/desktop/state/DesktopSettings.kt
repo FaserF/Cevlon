@@ -23,6 +23,7 @@ data class DesktopHotkeyConfig(
     val openSearch: String = "CTRL+K",
     val openSettings: String = "CTRL+COMMA",
     val toggleTvMode: String = "CTRL+SHIFT+T",
+    val toggleCastOnlyMode: String = "CTRL+SHIFT+A",
     val toggleCast: String = "CTRL+SHIFT+C",
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
@@ -37,6 +38,7 @@ data class DesktopHotkeyConfig(
         put("openSearch", openSearch)
         put("openSettings", openSettings)
         put("toggleTvMode", toggleTvMode)
+        put("toggleCastOnlyMode", toggleCastOnlyMode)
         put("toggleCast", toggleCast)
     }
 
@@ -55,6 +57,7 @@ data class DesktopHotkeyConfig(
             "openSearch" -> copy(openSearch = k)
             "openSettings" -> copy(openSettings = k)
             "toggleTvMode" -> copy(toggleTvMode = k)
+            "toggleCastOnlyMode" -> copy(toggleCastOnlyMode = k)
             "toggleCast" -> copy(toggleCast = k)
             else -> this
         }
@@ -73,6 +76,7 @@ data class DesktopHotkeyConfig(
             "openSearch" to "Quick Search",
             "openSettings" to "Open Settings",
             "toggleTvMode" to "Force 10-ft TV Mode",
+            "toggleCastOnlyMode" to "Toggle Cast-Only Mode",
             "toggleCast" to "Open Cast Picker",
         )
 
@@ -88,6 +92,7 @@ data class DesktopHotkeyConfig(
             openSearch = obj.optString("openSearch", "CTRL+K"),
             openSettings = obj.optString("openSettings", "CTRL+COMMA"),
             toggleTvMode = obj.optString("toggleTvMode", "CTRL+SHIFT+T"),
+            toggleCastOnlyMode = obj.optString("toggleCastOnlyMode", "CTRL+SHIFT+A"),
             toggleCast = obj.optString("toggleCast", "CTRL+SHIFT+C"),
         )
     }
@@ -146,6 +151,9 @@ data class DesktopPreferences(
     val autoBackupEnabled: Boolean = true,
     val tvWallpaperId: String = "alpine-dusk",
     val tvHomeLayoutStyle: String = "google_tv_tabs",
+    val tvInlinePreviewEnabled: Boolean = false,
+    val tvInlinePreviewDwellMode: String = "normal",
+    val tvInlinePreviewMaxHeight: Int = 720,
     val idleSleepMinutes: Int = 5,
     val tvExclusiveAppsDisabledCsv: String = "",
     val castOnlyMode: Boolean = false,
@@ -154,6 +162,26 @@ data class DesktopPreferences(
     val dlnaDmrEnabled: Boolean = true,
     val airplayEnabled: Boolean = false,
     val screenMirrorEnabled: Boolean = true,
+    val startupMode: String = "desktop",
+    val startFullscreen: Boolean = false,
+    val autoFullscreenOnBigPicture: Boolean = true,
+    val fullscreenMonitorTarget: String = "current",
+    val rememberedMonitorX: Int = Int.MIN_VALUE,
+    val rememberedMonitorY: Int = Int.MIN_VALUE,
+    val keepDisplayAwakeInTvMode: Boolean = true,
+    val idleAutoCastMinutes: Int = 0,
+    val youtubeScreenId: String = "",
+    val youtubeTargetApp: String = "video_hub",
+    val spotifyTargetApp: String = "music_hub",
+    val dlnaTargetApp: String = "auto",
+    val shortsTargetApp: String = "shorts_hub",
+    val showYoutubePairingCodeOnAmbient: Boolean = false,
+    val returnToAmbientOnStopSec: Int = 30,
+    val returnToAmbientOnPauseSec: Int = 300,
+    val returnInFullTvMode: Boolean = false,
+    val returnInDesktopMode: Boolean = false,
+    val autoWakeOnCast: Boolean = true,
+    val osMediaSyncEnabled: Boolean = true,
 ) {
     /** Unified Media Hub URL preferring `mediaHubBaseUrl`, falling back to `launcherAccountBaseUrl`. */
     val resolvedMediaHubBaseUrl: String
@@ -166,6 +194,9 @@ data class DesktopPreferences(
         put("uiMode", uiMode)
         put("tvWallpaperId", tvWallpaperId)
         put("tvHomeLayoutStyle", tvHomeLayoutStyle)
+        put("tvInlinePreviewEnabled", tvInlinePreviewEnabled)
+        put("tvInlinePreviewDwellMode", tvInlinePreviewDwellMode)
+        put("tvInlinePreviewMaxHeight", tvInlinePreviewMaxHeight)
         put("idleSleepMinutes", idleSleepMinutes)
         put("tvExclusiveAppsDisabledCsv", tvExclusiveAppsDisabledCsv)
         put("castOnlyMode", castOnlyMode)
@@ -174,6 +205,26 @@ data class DesktopPreferences(
         put("dlnaDmrEnabled", dlnaDmrEnabled)
         put("airplayEnabled", airplayEnabled)
         put("screenMirrorEnabled", screenMirrorEnabled)
+        put("startupMode", startupMode)
+        put("startFullscreen", startFullscreen)
+        put("autoFullscreenOnBigPicture", autoFullscreenOnBigPicture)
+        put("fullscreenMonitorTarget", fullscreenMonitorTarget)
+        put("rememberedMonitorX", rememberedMonitorX)
+        put("rememberedMonitorY", rememberedMonitorY)
+        put("keepDisplayAwakeInTvMode", keepDisplayAwakeInTvMode)
+        put("idleAutoCastMinutes", idleAutoCastMinutes)
+        put("youtubeScreenId", youtubeScreenId)
+        put("youtubeTargetApp", youtubeTargetApp)
+        put("spotifyTargetApp", spotifyTargetApp)
+        put("dlnaTargetApp", dlnaTargetApp)
+        put("shortsTargetApp", shortsTargetApp)
+        put("showYoutubePairingCodeOnAmbient", showYoutubePairingCodeOnAmbient)
+        put("returnToAmbientOnStopSec", returnToAmbientOnStopSec)
+        put("returnToAmbientOnPauseSec", returnToAmbientOnPauseSec)
+        put("returnInFullTvMode", returnInFullTvMode)
+        put("returnInDesktopMode", returnInDesktopMode)
+        put("autoWakeOnCast", autoWakeOnCast)
+        put("osMediaSyncEnabled", osMediaSyncEnabled)
         put("language", language)
         put("mediaHubBaseUrl", mediaHubBaseUrl)
         put("tvCompanionHost", tvCompanionHost)
@@ -239,6 +290,9 @@ data class DesktopPreferences(
                 uiMode = obj.optString("uiMode", "").ifBlank { if (obj.optBoolean("forceTvMode", false)) "tv" else "auto" },
                 tvWallpaperId = obj.optString("tvWallpaperId", "alpine-dusk").ifBlank { "alpine-dusk" },
                 tvHomeLayoutStyle = obj.optString("tvHomeLayoutStyle", "google_tv_tabs").ifBlank { "google_tv_tabs" },
+                tvInlinePreviewEnabled = obj.optBoolean("tvInlinePreviewEnabled", false),
+                tvInlinePreviewDwellMode = obj.optString("tvInlinePreviewDwellMode", "normal").ifBlank { "normal" },
+                tvInlinePreviewMaxHeight = obj.optInt("tvInlinePreviewMaxHeight", 720).coerceIn(360, 1080),
                 idleSleepMinutes = obj.optInt("idleSleepMinutes", 5).coerceIn(0, 120),
                 tvExclusiveAppsDisabledCsv = obj.optString("tvExclusiveAppsDisabledCsv", ""),
                 castOnlyMode = obj.optBoolean("castOnlyMode", false),
@@ -247,6 +301,26 @@ data class DesktopPreferences(
                 dlnaDmrEnabled = obj.optBoolean("dlnaDmrEnabled", true),
                 airplayEnabled = obj.optBoolean("airplayEnabled", false),
                 screenMirrorEnabled = obj.optBoolean("screenMirrorEnabled", true),
+                startupMode = de.faserf.tvshell.DesktopStartupMode.fromWire(obj.optString("startupMode", "desktop")).wire,
+                startFullscreen = obj.optBoolean("startFullscreen", false),
+                autoFullscreenOnBigPicture = obj.optBoolean("autoFullscreenOnBigPicture", true),
+                fullscreenMonitorTarget = de.faserf.tvshell.FullscreenMonitorTarget.fromWire(obj.optString("fullscreenMonitorTarget", "current")).wire,
+                rememberedMonitorX = obj.optInt("rememberedMonitorX", Int.MIN_VALUE),
+                rememberedMonitorY = obj.optInt("rememberedMonitorY", Int.MIN_VALUE),
+                keepDisplayAwakeInTvMode = obj.optBoolean("keepDisplayAwakeInTvMode", true),
+                idleAutoCastMinutes = obj.optInt("idleAutoCastMinutes", 0).coerceIn(0, 240),
+                youtubeScreenId = obj.optString("youtubeScreenId", ""),
+                youtubeTargetApp = obj.optString("youtubeTargetApp", "video_hub").ifBlank { "video_hub" },
+                spotifyTargetApp = obj.optString("spotifyTargetApp", "music_hub").ifBlank { "music_hub" },
+                dlnaTargetApp = obj.optString("dlnaTargetApp", "auto").ifBlank { "auto" },
+                shortsTargetApp = obj.optString("shortsTargetApp", "shorts_hub").ifBlank { "shorts_hub" },
+                showYoutubePairingCodeOnAmbient = obj.optBoolean("showYoutubePairingCodeOnAmbient", false),
+                returnToAmbientOnStopSec = obj.optInt("returnToAmbientOnStopSec", 30).coerceIn(0, 3600),
+                returnToAmbientOnPauseSec = obj.optInt("returnToAmbientOnPauseSec", 300).coerceIn(0, 7200),
+                returnInFullTvMode = obj.optBoolean("returnInFullTvMode", false),
+                returnInDesktopMode = obj.optBoolean("returnInDesktopMode", false),
+                autoWakeOnCast = obj.optBoolean("autoWakeOnCast", true),
+                osMediaSyncEnabled = obj.optBoolean("osMediaSyncEnabled", true),
                 language = obj.optString("language", "system").ifBlank { "system" },
                 mediaHubBaseUrl = obj.optString("mediaHubBaseUrl", ""),
                 tvCompanionHost = obj.optString("tvCompanionHost", ""),

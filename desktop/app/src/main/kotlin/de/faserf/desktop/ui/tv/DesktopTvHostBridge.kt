@@ -8,8 +8,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import de.faserf.cevlon.tvui.CevlonTvShell
 import de.faserf.cevlon.tvui.CevlonTvUiState
@@ -33,6 +35,7 @@ import de.faserf.tvshell.AdaptiveUiMode
 import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOperatingMode
 import de.faserf.tvui.LocalTvPlatformBridge
+import de.faserf.tvui.TvAmbientPill
 import de.faserf.tvui.TvAmbientState
 import de.faserf.tvui.TvZeroTouchSetupState
 
@@ -41,6 +44,9 @@ internal object LinuxTvHostWiring {
     @Volatile var qrPairing: DesktopQrPairingController? = null
     @Volatile var externalCastHost: DesktopExternalCastHost? = null
     @Volatile var localPinProvider: () -> String = { "" }
+    @Volatile var onModeExitToDesktop: (() -> Unit)? = null
+    @Volatile var onSyncDisplayAwake: ((Boolean) -> Unit)? = null
+    @Volatile var onCaptureMonitorOrigin: (() -> Pair<Int, Int>?)? = null
 }
 
 /**
@@ -81,6 +87,107 @@ fun DesktopTvShellHost(
         linuxRuntime?.onRemoteAction = { _ -> controller.recordTvUserActivity("remote") }
     }
 
+    LaunchedEffect(Unit) {
+        LinuxTvHostWiring.onSyncDisplayAwake?.invoke(true)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose { LinuxTvHostWiring.onSyncDisplayAwake?.invoke(false) }
+    }
+
+    val hostScope = rememberCoroutineScope()
+    val previewPlayer = remember { DesktopTvInlinePreviewPlayer() }
+    val previewResolver = remember(controller) {
+        DesktopTvPreviewResolver(
+            http = controller.okHttpClient,
+            baseUrlProvider = {
+                val p = controller.state.value.preferences
+                p.launcherAccountBaseUrl.ifBlank { p.mediaHubBaseUrl }
+            },
+            tokenProvider = { controller.getSecret("launcher_bearer_token") },
+        )
+    }
+    var resolvedPreviews by remember { mutableStateOf<Map<String, ResolvedTvPreviewEndpoint>>(emptyMap()) }
+    val previewCoordinator = remember(hostScope) {
+        de.faserf.tvui.preview.TvInlinePreviewCoordinator(
+            scope = hostScope,
+            initialConfig = de.faserf.tvui.preview.TvInlinePreviewConfig(
+                isTv = true,
+                enabled = prefs.tvInlinePreviewEnabled,
+                dwellMode = de.faserf.tvui.preview.TvPreviewDwellMode.fromWire(prefs.tvInlinePreviewDwellMode),
+                maxHeight = prefs.tvInlinePreviewMaxHeight,
+            ),
+        )
+    }
+    LaunchedEffect(prefs.tvInlinePreviewEnabled, prefs.tvInlinePreviewDwellMode, prefs.tvInlinePreviewMaxHeight) {
+        previewCoordinator.updateConfig(
+            de.faserf.tvui.preview.TvInlinePreviewConfig(
+                isTv = true,
+                enabled = prefs.tvInlinePreviewEnabled,
+                dwellMode = de.faserf.tvui.preview.TvPreviewDwellMode.fromWire(prefs.tvInlinePreviewDwellMode),
+                maxHeight = prefs.tvInlinePreviewMaxHeight,
+            ),
+        )
+        if (!prefs.tvInlinePreviewEnabled) previewPlayer.release()
+    }
+    LaunchedEffect(
+        state.cinemaItems,
+        prefs.tvInlinePreviewEnabled,
+        prefs.mediaHubBaseUrl,
+        prefs.launcherAccountBaseUrl,
+        prefs.tvInlinePreviewMaxHeight,
+        state.vault.activeServer?.id,
+    ) {
+        if (!prefs.tvInlinePreviewEnabled) return@LaunchedEffect
+        val serverId = state.vault.activeServer?.id.orEmpty()
+        val updated = LinkedHashMap<String, ResolvedTvPreviewEndpoint>()
+        for (item in state.cinemaItems.take(20)) {
+            val trailer = item.remoteTrailers.firstOrNull { it.startsWith("http") }.orEmpty()
+            val resolved = previewResolver.resolve(
+                itemId = item.id,
+                sourcePlugin = "jellyfin",
+                mediaKind = item.type.lowercase().ifBlank { "video" },
+                trailerUrl = trailer,
+                resumePositionMs = item.playbackPositionMs,
+                maxHeight = prefs.tvInlinePreviewMaxHeight,
+                serverId = serverId,
+            )
+            if (resolved != null) updated[item.id] = resolved
+        }
+        if (updated != resolvedPreviews) resolvedPreviews = updated
+    }
+    androidx.compose.runtime.DisposableEffect(previewCoordinator, previewPlayer) {
+        onDispose {
+            previewCoordinator.onOverlayOrBackground()
+            previewPlayer.release()
+        }
+    }
+    val exitToDesktopAction: () -> Unit = {
+        LinuxTvHostWiring.onModeExitToDesktop?.invoke() ?: onSwitchToDesktop()
+    }
+    androidx.compose.runtime.DisposableEffect(isLinux) {
+        val gamepads = if (!isLinux && System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)) {
+            de.faserf.desktop.windows.XInputGamepads(object : de.faserf.desktop.windows.GamepadEvents {
+                override fun button(button: de.faserf.desktop.windows.GamepadButton, down: Boolean) {
+                    if (!down) return
+                    when (button) {
+                        de.faserf.desktop.windows.GamepadButton.B,
+                        de.faserf.desktop.windows.GamepadButton.BACK,
+                        -> exitToDesktopAction()
+                        de.faserf.desktop.windows.GamepadButton.Y,
+                        de.faserf.desktop.windows.GamepadButton.START,
+                        -> controller.togglePause()
+                        else -> Unit
+                    }
+                }
+                override fun stick(x: Float, y: Float) = Unit
+                override fun disconnected() = Unit
+            }).apply { resume() }
+        } else {
+            null
+        }
+        onDispose { gamepads?.close() }
+    }
+
     val coreDock = remember {
         listOf(
             TvAppTileModel("route:cinema", "Cinema", "Hubs", accentHex = 0xFF1A2E4B),
@@ -96,17 +203,29 @@ fun DesktopTvShellHost(
         coreDock + exclusiveApps.map { it.first }
     }
 
-    val mediaItems = remember(state.cinemaItems) {
+    val mediaItems = remember(state.cinemaItems, resolvedPreviews) {
         state.cinemaItems.take(20).map { item ->
+            val resolved = resolvedPreviews[item.id]
+            val trailerUrl = item.remoteTrailers.firstOrNull { it.startsWith("http") } ?: resolved?.trailerUrl
+            val progress = when {
+                (item.runTimeMs ?: 0L) > 0L -> (item.playbackPositionMs.toFloat() / item.runTimeMs!!.toFloat()).coerceIn(0f, 1f)
+                item.playedPercentage != null -> (item.playedPercentage!! / 100.0).toFloat().coerceIn(0f, 1f)
+                else -> 0f
+            }
             TvMediaItemModel(
                 id = item.id,
                 title = item.name,
                 subtitle = item.type,
-                artworkUrl = null,
+                artworkUrl = item.backdropImageUrl ?: item.thumbImageUrl ?: item.primaryImageUrl,
+                progress = progress,
                 landscape = true,
+                previewStreamUrl = resolved?.previewStreamUrl?.takeIf { it.isNotBlank() },
+                trailerUrl = trailerUrl,
+                resumePositionMs = item.playbackPositionMs.coerceAtLeast(0L),
             )
         }
     }
+    val heroMedia = mediaItems.firstOrNull()
 
     val musicItems = remember(state.musicTracks) {
         state.musicTracks.take(16).map { track ->
@@ -144,7 +263,12 @@ fun DesktopTvShellHost(
         screenMirrorEnabled = prefs.screenMirrorEnabled,
     )
     val qrSetupState = LinuxTvHostWiring.qrPairing?.state?.collectAsState()?.value ?: TvZeroTouchSetupState()
-    val hostScope = rememberCoroutineScope()
+    val ytCode = LinuxTvHostWiring.externalCastHost?.youtubePairingCode.orEmpty()
+    val ambientPills = if (prefs.showYoutubePairingCodeOnAmbient && ytCode.isNotBlank()) {
+        listOf(TvAmbientPill(id = "yt_code", label = "YT Code: $ytCode"))
+    } else {
+        emptyList()
+    }
     val isPlaybackActive = state.playback != null
     val activeTrack = state.activeTrack
     val ambientState = TvAmbientState(
@@ -157,16 +281,21 @@ fun DesktopTvShellHost(
         language = prefs.language.ifBlank { "en" },
         companionHintUrl = "http://${DesktopQrPairingController.resolveLanIp()}:${prefs.companionPort}",
         activeReceivers = castReceivers.activeProtocolLabels(),
+        subtlePills = ambientPills,
         showExitHint = true,
     )
 
     val uiState = CevlonTvUiState(
         hero = TvHeroModel(
-            title = "Cevlon TV",
-            subtitle = "Unified Cinema, Music, Home Assistant & Plugins across every screen.",
-            backdropUrl = musicItems.firstOrNull()?.artworkUrl,
-            primaryLabel = if (mediaItems.isNotEmpty()) "Open Cinema" else "Explore",
+            title = heroMedia?.title ?: "Cevlon TV",
+            subtitle = heroMedia?.subtitle?.takeIf { it.isNotBlank() }
+                ?: "Unified Media, Music, Home Assistant & Plugins across every screen.",
+            backdropUrl = heroMedia?.artworkUrl ?: musicItems.firstOrNull()?.artworkUrl,
+            primaryLabel = if (mediaItems.isNotEmpty()) "Open Media" else "Explore",
             secondaryLabel = "Store",
+            previewStreamUrl = heroMedia?.previewStreamUrl,
+            trailerUrl = heroMedia?.trailerUrl,
+            resumePositionMs = heroMedia?.resumePositionMs ?: 0L,
         ),
         dockApps = coreDock,
         allApps = allApps,
@@ -178,6 +307,9 @@ fun DesktopTvShellHost(
         settings = TvSystemSettingsSnapshot(
             layoutStyle = TvHomeLayoutStyle.fromId(prefs.tvHomeLayoutStyle),
             wallpaperId = prefs.tvWallpaperId,
+            tvInlinePreviewEnabled = prefs.tvInlinePreviewEnabled,
+            tvInlinePreviewDwellMode = prefs.tvInlinePreviewDwellMode,
+            tvInlinePreviewMaxHeight = prefs.tvInlinePreviewMaxHeight,
             language = prefs.language.ifBlank { "en" },
             clock24 = true,
             showWeather = true,
@@ -203,7 +335,7 @@ fun DesktopTvShellHost(
     )
 
     CompositionLocalProvider(LocalTvPlatformBridge provides platformBridge) {
-        Box(modifier = Modifier.fillMaxSize().desktopBackKey { onToggleFullscreen() }) {
+        Box(modifier = Modifier.fillMaxSize().desktopBackKey { exitToDesktopAction() }) {
             CevlonTvShell(
                 state = uiState,
                 forceOobe = forceOobe || !prefs.setupCompleted,
@@ -235,9 +367,9 @@ fun DesktopTvShellHost(
                         p.copy(tvExclusiveAppsDisabledCsv = set.sorted().joinToString(","))
                     }
                 },
-                onOpenDesktopSettings = { onSwitchToDesktop(); controller.navigate(DesktopRoute.SETTINGS) },
+                onOpenDesktopSettings = { exitToDesktopAction(); controller.navigate(DesktopRoute.SETTINGS) },
                 onTriggerUpdateCheck = { controller.updateManager.checkNow() },
-                onSwitchToDesktop = onSwitchToDesktop,
+                onSwitchToDesktop = exitToDesktopAction,
                 onFinishOobe = { controller.updatePreferences { it.copy(setupCompleted = true) } },
                 onUserActivity = { controller.recordTvUserActivity("ui") },
                 onSelectOperatingMode = { mode ->
@@ -260,6 +392,32 @@ fun DesktopTvShellHost(
                 },
                 onLocalRemoteInteraction = {
                     LinuxTvHostWiring.qrPairing?.recordLocalRemoteInteraction()
+                },
+                isTv = true,
+                previewCoordinator = previewCoordinator,
+                previewVideoSlot = { previewState, onProgress ->
+                    DesktopTvInlinePreviewSlot(
+                        player = previewPlayer,
+                        state = previewState,
+                        maxHeight = prefs.tvInlinePreviewMaxHeight,
+                        onProgress = onProgress,
+                        fallbackFramesProvider = { id ->
+                            resolvedPreviews[id]?.storyboardFrames
+                                ?: heroMedia?.id?.let { resolvedPreviews[it]?.storyboardFrames }
+                                ?: emptyList()
+                        },
+                    )
+                },
+                onPreviewActivate = { itemId, startSeconds ->
+                    previewCoordinator.onOverlayOrBackground()
+                    previewPlayer.release()
+                    if (itemId != null) {
+                        controller.openMediaById(itemId, startSeconds = startSeconds)
+                    } else if (heroMedia != null && startSeconds > 0.0) {
+                        controller.openMediaById(heroMedia.id, startSeconds = startSeconds)
+                    } else {
+                        controller.navigate(DesktopRoute.CINEMA)
+                    }
                 },
                 hermesSlot = { HermesHubView(controller) },
             )

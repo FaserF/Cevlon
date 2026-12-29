@@ -11,6 +11,7 @@ interface TvTile {
 
 interface WebTvShellProps {
   onNavigate: (tab: string) => void;
+  onSwitchToCastOnly?: () => void;
   onExitTvMode: () => void;
 }
 
@@ -34,7 +35,7 @@ const DOCK_TILES: TvTile[] = [
   { id: "video", label: "Live TV", color: "#16324a" },
 ];
 
-export function WebTvShell({ onNavigate, onExitTvMode }: WebTvShellProps) {
+export function WebTvShell({ onNavigate, onSwitchToCastOnly, onExitTvMode }: WebTvShellProps) {
   const [selectedTab, setSelectedTab] = useState("start");
   const [layout, setLayout] = useState<"google_tv_tabs" | "classic_dock">("google_tv_tabs");
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -144,6 +145,19 @@ export function WebTvShell({ onNavigate, onExitTvMode }: WebTvShellProps) {
             <span>Home screen</span>
             <span>{layout === "google_tv_tabs" ? "Tabs" : "Classic"}</span>
           </button>
+          {onSwitchToCastOnly && (
+            <button
+              type="button"
+              className="cevlon-tv-row"
+              onClick={() => {
+                setDrawerOpen(false);
+                onSwitchToCastOnly();
+              }}
+            >
+              <span>Switch to Cast-Only Mode</span>
+              <span>›</span>
+            </button>
+          )}
           <button
             type="button"
             className="cevlon-tv-row"

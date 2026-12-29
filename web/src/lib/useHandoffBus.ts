@@ -28,6 +28,7 @@ import {
   type HandoffTargetInfo,
   type LiveActivityRecord,
   type ProximitySuggestion,
+  type RemoteControlCommand,
   type RoomAutoHandoffRule,
   type TogetherRoomState,
   type UniversalHandoffPayload,
@@ -38,6 +39,7 @@ export interface UseHandoffBusOptions {
   room?: string;
   deviceName?: string;
   onIncomingHandoff?: (payload: UniversalHandoffPayload) => void;
+  onRemoteControl?: (cmd: RemoteControlCommand) => void;
   exportLocalState?: () => UniversalHandoffPayload;
 }
 
@@ -90,16 +92,15 @@ export function attachRemotePlayback(
 }
 
 export function useHandoffBus(options: UseHandoffBusOptions) {
-  const { activeApp, room = "default", deviceName, onIncomingHandoff, exportLocalState } = options;
+  const { activeApp, room = "default", deviceName, onIncomingHandoff, onRemoteControl, exportLocalState } = options;
   const deviceId = useMemo(() => getOrCreateWebDeviceId(), []);
-  const resolvedDeviceName = useMemo(
-    () => deviceName || `Web Hub (${deviceId.slice(-4)})`,
-    [deviceName, deviceId],
-  );
+  const resolvedDeviceName = useMemo(() => deviceName || `Web Hub (${deviceId.slice(-4)})`, [deviceName, deviceId]);
   const wsRef = useRef<WebSocket | null>(null);
   const incomingRef = useRef(onIncomingHandoff);
+  const remoteControlRef = useRef(onRemoteControl);
   const exportRef = useRef(exportLocalState);
   incomingRef.current = onIncomingHandoff;
+  remoteControlRef.current = onRemoteControl;
   exportRef.current = exportLocalState;
 
   const [connected, setConnected] = useState(false);
@@ -257,6 +258,11 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
       } else if (type === "proximity_suggestion") {
         const suggestion = (msg.suggestion ?? msg) as ProximitySuggestion;
         if (suggestion?.room && suggestion?.target_id) setProximitySuggestion(suggestion);
+      } else if (type === "remote_control") {
+        const target = String(msg.target_device ?? msg.target_id ?? "");
+        if (!target || target === deviceId || target === "web" || target === "all") {
+          remoteControlRef.current?.(msg as unknown as RemoteControlCommand);
+        }
       } else if (type === "together_sync") {
         const state = (msg.room ?? msg.state ?? msg) as TogetherRoomState;
         if (state?.room_id) {

@@ -124,11 +124,16 @@ object LauncherWindowsSupport {
     }
 
     suspend fun isAutostartEnabledAsync(): Boolean = withContext(Dispatchers.IO) { isAutostartEnabled() }
-    suspend fun setAutostartAsync(enabled: Boolean, exePath: String? = null): Boolean =
-        withContext(Dispatchers.IO) { setAutostart(enabled, exePath) }
+    suspend fun setAutostartAsync(enabled: Boolean, exePath: String? = null, launchArgs: String = "--minimized"): Boolean =
+        withContext(Dispatchers.IO) { setAutostart(enabled, exePath, launchArgs) }
 
-    fun isAutostartEnabled(): Boolean = permissions.isAutostartEnabled()
-    fun setAutostart(enabled: Boolean, exePath: String? = null): Boolean = permissions.setAutostart(enabled, exePath)
+    fun isAutostartEnabled(): Boolean = WindowsAutostart.isEnabled() || permissions.isAutostartEnabled()
+    fun setAutostart(enabled: Boolean, exePath: String? = null, launchArgs: String = "--minimized"): Boolean =
+        if (launchArgs != "--minimized" && WindowsAutostart.isWindows()) {
+            WindowsAutostart.setEnabled(enabled, exePath ?: WindowsAutostart.resolveExecutablePath(), launchArgs)
+        } else {
+            permissions.setAutostart(enabled, exePath)
+        }
     fun buildFirewallScript(): String = permissions.buildFirewallScript()
     fun requestElevatedFirewallRules(): Boolean = permissions.requestElevatedFirewallRules()
 

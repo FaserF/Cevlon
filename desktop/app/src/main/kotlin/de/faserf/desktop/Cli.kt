@@ -46,6 +46,7 @@ data class Cli(
               --minimized   start hidden in the system tray (used by Windows autostart)
               --headless    start background companion/MCP/control services without GUI (used by Windows Service)
               --tv-os       start in 10-ft TV OS mode (Google TV shell + LAN companion)
+              --cast-only   start in fullscreen Chromecast-style Cast-Only ambient mode
               --oobe        force first-run Smart Setup (BT/Phone/HA pairing) wizard
               --fullscreen  open fullscreen borderless window
               --ui-mode     force UI surface mode (auto, tv, desktop)

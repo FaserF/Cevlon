@@ -10,7 +10,15 @@ import { AppModalsHost } from "./components/AppModalsHost";
 import { useI18n } from "./i18n";
 import { fetchHealth, type HubHealth } from "./lib/api";
 import { useBootstrapState } from "./lib/useBootstrapState";
-import { formatRouteHash, parseHashRoute, resolveInitialShellContext, type AppRouteId, type MediaSuiteTab } from "./lib/routeResolver";
+import { resolveInitialShellContext, type AppRouteId, type MediaSuiteTab } from "./lib/routeResolver";
+import {
+  buildEntityPills,
+  clearTvPairTokenFromUrl,
+  isRouteAllowedWhenHidden,
+  readTvPairTokenFromUrl,
+  resolveInitialNexScoreGuest,
+} from "./lib/appRoutes";
+import { useAppRouteState } from "./lib/useAppRouteState";
 import { resolveRouteFromPayload } from "./lib/appShellHelpers";
 import { buildSidebarNavGroups } from "./lib/appNavBuilder";
 import { buildAppCommands } from "./lib/appCommands";
@@ -24,7 +32,6 @@ import { buildStatusItems } from "./components/buildStatusItems";
 import { StatusPillHub } from "./components/StatusPillHub";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
 import { useCevlonDnd } from "./lib/dndApi";
-import { isEditableTarget, matchesShortcutEvent } from "@faserf/pwa-core";
 import { NotificationCenterHost } from "./components/NotificationCenterHost";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
 import { fetchSubAppConfig, type SubAppPublicConfig } from "./lib/subAppBridge";
@@ -36,8 +43,10 @@ import { CouchGuestControllerView } from "./components/nexscore/CouchGuestContro
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
 import { PwaInstallBanner } from "./components/PwaInstallBanner";
 import { TvPairApprovalModal } from "./components/TvPairApprovalModal";
+import { WebAmbientScreensaver } from "./components/WebAmbientScreensaver";
 import { WebTvShell } from "./components/WebTvShell";
 import { useUiMode } from "./lib/uiMode";
+import { useWebCastRuntime } from "./lib/useWebCastRuntime";
 import pkg from "../package.json";
 
 export type RouteId = AppRouteId;
@@ -47,10 +56,26 @@ function AppShellInner() {
   const mp = useMediaPlayer();
   const initialCtx = useMemo(() => resolveInitialShellContext(), []);
 
-  const [route, setRoute] = useState<RouteId>(initialCtx.initialRoute);
-  const [pluginSlugParam, setPluginSlugParam] = useState<string | null>(initialCtx.initialPluginSlug ?? null);
-  const [installRepoParam, setInstallRepoParam] = useState<string | null>(initialCtx.initialInstallRepoUrl ?? null);
-  const [mediaTab, setMediaTab] = useState<MediaSuiteTab>(initialCtx.initialMediaTab);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [globalShortcutsOpen, setGlobalShortcutsOpen] = useState(false);
+  const routeHandlers = useMemo(
+    () => ({
+      onTogglePalette: () => setPaletteOpen((v) => !v),
+      onToggleShortcuts: () => setGlobalShortcutsOpen((v) => !v),
+    }),
+    [],
+  );
+  const {
+    route,
+    setRoute,
+    settingsPillar,
+    pluginsHubTab,
+    pluginSlugParam,
+    installRepoParam,
+    mediaTab,
+    setMediaTab,
+    goMedia,
+  } = useAppRouteState(initialCtx, routeHandlers);
   const [shellMode] = useState(initialCtx.mode);
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
   const { resolved: uiModeResolved, setUiMode } = useUiMode();
@@ -74,17 +99,11 @@ function AppShellInner() {
   const [featureOverrides, setFeatureOverrides] = useState<Record<string, boolean>>({});
   const [pickerPayload, setPickerPayload] = useState<UniversalHandoffPayload | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [paletteOpen, setPaletteOpen] = useState(false);
-  const [globalShortcutsOpen, setGlobalShortcutsOpen] = useState(false);
   const [pendingHermesPrompt, setPendingHermesPrompt] = useState<string | null>(
     () => initialCtx.shareTarget?.text || initialCtx.shareTarget?.url || initialCtx.shareTarget?.title || null,
   );
   const [subAppConfig, setSubAppConfig] = useState<SubAppPublicConfig | null>(null);
-  const [tvPairToken, setTvPairToken] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return new URLSearchParams(window.location.search).get("tv_pair")?.trim() || null;
-  });
-  const pwaRuntime = usePwaRuntime({ keepAwakeReason: route === "media" ? "media-hub" : null });
+  const [tvPairToken, setTvPairToken] = useState<string | null>(readTvPairTokenFromUrl);
   const dnd = useCevlonDnd();
   const activeSubApp = initialCtx.subAppContext?.isSubApp ? initialCtx.subAppContext.subApp : null;
 
@@ -107,56 +126,9 @@ function AppShellInner() {
     return () => window.clearInterval(id);
   }, [loadBootstrapState, refreshHealth]);
 
-  useEffect(() => {
-    const onHashChange = () => {
-      const next = resolveInitialShellContext();
-      if (next.initialRoute !== "home" || window.location.hash.toLowerCase().startsWith("#home")) {
-        setRoute(next.initialRoute);
-      }
-      if (next.initialPluginSlug) setPluginSlugParam(next.initialPluginSlug);
-      if (next.initialInstallRepoUrl) setInstallRepoParam(next.initialInstallRepoUrl);
-      const parsed = parseHashRoute(window.location.hash);
-      if (parsed.mediaTab) setMediaTab(parsed.mediaTab);
-    };
-    window.addEventListener("hashchange", onHashChange);
-    window.addEventListener("popstate", onHashChange);
-    return () => {
-      window.removeEventListener("hashchange", onHashChange);
-      window.removeEventListener("popstate", onHashChange);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (window.location.hash.includes("tgWebAppData=")) return;
-    const nextHash = formatRouteHash(route, mediaTab);
-    if (nextHash !== window.location.hash) {
-      window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);
-    }
-  }, [route, mediaTab]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPaletteOpen((v) => !v);
-      } else if (!isEditableTarget(e.target) && matchesShortcutEvent(e, "?")) {
-        e.preventDefault();
-        setGlobalShortcutsOpen((v) => !v);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   const handleThemeChange = useCallback((next: ThemeMode) => {
     setTheme(next);
     applyTheme(next);
-  }, []);
-
-  const goMedia = useCallback((tab: MediaSuiteTab) => {
-    setMediaTab(tab);
-    setRoute("media");
   }, []);
 
   const exportLocalState = useCallback((): UniversalHandoffPayload => {
@@ -172,10 +144,45 @@ function AppShellInner() {
     setRoute(resolveRouteFromPayload(payload));
   }, []);
 
+  const handleRemoteControl = useCallback(
+    (cmd: { action: string; position_ms?: number; volume?: number; target_app?: string }) => {
+      switch (cmd.action) {
+        case "play": if (!mp.isPlaying) mp.togglePlayPause(); break;
+        case "pause": case "stop": if (mp.isPlaying) mp.togglePlayPause(); break;
+        case "next": mp.nextTrack(); break;
+        case "previous": mp.prevTrack(); break;
+        case "seek": if (typeof cmd.position_ms === "number") mp.seekTo(cmd.position_ms / 1000); break;
+        case "volume": if (typeof cmd.volume === "number") mp.setVolume(cmd.volume > 1 ? cmd.volume / 100 : cmd.volume); break;
+        case "set_shuffle": mp.toggleShuffle(); break;
+        case "set_repeat": mp.cycleRepeat(); break;
+        case "open_app":
+          if (cmd.target_app === "video_hub") goMedia("video");
+          else if (cmd.target_app === "music_hub") goMedia("discover");
+          else if (cmd.target_app === "cinema") goMedia("cinema");
+          else if (cmd.target_app) setRoute(cmd.target_app as RouteId);
+          break;
+        default: break;
+      }
+    },
+    [goMedia, mp, setRoute],
+  );
+
   const handoff = useHandoffBus({
     activeApp: route,
     onIncomingHandoff: handleIncomingHandoff,
+    onRemoteControl: handleRemoteControl,
     exportLocalState,
+  });
+
+  const { prefs: castOnlyPrefs, showAmbientInCastOnly } = useWebCastRuntime({
+    uiModeResolved, setUiMode, setRoute, setMediaTab,
+    currentTrack: mp.currentTrack, isPlaying: mp.isPlaying,
+    hasActiveHandoff: Boolean(handoff.activeSession || handoff.liveActivities.some((a) => a.kind === "media")),
+    togglePlay: () => mp.togglePlayPause(),
+    prevTrack: () => mp.prevTrack(), nextTrack: () => mp.nextTrack(),
+  });
+  const pwaRuntime = usePwaRuntime({
+    keepAwakeReason: (uiModeResolved === "cast-only" || uiModeResolved === "tv") && castOnlyPrefs.keepAwake ? "cast-only" : route === "media" ? "media-hub" : null,
   });
 
   const clipboard = useClipboardSync({
@@ -266,7 +273,7 @@ function AppShellInner() {
       }
       setRoute(id as RouteId);
     },
-    [goMedia],
+    [goMedia, setRoute],
   );
 
   const commands = useMemo(
@@ -292,24 +299,10 @@ function AppShellInner() {
 
   useEffect(() => {
     if (!hideUnavailableFeatures) return;
-    const enabled =
-      route === "home" ||
-      route === "plugins" ||
-      route === "switchcraft" ||
-      route === "nexscore" ||
-      route === "smarthome" ||
-      route === "settings" ||
-      route === "about" ||
-      route === "routines" ||
-      route === "tv_studio" ||
-      (route === "media" && mediaEnabled) ||
-      (route === "hermes" && hermesEnabled) ||
-      (route === "comms" && commsEnabled) ||
-      ((route === "apps" || route === "antigravity") && appsEnabled);
-    if (!enabled) {
+    if (!isRouteAllowedWhenHidden(route, { mediaEnabled, hermesEnabled, commsEnabled, appsEnabled })) {
       setRoute("home");
     }
-  }, [route, mediaEnabled, hermesEnabled, commsEnabled, appsEnabled, hideUnavailableFeatures]);
+  }, [route, mediaEnabled, hermesEnabled, commsEnabled, appsEnabled, hideUnavailableFeatures, setRoute]);
 
   const activeRequirement = routeRequirement[route] ?? null;
   const shellBackdrop = (
@@ -357,6 +350,8 @@ function AppShellInner() {
             setRoute={setRoute}
             initialPluginSlug={pluginSlugParam}
             initialInstallRepoUrl={installRepoParam}
+            initialSettingsPillar={settingsPillar}
+            initialHubTab={pluginsHubTab}
             mergedHealth={mergedHealth}
             featureOverrides={featureOverrides}
             setFeatureOverrides={setFeatureOverrides}
@@ -376,10 +371,16 @@ function AppShellInner() {
         </div>
   );
 
+  const entityPills = useMemo(() => buildEntityPills(bootstrap?.smarthome_entities), [bootstrap?.smarthome_entities]);
+  if (uiModeResolved === "cast-only" && showAmbientInCastOnly && !handoff.activeSession) {
+    return <WebAmbientScreensaver deviceName={castOnlyPrefs.customDeviceName || APP_IDENTITY.displayName} nowPlaying={mp.currentTrack ? { title: mp.currentTrack.title, artist: mp.currentTrack.artist, artworkUrl: mp.currentTrack.artwork ?? null, isPlaying: mp.isPlaying } : null} activeCastTitle={null} entities={entityPills} prefs={castOnlyPrefs} onSwitchToTv={() => setUiMode("tv")} onExitToDesktop={() => setUiMode("desktop")} />;
+  }
+
   if (uiModeResolved === "tv") {
     return (
       <WebTvShell
         onNavigate={(tab) => setRoute(tab as RouteId)}
+        onSwitchToCastOnly={() => setUiMode("cast-only")}
         onExitTvMode={() => setUiMode("desktop")}
       />
     );
@@ -429,52 +430,27 @@ function AppShellInner() {
       )}
 
       <AppModalsHost
-        currentVersion={pkg.version}
-        route={route}
-        setRoute={setRoute}
-        goMedia={goMedia}
-        moreOpen={moreOpen}
-        setMoreOpen={setMoreOpen}
-        paletteOpen={paletteOpen}
-        setPaletteOpen={setPaletteOpen}
-        commands={commands}
-        globalShortcutsOpen={globalShortcutsOpen}
-        setGlobalShortcutsOpen={setGlobalShortcutsOpen}
-        shortcutsOpen={mp.shortcutsOpen}
-        setShortcutsOpen={mp.setShortcutsOpen}
-        showWizard={showWizard}
-        setupStatus={setupStatus}
-        activePreset={activePreset}
-        closeWizard={closeWizard}
-        handleSetupCompleted={handleSetupCompleted}
-        theme={theme}
-        onThemeChange={handleThemeChange}
-        meshEnabled={mp.appearance.meshEnabled}
+        currentVersion={pkg.version} route={route} setRoute={setRoute} goMedia={goMedia}
+        moreOpen={moreOpen} setMoreOpen={setMoreOpen} paletteOpen={paletteOpen} setPaletteOpen={setPaletteOpen}
+        commands={commands} globalShortcutsOpen={globalShortcutsOpen} setGlobalShortcutsOpen={setGlobalShortcutsOpen}
+        shortcutsOpen={mp.shortcutsOpen} setShortcutsOpen={mp.setShortcutsOpen}
+        showWizard={showWizard} setupStatus={setupStatus} activePreset={activePreset}
+        closeWizard={closeWizard} handleSetupCompleted={handleSetupCompleted}
+        theme={theme} onThemeChange={handleThemeChange} meshEnabled={mp.appearance.meshEnabled}
         onToggleMesh={() => mp.setAppearance({ meshEnabled: !mp.appearance.meshEnabled })}
-        isPlaying={mp.isPlaying}
-        playTrack={(track) => void mp.playTrack(track)}
-        pickerPayload={pickerPayload}
-        setPickerPayload={setPickerPayload}
-        onOpenHandoff={() => openHandoffPicker()}
-        handoffTargets={handoff.targets}
-        localDeviceId={handoff.deviceId}
-        onRefreshTargets={() => void handoff.refreshTargets()}
-        onDispatchHandoff={handoff.sendHandoff as never}
-        onPullHandoff={(srcId) => handoff.pullHere(srcId)}
-        pendingApproval={handoff.pendingApproval}
-        onApprovePending={() => void handoff.approvePending()}
-        onRejectPending={() => void handoff.rejectPending()}
+        isPlaying={mp.isPlaying} playTrack={(track) => void mp.playTrack(track)}
+        pickerPayload={pickerPayload} setPickerPayload={setPickerPayload} onOpenHandoff={() => openHandoffPicker()}
+        handoffTargets={handoff.targets} localDeviceId={handoff.deviceId}
+        onRefreshTargets={() => void handoff.refreshTargets()} onDispatchHandoff={handoff.sendHandoff as never}
+        onPullHandoff={(srcId) => handoff.pullHere(srcId)} pendingApproval={handoff.pendingApproval}
+        onApprovePending={() => void handoff.approvePending()} onRejectPending={() => void handoff.rejectPending()}
       />
       {tvPairToken && (
         <TvPairApprovalModal
           token={tvPairToken}
           onClose={() => {
             setTvPairToken(null);
-            if (typeof window !== "undefined") {
-              const url = new URL(window.location.href);
-              url.searchParams.delete("tv_pair");
-              window.history.replaceState({}, "", url.toString());
-            }
+            clearTvPairTokenFromUrl();
           }}
         />
       )}
@@ -483,14 +459,8 @@ function AppShellInner() {
 }
 
 export function App() {
-  if (typeof window !== "undefined") {
-    const params = new URLSearchParams(window.location.search);
-    const nexscoreRoom = params.get("nexscore_room")?.trim();
-    const guestToken = params.get("guest_token")?.trim();
-    if (nexscoreRoom && guestToken) {
-      return <CouchGuestControllerView roomCode={nexscoreRoom} guestToken={guestToken} />;
-    }
-  }
+  const guest = resolveInitialNexScoreGuest();
+  if (guest) return <CouchGuestControllerView roomCode={guest.roomCode} guestToken={guest.guestToken} />;
   const shareToken = typeof window !== "undefined" ? extractSharedSessionToken(window.location.pathname) : null;
   if (shareToken) return <GuestSessionJoinView shareToken={shareToken} />;
   return <MediaPlayerProvider><AppShellInner /></MediaPlayerProvider>;

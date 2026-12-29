@@ -1,17 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
 
-/** Shared adaptive UI surface mode matching `de.faserf.tvshell.AdaptiveUiMode`. */
-export type AdaptiveUiMode = "auto" | "mobile" | "desktop" | "tv";
-export type ResolvedSurfaceMode = "mobile" | "desktop" | "tv";
+/** Shared adaptive UI surface mode matching `de.faserf.tvshell.AdaptiveUiMode` + Web Cast-Only Ambient mode. */
+export type AdaptiveUiMode = "auto" | "mobile" | "desktop" | "tv" | "cast-only";
+export type ResolvedSurfaceMode = "mobile" | "desktop" | "tv" | "cast-only";
 
 const UI_MODE_KEY = "cevlon_ui_mode";
 
 export function normalizeUiMode(raw: string | null | undefined): AdaptiveUiMode {
   switch (raw?.trim().toLowerCase()) {
+    case "cast-only":
+    case "cast_only":
+    case "castonly":
+    case "ambient":
+    case "chromecast":
+      return "cast-only";
     case "tv":
     case "couch":
     case "television":
+    case "big-picture":
+    case "big_picture":
       return "tv";
     case "mobile":
     case "phone":
@@ -24,6 +32,22 @@ export function normalizeUiMode(raw: string | null | undefined): AdaptiveUiMode 
   }
 }
 
+export function readUrlUiModeOverride(search?: string): AdaptiveUiMode | null {
+  try {
+    const rawSearch = search ?? (typeof window !== "undefined" ? window.location.search : "");
+    if (!rawSearch) return null;
+    const params = new URLSearchParams(rawSearch);
+    const castOnlyFlag = params.get("cast_only")?.trim().toLowerCase();
+    if (castOnlyFlag === "1" || castOnlyFlag === "true") return "cast-only";
+    const modeParam = params.get("mode")?.trim();
+    if (!modeParam) return null;
+    const normalized = normalizeUiMode(modeParam);
+    return normalized === "auto" ? null : normalized;
+  } catch {
+    return null;
+  }
+}
+
 export function readStoredUiMode(): AdaptiveUiMode {
   try {
     return normalizeUiMode(globalThis.localStorage?.getItem(UI_MODE_KEY));
@@ -33,7 +57,9 @@ export function readStoredUiMode(): AdaptiveUiMode {
 }
 
 export function resolveUiMode(requested: AdaptiveUiMode = readStoredUiMode()): ResolvedSurfaceMode {
-  if (requested === "tv" || requested === "mobile" || requested === "desktop") return requested;
+  if (requested === "cast-only" || requested === "tv" || requested === "mobile" || requested === "desktop") {
+    return requested;
+  }
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
   if (/\b(TV|SmartTV|AndroidTV|GoogleTV|Web0S|Tizen|BRAVIA|AFTB|AFTT|Nintendo Switch)\b/i.test(ua)) {
     return "tv";
@@ -48,8 +74,8 @@ export function applyUiMode(mode: AdaptiveUiMode = readStoredUiMode()): Resolved
   if (typeof document !== "undefined") {
     document.documentElement.dataset.uiMode = resolved;
     document.documentElement.dataset.uiModePref = mode;
-    document.documentElement.style.setProperty("--faserf-tap-min", resolved === "tv" ? "48px" : "44px");
-    if (resolved === "tv") {
+    document.documentElement.style.setProperty("--faserf-tap-min", resolved === "tv" || resolved === "cast-only" ? "48px" : "44px");
+    if (resolved === "tv" || resolved === "cast-only") {
       document.documentElement.style.setProperty("--faserf-focus-ring", "3px solid var(--faserf-accent, #38bdf8)");
     } else {
       document.documentElement.style.removeProperty("--faserf-focus-ring");
@@ -90,12 +116,12 @@ export function attachTvSpatialFocusHandler(): () => void {
 }
 
 export function useUiMode() {
-  const [uiMode, setUiModeState] = useState<AdaptiveUiMode>(() => readStoredUiMode());
+  const [uiMode, setUiModeState] = useState<AdaptiveUiMode>(() => readUrlUiModeOverride() ?? readStoredUiMode());
   const resolved = resolveUiMode(uiMode);
 
   useEffect(() => {
     applyUiMode(uiMode);
-    if (uiMode === "tv" || resolved === "tv") {
+    if (uiMode === "tv" || resolved === "tv" || resolved === "cast-only") {
       return attachTvSpatialFocusHandler();
     }
     return undefined;

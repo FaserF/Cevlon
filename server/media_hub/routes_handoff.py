@@ -23,6 +23,7 @@ from fastapi.responses import StreamingResponse
 
 from .auth import AuthPrincipal
 from .cast import DLNA_STREAM_HEADERS
+from .cast_device_prefs_store import get_device_prefs, list_device_prefs, upsert_device_prefs
 from .clipboard_drop import ClipboardBuffer, FileDropVault
 from .handoff_hub import HandoffHub
 from .handoff_models import (
@@ -425,5 +426,21 @@ def build_handoff_router(state: Any, get_user: Any) -> APIRouter:
             raise HTTPException(status_code=404, detail="Together room not found")
         await _ensure_playback_hub(state).broadcast_event("together_sync", {"room_id": req.room_id.upper(), "reaction": ev})
         return {"ok": True, "reaction": ev}
+
+    @router.get("/device-prefs", dependencies=user_auth)
+    async def list_cast_prefs() -> dict[str, Any]:
+        return {"devices": await list_device_prefs(state)}
+
+    @router.get("/device-prefs/{device_id}", dependencies=user_auth)
+    async def get_cast_prefs(device_id: str) -> dict[str, Any]:
+        return await get_device_prefs(state, device_id)
+
+    @router.put("/device-prefs/{device_id}", dependencies=user_auth)
+    async def put_cast_prefs(device_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        saved = await upsert_device_prefs(state, device_id, payload)
+        pb_hub = getattr(state, "playback_hub", None)
+        if pb_hub is not None and hasattr(pb_hub, "broadcast_event"):
+            await pb_hub.broadcast_event("device_prefs_updated", saved)
+        return {"ok": True, **saved}
 
     return router

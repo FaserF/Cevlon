@@ -108,39 +108,21 @@ fun DesktopShell(
             val musicCtl = controller.musicController
             val musicState by musicCtl.state.collectAsState()
 
-            DisposableEffect(Unit) {
-                val isWin = System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true)
-                val gamepads = if (isWin) {
-                    XInputGamepads(object : GamepadEvents {
-                        override fun button(button: GamepadButton, down: Boolean) {
-                            if (!down) return
-                            scope.launch {
-                                when (button) {
-                                    GamepadButton.DPAD_UP -> focusManager.moveFocus(FocusDirection.Up)
-                                    GamepadButton.DPAD_DOWN -> focusManager.moveFocus(FocusDirection.Down)
-                                    GamepadButton.DPAD_LEFT -> focusManager.moveFocus(FocusDirection.Left)
-                                    GamepadButton.DPAD_RIGHT -> focusManager.moveFocus(FocusDirection.Right)
-                                    GamepadButton.B, GamepadButton.BACK -> {
-                                        if (state.showQuickSearch) controller.toggleQuickSearch(false)
-                                        else if (state.playback != null) controller.stopPlayback()
-                                        else if (backStack.isNotEmpty()) {
-                                            val prev = backStack.removeAt(backStack.lastIndex)
-                                            forwardStack.add(state.route)
-                                            navigatingHistory = true
-                                            controller.navigate(prev)
-                                        }
-                                    }
-                                    GamepadButton.Y, GamepadButton.START -> controller.togglePause()
-                                    else -> Unit
-                                }
-                            }
-                        }
-                        override fun stick(x: Float, y: Float) = Unit
-                        override fun disconnected() = Unit
-                    }).apply { resume() }
-                } else null
-                onDispose { gamepads?.close() }
-            }
+            DesktopGamepadHandler(
+                scope = scope,
+                focusManager = focusManager,
+                onBack = {
+                    if (state.showQuickSearch) controller.toggleQuickSearch(false)
+                    else if (state.playback != null) controller.stopPlayback()
+                    else if (backStack.isNotEmpty()) {
+                        val prev = backStack.removeAt(backStack.lastIndex)
+                        forwardStack.add(state.route)
+                        navigatingHistory = true
+                        controller.navigate(prev)
+                    }
+                },
+                onPlayPause = { controller.togglePause() },
+            )
 
             LaunchedEffect(state.route) {
                 val current = state.route
@@ -179,7 +161,16 @@ fun DesktopShell(
                 activeRoute = state.route,
             )
 
+            var lastActivityMs by remember { mutableStateOf(System.currentTimeMillis()) }
+            DesktopIdleAutoCastEffect(
+                idleMinutes = state.preferences.idleAutoCastMinutes,
+                isPlaybackActive = state.playback != null,
+                lastActivityMsProvider = { lastActivityMs },
+                controller = controller,
+            )
+
             fun dispatchShellHotkey(action: String): Boolean {
+                lastActivityMs = System.currentTimeMillis()
                 when (action) {
                     "navBack" -> navigateBack()
                     "navForward" -> navigateForward()
@@ -204,6 +195,10 @@ fun DesktopShell(
                     "openShortcuts" -> showShortcutsModal = !showShortcutsModal
                     "openSettings" -> controller.navigate(DesktopRoute.SETTINGS)
                     "toggleTvMode" -> controller.toggleForceTvMode()
+                    "toggleCastOnlyMode" -> {
+                        controller.updatePreferences { it.copy(castOnlyMode = true) }
+                        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
+                    }
                     "toggleCast" -> controller.toggleCastSheet(!state.showCastSheet)
                     else -> return false
                 }
@@ -218,6 +213,7 @@ fun DesktopShell(
                         awaitPointerEventScope {
                             while (true) {
                                 val event = awaitPointerEvent()
+                                lastActivityMs = System.currentTimeMillis()
                                 if (event.type == PointerEventType.Press) {
                                     when (event.button) {
                                         PointerButton.Back -> {

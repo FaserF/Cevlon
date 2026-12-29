@@ -61,7 +61,7 @@ import org.json.JSONObject
  * Thin glue host isolating all Smart Home Launcher multi-module extensions from upstream `:app`.
  * Hosts centralized `CastReceiverServer` + `NsdCastDiscovery` alongside `TvCompanionServer`.
  */
-class FaserfEcosystemHost(private val context: Context) {
+class FaserfEcosystemHost(internal val context: Context) {
     val configStore = EcosystemConfigStore.get(context)
     val tuning = TuningConfigStore(context)
     val backupSync = RemoteBackupSyncClient(configStore)
@@ -321,6 +321,7 @@ class FaserfEcosystemHost(private val context: Context) {
             }
         }
         startCastReceiver()
+        runCatching { app.flick.tv.cast.CevlonMediaRoute2Binder.bind(this, ioScope) }
         if (!meshStarted) { meshStarted = true; EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge) }
     }
 
@@ -357,7 +358,9 @@ class FaserfEcosystemHost(private val context: Context) {
 
     fun unpairCastPeer(peerId: String) = castHost.unpairPeer(peerId)
 
-    fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone) {
+    private val overlayBackStack = ArrayDeque<EcosystemOverlay>()
+
+    fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone, pushToBackStack: Boolean = false) {
         val isTv = BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, configStore.current.formFactorOverride)
         val shouldUseStandalone = de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(
             isTv = isTv,
@@ -371,6 +374,13 @@ class FaserfEcosystemHost(private val context: Context) {
                 return
             }
         }
+        val current = _overlay.value
+        if (pushToBackStack && current != EcosystemOverlay.None && current != target) {
+            if (overlayBackStack.size >= 8) overlayBackStack.removeFirst()
+            overlayBackStack.addLast(current)
+        } else if (!pushToBackStack && target == EcosystemOverlay.None) {
+            overlayBackStack.clear()
+        }
         launchedStandalone = standalone
         _overlay.value = target
         universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
@@ -378,7 +388,7 @@ class FaserfEcosystemHost(private val context: Context) {
 
     fun closeOverlay() {
         if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
-        _overlay.value = EcosystemOverlay.None
+        _overlay.value = overlayBackStack.removeLastOrNull() ?: EcosystemOverlay.None
     }
 
     fun openMusicWithPayload(trackIdOrQuery: String, standalone: Boolean = launchedStandalone) {
@@ -408,7 +418,9 @@ class FaserfEcosystemHost(private val context: Context) {
             if (castHost.isRunning) {
                 runCatching { castDiscovery.start() }
                 runCatching { universalHandoff.startDiscovery() }
-                if (!isTv) runCatching { de.faserf.mediahub.cast.SpotifyConnectReceiverManager.get(context) { configStore.current.deviceName }.start() }
+                if (configStore.current.castOnly.spotifyConnectEnabled) {
+                    runCatching { de.faserf.mediahub.cast.SpotifyConnectReceiverManager.get(context) { configStore.current.deviceName }.start() }
+                }
             }
         } else {
             haLiveRepo.pause()
@@ -453,32 +465,21 @@ class FaserfEcosystemHost(private val context: Context) {
     }
 
     fun handleIncomingIntent(intent: Intent?): Boolean =
-        EcosystemDeviceMeshFactory.handleIncomingIntent(
-            context = context, intent = intent, host = this,
-            openOverlay = ::openOverlay, openSurfaceById = ::openSurfaceById,
-            setLaunchedStandalone = { launchedStandalone = it }, handleAuthCallback = ::handleAuthCallback,
-        )
+        EcosystemDeviceMeshFactory.handleIncomingIntent(context, intent, this, ::openOverlay, ::openSurfaceById, { launchedStandalone = it }, ::handleAuthCallback)
 
     fun virtualEntries(installed: List<AppEntry>): List<AppEntry> {
         val cfg = configStore.current
         val isPhone = !BuildConfig.TV_ONLY && de.faserf.common.DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride)
         val registryEntries = app.flick.tv.apps.VirtualAppCatalogueBuilder.buildAll(context, cfg, isTv = !isPhone, isPluginActive = ::isPluginActiveFast)
-        val all = registryEntries + SystemLauncherBridge.buildVirtualEntry(context) + PwaLauncherBridge.buildAppEntries(context)
-        return all.distinctBy { it.packageName }
+        return (registryEntries + SystemLauncherBridge.buildVirtualEntry(context) + PwaLauncherBridge.buildAppEntries(context)).distinctBy { it.packageName }
     }
 
     fun interceptLaunch(packageName: String): Boolean {
         if (packageName == SystemLauncherBridge.PKG_SYSTEM_LAUNCHER) return SystemLauncherBridge.launchOriginalOsLauncherOnce(context)
         if (PwaLauncherBridge.tryLaunch(context, packageName)) return true
-        VirtualAppRegistry.allApps.firstOrNull { it.virtualPackage.equals(packageName, ignoreCase = true) }?.let { app ->
-            return openSurfaceById(app.id, standalone = false)
-        }
+        VirtualAppRegistry.allApps.firstOrNull { it.virtualPackage.equals(packageName, ignoreCase = true) }?.let { return openSurfaceById(it.id, standalone = false) }
         if (packageName == VirtualApps.VIDEO_PKG) return openVideoOrBridge()
-        if (packageName == VirtualApps.PLAY_STORE_PKG) {
-            return EcosystemGlueHelpers.handlePlayStoreIntercept(context, configStore.current.appStoreEnabled) {
-                openSurfaceById("app_store", standalone = false)
-            }
-        }
+        if (packageName == VirtualApps.PLAY_STORE_PKG) return EcosystemGlueHelpers.handlePlayStoreIntercept(context, configStore.current.appStoreEnabled) { openSurfaceById("app_store", standalone = false) }
         val surface = EcosystemGlueHelpers.resolveInterceptSurface(packageName) ?: return false
         return openSurfaceById(surface, standalone = false)
     }

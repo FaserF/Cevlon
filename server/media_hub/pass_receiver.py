@@ -14,7 +14,10 @@ import struct
 from dataclasses import dataclass
 from typing import Any
 
-import qrcode
+try:
+    import qrcode
+except ImportError:
+    qrcode = None  # type: ignore[assignment]
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -72,6 +75,8 @@ class PassSession:
         )
 
     def qr_png_base64(self) -> str:
+        if qrcode is None:
+            raise RuntimeError("qrcode package not installed")
         img = qrcode.make(self.invite_uri())
         buf = io.BytesIO()
         img.save(buf, format="PNG")
