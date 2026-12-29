@@ -41,6 +41,7 @@ import app.flick.tv.FlickApplication
 import app.flick.tv.security.BiometricGateManager
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.configbackup.ConfigSection
+import de.faserf.configbackup.DecodedBackupPayload
 import de.faserf.configbackup.LauncherConfigBundle
 import de.faserf.configbackup.LauncherConfigDocument
 import de.faserf.configbackup.RemoteBackupClient
@@ -69,10 +70,36 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
 
     var status by remember { mutableStateOf("") }
     var passphrase by remember { mutableStateOf("") }
+    var unlockPassphrase by remember { mutableStateOf("") }
+    var lockedRawJson by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingDoc by remember { mutableStateOf<LauncherConfigDocument?>(null) }
     var selectedSections by remember { mutableStateOf(ConfigSection.ALL) }
     var lastAt by remember { mutableStateOf(AutoBackupScheduler.lastUploadedAt(context)) }
     var lastSha by remember { mutableStateOf(AutoBackupScheduler.lastUploadedSha256(context)) }
+
+    fun handleIncomingPayload(rawJson: String, sourceLabel: String) {
+        runCatching { adapter.decodeClientBackupPayload(rawJson, passphrase.trim().ifBlank { null }) }
+            .onSuccess { decoded ->
+                when (decoded) {
+                    is DecodedBackupPayload.LockedEncrypted -> {
+                        lockedRawJson = rawJson to sourceLabel
+                        pendingDoc = null
+                        status = "Encrypted backup from $sourceLabel — enter password"
+                    }
+                    is DecodedBackupPayload.Decrypted -> {
+                        lockedRawJson = null
+                        pendingDoc = decoded.document
+                        status = "Decrypted $sourceLabel backup (${decoded.document.meta.contentSha256.take(8)})"
+                    }
+                    is DecodedBackupPayload.Plaintext -> {
+                        lockedRawJson = null
+                        pendingDoc = decoded.document
+                        status = "Loaded ${decoded.document.meta.platform.wire} backup from $sourceLabel (${decoded.document.meta.contentSha256.take(8)})"
+                    }
+                }
+            }
+            .onFailure { err -> status = "Invalid config: ${err.message}" }
+    }
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -80,11 +107,14 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch(Dispatchers.IO) {
             runCatching {
-                val (doc, bytes) = adapter.exportBytes(asZip = false, secretsPassphrase = passphrase.ifBlank { null })
-                context.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("Cannot open output")
-                doc.meta.contentSha256
-            }.onSuccess { sha ->
-                withContext(Dispatchers.Main) { status = "Exported JSON (${sha.take(8)})" }
+                val payload = adapter.exportClientBackupPayload(passphrase = passphrase.ifBlank { null })
+                context.contentResolver.openOutputStream(uri)?.use { it.write(payload.payloadJson.toByteArray(Charsets.UTF_8)) } ?: error("Cannot open output")
+                payload
+            }.onSuccess { payload ->
+                withContext(Dispatchers.Main) {
+                    status = if (payload.encrypted) "Exported encrypted JSON with secrets (${payload.sha256.take(8)})"
+                    else "Exported unencrypted JSON without secrets (${payload.sha256.take(8)})"
+                }
             }.onFailure { err ->
                 withContext(Dispatchers.Main) { status = "Export failed: ${err.message}" }
             }
@@ -115,11 +145,18 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
         scope.launch(Dispatchers.IO) {
             runCatching {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: error("Cannot read file")
-                LauncherConfigBundle.read(bytes).document
-            }.onSuccess { doc ->
+                val asText = String(bytes, Charsets.UTF_8)
+                val isZip = bytes.size >= 4 && bytes[0] == 'P'.code.toByte() && bytes[1] == 'K'.code.toByte()
+                if (isZip) null to LauncherConfigBundle.read(bytes).document else asText to null
+            }.onSuccess { (rawText, zipDoc) ->
                 withContext(Dispatchers.Main) {
-                    pendingDoc = doc
-                    status = "Loaded ${doc.meta.platform.wire} backup (${doc.meta.contentSha256.take(8)})"
+                    if (zipDoc != null) {
+                        lockedRawJson = null
+                        pendingDoc = zipDoc
+                        status = "Loaded ${zipDoc.meta.platform.wire} backup (${zipDoc.meta.contentSha256.take(8)})"
+                    } else if (rawText != null) {
+                        handleIncomingPayload(rawText, "file")
+                    }
                 }
             }.onFailure { err ->
                 withContext(Dispatchers.Main) { status = "Invalid config: ${err.message}" }
@@ -137,6 +174,15 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(stringResource(R.string.backup_card_title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(
+            "${stringResource(R.string.backup_live_server_sync)}: ${
+                if (ecoState.autoBackupEnabled) stringResource(R.string.backup_live_server_active)
+                else stringResource(R.string.backup_live_server_manual)
+            }",
+            color = Color(0xFF4ADE80),
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+        )
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -212,6 +258,48 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
             }) { Text(stringResource(R.string.backup_restore_latest)) }
         }
 
+        lockedRawJson?.let { (rawJson, sourceLabel) ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0x44000000))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text("${stringResource(R.string.backup_unlock_title)} ($sourceLabel)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+                Text(stringResource(R.string.backup_unlock_hint), color = Color(0xCCFFFFFF), fontSize = 11.sp)
+                OutlinedTextField(
+                    value = unlockPassphrase,
+                    onValueChange = { unlockPassphrase = it },
+                    label = { Text(stringResource(R.string.backup_passphrase_label)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = {
+                        runCatching { adapter.decodeClientBackupPayload(rawJson, unlockPassphrase) }
+                            .onSuccess { decoded ->
+                                if (decoded is DecodedBackupPayload.Decrypted) {
+                                    lockedRawJson = null
+                                    unlockPassphrase = ""
+                                    pendingDoc = decoded.document
+                                    status = "Decrypted $sourceLabel (${decoded.document.meta.contentSha256.take(8)})"
+                                } else {
+                                    status = "Password required"
+                                }
+                            }
+                            .onFailure { err -> status = "Decrypt failed: ${err.message}" }
+                    }) { Text(stringResource(R.string.backup_unlock_button)) }
+                    OutlinedButton(onClick = {
+                        lockedRawJson = null
+                        unlockPassphrase = ""
+                    }) { Text(stringResource(R.string.action_cancel)) }
+                }
+            }
+        }
+
         pendingDoc?.let { doc ->
             val diff = remember(doc) { adapter.previewDiff(doc) }
             Column(
@@ -262,6 +350,13 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                 }
             }
         }
+
+        ClientOnlyBackupCardSection(
+            adapter = adapter,
+            passphrase = passphrase,
+            onPayloadLoaded = { raw, src -> handleIncomingPayload(raw, src) },
+            onStatus = { status = it },
+        )
 
         if (status.isNotBlank()) {
             Text(status, color = Color(0xCCFFFFFF), fontSize = 11.sp)

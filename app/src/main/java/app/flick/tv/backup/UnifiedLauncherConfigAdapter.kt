@@ -18,6 +18,8 @@ import de.faserf.common.UnifiedWallpaperStore
 import de.faserf.configbackup.ConfigDiffSummary
 import de.faserf.configbackup.ConfigPlatform
 import de.faserf.configbackup.ConfigSection
+import de.faserf.configbackup.DecodedBackupPayload
+import de.faserf.configbackup.FullBackupEnvelopeCodec
 import de.faserf.configbackup.ImportMode
 import de.faserf.configbackup.LauncherConfigBundle
 import de.faserf.configbackup.LauncherConfigCodec
@@ -148,6 +150,59 @@ class UnifiedLauncherConfigAdapter(private val context: Context) {
             includedSections = selectedSections,
         )
     }
+
+    data class ClientBackupPayload(
+        val payloadJson: String,
+        val encrypted: Boolean,
+        val containsSecrets: Boolean,
+        val sha256: String,
+        val deviceId: String,
+        val platform: ConfigPlatform,
+    )
+
+    /**
+     * Builds a client-only backup payload:
+     * - With passphrase (>=6 chars): full-payload AES-256-GCM envelope containing ALL secrets.
+     * - Without passphrase: v2 plaintext JSON with ALL secrets strictly scrubbed.
+     */
+    fun exportClientBackupPayload(
+        passphrase: String?,
+        selectedSections: Set<ConfigSection> = ConfigSection.ALL,
+    ): ClientBackupPayload {
+        val cleanPw = passphrase?.trim().orEmpty()
+        if (cleanPw.isNotEmpty()) {
+            val doc = exportDocument(
+                includePlaintextSecrets = true,
+                secretsPassphrase = null,
+                selectedSections = selectedSections,
+            )
+            val env = FullBackupEnvelopeCodec.encryptDocument(doc, cleanPw)
+            return ClientBackupPayload(
+                payloadJson = env.toJson().toString(2),
+                encrypted = true,
+                containsSecrets = env.containsSecrets,
+                sha256 = doc.meta.contentSha256,
+                deviceId = doc.meta.deviceId,
+                platform = doc.meta.platform,
+            )
+        }
+        val scrubbed = exportDocument(
+            includePlaintextSecrets = false,
+            secretsPassphrase = null,
+            selectedSections = selectedSections,
+        )
+        return ClientBackupPayload(
+            payloadJson = LauncherConfigCodec.encode(scrubbed, pretty = true),
+            encrypted = false,
+            containsSecrets = false,
+            sha256 = scrubbed.meta.contentSha256,
+            deviceId = scrubbed.meta.deviceId,
+            platform = scrubbed.meta.platform,
+        )
+    }
+
+    fun decodeClientBackupPayload(rawJson: String, passphrase: String? = null): DecodedBackupPayload =
+        FullBackupEnvelopeCodec.decodeAny(rawJson, passphrase)
 
     fun exportBytes(
         asZip: Boolean,

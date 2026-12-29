@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useRef, useState } from "react";
-import { Download, RefreshCw, Server, Upload } from "lucide-react";
-import type { LangMode } from "../i18n";
+import { Download, Lock, RefreshCw, Server, Upload } from "lucide-react";
+import { useI18n, type LangMode } from "../i18n";
 import type { PresetId } from "../lib/api";
+import {
+  decodeBackupPayload,
+  type EncryptedBackupEnvelope,
+} from "../lib/clientBackupCrypto";
 import {
   applyWebPwaConfigDocument,
   createWebAutoBackupController,
+  exportWebPwaBackupPayload,
   exportWebPwaConfigDocument,
   getWebDeviceId,
   isWebAutoBackupEnabled,
@@ -20,11 +25,10 @@ import {
 import {
   ALL_CONFIG_SECTIONS,
   computeConfigDiff,
-  downloadConfigJson,
-  parseConfigJsonText,
   type ConfigSection,
   type LauncherConfigDocument,
 } from "@faserf/ui-core";
+import { ClientOnlyBackupSection } from "./ClientOnlyBackupSection";
 
 export function BackupRestoreCard({
   language,
@@ -45,9 +49,16 @@ export function BackupRestoreCard({
   onHideUnavailableChange?: (value: boolean) => void;
   onFeatureChange?: (featureId: string, enabled: boolean) => void;
 }) {
+  const { t } = useI18n();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [autoEnabled, setAutoEnabled] = useState<boolean>(isWebAutoBackupEnabled);
   const [passphrase, setPassphrase] = useState("");
+  const [unlockPassphrase, setUnlockPassphrase] = useState("");
+  const [lockedPayload, setLockedPayload] = useState<{
+    rawJson: string;
+    source: string;
+    envelope: EncryptedBackupEnvelope;
+  } | null>(null);
   const [status, setStatus] = useState("");
   const [pendingDoc, setPendingDoc] = useState<LauncherConfigDocument | null>(null);
   const [selectedSections, setSelectedSections] = useState<ConfigSection[]>([...ALL_CONFIG_SECTIONS]);
@@ -69,17 +80,65 @@ export function BackupRestoreCard({
     void listFleetBackupDevices().then(setFleetDevices);
   };
 
+  const handleLoadBackupPayload = async (rawJson: string, sourceLabel: string) => {
+    try {
+      const decoded = await decodeBackupPayload(rawJson, passphrase.trim() || undefined);
+      if (decoded.kind === "locked") {
+        setLockedPayload({ rawJson, source: sourceLabel, envelope: decoded.envelope });
+        setPendingDoc(null);
+        setStatus(`Encrypted backup loaded from ${sourceLabel} — enter password to unlock`);
+        return;
+      }
+      setLockedPayload(null);
+      setPendingDoc(decoded.doc);
+      setStatus(
+        decoded.kind === "decrypted"
+          ? `Decrypted ${decoded.doc.meta.platform} backup from ${sourceLabel} (${decoded.doc.meta.contentSha256.slice(0, 8)})`
+          : `Loaded ${decoded.doc.meta.platform} config from ${sourceLabel} (${decoded.doc.meta.contentSha256.slice(0, 8)})`,
+      );
+    } catch (err) {
+      setStatus(`Invalid config: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const handleUnlockPayload = async () => {
+    if (!lockedPayload) return;
+    try {
+      const decoded = await decodeBackupPayload(lockedPayload.rawJson, unlockPassphrase);
+      if (decoded.kind === "locked") {
+        setStatus("Password required to decrypt backup");
+        return;
+      }
+      setLockedPayload(null);
+      setUnlockPassphrase("");
+      setPendingDoc(decoded.doc);
+      setStatus(`Decrypted backup from ${lockedPayload.source} (${decoded.doc.meta.contentSha256.slice(0, 8)})`);
+    } catch (err) {
+      setStatus(`Decrypt failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
   const handleExport = async () => {
     try {
-      const doc = await exportWebPwaConfigDocument({
+      const res = await exportWebPwaBackupPayload({
         language,
         activePreset,
         hideUnavailableFeatures,
         featureOverrides,
         passphrase: passphrase || undefined,
       });
-      downloadConfigJson(doc);
-      setStatus(`Exported JSON (${doc.meta.contentSha256.slice(0, 8)})`);
+      const blob = new Blob([res.payloadJson], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `cevlon-backup-${res.doc.meta.deviceId}${res.encrypted ? ".enc" : ""}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatus(
+        res.encrypted
+          ? `Exported encrypted JSON with secrets (${res.doc.meta.contentSha256.slice(0, 8)})`
+          : `Exported unencrypted JSON without secrets (${res.doc.meta.contentSha256.slice(0, 8)})`,
+      );
     } catch (err) {
       setStatus(`Export failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -89,13 +148,7 @@ export function BackupRestoreCard({
     const file = ev.target.files?.[0];
     ev.target.value = "";
     if (!file) return;
-    try {
-      const doc = parseConfigJsonText(await file.text());
-      setPendingDoc(doc);
-      setStatus(`Loaded ${doc.meta.platform} config (${doc.meta.contentSha256.slice(0, 8)})`);
-    } catch (err) {
-      setStatus(`Invalid config: ${err instanceof Error ? err.message : String(err)}`);
-    }
+    await handleLoadBackupPayload(await file.text(), file.name);
   };
 
   const handleApply = () => {
@@ -131,9 +184,7 @@ export function BackupRestoreCard({
   const handleRestoreLatest = async (deviceId: string) => {
     try {
       const raw = await downloadLatestLauncherBackup(deviceId);
-      const doc = parseConfigJsonText(raw);
-      setPendingDoc(doc);
-      setStatus(`Fetched latest for ${deviceId} (${doc.meta.contentSha256.slice(0, 8)})`);
+      await handleLoadBackupPayload(raw, `server (${deviceId})`);
     } catch (err) {
       setStatus(`Download failed: ${err instanceof Error ? err.message : String(err)}`);
     }
@@ -159,22 +210,28 @@ export function BackupRestoreCard({
             24h auto-backup keeps strictly 1 latest snapshot per device ({getWebDeviceId()})
           </p>
         </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={autoEnabled}
-          aria-label="24h Server Auto-Backup"
-          onClick={() => {
-            const next = !autoEnabled;
-            setAutoEnabled(next);
-            setWebAutoBackupEnabled(next);
-          }}
-          className={`rounded-lg px-3 py-1 text-xs font-semibold ${
-            autoEnabled ? "bg-ok-soft text-ok ring-1 ring-ok/30" : "bg-surface-2 text-text-muted"
-          }`}
-        >
-          {autoEnabled ? "24h Auto ON" : "24h Auto OFF"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-ok-soft px-2.5 py-0.5 text-[10px] font-semibold text-ok">
+            <Server className="h-3 w-3" aria-hidden="true" />
+            {t("backup.live_server_sync")}: {autoEnabled ? t("backup.live_server_active") : t("backup.live_server_manual")}
+          </span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={autoEnabled}
+            aria-label="24h Server Auto-Backup"
+            onClick={() => {
+              const next = !autoEnabled;
+              setAutoEnabled(next);
+              setWebAutoBackupEnabled(next);
+            }}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold ${
+              autoEnabled ? "bg-ok-soft text-ok ring-1 ring-ok/30" : "bg-surface-2 text-text-muted"
+            }`}
+          >
+            {autoEnabled ? "24h Auto ON" : "24h Auto OFF"}
+          </button>
+        </div>
       </div>
 
       <p className="text-[11px] text-text-muted">
@@ -226,6 +283,42 @@ export function BackupRestoreCard({
         </button>
         <input ref={fileRef} type="file" accept=".json,application/json" onChange={handleFileChange} className="hidden" />
       </div>
+
+      {lockedPayload && (
+        <div className="space-y-2 rounded-2xl border border-accent/40 bg-bg/80 p-3">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-text">
+            <Lock className="h-3.5 w-3.5 text-accent-text" aria-hidden="true" />
+            {t("backup.unlock_title")} ({lockedPayload.source})
+          </div>
+          <p className="text-[11px] text-text-muted">{t("backup.unlock_hint")}</p>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="password"
+              value={unlockPassphrase}
+              onChange={(e) => setUnlockPassphrase(e.target.value)}
+              placeholder="Backup password"
+              className="min-w-[180px] flex-1 rounded-xl border border-border bg-bg/60 px-3 py-1.5 text-xs text-text"
+            />
+            <button
+              type="button"
+              onClick={() => void handleUnlockPayload()}
+              className="rounded-xl bg-accent px-3 py-1.5 text-xs font-semibold text-on-accent"
+            >
+              {t("backup.unlock_button")}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLockedPayload(null);
+                setUnlockPassphrase("");
+              }}
+              className="rounded-xl border border-border px-3 py-1.5 text-xs text-text"
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
 
       {pendingDoc && diff && (
         <div className="space-y-2 rounded-2xl border border-accent/30 bg-bg/70 p-3">
@@ -285,6 +378,16 @@ export function BackupRestoreCard({
           ))}
         </div>
       )}
+
+      <ClientOnlyBackupSection
+        passphrase={passphrase}
+        language={language}
+        activePreset={activePreset}
+        hideUnavailableFeatures={hideUnavailableFeatures}
+        featureOverrides={featureOverrides}
+        onLoadBackupPayload={(raw, src) => void handleLoadBackupPayload(raw, src)}
+        onStatus={setStatus}
+      />
 
       {status && <p className="text-xs text-accent-text">{status}</p>}
     </section>

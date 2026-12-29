@@ -427,5 +427,33 @@
     "run": "Run",
     "delete": "Delete",
     "download": "Download"
+  },
+  "backup": {
+    "live_server_sync": "Live Server Sync",
+    "live_server_active": "Active (24h auto + manual)",
+    "live_server_manual": "Manual only",
+    "client_only_title": "Client-Only Backup (Optional)",
+    "client_only_subtitle": "Save locally in this browser or to your private GitHub Secret Gist.",
+    "mode_encrypted": "Encrypted (AES-256-GCM) · Includes all secrets",
+    "mode_unencrypted": "Unencrypted · All secrets excluded",
+    "mode_short_passphrase": "Password must be at least 6 characters for encryption",
+    "local_title": "Local Storage Snapshot",
+    "local_empty": "No local snapshot saved yet.",
+    "local_save": "Save Local",
+    "local_restore": "Restore Local",
+    "local_delete": "Delete Local",
+    "gist_title": "GitHub Secret Gist",
+    "gist_device_login": "GitHub Device Login",
+    "gist_pat_toggle": "Offline PAT Fallback",
+    "gist_pat_placeholder": "GitHub token (gist scope)",
+    "gist_pat_connect": "Connect PAT",
+    "gist_save": "Save to Gist",
+    "gist_refresh": "Refresh Devices",
+    "gist_disconnect": "Disconnect",
+    "gist_restore": "Restore",
+    "gist_empty": "No device backups found in Secret Gist yet.",
+    "unlock_title": "Encrypted Backup Locked",
+    "unlock_hint": "Enter the backup password to decrypt and preview this backup.",
+    "unlock_button": "Decrypt & Preview"
   }
 }
