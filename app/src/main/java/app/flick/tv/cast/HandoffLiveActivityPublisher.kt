@@ -65,7 +65,7 @@ class HandoffLiveActivityPublisher(
         runCatching { synergyBusProvider()?.publishLocalPeerState() }
 
         val cfg = configStore.current
-        if (cfg.deviceId.isBlank()) return
+        if (cfg.deviceId.isBlank() || cfg.mediaHubUrl.isBlank() || cfg.mediaHubToken.isBlank()) return
         val kindStr = when (env.controlKind) {
             MediaControlKind.MUSIC -> "music_audio"
             MediaControlKind.VIDEO_YT -> "video_youtube"
