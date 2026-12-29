@@ -33,4 +33,14 @@
     <string name="mediahub_play">Play</string>
     <string name="mediahub_shuffle">Shuffle</string>
     <string name="mediahub_radio">Radio</string>
+    <string name="mediahub_library_tools_title">Music Library Tools</string>
+    <string name="mediahub_library_tools">Library Tools</string>
+    <string name="mediahub_play_mix">Play Mix</string>
+    <string name="mediahub_sync_presets_to_hub">Sync Presets to Hub</string>
+    <string name="mediahub_no_duplicate_tracks">No duplicate tracks detected in current library.</string>
+    <string name="mediahub_no_local_folders">No local audio folders indexed yet.</string>
+    <string name="mediahub_export_json">Export JSON</string>
+    <string name="mediahub_import_clipboard">Import Clipboard</string>
+    <string name="mediahub_replay_gain">ReplayGain</string>
+    <string name="mediahub_sample_rate_cap">Sample-Rate Cap</string>
 </resources>

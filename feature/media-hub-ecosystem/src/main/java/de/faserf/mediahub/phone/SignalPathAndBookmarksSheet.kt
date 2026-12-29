@@ -33,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -122,7 +124,7 @@ fun SignalPathAndBookmarksDialog(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("ReplayGain", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.mediahub_replay_gain), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ReplayGainMode.entries.forEach { mode ->
                                 FilterChip(
@@ -139,7 +141,7 @@ fun SignalPathAndBookmarksDialog(
                         }
                         SettingToggleRow("USB DAC Bit-Perfect (API 34+)", usbBitPerfectPreferred, isTv, onToggleUsbBitPerfect)
                         SettingToggleRow("5.1/7.1 Surround Downmix", surroundDownmixEnabled, isTv, onToggleSurroundDownmix)
-                        Text("Sample-Rate Cap", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.mediahub_sample_rate_cap), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(0 to "Off", 48_000 to "48 kHz", 96_000 to "96 kHz").forEach { (hz, label) ->
                                 FilterChip(

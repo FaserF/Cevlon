@@ -309,7 +309,7 @@ fun MusicPhoneScreen(
                 )
                 DropdownMenuItem(
                     leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
-                    text = { Text("Library Tools") },
+                    text = { Text(stringResource(R.string.mediahub_library_tools)) },
                     onClick = { dismiss(); showToolsSheet = true },
                 )
                 if (configStore != null) {

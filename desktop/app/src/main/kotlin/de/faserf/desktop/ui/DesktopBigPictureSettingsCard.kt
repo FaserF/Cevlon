@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopPreferences
 import de.faserf.desktop.ui.tv.LinuxTvHostWiring
@@ -86,7 +87,7 @@ fun DesktopBigPictureSettingsCard(
                 style = MaterialTheme.typography.bodySmall,
             )
 
-            Text("Startup Mode", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
+            Text(tr("desk_ui_startup_mode"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (mode in DesktopStartupMode.entries) {
                     ProviderPill(mode.localizedLabel(prefs.language), selected = activeStartup == mode) {
@@ -112,7 +113,7 @@ fun DesktopBigPictureSettingsCard(
                 controller.updatePreferences { it.copy(keepDisplayAwakeInTvMode = v) }
             }
 
-            Text("Fullscreen Monitor", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
+            Text(tr("desk_ui_fullscreen_monitor"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (target in FullscreenMonitorTarget.entries) {
                     ProviderPill(target.localizedLabel(prefs.language), selected = activeMonitor == target) {
@@ -134,11 +135,11 @@ fun DesktopBigPictureSettingsCard(
                         feedback = "Monitor capture requires Windows host"
                     }
                 }) {
-                    Text("Use Current Monitor")
+                    Text(tr("desk_ui_use_current_monitor"))
                 }
             }
 
-            Text("Auto-Switch to Cast-Only After Idle", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
+            Text(tr("desk_ui_auto_cast_idle"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (mins in listOf(0, 5, 10, 15, 30)) {
                     ProviderPill(if (mins == 0) "Off" else "${mins}m", selected = prefs.idleAutoCastMinutes == mins) {
@@ -152,17 +153,17 @@ fun DesktopBigPictureSettingsCard(
                     controller.updatePreferences { it.copy(castOnlyMode = true) }
                     controller.setUiMode(AdaptiveUiMode.TV)
                 }) {
-                    Text("Enter Cast-Only Now")
+                    Text(tr("desk_ui_enter_cast_only"))
                 }
                 OutlinedButton(onClick = {
                     controller.updatePreferences { it.copy(castOnlyMode = false) }
                     controller.setUiMode(AdaptiveUiMode.TV)
                 }) {
-                    Text("Enter TV Big Picture")
+                    Text(tr("desk_ui_enter_tv_big_picture"))
                 }
             }
 
-            Text("Cast Receivers", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
+            Text(tr("desk_ui_cast_receivers"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
             ToggleRow("Spotify Connect", prefs.spotifyConnectEnabled, tag = "setting/spotifyConnect") { v ->
                 val next = prefs.copy(spotifyConnectEnabled = v)
                 controller.updatePreferences { next }

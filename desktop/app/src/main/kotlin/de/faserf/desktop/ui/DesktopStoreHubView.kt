@@ -46,7 +46,7 @@ fun DesktopStoreHubView(controller: DesktopAppController) {
                     controller.navigate(DesktopRoute.SETTINGS)
                 },
             ) {
-                Text("Plugins & Updates")
+                Text(tr("desk_ui_plugins_and_updates"))
             }
         }
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

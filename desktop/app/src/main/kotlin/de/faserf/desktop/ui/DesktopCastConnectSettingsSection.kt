@@ -16,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopPreferences
 import de.faserf.desktop.ui.tv.LinuxTvHostWiring
@@ -36,7 +37,7 @@ internal fun DesktopCastConnectSettingsSection(
     val paired = remember(codeTick) { LinuxTvHostWiring.externalCastHost?.pairedYoutubeClients.orEmpty() }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Official YouTube TV Remote Pairing", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+        Text(tr("desk_ui_yt_tv_pairing"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
         Text(
             "YouTube App → Settings → Watch on TV → Enter TV code: $ytCode",
             color = DesktopColors.TextMuted,
@@ -50,18 +51,18 @@ internal fun DesktopCastConnectSettingsSection(
                 val next = LinuxTvHostWiring.externalCastHost?.refreshYoutubePairingCode()
                 codeTick++
                 onFeedback(if (!next.isNullOrBlank()) "YouTube TV Code: $next" else "Unable to refresh YouTube code")
-            }) { Text("Refresh TV Code") }
+            }) { Text(tr("desk_ui_refresh_tv_code")) }
             OutlinedButton(onClick = {
                 val next = LinuxTvHostWiring.externalCastHost?.resetYoutubePairing()
                 codeTick++
                 onFeedback(if (!next.isNullOrBlank()) "Unlinked. New code: $next" else "Unlinked all YouTube phones")
-            }) { Text("Unlink All") }
+            }) { Text(tr("desk_ui_unlink_all")) }
         }
         ToggleRow("Show YouTube TV Code on Ambient", prefs.showYoutubePairingCodeOnAmbient, tag = "setting/showYtCodeAmbient") { v ->
             controller.updatePreferences { it.copy(showYoutubePairingCodeOnAmbient = v) }
         }
 
-        Text("Native Virtual App Routing", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+        Text(tr("desk_ui_native_virtual_app_routing"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
         TargetSelectorRow("YouTube Target", prefs.youtubeTargetApp, listOf("video_hub", "cinema", "external")) { v ->
             controller.updatePreferences { it.copy(youtubeTargetApp = v) }
         }
@@ -72,7 +73,7 @@ internal fun DesktopCastConnectSettingsSection(
             controller.updatePreferences { it.copy(dlnaTargetApp = v) }
         }
 
-        Text("Return-to-Ambient Policy", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+        Text(tr("desk_ui_return_ambient_policy"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             for (sec in listOf(0, 15, 30, 60)) {
                 ProviderPill(if (sec == 0) "Stop: Stay" else "Stop: ${sec}s", selected = prefs.returnToAmbientOnStopSec == sec) {

@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,7 +91,7 @@ fun MusicLibraryToolsDialog(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFF38BDF8))
-                    Text("Music Library Tools", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.mediahub_library_tools_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
                 IconButton(onClick = onDismiss, modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(50), accent = Color.White) else it }) {
                     Icon(Icons.Rounded.Close, "Close", tint = Color.White)
@@ -130,7 +132,7 @@ fun MusicLibraryToolsDialog(
                                     modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, null)
-                                    Text("Play Mix", fontSize = 12.sp, maxLines = 1, softWrap = false)
+                                    Text(stringResource(R.string.mediahub_play_mix), fontSize = 12.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }
@@ -175,13 +177,13 @@ fun MusicLibraryToolsDialog(
                             OutlinedButton(
                                 onClick = { controller.syncSmartPlaylistsToHub(); status = "Synced smart playlist presets to Media Hub" },
                                 modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
-                            ) { Text("Sync Presets to Hub", fontSize = 12.sp) }
+                            ) { Text(stringResource(R.string.mediahub_sync_presets_to_hub), fontSize = 12.sp) }
                         }
                     }
                     MusicToolTab.DUPES -> {
                         val groups = controller.scanDuplicateTracks()
                         if (groups.isEmpty()) {
-                            item { Text("No duplicate tracks detected in current library.", color = Color(0xFF94A3B8), fontSize = 12.sp) }
+                            item { Text(stringResource(R.string.mediahub_no_duplicate_tracks), color = Color(0xFF94A3B8), fontSize = 12.sp) }
                         } else {
                             items(groups, key = { it.signature }) { g ->
                                 Column(
@@ -198,7 +200,7 @@ fun MusicLibraryToolsDialog(
                     MusicToolTab.FOLDERS -> {
                         val folders = controller.buildLocalFolderTree()
                         if (folders.isEmpty()) {
-                            item { Text("No local audio folders indexed yet.", color = Color(0xFF94A3B8), fontSize = 12.sp) }
+                            item { Text(stringResource(R.string.mediahub_no_local_folders), color = Color(0xFF94A3B8), fontSize = 12.sp) }
                         } else {
                             items(folders, key = { it.path }) { node ->
                                 Row(
@@ -235,7 +237,7 @@ fun MusicLibraryToolsDialog(
                                     modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
                                 ) {
                                     Icon(Icons.Rounded.Save, null)
-                                    Text("Export JSON", fontSize = 12.sp)
+                                    Text(stringResource(R.string.mediahub_export_json), fontSize = 12.sp)
                                 }
                                 OutlinedButton(
                                     onClick = {
@@ -244,7 +246,7 @@ fun MusicLibraryToolsDialog(
                                         status = if (ok) "Backup imported successfully" else "No valid backup JSON in clipboard"
                                     },
                                     modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
-                                ) { Text("Import Clipboard", fontSize = 12.sp) }
+                                ) { Text(stringResource(R.string.mediahub_import_clipboard), fontSize = 12.sp) }
                             }
                         }
                         if (backupPreview.isNotBlank()) {

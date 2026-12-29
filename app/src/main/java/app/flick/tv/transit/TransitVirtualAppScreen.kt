@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.transit
 
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -245,10 +247,10 @@ private fun TransitSetupCard(german: Boolean, onOpenPluginSettings: (String) -> 
                 onClick = { onOpenPluginSettings("dbf-transit") },
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626)),
             ) {
-                Text("DBF Transit")
+                Text(stringResource(R.string.transit_dbf_transit))
             }
             OutlinedButton(onClick = { onOpenPluginSettings("bahnvorhersage") }) {
-                Text("Bahn-Vorhersage", color = Color(0xFF38BDF8))
+                Text(stringResource(R.string.transit_bahn_vorhersage), color = Color(0xFF38BDF8))
             }
         }
     }
@@ -330,7 +332,7 @@ private fun ConnectionsTabContent(
                                 onOpenUrl(TransitMapsDeepLink.transitRouteUrl(state.startStation, state.destinationStation, arriveBy = state.searchForArrival))
                             },
                         ) {
-                            Text("Maps", color = Color(0xFF38BDF8))
+                            Text(stringResource(R.string.transit_maps), color = Color(0xFF38BDF8))
                         }
                     }
                 }

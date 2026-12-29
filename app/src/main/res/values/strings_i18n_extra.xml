@@ -65,4 +65,9 @@
     <string name="virtual_android_tap_apps_hint">Tap apps to allow notifications:</string>
     <string name="style_wallpaper_and_style">Wallpaper &amp; style</string>
     <string name="style_wallpapers">Wallpapers</string>
+    <string name="media_pull_here">Pull here</string>
+    <string name="media_handoff">Handoff</string>
+    <string name="transit_dbf_transit">DBF Transit</string>
+    <string name="transit_bahn_vorhersage">Bahn-Vorhersage</string>
+    <string name="transit_maps">Maps</string>
 </resources>

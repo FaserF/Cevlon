@@ -156,4 +156,23 @@
     <string name="desk_ui_anim_05x">Anim 0.5x</string>
     <string name="desk_ui_adb_shell_cmd">ADB Shell Command</string>
     <string name="desk_ui_debloat">Debloat</string>
+    <string name="desk_ui_startup_mode">Startup Mode</string>
+    <string name="desk_ui_fullscreen_monitor">Fullscreen Monitor</string>
+    <string name="desk_ui_use_current_monitor">Use Current Monitor</string>
+    <string name="desk_ui_auto_cast_idle">Auto-Switch to Cast-Only After Idle</string>
+    <string name="desk_ui_enter_cast_only">Enter Cast-Only Now</string>
+    <string name="desk_ui_enter_tv_big_picture">Enter TV Big Picture</string>
+    <string name="desk_ui_cast_receivers">Cast Receivers</string>
+    <string name="desk_ui_yt_tv_pairing">Official YouTube TV Remote Pairing</string>
+    <string name="desk_ui_refresh_tv_code">Refresh TV Code</string>
+    <string name="desk_ui_unlink_all">Unlink All</string>
+    <string name="desk_ui_native_virtual_app_routing">Native Virtual App Routing</string>
+    <string name="desk_ui_return_ambient_policy">Return-to-Ambient Policy</string>
+    <string name="desk_ui_plugins_and_updates">Plugins &amp; Updates</string>
+    <string name="desk_ui_legacy_store_tools">Audio / GitHub / AI Studio</string>
+    <string name="desk_ui_close">Close</string>
+    <string name="desk_ui_adaptive_drc">Adaptive DRC Normalization</string>
+    <string name="desk_ui_surround_downmix">5.1 / 7.1 Surround Downmix</string>
+    <string name="desk_ui_replaygain_mode">ReplayGain Mode</string>
+    <string name="desk_ui_sample_rate_cap">Sample-Rate Cap</string>
 </resources>

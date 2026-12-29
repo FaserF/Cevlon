@@ -33,4 +33,14 @@
     <string name="mediahub_play">Abspielen</string>
     <string name="mediahub_shuffle">Zufall</string>
     <string name="mediahub_radio">Radio</string>
+    <string name="mediahub_library_tools_title">Musikbibliothek-Werkzeuge</string>
+    <string name="mediahub_library_tools">Bibliotheks-Werkzeuge</string>
+    <string name="mediahub_play_mix">Mix abspielen</string>
+    <string name="mediahub_sync_presets_to_hub">Vorlagen mit Hub synchronisieren</string>
+    <string name="mediahub_no_duplicate_tracks">Keine doppelten Titel in der aktuellen Bibliothek gefunden.</string>
+    <string name="mediahub_no_local_folders">Noch keine lokalen Audio-Ordner indiziert.</string>
+    <string name="mediahub_export_json">JSON exportieren</string>
+    <string name="mediahub_import_clipboard">Aus Zwischenablage importieren</string>
+    <string name="mediahub_replay_gain">ReplayGain</string>
+    <string name="mediahub_sample_rate_cap">Abtastraten-Limit</string>
 </resources>

@@ -112,20 +112,20 @@ fun DesktopAudioLabPanel(
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Adaptive DRC Normalization", color = DesktopColors.TextPrimary, fontSize = 12.sp)
+            Text(tr("desk_ui_adaptive_drc"), color = DesktopColors.TextPrimary, fontSize = 12.sp)
             Switch(
                 checked = cfg.adaptiveDrcEnabled,
                 onCheckedChange = { v -> onApplyMpvProps(music.updateAudioLab { it.copy(adaptiveDrcEnabled = v) }) },
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("5.1 / 7.1 Surround Downmix", color = DesktopColors.TextPrimary, fontSize = 12.sp)
+            Text(tr("desk_ui_surround_downmix"), color = DesktopColors.TextPrimary, fontSize = 12.sp)
             Switch(
                 checked = cfg.surroundDownmix,
                 onCheckedChange = { v -> onApplyMpvProps(music.updateAudioLab { it.copy(surroundDownmix = v) }) },
             )
         }
-        Text("ReplayGain Mode", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_replaygain_mode"), color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("off" to "Off", "track" to "Track", "album" to "Album").forEach { (mode, label) ->
                 ProviderPill(label, cfg.replayGainMode.equals(mode, ignoreCase = true)) {
@@ -133,7 +133,7 @@ fun DesktopAudioLabPanel(
                 }
             }
         }
-        Text("Sample-Rate Cap", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_sample_rate_cap"), color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(0 to "Off", 48_000 to "48 kHz", 96_000 to "96 kHz", 192_000 to "192 kHz").forEach { (hz, label) ->
                 ProviderPill(label, cfg.sampleRateCapHz == hz) {

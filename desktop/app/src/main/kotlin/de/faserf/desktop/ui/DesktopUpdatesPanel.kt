@@ -116,7 +116,7 @@ internal fun DesktopUpdatesPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OutlinedButton(onClick = { showLegacyTools = true }) {
-                Text("Audio / GitHub / AI Studio")
+                Text(tr("desk_ui_legacy_store_tools"))
             }
             OutlinedButton(
                 onClick = { scope.launch { engine.checkAll() } },
@@ -144,7 +144,7 @@ internal fun DesktopUpdatesPanel(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { showLegacyTools = false }) { Text("Close") }
+                TextButton(onClick = { showLegacyTools = false }) { Text(tr("desk_ui_close")) }
             },
         )
     }

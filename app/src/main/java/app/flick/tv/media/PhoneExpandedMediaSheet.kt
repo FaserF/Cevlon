@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.media
 
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -316,13 +318,13 @@ fun PhoneExpandedMediaSheet(
                     FilledTonalButton(onClick = { onPullHere(); onDismiss() }, modifier = Modifier.weight(1f)) {
                         Icon(Icons.Rounded.PhoneAndroid, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Pull here", maxLines = 1)
+                        Text(stringResource(R.string.media_pull_here), maxLines = 1)
                     }
                 }
                 OutlinedButton(onClick = { onOpenHandoff(); onDismiss() }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.Cast, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Handoff", maxLines = 1)
+                    Text(stringResource(R.string.media_handoff), maxLines = 1)
                 }
             }
         }
