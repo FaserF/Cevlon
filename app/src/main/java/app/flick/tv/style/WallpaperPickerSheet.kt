@@ -56,8 +56,6 @@ import app.flick.tv.wallpaper.BuiltInWallpapers
 import app.flick.tv.wallpaper.validOnlinePhotoUrl
 import coil.compose.AsyncImage
 import de.faserf.wallpaperstyle.SystemWallpaperTarget
-import de.faserf.wallpaperstyle.WallpaperCatalogRegistry
-import de.faserf.wallpaperstyle.WallpaperCollectionId
 
 /**
  * Pixel-grade Wallpaper Collection Picker sheet supporting curated collections,
@@ -138,71 +136,73 @@ internal fun WallpaperPickerSheet(
                 }
             }
 
-            // Unified Collections from repo-template WallpaperCatalogRegistry
-            WallpaperCollectionId.entries.forEach { collection ->
-                val entries = remember(collection) { WallpaperCatalogRegistry.byCollection(collection) }
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(collection.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
-                    Text(collection.subtitle, fontSize = 12.sp, color = scheme.onSurfaceVariant)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        entries.forEach { entry ->
-                            val builtIn = BuiltInWallpapers.items.firstOrNull { it.id == entry.id } ?: return@forEach
-                            val selected = builtIn.uri == selectedUri
-                            Column(
+            // Cevlon Signature built-in wallpapers
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Cevlon Signature", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text(
+                    "OLED-dark architectural glass set for TV, Phone Home & Lockscreen",
+                    fontSize = 12.sp,
+                    color = scheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    BuiltInWallpapers.items.forEach { builtIn ->
+                        val selected = builtIn.uri == selectedUri
+                        val cardAspect = if (isTv || builtIn.id == "cevlon-tv") 16f / 9f else 9f / 16f
+                        val cardWidth = if (isTv) 168.dp else if (builtIn.id == "cevlon-tv") 176.dp else 104.dp
+                        Column(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .clickable {
+                                    if (isTv) {
+                                        onSelectBuiltIn(builtIn, SystemWallpaperTarget.LAUNCHER_ONLY)
+                                        onDismiss()
+                                    } else {
+                                        pendingTargetItem = builtIn
+                                    }
+                                },
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            Box(
                                 modifier = Modifier
-                                    .width(if (isTv) 168.dp else 112.dp)
-                                    .clickable {
-                                        if (isTv) {
-                                            onSelectBuiltIn(builtIn, SystemWallpaperTarget.LAUNCHER_ONLY)
-                                            onDismiss()
-                                        } else {
-                                            pendingTargetItem = builtIn
-                                        }
-                                    },
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    .fillMaxWidth()
+                                    .aspectRatio(cardAspect)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .then(
+                                        if (selected) Modifier.border(2.5.dp, scheme.primary, RoundedCornerShape(16.dp))
+                                        else Modifier.border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
+                                    ),
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .aspectRatio(if (isTv) 16f / 9f else 9f / 14f)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .then(
-                                            if (selected) Modifier.border(2.5.dp, scheme.primary, RoundedCornerShape(16.dp))
-                                            else Modifier.border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), RoundedCornerShape(16.dp)),
-                                        ),
-                                ) {
-                                    AsyncImage(
-                                        model = builtIn.drawable,
-                                        contentDescription = builtIn.title,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxSize(),
-                                    )
-                                    if (selected) {
-                                        Box(
-                                            modifier = Modifier
-                                                .align(Alignment.TopEnd)
-                                                .padding(6.dp)
-                                                .size(22.dp)
-                                                .clip(RoundedCornerShape(999.dp))
-                                                .background(scheme.primary),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(Icons.Rounded.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(14.dp))
-                                        }
+                                AsyncImage(
+                                    model = builtIn.drawable,
+                                    contentDescription = builtIn.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                if (selected) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(6.dp)
+                                            .size(22.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                            .background(scheme.primary),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(Icons.Rounded.Check, null, tint = scheme.onPrimary, modifier = Modifier.size(14.dp))
                                     }
                                 }
-                                Text(
-                                    builtIn.title,
-                                    fontSize = 11.5.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (selected) scheme.primary else scheme.onSurface,
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                )
                             }
+                            Text(
+                                builtIn.title,
+                                fontSize = 11.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                color = if (selected) scheme.primary else scheme.onSurface,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            )
                         }
                     }
                 }

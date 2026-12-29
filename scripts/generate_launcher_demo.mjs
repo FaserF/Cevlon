@@ -257,10 +257,7 @@ function main() {
     pluginSummary: { total: plugins.length, coreOs: coreOsCount, defaultOn: defaultOnCount, optIn: optInSlugs.length, optInSlugs },
     virtualAppSummary: { total: coreApps.length + hermesApps.length, core: coreApps.length, hermes: hermesApps.length, pluginSubapps: pluginSubapps.length },
     wallpapers: [
-      { name: "Deep Current", file: "flick-deep-current-4k.webp", ambilight: "rgba(56, 189, 248, 0.34)" },
-      { name: "Midnight Ribbon", file: "flick-midnight-ribbon-4k.webp", ambilight: "rgba(129, 140, 248, 0.34)" },
-      { name: "Ember Arc", file: "flick-ember-arc-4k.webp", ambilight: "rgba(251, 146, 60, 0.32)" },
-      { name: "Twilight Islands", file: "flick-twilight-floating-islands-4k.webp", ambilight: "rgba(45, 212, 191, 0.32)" },
+      { name: "Cevlon TV", file: "cevlon-tv-default-4k.webp", ambilight: "rgba(56, 189, 248, 0.34)" },
     ],
     virtualApps,
     cinemaItems: media.cinemaItems,

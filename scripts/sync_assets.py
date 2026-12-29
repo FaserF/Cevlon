@@ -3,7 +3,7 @@
 
 Canonical sources:
 - assets/logo.png
-- shared/tv-ui/src/commonMain/resources/wallpapers/flick_alpine_dusk.jpg
+- shared/tv-ui/src/commonMain/resources/wallpapers/cevlon_tv_default.webp
 
 Usage:
   python3 scripts/sync_assets.py --check
@@ -21,7 +21,7 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 LOGO_SRC = REPO_ROOT / "assets" / "logo.png"
-ALPINE_DUSK_SRC = (
+CEVLON_TV_WALLPAPER_SRC = (
     REPO_ROOT
     / "shared"
     / "tv-ui"
@@ -29,7 +29,7 @@ ALPINE_DUSK_SRC = (
     / "commonMain"
     / "resources"
     / "wallpapers"
-    / "flick_alpine_dusk.jpg"
+    / "cevlon_tv_default.webp"
 )
 DREAM_BACKDROP_DST = (
     REPO_ROOT
@@ -39,7 +39,7 @@ DREAM_BACKDROP_DST = (
     / "main"
     / "res"
     / "drawable-nodpi"
-    / "dream_default_backdrop.jpg"
+    / "dream_default_backdrop.webp"
 )
 
 # (relative destination path, square pixel size)
@@ -80,8 +80,8 @@ def generate() -> int:
     if not LOGO_SRC.is_file():
         print(f"ERROR: missing canonical logo: {LOGO_SRC}", file=sys.stderr)
         return 1
-    if not ALPINE_DUSK_SRC.is_file():
-        print(f"ERROR: missing canonical wallpaper: {ALPINE_DUSK_SRC}", file=sys.stderr)
+    if not CEVLON_TV_WALLPAPER_SRC.is_file():
+        print(f"ERROR: missing canonical wallpaper: {CEVLON_TV_WALLPAPER_SRC}", file=sys.stderr)
         return 1
 
     # Normalize 512px master copy from canonical logo, then fan out identical copies.
@@ -96,7 +96,7 @@ def generate() -> int:
         _resize_logo(LOGO_SRC, REPO_ROOT / rel, size)
 
     DREAM_BACKDROP_DST.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(ALPINE_DUSK_SRC, DREAM_BACKDROP_DST)
+    shutil.copy2(CEVLON_TV_WALLPAPER_SRC, DREAM_BACKDROP_DST)
     print("sync_assets.py --generate: OK")
     return 0
 
@@ -105,9 +105,9 @@ def check() -> int:
     errors: list[str] = []
     if not LOGO_SRC.is_file():
         errors.append(f"Missing canonical logo: {LOGO_SRC.relative_to(REPO_ROOT)}")
-    if not ALPINE_DUSK_SRC.is_file():
+    if not CEVLON_TV_WALLPAPER_SRC.is_file():
         errors.append(
-            f"Missing canonical wallpaper: {ALPINE_DUSK_SRC.relative_to(REPO_ROOT)}"
+            f"Missing canonical wallpaper: {CEVLON_TV_WALLPAPER_SRC.relative_to(REPO_ROOT)}"
         )
 
     # 1. Verify all 512px logo copies match each other.
@@ -137,11 +137,11 @@ def check() -> int:
                 )
 
     # 3. Verify dream backdrop matches canonical wallpaper.
-    if DREAM_BACKDROP_DST.is_file() and ALPINE_DUSK_SRC.is_file():
-        if _sha256(DREAM_BACKDROP_DST) != _sha256(ALPINE_DUSK_SRC):
+    if DREAM_BACKDROP_DST.is_file() and CEVLON_TV_WALLPAPER_SRC.is_file():
+        if _sha256(DREAM_BACKDROP_DST) != _sha256(CEVLON_TV_WALLPAPER_SRC):
             errors.append(
                 f"{DREAM_BACKDROP_DST.relative_to(REPO_ROOT)} drifted from "
-                f"{ALPINE_DUSK_SRC.relative_to(REPO_ROOT)}"
+                f"{CEVLON_TV_WALLPAPER_SRC.relative_to(REPO_ROOT)}"
             )
     elif not DREAM_BACKDROP_DST.is_file():
         errors.append(f"Missing {DREAM_BACKDROP_DST.relative_to(REPO_ROOT)}")

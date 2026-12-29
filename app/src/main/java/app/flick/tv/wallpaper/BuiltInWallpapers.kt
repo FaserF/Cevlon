@@ -3,33 +3,55 @@ package app.flick.tv.wallpaper
 import app.flick.tv.BuildConfig
 import app.flick.tv.R
 
-internal data class BuiltInWallpaper(val id: String, val title: String, val drawable: Int) {
+internal data class BuiltInWallpaper(
+    val id: String,
+    val title: String,
+    val drawable: Int,
+    val drawableName: String,
+) {
     // Resource names remain stable when Android reassigns numeric IDs in an app update.
-    val uri: String get() = "android.resource://${BuildConfig.APPLICATION_ID}/drawable/flick_${id.replace('-', '_')}"
+    val uri: String get() = "android.resource://${BuildConfig.APPLICATION_ID}/drawable/$drawableName"
 }
 
 internal object BuiltInWallpapers {
     val items = listOf(
-        BuiltInWallpaper("alpine-dusk", "Alpine Dusk", R.drawable.flick_alpine_dusk),
-        BuiltInWallpaper("ivory-fold", "Ivory Fold", R.drawable.flick_ivory_fold),
-        BuiltInWallpaper("midnight-ribbon", "Midnight Ribbon", R.drawable.flick_midnight_ribbon),
-        BuiltInWallpaper("ember-arc", "Ember Arc", R.drawable.flick_ember_arc),
-        BuiltInWallpaper("deep-current", "Deep Current", R.drawable.flick_deep_current),
-        BuiltInWallpaper("sunny-block-garden", "Sunny Block Garden", R.drawable.flick_sunny_block_garden),
-        BuiltInWallpaper("twilight-floating-islands", "Twilight Floating Islands", R.drawable.flick_twilight_floating_islands),
-        BuiltInWallpaper("midnight-herbarium", "Midnight Herbarium", R.drawable.flick_midnight_herbarium),
-        BuiltInWallpaper("fern-after-rain", "Fern After Rain", R.drawable.flick_fern_after_rain),
-        BuiltInWallpaper("petal-nocturne", "Petal Nocturne", R.drawable.flick_petal_nocturne),
+        BuiltInWallpaper("cevlon-tv", "Cevlon TV", R.drawable.cevlon_tv_default, "cevlon_tv_default"),
+        BuiltInWallpaper("cevlon-phone-home", "Cevlon Phone Home", R.drawable.cevlon_phone_home, "cevlon_phone_home"),
+        BuiltInWallpaper("cevlon-phone-lock", "Cevlon Phone Lock", R.drawable.cevlon_phone_lock, "cevlon_phone_lock"),
+    )
+
+    val defaultTv: BuiltInWallpaper get() = items.first { it.id == "cevlon-tv" }
+    val defaultPhoneHome: BuiltInWallpaper get() = items.first { it.id == "cevlon-phone-home" }
+    val defaultPhoneLock: BuiltInWallpaper get() = items.first { it.id == "cevlon-phone-lock" }
+
+    private const val legacyResourcePrefix = "android.resource://app.flick/"
+    private val legacyDrawableNames = setOf(
+        "flick_alpine_dusk",
+        "flick_ivory_fold",
+        "flick_midnight_ribbon",
+        "flick_ember_arc",
+        "flick_deep_current",
+        "flick_sunny_block_garden",
+        "flick_twilight_floating_islands",
+        "flick_midnight_herbarium",
+        "flick_fern_after_rain",
+        "flick_petal_nocturne",
     )
 
     fun find(uri: String): BuiltInWallpaper? {
+        val currentPrefix = "android.resource://${BuildConfig.APPLICATION_ID}/"
         val resource = if (uri.startsWith(legacyResourcePrefix)) {
-            "android.resource://${BuildConfig.APPLICATION_ID}/" + uri.removePrefix(legacyResourcePrefix)
+            currentPrefix + uri.removePrefix(legacyResourcePrefix)
         } else uri
-        return items.firstOrNull { it.uri == resource }
+        items.firstOrNull { it.uri == resource }?.let { return it }
+        val drawablePrefix = "${currentPrefix}drawable/"
+        if (resource.startsWith(drawablePrefix)) {
+            val name = resource.removePrefix(drawablePrefix)
+            if (name in legacyDrawableNames) return defaultTv
+        }
+        return null
     }
 
-    private const val legacyResourcePrefix = "android.resource://app.flick/"
-
-    fun initialSettings() = WallpaperSettings(photos = listOf(WallpaperPhoto(items.first { it.id == "alpine-dusk" }.uri)))
+    fun initialSettings(isTv: Boolean = true) =
+        WallpaperSettings(photos = listOf(WallpaperPhoto((if (isTv) defaultTv else defaultPhoneHome).uri)))
 }

@@ -200,9 +200,9 @@ object HermesTvDreamConfig {
     } catch (_: Exception) { null }
 
     fun getAnyCachedWallpaperBitmap(context: Context): Bitmap? {
-        val latest = File(context.cacheDir, "screensaver_wallpapers").listFiles()
-            ?.filter { it.isFile && it.length() > 4096 }?.maxByOrNull { it.lastModified() } ?: return null
-        return decodeSampled(latest.absolutePath, 1920, 1080)
+        val latest = File(context.cacheDir, "screensaver_wallpapers").listFiles()?.filter { it.isFile && it.length() > 4096 }?.maxByOrNull { it.lastModified() }
+        return latest?.let { decodeSampled(it.absolutePath, 1920, 1080) }
+            ?: runCatching { BitmapFactory.decodeResource(context.resources, R.drawable.dream_default_backdrop) }.getOrNull()
     }
 
     fun loadCachedDreamState(context: Context): TvDreamIntelligence? {

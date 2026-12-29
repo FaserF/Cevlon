@@ -378,7 +378,10 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
     }.getOrDefault(emptyList())
 
     private fun readSettings(): WallpaperSettings = runCatching {
-        val raw = preferences.getString("settings", null) ?: return@runCatching BuiltInWallpapers.initialSettings()
+        val raw = preferences.getString("settings", null)
+            ?: return@runCatching BuiltInWallpapers.initialSettings(
+                isTv = de.faserf.common.DeviceModeHelper.isTvHardware(app),
+            )
         if (raw.length > 3_000_000) return@runCatching WallpaperSettings()
         val json = JSONObject(raw)
         val photos = json.optJSONArray("photos") ?: JSONArray()

@@ -1,19 +1,12 @@
-# Flick wallpapers
+# Cevlon Default Wallpapers
 
-Nine 3840 × 2160 JPEG wallpapers for a widescreen TV. Download individual images below, or get the wallpaper ZIP from the [Flick TV releases](https://github.com/alphasixtyfive/flick-tv/releases).
+Signature dark architectural glass wallpapers for **Cevlon** across Android TV, Android Phone, Desktop (KMP), and Web. Palette follows the Cevlon design tokens (`#0A0E17`–`#141B27` obsidian/slate with `#0EA5E9`/`#38BDF8` ambient cyan-blue ribbons and subtle frosted-glass Cevlon emblem).
 
-| Wallpaper | Download |
-| --- | --- |
-| Ivory Fold | [4K JPEG](flick-ivory-fold-4k.jpg) |
-| Midnight Ribbon | [4K JPEG](flick-midnight-ribbon-4k.jpg) |
-| Ember Arc | [4K JPEG](flick-ember-arc-4k.jpg) |
-| Deep Current | [4K JPEG](flick-deep-current-4k.jpg) |
-| Sunny Block Garden | [4K JPEG](flick-sunny-block-garden-4k.jpg) |
-| Twilight Floating Islands | [4K JPEG](flick-twilight-floating-islands-4k.jpg) |
-| Midnight Herbarium | [4K JPEG](flick-midnight-herbarium-4k.jpg) |
-| Fern After Rain | [4K JPEG](flick-fern-after-rain-4k.jpg) |
-| Petal Nocturne | [4K JPEG](flick-petal-nocturne-4k.jpg) |
+| Wallpaper | Aspect / Resolution | Master (PNG) | Bundled (WebP q=92) | Role |
+| --- | --- | --- | --- | --- |
+| Cevlon TV Default | 16:9 · 3840 × 2160 | [cevlon-tv-default-4k.png](cevlon-tv-default-4k.png) | `shared/tv-ui/src/commonMain/resources/wallpapers/cevlon_tv_default.webp` | Android TV launcher, offline `DreamService` fallback, Desktop & Web TV |
+| Cevlon Phone Lockscreen | 9:19.5 · 1440 × 3120 | [cevlon-phone-lockscreen.png](cevlon-phone-lockscreen.png) | `shared/tv-ui/src/commonMain/resources/wallpapers/cevlon_phone_lock.webp` | Smartphone lockscreen (crisp focal glass, calm dark clock zone, `FLAG_LOCK` restore) |
+| Cevlon Phone Homescreen | 9:19.5 · 1440 × 3120 | [cevlon-phone-homescreen.png](cevlon-phone-homescreen.png) | `shared/tv-ui/src/commonMain/resources/wallpapers/cevlon_phone_home.webp` | Smartphone homescreen (seamless unlock-transition bokeh pair for icon legibility) |
 
-Copy the pictures to storage available on your TV. In Flick, open **Settings → Wallpapers → Choose photos** to add them to the shared slideshow. To give one profile a fixed picture, open **Settings → Profiles**, edit that profile and choose **Profile wallpaper**. Android's photo picker grants Flick access to the selected image.
-
-The wallpapers are distributed under the [project license](../LICENSE).
+All three bundled WebP wallpapers total ~360 KB combined and include subtle shadow de-banding and OLED micro-dither.
+Distributed under the [project license](../LICENSE).

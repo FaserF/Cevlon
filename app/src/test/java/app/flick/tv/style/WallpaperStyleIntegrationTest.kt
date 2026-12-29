@@ -5,7 +5,6 @@ import app.flick.tv.phone.PhoneRecentAppsTracker
 import app.flick.tv.wallpaper.BuiltInWallpapers
 import app.flick.tv.wallpaper.WallpaperSettings
 import app.flick.tv.wallpaper.mergeWallpaperChanges
-import de.faserf.wallpaperstyle.WallpaperCatalogRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,10 +12,9 @@ import org.junit.Test
 class WallpaperStyleIntegrationTest {
 
     @Test
-    fun builtInWallpapersMatchUnifiedCatalog() {
+    fun builtInWallpapersContainCevlonSet() {
         val androidIds = BuiltInWallpapers.items.map { it.id }.toSet()
-        val catalogIds = WallpaperCatalogRegistry.entries.map { it.id }.toSet()
-        assertEquals(catalogIds, androidIds)
+        assertEquals(setOf("cevlon-tv", "cevlon-phone-home", "cevlon-phone-lock"), androidIds)
     }
 
     @Test

@@ -5,6 +5,7 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import app.flick.tv.wallpaper.BuiltInWallpapers
 import de.faserf.common.DreamNowPlayingSnapshot
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
@@ -161,7 +162,16 @@ object DynamicLockscreenWallpaperController {
             runCatching { MaterialYouPrefsStore.get(context).setExtractedSeeds(listOf(original)) }
             savedMonetSeedArgb = null
         }
-        val restoreUrl = UnifiedWallpaperStore.get(context).currentUrl
+        val currentUrl = UnifiedWallpaperStore.get(context).currentUrl
+        val restoreUrl = if (
+            currentUrl.isBlank() ||
+            currentUrl == BuiltInWallpapers.defaultPhoneHome.uri ||
+            currentUrl == BuiltInWallpapers.defaultTv.uri
+        ) {
+            BuiltInWallpapers.defaultPhoneLock.uri
+        } else {
+            currentUrl
+        }
         if (restoreUrl.startsWith("http") || restoreUrl.startsWith("content://") || restoreUrl.startsWith("android.resource://")) {
             WallpaperSystemApplier.applySystemWallpaper(context, restoreUrl, SystemWallpaperTarget.LOCK_SCREEN)
         }

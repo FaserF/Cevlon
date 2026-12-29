@@ -3,6 +3,7 @@ package app.flick.tv.style
 
 import android.app.WallpaperColors
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -14,6 +15,8 @@ import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
 import androidx.annotation.RequiresApi
 import app.flick.tv.R
+import app.flick.tv.wallpaper.BuiltInWallpapers
+import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.common.UnifiedWallpaperStore
@@ -139,11 +142,20 @@ class MediaAdaptiveLiveWallpaperService : WallpaperService() {
 
         private fun loadAmbientFallback(url: String) {
             lastMediaKey = null
-            val bmp = if (url.startsWith("http")) {
-                HermesTvDreamConfig.loadBitmapCached(applicationContext, url)
-            } else {
-                HermesTvDreamConfig.getAnyCachedWallpaperBitmap(applicationContext)
-            }
+            val bmp = when {
+                url.startsWith("http") -> HermesTvDreamConfig.loadBitmapCached(applicationContext, url)
+                url.startsWith("android.resource://") -> BuiltInWallpapers.find(url)?.let { item ->
+                    runCatching { BitmapFactory.decodeResource(resources, item.drawable) }.getOrNull()
+                }
+                else -> HermesTvDreamConfig.getAnyCachedWallpaperBitmap(applicationContext)
+            } ?: runCatching {
+                val defaultRes = if (DeviceModeHelper.isTvHardware(applicationContext)) {
+                    R.drawable.cevlon_tv_default
+                } else {
+                    R.drawable.cevlon_phone_home
+                }
+                BitmapFactory.decodeResource(resources, defaultRes)
+            }.getOrNull()
             if (bmp != null) setNextBitmap(bmp)
         }
 

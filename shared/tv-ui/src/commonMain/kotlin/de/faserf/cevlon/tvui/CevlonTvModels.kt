@@ -38,16 +38,9 @@ data class TvWallpaperOption(
 ) {
     companion object {
         val BUILT_IN = listOf(
-            TvWallpaperOption("alpine-dusk", "Alpine Dusk", "classpath:/wallpapers/flick_alpine_dusk.jpg"),
-            TvWallpaperOption("ivory-fold", "Ivory Fold", "classpath:/wallpapers/flick_ivory_fold.jpg"),
-            TvWallpaperOption("midnight-ribbon", "Midnight Ribbon", "classpath:/wallpapers/flick_midnight_ribbon.jpg"),
-            TvWallpaperOption("ember-arc", "Ember Arc", "classpath:/wallpapers/flick_ember_arc.jpg"),
-            TvWallpaperOption("deep-current", "Deep Current", "classpath:/wallpapers/flick_deep_current.jpg"),
-            TvWallpaperOption("sunny-block-garden", "Sunny Block Garden", "classpath:/wallpapers/flick_sunny_block_garden.jpg"),
-            TvWallpaperOption("twilight-floating-islands", "Twilight Floating Islands", "classpath:/wallpapers/flick_twilight_floating_islands.jpg"),
-            TvWallpaperOption("midnight-herbarium", "Midnight Herbarium", "classpath:/wallpapers/flick_midnight_herbarium.jpg"),
-            TvWallpaperOption("fern-after-rain", "Fern After Rain", "classpath:/wallpapers/flick_fern_after_rain.jpg"),
-            TvWallpaperOption("petal-nocturne", "Petal Nocturne", "classpath:/wallpapers/flick_petal_nocturne.jpg"),
+            TvWallpaperOption("cevlon-tv", "Cevlon TV", "classpath:/wallpapers/cevlon_tv_default.webp"),
+            TvWallpaperOption("cevlon-phone-home", "Cevlon Phone Home", "classpath:/wallpapers/cevlon_phone_home.webp"),
+            TvWallpaperOption("cevlon-phone-lock", "Cevlon Phone Lock", "classpath:/wallpapers/cevlon_phone_lock.webp"),
         )
 
         fun resolve(idOrPath: String): String =
@@ -127,7 +120,7 @@ data class TvDrawerState(
 
 data class TvSystemSettingsSnapshot(
     val layoutStyle: TvHomeLayoutStyle = TvHomeLayoutStyle.GOOGLE_TV_TABS,
-    val wallpaperId: String = "alpine-dusk",
+    val wallpaperId: String = "cevlon-tv",
     val tvInlinePreviewEnabled: Boolean = false,
     val tvInlinePreviewDwellMode: String = "normal",
     val tvInlinePreviewMaxHeight: Int = 720,

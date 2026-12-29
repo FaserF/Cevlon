@@ -105,7 +105,7 @@ export function WebAmbientScreensaver({
   const quietPills = entities
     .filter((e) => e.state && e.state !== "unknown" && e.state !== "unavailable")
     .slice(0, 3);
-  const bgImage = nowPlaying?.artworkUrl || "./wallpapers/flick_alpine_dusk.jpg";
+  const bgImage = nowPlaying?.artworkUrl || "./wallpapers/cevlon_tv_default.webp";
 
   const content = (
     <div

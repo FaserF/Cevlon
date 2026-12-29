@@ -38,10 +38,7 @@ const DOCK_TILES: TvTile[] = [
 ];
 
 const WALLPAPERS = [
-  { name: "Deep Current", url: "./assets/wallpapers/flick-deep-current-4k.webp" },
-  { name: "Midnight Ribbon", url: "./assets/wallpapers/flick-midnight-ribbon-4k.webp" },
-  { name: "Ember Arc", url: "./assets/wallpapers/flick-ember-arc-4k.webp" },
-  { name: "Twilight Islands", url: "./assets/wallpapers/flick-twilight-floating-islands-4k.webp" },
+  { name: "Cevlon TV", url: "./assets/wallpapers/cevlon-tv-default-4k.webp" },
 ];
 
 export function WebTvShell({ onNavigate, onSwitchToCastOnly, onExitTvMode }: WebTvShellProps) {

@@ -168,7 +168,7 @@ val syncBundledPlugins = tasks.register<Sync>("syncBundledPlugins") {
 val generatedWallpaperResRoot = layout.buildDirectory.dir("generated/wallpaper-res")
 val syncWallpapersToRes = tasks.register<Sync>("syncWallpapersToRes") {
     from(rootProject.file("shared/tv-ui/src/commonMain/resources/wallpapers")) {
-        include("flick_*.jpg")
+        include("cevlon_*.webp")
     }
     into(generatedWallpaperResRoot.map { it.dir("drawable-nodpi") })
 }
