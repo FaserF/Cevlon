@@ -136,6 +136,10 @@ async def api_internal_surface_deliver(request: web.Request) -> web.Response:
             },
             ensure_ascii=False,
         )
+        if target_device := str(body.get("device_id") or "").strip():
+            from .mqtt_bridge import publish_encrypted_device_alert
+
+            delivered["mqtt_alert"] = publish_encrypted_device_alert(target_device, json.loads(ntfy_payload))
         delivered["ntfy"] = await publish_ntfy(
             topic=ntfy_topic,
             title=title,

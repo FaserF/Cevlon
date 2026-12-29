@@ -48,6 +48,9 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
                 putExtra(EXTRA_TOKEN, token)
             },
         )
+        if (requiresMqttWakeBurst(envelope)) {
+            de.faserf.hamqtt.HaMqttBridgeService.requestWakeBurst(ctx)
+        }
         if (!envelope.isSilentHud && envelope.postSystemNotification) {
             postSystemNotification(ctx, envelope)
         }
@@ -139,6 +142,11 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
         private const val TAG = "LauncherNtfyWakeReceiver"
         private val secureRandom = SecureRandom()
 
+        fun isUnifiedPushRegistered(context: Context): Boolean {
+            val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            return !prefs.getString(KEY_ENDPOINT, null).isNullOrBlank()
+        }
+
         fun getOrCreateConnectorToken(context: Context): String {
             val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val existing = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
@@ -146,6 +154,14 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
             val generated = generateConnectorToken()
             prefs.edit().putString(KEY_TOKEN, generated).apply()
             return generated
+        }
+
+        internal fun requiresMqttWakeBurst(envelope: NotificationEnvelope): Boolean {
+            val key = "${envelope.topic} ${envelope.badge} ${envelope.replaceTag}".lowercase()
+            return key.contains("link_rpc") ||
+                key.contains("handoff") ||
+                key.contains("wake_burst") ||
+                key.contains("sync_now")
         }
 
         internal fun generateConnectorToken(): String {

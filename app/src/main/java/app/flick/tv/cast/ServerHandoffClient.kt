@@ -52,6 +52,10 @@ class ServerHandoffClient(
     private fun token(): String = configStore.current.mediaHubToken
 
     fun connectWebSocket() {
+        if (de.faserf.hamqtt.HaMqttBridgeService.isMqttConnected()) {
+            FaserfLogger.d(TAG, "Skipping /api/ws/playback; unified MQTT control plane is active")
+            return
+        }
         val base = baseUrl()
         if (base.isBlank() || !connected.compareAndSet(false, true)) return
         val wsUrl = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/ws/playback"
@@ -86,8 +90,18 @@ class ServerHandoffClient(
         socket = null
     }
 
+    fun ingestMqttRawEvent(eventType: String, payloadJson: String) {
+        val wrapped = runCatching {
+            val obj = JSONObject(payloadJson)
+            if (obj.has("type")) obj else JSONObject().put("type", eventType).put("data", obj).put(
+                if (eventType == "clipboard_sync") "entry" else "handoff",
+                obj,
+            )
+        }.getOrNull() ?: return
+        ServerHandoffJsonParser.parseWsEvent(wrapped.toString())?.let { _events.tryEmit(it) }
+    }
+
     fun reportContext(appId: String, title: String, stateJson: String? = null) {
-        val ws = socket ?: return
         val cfg = configStore.current
         val msg = JSONObject()
             .put("type", "report")
@@ -98,6 +112,8 @@ class ServerHandoffClient(
             .put("active_app", appId)
             .put("title", title)
             .apply { stateJson?.let { put("active_state", it) } }
+        if (de.faserf.hamqtt.HaMqttBridgeService.publishPlain("playback/state", msg.toString(), qos = 0)) return
+        val ws = socket ?: return
         runCatching { ws.send(msg.toString()) }
     }
 

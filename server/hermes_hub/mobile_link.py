@@ -39,6 +39,11 @@ from .mobile_link_helpers import (  # noqa: F401
     resolve_filter_script,
 )
 from .mobile_link_helpers import check_mobile_auth as _check_mobile_auth
+from .mqtt_bridge import (
+    get_hermes_mqtt_bus,
+    publish_encrypted_rpc_request,
+    set_mobile_callbacks,
+)
 from .notification_batcher import NotificationBatcher
 from .ntfy import wake_mobile_device
 from .webhooks import TOPIC_OFFICE, _send_telegram
@@ -96,6 +101,24 @@ async def _batcher_dispatch(payload: dict[str, Any], channel: str) -> None:
 
 
 _NOTIFICATION_BATCHER = NotificationBatcher(dispatch_fn=_batcher_dispatch)
+
+
+def _resolve_mqtt_rpc_response(payload: dict[str, Any]) -> None:
+    req_id = str(payload.get("id") or "")
+    fut = _PENDING_RPCS.get(req_id)
+    if fut is not None and not fut.done():
+        fut.set_result(payload.get("result") if isinstance(payload.get("result"), dict) else payload)
+
+
+def _ingest_mqtt_device_event(device_id: str, event_type: str, data: dict[str, Any]) -> None:
+    if event_type:
+        _handle_incoming_event(device_id, event_type, data)
+
+
+set_mobile_callbacks(
+    on_rpc_response=_resolve_mqtt_rpc_response,
+    on_device_event=_ingest_mqtt_device_event,
+)
 
 
 def _handle_incoming_event(device_id: str, event_type: str, data: dict[str, Any]) -> dict[str, Any]:
@@ -180,6 +203,30 @@ async def dispatch_mobile_command(
             return {"ok": True, "device_id": target_id, "transport": "websocket", "result": result}
         except TimeoutError:
             return {"ok": False, "device_id": target_id, "error": f"RPC timeout after {timeout}s"}
+        finally:
+            _PENDING_RPCS.pop(req_id, None)
+
+    mqtt_bus = get_hermes_mqtt_bus()
+    if mqtt_bus is not None and mqtt_bus.is_device_online(target_id) and publish_encrypted_rpc_request(target_id, frame):
+        loop = asyncio.get_running_loop()
+        fut = loop.create_future()
+        _PENDING_RPCS[req_id] = fut
+        try:
+            _log_event(target_id, f"rpc:{action}", f"Dispatched {req_id} via MQTT")
+            result = await asyncio.wait_for(fut, timeout=timeout)
+            if isinstance(result, dict):
+                apply_rpc_result_to_state(
+                    target_id,
+                    result,
+                    sms_messages=_SMS_MESSAGES,
+                    call_logs=_CALL_LOGS,
+                    notifications=_NOTIFICATIONS,
+                    ensure_device_fn=_ensure_device,
+                    handle_incoming_event_fn=_handle_incoming_event,
+                )
+            return {"ok": True, "device_id": target_id, "transport": "mqtt", "result": result}
+        except TimeoutError:
+            return {"ok": False, "device_id": target_id, "transport": "mqtt", "error": f"MQTT RPC timeout after {timeout}s"}
         finally:
             _PENDING_RPCS.pop(req_id, None)
 

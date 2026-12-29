@@ -322,10 +322,7 @@ async def maybe_publish_tv_hud_mqtt(
     is_quiet = quiet_mode if quiet_mode is not None else os.getenv("HUB_QUIET_MODE", "false").lower() == "true"
     if not (is_home and is_tv) or (is_quiet and triage_tier != "urgent"):
         return False
-    broker = os.getenv("MQTT_HOST", "").strip()
-    if not broker:
-        return False
-    topic = os.getenv("HUB_TV_HUD_MQTT_TOPIC", "faserf/broadcast/notify/command").strip()
+    topic = os.getenv("HUB_TV_HUD_MQTT_TOPIC", "cevlon/broadcast/notify/command").strip()
     payload = {
         "id": notice_id,
         "title": title[:120],
@@ -337,6 +334,16 @@ async def maybe_publish_tv_hud_mqtt(
         "duration_s": 12 if triage_tier == "urgent" else 8,
         "actions": actions or [{"id": "fb:up", "label": "👍 OK"}, {"id": "fb:snooze_2h", "label": "⏰ 2h"}],
     }
+    try:
+        from .mqtt_bridge import publish_broadcast_hud
+
+        if publish_broadcast_hud(topic, payload):
+            return True
+    except Exception as exc:
+        log.debug("Persistent MQTT HUD publish skipped: %s", exc)
+    broker = os.getenv("MQTT_HOST", "").strip()
+    if not broker:
+        return False
 
     def _pub() -> bool:
         try:

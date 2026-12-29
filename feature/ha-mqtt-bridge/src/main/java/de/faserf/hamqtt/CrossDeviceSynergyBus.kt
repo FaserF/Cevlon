@@ -143,7 +143,7 @@ class CrossDeviceSynergyBus(
     @Volatile private var localInputHint: String = ""
 
     fun registerMqttHandlers() {
-        val prefix = configStore.current.topicPrefix.trim('/').ifEmpty { "faserf" }
+        val prefix = configStore.current.topicPrefix.trim('/').ifEmpty { "cevlon" }
         mqtt.registerHandler("$prefix/synergy/#") { topic, payload ->
             handleIncomingTopic(topic, payload)
         }
@@ -269,7 +269,7 @@ class CrossDeviceSynergyBus(
 
     fun publishCallEvent(ev: CallSynergyEvent) {
         val cfg = configStore.current
-        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "faserf" }
+        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "cevlon" }
         val json = JSONObject()
             .put("call_id", ev.callId)
             .put("state", ev.state)
@@ -298,7 +298,7 @@ class CrossDeviceSynergyBus(
     fun publishLocalPeerState() {
         val cfg = configStore.current
         if (!cfg.mqttConfigured) return
-        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "faserf" }
+        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "cevlon" }
         val snap = LauncherNotificationListenerService.media.value
         val json = JSONObject()
             .put("device_id", cfg.deviceId)

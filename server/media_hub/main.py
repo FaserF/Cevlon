@@ -300,6 +300,8 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     asyncio.create_task(state.cdp.ensure_connected())
     state._bg_sync_task = asyncio.create_task(state._adaptive_sync_loop())
     state.mdns.start()
+    if hasattr(state, "playback_hub") and hasattr(state.mqtt_companion, "bus"):
+        state.playback_hub.attach_mqtt_bus(state.mqtt_companion.bus)
     asyncio.create_task(state.mqtt_companion.start())
     yield
     if state._bg_sync_task is not None:

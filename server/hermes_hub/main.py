@@ -54,6 +54,9 @@ async def on_startup(_app: Any) -> None:
     from .workflows.scheduler import get_workflow_scheduler
 
     get_workflow_scheduler().start()
+    from .mqtt_bridge import start_hermes_mqtt_bus
+
+    await start_hermes_mqtt_bus()
     _, hmas_loop = get_hmas_instances()
     hmas_loop.start()
     BOT["username"] = get_bot_username()
@@ -89,6 +92,9 @@ async def on_cleanup(_app: Any) -> None:
     from .workflows.scheduler import get_workflow_scheduler
 
     await get_workflow_scheduler().stop()
+    from .mqtt_bridge import stop_hermes_mqtt_bus
+
+    await stop_hermes_mqtt_bus()
     await stop_paseo_bridge(_app)
     await close_pg_state()
     await close_shared_pg_pool()
