@@ -99,6 +99,9 @@ object BuiltinPluginConfigMappings {
     const val SLUG_VAULTWARDEN = "vaultwarden"
     const val SLUG_WEBHOOK_GENERIC = "webhook-generic"
     const val SLUG_WIKI_JS = "wiki-js"
+    const val SLUG_SEARCH_SOURCE_GOOGLE = "search-source-google"
+    const val SLUG_SEARCH_SOURCE_INSTANT_ANSWERS = "search-source-instant-answers"
+    const val SLUG_SEARCH_SOURCE_LOCAL_FILES = "search-source-local-files"
 
     /** Fallback metadata used when binding runtime before bundled YAML assets finish parsing. */
     data class OfficialPluginFallback(

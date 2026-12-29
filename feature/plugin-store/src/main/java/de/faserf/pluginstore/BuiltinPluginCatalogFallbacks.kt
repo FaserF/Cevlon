@@ -99,5 +99,8 @@ internal object BuiltinPluginCatalogFallbacks {
         OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_VAULTWARDEN, "Vaultwarden", PluginKind.INTERFACE, "connectivity", defaultEnabled = false),
         OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_WEBHOOK_GENERIC, "Generic Webhook", PluginKind.INTERFACE, "automation", defaultEnabled = false),
         OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_WIKI_JS, "Wiki.js", PluginKind.INTERFACE, "productivity", defaultEnabled = false),
+        OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_SEARCH_SOURCE_GOOGLE, "Google Search & In-App Deep Search", PluginKind.SYSTEM_FEATURE, "system", engine = "native:search-source-google"),
+        OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_SEARCH_SOURCE_INSTANT_ANSWERS, "Instant Answers & Converters", PluginKind.SYSTEM_FEATURE, "system", engine = "native:search-source-instant-answers"),
+        OfficialPluginFallback(BuiltinPluginConfigMappings.SLUG_SEARCH_SOURCE_LOCAL_FILES, "Local Files, Calendar & System Settings", PluginKind.SYSTEM_FEATURE, "system", TV_PHONE_WIN, engine = "native:search-source-local-files"),
     )
 }
