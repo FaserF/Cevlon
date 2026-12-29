@@ -96,7 +96,7 @@ fun PhoneLibraryTab(
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .clickable {
                             val albTracks = ui.serverMusic.tracks.filter {
-                                (alb.id.isNotBlank() && it.albumId == alb.id) || it.album.equals(alb.name, ignoreCase = true)
+                                it.album.equals(alb.name, ignoreCase = true)
                             }
                             onOpenCollection?.invoke(
                                 MusicCollectionDetail(
