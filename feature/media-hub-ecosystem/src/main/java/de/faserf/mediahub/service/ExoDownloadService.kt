@@ -10,9 +10,12 @@ import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadRequest
 import androidx.media3.exoplayer.offline.DownloadService
+import androidx.media3.exoplayer.scheduler.PlatformScheduler
 import androidx.media3.exoplayer.scheduler.Scheduler
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.ecosystem.http.FaserfHttpPool
+import de.faserf.mediacore.cache.TrackCacheKeyPolicy
+import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.R
 import java.nio.charset.StandardCharsets
 
@@ -54,7 +57,7 @@ class ExoDownloadService : DownloadService(
         )
     }
 
-    override fun getScheduler(): Scheduler? = null
+    override fun getScheduler(): Scheduler = PlatformScheduler(this, DOWNLOAD_SCHEDULER_JOB_ID)
 
     override fun getForegroundNotification(
         downloads: MutableList<Download>,
@@ -71,6 +74,7 @@ class ExoDownloadService : DownloadService(
 
     companion object {
         private const val FOREGROUND_NOTIFICATION_ID = 4207
+        private const val DOWNLOAD_SCHEDULER_JOB_ID = 4208
 
         fun enqueueTrackDownload(
             context: Context,
@@ -78,9 +82,13 @@ class ExoDownloadService : DownloadService(
             streamUrl: String,
             title: String,
             artist: String = "",
+            provider: String = "",
+            bitrateKbps: Int = 0,
         ): Boolean {
             val spec = OfflineDownloadPolicy.buildSpec(trackId, streamUrl, title, artist) ?: return false
+            val cacheKey = TrackCacheKeyPolicy.keyFor(provider, trackId, bitrateKbps)
             val request = DownloadRequest.Builder(spec.downloadId, Uri.parse(spec.url))
+                .setCustomCacheKey(cacheKey)
                 .setData(spec.title.toByteArray(StandardCharsets.UTF_8))
                 .build()
             sendAddDownload(
@@ -90,6 +98,23 @@ class ExoDownloadService : DownloadService(
                 false,
             )
             return true
+        }
+
+        /** Queues an entire playlist of tracks for offline persistence ("Keep Playlist Offline"). */
+        fun enqueuePlaylistOffline(
+            context: Context,
+            tracks: List<PlaybackTrack>,
+            resolvedUrls: Map<String, String>,
+            bitrateKbps: Int = 0,
+        ): Int {
+            var count = 0
+            for (track in tracks) {
+                val url = resolvedUrls[track.id] ?: continue
+                if (enqueueTrackDownload(context, track.id, url, track.title, track.artist, track.source, bitrateKbps)) {
+                    count++
+                }
+            }
+            return count
         }
 
         fun removeTrackDownload(context: Context, trackId: String) {

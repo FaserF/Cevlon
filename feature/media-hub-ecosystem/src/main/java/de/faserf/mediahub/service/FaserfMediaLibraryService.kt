@@ -254,9 +254,9 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             },
             onSetVolume = { vol -> engine.setMasterVolume(vol) },
             onPreloadNext = { item, speed, pitch -> engine.preloadStandby(item, speed, pitch) },
-            onStartCrossfade = { durationMs, styleName ->
+            onStartCrossfade = { durationMs, styleName, outBpm, outKey, inBpm, inKey ->
                 val style = runCatching { TransitionStyle.valueOf(styleName) }.getOrDefault(TransitionStyle.SMART)
-                engine.startCrossfade(durationMs, style)
+                engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey)
             },
         )
 
@@ -357,12 +357,17 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         const val EXTRA_TITLE = "title"
         const val EXTRA_ARTIST = "artist"
         const val EXTRA_ARTWORK_URL = "artwork_url"
+        const val EXTRA_CACHE_KEY = "cache_key"
         const val EXTRA_SPEED = "speed"
         const val EXTRA_PITCH = "pitch"
 
         const val CMD_START_CROSSFADE = "de.faserf.mediahub.CMD_START_CROSSFADE"
         const val EXTRA_CROSSFADE_MS = "crossfade_ms"
         const val EXTRA_TRANSITION_STYLE = "transition_style"
+        const val EXTRA_OUTGOING_BPM = "outgoing_bpm"
+        const val EXTRA_INCOMING_BPM = "incoming_bpm"
+        const val EXTRA_OUTGOING_KEY = "outgoing_key"
+        const val EXTRA_INCOMING_KEY = "incoming_key"
 
         const val CMD_TOGGLE_LIKE = "de.faserf.mediahub.CMD_TOGGLE_LIKE"
         const val CMD_TOGGLE_SHUFFLE = "de.faserf.mediahub.CMD_TOGGLE_SHUFFLE"

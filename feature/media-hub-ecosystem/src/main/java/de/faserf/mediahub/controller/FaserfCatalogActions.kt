@@ -1,74 +1,154 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.controller
 
 import de.faserf.common.FaserfLogger
-import de.faserf.common.SmartMusicRecommendationEngine
+import de.faserf.mediacore.providers.DirectPlaylistSummary
+import de.faserf.mediacore.providers.OfflineFeedSnapshot
+import de.faserf.mediacore.sync.MediaHubShelf
+import de.faserf.mediacore.sync.MediaHubTrack
 import de.faserf.mediacore.sync.MusicSourceProvider
 import de.faserf.mediacore.sync.PlaybackTrack
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 /**
- * Multi-provider catalog, lyrics, SponsorBlock, extensions, Together, and handoff actions
- * kept separate from [FaserfPlaybackController] to keep each file concise and maintainable.
+ * Multi-provider catalog, offline-first snapshot, lyrics, SponsorBlock, extensions,
+ * Together, and handoff actions kept separate from [FaserfPlaybackController].
  */
 fun FaserfPlaybackController.refreshHomeAndLibrary() {
-    if (!configStore.current.mediaHubConfigured) {
-        _uiState.value = _uiState.value.copy(
-            homeShelves = emptyList(),
-            isLoadingCatalog = false,
-            catalogError = if (serverMusicRepo.isConfigured) "" else "Media Hub URL not configured.",
-        )
-        if (serverMusicRepo.isConfigured) refreshServerMusic()
-        return
+    val curState = _uiState.value
+    if (curState.homeShelves.isEmpty() && curState.libraryTracks.isEmpty()) {
+        directDeps.offlineSnapshot.load()?.let { snap ->
+            _uiState.value = _uiState.value.copy(
+                providerShelves = snap.homeShelves,
+                homeShelves = snap.homeShelves.toMediaShelves(),
+                libraryTracks = snap.libraryTracks,
+                directPlaylists = snap.playlists,
+                likedTrackIds = if (snap.likedTrackIds.isNotEmpty()) curState.likedTrackIds + snap.likedTrackIds else curState.likedTrackIds,
+            )
+        }
     }
     _uiState.value = _uiState.value.copy(isLoadingCatalog = true, catalogError = "")
     scope.launch {
-        val homeRes = api.home()
-        val libRes = api.library()
-        val multiShelves = runCatching { multiProviderApi.fetchHomeShelves() }
-            .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Multi-provider shelves failed", it) }
-            .getOrDefault(emptyList())
-        val shelves = if (homeRes.ok) MediaHubCatalogParser.parseHomeShelves(homeRes.body) else emptyList()
-        val lib = if (libRes.ok) MediaHubCatalogParser.parseLibraryTracks(libRes.body) else emptyList()
-        val err = if (!homeRes.ok && !libRes.ok && multiShelves.isEmpty() && lib.isEmpty()) {
-            if (homeRes.code == 401 || homeRes.code == 403) {
-                "Media Hub sign-in required (HTTP ${homeRes.code}). Check token in Settings."
-            } else {
-                "Could not reach Media Hub (HTTP ${homeRes.code})."
+        val useHub = directDeps.canUseHubSync()
+        val hasSpotify = directDeps.credentialVault.readSpotify()?.hasSession == true
+        val hasYouTube = directDeps.credentialVault.readYouTube()?.hasSession == true
+
+        val (directShelves, directLib, directPls, hubShelves, hubLegacyShelves, hubLib) = coroutineScope {
+            val spShelvesJob = async {
+                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchHomeShelves() }
+                    .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Direct Spotify shelves failed", it) }
+                    .getOrDefault(emptyList())
             }
+            val spLikedJob = async {
+                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchLikedTracks(50) }
+                    .getOrDefault(emptyList())
+            }
+            val spPlsJob = async {
+                if (!hasSpotify) emptyList() else runCatching { directDeps.directSpotify.fetchUserPlaylists(40) }
+                    .getOrDefault(emptyList())
+            }
+            val ytmShelvesJob = async {
+                runCatching { directDeps.directYtm.fetchHomeShelves() }
+                    .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Direct YTM shelves failed", it) }
+                    .getOrDefault(emptyList())
+            }
+            val ytmLibJob = async {
+                if (!hasYouTube) emptyList() else runCatching { directDeps.directYtm.fetchLibraryTracks() }
+                    .getOrDefault(emptyList())
+            }
+            val ytmPlsJob = async {
+                if (!hasYouTube) emptyList() else runCatching { directDeps.directYtm.fetchUserPlaylists() }
+                    .getOrDefault(emptyList())
+            }
+            val hubHomeJob = async { if (useHub) api.home() else null }
+            val hubLibJob = async { if (useHub) api.library() else null }
+            val hubMultiJob = async {
+                if (!useHub) emptyList() else runCatching { multiProviderApi.fetchHomeShelves() }
+                    .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Multi-provider shelves failed", it) }
+                    .getOrDefault(emptyList())
+            }
+
+            val mergedDirectShelves = (spShelvesJob.await() + ytmShelvesJob.await()).distinctBy { "${it.id}:${it.title}" }
+            val mergedDirectLib = (spLikedJob.await() + ytmLibJob.await()).distinctBy { "${it.source}:${it.id}" }
+            val mergedDirectPls = (spPlsJob.await() + ytmPlsJob.await()).distinctBy { "${it.provider}:${it.id}" }
+            val hHome = hubHomeJob.await()
+            val hLib = hubLibJob.await()
+            CatalogFetchResult(
+                directShelves = mergedDirectShelves,
+                directLib = mergedDirectLib,
+                directPls = mergedDirectPls,
+                hubShelves = hubMultiJob.await(),
+                hubLegacyShelves = if (hHome?.ok == true) MediaHubCatalogParser.parseHomeShelves(hHome.body) else emptyList(),
+                hubLib = if (hLib?.ok == true) MediaHubCatalogParser.parseLibraryTracks(hLib.body) else emptyList(),
+            )
+        }
+
+        val combinedProviderShelves = (directShelves + hubShelves).distinctBy { "${it.id}:${it.title}" }
+        val combinedHomeShelves = (combinedProviderShelves.toMediaShelves() + hubLegacyShelves)
+            .filter { it.items.isNotEmpty() }
+            .distinctBy { it.title }
+        val combinedLib = (directLib + hubLib).distinctBy { "${it.source}:${it.id}" }
+        val gotFreshData = combinedHomeShelves.isNotEmpty() || combinedLib.isNotEmpty() || directPls.isNotEmpty()
+        val suggestPwa = if (gotFreshData) {
+            directDeps.failureTracker.recordSuccess()
+            false
+        } else if (!serverMusicRepo.isConfigured) {
+            directDeps.failureTracker.recordFailure()
+            directDeps.failureTracker.shouldSuggestEmergencyPwa()
+        } else {
+            directDeps.failureTracker.shouldSuggestEmergencyPwa()
+        }
+
+        val nextLiked = _uiState.value.likedTrackIds + directLib.map { it.id }
+        val finalProviderShelves = if (gotFreshData) combinedProviderShelves else _uiState.value.providerShelves
+        val finalHomeShelves = if (gotFreshData) combinedHomeShelves else _uiState.value.homeShelves
+        val finalLib = if (gotFreshData) combinedLib else _uiState.value.libraryTracks
+        val finalPls = if (directPls.isNotEmpty()) directPls else _uiState.value.directPlaylists
+
+        if (gotFreshData) {
+            directDeps.offlineSnapshot.save(
+                OfflineFeedSnapshot(
+                    homeShelves = finalProviderShelves,
+                    libraryTracks = finalLib,
+                    playlists = finalPls,
+                    likedTrackIds = nextLiked,
+                ),
+            )
+        }
+
+        val err = if (!gotFreshData && finalHomeShelves.isEmpty() && !serverMusicRepo.isConfigured) {
+            "No music sources returned items. Check Accounts or open Emergency Web Player."
         } else ""
+
         _uiState.value = _uiState.value.copy(
-            homeShelves = shelves,
-            providerShelves = multiShelves,
-            libraryTracks = lib,
+            homeShelves = finalHomeShelves,
+            providerShelves = finalProviderShelves,
+            libraryTracks = finalLib,
+            directPlaylists = finalPls,
+            likedTrackIds = nextLiked,
             isLoadingCatalog = false,
             catalogError = err,
+            suggestEmergencyPwa = suggestPwa,
         )
         if (serverMusicRepo.isConfigured) refreshServerMusic()
     }
 }
 
-private suspend fun loadSmartFallbackShelves(controller: FaserfPlaybackController): List<MediaShelf> =
-    runCatching { SmartMusicRecommendationEngine.fetchRecommendations(controller.configStore.current) }
-        .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Smart recommendation fallback failed", it) }
-        .getOrNull()
-        ?.shelves
-        ?.mapNotNull { recShelf ->
-            val tracks = recShelf.items.map { item ->
-                PlaybackTrack(
-                    id = item.id,
-                    uri = item.streamUrl,
-                    title = item.title,
-                    artist = item.artist,
-                    album = item.album,
-                    artworkUrl = item.artworkUrl,
-                    durationMs = 0L,
-                    source = item.source,
-                )
-            }
-            if (tracks.isEmpty()) null else MediaShelf(id = recShelf.id, title = recShelf.title, items = tracks)
-        }
-        .orEmpty()
+private data class CatalogFetchResult(
+    val directShelves: List<MediaHubShelf>,
+    val directLib: List<PlaybackTrack>,
+    val directPls: List<DirectPlaylistSummary>,
+    val hubShelves: List<MediaHubShelf>,
+    val hubLegacyShelves: List<MediaShelf>,
+    val hubLib: List<PlaybackTrack>,
+)
+
+private fun List<MediaHubShelf>.toMediaShelves(): List<MediaShelf> = map { shelf ->
+    MediaShelf(id = shelf.id, title = shelf.title, items = shelf.items.map { it.toPlaybackTrack() })
+}
 
 fun FaserfPlaybackController.refreshServerMusic() {
     scope.launch {
@@ -114,41 +194,42 @@ fun FaserfPlaybackController.searchCatalog(
     }
     scope.launch {
         _uiState.value = _uiState.value.copy(isLoadingCatalog = true, catalogError = "")
-        val results = when {
-            providerFilter == MusicProviderFilter.JELLYFIN_EMBY -> {
-                val needle = query.trim().lowercase()
-                _uiState.value.serverMusic.tracks.filter {
-                    it.title.lowercase().contains(needle) ||
-                        it.artist.lowercase().contains(needle) ||
-                        it.album.lowercase().contains(needle)
-                }
-            }
-            configStore.current.mediaHubConfigured -> {
-                val multi = multiProviderApi.searchFiltered(
-                    query = query,
-                    limit = 30,
-                    source = providerFilter.apiProvider,
-                )
-                if (multi.items.isNotEmpty()) {
-                    multi.items.map { it.toPlaybackTrack() }
+        val needle = query.trim().lowercase()
+        val hasSpotify = directDeps.credentialVault.readSpotify()?.hasSession == true
+        val useHub = directDeps.canUseHubSync()
+
+        val merged = coroutineScope {
+            val spJob = async {
+                if (!hasSpotify || (providerFilter != MusicProviderFilter.ALL && providerFilter != MusicProviderFilter.SPOTIFY)) {
+                    emptyList()
                 } else {
-                    val res = api.search(query)
-                    if (res.ok) MediaHubCatalogParser.parseSearchTracks(res.body) else emptyList()
+                    runCatching { directDeps.directSpotify.search(query, 25) }.getOrDefault(emptyList())
                 }
             }
-            else -> emptyList()
-        }
-        val serverExtras = if (providerFilter == MusicProviderFilter.ALL) {
-            val needle = query.trim().lowercase()
-            _uiState.value.serverMusic.tracks.filter {
-                it.title.lowercase().contains(needle) || it.artist.lowercase().contains(needle)
+            val ytmJob = async {
+                if (providerFilter != MusicProviderFilter.ALL && providerFilter != MusicProviderFilter.YOUTUBE_MUSIC) {
+                    emptyList()
+                } else {
+                    runCatching { directDeps.directYtm.search(query, 25) }.getOrDefault(emptyList())
+                }
             }
-        } else emptyList()
-        _uiState.value = _uiState.value.copy(
-            searchResults = (results + serverExtras).distinctBy { "${it.source}:${it.id}" },
-            isLoadingCatalog = false,
-            catalogError = "",
-        )
+            val hubJob = async {
+                if (!useHub) emptyList() else runCatching {
+                    val multi = multiProviderApi.searchFiltered(query = query, limit = 30, source = providerFilter.apiProvider)
+                    if (multi.items.isNotEmpty()) multi.items.map { it.toPlaybackTrack() }
+                    else api.search(query).takeIf { it.ok }?.let { MediaHubCatalogParser.parseSearchTracks(it.body) }.orEmpty()
+                }.getOrDefault(emptyList())
+            }
+            val localMatches = if (providerFilter == MusicProviderFilter.ALL || providerFilter == MusicProviderFilter.JELLYFIN_EMBY) {
+                (_uiState.value.serverMusic.tracks + _uiState.value.libraryTracks).filter {
+                    it.title.lowercase().contains(needle) || it.artist.lowercase().contains(needle) || it.album.lowercase().contains(needle)
+                }
+            } else emptyList()
+
+            (spJob.await() + ytmJob.await() + hubJob.await() + localMatches).distinctBy { "${it.source}:${it.id}" }
+        }
+
+        _uiState.value = _uiState.value.copy(searchResults = merged, isLoadingCatalog = false, catalogError = "")
     }
 }
 
@@ -157,13 +238,13 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
     var lines = when {
         provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY ->
             serverMusicRepo.fetchLyrics(track.id)
-        configStore.current.mediaHubConfigured ->
+        directDeps.canUseHubSync() ->
             MusicQueueOperations.toDesignSystemLyrics(
                 multiProviderApi.fetchLyrics(track.title, track.artist, track.durationMs, track.id),
             )
         else -> emptyList()
     }
-    if (lines.isEmpty() && track.title.isNotBlank()) {
+    if (lines.isEmpty() && directDeps.allowExternalLyrics() && track.title.isNotBlank()) {
         val lrclib = lrclibLyrics.fetchLyrics(track.title, track.artist, track.album, track.durationMs)
         if (lrclib != null && lrclib.lines.isNotEmpty()) {
             lines = lrclib.lines.map { l ->
@@ -175,17 +256,14 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
         _uiState.value = _uiState.value.copy(lyrics = lines)
         val lrcText = lines.joinToString("\n") { ln ->
             val totalSec = (ln.startMs.coerceAtLeast(0L) / 1000L)
-            val mins = totalSec / 60L
-            val secs = totalSec % 60L
-            val centis = (ln.startMs.coerceAtLeast(0L) % 1000L) / 10L
-            "[%02d:%02d.%02d]%s".format(mins, secs, centis, ln.text)
+            "[%02d:%02d.%02d]%s".format(totalSec / 60L, totalSec % 60L, (ln.startMs.coerceAtLeast(0L) % 1000L) / 10L, ln.text)
         }
         parseAndStoreWordByWordLyrics(lrcText)
     }
 }
 
 internal suspend fun FaserfPlaybackController.loadSponsorSegmentsForTrack(track: PlaybackTrack) {
-    if (!configStore.current.sponsorBlockEnabled) return
+    if (!directDeps.allowSponsorBlock()) return
     val provider = MusicSourceProvider.fromRaw(track.source)
     if (provider != MusicSourceProvider.YOUTUBE_MUSIC) return
     val videoId = track.id.trim().takeIf { it.matches(Regex("^[A-Za-z0-9_-]{11}$")) } ?: return
@@ -281,7 +359,7 @@ fun FaserfPlaybackController.sendHandoff(targetDevice: String, onResult: ((Boole
 }
 
 fun FaserfPlaybackController.flushOutboxAsync() {
-    if (outbox.size() == 0) return
+    if (directDeps.isIncognito() || !directDeps.canUseHubSync() || outbox.size() == 0) return
     scope.launch {
         val res = api.syncOutbox(outbox.toBatchRequestJson())
         if (res.ok) {

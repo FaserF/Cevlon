@@ -17,6 +17,8 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import de.faserf.mediacore.engine.AudioFocusAction
 import de.faserf.mediacore.engine.AudioFocusChangeKind
 import de.faserf.mediacore.engine.AudioFocusResumePolicy
+import de.faserf.mediacore.engine.AudioOffloadInputs
+import de.faserf.mediacore.engine.AudioOffloadSafetyPolicy
 import de.faserf.mediacore.engine.BiquadFilterMath
 import de.faserf.mediacore.engine.CrossfadeFilterAudioProcessor
 import de.faserf.mediacore.engine.DeckSlot
@@ -169,6 +171,8 @@ internal class DualDeckPlayerEngine(
                 listener(SpectralReport(cutoffHz = snap.cutoffHz, verdict = verdict))
             }
         }
+        val hasEqBands = preset.bands.any { kotlin.math.abs(it.gainDb) > 0.05 }
+        val dspActive = enabled || scenePreset != null || vocalAmt > 0f || lufsEnum != LufsTarget.OFF || hasEqBands
         listOf(dspA, dspB).forEach { dsp ->
             dsp.eqPreset = preset
             dsp.linearGain = clampedGain
@@ -176,17 +180,37 @@ internal class DualDeckPlayerEngine(
             dsp.vocalSuppressAmount = vocalAmt
             dsp.lufsTarget = lufsEnum
             dsp.onFftSpectrumSnapshot = fftCb
-            dsp.enabled = enabled || scenePreset != null || vocalAmt > 0f || lufsEnum != LufsTarget.OFF ||
-                preset.bands.any { kotlin.math.abs(it.gainDb) > 0.05 }
+            dsp.enabled = dspActive
         }
+        val activeP = activePlayer
+        val offloadDecision = AudioOffloadSafetyPolicy.evaluate(
+            AudioOffloadInputs(
+                offloadRequested = hardwareOffload,
+                eqActive = hasEqBands || enabled,
+                dspSceneActive = scenePreset != null,
+                karaokeActive = vocalAmt > 0f,
+                lufsActive = lufsEnum != LufsTarget.OFF,
+                crossfadeActive = crossfadeJob != null,
+                skipSilence = skipSilence,
+                playbackSpeed = activeP.playbackParameters.speed,
+                playbackPitch = activeP.playbackParameters.pitch,
+                replayGainActive = kotlin.math.abs(activeRhythm.replayGainLinear - 1.0f) > 0.01f,
+                adaptiveDrcEnabled = activeRhythm.adaptiveDrcEnabled,
+                monoFoldEnabled = activeRhythm.monoFoldEnabled,
+                bassBoostActive = kotlin.math.abs(activeRhythm.bassBoostDb) > 0.05f,
+                hapticsEnabled = activeRhythm.hapticsEnabled,
+                sampleRateCapHz = activeRhythm.sampleRateCapHz,
+            ),
+        )
         val offloadPrefs = androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.Builder()
             .setAudioOffloadMode(
-                if (hardwareOffload) {
+                if (offloadDecision.allowOffload) {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
                 } else {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
                 },
             )
+            .setIsGaplessSupportRequired(offloadDecision.gaplessSupportRequired)
             .build()
         listOf(playerA, playerB).forEach { p ->
             p.skipSilenceEnabled = skipSilence
@@ -250,7 +274,15 @@ internal class DualDeckPlayerEngine(
         )
         val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
-        incoming.volume = 0f
+        val usePcmRamp = outDsp.enabled && inDsp.enabled
+        if (usePcmRamp) {
+            outDsp.startGainRamp(1.0, 0.0, safeDur)
+            inDsp.startGainRamp(0.0, 1.0, safeDur)
+            outgoing.volume = masterVolume
+            incoming.volume = masterVolume
+        } else {
+            incoming.volume = 0f
+        }
         incoming.playWhenReady = true
         incoming.play()
 
@@ -258,8 +290,10 @@ internal class DualDeckPlayerEngine(
             override fun run() {
                 val progress = ((System.currentTimeMillis() - startedAt).toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
                 val frame = TransitionEngine.evaluate(style, progress)
-                outgoing.volume = (frame.gainOut * masterVolume).coerceIn(0f, 1f)
-                incoming.volume = (frame.gainIn * masterVolume).coerceIn(0f, 1f)
+                if (!usePcmRamp) {
+                    outgoing.volume = (frame.gainOut * masterVolume).coerceIn(0f, 1f)
+                    incoming.volume = (frame.gainIn * masterVolume).coerceIn(0f, 1f)
+                }
                 outDsp.dynamicLowPassHz = frame.lowPassOutHz.toDouble()
                 inDsp.dynamicHighPassHz = frame.highPassInHz.toDouble()
                 if (style == TransitionStyle.SMART) {
@@ -268,6 +302,8 @@ internal class DualDeckPlayerEngine(
                     inRhythm.deckLowCutDb = if (swapped) plan.lowBoostIncomingDb else plan.lowCutOutgoingDb
                 }
                 if (progress >= 1f) {
+                    outDsp.clearGainRamp()
+                    inDsp.clearGainRamp()
                     outgoing.pause()
                     outgoing.volume = 0f
                     incoming.volume = masterVolume

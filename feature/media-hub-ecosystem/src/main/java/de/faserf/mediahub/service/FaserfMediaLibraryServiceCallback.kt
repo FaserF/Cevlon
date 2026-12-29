@@ -60,7 +60,14 @@ internal class FaserfLibraryCallback(
     private val onRegisterHeaders: (url: String, headersJson: String) -> Unit,
     private val onSetVolume: (Float) -> Unit,
     private val onPreloadNext: (item: MediaItem, speed: Float, pitch: Float) -> Unit = { _, _, _ -> },
-    private val onStartCrossfade: (durationMs: Long, styleName: String) -> Unit = { _, _ -> },
+    private val onStartCrossfade: (
+        durationMs: Long,
+        styleName: String,
+        outgoingBpm: Double?,
+        outgoingKey: String?,
+        incomingBpm: Double?,
+        incomingKey: String?,
+    ) -> Unit = { _, _, _, _, _, _ -> },
 ) : MediaLibraryService.MediaLibrarySession.Callback {
 
     private val rootItem = MediaItem.Builder()
@@ -175,9 +182,11 @@ internal class FaserfLibraryCallback(
             FaserfMediaLibraryService.CMD_PRELOAD_NEXT -> {
                 val url = args.getString(FaserfMediaLibraryService.EXTRA_URL).orEmpty()
                 if (url.isNotBlank()) {
+                    val cacheKey = args.getString(FaserfMediaLibraryService.EXTRA_CACHE_KEY).orEmpty()
                     val item = MediaItem.Builder()
                         .setMediaId(args.getString(FaserfMediaLibraryService.EXTRA_TRACK_ID).orEmpty())
                         .setUri(url)
+                        .apply { if (cacheKey.isNotBlank()) setCustomCacheKey(cacheKey) }
                         .setMediaMetadata(
                             MediaMetadata.Builder()
                                 .setTitle(args.getString(FaserfMediaLibraryService.EXTRA_TITLE).orEmpty())
@@ -196,6 +205,10 @@ internal class FaserfLibraryCallback(
             FaserfMediaLibraryService.CMD_START_CROSSFADE -> onStartCrossfade(
                 args.getLong(FaserfMediaLibraryService.EXTRA_CROSSFADE_MS, 4_000L),
                 args.getString(FaserfMediaLibraryService.EXTRA_TRANSITION_STYLE).orEmpty(),
+                args.getDouble(FaserfMediaLibraryService.EXTRA_OUTGOING_BPM, -1.0).takeIf { it > 0.0 },
+                args.getString(FaserfMediaLibraryService.EXTRA_OUTGOING_KEY)?.takeIf { it.isNotBlank() },
+                args.getDouble(FaserfMediaLibraryService.EXTRA_INCOMING_BPM, -1.0).takeIf { it > 0.0 },
+                args.getString(FaserfMediaLibraryService.EXTRA_INCOMING_KEY)?.takeIf { it.isNotBlank() },
             )
             FaserfMediaLibraryService.CMD_TOGGLE_LIKE -> ctrl.toggleLikeTrack()
             FaserfMediaLibraryService.CMD_TOGGLE_SHUFFLE -> ctrl.toggleShuffle()
@@ -270,13 +283,24 @@ internal class FaserfLibraryCallback(
         session.notifySearchResultChanged(browser, query, localCount, params)
         if (key.isNotEmpty()) {
             ctrl.scope.launch {
-                val remote = runCatching {
-                    ctrl.multiProviderApi.searchFiltered(
-                        query = query.trim(),
-                        limit = 30,
-                        source = ctrl.uiState.value.activeProviderFilter.apiProvider,
-                    ).items.map { it.toPlaybackTrack() }
-                }.getOrDefault(emptyList())
+                val trimmed = query.trim()
+                val directSp = if (ctrl.directDeps.credentialVault.readSpotify()?.hasSession == true) {
+                    runCatching { ctrl.directDeps.directSpotify.search(trimmed, 15) }.getOrDefault(emptyList())
+                } else emptyList()
+                val directYt = runCatching { ctrl.directDeps.directYtm.search(trimmed, 15) }.getOrDefault(emptyList())
+                val innerTube = if (directSp.isEmpty() && directYt.isEmpty()) {
+                    runCatching { ctrl.innerTubeAudio.searchSongs(trimmed, 15) }.getOrDefault(emptyList())
+                } else emptyList()
+                val hubRemote = if (ctrl.directDeps.canUseHubSync()) {
+                    runCatching {
+                        ctrl.multiProviderApi.searchFiltered(
+                            query = trimmed,
+                            limit = 20,
+                            source = ctrl.uiState.value.activeProviderFilter.apiProvider,
+                        ).items.map { it.toPlaybackTrack() }
+                    }.getOrDefault(emptyList())
+                } else emptyList()
+                val remote = (directSp + directYt + innerTube + hubRemote).distinctBy { it.id }
                 if (remote.isNotEmpty()) {
                     remoteSearchCache[key] = remote
                     val merged = (remote + filterTracksByQuery(ctrl, query)).distinctBy { it.id }
@@ -363,20 +387,33 @@ internal class FaserfLibraryCallback(
             }
             else -> ctrl.api.audioStreamUrl(track.id)
         }
+        val artworkUri = resolveLocalArtworkUri(ctrl, track)
+            ?: track.artworkUrl.takeIf { it.isNotBlank() }?.let(Uri::parse)
+        val cacheKey = de.faserf.mediacore.cache.TrackCacheKeyPolicy.keyFor(track.source, track.id, 0)
         return MediaItem.Builder()
             .setMediaId(track.id)
             .setUri(uri)
+            .setCustomCacheKey(cacheKey)
             .setMediaMetadata(
                 MediaMetadata.Builder()
                     .setTitle(track.title)
                     .setArtist(track.artist)
                     .setAlbumTitle(track.album)
-                    .setArtworkUri(track.artworkUrl.takeIf { it.isNotBlank() }?.let(Uri::parse))
+                    .setArtworkUri(artworkUri)
                     .setIsBrowsable(false)
                     .setIsPlayable(true)
                     .build(),
             )
             .build()
+    }
+
+    private fun resolveLocalArtworkUri(ctrl: FaserfPlaybackController, track: PlaybackTrack): Uri? {
+        val safeKey = track.id.replace(Regex("[^a-zA-Z0-9._-]"), "")
+        if (safeKey.isBlank()) return null
+        val cachedFile = java.io.File(ctrl.appContext.cacheDir, "faserf_artwork/$safeKey")
+        return if (cachedFile.isFile) {
+            Uri.parse("content://${ctrl.appContext.packageName}.artwork/$safeKey")
+        } else null
     }
 
     private fun folder(id: String, title: String): MediaItem = MediaItem.Builder()

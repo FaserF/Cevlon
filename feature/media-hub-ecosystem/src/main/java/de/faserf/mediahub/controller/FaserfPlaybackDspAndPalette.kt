@@ -104,6 +104,7 @@ internal fun sendPreloadNextCommand(
     url: String,
     speed: Float,
     pitch: Float,
+    cacheKey: String = "",
 ) {
     val mc = mediaController ?: return
     if (url.isBlank()) return
@@ -113,6 +114,7 @@ internal fun sendPreloadNextCommand(
         putString(FaserfMediaLibraryService.EXTRA_TITLE, track.title)
         putString(FaserfMediaLibraryService.EXTRA_ARTIST, track.artist)
         putString(FaserfMediaLibraryService.EXTRA_ARTWORK_URL, track.artworkUrl)
+        if (cacheKey.isNotBlank()) putString(FaserfMediaLibraryService.EXTRA_CACHE_KEY, cacheKey)
         putFloat(FaserfMediaLibraryService.EXTRA_SPEED, speed)
         putFloat(FaserfMediaLibraryService.EXTRA_PITCH, pitch)
     }
@@ -196,9 +198,20 @@ internal fun FaserfPlaybackController.computeNextQueueIndex(delta: Int): Int? {
     val list = ui.queue
     if (list.isEmpty()) return null
     val idx = list.indexOfFirst { it.id == ui.track?.id }.takeIf { it >= 0 } ?: 0
-    if (ui.shuffle && list.size > 1 && delta > 0) {
-        val candidates = list.indices.filter { it != idx }
-        return candidates.random()
+    if (ui.shuffle && list.size > 1) {
+        val queueKey = list.joinToString(",") { it.id }.hashCode()
+        val existing = directDeps.activeShuffleOrder
+        val order = if (existing == null || directDeps.activeShuffleQueueKey != queueKey || existing.size != list.size) {
+            de.faserf.mediacore.queue.SmartShuffleEngine.create(
+                artists = list.map { it.artist },
+                anchorIndex = idx,
+            ).also {
+                directDeps.activeShuffleOrder = it
+                directDeps.activeShuffleQueueKey = queueKey
+            }
+        } else existing
+        val nextIdx = if (delta >= 0) order.nextIndex(idx) else order.previousIndex(idx)
+        return nextIdx.takeIf { it in list.indices } ?: ((idx + delta) % list.size + list.size) % list.size
     }
     return ((idx + delta) % list.size + list.size) % list.size
 }
@@ -233,64 +246,6 @@ internal fun FaserfPlaybackController.pushDspState() {
         bypassDsp = decision.bypassDsp,
     )
     pushRhythmDspState()
-}
-
-internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
-    track: PlaybackTrack,
-    bitrate: MusicBitratePreset,
-    skipTiers: Set<de.faserf.mediacore.resolvers.StreamSourceTier> = emptySet(),
-): ResolvedPlayback? {
-    val enriched = if (track.title.isBlank() || track.artist.isBlank()) innerTubeAudio.normalizeSpotifyTrack(track) else track
-    val provider = MusicSourceProvider.fromRaw(enriched.source)
-    val order = WaterfallStreamResolver.HYBRID_AUDIO_WATERFALL_ORDER.filterNot { it in skipTiers }
-    for (tier in order) {
-        val hit = when (tier) {
-            de.faserf.mediacore.resolvers.StreamSourceTier.OFFLINE_CACHE -> {
-                val direct = enriched.streamUrl.ifBlank { enriched.uri }
-                if (direct.startsWith("http://") || direct.startsWith("https://") ||
-                    direct.startsWith("file://") || direct.startsWith("content://")
-                ) ResolvedPlayback(direct, tier = tier) else null
-            }
-            de.faserf.mediacore.resolvers.StreamSourceTier.JELLYFIN_DIRECT -> {
-                if (provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY) {
-                    serverMusicRepo.buildStreamUrlResolved(enriched.id, bitrate)?.let { ResolvedPlayback(it, tier = tier) }
-                } else if (serverMusicRepo.isConfigured && enriched.title.isNotBlank()) {
-                    val match = serverMusicRepo.searchTracks(enriched.title, limit = 5).firstOrNull { cand ->
-                        enriched.artist.isBlank() || cand.artist.contains(enriched.artist, ignoreCase = true)
-                    }
-                    match?.let { m -> serverMusicRepo.buildStreamUrlResolved(m.id, bitrate)?.let { ResolvedPlayback(it, tier = tier) } }
-                } else null
-            }
-            de.faserf.mediacore.resolvers.StreamSourceTier.MEDIA_HUB_SERVER -> {
-                if (!configStore.current.mediaHubConfigured) null else runCatching {
-                    val resolved = multiProviderApi.resolveStreamUrl(
-                        trackId = enriched.id,
-                        provider = provider,
-                        qualityKbps = bitrate.toKbpsOrDefault(),
-                        title = enriched.title,
-                        artist = enriched.artist,
-                        album = enriched.album,
-                        durationMs = enriched.durationMs,
-                        trackUri = enriched.uri,
-                    )
-                    val url = resolved?.url?.takeIf { it.isNotBlank() }
-                        ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
-                        ?: return@runCatching null
-                    ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = tier)
-                }.getOrNull()
-            }
-            de.faserf.mediacore.resolvers.StreamSourceTier.INNERTUBE_DIRECT -> {
-                innerTubeAudio.resolveAudioStream(
-                    videoIdOrQuery = enriched.id,
-                    artist = enriched.artist,
-                    title = enriched.title,
-                )?.let { yt -> ResolvedPlayback(url = yt.url, headers = yt.headers, tier = tier) }
-            }
-            else -> null
-        }
-        if (hit != null && hit.url.isNotBlank()) return hit
-    }
-    return null
 }
 
 internal fun FaserfPlaybackController.startSocketObserver() {

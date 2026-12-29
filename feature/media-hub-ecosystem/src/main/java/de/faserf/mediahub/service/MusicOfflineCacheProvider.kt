@@ -6,16 +6,21 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.database.DatabaseProvider
 import androidx.media3.database.StandaloneDatabaseProvider
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.CacheKeyFactory
+import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+import de.faserf.mediacore.cache.TrackCacheKeyPolicy
 import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Process-singleton Media3 `SimpleCache` (`256 MB` LRU), shared [DatabaseProvider],
+ * Process-singleton Media3 `SimpleCache` (`256 MB` LRU), deterministic [CacheKeyFactory],
+ * lock-free [cacheMirror] updated via `Cache.Listener`, shared [DatabaseProvider],
  * and offline [DownloadManager] backing both [FaserfMediaLibraryService] and [ExoDownloadService].
  */
 @UnstableApi
@@ -23,6 +28,27 @@ object MusicOfflineCacheProvider {
     private const val MAX_CACHE_BYTES = 256L * 1024L * 1024L
     private const val CACHE_DIR_NAME = "faserf_music_media_cache"
     const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "faserf_media_downloads"
+
+    val cacheMirror = TrackCacheKeyPolicy.ThreadSafeCacheMirror()
+
+    private val mirrorSeedExecutor = Executors.newSingleThreadExecutor()
+
+    private val cacheKeyFactory = CacheKeyFactory { dataSpec ->
+        dataSpec.key?.takeIf { it.isNotBlank() }
+            ?: TrackCacheKeyPolicy.fallbackKeyForUri(dataSpec.uri.toString())
+    }
+
+    private val mirrorListener = object : Cache.Listener {
+        override fun onSpanAdded(cache: Cache, span: CacheSpan) {
+            cacheMirror.onSpanAdded(span.key, span.length)
+        }
+
+        override fun onSpanRemoved(cache: Cache, span: CacheSpan) {
+            cacheMirror.onSpanRemoved(span.key, span.length)
+        }
+
+        override fun onSpanTouched(cache: Cache, oldSpan: CacheSpan, newSpan: CacheSpan) = Unit
+    }
 
     @Volatile
     private var databaseProvider: DatabaseProvider? = null
@@ -35,6 +61,10 @@ object MusicOfflineCacheProvider {
 
     @Volatile
     private var notificationHelper: DownloadNotificationHelper? = null
+
+    /** Lock-free check backed by [cacheMirror] — safe on main/UI threads. */
+    fun isKeyCachedFast(cacheKey: String, minBytes: Long = TrackCacheKeyPolicy.ThreadSafeCacheMirror.DEFAULT_MIN_CACHED_BYTES): Boolean =
+        cacheMirror.isCached(cacheKey, minBytes)
 
     fun getDatabaseProvider(context: Context): DatabaseProvider =
         databaseProvider ?: synchronized(this) {
@@ -49,9 +79,43 @@ object MusicOfflineCacheProvider {
                 val appCtx = context.applicationContext
                 val dir = File(appCtx.cacheDir, CACHE_DIR_NAME)
                 val evictor = LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES)
-                SimpleCache(dir, evictor, getDatabaseProvider(appCtx)).also { cache = it }
+                SimpleCache(dir, evictor, getDatabaseProvider(appCtx)).also { created ->
+                    cache = created
+                    seedMirrorAsync(created)
+                }
             }
         }
+
+    private fun seedMirrorAsync(simpleCache: SimpleCache) {
+        mirrorSeedExecutor.execute {
+            runCatching {
+                val keys = simpleCache.keys.toList()
+                for (key in keys) {
+                    val totalBytes = simpleCache.getCachedSpans(key).sumOf { it.length.coerceAtLeast(0L) }
+                    cacheMirror.seedKey(key, totalBytes)
+                    simpleCache.addListener(key, mirrorListener)
+                }
+            }
+        }
+    }
+
+    fun ensureListenerForKey(simpleCache: SimpleCache, cacheKey: String) {
+        if (cacheKey.isNotBlank()) {
+            runCatching { simpleCache.addListener(cacheKey, mirrorListener) }
+        }
+    }
+
+    fun createCacheDataSourceFactory(
+        context: Context,
+        upstream: DataSource.Factory,
+    ): CacheDataSource.Factory {
+        val simpleCache = getOrCreateCache(context.applicationContext)
+        return CacheDataSource.Factory()
+            .setCache(simpleCache)
+            .setCacheKeyFactory(cacheKeyFactory)
+            .setUpstreamDataSourceFactory(upstream)
+            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
 
     fun getOrCreateDownloadManager(
         context: Context,
@@ -85,10 +149,7 @@ object MusicOfflineCacheProvider {
         val appCtx = context.applicationContext
         val simpleCache = getOrCreateCache(appCtx)
         val localFactory = androidx.media3.datasource.DefaultDataSource.Factory(appCtx, upstream)
-        val cachedHttpFactory = CacheDataSource.Factory()
-            .setCache(simpleCache)
-            .setUpstreamDataSourceFactory(upstream)
-            .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        val cachedHttpFactory = createCacheDataSourceFactory(appCtx, upstream)
         return DataSource.Factory {
             val httpDs = cachedHttpFactory.createDataSource()
             val localDs = localFactory.createDataSource()
@@ -100,7 +161,13 @@ object MusicOfflineCacheProvider {
                 }
                 override fun open(dataSpec: androidx.media3.datasource.DataSpec): Long {
                     val scheme = dataSpec.uri.scheme?.lowercase().orEmpty()
-                    delegate = if (scheme == "http" || scheme == "https") httpDs else localDs
+                    if (scheme == "http" || scheme == "https") {
+                        val key = cacheKeyFactory.buildCacheKey(dataSpec)
+                        ensureListenerForKey(simpleCache, key)
+                        delegate = httpDs
+                    } else {
+                        delegate = localDs
+                    }
                     return delegate.open(dataSpec)
                 }
                 override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
@@ -120,6 +187,7 @@ object MusicOfflineCacheProvider {
             downloadManager = null
             runCatching { cache?.release() }
             cache = null
+            cacheMirror.clear()
         }
     }
 
@@ -144,7 +212,10 @@ object MusicOfflineCacheProvider {
             )
         }
         val toEvict = de.faserf.mediacore.queue.AdaptiveCacheEvictor.selectEvictionCandidates(meta, maxBudgetBytes)
-        toEvict.forEach { key -> runCatching { simpleCache.removeResource(key) } }
+        toEvict.forEach { key ->
+            runCatching { simpleCache.removeResource(key) }
+            cacheMirror.seedKey(key, 0L)
+        }
         return toEvict.size
     }
 }

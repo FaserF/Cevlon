@@ -93,4 +93,6 @@ data class NativePlayerUiState(
     val pendingDeepLinkUrl: String? = null,
     val pendingDeepLinkPreview: de.faserf.mediahub.deeplink.MusicDeepLinkPreview? = null,
     val isResolvingDeepLink: Boolean = false,
+    val directPlaylists: List<de.faserf.mediacore.providers.DirectPlaylistSummary> = emptyList(),
+    val suggestEmergencyPwa: Boolean = false,
 )

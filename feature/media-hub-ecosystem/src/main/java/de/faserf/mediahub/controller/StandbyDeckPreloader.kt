@@ -2,25 +2,28 @@
 package de.faserf.mediahub.controller
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Uri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.CacheWriter
+import androidx.media3.datasource.okhttp.OkHttpDataSource
+import de.faserf.ecosystem.http.FaserfHttpPool
+import de.faserf.mediacore.cache.TrackCacheKeyPolicy
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.service.MusicOfflineCacheProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Collections
 
 enum class PrefetchTier(val priority: Int) {
-    /** Immediate next track in active queue (muted standby pre-buffer). */
     NEXT_QUEUE(1),
-    /** Next 3 upcoming tracks in active queue. */
     UPCOMING_QUEUE(2),
-    /** First visible items from active home/provider shelves. */
     VISIBLE_SHELF(3),
-    /** Secondary background warm-up. */
     BACKGROUND(4),
 }
 
@@ -28,29 +31,40 @@ data class PrefetchTarget(
     val trackId: String,
     val url: String,
     val tier: PrefetchTier,
-)
+    val provider: String = "",
+    val bitrateKbps: Int = 0,
+) {
+    val cacheKey: String
+        get() = TrackCacheKeyPolicy.keyFor(provider, trackId, bitrateKbps)
+}
 
 /**
- * Dual-deck standby preloader + 4-tier prefetch planner for zero-latency skips
- * and offline-first dimming via [MusicOfflineCacheProvider].
+ * Dual-deck standby preloader + real Media3 `CacheWriter` prefetch planner.
+ * Writes directly into [MusicOfflineCacheProvider]'s `SimpleCache` keyed by [TrackCacheKeyPolicy],
+ * debounces rapid skips (`450 ms`), respects metered networks, and checks cache state lock-free.
  */
 object StandbyDeckPreloader {
+    private const val RAPID_SKIP_DEBOUNCE_MS = 450L
+    private const val METERED_PREFETCH_BYTES = 512L * 1024L
+    private const val UNMETERED_NEXT_PREFETCH_BYTES = 4L * 1024L * 1024L
+    private const val UNMETERED_UPCOMING_PREFETCH_BYTES = 512L * 1024L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val warmedUrls: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+    private val warmedKeys: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
     @Volatile
     private var standbyUrl: String? = null
+    @Volatile
+    private var debounceJob: Job? = null
 
     fun currentStandbyUrl(): String? = standbyUrl
 
-    /**
-     * Builds an ordered 4-tier prefetch queue starting with `queue[currentIndex + 1]`.
-     */
     fun planPrefetchQueue(
         queue: List<PlaybackTrack>,
         currentIndex: Int,
         shelfTracks: List<PlaybackTrack> = emptyList(),
         maxUpcoming: Int = 3,
         maxShelf: Int = 4,
+        bitrateKbps: Int = 0,
     ): List<PrefetchTarget> {
         if (queue.isEmpty() && shelfTracks.isEmpty()) return emptyList()
         val seen = mutableSetOf<String>()
@@ -60,72 +74,108 @@ object StandbyDeckPreloader {
         queue.getOrNull(start)?.let { next ->
             val u = next.uri.trim()
             if (u.isNotBlank() && seen.add(u)) {
-                result += PrefetchTarget(next.id, u, PrefetchTier.NEXT_QUEUE)
+                result += PrefetchTarget(next.id, u, PrefetchTier.NEXT_QUEUE, next.source, bitrateKbps)
             }
         }
         for (i in (start + 1) until (start + 1 + maxUpcoming).coerceAtMost(queue.size)) {
             val t = queue[i]
             val u = t.uri.trim()
             if (u.isNotBlank() && seen.add(u)) {
-                result += PrefetchTarget(t.id, u, PrefetchTier.UPCOMING_QUEUE)
+                result += PrefetchTarget(t.id, u, PrefetchTier.UPCOMING_QUEUE, t.source, bitrateKbps)
             }
         }
         shelfTracks.take(maxShelf).forEach { t ->
             val u = t.uri.trim()
             if (u.isNotBlank() && seen.add(u)) {
-                result += PrefetchTarget(t.id, u, PrefetchTier.VISIBLE_SHELF)
+                result += PrefetchTarget(t.id, u, PrefetchTier.VISIBLE_SHELF, t.source, bitrateKbps)
             }
         }
         return result.sortedBy { it.tier.priority }
     }
 
-    /** Records the muted standby deck target and warms the first 256 KB into cache in background. */
+    /** Records standby target and schedules debounced real `CacheWriter` prefetching. */
+    @OptIn(UnstableApi::class)
     fun prepareNextDeck(
         queue: List<PlaybackTrack>,
         currentIndex: Int,
         headersForUrl: (String) -> Map<String, String> = { emptyMap() },
+        context: Context? = null,
+        bitrateKbps: Int = 0,
     ) {
-        val targets = planPrefetchQueue(queue, currentIndex)
+        val targets = planPrefetchQueue(queue, currentIndex, bitrateKbps = bitrateKbps)
         val immediate = targets.firstOrNull { it.tier == PrefetchTier.NEXT_QUEUE }
         standbyUrl = immediate?.url
-        targets.take(3).forEach { target ->
-            if (!warmedUrls.add(target.url)) return@forEach
-            scope.launch {
-                warmRange(target.url, headersForUrl(target.url))
+        val appCtx = context?.applicationContext ?: return
+
+        debounceJob?.cancel()
+        debounceJob = scope.launch {
+            delay(RAPID_SKIP_DEBOUNCE_MS)
+            val isMetered = isMeteredNetwork(appCtx)
+            val plan = if (isMetered) {
+                targets.filter { it.tier == PrefetchTier.NEXT_QUEUE }.take(1)
+            } else {
+                targets.filter { it.tier == PrefetchTier.NEXT_QUEUE || it.tier == PrefetchTier.UPCOMING_QUEUE }.take(3)
+            }
+            for (target in plan) {
+                if (MusicOfflineCacheProvider.isKeyCachedFast(target.cacheKey)) continue
+                if (!warmedKeys.add(target.cacheKey)) continue
+                val bytes = when {
+                    isMetered -> METERED_PREFETCH_BYTES
+                    target.tier == PrefetchTier.NEXT_QUEUE -> UNMETERED_NEXT_PREFETCH_BYTES
+                    else -> UNMETERED_UPCOMING_PREFETCH_BYTES
+                }
+                cacheBytesWithWriter(appCtx, target, bytes, headersForUrl(target.url))
             }
         }
     }
 
-    /** Checks whether [url] already has cached bytes inside the 256 MB LRU `SimpleCache`. */
+    /** Lock-free cache lookup using [MusicOfflineCacheProvider.cacheMirror] by URI fallback key. */
     @UnstableApi
     fun isTrackCachedOffline(context: Context, url: String): Boolean {
         if (url.isBlank()) return false
-        return runCatching {
-            val cache = MusicOfflineCacheProvider.getOrCreateCache(context)
-            cache.getCachedBytes(url, 0L, 64L * 1024L) > 0L
-        }.getOrDefault(false)
+        val fallbackKey = TrackCacheKeyPolicy.fallbackKeyForUri(url)
+        return MusicOfflineCacheProvider.isKeyCachedFast(fallbackKey)
     }
 
+    /** Lock-free cache lookup using deterministic provider/trackId/bitrate key. */
+    @UnstableApi
+    fun isTrackCachedOffline(provider: String, trackId: String, bitrateKbps: Int = 0): Boolean =
+        MusicOfflineCacheProvider.isKeyCachedFast(TrackCacheKeyPolicy.keyFor(provider, trackId, bitrateKbps))
+
     fun resetWarmed() {
-        warmedUrls.clear()
+        debounceJob?.cancel()
+        warmedKeys.clear()
         standbyUrl = null
     }
 
-    private fun warmRange(url: String, headers: Map<String, String>) {
-        if (!url.startsWith("http://", true) && !url.startsWith("https://", true)) return
+    private fun isMeteredNetwork(context: Context): Boolean {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return false
+        return cm.isActiveNetworkMetered
+    }
+
+    @UnstableApi
+    private fun cacheBytesWithWriter(
+        context: Context,
+        target: PrefetchTarget,
+        maxBytes: Long,
+        headers: Map<String, String>,
+    ) {
+        if (!target.url.startsWith("http://", true) && !target.url.startsWith("https://", true)) return
         runCatching {
-            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 4_000
-                readTimeout = 4_000
-                setRequestProperty("Range", "bytes=0-262143")
-                headers.forEach { (k, v) -> setRequestProperty(k, v) }
+            val simpleCache = MusicOfflineCacheProvider.getOrCreateCache(context)
+            MusicOfflineCacheProvider.ensureListenerForKey(simpleCache, target.cacheKey)
+            val okHttp = FaserfHttpPool.client(connectTimeoutMs = 5_000, readTimeoutMs = 10_000)
+            val upstream = OkHttpDataSource.Factory(okHttp).apply {
+                if (headers.isNotEmpty()) setDefaultRequestProperties(headers)
             }
-            try {
-                conn.inputStream.use { it.readBytes() }
-            } finally {
-                conn.disconnect()
-            }
+            val cacheDs = MusicOfflineCacheProvider.createCacheDataSourceFactory(context, upstream).createDataSource()
+            val dataSpec = DataSpec.Builder()
+                .setUri(Uri.parse(target.url))
+                .setKey(target.cacheKey)
+                .setPosition(0L)
+                .setLength(maxBytes)
+                .build()
+            CacheWriter(cacheDs, dataSpec, null, null).cache()
         }
     }
 }

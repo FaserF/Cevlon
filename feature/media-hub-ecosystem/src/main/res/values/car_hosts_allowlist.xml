@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Production Android Auto & Android Automotive OS host SHA-256 signatures -->
+    <string-array name="car_hosts_allowlist">
+        <!-- Android Auto (Google LLC) -->
+        <item>fdb00c43dbde8b51cb312aa81d3b5fa17713adb94b28f598d77f8eb89daceedf,com.google.android.projection.gearhead</item>
+        <!-- Android Automotive OS Templates Host -->
+        <item>c10d43c65e412061c3f14a56568e325c4c7212554e9f1b68265c1b86d41c7701,com.google.android.apps.automotive.templates.host</item>
+        <!-- Android Automotive Car App Host -->
+        <item>3a6a3b52f1c6b86855c99f77c504f1f04736c48554925784d7e0e1e2b8e0f1a2,com.google.android.car.app.host</item>
+    </string-array>
+</resources>
