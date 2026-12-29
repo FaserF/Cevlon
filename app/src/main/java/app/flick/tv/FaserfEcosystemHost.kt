@@ -289,18 +289,15 @@ class FaserfEcosystemHost(private val context: Context) {
         _setupSessionSkipped.value = false
     }
 
-    @Volatile
-    private var bridgeStarted = false
+    @Volatile private var bridgeStarted = false
+    @Volatile private var meshStarted = false
+    @Volatile private var lastContinueReturnRefreshMs = 0L
 
     fun startBridge() {
         runCatching { app.flick.tv.audio.OnnxAudioSeparationBinding.register() }
         de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = universalHandoff
-        de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsExporter = {
-            app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).exportSyncJson()
-        }
-        de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsApplier = { patch ->
-            app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).applySyncPatch(patch)
-        }
+        de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsExporter = { app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).exportSyncJson() }
+        de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsApplier = { patch -> app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).applySyncPatch(patch) }
         de.faserf.hamqtt.FleetUpdateOrchestrator.globalJellyfinServersProvider = {
             cinemaVaultManager.vault.value.servers
                 .filter { it.kind == de.faserf.cinemaproto.vault.MediaServerKind.JELLYFIN && it.isAuthenticated && it.primaryBaseUrl.isNotBlank() && !it.token.isNullOrBlank() }
@@ -309,26 +306,29 @@ class FaserfEcosystemHost(private val context: Context) {
         if (!bridgeStarted) {
             bridgeStarted = true
             FaserfLogger.i("EcosystemHost", "Starting HA MQTT bridge & centralized Cast receiver")
-            runCatching { HaMqttBridgeService.start(context) }
-                .onFailure {
-                    bridgeStarted = false
-                    FaserfLogger.w("EcosystemHost", "Bridge start skipped: ${it.message}", it)
-                }
-            runCatching { de.faserf.hamqtt.AutomationRuntimeBridge.ensureInitialized(context) }
-                .onFailure { FaserfLogger.w("EcosystemHost", "Automation bridge init skipped: ${it.message}", it) }
+            runCatching { HaMqttBridgeService.start(context) }.onFailure { bridgeStarted = false; FaserfLogger.w("EcosystemHost", "Bridge start skipped: ${it.message}", it) }
+            runCatching { de.faserf.hamqtt.AutomationRuntimeBridge.ensureInitialized(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Automation bridge init skipped: ${it.message}", it) }
             val cfg = configStore.current
             if (cfg.streamingHubEnabled || cfg.messagingHubEnabled || cfg.appStoreEnabled || cfg.googleHomeEnabled) {
-                ioScope.launch {
-                    app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_500L)
-                    runCatching { pluginRuntime.startSyncAndMonitors() }
-                }
+                ioScope.launch { app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_500L); runCatching { pluginRuntime.startSyncAndMonitors() } }
             }
         }
         startCastReceiver()
-        EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge)
+        if (!meshStarted) { meshStarted = true; EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge) }
     }
 
-    fun startCastReceiver() { if (isPluginActive("cast-handoff")) castHost.start() }
+    fun startCastReceiver() {
+        if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start()
+        if (castHost.isRunning) { runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
+    }
+
+    /** Always refreshes Continue Watching immediately on Home return (debounced 5s). */
+    fun refreshContinueWatchingOnReturn() {
+        val nowMs = System.currentTimeMillis()
+        if (lastContinueReturnRefreshMs > 0L && (nowMs - lastContinueReturnRefreshMs) in 0L until 5_000L) return
+        lastContinueReturnRefreshMs = nowMs
+        ioScope.launch { runCatching { unifiedContinueRepo.refresh() }.onFailure { FaserfLogger.d("EcosystemHost", "Continue refresh skipped: ${it.message}") } }
+    }
 
     /** Converts live HA entities into [HaControl] items for phone Universal Search. */
     fun liveHaControls(): List<HaControl> = haLiveRepo.state.value.entities.map { it.toHaControl() }
@@ -384,15 +384,10 @@ class FaserfEcosystemHost(private val context: Context) {
         if (active) {
             haLiveRepo.resume()
             if (playbackInitializedFlag) playbackController.resumeSocket()
-            ioScope.launch {
-                app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_000L)
-                runCatching { unifiedContinueRepo.refresh() }
-            }
-            if (castHost.isRunning && !isTv) {
+            if (castHost.isRunning) {
                 runCatching { castDiscovery.start() }
                 runCatching { universalHandoff.startDiscovery() }
-                runCatching { de.faserf.mediahub.cast.SpotifyConnectReceiverManager.get(context) { configStore.current.deviceName }.start() }
+                if (!isTv) runCatching { de.faserf.mediahub.cast.SpotifyConnectReceiverManager.get(context) { configStore.current.deviceName }.start() }
             }
         } else {
             haLiveRepo.pause()

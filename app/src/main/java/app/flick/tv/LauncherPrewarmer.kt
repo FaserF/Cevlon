@@ -28,9 +28,13 @@ class LauncherPrewarmer(
 ) {
     private val scope = CoroutineScope(SupervisorJob() + app.flick.tv.platform.TvBackgroundDispatcher.dispatcher)
     @Volatile private var warmupJob: Job? = null
+    @Volatile private var lastWarmupAtMs: Long = 0L
 
     fun scheduleWarmup(delayMs: Long = POST_FRAME_DELAY_MS) {
         if (warmupJob?.isActive == true) return
+        val nowMs = System.currentTimeMillis()
+        if (!shouldRunWarmup(lastWarmupAtMs, nowMs)) return
+        lastWarmupAtMs = nowMs
         val isTv = BuildConfig.TV_ONLY || (context != null && de.faserf.common.DeviceModeHelper.isTvHardware(context))
         warmupJob = scope.launch {
             runCatching { awaitNextFrame() }
@@ -99,6 +103,13 @@ class LauncherPrewarmer(
 
     companion object {
         internal const val POST_FRAME_DELAY_MS = 350L
+        internal const val WARMUP_COOLDOWN_MS = 5 * 60 * 1000L
+
+        internal fun shouldRunWarmup(lastWarmupAtMs: Long, nowMs: Long, cooldownMs: Long = WARMUP_COOLDOWN_MS): Boolean {
+            if (lastWarmupAtMs <= 0L) return true
+            val ageMs = nowMs - lastWarmupAtMs
+            return ageMs < 0L || ageMs >= cooldownMs
+        }
 
         internal suspend fun awaitNextFrame() = withContext(Dispatchers.Main.immediate) {
             suspendCancellableCoroutine { cont ->

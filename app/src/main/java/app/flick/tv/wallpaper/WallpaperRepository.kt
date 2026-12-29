@@ -223,6 +223,8 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
 
     fun setIdle(isIdle: Boolean) { idle.value = isIdle }
 
+    @Volatile private var lastFolderScanAtMs = 0L
+
     fun setActive(visible: Boolean) {
         if (active.value == visible) return
         active.value = visible
@@ -230,12 +232,17 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
         if (visible) folderRefresh = worker.launch {
             loaded.await()
             val uri = settings.value.folderUri ?: return@launch
+            val nowMs = System.currentTimeMillis()
+            if (folderCache.isNotEmpty() && (nowMs - lastFolderScanAtMs) in 0L until FOLDER_SCAN_COOLDOWN_MS) {
+                return@launch
+            }
             try {
                 val photos = scanFolder(uri)
+                lastFolderScanAtMs = System.currentTimeMillis()
                 changes.withLock {
                     if (settings.value.folderUri != uri) return@withLock
                     withContext(Dispatchers.IO) {
-                        preferences.edit().putString("folderSnapshot", folderSnapshot(uri, photos)).commit()
+                        preferences.edit().putString("folderSnapshot", folderSnapshot(uri, photos)).apply()
                     }
                     folderCache = photos
                     publish(settings.value, photos)
@@ -399,5 +406,6 @@ class WallpaperRepository(context: Context, scope: CoroutineScope) {
     private companion object {
         const val MAX_PHOTOS = 500
         const val MAX_URI = 4096
+        const val FOLDER_SCAN_COOLDOWN_MS = 15 * 60 * 1000L
     }
 }

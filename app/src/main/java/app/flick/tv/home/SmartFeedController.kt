@@ -29,6 +29,20 @@ import org.json.JSONObject
 private const val FEED_CACHE_PREFS = "faserf_smart_feed_cache"
 private const val KEY_HA_CARDS_JSON = "ha_cards_json_v2"
 private const val KEY_AI_MUSIC_CARD_JSON = "ai_music_card_json_v1"
+private const val KEY_LAST_FETCH_AT_MS = "last_fetch_at_ms_v1"
+internal const val SMART_FEED_TTL_MS = 5 * 60 * 1000L
+
+internal fun computeSmartFeedDelayMs(
+    lastFetchAtMs: Long,
+    nowMs: Long,
+    hasCachedCards: Boolean,
+    ttlMs: Long = SMART_FEED_TTL_MS,
+    minDelayMs: Long = 2_500L,
+): Long {
+    if (!hasCachedCards || lastFetchAtMs <= 0L) return minDelayMs
+    val ageMs = nowMs - lastFetchAtMs
+    return if (ageMs in 0L until ttlMs) (ttlMs - ageMs).coerceAtLeast(minDelayMs) else minDelayMs
+}
 
 /**
  * Remembers the live Smart Feed list with instant warm-start from SharedPreferences
@@ -61,16 +75,18 @@ internal fun rememberSmartFeedCards(
     var haCards by remember { mutableStateOf<List<SmartFeedCard>>(emptyList()) }
     var aiMusicCard by remember { mutableStateOf<SmartFeedCard?>(null) }
     var hermesHubCard by remember { mutableStateOf<SmartFeedCard?>(null) }
+    var lastFetchAtMs by remember { mutableStateOf(0L) }
     val lifecycleOwner = LocalLifecycleOwner.current
     val inboxItems by de.faserf.common.notify.LauncherNotificationHub.inbox.items.collectAsStateWithLifecycle()
     val heroExcludedTitles by de.faserf.common.notify.LauncherNotificationHub.activeHeroExcludedTitles.collectAsStateWithLifecycle()
 
     LaunchedEffect(context) {
-        val (cachedHa, cachedMusic) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            loadCachedHaCards(context) to loadCachedAiMusicCard(context)
+        val (cachedHa, cachedMusic, cachedAt) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            Triple(loadCachedHaCards(context), loadCachedAiMusicCard(context), loadLastFetchAtMs(context))
         }
         if (haCards.isEmpty() && cachedHa.isNotEmpty()) haCards = cachedHa
         if (aiMusicCard == null && cachedMusic != null) aiMusicCard = cachedMusic
+        if (lastFetchAtMs == 0L && cachedAt > 0L) lastFetchAtMs = cachedAt
     }
 
     LaunchedEffect(
@@ -89,7 +105,12 @@ internal fun rememberSmartFeedCards(
         isPhoneMode,
     ) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            delay(2_500L)
+            val initialDelay = computeSmartFeedDelayMs(
+                lastFetchAtMs = lastFetchAtMs.takeIf { it > 0L } ?: loadLastFetchAtMs(context),
+                nowMs = System.currentTimeMillis(),
+                hasCachedCards = haCards.isNotEmpty() || aiMusicCard != null,
+            )
+            delay(initialDelay)
             while (true) {
                 app.flick.tv.platform.TvIdlePowerController.awaitActive()
                 app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_000L)
@@ -117,7 +138,10 @@ internal fun rememberSmartFeedCards(
                 }
                 val freshHub = SmartFeedEngine.fetchHermesHubTip(ecoCfg, isPhoneMode)
                 if (freshHub != hermesHubCard) hermesHubCard = freshHub
-                delay(5 * 60 * 1000L)
+                val nowMs = System.currentTimeMillis()
+                lastFetchAtMs = nowMs
+                saveLastFetchAtMs(context, nowMs)
+                delay(SMART_FEED_TTL_MS)
             }
         }
     }
@@ -186,6 +210,14 @@ private fun loadCachedAiMusicCard(context: Context): SmartFeedCard? = runCatchin
         .getString(KEY_AI_MUSIC_CARD_JSON, null) ?: return null
     jsonToCard(JSONObject(raw))
 }.getOrNull()
+
+private fun saveLastFetchAtMs(context: Context, atMs: Long) {
+    runCatching { context.getSharedPreferences(FEED_CACHE_PREFS, Context.MODE_PRIVATE).edit().putLong(KEY_LAST_FETCH_AT_MS, atMs).apply() }
+}
+
+private fun loadLastFetchAtMs(context: Context): Long = runCatching {
+    context.getSharedPreferences(FEED_CACHE_PREFS, Context.MODE_PRIVATE).getLong(KEY_LAST_FETCH_AT_MS, 0L)
+}.getOrDefault(0L)
 
 private fun saveCachedHaCards(context: Context, cards: List<SmartFeedCard>) {
     runCatching {

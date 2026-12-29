@@ -454,15 +454,19 @@ fun rememberHeroWallpaperController(
     }
     controller.sourceActive = !isSingleStatic
     var lastRecKey by remember { mutableStateOf<Any?>(null) }
+    var lastHeroFetchAtMs by remember { mutableStateOf(0L) }
 
     LaunchedEffect(
         sourceMode, recAvailable, ecoCfg.seerrUrl, ecoCfg.jellyfinUrl, ecoCfg.mediaHubUrl,
-        ecoCfg.mediaHubToken, ecoCfg.seerrUserOverride, ecoCfg.recommendation, poolItems, mappedJellyfinRecs, isIdle,
+        ecoCfg.mediaHubToken, ecoCfg.seerrUserOverride, ecoCfg.recommendation, poolItems, mappedJellyfinRecs,
     ) {
         if (isSingleStatic) { controller.items = emptyList(); browse.clampTo(0); return@LaunchedEffect }
-        if (isIdle && controller.items.isNotEmpty()) return@LaunchedEffect
         val nextKey = Triple("${ecoCfg.seerrUrl}|${ecoCfg.jellyfinUrl}|${ecoCfg.mediaHubUrl}", ecoCfg.seerrUserOverride, ecoCfg.recommendation)
         val forceInitial = lastRecKey != null && lastRecKey != nextKey
+        val nowMs = System.currentTimeMillis()
+        if (!forceInitial && controller.items.isNotEmpty() && lastHeroFetchAtMs > 0L && (nowMs - lastHeroFetchAtMs) in 0L until 600_000L) {
+            return@LaunchedEffect
+        }
         lastRecKey = nextKey
         var attempt = 0
         while (true) {
@@ -471,6 +475,7 @@ fun rememberHeroWallpaperController(
             } else emptyList()
             val ambient = if (sourceMode == WallpaperSourceMode.Seerr && engineRecs.isNotEmpty()) emptyList() else poolItems
             controller.items = SeerrWallpaperEngine.mergeRecommendationPool(engineRecs, mappedJellyfinRecs, ambient, 24)
+            lastHeroFetchAtMs = System.currentTimeMillis()
             browse.clampTo(controller.items.size)
             if (!de.faserf.common.SeerrWallpaperDiagnostics.shouldRetryAfterEmpty(recAvailable, engineRecs.size) || attempt >= 3) break
             delay(de.faserf.common.SeerrWallpaperDiagnostics.retryDelayMs(attempt++))
