@@ -42,6 +42,7 @@ import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
 import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf

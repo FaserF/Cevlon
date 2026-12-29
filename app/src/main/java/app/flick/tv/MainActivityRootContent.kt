@@ -55,6 +55,8 @@ import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.settingsui.SettingsSchema
 import de.faserf.tokens.SpatialDepthMode
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) @Composable
@@ -85,6 +87,11 @@ internal fun MainActivityRootContent(
         val musicEnabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubTabEnabled
         val isTvIdle by app.flick.tv.platform.TvIdlePowerController.isIdle.collectAsStateWithLifecycle()
         val playbackReady by ecosystem.isPlaybackInitialized.collectAsStateWithLifecycle()
+        val isPlayingForLifecycleFlow = remember(ecosystem, playbackReady) {
+            if (playbackReady) ecosystem.playbackController.uiState.map { it.isPlaying }.distinctUntilChanged()
+            else kotlinx.coroutines.flow.flowOf(false)
+        }
+        val isPlayingMediaOnTv by isPlayingForLifecycleFlow.collectAsStateWithLifecycle(initialValue = false)
         val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
         val djHandler = remember(ecosystem, model, djScope) {
             HermesDjHandler(djScope, ecosystem.configStore, ecosystem.tuning, { ecosystem.playbackController }, { selectedTab = it }, model::message)
@@ -104,6 +111,7 @@ internal fun MainActivityRootContent(
             activity = activity, ecosystem = ecosystem, ecoCfg = ecoCfg, ecoOverlay = ecoOverlay,
             selectedTab = selectedTab, onSelectTab = { selectedTab = it }, musicEnabled = musicEnabled,
             isPhoneDevice = isPhoneDevice, isTvIdle = isTvIdle, playbackReady = playbackReady,
+            isPlayingMediaOnTv = isPlayingMediaOnTv,
             activeEnvelope = activeEnvelope, navigationSound = state.settings.navigationSound,
             sounds = sounds, wallpapers = runtime.wallpapers, updateController = runtime.updates,
         )

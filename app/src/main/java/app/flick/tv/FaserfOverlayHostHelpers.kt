@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.flick.tv.home.LauncherTab
 import app.flick.tv.settings.UnifiedFaserfSettingsHost
-import de.faserf.cast.CastPairingRequest
+import de.faserf.cast.transport.CastPairingRequest
 import de.faserf.common.FaserfLogger
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.TuningConfig
@@ -34,7 +34,7 @@ internal fun FaserfSettingsOverlayRoute(
     cinemaSettings: de.faserf.cinemaproto.settings.CinemaSettings,
     updateState: app.flick.tv.updates.UpdateState,
     castBoundPort: Int,
-    pairedCastPeers: List<de.faserf.cast.CastPairedPeer>,
+    pairedCastPeers: List<de.faserf.cast.crypto.CastPairedPeer>,
     openAndroid: (Intent) -> Unit,
     onSelectTab: (LauncherTab) -> Unit,
     onResetDefaultLayout: () -> Unit,

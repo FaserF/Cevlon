@@ -17,6 +17,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.antigravity.ui.AgentsControlCenterScreen
 import de.faserf.antigravity.ui.AgyHomeAlertPill
 import de.faserf.antigravity.ui.AgyMinusOneCard
+import de.faserf.antigravity.ui.AgyTvHomeShelf
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.designsystem.agy.CompanionQuickAction
 import de.faserf.designsystem.agy.TamagotchiCompanionOverlay
@@ -211,7 +212,7 @@ internal fun AgyTvHomeShelfHost(
     val agyState by ecosystem.agyController.state.collectAsStateWithLifecycle()
     val sessions = agyState.sessions
     if (sessions.isEmpty()) return
-    de.faserf.antigravity.ui.AgyTvHomeShelf(
+    AgyTvHomeShelf(
         sessions = sessions,
         de = de,
         onOpenQuickAnswer = { onOpenAgents() },

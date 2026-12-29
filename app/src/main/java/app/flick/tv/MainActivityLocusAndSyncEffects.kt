@@ -18,8 +18,6 @@ import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.ecosystem.platform.Android18PlatformCompat
 import de.faserf.feature.pixelai.LauncherAppFunctionsBridge
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 
 @Composable
 internal fun MainActivityLocusAndSyncEffects(
@@ -33,6 +31,7 @@ internal fun MainActivityLocusAndSyncEffects(
     isPhoneDevice: Boolean,
     isTvIdle: Boolean,
     playbackReady: Boolean,
+    isPlayingMediaOnTv: Boolean,
     activeEnvelope: NowPlayingEnvelope,
     navigationSound: NavigationSound,
     sounds: app.flick.tv.platform.NavigationSounds,
@@ -76,11 +75,6 @@ internal fun MainActivityLocusAndSyncEffects(
         )
     }
     OmniRouteSyncEffect(ecoCfg = ecoCfg)
-    val isPlayingForLifecycleFlow = remember(ecosystem, playbackReady) {
-        if (playbackReady) ecosystem.playbackController.uiState.map { it.isPlaying }.distinctUntilChanged()
-        else kotlinx.coroutines.flow.flowOf(false)
-    }
-    val isPlayingMediaOnTv by isPlayingForLifecycleFlow.collectAsStateWithLifecycle(initialValue = false)
     app.flick.tv.updates.LauncherStartupLifecycleEffect(
         activity = activity,
         ecosystem = ecosystem,

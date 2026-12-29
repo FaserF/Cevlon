@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.FlickApplication
+import app.flick.tv.security.BiometricGateManager
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.configbackup.ConfigSection
 import de.faserf.configbackup.LauncherConfigBundle
@@ -243,7 +244,7 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        app.flick.tv.security.BiometricGateManager.authenticateIfSupported(
+                        BiometricGateManager.authenticateIfSupported(
                             context = context,
                             title = context.getString(R.string.backup_apply_restore),
                             onSuccess = {
