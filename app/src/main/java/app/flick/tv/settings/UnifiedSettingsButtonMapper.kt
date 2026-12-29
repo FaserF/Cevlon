@@ -129,7 +129,25 @@ internal fun buildButtonMapperSubPage(
                         visibleOn = visibleOn,
                         onClick = {
                             LauncherAccessibilityService.buttonMapperEngine.startRecording { ev ->
-                                onMessage("Captured keyCode=${ev.keyCode}, scanCode=${ev.scanCode} (${ev.deviceName.ifBlank { "input" }})")
+                                val current = ButtonMapperStore.load(context)
+                                val newId = "custom_${ev.keyCode}_${ev.scanCode}"
+                                val exists = current.rules.any { it.id == newId }
+                                if (!exists && (ev.keyCode > 0 || ev.scanCode > 0)) {
+                                    val newRule = de.faserf.hamqtt.ButtonRule(
+                                        id = newId,
+                                        label = "Key ${ev.keyCode}/Scan ${ev.scanCode} -> Cinema",
+                                        enabled = true,
+                                        trigger = de.faserf.hamqtt.ButtonTrigger(keyCode = ev.keyCode, scanCode = ev.scanCode),
+                                        action = de.faserf.hamqtt.ButtonAction(
+                                            kind = de.faserf.hamqtt.ButtonActionKind.LAUNCH_CHAIN,
+                                            launchTargets = listOf("virtual:cinema"),
+                                        ),
+                                    )
+                                    ButtonMapperStore.save(context, current.copy(enabled = true, rules = current.rules + newRule))
+                                    onMessage("Saved & enabled rule: key=${ev.keyCode}, scan=${ev.scanCode} -> Cinema")
+                                } else {
+                                    onMessage("Captured keyCode=${ev.keyCode}, scanCode=${ev.scanCode} (${ev.deviceName.ifBlank { "input" }})")
+                                }
                             }
                             onMessage("Listening... press any remote or hardware button now")
                         },

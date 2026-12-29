@@ -141,6 +141,29 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                 de.faserf.hamqtt.HaMqttUnifiedControlHelper.onIncomingControlEvent = { eventType, payloadJson ->
                     ecosystem.universalHandoff.serverClient.ingestMqttRawEvent(eventType, payloadJson)
                 }
+                de.faserf.hamqtt.LauncherAccessibilityService.onButtonActionRequested = { action ->
+                    appScope.launch {
+                        when (action.kind) {
+                            de.faserf.hamqtt.ButtonActionKind.REMAP_KEY -> {
+                                val count = action.burstCount.coerceIn(1, 10)
+                                val delayMs = action.burstDelayMs.coerceIn(0L, 500L)
+                                val keyName = android.view.KeyEvent.keyCodeToString(action.targetKeyCode)
+                                    .removePrefix("KEYCODE_")
+                                repeat(count) { i ->
+                                    TvRemoteSessionCoordinator.sendRemoteKey(keyName)
+                                    if (delayMs > 0L && i + 1 < count) kotlinx.coroutines.delay(delayMs)
+                                }
+                            }
+                            de.faserf.hamqtt.ButtonActionKind.HA_SERVICE -> {
+                                val parts = action.haService.trim().split('.')
+                                if (parts.size == 2) {
+                                    runCatching { ecosystem.haLiveRepo.callService(parts[0], parts[1], "") }
+                                }
+                            }
+                            else -> Unit
+                        }
+                    }
+                }
             }
             runCatching {
                 ForegroundSocketGate(

@@ -251,7 +251,7 @@ object DesktopUniversalSearchFactory {
 
         val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val syncAdapter = DesktopSearchPersonalizationSync(
-            serverUrlProvider = { controller.state.value.vault.activeServer?.url.orEmpty() },
+            serverUrlProvider = { controller.state.value.vault.activeServer?.baseUrls?.firstOrNull().orEmpty() },
             authTokenProvider = { controller.state.value.vault.activeServer?.token.orEmpty() },
             scope = syncScope,
         )

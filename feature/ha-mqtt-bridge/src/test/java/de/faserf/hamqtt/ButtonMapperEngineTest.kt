@@ -103,4 +103,46 @@ class ButtonMapperEngineTest {
         assertEquals("mx3_ch_up_burst", matched?.id)
         assertEquals(5, matched?.action?.burstCount)
     }
+
+    @Test
+    fun handleKeyEventConsumesActionDownAndRecording() {
+        val engine = ButtonMapperEngine()
+        val cfg = ButtonMapperConfig(
+            enabled = true,
+            rules = listOf(
+                ButtonRule(
+                    id = "mapped",
+                    label = "Mapped",
+                    trigger = ButtonTrigger(keyCode = 183, pressType = ButtonPressType.SINGLE),
+                    action = ButtonAction(launchTargets = listOf("virtual:cinema")),
+                ),
+            ),
+        )
+        val down = engine.handleKeyEvent(cfg, 183, 0, isDown = true, repeatCount = 0, nowMs = 100L, ctx = tvCtx)
+        assertEquals(true, down.consume)
+        assertNull(down.matchedRule)
+
+        val up = engine.handleKeyEvent(cfg, 183, 0, isDown = false, repeatCount = 0, nowMs = 180L, ctx = tvCtx)
+        assertEquals(true, up.consume)
+        assertEquals("mapped", up.matchedRule?.id)
+
+        var captured: CapturedKeyEvent? = null
+        engine.startRecording { captured = it }
+        val recDown = engine.handleKeyEvent(cfg, 250, 77, isDown = true, repeatCount = 0, nowMs = 500L, ctx = tvCtx)
+        assertEquals(true, recDown.consume)
+        assertEquals(250, captured?.keyCode)
+        val recUp = engine.handleKeyEvent(cfg, 250, 77, isDown = false, repeatCount = 0, nowMs = 560L, ctx = tvCtx)
+        assertEquals(true, recUp.consume)
+        assertNull(recUp.matchedRule)
+    }
+
+    @Test
+    fun tclCommaSeparatedPackagesAndNoSelfLoop() {
+        val engine = ButtonMapperEngine()
+        val rules = ButtonMapperPresets.tclSmartTvProRules()
+        val cfg = ButtonMapperConfig(enabled = true, rules = rules)
+        assertNotNull(engine.onWindowPackageChanged(cfg, "com.tcl.tvweishi", 2_000L, tvCtx))
+        val netflix = rules.first { it.id == "tcl_netflix" }
+        assertEquals(false, netflix.action.launchTargets.contains("package:com.netflix.ninja"))
+    }
 }
