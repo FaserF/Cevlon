@@ -125,22 +125,14 @@ class DesktopEyeCareDriver {
     }
 
     private fun readWindowsNightLightBytes(): ByteArray? = runCatching {
-        val script = """
-            \$p = '$WIN_NIGHT_LIGHT_PATH'
-            \$d = (Get-ItemProperty -Path \$p -Name Data -ErrorAction Stop).Data
-            [Convert]::ToBase64String(\$d)
-        """.trimIndent()
+        val script = "[Convert]::ToBase64String((Get-ItemProperty -Path '$WIN_NIGHT_LIGHT_PATH' -Name Data -ErrorAction Stop).Data)"
         val out = runQuiet(listOf("powershell", "-NoProfile", "-NonInteractive", "-Command", script))?.trim()
         if (out.isNullOrBlank()) null else java.util.Base64.getDecoder().decode(out)
     }.getOrNull()
 
     private fun writeWindowsNightLightBytes(bytes: ByteArray): Boolean = runCatching {
         val b64 = java.util.Base64.getEncoder().encodeToString(bytes)
-        val script = """
-            \$p = '$WIN_NIGHT_LIGHT_PATH'
-            \$b = [Convert]::FromBase64String('$b64')
-            Set-ItemProperty -Path \$p -Name Data -Value \$b -Type Binary -ErrorAction Stop
-        """.trimIndent()
+        val script = "Set-ItemProperty -Path '$WIN_NIGHT_LIGHT_PATH' -Name Data -Value ([Convert]::FromBase64String('$b64')) -Type Binary -ErrorAction Stop"
         runQuiet(listOf("powershell", "-NoProfile", "-NonInteractive", "-Command", script)) != null
     }.getOrDefault(false)
 
