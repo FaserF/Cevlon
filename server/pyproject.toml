@@ -61,6 +61,9 @@ ignore = ["E501", "C901", "B008"]
 
 [tool.pytest.ini_options]
 pythonpath = [".."]
+filterwarnings = [
+    "error:coroutine '.*' was never awaited:RuntimeWarning",
+]
 
 [tool.setuptools.packages.find]
 where = ["."]

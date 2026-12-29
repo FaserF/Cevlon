@@ -162,3 +162,68 @@ def test_summary_collect_activity_enforces_source_timeout() -> None:
     assert act["sessions"] == []
     assert act["jobs"] == []
     assert act["agents"] == []
+
+
+def test_stream_redirect_does_not_prefetch_when_unauthenticated() -> None:
+    from aiohttp import web
+    from aiohttp.test_utils import make_mocked_request
+    from server.hermes_hub import media_gateway
+
+    prefetched: list[str] = []
+
+    async def _fake_prefetch(item_id: str) -> None:
+        prefetched.append(item_id)
+
+    req = make_mocked_request(
+        "GET",
+        "/api/media/stream_redirect?item_id=item-123",
+        headers={"X-Forwarded-For": "203.0.113.10"},
+    )
+    raised = False
+    with (
+        patch.object(media_gateway, "request_user", return_value=None),
+        patch.object(media_gateway, "_trigger_smart_prefetch", new=_fake_prefetch),
+        patch.object(media_gateway, "_is_lan_client", return_value=False),
+        patch.object(media_gateway, "_is_tailnet_client", return_value=False),
+    ):
+        try:
+            asyncio.run(media_gateway.stream_redirect(req))
+        except web.HTTPUnauthorized:
+            raised = True
+    assert raised is True
+    assert prefetched == []
+
+
+def test_playback_ws_accepts_x_auth_token_and_hub_session_cookie() -> None:
+    from types import SimpleNamespace
+
+    from server.media_hub.playback_ws import PlaybackRealtimeHub
+
+    auth = SimpleNamespace(verify_token=lambda tok: {"user_id": "alice", "role": "user"} if tok in ("hdr-tok", "ck-tok") else None)
+    hub = PlaybackRealtimeHub(SimpleNamespace(auth=auth, options={}))
+
+    ws_hdr = SimpleNamespace(
+        headers={"x-auth-token": "hdr-tok"},
+        query_params={},
+        cookies={},
+        client=SimpleNamespace(host="203.0.113.5"),
+    )
+    ws_ck = SimpleNamespace(
+        headers={},
+        query_params={},
+        cookies={"hub_session": "ck-tok"},
+        client=SimpleNamespace(host="203.0.113.5"),
+    )
+    p1 = hub.resolve_ws_principal(ws_hdr)  # type: ignore[arg-type]
+    p2 = hub.resolve_ws_principal(ws_ck)  # type: ignore[arg-type]
+    assert p1 is not None and p1.user_id == "alice"
+    assert p2 is not None and p2.user_id == "alice"
+
+
+def test_extension_manager_deduplicates_private_dirs(tmp_path: Path) -> None:
+    from server.media_hub.store import ExtensionManager
+
+    p1 = tmp_path / "priv"
+    p2 = tmp_path / "other"
+    mgr = ExtensionManager(tmp_path, private_dirs=[p1, p1, p2, p1])
+    assert mgr.private_dirs == [p1, p2]
