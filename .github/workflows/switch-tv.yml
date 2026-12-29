@@ -13,6 +13,19 @@ on:
         required: false
         default: ""
         type: string
+      template_ref:
+        description: "FaserF/repo-template ref"
+        required: false
+        default: "v12"
+        type: string
+      runner:
+        description: "Runner environment ('ubuntu-latest' or 'self-hosted')"
+        required: false
+        default: "ubuntu-latest"
+        type: choice
+        options:
+          - ubuntu-latest
+          - self-hosted
 
 concurrency:
   group: switch-tv-${{ github.ref }}
@@ -29,5 +42,6 @@ jobs:
       app_version: ${{ inputs.app_version }}
       release_tag: ${{ inputs.release_tag }}
       theme_dir: "switch-tv"
-      template_ref: "v12"
+      template_ref: ${{ inputs.template_ref }}
+      runner: ${{ inputs.runner }}
     secrets: inherit

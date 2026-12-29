@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Cevlon Hub endpoints for Nintendo Switch CFW clients (bootstrap + lightweight audio proxy)."""
+"""Cevlon Hub endpoints for Nintendo Switch CFW clients (bootstrap, registry, audio proxy)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,21 @@ from urllib.parse import urlparse
 import aiohttp
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from .music_spotify_bridge import resolve_music_fallback_async
+from .source_waterfall import SourceCandidate, resolve_waterfall_async
+from .switch_device_store import SwitchDeviceStore
+
+
+class SwitchRegisterRequest(BaseModel):
+    device_id: str = Field(..., min_length=1, max_length=128)
+    device_name: str = Field(default="Nintendo Switch", max_length=255)
+    app_version: str = Field(default="", max_length=64)
+    ulaunch_active: bool = False
+    bg_music_active: bool = False
+    bg_music_title: str = Field(default="", max_length=255)
+    capabilities: list[str] = Field(default_factory=list)
 
 
 def _is_safe_audio_url(raw_url: str, *, allow_private: bool = False) -> bool:
@@ -48,16 +63,67 @@ def _resolve_mqtt_public_config(state: Any) -> dict[str, Any]:
     }
 
 
+async def resolve_track_audio_url(state: Any, track_id: str) -> str:
+    """Resolve a track ID to a stream URL via explicit hook, DB cache, or Hub waterfall."""
+    clean_id = track_id.strip()
+    if not clean_id:
+        return ""
+    resolver = getattr(state, "resolve_audio_url", None)
+    if callable(resolver):
+        return str(await resolver(clean_id) or "").strip()
+
+    db = getattr(state, "db", None)
+    if db is not None and hasattr(db, "fetch_one"):
+        row = await db.fetch_one(
+            "SELECT best_url FROM track_stats WHERE canonical_key = ? OR isrc = ?",
+            (clean_id, clean_id),
+        )
+        if row and str(row.get("best_url") or "").strip():
+            return str(row["best_url"]).strip()
+
+    track = {"id": clean_id, "track_id": clean_id, "title": clean_id}
+    ext_cand: SourceCandidate | None = None
+    extensions = getattr(state, "extensions", None)
+    if extensions is not None and hasattr(extensions, "call_ordered"):
+        ans = await asyncio.to_thread(extensions.call_ordered, "audio-source", track)
+        if ans and isinstance(ans.get("result"), dict):
+            res = ans["result"]
+            ext_cand = SourceCandidate(
+                tier="mediahub_extension",
+                provider=str(ans.get("extension_id") or "extension"),
+                stream_url=str(res.get("url") or ""),
+                codec=str(res.get("codec") or "opus"),
+                bitrate_kbps=int(res.get("bitrate") or res.get("bitrate_kbps") or 160),
+                lossless=str(res.get("quality") or "").lower() in ("flac", "lossless"),
+            )
+    best = await resolve_waterfall_async(track, extension_candidate=ext_cand)
+    if best and best.stream_url:
+        return str(best.stream_url).strip()
+    if ext_cand and ext_cand.stream_url:
+        return str(ext_cand.stream_url).strip()
+    fallback = await resolve_music_fallback_async(state, track)
+    if fallback and isinstance(fallback.get("result"), dict):
+        return str(fallback["result"].get("url") or "").strip()
+    return ""
+
+
 def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> APIRouter:
     """Build `/api/v1/switch/*` routes consumed by the Switch TV app and audio sysmodule."""
     router = APIRouter(prefix="/api/v1/switch", tags=["switch"])
     user_auth = [Depends(resolve_user)]
 
+    def _store() -> SwitchDeviceStore:
+        store = getattr(state, "switch_device_store", None)
+        if store is None:
+            store = SwitchDeviceStore(getattr(state, "db", None))
+            state.switch_device_store = store
+        return store
+
     @router.get("/bootstrap", dependencies=user_auth)
     async def switch_bootstrap() -> dict[str, Any]:
         """Return non-secret Switch discovery config (MQTT endpoint + enabled capabilities)."""
         options = getattr(state, "options", {}) or {}
-        caps = ["ha_mqtt", "music"]
+        caps = ["ha_mqtt", "music", "libtesla_hud"]
         if str(options.get("jellyfin_url") or "").strip():
             caps.append("jellyfin")
         caps.append("youtube")
@@ -66,16 +132,42 @@ def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> A
             "mqtt": _resolve_mqtt_public_config(state),
             "capabilities": caps,
             "endpoints": {
+                "switch_register": "/api/v1/switch/register",
+                "switch_devices": "/api/v1/switch/devices",
                 "jellyfin_continue_watching": "/api/v1/cinema/continue-watching",
-                "jellyfin_libraries": "/api/v1/cinema/libraries",
+                "cinema_search": "/api/v1/cinema/search",
                 "jellyfin_playback": "/api/v1/cinema/playback/{item_id}",
-                "youtube_search": "/api/v1/video/resolve",
+                "youtube_search": "/api/v1/video/search",
                 "youtube_playback": "/api/v1/video/playback/{video_id}",
-                "music_playlists": "/api/v1/music/smart-playlists",
+                "music_library": "/api/v1/library",
                 "music_radio": "/api/v1/music/radio-tuner",
+                "music_resolve": "/api/v1/resolve/audio",
                 "audio_stream": "/api/v1/switch/audio-stream",
             },
         }
+
+    @router.post("/register", dependencies=user_auth)
+    async def switch_register(req: SwitchRegisterRequest) -> dict[str, Any]:
+        """Persist or refresh a paired Nintendo Switch device record in the Hub DB."""
+        if getattr(state, "db", None) is None:
+            raise HTTPException(status_code=503, detail="Database backend unavailable.")
+        record = await _store().upsert_device(
+            device_id=req.device_id,
+            device_name=req.device_name,
+            app_version=req.app_version,
+            ulaunch_active=req.ulaunch_active,
+            bg_music_active=req.bg_music_active,
+            bg_music_title=req.bg_music_title,
+            capabilities=req.capabilities,
+        )
+        return {"ok": True, "device": record}
+
+    @router.get("/devices", dependencies=user_auth)
+    async def switch_devices() -> dict[str, Any]:
+        """List registered Nintendo Switch devices from the Hub DB."""
+        if getattr(state, "db", None) is None:
+            return {"devices": []}
+        return {"devices": await _store().list_devices()}
 
     @router.get("/audio-stream", dependencies=user_auth)
     async def switch_audio_stream(
@@ -86,10 +178,7 @@ def build_switch_router(state: Any, resolve_user: Callable[[Request], Any]) -> A
         """Proxy audio as lightweight S16LE PCM (or MP3) for the 2 MB Switch audio sysmodule."""
         target_url = url.strip()
         if not target_url and track_id.strip():
-            resolver = getattr(state, "resolve_audio_url", None)
-            if callable(resolver):
-                resolved = await resolver(track_id.strip())
-                target_url = str(resolved or "").strip()
+            target_url = await resolve_track_audio_url(state, track_id)
         if not target_url:
             raise HTTPException(status_code=400, detail="Provide 'url' or resolvable 'track_id'.")
 

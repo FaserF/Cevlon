@@ -129,9 +129,18 @@ SmartHome Launcher is licensed under the **GNU General Public License v3.0 only 
 - **License:** GPL-2.0
 - **Attribution:** XorTroll/uLaunch
 - **Source:** [https://github.com/XorTroll/uLaunch](https://github.com/XorTroll/uLaunch)
-- **Commit SHA:** 6e0e1de633eec601fb527aadb602abe3bc817541
+- **Release / Commit SHA:** `1.2.7` / `6e0e1de633eec601fb527aadb602abe3bc817541`
 
-The optional Cevlon TV Home Menu replacement theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+The optional Cevlon TV Home Menu replacement (`exefs.nsp.disabled`) and v3 theme pack are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+
+### ppkantorski/libtesla / WerWolv/libtesla (GPL-2.0)
+
+- **License:** GPL-2.0
+- **Attribution:** ppkantorski/libtesla (fork of WerWolv/libtesla)
+- **Source:** [https://github.com/ppkantorski/libtesla](https://github.com/ppkantorski/libtesla)
+- **Commit SHA:** `ad172e5e87a293725998114f67e2b0e951594fd9`
+
+Ultrahand / Tesla overlay framework used by `cevlon-hud.ovl`.
 
 ### ErSeraph/switch-assistant (MIT)
 
@@ -143,7 +152,7 @@ Architectural inspiration for the Nintendo Switch Atmosphere MQTT background sys
 
 ### Nintendo Switch Toolchain & Media Stack
 
-- **devkitPro (`devkitA64` / `libnx`)**, **SDL2 / SDL2_ttf**, and **libmpv / FFmpeg** — used inside the `devkitpro/devkita64` release build container for native `.nro` / sysmodule / overlay compilation.
+- **devkitPro (`devkitA64` / `libnx`)**, **SDL2 / SDL2_image / SDL2_ttf**, and **libmpv / FFmpeg** — used inside the `devkitpro/devkita64` release build container for native `.nro` / sysmodule / overlay compilation.
 
 ## Public Transit Integrations & Credits
 
