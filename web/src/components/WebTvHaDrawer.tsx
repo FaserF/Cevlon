@@ -75,7 +75,7 @@ export function WebTvHaDrawer({ open, onClose, onOpenFullSmartHome }: WebTvHaDra
         </div>
         <div className="flex items-center gap-1">
           <button type="button" className="cevlon-tv-action !w-8 !h-8" onClick={() => void load()} aria-label="Refresh">
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "faserf-nonlinear-spin" : ""}`} />
           </button>
           <button type="button" className="cevlon-tv-action !w-8 !h-8" onClick={onClose} aria-label="Close drawer">
             <X className="h-4 w-4" />

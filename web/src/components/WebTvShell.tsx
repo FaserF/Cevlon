@@ -151,7 +151,7 @@ export function WebTvShell({ onNavigate, onSwitchToCastOnly, onExitTvMode }: Web
               </div>
               <div className="cevlon-tv-dock" role="list" aria-label="Cinema Posters">
                 {cinemaItems.slice(0, 5).map((item) => (
-                  <button key={item.id} type="button" onClick={() => openRoute("media")} className="group relative h-28 w-44 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-slate-900 text-left transition-transform hover:scale-105 hover:border-sky-300">
+                  <button key={item.id} type="button" onClick={() => openRoute("media")} className="group relative h-28 w-44 shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[var(--faserf-surface-2)] text-left transition-transform hover:scale-105 hover:border-sky-300">
                     {item.backdrop_url || item.image_url ? (
                       <img src={item.backdrop_url || item.image_url} alt={item.title} className="h-full w-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
                     ) : null}
