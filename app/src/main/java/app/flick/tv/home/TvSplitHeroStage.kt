@@ -69,6 +69,8 @@ internal fun TvSplitHeroStage(
     onHeroFocusChanged: (Boolean) -> Unit,
     heroModifier: Modifier = Modifier,
     mediaCardPlayFocusModifier: Modifier = Modifier,
+    onMediaCardFocusChanged: (Boolean) -> Unit = {},
+    onMediaVerticalZoneChanged: (canMoveUpInside: Boolean, canMoveDownInside: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val showMedia = envelope.isActive && mediaActions != null
@@ -80,6 +82,7 @@ internal fun TvSplitHeroStage(
     val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
     val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
     val mediaPlayRequester = remember { FocusRequester() }
+    val heroCardRequester = remember { FocusRequester() }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -111,6 +114,9 @@ internal fun TvSplitHeroStage(
                     backdropSlot = heroCardBackdropSlot(resolvedArtwork),
                     artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
                     playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
+                    rightEscapeFocusRequester = heroCardRequester,
+                    onCardFocusChanged = onMediaCardFocusChanged,
+                    onVerticalZoneChanged = onMediaVerticalZoneChanged,
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -125,7 +131,7 @@ internal fun TvSplitHeroStage(
             onOpenDetail = onOpenDetail,
             onHeroFocusChanged = onHeroFocusChanged,
             onEscapeLeft = if (showMedia) { { runCatching { mediaPlayRequester.requestFocus() }.isSuccess } } else null,
-            modifier = Modifier.weight(if (showMedia) 0.64f else 1f).then(heroModifier),
+            modifier = Modifier.weight(if (showMedia) 0.64f else 1f).focusRequester(heroCardRequester).then(heroModifier),
         )
     }
 }
