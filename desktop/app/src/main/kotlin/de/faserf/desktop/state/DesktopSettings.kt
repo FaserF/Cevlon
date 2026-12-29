@@ -147,6 +147,10 @@ data class DesktopPreferences(
     val idleSleepMinutes: Int = 5,
     val tvExclusiveAppsDisabledCsv: String = "",
 ) {
+    /** Unified Media Hub URL preferring `mediaHubBaseUrl`, falling back to `launcherAccountBaseUrl`. */
+    val resolvedMediaHubBaseUrl: String
+        get() = mediaHubBaseUrl.ifBlank { launcherAccountBaseUrl }
+
     fun exportJson(): String = JSONObject().apply {
         put("schemaVersion", 1)
         put("cinema", cinema.toJson())

@@ -237,7 +237,7 @@ internal fun DesktopAppController.createSharedMusicController(): DesktopMusicCon
     onPlayAudio = { track, startSec ->
         val url = track.streamUrl.ifBlank {
             musicApi.resolveStreamUrl(
-                _state.value.preferences.mediaHubBaseUrl,
+                _state.value.preferences.resolvedMediaHubBaseUrl,
                 DesktopMusicTrack(track.id, track.title, track.artist, track.album, (track.durationSec * 1000).toLong(), DesktopMusicProvider.fromWire(track.provider)),
             )
         }
@@ -281,7 +281,7 @@ internal fun DesktopAppController.createSharedMusicController(): DesktopMusicCon
     proApi = musicProApi,
 ).also { ctrl ->
     val prefs = _state.value.preferences
-    if (prefs.mediaHubBaseUrl.isNotBlank()) ctrl.configureServer(prefs.mediaHubBaseUrl, getSecret("launcher_bearer_token"))
+    if (prefs.resolvedMediaHubBaseUrl.isNotBlank()) ctrl.configureServer(prefs.resolvedMediaHubBaseUrl, getSecret("launcher_bearer_token"))
 }
 
 internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
@@ -327,7 +327,7 @@ internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
 }
 
 internal fun DesktopAppController.playMusicTrackImpl(track: DesktopMusicTrack, startSeconds: Double) {
-    val baseUrl = _state.value.preferences.mediaHubBaseUrl
+    val baseUrl = _state.value.preferences.resolvedMediaHubBaseUrl
     val url = musicApi.resolveStreamUrl(baseUrl, track)
     val queue = if (track in _state.value.musicQueue) _state.value.musicQueue else _state.value.musicQueue + track
     val mini = DesktopMiniBarTrack(

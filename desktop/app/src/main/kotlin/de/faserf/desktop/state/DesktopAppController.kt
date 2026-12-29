@@ -167,7 +167,7 @@ class DesktopAppController(
         DesktopSharedSessionHost(
             hostDeviceId = DesktopDeviceMeshFactory.deviceIdFromName(initialPrefs.receiverName),
             hostName = initialPrefs.receiverName,
-            baseUrlProvider = { _state.value.preferences.mediaHubBaseUrl },
+            baseUrlProvider = { _state.value.preferences.resolvedMediaHubBaseUrl },
             tokenProvider = { getSecret("launcher_bearer_token") },
         )
     }
@@ -291,25 +291,11 @@ class DesktopAppController(
         ).startSafely()
     }
 
-    fun navigate(route: DesktopRoute) {
-        _state.update { it.copy(route = route) }
-    }
-
-    fun toggleCastSheet(visible: Boolean) {
-        _state.update { it.copy(showCastSheet = visible) }
-    }
-
-    fun toggleQuickSearch(visible: Boolean) {
-        _state.update { it.copy(showQuickSearch = visible) }
-    }
-
-    fun removeFromQueue(track: DesktopMusicTrack) {
-        _state.update { it.copy(musicQueue = it.musicQueue.filterNot { q -> q.id == track.id && q.provider == track.provider }) }
-    }
-
-    fun clearQueue() {
-        _state.update { it.copy(musicQueue = emptyList()) }
-    }
+    fun navigate(route: DesktopRoute) { _state.update { it.copy(route = route) } }
+    fun toggleCastSheet(visible: Boolean) { _state.update { it.copy(showCastSheet = visible) } }
+    fun toggleQuickSearch(visible: Boolean) { _state.update { it.copy(showQuickSearch = visible) } }
+    fun removeFromQueue(track: DesktopMusicTrack) { _state.update { it.copy(musicQueue = it.musicQueue.filterNot { q -> q.id == track.id && q.provider == track.provider }) } }
+    fun clearQueue() { _state.update { it.copy(musicQueue = emptyList()) } }
 
     fun cycleShaderPreset() {
         val all = ShaderPreset.entries
@@ -348,7 +334,7 @@ class DesktopAppController(
         val next = transform(_state.value.preferences)
         settingsStore.savePreferences(next)
         _state.update { it.copy(preferences = next) }
-        if (next.mediaHubBaseUrl.isNotBlank()) musicController.configureServer(next.mediaHubBaseUrl, getSecret("launcher_bearer_token"))
+        next.resolvedMediaHubBaseUrl.takeIf { it.isNotBlank() }?.let { musicController.configureServer(it, getSecret("launcher_bearer_token")) }
     }
 
     fun addOrUpdateServer(config: MediaServerConfig, setActive: Boolean = true) {
@@ -383,7 +369,7 @@ class DesktopAppController(
 
     fun searchMusic(query: String, provider: DesktopMusicProvider = _state.value.selectedMusicProvider) {
         _state.update { it.copy(searchQuery = query, selectedMusicProvider = provider) }
-        val baseUrl = _state.value.preferences.mediaHubBaseUrl
+        val baseUrl = _state.value.preferences.resolvedMediaHubBaseUrl
         if (baseUrl.isBlank()) return
         scope.launch {
             try {
@@ -430,8 +416,11 @@ class DesktopAppController(
     )
 
     fun castCurrentMusicQueue() = castCurrentMusicQueueImpl()
-
     fun castVideoItem(itemId: String, startMs: Long = 0L) = castVideoItemImpl(itemId, startMs)
+    fun handleDeepLink(raw: String) = handleDeepLinkImpl(raw)
+    fun clearToast() = _state.update { it.copy(toast = null) }
+    internal fun showToast(msg: String) = _state.update { it.copy(toast = msg) }
+    internal fun runAsync(block: suspend () -> Unit) { scope.launch { block() } }
 
     fun togglePause() {
         val current = _state.value.playback ?: return
@@ -475,18 +464,10 @@ class DesktopAppController(
         }
     }
 
-    internal fun showToast(msg: String) = _state.update { it.copy(toast = msg) }
-    internal fun runAsync(block: suspend () -> Unit) { scope.launch { block() } }
-
     fun sendRemoteKey(keyCode: String) =
         DesktopDeviceMeshFactory.sendRemoteKeyOrText(this, "key") { h, p -> tvRemote.sendKey(h, p, keyCode) }
-
     fun sendRemoteText(text: String) =
         DesktopDeviceMeshFactory.sendRemoteKeyOrText(this, "text") { h, p -> tvRemote.sendText(h, p, text) }
-
-    fun handleDeepLink(raw: String) = handleDeepLinkImpl(raw)
-
-    fun clearToast() = _state.update { it.copy(toast = null) }
 
     override fun close() {
         autoBackup.stop()
@@ -494,7 +475,5 @@ class DesktopAppController(
         scope.cancel()
     }
 
-    private companion object {
-        const val TAG = "DesktopAppController"
-    }
+    private companion object { const val TAG = "DesktopAppController" }
 }

@@ -104,11 +104,14 @@ internal fun DesktopAppController.createCompanionServer(prefs: DesktopPreference
                 appId == "linux-hermes-desk" -> navigate(DesktopRoute.HERMES_CHAT)
                 appId.isNotBlank() -> linuxTvRuntime?.openWebApp(appId)
             }
+            val streamHost = DesktopCastCoordinator.resolveLanIpv4()
+                .takeIf { it.isNotBlank() && it != "0.0.0.0" }
+                ?: "127.0.0.1"
             JSONObject()
                 .put("ok", appId.isNotBlank())
                 .put("app_id", appId)
                 .put("mode", mode)
-                .put("stream_url", "http://127.0.0.1:${prefs.companionPort}/api/v1/exclusive-apps/stream")
+                .put("stream_url", "http://$streamHost:${prefs.companionPort}/api/v1/exclusive-apps/stream")
                 .put("hdmi_input", "hdmi2")
         },
         onSystemAction = { action, params ->

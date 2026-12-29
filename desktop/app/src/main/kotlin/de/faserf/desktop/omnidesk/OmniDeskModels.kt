@@ -185,9 +185,10 @@ data class HallEffectConfig(
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("actuation_mm", actuationMm.toDouble())
+        .put("release_mm", actuationMm.toDouble())
         .put("rapid_trigger", rapidTriggerEnabled)
-        .put("press_mm", rapidTriggerPressMm.toDouble())
-        .put("release_mm", rapidTriggerReleaseMm.toDouble())
+        .put("rt_press_mm", rapidTriggerPressMm.toDouble())
+        .put("rt_lift_mm", rapidTriggerReleaseMm.toDouble())
 }
 
 data class OmniDeskStatus(

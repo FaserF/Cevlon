@@ -29,9 +29,8 @@ import de.faserf.desktop.shell.FaserfScrollableColumn
 import de.faserf.desktop.shell.faserfPointerHand
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
-import de.faserf.desktop.ui.miniapps.MiniAppAutomationsPanel
-import de.faserf.desktop.ui.miniapps.MiniAppCodingFleetPanel
 import de.faserf.desktop.ui.miniapps.MiniAppFinancePanel
+import de.faserf.desktop.ui.miniapps.MiniAppIntegrationsPanel
 import de.faserf.desktop.ui.miniapps.MiniAppKnowledgePanel
 import de.faserf.desktop.ui.miniapps.MiniAppMonitorPanel
 import de.faserf.desktop.ui.miniapps.MiniAppNewsPanel
@@ -78,14 +77,12 @@ fun HermesHubView(controller: DesktopAppController) {
             }
             when (activeMiniApp) {
                 "monitor" -> MiniAppMonitorPanel(controller.hubApi)
-                "automations" -> MiniAppAutomationsPanel(controller.hubApi)
                 "briefings_news" -> MiniAppNewsPanel(controller.hubApi)
                 "smart_home_media" -> MiniAppSmartHomePanel(controller.hubApi)
-                "coding_fleet" -> MiniAppCodingFleetPanel(controller.hubApi)
                 "team_agora" -> MiniAppTeamAgoraPanel(controller.hubApi)
                 "knowledge_memory" -> MiniAppKnowledgePanel(controller.hubApi)
                 "finance" -> MiniAppFinancePanel(controller.hubApi)
-                "integrations" -> MiniAppSmartHomePanel(controller.hubApi)
+                "integrations" -> MiniAppIntegrationsPanel(controller.hubApi)
             }
         }
         return

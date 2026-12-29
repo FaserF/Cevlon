@@ -43,7 +43,7 @@ fun MiniAppMonitorPanel(api: DesktopHubApiClient) {
         val st = api.getJson("/api/hmas/status")
         val sArr = st.optJSONArray("services") ?: st.optJSONArray("nodes") ?: JSONArray()
         services = (0 until sArr.length()).mapNotNull { sArr.optJSONObject(it) }
-        val jb = api.getJson("/api/jobs")
+        val jb = api.getJson("/api/hermes/jobs")
         val jArr = jb.optJSONArray("jobs") ?: JSONArray()
         jobs = (0 until jArr.length()).mapNotNull { jArr.optJSONObject(it) }
     }
@@ -69,7 +69,7 @@ fun MiniAppMonitorPanel(api: DesktopHubApiClient) {
                             Text(j.optString("name", jid), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Text(j.optString("schedule", j.optString("next_run")), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                         }
-                        OutlinedButton(onClick = { scope.launch { api.postJson("/api/jobs/$jid/run"); load() } }) { Text(tr("desk_pl_run_now")) }
+                        OutlinedButton(onClick = { scope.launch { api.postJson("/api/hermes/jobs/$jid/run"); load() } }) { Text(tr("desk_pl_run_now")) }
                     }
                 }
             }
