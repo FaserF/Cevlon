@@ -1,0 +1,49 @@
+slug: companion-adb
+name: Companion & Wireless ADB Bridge
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Registry and remote-key action bridge for paired Android TV and phone devices using Wireless ADB."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/companion-adb"
+kind: system_feature
+category: system
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:companion-adb"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+system_component:
+  initialization_order: 85
+  required_for_startup: false
+  system_dependencies:
+    - diagnostics
+entities:
+  - "sensor.cevlon_adb_paired_devices: Number of paired Wireless ADB companion devices"
+  - "binary_sensor.cevlon_companion_bridge_ready: Whether the companion ADB bridge is enabled and ready"
+actions:
+  adb.pair_device: "Register a paired ADB companion device (fields: device_id: str, name?: str)"
+  adb.unpair_device: "Unpair an ADB companion device (fields: device_id: str)"
+  adb.list_devices: "List paired ADB companion devices"
+  adb.send_key: "Queue a remote key event for a device (fields: device_id: str, keycode: str)"
+events:
+  - cevlon.adb_device_changed
+options:
+  enabled: true
+schema:
+  enabled: bool
+secrets: []

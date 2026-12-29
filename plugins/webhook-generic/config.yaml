@@ -7,7 +7,6 @@ description: "Outbound HTTP(S) webhook dispatcher with HMAC-SHA256 signing, retr
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/webhook-generic"
 kind: interface
 category: automation
-virtual_app_id: ""
 integration_type: service
 iot_class: cloud_push
 quality_scale: gold

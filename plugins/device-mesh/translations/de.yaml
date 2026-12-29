@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Geraete-Mesh aktivieren"
+    description: "Interne Peer-Registrierung und Praesenz aktivieren."
+  heartbeat_timeout_seconds:
+    name: "Heartbeat-Timeout (s)"
+    description: "Sekunden bis ein Peer als inaktiv gilt."

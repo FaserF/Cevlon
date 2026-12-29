@@ -7,7 +7,6 @@ description: "Unified cross-surface search index spanning apps, virtual apps, me
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search"
 kind: system_feature
 category: system
-virtual_app_id: ""
 integration_type: core_system
 iot_class: calculated
 quality_scale: internal

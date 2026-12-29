@@ -1,0 +1,51 @@
+slug: scrum-board
+name: Scrum Board & Kanban
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Internal Kanban sprint board and task management engine synchronized across Cevlon Hub and companion apps."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/scrum-board"
+kind: system_feature
+category: productivity
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:scrum-board"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+system_component:
+  initialization_order: 60
+  required_for_startup: false
+  system_dependencies:
+    - diagnostics
+entities:
+  - "sensor.cevlon_scrum_open_tasks: Count of open tasks across active columns"
+  - "sensor.cevlon_scrum_active_sprint: Name of the active sprint"
+actions:
+  scrum.list_tasks: "List Scrum board tasks (optional field: status: str)"
+  scrum.create_task: "Create a task card (fields: title: str, status?: str, sprint?: str)"
+  scrum.move_task: "Move a task to another column (fields: task_id: str, status: str)"
+  scrum.complete_task: "Mark a task card as completed (fields: task_id: str)"
+events:
+  - cevlon.scrum_task_updated
+options:
+  enabled: true
+  active_sprint: default
+schema:
+  enabled: bool
+  active_sprint: str
+secrets: []

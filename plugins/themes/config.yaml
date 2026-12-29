@@ -7,7 +7,6 @@ description: "Centralized theme palette engine supporting built-in presets (Midn
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/themes"
 kind: system_feature
 category: personalization
-virtual_app_id: ""
 integration_type: core_system
 iot_class: local_push
 quality_scale: internal

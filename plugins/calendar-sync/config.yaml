@@ -7,7 +7,6 @@ description: "CalDAV/ICS upcoming events connector card and manual sync trigger 
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/calendar-sync"
 kind: interface
 category: productivity
-virtual_app_id: ""
 integration_type: service
 iot_class: cloud_polling
 quality_scale: gold

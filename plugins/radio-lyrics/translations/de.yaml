@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Radio & Liedtexte aktivieren"
+    description: "Radio-Favoriten und Liedtext-Einstellungen aktivieren."
+  lyrics_provider:
+    name: "Liedtext-Anbieter"
+    description: "Standard-Anbieter fuer synchronisierte Liedtexte."

@@ -1,0 +1,50 @@
+slug: shared-sessions
+name: Shared Sessions & Guest Links
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Time-limited guest invite links and shared listening or viewing sessions managed centrally by Cevlon Hub."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/shared-sessions"
+kind: system_feature
+category: system
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:shared-sessions"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+system_component:
+  initialization_order: 75
+  required_for_startup: false
+  system_dependencies:
+    - diagnostics
+entities:
+  - "sensor.cevlon_shared_sessions_active: Number of active shared session invites"
+  - "binary_sensor.cevlon_guest_join_enabled: Whether guest session join is currently enabled"
+actions:
+  sessions.create_invite: "Create a shared session invite (fields: title: str, ttl_minutes?: int)"
+  sessions.list: "List active shared sessions and invite codes"
+  sessions.revoke: "Revoke an active shared session (fields: session_id: str)"
+events:
+  - cevlon.shared_session_changed
+options:
+  enabled: true
+  guest_join_enabled: true
+schema:
+  enabled: bool
+  guest_join_enabled: bool
+secrets: []

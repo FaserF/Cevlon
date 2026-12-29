@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Scrum Board & Kanban"
+    description: "Enable internal sprint and task tracking."
+  active_sprint:
+    name: "Active Sprint"
+    description: "Default sprint identifier for new tasks."

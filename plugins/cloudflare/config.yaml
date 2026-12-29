@@ -7,7 +7,6 @@ description: "Manage Cloudflare zones, DNS records, cache purges, and tunnel hea
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/cloudflare"
 kind: interface
 category: infrastructure
-virtual_app_id: ""
 integration_type: service
 iot_class: cloud_polling
 quality_scale: gold

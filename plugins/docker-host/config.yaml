@@ -7,7 +7,6 @@ description: "Monitor container health and trigger allowlisted restarts via loca
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/docker-host"
 kind: interface
 category: infrastructure
-virtual_app_id: ""
 integration_type: service
 iot_class: local_polling
 quality_scale: gold

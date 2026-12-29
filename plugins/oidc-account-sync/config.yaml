@@ -7,7 +7,6 @@ description: "Centralized SSO account-link health tracker and token synchronizat
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/oidc-account-sync"
 kind: system_feature
 category: connectivity
-virtual_app_id: ""
 integration_type: core_system
 iot_class: local_push
 quality_scale: internal

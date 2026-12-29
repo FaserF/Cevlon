@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Timer & Wecker aktivieren"
+    description: "Gemeinsame Timer und Wecker aktivieren."
+  default_snooze_minutes:
+    name: "Standard-Schlummerzeit (Min.)"
+    description: "Minuten beim Schlummern eines Weckers."

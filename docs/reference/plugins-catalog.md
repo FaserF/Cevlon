@@ -1,7 +1,7 @@
 # Built-In Plugins Catalog (Schema v2.1)
 
-Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **78 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `19` `interface`, `18` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
-Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **56 default-on**, and **18 opt-in** (`availability: "opt_in"`).
+Generated deterministically from `plugins/repository.json` via `python3 scripts/generate-plugins-catalog.py`. All **84 official modular plugins** (`10` `hybrid`, `10` `virtual_app`, `19` `interface`, `24` `system_feature`, `10` `notification_source`, `7` `update_source`, `4` `autonomous_assistant`).
+Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `removable: false`), **62 default-on**, and **18 opt-in** (`availability: "opt_in"`).
 
 | Plugin | Slug | Kind | Availability | Quality | Platforms | Removable | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -83,6 +83,12 @@ Lifecycle split: **4 core OS / non-removable** (`core_protected: true` or `remov
 | **[Vaultwarden](../../plugins/vaultwarden/DOCS.md)** | `vaultwarden` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access). |
 | **[Calendar Sync](../../plugins/calendar-sync/DOCS.md)** | `calendar-sync` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS). |
 | **[Wiki.js](../../plugins/wiki-js/DOCS.md)** | `wiki-js` | `interface` | `opt_in` | `platinum (96)` | android_tv, android_phone, windows, web | Yes | Wiki.js GraphQL page search provider and recent-pages connector card (sandboxed JS). |
+| **[Scrum Board & Kanban](../../plugins/scrum-board/DOCS.md)** | `scrum-board` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Internal Kanban sprint board and task management engine synchronized across Cevlon Hub and companion apps. |
+| **[Timers & Alarms](../../plugins/timers-alarms/DOCS.md)** | `timers-alarms` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Unified household timers and recurring alarms controller backed by Cevlon Hub persistent storage. |
+| **[Device Mesh & Presence](../../plugins/device-mesh/DOCS.md)** | `device-mesh` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices. |
+| **[Shared Sessions & Guest Links](../../plugins/shared-sessions/DOCS.md)** | `shared-sessions` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Time-limited guest invite links and shared listening or viewing sessions managed centrally by Cevlon Hub. |
+| **[Radio & Synchronized Lyrics](../../plugins/radio-lyrics/DOCS.md)** | `radio-lyrics` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Internal favorites store for internet radio stations and active synchronized lyrics provider selection. |
+| **[Companion & Wireless ADB Bridge](../../plugins/companion-adb/DOCS.md)** | `companion-adb` | `system_feature` | `default_on` | `internal` | android_tv, android_phone, windows, web | Yes | Registry and remote-key action bridge for paired Android TV and phone devices using Wireless ADB. |
 
 ## Opt-In Plugins — Schema v2.0 Metadata
 

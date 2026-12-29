@@ -7,7 +7,6 @@ description: "Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts a
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/smtp-outbound"
 kind: interface
 category: notifications
-virtual_app_id: ""
 integration_type: service
 iot_class: cloud_push
 quality_scale: gold

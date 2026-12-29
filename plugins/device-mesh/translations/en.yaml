@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Device Mesh"
+    description: "Enable internal peer registration and presence tracking."
+  heartbeat_timeout_seconds:
+    name: "Heartbeat Timeout (s)"
+    description: "Seconds before a silent peer is marked stale."

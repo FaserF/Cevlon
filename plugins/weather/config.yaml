@@ -7,7 +7,6 @@ description: "Open-Meteo forecast, European AQI, hourly timeline, and frost/heat
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/weather"
 kind: system_feature
 category: utilities
-virtual_app_id: ""
 integration_type: core_system
 iot_class: cloud_polling
 quality_scale: internal

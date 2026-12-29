@@ -7,7 +7,6 @@ description: "Nextcloud OCS server health, recent activity card, and share-link 
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/nextcloud"
 kind: interface
 category: infrastructure
-virtual_app_id: ""
 integration_type: service
 iot_class: cloud_polling
 quality_scale: gold
