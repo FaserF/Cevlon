@@ -4,7 +4,6 @@ import app.flick.tv.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +40,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -65,8 +65,10 @@ internal fun ProfilePicker(
     onDismiss: () -> Unit,
     showActive: Boolean = true,
 ) {
-    BackHandler(onBack = onDismiss)
-    ProfileChooser(profiles, activeProfileId, onChoose, showActive)
+    val pickerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
+    Box(Modifier.fillMaxSize().graphicsLayer { val p = pickerBackScrub.progress; scaleX = 1f - 0.05f * p; scaleY = 1f - 0.05f * p; alpha = 1f - 0.14f * p }) {
+        ProfileChooser(profiles, activeProfileId, onChoose, showActive)
+    }
 }
 
 @Composable

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.media
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -38,6 +37,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import de.faserf.designsystem.dpad.faserfFocus
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,12 +61,15 @@ import de.faserf.cast.transport.CastSessionState
 import de.faserf.cinema.player.CinemaPlayerIntentBuilder
 import de.faserf.cinema.ui.CinemaCastSheet
 import de.faserf.cinema.ui.CinemaDetailScreen
+import de.faserf.cinema.ui.CrossServerSearchScreen
+import de.faserf.cinema.ui.ExploreCatalogTab
 import de.faserf.cinema.ui.LibraryBrowseTab
 import de.faserf.cinema.ui.LiveTvEpgTab
 import de.faserf.cinema.ui.OfflineDownloadsTab
 import de.faserf.cinema.ui.SeerrHubScreen
 import de.faserf.cinema.ui.ServerVaultWizard
 import de.faserf.cinemaproto.api.MediaItem
+import de.faserf.cinemaproto.trackers.ExploreCatalogConfig
 import de.faserf.designsystem.shell.FaserfMediaShell
 import de.faserf.designsystem.shell.FaserfPillActionOrb
 import de.faserf.designsystem.shell.FaserfVirtualTab
@@ -179,14 +184,20 @@ fun UnifiedMediaVirtualAppScreen(
         }
     }
 
-    BackHandler {
+    val reducedMotion = rememberIsReducedMotion()
+    val detailBackScrub = rememberPredictiveBackScrubState(enabled = selectedItem != null && !showCastSheet && !showVaultWizard) {
+        selectedItem = null
+    }
+    val searchBackScrub = rememberPredictiveBackScrubState(enabled = showSearch && selectedItem == null && !showCastSheet && !showVaultWizard) {
+        showSearch = false
+    }
+    rememberPredictiveBackScrubState(
+        enabled = showCastSheet || showVaultWizard || (activeTab != UnifiedMediaTab.FOR_YOU && selectedItem == null && !showSearch),
+    ) {
         when {
             showCastSheet -> showCastSheet = false
             showVaultWizard -> showVaultWizard = false
-            selectedItem != null -> selectedItem = null
-            showSearch -> showSearch = false
             activeTab != UnifiedMediaTab.FOR_YOU -> activeTab = UnifiedMediaTab.FOR_YOU
-            else -> onBack()
         }
     }
 
@@ -226,19 +237,6 @@ fun UnifiedMediaVirtualAppScreen(
         )
     }
 
-    if (selectedItem != null) {
-        CinemaDetailScreen(
-            item = selectedItem!!,
-            coordinator = coordinator,
-            offlineStore = offlineStore,
-            onPlay = { target, sourceId, startMs -> launchItem(target, sourceId, startMs, false) },
-            onPlayExternally = { target, sourceId, startMs -> launchItem(target, sourceId, startMs, true) },
-            onOpenCast = { showCastSheet = true },
-            onBack = { selectedItem = null },
-        )
-        return
-    }
-
     val serverSources = remember(vault.servers) {
         buildList {
             vault.servers.forEach { srv ->
@@ -256,6 +254,7 @@ fun UnifiedMediaVirtualAppScreen(
     )
     val castConnected = castState is CastSessionState.Connected
 
+    val mainShellContent: @Composable () -> Unit = {
     FaserfGlassAmbientStage(modifier = Modifier.fillMaxSize()) {
     FaserfMediaShell(
         title = "Media",
@@ -315,20 +314,7 @@ fun UnifiedMediaVirtualAppScreen(
         },
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            if (showSearch) {
-                GlobalMediaSearchOverlay(
-                    ecosystem = ecosystem,
-                    onOpenCinemaItem = { itemId, srvId ->
-                        showSearch = false
-                        openCinemaItemById(itemId, srvId.ifBlank { null })
-                    },
-                    onOpenVideoId = { vid ->
-                        showSearch = false
-                        activeVideoId = vid
-                        activeTab = UnifiedMediaTab.VIDEO
-                    },
-                )
-            } else {
+            val tabBodyContent: @Composable () -> Unit = {
                 androidx.compose.animation.AnimatedContent(
                     targetState = activeTab,
                     transitionSpec = {
@@ -355,9 +341,28 @@ fun UnifiedMediaVirtualAppScreen(
                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 44.dp else 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" }
                             MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" }
+                            MediaSubModeChip("Discover", cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" }
+                            MediaSubModeChip("AI Search", cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" }
                         }
-                        if (cinemaSubMode == "explore") SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
-                        else LibraryBrowseTab(coordinator, onOpenItem = { selectedItem = it }, onShufflePlay = { launchItem(it, null, it.playbackPositionMs, false) }, initialFilter = cinemaInitialFilter)
+                        when (cinemaSubMode) {
+                            "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
+                            "trackers" -> {
+                                val ecoCfg by ecosystem.configStore.state.collectAsState()
+                                ExploreCatalogTab(
+                                    config = ExploreCatalogConfig(
+                                        seerrBaseUrl = ecoCfg.seerrUrl.takeIf { it.isNotBlank() },
+                                        seerrApiKey = ecoCfg.seerrApiKey.takeIf { it.isNotBlank() },
+                                    ),
+                                    onOpenLocalItem = { srvId, itemId -> openCinemaItemById(itemId, srvId) },
+                                    onRequestExternal = { cinemaSubMode = "explore" },
+                                )
+                            }
+                            "ai_search" -> CrossServerSearchScreen(
+                                coordinator = coordinator,
+                                onOpenItem = { selectedItem = it },
+                            )
+                            else -> LibraryBrowseTab(coordinator, onOpenItem = { selectedItem = it }, onShufflePlay = { launchItem(it, null, it.playbackPositionMs, false) }, initialFilter = cinemaInitialFilter)
+                        }
                     }
                     UnifiedMediaTab.VIDEO -> NativeVideoHubScreen(
                         controller = ecosystem.videoHubController,
@@ -390,8 +395,54 @@ fun UnifiedMediaVirtualAppScreen(
                 }
                 }
             }
+            if (showSearch) {
+                PredictiveLayerPeekContainer(
+                    progress = searchBackScrub.progress,
+                    swipeEdge = searchBackScrub.swipeEdge,
+                    reducedMotion = reducedMotion,
+                    underneathContent = tabBodyContent,
+                    foregroundContent = {
+                        GlobalMediaSearchOverlay(
+                            ecosystem = ecosystem,
+                            onOpenCinemaItem = { itemId, srvId ->
+                                showSearch = false
+                                openCinemaItemById(itemId, srvId.ifBlank { null })
+                            },
+                            onOpenVideoId = { vid ->
+                                showSearch = false
+                                activeVideoId = vid
+                                activeTab = UnifiedMediaTab.VIDEO
+                            },
+                        )
+                    },
+                )
+            } else {
+                tabBodyContent()
+            }
         }
     }
+    }
+    }
+    if (selectedItem != null) {
+        PredictiveLayerPeekContainer(
+            progress = detailBackScrub.progress,
+            swipeEdge = detailBackScrub.swipeEdge,
+            reducedMotion = reducedMotion,
+            underneathContent = mainShellContent,
+            foregroundContent = {
+                CinemaDetailScreen(
+                    item = selectedItem!!,
+                    coordinator = coordinator,
+                    offlineStore = offlineStore,
+                    onPlay = { target, sourceId, startMs -> launchItem(target, sourceId, startMs, false) },
+                    onPlayExternally = { target, sourceId, startMs -> launchItem(target, sourceId, startMs, true) },
+                    onOpenCast = { showCastSheet = true },
+                    onBack = { selectedItem = null },
+                )
+            },
+        )
+    } else {
+        mainShellContent()
     }
 
     if (showVaultWizard) {

@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.projection.MediaProjectionManager
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import kotlinx.coroutines.delay
@@ -267,8 +266,6 @@ fun TvRemoteScreen(
             stateJson = stateJson,
         )
     }
-
-    BackHandler(onBack = onBack)
 
     val callbacks = remember(activeTransport, uiState.activeDevice, uiState.currentDir) {
         TvRemoteCallbacks(

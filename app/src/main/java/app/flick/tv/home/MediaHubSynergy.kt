@@ -3,7 +3,6 @@ package app.flick.tv.home
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -143,7 +142,7 @@ internal fun GlobalNowPlayingOverlay(
     Box(Modifier.fillMaxSize()) {
         when (resolved) {
             UnifiedMediaSourceKind.NATIVE_MUSIC -> {
-                BackHandler(onBack = onDismiss)
+                de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
                 TvNowPlayingScreen(controller = controller, onBack = onDismiss)
             }
             UnifiedMediaSourceKind.NATIVE_VIDEO -> {
@@ -178,7 +177,7 @@ internal fun GlobalNowPlayingOverlay(
                 )
             }
             UnifiedMediaSourceKind.NONE -> {
-                BackHandler(onBack = onDismiss)
+                de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
                 TvNowPlayingScreen(controller = controller, onBack = onDismiss)
             }
         }

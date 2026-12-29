@@ -6,8 +6,9 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -150,17 +151,49 @@ fun HermesSuperAppScreen(
                 accentPrimary = FaserfEcoAccents.App.accent,
                 accentSecondary = M3ExpressiveTokens.AccentPrimary,
             ) {
+            val backState = rememberPredictiveBackScrubState(enabled = activeAppId != null) {
+                if (initialVirtualAppId != null && onExitHost != null) onExitHost()
+                else activeAppId = null
+            }
+            val hubGrid: @Composable () -> Unit = {
+                VirtualAppsHubGrid(
+                    apps = VirtualAppRegistry.hermesDomainApps.filter { app ->
+                        !cfg.hideUnavailableFeatures || de.faserf.common.FeatureAvailabilityResolver.forVirtualApp(cfg, app.id).available
+                    },
+                    availableCapabilities = capabilities.enabled,
+                    isOnline = isOnline,
+                    isTv = isTv,
+                    title = "Hermes Apps",
+                    isSyncing = isSyncing,
+                    isAliasEnabled = { shortcutBridge.isAliasEnabled(it, isTv) },
+                    onOpenApp = { manifest ->
+                        val avail = de.faserf.common.FeatureAvailabilityResolver.forVirtualApp(cfg, manifest.id)
+                        if (!avail.available && onConfigureSection != null) {
+                            onConfigureSection(avail.settingsSectionId)
+                        } else when (manifest.id) {
+                            VirtualAppRegistry.CORE_SETTINGS -> onOpenSettings()
+                            VirtualAppRegistry.CORE_TV_REMOTE,
+                            VirtualAppRegistry.CORE_CINEMA,
+                            VirtualAppRegistry.CORE_MUSIC,
+                            VirtualAppRegistry.CORE_VIDEO,
+                            VirtualAppRegistry.CORE_HERMES -> onOpenCoreSurface?.invoke(manifest.id)
+                            "agy_headless", "coding_fleet", "agents", "agy", "antigravity" -> onOpenCoreSurface?.invoke("agents")
+                            else -> activeAppId = manifest.id
+                        }
+                    },
+                    onPinShortcut = { manifest -> shortcutBridge.requestPinShortcut(manifest) },
+                    onToggleAlias = { manifest, enabled -> shortcutBridge.setAliasEnabled(manifest, enabled) },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             val currentApp = activeAppId
             if (currentApp != null) {
-                PredictiveBackHandler(enabled = true) { progressFlow ->
-                    try {
-                        progressFlow.collect { }
-                        if (initialVirtualAppId != null && onExitHost != null) onExitHost()
-                        else activeAppId = null
-                    } catch (_: CancellationException) {
-                        // Gesture cancelled; remain inside virtual app.
-                    }
-                }
+                PredictiveLayerPeekContainer(
+                    progress = backState.progress,
+                    swipeEdge = backState.swipeEdge,
+                    reducedMotion = rememberIsReducedMotion(),
+                    underneathContent = hubGrid,
+                ) {
                 val env = remember(domainClient, capabilities, isTv, isOnline, pendingOutbox) {
                     HermesVirtualAppEnv(
                         client = domainClient,
@@ -223,36 +256,9 @@ fun HermesSuperAppScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
+                }
             } else {
-                VirtualAppsHubGrid(
-                    apps = VirtualAppRegistry.hermesDomainApps.filter { app ->
-                        !cfg.hideUnavailableFeatures || de.faserf.common.FeatureAvailabilityResolver.forVirtualApp(cfg, app.id).available
-                    },
-                    availableCapabilities = capabilities.enabled,
-                    isOnline = isOnline,
-                    isTv = isTv,
-                    title = "Hermes Apps",
-                    isSyncing = isSyncing,
-                    isAliasEnabled = { shortcutBridge.isAliasEnabled(it, isTv) },
-                    onOpenApp = { manifest ->
-                        val avail = de.faserf.common.FeatureAvailabilityResolver.forVirtualApp(cfg, manifest.id)
-                        if (!avail.available && onConfigureSection != null) {
-                            onConfigureSection(avail.settingsSectionId)
-                        } else when (manifest.id) {
-                            VirtualAppRegistry.CORE_SETTINGS -> onOpenSettings()
-                            VirtualAppRegistry.CORE_TV_REMOTE,
-                            VirtualAppRegistry.CORE_CINEMA,
-                            VirtualAppRegistry.CORE_MUSIC,
-                            VirtualAppRegistry.CORE_VIDEO,
-                            VirtualAppRegistry.CORE_HERMES -> onOpenCoreSurface?.invoke(manifest.id)
-                            "agy_headless", "coding_fleet", "agents", "agy", "antigravity" -> onOpenCoreSurface?.invoke("agents")
-                            else -> activeAppId = manifest.id
-                        }
-                    },
-                    onPinShortcut = { manifest -> shortcutBridge.requestPinShortcut(manifest) },
-                    onToggleAlias = { manifest, enabled -> shortcutBridge.setAliasEnabled(manifest, enabled) },
-                    modifier = Modifier.fillMaxSize(),
-                )
+                hubGrid()
             }
             }
         }

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.ui
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -84,12 +86,19 @@ fun MusicArtistDetailView(
     isTv: Boolean = false,
     accentColor: Color = MaterialTheme.colorScheme.secondary,
     modifier: Modifier = Modifier,
+    handleBack: Boolean = true,
 ) {
-    BackHandler(onBack = onBack)
+    val backState = rememberPredictiveBackScrubState(enabled = handleBack, onBack = onBack)
     val ctx = LocalContext.current
 
+    PredictiveLayerPeekContainer(
+        progress = backState.progress,
+        swipeEdge = backState.swipeEdge,
+        modifier = modifier,
+        reducedMotion = rememberIsReducedMotion(),
+    ) {
     FaserfGlassAmbientStage(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         backdropContent = if (artist.artworkUrl.isNotBlank()) {
             {
                 AsyncImage(
@@ -317,5 +326,6 @@ fun MusicArtistDetailView(
                 }
             }
         }
+    }
     }
 }

@@ -132,6 +132,10 @@ fun LibraryBrowseTab(
         }
     }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val playlistOrderPrefs = remember(context) {
+        context.getSharedPreferences("cinema_playlist_orders", android.content.Context.MODE_PRIVATE)
+    }
     LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
         if ((mode == LibraryMode.LIBRARY || mode == LibraryMode.FOLDERS) && selectedLibrary == null) {
             isLoading = libraries.isEmpty()
@@ -143,7 +147,16 @@ fun LibraryBrowseTab(
         try {
             items = when (mode) {
                 LibraryMode.COLLECTIONS -> client.browse.getCollections()
-                LibraryMode.PLAYLISTS -> client.browse.getPlaylists()
+                LibraryMode.PLAYLISTS -> {
+                    val fetched = client.browse.getPlaylists()
+                    val savedIds = playlistOrderPrefs.getString(srvKey.orEmpty(), null)
+                        ?.split(',')?.filter { it.isNotBlank() }.orEmpty()
+                    if (savedIds.isEmpty()) fetched
+                    else {
+                        val rank = savedIds.withIndex().associate { it.value to it.index }
+                        fetched.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
+                    }
+                }
                 LibraryMode.FOLDERS -> selectedLibrary?.let { client.browse.getFolderItems(it.id).items }.orEmpty()
                 LibraryMode.LIBRARY -> selectedLibrary?.let { lib ->
                     alphaIndex = runCatching { client.browse.getAlphabeticalIndexCounts(lib.id) }.getOrDefault(emptyList())
@@ -175,6 +188,7 @@ fun LibraryBrowseTab(
     }
 
     var showLibraryMenu by remember { mutableStateOf(false) }
+    var showPlaylistReorder by remember { mutableStateOf(false) }
     val activeSourceLabel = if (mode == LibraryMode.LIBRARY) {
         selectedLibrary?.name ?: "Library"
     } else {
@@ -256,6 +270,14 @@ fun LibraryBrowseTab(
                     onClick = { unplayedOnly = !unplayedOnly },
                     accentColor = CinemaColors.Accent,
                 )
+                if (mode == LibraryMode.PLAYLISTS && items.size > 1) {
+                    FaserfGlassChip(
+                        label = stringResource(R.string.cinema_reorder),
+                        selected = showPlaylistReorder,
+                        onClick = { showPlaylistReorder = true },
+                        accentColor = CinemaColors.Accent,
+                    )
+                }
             }
             IconButton(
                 onClick = {
@@ -367,6 +389,19 @@ fun LibraryBrowseTab(
                 }
             }
         }
+    }
+    if (showPlaylistReorder && mode == LibraryMode.PLAYLISTS) {
+        PlaylistReorderSheet(
+            playlistName = activeSourceLabel,
+            initialItems = items.map { ReorderablePlaylistEntry(id = it.id, title = it.name, subtitle = it.productionYear?.toString().orEmpty()) },
+            onCommitOrder = { orderedIds ->
+                playlistOrderPrefs.edit().putString(srvKey.orEmpty(), orderedIds.joinToString(",")).apply()
+                val byId = items.associateBy { it.id }
+                items = orderedIds.mapNotNull { byId[it] }
+                showPlaylistReorder = false
+            },
+            onDismiss = { showPlaylistReorder = false },
+        )
     }
 }
 

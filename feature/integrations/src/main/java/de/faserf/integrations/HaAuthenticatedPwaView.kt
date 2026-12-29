@@ -106,6 +106,7 @@ fun HaAuthenticatedPwaView(
     spec: PwaLaunchSpec,
     modifier: Modifier = Modifier,
     onClose: (() -> Unit)? = null,
+    interceptClose: Boolean = false,
 ) {
     if (!HaPwaAuthInjector.isHaPanelSpec(spec)) {
         EmbeddedPwaChrome(spec = spec, modifier = modifier, onClose = onClose)
@@ -118,9 +119,15 @@ fun HaAuthenticatedPwaView(
     val injectJs = remember(origin, token) { HaPwaAuthInjector.buildHassTokensJs(origin, token) }
     var progress by remember { mutableIntStateOf(0) }
     var webViewRef by remember { mutableStateOf<WebView?>(null) }
-    BackHandler(enabled = onClose != null || webViewRef?.canGoBack() == true) {
+    var canGoBackState by remember { mutableStateOf(false) }
+    BackHandler(enabled = canGoBackState || (interceptClose && onClose != null)) {
         val wv = webViewRef
-        if (wv != null && wv.canGoBack()) wv.goBack() else onClose?.invoke()
+        if (wv != null && wv.canGoBack()) {
+            wv.goBack()
+            canGoBackState = wv.canGoBack()
+        } else {
+            onClose?.invoke()
+        }
     }
 
     Column(modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -189,6 +196,13 @@ fun HaAuthenticatedPwaView(
                                 if (url != null && HaPwaAuthInjector.extractOrigin(url) == origin) {
                                     view?.evaluateJavascript(injectJs, null)
                                 }
+                                canGoBackState = view?.canGoBack() == true
+                            }
+                            override fun onPageFinished(view: WebView?, url: String?) {
+                                canGoBackState = view?.canGoBack() == true
+                            }
+                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                                canGoBackState = view?.canGoBack() == true
                             }
                         }
                         webChromeClient = object : WebChromeClient() {

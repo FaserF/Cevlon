@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.ui
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import de.faserf.designsystem.motion.PredictiveBackSlideHandler
+import de.faserf.designsystem.motion.predictiveBackSlide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +69,8 @@ fun SeerrDetailSheet(
     onStatus: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    BackHandler(onBack = onDismiss)
+    val backProgress = remember { Animatable(0f) }
+    PredictiveBackSlideHandler(progress = backProgress, enabled = true, onBack = onDismiss)
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val item = match.seerrItem
@@ -89,7 +92,7 @@ fun SeerrDetailSheet(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))) {
+    Box(modifier = Modifier.fillMaxSize().predictiveBackSlide(backProgress).background(MaterialTheme.colorScheme.background.copy(alpha = 0.96f))) {
         val heroUrl = item.backdropUrl ?: item.posterUrl
         if (!heroUrl.isNullOrBlank()) {
             AsyncImage(

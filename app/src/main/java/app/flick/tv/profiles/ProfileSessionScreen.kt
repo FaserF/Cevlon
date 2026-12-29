@@ -1,8 +1,8 @@
 package app.flick.tv.profiles
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import app.flick.tv.home.HomeActions
@@ -14,10 +14,13 @@ import app.flick.tv.ui.components.navigationFeedback
 @Composable
 internal fun ProfileSessionScreen(state: HomeState, actions: HomeActions) {
     var selected by remember(state.profileSession.generation) { mutableStateOf<Profile?>(null) }
-    BackHandler { actions.cancelProfileSelection(); selected = null }
-    Box(Modifier.fillMaxSize().navigationFeedback()) {
-        val target = selected?.let { chosen -> state.settings.profiles.find { it.id == chosen.id } }
-        if (target == null) ProfileChooser(state.settings.profiles, state.settings.activeProfileId,
+    val reducedMotion = de.faserf.designsystem.dpad.rememberIsReducedMotion()
+    val pinBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = selected != null) {
+        actions.cancelProfileSelection(); selected = null; actions.clearProfileError()
+    }
+    BackHandler(enabled = selected == null) { actions.cancelProfileSelection() }
+    val chooserContent: @Composable () -> Unit = {
+        ProfileChooser(state.settings.profiles, state.settings.activeProfileId,
             showActive = false, onChoose = { profile ->
                 actions.dismissMessage()
                 actions.clearProfileError()
@@ -28,12 +31,24 @@ internal fun ProfileSessionScreen(state: HomeState, actions: HomeActions) {
                     })
                 }
             })
-        else {
-            ProfilePickerBackdrop()
-            ProfilePin(target, state.profileError.takeIf { state.profileErrorTarget == target.id },
-                onBack = { actions.cancelProfileSelection(); selected = null; actions.clearProfileError() }, onSuccess = {},
-                onConfirm = { pin, complete -> actions.chooseProfile(target, pin, complete) })
-        }
+    }
+    Box(Modifier.fillMaxSize().navigationFeedback()) {
+        val target = selected?.let { chosen -> state.settings.profiles.find { it.id == chosen.id } }
+        if (target == null) chooserContent()
+        else de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
+            progress = pinBackScrub.progress,
+            swipeEdge = pinBackScrub.swipeEdge,
+            reducedMotion = reducedMotion,
+            underneathContent = chooserContent,
+            foregroundContent = {
+                Box(Modifier.fillMaxSize()) {
+                    ProfilePickerBackdrop()
+                    ProfilePin(target, state.profileError.takeIf { state.profileErrorTarget == target.id },
+                        onBack = { actions.cancelProfileSelection(); selected = null; actions.clearProfileError() }, onSuccess = {},
+                        onConfirm = { pin, complete -> actions.chooseProfile(target, pin, complete) })
+                }
+            },
+        )
         TvMessage(state.message, actions.dismissMessage)
     }
 }

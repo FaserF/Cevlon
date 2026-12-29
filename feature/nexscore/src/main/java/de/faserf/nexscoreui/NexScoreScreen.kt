@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.nexscoreui
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,7 +65,8 @@ fun NexScoreScreen(
     LaunchedEffect(isTv, state.pluginEnabled, state.activeGameId) {
         if (isTv) runCatching { entryFocusRequester.requestFocus() }
     }
-    BackHandler(enabled = showRules || showBackup || state.pendingXpAward != null || state.activeGameId != null) {
+    val hasOverlay = showRules || showBackup || state.pendingXpAward != null
+    val backState = rememberPredictiveBackScrubState(enabled = hasOverlay || state.activeGameId != null) {
         when {
             showRules -> showRules = false
             showBackup -> showBackup = false
@@ -91,8 +94,8 @@ fun NexScoreScreen(
             return@Column
         }
 
-        when (val gameId = state.activeGameId) {
-            null -> {
+        val lobbyContent: @Composable () -> Unit = {
+            Column(modifier = Modifier.fillMaxSize()) {
                 NexScoreTopBar(
                     title = stringResource(R.string.nexscore_title),
                     subtitle = if (state.room.roomCode.isNotBlank()) "Room ${state.room.roomCode} · ${state.room.status.name}" else stringResource(R.string.nexscore_subtitle),
@@ -133,33 +136,39 @@ fun NexScoreScreen(
                     NexScoreHubTab.ROOM -> MultiplayerRoomPanel(controller, state, isTv)
                 }
             }
-            "sudoku" -> NexScoreSudokuScreen(controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
-            "sipdeck", "buzztap", "wayquest", "factquest" -> NexScoreDeckScreen(gameId = gameId, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
-            "wizard_digital", "qwixx_digital", "kniffel_digital", "arschloch_digital",
-            "phase10_digital", "romme_digital", "schafkopf_digital",
-            -> NexScoreDigitalScreen(gameId = gameId, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
-            "volleyball", "volleyball_beach" -> VolleyballScoreboardView(controller, state, isTv, onBack = { controller.openGame(null) })
-            "skyjo" -> Column(modifier = Modifier.fillMaxSize()) {
-                NexScoreTopBar(title = "Skyjo", isTv = isTv, onBack = { controller.openGame(null) })
-                SkyjoScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("skyjo", scores) }
+        }
+        val activeGame = state.activeGameId
+        if (activeGame == null) {
+            lobbyContent()
+        } else {
+            PredictiveLayerPeekContainer(
+                progress = if (hasOverlay) 0f else backState.progress,
+                swipeEdge = backState.swipeEdge,
+                reducedMotion = rememberIsReducedMotion(),
+                underneathContent = lobbyContent,
+            ) {
+                when (activeGame) {
+                    "sudoku" -> NexScoreSudokuScreen(controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
+                    "sipdeck", "buzztap", "wayquest", "factquest" -> NexScoreDeckScreen(gameId = activeGame, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
+                    "wizard_digital", "qwixx_digital", "kniffel_digital", "arschloch_digital",
+                    "phase10_digital", "romme_digital", "schafkopf_digital",
+                    -> NexScoreDigitalScreen(gameId = activeGame, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
+                    "volleyball", "volleyball_beach" -> VolleyballScoreboardView(controller, state, isTv, onBack = { controller.openGame(null) })
+                    "skyjo" -> Column(modifier = Modifier.fillMaxSize()) {
+                        NexScoreTopBar(title = "Skyjo", isTv = isTv, onBack = { controller.openGame(null) })
+                        SkyjoScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("skyjo", scores) }
+                    }
+                    "doppelkopf" -> Column(modifier = Modifier.fillMaxSize()) {
+                        NexScoreTopBar(title = "Doppelkopf", isTv = isTv, onBack = { controller.openGame(null) })
+                        DoppelkopfScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("doppelkopf", scores) }
+                    }
+                    "connect4", "checkers", "reversi", "ultimate_ttt" -> Column(modifier = Modifier.fillMaxSize()) {
+                        NexScoreTopBar(title = activeGame.replace("_", " ").replaceFirstChar { it.uppercase() }, isTv = isTv, onBack = { controller.openGame(null) })
+                        NexScoreBoardGameScreen(gameId = activeGame, isTv = isTv, onMatchFinish = { scores -> controller.recordSession(activeGame, scores) })
+                    }
+                    else -> NexScoreScoreboardScreen(gameId = activeGame, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
+                }
             }
-            "doppelkopf" -> Column(modifier = Modifier.fillMaxSize()) {
-                NexScoreTopBar(title = "Doppelkopf", isTv = isTv, onBack = { controller.openGame(null) })
-                DoppelkopfScoreboardBody(state.players.map { it.id }, controller::playerName, isTv) { scores -> controller.recordSession("doppelkopf", scores) }
-            }
-            "connect4", "checkers", "reversi", "ultimate_ttt" -> Column(modifier = Modifier.fillMaxSize()) {
-                NexScoreTopBar(
-                    title = state.activeGameId.orEmpty().replace("_", " ").replaceFirstChar { it.uppercase() },
-                    isTv = isTv,
-                    onBack = { controller.openGame(null) },
-                )
-                NexScoreBoardGameScreen(
-                    gameId = gameId,
-                    isTv = isTv,
-                    onMatchFinish = { scores -> controller.recordSession(gameId, scores) },
-                )
-            }
-            else -> NexScoreScoreboardScreen(gameId = gameId, controller = controller, state = state, isTv = isTv, onBack = { controller.openGame(null) })
         }
     }
     if (state.activeGameId != null && state.room.roomCode.isNotBlank()) {

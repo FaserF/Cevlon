@@ -2,7 +2,9 @@ package de.faserf.mediahub.tv
 
 import de.faserf.mediahub.R
 import androidx.compose.ui.res.stringResource
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -110,6 +112,7 @@ fun TvNowPlayingScreen(
     controller: FaserfPlaybackController,
     onBack: () -> Unit,
     onToggleAudioOnly: (() -> Unit)? = null,
+    handleBack: Boolean = true,
 ) {
     val ui by controller.uiState.collectAsState()
     val tvTier = rememberTvGraphicsCapabilityTier()
@@ -132,15 +135,10 @@ fun TvNowPlayingScreen(
         chromeVisible = false
     }
 
-    BackHandler {
-        if (oledBlackout) {
-            oledBlackout = false
-            lastActivityMs = System.currentTimeMillis()
-        } else {
-            onBack()
-        }
+    val backState = rememberPredictiveBackScrubState(enabled = oledBlackout || handleBack) {
+        if (oledBlackout) { oledBlackout = false; lastActivityMs = System.currentTimeMillis() } else onBack()
     }
-
+    PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, reducedMotion = rememberIsReducedMotion()) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -410,6 +408,7 @@ fun TvNowPlayingScreen(
             }
         }
         }
+    }
     }
 }
 

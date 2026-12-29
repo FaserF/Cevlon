@@ -268,6 +268,8 @@ class FaserfEcosystemHost(internal val context: Context) {
 
     private val _overlay = MutableStateFlow<EcosystemOverlay>(EcosystemOverlay.None)
     val overlay: StateFlow<EcosystemOverlay> = _overlay.asStateFlow()
+    private val _previousOverlay = MutableStateFlow<EcosystemOverlay>(EcosystemOverlay.None)
+    val previousOverlay: StateFlow<EcosystemOverlay> = _previousOverlay.asStateFlow()
     private val _setupSessionSkipped = MutableStateFlow(false)
     val setupSessionSkipped: StateFlow<Boolean> = _setupSessionSkipped.asStateFlow()
     private val _setupWizardStep = MutableStateFlow(app.flick.tv.home.SetupStep.WELCOME)
@@ -382,6 +384,7 @@ class FaserfEcosystemHost(internal val context: Context) {
             overlayBackStack.clear()
         }
         launchedStandalone = standalone
+        _previousOverlay.value = overlayBackStack.lastOrNull() ?: EcosystemOverlay.None
         _overlay.value = target
         universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
     }
@@ -389,6 +392,7 @@ class FaserfEcosystemHost(internal val context: Context) {
     fun closeOverlay() {
         if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
         _overlay.value = overlayBackStack.removeLastOrNull() ?: EcosystemOverlay.None
+        _previousOverlay.value = overlayBackStack.lastOrNull() ?: EcosystemOverlay.None
     }
 
     fun openMusicWithPayload(trackIdOrQuery: String, standalone: Boolean = launchedStandalone) {

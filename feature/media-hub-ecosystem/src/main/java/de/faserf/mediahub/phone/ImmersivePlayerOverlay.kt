@@ -1,6 +1,8 @@
 package de.faserf.mediahub.phone
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import de.faserf.designsystem.motion.PredictiveBackSlideHandler
+import de.faserf.designsystem.motion.predictiveBackSlide
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -103,11 +105,11 @@ fun ImmersivePlayerOverlay(
     val context = LocalContext.current
     val view = LocalView.current
     var activeSheet by remember { mutableStateOf(ActivePlayerSheet.NONE) }
+    val sheetBackProgress = remember { Animatable(0f) }
     androidx.compose.runtime.LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
 
-    BackHandler {
-        if (activeSheet != ActivePlayerSheet.NONE) activeSheet = ActivePlayerSheet.NONE
-        else onCollapse()
+    PredictiveBackSlideHandler(progress = sheetBackProgress, enabled = activeSheet != ActivePlayerSheet.NONE) {
+        activeSheet = ActivePlayerSheet.NONE
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -336,36 +338,40 @@ fun ImmersivePlayerOverlay(
             }
         }
 
-        when (activeSheet) {
-            ActivePlayerSheet.QUEUE -> PhoneQueueSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
-            ActivePlayerSheet.AUDIO_LAB -> AudioLabSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
-            ActivePlayerSheet.TOGETHER -> TogetherRoomSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
-            ActivePlayerSheet.SIGNAL_PATH -> {
-                val pos by controller.positionMsFlow.collectAsState()
-                SignalPathAndBookmarksDialog(
-                    report = ui.signalPathReport,
-                    replayGainMode = ui.replayGainMode,
-                    adaptiveDrcEnabled = ui.adaptiveDrcEnabled,
-                    musicHapticsEnabled = ui.musicHapticsEnabled,
-                    usbBitPerfectPreferred = ui.usbBitPerfectPreferred,
-                    surroundDownmixEnabled = ui.surroundDownmixEnabled,
-                    sampleRateCapHz = ui.sampleRateCapHz,
-                    bookmarks = ui.activeTrackBookmarks,
-                    currentPositionMs = pos,
-                    isTv = false,
-                    onSetReplayGainMode = controller::setReplayGainMode,
-                    onToggleAdaptiveDrc = controller::setAdaptiveDrcEnabled,
-                    onToggleMusicHaptics = controller::setMusicHapticsEnabled,
-                    onToggleUsbBitPerfect = controller::setUsbBitPerfectPreferred,
-                    onToggleSurroundDownmix = controller::setSurroundDownmixEnabled,
-                    onSetSampleRateCapHz = controller::setSampleRateCapHz,
-                    onAddBookmark = { controller.addCurrentTrackBookmark() },
-                    onSeekBookmark = { ms -> controller.seekToMs(ms); activeSheet = ActivePlayerSheet.NONE },
-                    onDeleteBookmark = controller::deleteTrackBookmark,
-                    onDismiss = { activeSheet = ActivePlayerSheet.NONE },
-                )
+        if (activeSheet != ActivePlayerSheet.NONE && activeSheet != ActivePlayerSheet.LYRICS) {
+            Box(modifier = Modifier.fillMaxSize().predictiveBackSlide(sheetBackProgress)) {
+                when (activeSheet) {
+                    ActivePlayerSheet.QUEUE -> PhoneQueueSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
+                    ActivePlayerSheet.AUDIO_LAB -> AudioLabSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
+                    ActivePlayerSheet.TOGETHER -> TogetherRoomSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
+                    ActivePlayerSheet.SIGNAL_PATH -> {
+                        val pos by controller.positionMsFlow.collectAsState()
+                        SignalPathAndBookmarksDialog(
+                            report = ui.signalPathReport,
+                            replayGainMode = ui.replayGainMode,
+                            adaptiveDrcEnabled = ui.adaptiveDrcEnabled,
+                            musicHapticsEnabled = ui.musicHapticsEnabled,
+                            usbBitPerfectPreferred = ui.usbBitPerfectPreferred,
+                            surroundDownmixEnabled = ui.surroundDownmixEnabled,
+                            sampleRateCapHz = ui.sampleRateCapHz,
+                            bookmarks = ui.activeTrackBookmarks,
+                            currentPositionMs = pos,
+                            isTv = false,
+                            onSetReplayGainMode = controller::setReplayGainMode,
+                            onToggleAdaptiveDrc = controller::setAdaptiveDrcEnabled,
+                            onToggleMusicHaptics = controller::setMusicHapticsEnabled,
+                            onToggleUsbBitPerfect = controller::setUsbBitPerfectPreferred,
+                            onToggleSurroundDownmix = controller::setSurroundDownmixEnabled,
+                            onSetSampleRateCapHz = controller::setSampleRateCapHz,
+                            onAddBookmark = { controller.addCurrentTrackBookmark() },
+                            onSeekBookmark = { ms -> controller.seekToMs(ms); activeSheet = ActivePlayerSheet.NONE },
+                            onDeleteBookmark = controller::deleteTrackBookmark,
+                            onDismiss = { activeSheet = ActivePlayerSheet.NONE },
+                        )
+                    }
+                    else -> Unit
+                }
             }
-            else -> Unit
         }
     }
 }

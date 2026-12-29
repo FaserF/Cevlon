@@ -365,11 +365,16 @@ fun FlickScreen(
         if (panel != null) { if (panel?.isOverlay() == false) retainedPanel = panel; hadPanel = true }
         panelVisibility.targetState = panel != null && panel?.isOverlay() == false
     }
-    BackHandler {
+    de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = panel != null || reorderingChannelId != null || moving != null) {
         onUserActivity()
-        if (panel != null) { closePanel(); moving = null; lastBackPressMs = 0L; return@BackHandler }
-        if (reorderingChannelId != null) { reorderingChannelId = null; lastBackPressMs = 0L; return@BackHandler }
-        if (moving != null) { moving = null; lastBackPressMs = 0L; return@BackHandler }
+        when {
+            panel != null -> { closePanel(); moving = null; lastBackPressMs = 0L }
+            reorderingChannelId != null -> { reorderingChannelId = null; lastBackPressMs = 0L }
+            moving != null -> { moving = null; lastBackPressMs = 0L }
+        }
+    }
+    BackHandler(enabled = panel == null && reorderingChannelId == null && moving == null) {
+        onUserActivity()
         val now = System.currentTimeMillis()
         if (now - lastBackPressMs <= 650L) {
             lastBackPressMs = 0L

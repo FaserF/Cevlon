@@ -3,7 +3,6 @@ package app.flick.tv.home
 
 import android.content.Context
 import android.media.AudioManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,6 +48,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -114,7 +114,7 @@ internal fun TvExternalMediaSheet(
         runCatching { playFocus.requestFocus() }
     }
 
-    BackHandler(onBack = onDismiss)
+    val sheetBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
 
     val accent = if (sourceLabel.equals("Spotify", true)) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.AccentPrimary
     val progress = if (durationMs > 0L) (livePosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
@@ -129,6 +129,13 @@ internal fun TvExternalMediaSheet(
         Column(
             modifier = Modifier
                 .widthIn(min = 480.dp, max = 720.dp)
+                .graphicsLayer {
+                    val p = sheetBackScrub.progress.coerceIn(0f, 1f)
+                    val s = 1f - 0.05f * p
+                    scaleX = s
+                    scaleY = s
+                    alpha = 1f - 0.14f * p
+                }
                 .clip(RoundedCornerShape(28.dp))
                 .background(Color(0xD90E1729))
                 .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(28.dp))

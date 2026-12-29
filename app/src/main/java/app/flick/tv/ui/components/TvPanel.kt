@@ -1,6 +1,5 @@
 package app.flick.tv.ui.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -97,10 +97,16 @@ private fun PanelShell(
             focusPending = false
         }
     }
-    BackHandler(onBack = onBack)
+    val backScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onBack)
     TvOverlayTheme {
         Column(
-            Modifier.width(TvLayout.PanelWidth).fillMaxHeight().background(FlickColors.Background)
+            Modifier.width(TvLayout.PanelWidth).fillMaxHeight()
+                .graphicsLayer {
+                    val p = backScrub.progress.coerceIn(0f, 1f)
+                    alpha = 1f - p * 0.14f
+                    translationX = p * 28.dp.toPx()
+                }
+                .background(FlickColors.Background)
                 .padding(horizontal = TvLayout.PanelPadding, vertical = TvLayout.SafeVertical)
                 .focusRequester(initialFocus).focusProperties { exit = { FocusRequester.Cancel } }.focusGroup(),
             verticalArrangement = Arrangement.spacedBy(TvLayout.SectionGap),

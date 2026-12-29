@@ -1,6 +1,8 @@
 package de.faserf.mediahub
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -100,7 +102,7 @@ fun MediaDetailOverlay(
     onPlayExternal: (() -> Unit)? = null,
     onCastHandoff: (() -> Unit)? = null,
 ) {
-    BackHandler(onBack = onDismiss)
+    val backState = rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
     val activeLocale = LocalConfiguration.current.locales.get(0) ?: Locale.US
     val isDe = activeLocale.language.equals("de", ignoreCase = true)
     val primaryFocus = remember { FocusRequester() }
@@ -120,6 +122,11 @@ fun MediaDetailOverlay(
     val runtimeMin = if (item.runtimeMin > 0) item.runtimeMin else (enriched?.runtimeMin ?: 0)
     val quality = item.qualityTag.ifBlank { enriched?.qualityTag.orEmpty() }
 
+    PredictiveLayerPeekContainer(
+        progress = backState.progress,
+        swipeEdge = backState.swipeEdge,
+        reducedMotion = rememberIsReducedMotion(),
+    ) {
     Box(Modifier.fillMaxSize().background(M3ExpressiveTokens.SurfaceBase.copy(alpha = 0.96f))) {
         if (item.heroImageUrl.isNotBlank()) {
             val heroCtx = LocalContext.current
@@ -337,6 +344,7 @@ fun MediaDetailOverlay(
                 )
             }
         }
+    }
     }
 }
 

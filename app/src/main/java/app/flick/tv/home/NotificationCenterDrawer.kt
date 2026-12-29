@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,6 +42,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,7 +79,7 @@ fun NotificationCenterDrawer(
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    BackHandler(onBack = onDismiss)
+    val drawerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = true, onBack = onDismiss)
     val context = LocalContext.current
     val currentLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0) ?: Locale.ENGLISH
     val german = remember(currentLocale) { currentLocale.language.startsWith("de") }
@@ -134,6 +134,11 @@ fun NotificationCenterDrawer(
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer {
+                val p = drawerBackScrub.progress.coerceIn(0f, 1f)
+                alpha = 1f - p * 0.14f
+                translationX = p * 24.dp.toPx()
+            }
             .background(M3Theme.colorScheme.scrim.copy(alpha = 0.47f))
             .clickable(onClick = onDismiss),
     ) {

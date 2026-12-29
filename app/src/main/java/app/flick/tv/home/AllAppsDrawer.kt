@@ -1,7 +1,6 @@
 package app.flick.tv.home
 
 import android.content.pm.ApplicationInfo
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -27,6 +26,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onPlaced
@@ -152,7 +152,7 @@ internal fun AllAppsDrawer(
     var focusPending by remember { mutableStateOf(true) }
     var chipFocused by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = interactive, onBack = onClose)
+    val drawerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = interactive, onBack = onClose)
     LaunchedEffect(interactive) {
         if (interactive && !chipFocused) focusPending = true
     }
@@ -169,6 +169,13 @@ internal fun AllAppsDrawer(
     Box(
         Modifier
             .fillMaxSize()
+            .graphicsLayer {
+                val p = drawerBackScrub.progress.coerceIn(0f, 1f)
+                val s = 1f - 0.05f * p
+                scaleX = s
+                scaleY = s
+                alpha = 1f - 0.14f * p
+            }
             .background(bgMid)
             .background(
                 Brush.verticalGradient(

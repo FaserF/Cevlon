@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.videohub.ui
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -81,10 +83,11 @@ fun VideoChannelPageScreen(
     onToggleWatchLater: (VideoHubItem) -> Unit,
     onDownload: (VideoHubItem) -> Unit,
     modifier: Modifier = Modifier,
+    handleBack: Boolean = true,
 ) {
     var activeTab by remember(channelId) { mutableStateOf(VideoChannelTab.VIDEOS) }
     var searchQuery by remember(channelId) { mutableStateOf("") }
-    BackHandler(onBack = onBack)
+    val backState = rememberPredictiveBackScrubState(enabled = handleBack, onBack = onBack)
 
     val filteredVideos = remember(videos, activeTab, searchQuery) {
         when (activeTab) {
@@ -99,8 +102,14 @@ fun VideoChannelPageScreen(
         }
     }
 
+    PredictiveLayerPeekContainer(
+        progress = backState.progress,
+        swipeEdge = backState.swipeEdge,
+        modifier = modifier,
+        reducedMotion = rememberIsReducedMotion(),
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(VideoHubDesign.SurfaceBase)
             .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -209,5 +218,6 @@ fun VideoChannelPageScreen(
                 }
             }
         }
+    }
     }
 }

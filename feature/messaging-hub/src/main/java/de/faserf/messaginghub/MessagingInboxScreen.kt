@@ -64,6 +64,9 @@ import de.faserf.designsystem.components.FaserfEmptyStateCard
 import de.faserf.designsystem.components.FaserfGlassChip
 import de.faserf.designsystem.components.FaserfGlassChipRow
 import de.faserf.designsystem.dpad.faserfFocus
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.designsystem.shell.FaserfVirtualAppShell
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
 import de.faserf.designsystem.tokens.FaserfDarkColors
@@ -211,6 +214,8 @@ fun MessagingInboxScreen(
         val visible = remember(threads, selectedApp) {
             if (selectedApp == null) threads else threads.filter { it.app == selectedApp }
         }
+        val phoneSelectedThread = if (!isTvMode && selectedThreadId != null) visible.firstOrNull { it.threadId == selectedThreadId } else null
+        val threadBack = rememberPredictiveBackScrubState(enabled = !isTvMode && phoneSelectedThread != null) { selectedThreadId = null }
         if (visible.isEmpty()) {
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -225,7 +230,8 @@ fun MessagingInboxScreen(
             }
             return@Column
         }
-        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val inboxList: @Composable () -> Unit = {
+        LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(visible, key = { it.threadId }) { thread ->
                 var focused by remember { mutableStateOf(false) }
                 val isSelected = selectedThreadId == thread.threadId
@@ -285,6 +291,35 @@ fun MessagingInboxScreen(
                     }
                 }
             }
+        }
+        }
+        if (phoneSelectedThread != null) {
+            val threadPane: @Composable () -> Unit = {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = BorderStroke(1.dp, M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.4f)),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    Column(modifier = Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(phoneSelectedThread.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                        Text(
+                            if (phoneSelectedThread.redacted) stringResource(R.string.messaging_hub_reveal_hint, MessagingPrivacyPolicy.REDACTED_PREVIEW)
+                            else "${phoneSelectedThread.sender}: ${phoneSelectedThread.previewText}".trimStart(':', ' '),
+                            color = if (phoneSelectedThread.redacted) M3ExpressiveTokens.AccentWarning else M3ExpressiveTokens.OnSurfaceMuted,
+                            fontSize = 14.sp,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (phoneSelectedThread.redacted) OutlinedButton(onClick = { onRevealThread(phoneSelectedThread.threadId) }, colors = outlinedButtonColors, border = outlinedButtonBorder) { Text(stringResource(R.string.messaging_hub_reveal)) }
+                            if (phoneSelectedThread.hasMarkRead) OutlinedButton(onClick = { onMarkRead(phoneSelectedThread.threadId) }, colors = outlinedButtonColors, border = outlinedButtonBorder) { Text(stringResource(R.string.messaging_hub_mark_read)) }
+                            OutlinedButton(onClick = { onOpenConversation(phoneSelectedThread.threadId) }, colors = outlinedButtonColors, border = outlinedButtonBorder) { Text(stringResource(R.string.messaging_hub_open_in_messenger)) }
+                        }
+                    }
+                }
+            }
+            PredictiveLayerPeekContainer(threadBack.progress, threadBack.swipeEdge, Modifier.weight(1f).fillMaxWidth(), rememberIsReducedMotion(), underneathContent = inboxList) { threadPane() }
+        } else {
+            androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f).fillMaxWidth()) { inboxList() }
         }
         val activeThread = visible.firstOrNull { it.threadId == selectedThreadId } ?: visible.first()
         if (enableInlineReply && activeThread.hasInlineReply && !activeThread.redacted) {

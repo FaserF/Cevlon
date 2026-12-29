@@ -56,6 +56,7 @@
     <string name="cinema_urls_failover_hint">URL(s), kommagetrennt für Ausfallsicherheit</string>
     <string name="cinema_unlock">Entsperren</string>
     <string name="cinema_unplayed">Ungesehen</string>
+    <string name="cinema_reorder">Sortieren</string>
     <string name="cinema_username">Benutzername</string>
     <string name="cinema_watched">Gesehen</string>
     <string name="cinema_enter_pin_for">PIN für %1$s eingeben</string>

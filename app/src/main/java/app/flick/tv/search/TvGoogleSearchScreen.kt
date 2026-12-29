@@ -1,12 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.search
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,9 +32,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Storefront
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,6 +50,7 @@ import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -74,11 +71,11 @@ import androidx.tv.material3.Text
 import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FaserfEcosystemHost
 import app.flick.tv.apps.AppEntry
-import app.flick.tv.home.AppCard
 import app.flick.tv.phone.PhoneLauncherPrefsStore
 import app.flick.tv.ui.components.TvSearchField
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.M3ExpressiveTokens
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.designsystem.search.FaserfVoiceListeningOverlay
 import de.faserf.designsystem.search.rememberFaserfVoiceSearchController
 import de.faserf.search.SearchScope
@@ -86,13 +83,6 @@ import de.faserf.search.SubCommandParser
 import de.faserf.search.UniversalSearchItem
 import de.faserf.search.UniversalSearchState
 import java.util.Locale
-
-private val TV_SEARCH_SCOPES = listOf(
-    SearchScope.ALL, SearchScope.APPS, SearchScope.SMART_HOME, SearchScope.MEDIA, SearchScope.MUSIC,
-    SearchScope.SCRUM, SearchScope.HERMES, SearchScope.INTEGRATIONS, SearchScope.STORE, SearchScope.SETTINGS, SearchScope.AI,
-)
-
-private val QUICK_SUGGESTIONS = listOf("YouTube", "Netflix", "Jellyfin", "Spotify", "Settings", "Lights")
 
 /**
  * Google TV 16 / Android 18 Beta Universal Search overlay backed by [LauncherUniversalSearchFactory].
@@ -157,8 +147,8 @@ fun TvGoogleSearchScreen(
         onPartial = { partial -> if (partial.isNotBlank()) query = partial },
     )
 
-    BackHandler(enabled = !isEditingQuery && !voiceController.state.listening, onBack = onDismiss)
-    BackHandler(enabled = voiceController.state.listening) { voiceController.stopListening() }
+    val searchBackScrub = rememberPredictiveBackScrubState(enabled = !isEditingQuery && !voiceController.state.listening, onBack = onDismiss)
+    rememberPredictiveBackScrubState(enabled = voiceController.state.listening) { voiceController.stopListening() }
     LaunchedEffect(searchPlaced) {
         if (!searchPlaced) return@LaunchedEffect
         withFrameNanos { }
@@ -196,6 +186,15 @@ fun TvGoogleSearchScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer {
+                val p = searchBackScrub.progress
+                if (p > 0.005f) {
+                    val s = 1f - 0.06f * p
+                    scaleX = s
+                    scaleY = s
+                    alpha = 1f - 0.14f * p
+                }
+            }
             .onPlaced { searchPlaced = true }
             .focusGroup()
             .onPreviewKeyEvent { ev ->
@@ -410,83 +409,14 @@ fun TvGoogleSearchScreen(
                         }
                     }
                 } else {
-                    if (searchState.isAiAnswering || !searchState.aiInlineAnswer.isNullOrBlank()) {
-                        item(key = "tv_ai_answer") {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .background(Color(0x287C3AED))
-                                    .border(1.dp, Color(0x66A78BFA), RoundedCornerShape(20.dp))
-                                    .padding(18.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Box(
-                                    modifier = Modifier.size(38.dp).clip(CircleShape).background(Color(0x38A78BFA)),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFFC4B5FD), modifier = Modifier.size(20.dp))
-                                }
-                                if (searchState.isAiAnswering && searchState.aiInlineAnswer.isNullOrBlank()) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color(0xFFC4B5FD), strokeWidth = 2.dp)
-                                } else {
-                                    Text(searchState.aiInlineAnswer.orEmpty(), fontSize = 14.5.sp, lineHeight = 20.sp, color = Color.White)
-                                }
-                            }
-                        }
-                    }
-
-                    searchState.topHit?.let { top ->
-                        item(key = "tv_top_hit") {
-                            SectionTitle(if (german) "Top-Treffer" else "Top Match", null)
-                            Spacer(Modifier.height(10.dp))
-                            TvSearchHeroMatchCard(
-                                item = top,
-                                actionLabel = if (german) "Öffnen" else "Open",
-                                onClick = { executeItem(top) },
-                                modifier = Modifier.focusRequester(topResultFocus),
-                            )
-                        }
-                    }
-
-        if (searchState.isLoadingLive && searchState.sections.isEmpty()) {
-                        item(key = "tv_loading") {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = ambientGlow, strokeWidth = 2.dp)
-                                Text(if (german) "Suche läuft..." else "Searching...", style = MaterialTheme.typography.bodyMedium, color = Color(0xCBD5E1FF))
-                            }
-                        }
-                    } else if (!searchState.isLoadingLive && searchState.isEmpty) {
-                        item(key = "tv_empty") { TvSearchEmptyCard(german, query, ambientGlow) }
-                    }
-
-                    items(searchState.sections, key = { it.scope.name }) { section ->
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SectionTitle(section.title, section.items.size)
-                            if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
-                                de.faserf.search.UniversalSearchMediaRail(
-                                    items = section.items,
-                                    isSquareArtwork = section.scope == SearchScope.MUSIC,
-                                    onSelect = { executeItem(it) },
-                                    artworkContent = { mediaItem, imgMod ->
-                                        coil.compose.AsyncImage(model = mediaItem.imageUrl, contentDescription = mediaItem.title, contentScale = androidx.compose.ui.layout.ContentScale.Crop, modifier = imgMod)
-                                    },
-                                )
-                            } else {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                    items(section.items, key = { it.id }) { item ->
-                                        val appEntry = item.payload as? AppEntry
-                                        if (section.scope == SearchScope.APPS && appEntry != null) {
-                                            AppCard(app = appEntry, compact = false, tileWidth = 148.dp, showFocusedLabel = true, onClick = { executeItem(item) }, onLongClick = null)
-                                        } else {
-                                            TvSearchResultCard(item = item, onClick = { executeItem(item) })
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    tvGoogleSearchResultsSection(
+                        searchState = searchState,
+                        query = query,
+                        german = german,
+                        ambientGlow = ambientGlow,
+                        topResultFocus = topResultFocus,
+                        onExecuteItem = ::executeItem,
+                    )
                 }
             }
         }

@@ -6,7 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,17 +40,21 @@ import kotlinx.coroutines.launch
  * Sub-App with a deduplicated Recents card, branded icon/title/accent color, `LocusId`,
  * process-death state restore, live `onNewIntent()` switching, and Sub-App Info sheet.
  */
-class VirtualAppHostActivity : ComponentActivity() {
+class VirtualAppHostActivity : FragmentActivity() {
     private var currentSurfaceId by mutableStateOf(VirtualAppRegistry.CORE_SETTINGS)
     private var currentSectionId by mutableStateOf<String?>(null)
     private var currentExtras by mutableStateOf<Bundle?>(null)
     private var launchNonce by mutableStateOf(0)
     private var showSubAppInfo by mutableStateOf(false)
+    private var systemBackObserver: AutoCloseable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        systemBackObserver = Android18PlatformCompat.registerSystemBackObserver(this) {
+            FaserfLogger.d("VirtualAppHost", "System Back-to-Home observed for $currentSurfaceId")
+        }
         if (Build.VERSION.SDK_INT >= 34) {
             runCatching {
                 clearOverrideActivityTransition(OVERRIDE_TRANSITION_OPEN)
@@ -165,6 +169,12 @@ class VirtualAppHostActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        systemBackObserver?.close()
+        systemBackObserver = null
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {

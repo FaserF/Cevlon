@@ -4,7 +4,6 @@ package app.flick.tv
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivityResultRegistryOwner
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,25 +25,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import app.flick.tv.home.CoverAmbilightEffect
-import app.flick.tv.home.DreamNowPlayingPublisherEffect
 import app.flick.tv.home.HermesDjHandler
 import app.flick.tv.home.HomePolicy
 import app.flick.tv.home.LauncherTab
-import app.flick.tv.home.OmniRouteSyncEffect
 import app.flick.tv.home.PixelPhoneShell
 import app.flick.tv.home.rememberHeroWallpaperController
 import app.flick.tv.homeassistant.HaCameraPipBus
 import app.flick.tv.phone.PhoneWorkspaceStore
-import app.flick.tv.settings.NavigationSound
 import app.flick.tv.ui.components.LocalNavigationFeedback
 import app.flick.tv.ui.theme.FlickTheme
 import de.faserf.common.DeviceModeHelper
-import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.SeerrWallpaperItem
 import de.faserf.common.UnifiedWallpaperStore
 import de.faserf.common.WallpaperSourceMode
 import de.faserf.common.withAppLocale
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.glass.AttachFrameTimeGovernor
 import de.faserf.designsystem.glass.FaserfSkeletonClockProvider
 import de.faserf.designsystem.glass.FrameTimeGovernor
@@ -55,15 +49,12 @@ import de.faserf.designsystem.motion.FaserfSharedTransitionHost
 import de.faserf.designsystem.motion.LocalFaserfSpatialDepthMode
 import de.faserf.designsystem.motion.LocalMorphOriginRegistry
 import de.faserf.designsystem.motion.MorphOriginRegistry
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
 import de.faserf.designsystem.motion.SharedContainerMorphHost
-import de.faserf.tokens.SpatialDepthMode
-import de.faserf.ecosystem.platform.Android18PlatformCompat
-import de.faserf.feature.pixelai.LauncherAppFunctionsBridge
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.settingsui.SettingsSchema
-import kotlinx.coroutines.CancellationException
+import de.faserf.tokens.SpatialDepthMode
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class) @Composable
@@ -83,66 +74,23 @@ internal fun MainActivityRootContent(
     CompositionLocalProvider(LocalActivityResultRegistryOwner provides activity) {
         val state by model.state.collectAsStateWithLifecycle()
         val ecoOverlay by ecosystem.overlay.collectAsStateWithLifecycle()
+        val previousOverlay by ecosystem.previousOverlay.collectAsStateWithLifecycle()
         val tuning by ecosystem.tuning.state.collectAsStateWithLifecycle()
         val ecoCfg by ecosystem.configStore.state.collectAsStateWithLifecycle()
         val djScope = rememberCoroutineScope()
         var selectedTab by remember { mutableStateOf(LauncherTab.ForYou) }
-        val reqTab by ecosystem.requestedTab.collectAsStateWithLifecycle()
-        LaunchedEffect(reqTab) { reqTab?.let { selectedTab = it; ecosystem.clearRequestedTab() } }
         var showNowPlaying by remember { mutableStateOf(false) }
         var showNotificationsDrawer by remember { mutableStateOf(false) }
         var pendingMusicAiMood by remember { mutableStateOf("") }
         val musicEnabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubTabEnabled
-        LaunchedEffect(ecoCfg.modularNav, musicEnabled, ecoCfg.tvHomeTabEnabled, ecoCfg.tvHermesTabEnabled, ecoCfg.agyPluginEnabled, ecoCfg.tvWidgetsTabEnabled) {
-            val hidden = when (selectedTab) {
-                LauncherTab.ForYou -> false
-                LauncherTab.Movies -> !ecoCfg.modularNav.moviesTabEnabled
-                LauncherTab.Series -> !ecoCfg.modularNav.seriesTabEnabled
-                LauncherTab.Collections -> !ecoCfg.modularNav.collectionsTabEnabled
-                LauncherTab.Seerr -> !ecoCfg.modularNav.seerrTabEnabled
-                LauncherTab.LiveTv -> !ecoCfg.modularNav.liveTvTabEnabled
-                LauncherTab.Music -> !musicEnabled
-                LauncherTab.HomeAssistant -> !ecoCfg.tvHomeTabEnabled
-                LauncherTab.Hermes -> !ecoCfg.tvHermesTabEnabled
-                LauncherTab.Agents -> !ecoCfg.agyPluginEnabled
-                LauncherTab.Widgets -> !ecoCfg.tvWidgetsTabEnabled
-            }
-            if (hidden) selectedTab = LauncherTab.ForYou
-        }
         val isTvIdle by app.flick.tv.platform.TvIdlePowerController.isIdle.collectAsStateWithLifecycle()
-        LaunchedEffect(isTvIdle) { runtime.wallpapers.setIdle(isTvIdle) }
         val playbackReady by ecosystem.isPlaybackInitialized.collectAsStateWithLifecycle()
         val activeEnvelope = if (playbackReady) app.flick.tv.media.rememberActiveNowPlayingEnvelope(ecosystem) else de.faserf.designsystem.media.NowPlayingEnvelope.Empty
         val djHandler = remember(ecosystem, model, djScope) {
             HermesDjHandler(djScope, ecosystem.configStore, ecosystem.tuning, { ecosystem.playbackController }, { selectedTab = it }, model::message)
         }
-        if (playbackReady) {
-            PlaybackSideEffects(ecosystem = ecosystem, ecoCfg = ecoCfg, envelope = activeEnvelope)
-        }
-        OmniRouteSyncEffect(ecoCfg = ecoCfg)
-        val isPlayingForLifecycleFlow = remember(ecosystem, playbackReady) {
-            if (playbackReady) ecosystem.playbackController.uiState.map { it.isPlaying }.distinctUntilChanged()
-            else kotlinx.coroutines.flow.flowOf(false)
-        }
-        val isPlayingMediaOnTv by isPlayingForLifecycleFlow.collectAsStateWithLifecycle(initialValue = false)
-        app.flick.tv.updates.LauncherStartupLifecycleEffect(
-            activity = activity,
-            ecosystem = ecosystem,
-            ecoCfg = ecoCfg,
-            ecoOverlay = ecoOverlay,
-            updateController = runtime.updates,
-            isPlayingMediaOnTv = isPlayingMediaOnTv,
-        )
         val actions = remember(model, sounds) { createMainActivityActions(activity, model, runtime, launchers) }
         val feedback = remember(model, sounds) { { sounds.play(model.state.value.settings.navigationSound) } }
-        var previousSound by remember { mutableStateOf(state.settings.navigationSound) }
-        LaunchedEffect(state.settings.navigationSound) {
-            activity.window.decorView.isSoundEffectsEnabled = state.settings.navigationSound != NavigationSound.Off
-            if (previousSound != state.settings.navigationSound) {
-                previousSound = state.settings.navigationSound
-                sounds.play(state.settings.navigationSound, preview = true)
-            }
-        }
         val baseDensity = LocalDensity.current
         val eyeCareReady by ecosystem.isEyeCareInitialized.collectAsStateWithLifecycle()
         val mediaTabReady by ecosystem.isMediaTabRepoInitialized.collectAsStateWithLifecycle()
@@ -152,15 +100,13 @@ internal fun MainActivityRootContent(
         val isPhoneDevice = remember(activity, ecoCfg.formFactorOverride) {
             DeviceModeHelper.isPhoneMode(activity, ecoCfg.formFactorOverride)
         }
-        var didAutoOpenPhoneHub by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-        LaunchedEffect(isPhoneDevice) {
-            if (isPhoneDevice && !didAutoOpenPhoneHub && ecoOverlay == EcosystemOverlay.None &&
-                app.flick.tv.phone.detectPhoneEntryMode(activity, activity.intent) == app.flick.tv.phone.PhoneEntryMode.APP_HUB
-            ) {
-                didAutoOpenPhoneHub = true
-                ecosystem.openOverlay(EcosystemOverlay.LauncherThreeWay)
-            }
-        }
+        MainActivityLocusAndSyncEffects(
+            activity = activity, ecosystem = ecosystem, ecoCfg = ecoCfg, ecoOverlay = ecoOverlay,
+            selectedTab = selectedTab, onSelectTab = { selectedTab = it }, musicEnabled = musicEnabled,
+            isPhoneDevice = isPhoneDevice, isTvIdle = isTvIdle, playbackReady = playbackReady,
+            activeEnvelope = activeEnvelope, navigationSound = state.settings.navigationSound,
+            sounds = sounds, wallpapers = runtime.wallpapers, updateController = runtime.updates,
+        )
         // Apply TV viewing-distance text scaling only on TV; Phone keeps native 1.0x M3 Expressive scale.
         val baseTextScale = if (isPhoneDevice) 1.0f else tuning.uiTextScale
         val effectiveTextScale = (baseTextScale * readingScale).coerceIn(0.8f, 1.75f)
@@ -178,47 +124,17 @@ internal fun MainActivityRootContent(
         val resolvedTvTier = remember(activeGlassTier) { de.faserf.designsystem.tv.TvGraphicsCapabilityTier.fromGlassTier(activeGlassTier) }
         val frameGovernor = remember(detectedGlassTier) { FrameTimeGovernor(initialTier = detectedGlassTier) }
         val morphOrigins = remember { MorphOriginRegistry() }
-        val overlayBackProgress = remember { mutableFloatStateOf(0f) }
-        val overlayBackEdge = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        val reducedMotion = rememberIsReducedMotion()
+        val overlayBackScrub = rememberPredictiveBackScrubState(enabled = ecoOverlay != EcosystemOverlay.None) {
+            val standalone = ecosystem.launchedStandalone
+            ecosystem.closeOverlay()
+            if (standalone && ecosystem.overlay.value == EcosystemOverlay.None) activity.finish()
+        }
         // On TV, only accept monotonic downgrades (higher ordinal = lighter tier) so root tree never ping-pongs.
         AttachFrameTimeGovernor(governor = frameGovernor, window = activity.window) { next ->
             if (isPhoneDevice || next.ordinal > activeGlassTier.ordinal) {
                 activeGlassTier = next
             }
-        }
-        LaunchedEffect(
-            ecoCfg.mediaHubUrl, ecoCfg.mediaHubToken, ecoCfg.jellyfinUrl,
-            ecoCfg.jellyfinApiKey, ecoCfg.seerrUrl, ecoCfg.seerrApiKey,
-        ) {
-            if (ecoCfg.mediaHubUrl.isNotBlank() || ecoCfg.jellyfinUrl.isNotBlank() || ecoCfg.seerrUrl.isNotBlank()) {
-                ecosystem.syncCinemaVault()
-            }
-        }
-        LaunchedEffect(ecoOverlay, selectedTab) {
-            val locus = when (ecoOverlay) {
-                is EcosystemOverlay.Media, EcosystemOverlay.Music, is EcosystemOverlay.Cinema -> "locus:media"
-                EcosystemOverlay.TvRemote -> "locus:tv_remote"
-                is EcosystemOverlay.PcRemote -> "locus:pc_remote"
-                EcosystemOverlay.HermesAgent, is EcosystemOverlay.Agents -> "locus:hermes"
-                is EcosystemOverlay.AiNotificationHub -> "locus:ai_digest"
-                is EcosystemOverlay.GoogleHome -> "locus:smarthome"
-                EcosystemOverlay.None -> when (selectedTab) {
-                    LauncherTab.HomeAssistant -> "locus:smarthome"
-                    LauncherTab.Hermes -> "locus:hermes"
-                    LauncherTab.Music, LauncherTab.Movies, LauncherTab.Series, LauncherTab.LiveTv -> "locus:media"
-                    else -> "locus:home"
-                }
-                else -> "locus:overlay"
-            }
-            LauncherAppFunctionsBridge.setLocusContext(activity, locus)
-            Android18PlatformCompat.requestHighRefreshSpringBurst(activity.window?.decorView)
-        }
-        PredictiveBackHandler(enabled = ecoOverlay != EcosystemOverlay.None) { progressFlow ->
-            try { progressFlow.collect { ev -> overlayBackEdge.intValue = ev.swipeEdge; overlayBackProgress.floatValue = ev.progress.coerceIn(0f, 1f) }; overlayBackProgress.floatValue = 0f; val standalone = ecosystem.launchedStandalone; ecosystem.closeOverlay(); if (standalone) activity.finish() }
-            catch (_: CancellationException) { overlayBackProgress.floatValue = 0f }
-        }
-        LaunchedEffect(ecoCfg.launcherSoundscapesEnabled, ecoCfg.launcherSoundscapeProfile, ecoCfg.launcherSoundscapeVolumePct) {
-            app.flick.tv.ui.components.LauncherSoundscapeHost.syncFromConfig(activity, ecoCfg)
         }
         CompositionLocalProvider(
             LocalNavigationFeedback provides feedback,
@@ -239,7 +155,7 @@ internal fun MainActivityRootContent(
                         else inner()
                     }
                     rootHost { Box(Modifier.fillMaxSize()) {
-                        val backPeekP = if (ecoOverlay != EcosystemOverlay.None) overlayBackProgress.floatValue else 0f
+                        val backPeekP = if (ecoOverlay != EcosystemOverlay.None && previousOverlay == EcosystemOverlay.None) overlayBackScrub.progress else 0f
                         Box(Modifier.fillMaxSize().focusProperties { canFocus = ecoOverlay == EcosystemOverlay.None; enter = { if (ecoOverlay != EcosystemOverlay.None) androidx.compose.ui.focus.FocusRequester.Cancel else androidx.compose.ui.focus.FocusRequester.Default } }.graphicsLayer { if (backPeekP > 0.005f) { val s = 0.94f + 0.06f * backPeekP; scaleX = s; scaleY = s } }) {
                             val activeProf = HomePolicy.profile(state.settings)
                             val context = LocalContext.current
@@ -341,14 +257,13 @@ internal fun MainActivityRootContent(
                         SharedContainerMorphHost(
                             visible = ecoOverlay != EcosystemOverlay.None,
                             originRectInRoot = morphOrigins.lastOrigin,
-                            predictiveBackProgress = { overlayBackProgress.floatValue },
+                            predictiveBackProgress = { if (previousOverlay == EcosystemOverlay.None) overlayBackScrub.progress else 0f },
                             maxScrimAlpha = 0.45f,
                             onDismissComplete = { if (ecoOverlay == EcosystemOverlay.None) morphOrigins.clearLast() },
                         ) {
-                            val isPhoneOverlay = remember(ecoCfg.formFactorOverride) { DeviceModeHelper.isPhoneMode(activity, ecoCfg.formFactorOverride) }
-                            val overlayContent: @Composable () -> Unit = {
+                            val renderOverlay: @Composable (EcosystemOverlay, Boolean) -> Unit = { targetOverlay, isUnderlay ->
                                 FaserfOverlayHost(
-                                    activity = activity, ecoOverlay = ecoOverlay, ecosystem = ecosystem,
+                                    activity = activity, ecoOverlay = targetOverlay, ecosystem = ecosystem,
                                     ecoCfg = ecoCfg, tuning = tuning, djHandler = djHandler,
                                     openAndroid = openAndroid, onSelectTab = { selectedTab = it },
                                     allApps = state.apps, previewChannels = state.previewChannels,
@@ -377,9 +292,28 @@ internal fun MainActivityRootContent(
                                     onNextWallpaper = model::rotateWallpaper,
                                     onChooseWallpaperPhotos = actions.chooseWallpaperPhotos,
                                     onChooseWallpaperFolder = actions.chooseWallpaperFolder,
+                                    isPeekUnderlay = isUnderlay,
                                 )
                             }
-                            Box(Modifier.fillMaxSize().background(Color(0xFF060913))) { overlayContent() }
+                            if (previousOverlay != EcosystemOverlay.None) {
+                                PredictiveLayerPeekContainer(
+                                    progress = overlayBackScrub.progress,
+                                    swipeEdge = overlayBackScrub.swipeEdge,
+                                    reducedMotion = reducedMotion,
+                                    underneathContent = {
+                                        Box(Modifier.fillMaxSize().background(Color(0xFF060913)).focusProperties { canFocus = false }) {
+                                            renderOverlay(previousOverlay, true)
+                                        }
+                                    },
+                                    foregroundContent = {
+                                        Box(Modifier.fillMaxSize().background(Color(0xFF060913))) {
+                                            renderOverlay(ecoOverlay, false)
+                                        }
+                                    },
+                                )
+                            } else {
+                                Box(Modifier.fillMaxSize().background(Color(0xFF060913))) { renderOverlay(ecoOverlay, false) }
+                            }
                         }
                         FaserfHoistedPipAndRemoteCluster(!isPhoneDevice, ecoOverlay, ecosystem)
                         if (!isPhoneDevice) {
@@ -481,20 +415,4 @@ private fun TvInWindowFilterAndIdleDimOverlay(
                 }
             },
     )
-}
-
-@Composable
-private fun PlaybackSideEffects(
-    ecosystem: FaserfEcosystemHost,
-    ecoCfg: FaserfRuntimeConfig,
-    envelope: de.faserf.designsystem.media.NowPlayingEnvelope,
-) {
-    val playerUi by ecosystem.playbackController.uiState.collectAsStateWithLifecycle()
-    app.flick.tv.ambilight.UnifiedCoverAmbilightEffect(
-        enabled = ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubCoverAmbilightEnabled,
-        envelope = envelope,
-        musicUi = playerUi,
-        ambilight = ecosystem.ambilight,
-    )
-    DreamNowPlayingPublisherEffect(ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubScreensaverLyricsEnabled, playerUi, ecosystem.playbackController)
 }

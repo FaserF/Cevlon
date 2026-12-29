@@ -2,7 +2,7 @@
 package app.flick.tv.settings
 
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -39,6 +39,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.flick.tv.R
+import de.faserf.designsystem.motion.PredictiveBackSlideHandler
+import de.faserf.designsystem.motion.predictiveBackSlide
 import de.faserf.integration.companion.CompanionCategory
 import de.faserf.integration.haapps.HaAppBlueprint
 import de.faserf.integration.haapps.HaAppBlueprintCatalog
@@ -56,7 +58,8 @@ fun HaAppBuilderSheet(
     onOpenApp: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BackHandler(onBack = onClose)
+    val backSlide = remember { Animatable(0f) }
+    PredictiveBackSlideHandler(progress = backSlide, enabled = true, onBack = onClose)
     val context = LocalContext.current
     val store = remember(context) { HaAppBlueprintStore(context) }
     var userApps by remember { mutableStateOf(store.loadUserBlueprints()) }
@@ -68,6 +71,7 @@ fun HaAppBuilderSheet(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .predictiveBackSlide(backSlide)
             .background(MaterialTheme.colorScheme.surface)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

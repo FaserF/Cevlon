@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -62,7 +63,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.motion.FaserfMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.hamqtt.PhoneNotificationBadge
 
 /**
@@ -92,6 +96,8 @@ fun PhoneFolderSheet(
     appsByRef: Map<PhoneAppRef, AppEntry> = emptyMap(),
 ) {
     val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val reducedMotion = rememberIsReducedMotion()
     val prefsStore = remember(context) { PhoneLauncherPrefsStore.get(context) }
     val cols = config.folderColumns.coerceIn(3, 4)
     val shape = remember { RoundedCornerShape(28.dp) }
@@ -133,8 +139,12 @@ fun PhoneFolderSheet(
         if (editedTitle.trim().isNotBlank() && editedTitle != title) onRename(editedTitle.trim())
         onDismiss()
     }
+    val pickerBackScrub = rememberPredictiveBackScrubState(enabled = addingApps) {
+        addingApps = false
+        pickerQuery = ""
+    }
 
-    app.flick.tv.ui.PredictiveBackScrubContainer(enabled = true, onBack = closeFolder) {
+    app.flick.tv.ui.PredictiveBackScrubContainer(enabled = !addingApps, onBack = closeFolder) {
         Box(
             modifier = Modifier.fillMaxSize().clickable { closeFolder() },
             contentAlignment = Alignment.BottomCenter,
@@ -267,110 +277,130 @@ fun PhoneFolderSheet(
                     }
                 }
 
-                AnimatedContent(
-                    targetState = if (!unlocked) 2 else if (addingApps) 1 else 0,
-                    transitionSpec = { fadeIn(FaserfMotion.fastTween()) togetherWith fadeOut(FaserfMotion.fastTween()) },
-                    label = "folder_content_mode",
-                ) { mode ->
-                    if (mode == 2) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(Icons.Rounded.Lock, contentDescription = null, tint = primary, modifier = Modifier.size(34.dp))
-                            Text(
-                                text = stringResource(R.string.folder_locked_title),
-                                color = contentColor,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                            )
-                            Text(
-                                text = stringResource(R.string.folder_locked_tap_unlock),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .background(primary)
-                                    .clickable { vaultAuth.verify(unlockTitle, unlockDesc) { ok -> if (ok) unlocked = true } }
-                                    .padding(horizontal = 18.dp, vertical = 9.dp),
-                            )
+                val folderGridContent: @Composable () -> Unit = {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(cols),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    ) {
+                        items(memberEntries, key = { "fm_${it.userSerial}_${it.packageName}" }) { app ->
+                            val refKey = PhoneAppRef.fromEntry(app).encode()
+                            Box(contentAlignment = Alignment.Center) {
+                                PhoneAdaptiveIconTile(
+                                    entry = app,
+                                    config = config,
+                                    showLabel = true,
+                                    labelColor = contentColor,
+                                    badgeCount = if (app.isWorkProfile) 0 else badges[app.packageName]?.count ?: 0,
+                                    onClick = { rect ->
+                                        onLaunchApp(app, rect)
+                                        if (config.folderAutoClose) onDismiss()
+                                    },
+                                    onLongClick = { onExtractApp(refKey) },
+                                )
+                            }
                         }
-                    } else if (mode == 1) {
-                        val trimmed = pickerQuery.trim()
-                        val filtered = remember(allApps, config.hiddenPackages, config.lockedPackages, trimmed) {
-                            allApps.asSequence()
-                                .filter { it.packageName !in config.hiddenPackages && it.packageName !in config.lockedPackages }
-                                .filter {
-                                    trimmed.isEmpty() ||
-                                        it.name.contains(trimmed, ignoreCase = true) ||
-                                        it.packageName.contains(trimmed, ignoreCase = true)
-                                }
-                                .sortedBy { it.name.lowercase() }
-                                .toList()
-                        }
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FolderPickerSearchBar(pickerQuery, { pickerQuery = it }, contentColor, subtleSurface)
-                            if (filtered.isEmpty()) {
-                                Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
-                                    Text(stringResource(R.string.folder_no_matching_apps), color = contentColor.copy(alpha = 0.65f), fontSize = 13.sp)
-                                }
-                            } else {
-                                LazyVerticalGrid(
-                                    columns = GridCells.Fixed((cols + 1).coerceIn(4, 5)),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                    modifier = Modifier.fillMaxWidth().heightIn(max = 330.dp),
-                                ) {
-                                    items(filtered, key = { "fpick_${it.userSerial}_${it.packageName}" }) { app ->
-                                        val refKey = PhoneAppRef.fromEntry(app).encode()
-                                        val included = refKey in packages || (app.userSerial == 0L && app.packageName in packages)
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(RoundedCornerShape(14.dp))
-                                                .background(if (included) primary.copy(alpha = 0.24f) else Color.Transparent)
-                                                .padding(vertical = 4.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            PhoneAdaptiveIconTile(
-                                                entry = app,
-                                                config = config,
-                                                showLabel = true,
-                                                labelColor = contentColor,
-                                                onClick = { onToggleMember(refKey) },
-                                            )
+                    }
+                }
+                if (!unlocked) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Lock, contentDescription = null, tint = primary, modifier = Modifier.size(34.dp))
+                        Text(
+                            text = stringResource(R.string.folder_locked_title),
+                            color = contentColor,
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = stringResource(R.string.folder_locked_tap_unlock),
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(primary)
+                                .clickable { vaultAuth.verify(unlockTitle, unlockDesc) { ok -> if (ok) unlocked = true } }
+                                .padding(horizontal = 18.dp, vertical = 9.dp),
+                        )
+                    }
+                } else if (addingApps) {
+                    val trimmed = pickerQuery.trim()
+                    val filtered = remember(allApps, config.hiddenPackages, config.lockedPackages, trimmed) {
+                        allApps.asSequence()
+                            .filter { it.packageName !in config.hiddenPackages && it.packageName !in config.lockedPackages }
+                            .filter {
+                                trimmed.isEmpty() ||
+                                    it.name.contains(trimmed, ignoreCase = true) ||
+                                    it.packageName.contains(trimmed, ignoreCase = true)
+                            }
+                            .sortedBy { it.name.lowercase() }
+                            .toList()
+                    }
+                    PredictiveLayerPeekContainer(
+                        progress = pickerBackScrub.progress,
+                        swipeEdge = pickerBackScrub.swipeEdge,
+                        reducedMotion = reducedMotion,
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
+                        underneathContent = folderGridContent,
+                        foregroundContent = {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().background(scheme.surfaceContainerHigh),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                FolderPickerSearchBar(
+                                    query = pickerQuery,
+                                    onQueryChange = { pickerQuery = it },
+                                    contentColor = contentColor,
+                                    backgroundColor = subtleSurface,
+                                    onSubmit = {
+                                        filtered.firstOrNull()?.let { first ->
+                                            onToggleMember(PhoneAppRef.fromEntry(first).encode())
+                                        }
+                                        keyboard?.hide()
+                                    },
+                                )
+                                if (filtered.isEmpty()) {
+                                    Box(Modifier.fillMaxWidth().padding(vertical = 32.dp), contentAlignment = Alignment.Center) {
+                                        Text(stringResource(R.string.folder_no_matching_apps), color = contentColor.copy(alpha = 0.65f), fontSize = 13.sp)
+                                    }
+                                } else {
+                                    LazyVerticalGrid(
+                                        columns = GridCells.Fixed((cols + 1).coerceIn(4, 5)),
+                                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier.fillMaxWidth().heightIn(max = 330.dp),
+                                    ) {
+                                        items(filtered, key = { "fpick_${it.userSerial}_${it.packageName}" }) { app ->
+                                            val refKey = PhoneAppRef.fromEntry(app).encode()
+                                            val included = refKey in packages || (app.userSerial == 0L && app.packageName in packages)
+                                            Box(
+                                                modifier = Modifier
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(if (included) primary.copy(alpha = 0.24f) else Color.Transparent)
+                                                    .padding(vertical = 4.dp),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                PhoneAdaptiveIconTile(
+                                                    entry = app,
+                                                    config = config,
+                                                    showLabel = true,
+                                                    labelColor = contentColor,
+                                                    onClick = { onToggleMember(refKey) },
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
-                    } else {
-                        LazyVerticalGrid(
-                            columns = GridCells.Fixed(cols),
-                            verticalArrangement = Arrangement.spacedBy(16.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
-                        ) {
-                            items(memberEntries, key = { "fm_${it.userSerial}_${it.packageName}" }) { app ->
-                                val refKey = PhoneAppRef.fromEntry(app).encode()
-                                Box(contentAlignment = Alignment.Center) {
-                                    PhoneAdaptiveIconTile(
-                                        entry = app,
-                                        config = config,
-                                        showLabel = true,
-                                        labelColor = contentColor,
-                                        badgeCount = if (app.isWorkProfile) 0 else badges[app.packageName]?.count ?: 0,
-                                        onClick = { rect ->
-                                            onLaunchApp(app, rect)
-                                            if (config.folderAutoClose) onDismiss()
-                                        },
-                                        onLongClick = { onExtractApp(refKey) },
-                                    )
-                                }
-                            }
-                        }
-                    }
+                        },
+                    )
+                } else {
+                    folderGridContent()
                 }
             }
         }
@@ -389,11 +419,12 @@ private fun FolderPickerSearchBar(
     onQueryChange: (String) -> Unit,
     @Suppress("UNUSED_PARAMETER") contentColor: Color,
     @Suppress("UNUSED_PARAMETER") backgroundColor: Color,
+    onSubmit: () -> Unit,
 ) {
     FaserfGlassSearchBar(
         query = query,
         onQueryChange = onQueryChange,
-        onSubmit = {},
+        onSubmit = onSubmit,
         placeholder = stringResource(R.string.folder_search_apps_hint),
         accentColor = MaterialTheme.colorScheme.primary,
     )

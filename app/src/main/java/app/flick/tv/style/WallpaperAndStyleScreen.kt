@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.style
 
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -66,7 +64,6 @@ import de.faserf.wallpaperstyle.MaterialYouColorSource
 import de.faserf.wallpaperstyle.MaterialYouContrast
 import de.faserf.wallpaperstyle.MaterialYouTonalEngine
 import de.faserf.wallpaperstyle.SystemWallpaperTarget
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -99,7 +96,6 @@ fun WallpaperAndStyleScreen(
     var showPickerSheet by remember { mutableStateOf(false) }
     var activeTab by remember { mutableStateOf(WallpaperStyleTab.HOME) }
     var expandedId by remember { mutableStateOf<String?>("colors") }
-    var backProgress by remember { mutableFloatStateOf(0f) }
 
     val activePreviewModel = currentWallpaperUri
         ?: wallpaperSettings.photos.firstOrNull()?.uri
@@ -109,23 +105,6 @@ fun WallpaperAndStyleScreen(
         if (activePreviewModel != null) {
             val seeds = WallpaperPaletteExtractor.extractSeeds(context, activePreviewModel)
             if (seeds.isNotEmpty()) styleStore.setExtractedSeeds(seeds)
-        }
-    }
-
-    PredictiveBackHandler(enabled = !showPickerSheet) { flow ->
-        try {
-            var crossed = false
-            flow.collect { ev ->
-                backProgress = ev.progress
-                if (!crossed && ev.progress > 0.35f) {
-                    crossed = true
-                    PhoneHaptics.tick(view)
-                }
-            }
-            backProgress = 0f
-            onBack()
-        } catch (_: CancellationException) {
-            backProgress = 0f
         }
     }
 
@@ -303,12 +282,6 @@ fun WallpaperAndStyleScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    val s = 1f - backProgress * 0.06f
-                    scaleX = s
-                    scaleY = s
-                    alpha = 1f - backProgress * 0.14f
-                }
                 .background(scheme.background)
                 .statusBarsPadding()
                 .navigationBarsPadding(),

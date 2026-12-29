@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -104,8 +103,9 @@ fun HomeChannelsManagerOverlay(
         }
     }
 
-    BackHandler {
-        if (showCreatePresets) showCreatePresets = false else onDismiss()
+    val reducedMotion = de.faserf.designsystem.dpad.rememberIsReducedMotion()
+    val presetsBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = showCreatePresets) {
+        showCreatePresets = false
     }
 
     Box(
@@ -174,42 +174,51 @@ fun HomeChannelsManagerOverlay(
                         onClick = { showCreatePresets = !showCreatePresets },
                     )
                     if (showCreatePresets) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.53f))
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Text(stringResource(R.string.channels_manager_choose_preset), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                CATEGORY_PRESETS.take(3).forEach { name ->
-                                    EditorPillButton(name) {
-                                        val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, name, emptyList())
-                                        persist(next)
-                                        selectedId = created.id
-                                        showCreatePresets = false
+                        de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
+                            progress = presetsBackScrub.progress,
+                            swipeEdge = presetsBackScrub.swipeEdge,
+                            reducedMotion = reducedMotion,
+                            modifier = Modifier.fillMaxWidth(),
+                            underneathContent = {},
+                            foregroundContent = {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f))
+                                        .padding(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Text(stringResource(R.string.channels_manager_choose_preset), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        CATEGORY_PRESETS.take(3).forEach { name ->
+                                            EditorPillButton(name) {
+                                                val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, name, emptyList())
+                                                persist(next)
+                                                selectedId = created.id
+                                                showCreatePresets = false
+                                            }
+                                        }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        CATEGORY_PRESETS.drop(3).forEach { name ->
+                                            EditorPillButton(name) {
+                                                val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, name, emptyList())
+                                                persist(next)
+                                                selectedId = created.id
+                                                showCreatePresets = false
+                                            }
+                                        }
+                                        EditorPillButton("Custom") {
+                                            val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, "My Apps", emptyList())
+                                            persist(next)
+                                            selectedId = created.id
+                                            showCreatePresets = false
+                                        }
                                     }
                                 }
-                            }
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                CATEGORY_PRESETS.drop(3).forEach { name ->
-                                    EditorPillButton(name) {
-                                        val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, name, emptyList())
-                                        persist(next)
-                                        selectedId = created.id
-                                        showCreatePresets = false
-                                    }
-                                }
-                                EditorPillButton("Custom") {
-                                    val (next, created) = TvHomeChannelsCodec.addCustomAppCategory(channels, "My Apps", emptyList())
-                                    persist(next)
-                                    selectedId = created.id
-                                    showCreatePresets = false
-                                }
-                            }
-                        }
+                            },
+                        )
                     }
 
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

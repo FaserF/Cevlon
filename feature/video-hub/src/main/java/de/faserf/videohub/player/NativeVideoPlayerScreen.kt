@@ -12,7 +12,8 @@ import android.net.Uri
 import android.os.Build
 import android.util.Rational
 import android.view.SurfaceView
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -103,6 +104,7 @@ fun NativeVideoPlayerScreen(
     onSwitchToMusic: ((videoId: String, positionMs: Long, handoffUri: String) -> Unit)? = null,
     onOpenChannel: ((channelId: String, channelName: String) -> Unit)? = null,
     modifier: Modifier = Modifier,
+    handleBack: Boolean = true,
 ) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
@@ -205,7 +207,7 @@ fun NativeVideoPlayerScreen(
         }.onFailure { onPlayAudioOnly?.invoke(bundle.videoId, bundle.title, selectedAudioTrack?.url.orEmpty().ifBlank { primaryUrl }) }
     }
 
-    BackHandler {
+    val backState = rememberPredictiveBackScrubState(enabled = showEnhancements || state.showQuickDrawer || state.activeSocialSheet != null || handleBack) {
         when {
             showEnhancements -> showEnhancements = false
             state.showQuickDrawer -> controller.setShowQuickDrawer(false)
@@ -382,8 +384,9 @@ fun NativeVideoPlayerScreen(
     val audioHandoff: (() -> Unit)? = onPlayAudioOnly?.let { cb -> { cb(bundle.videoId, bundle.title, selectedAudioTrack?.url.orEmpty().ifBlank { primaryUrl }) } }
     val channelOpener: (() -> Unit)? = if (onOpenChannel != null && bundle.channelId.isNotBlank()) { { onOpenChannel(bundle.channelId, bundle.channelName) } } else null
 
+    PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, modifier, de.faserf.designsystem.dpad.rememberIsReducedMotion()) {
     Box(
-        modifier = modifier.fillMaxSize()
+        modifier = Modifier.fillMaxSize()
             .background(if (!useLibMpv && settings.ambientGlow) Brush.radialGradient(listOf(VideoHubDesign.AccentBrand.copy(alpha = 0.24f), Color.Black)) else Brush.verticalGradient(listOf(Color.Black, Color.Black)))
             .focusable()
             .tvPlayerDpadKeys(isTv, showControls || state.showQuickDrawer || showEnhancements || state.activeSocialSheet != null, ::togglePlayPause, { seekToMs(positionMs + it) }, { showControls = !showControls }, { showControls = true }, { controller.setShowQuickDrawer(!state.showQuickDrawer) })
@@ -485,6 +488,7 @@ fun NativeVideoPlayerScreen(
                 onDismiss = { controller.setActiveSocialSheet(null) }, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
+    }
     }
 }
 

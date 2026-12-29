@@ -2,8 +2,6 @@
 package app.flick.tv.phone
 
 import android.widget.Toast
-import androidx.activity.compose.PredictiveBackHandler
-import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -74,20 +72,6 @@ fun HaHybridAppScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val backProgress = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    val backEdge = remember { androidx.compose.runtime.mutableIntStateOf(0) }
-    PredictiveBackHandler(enabled = true) { progressFlow ->
-        try {
-            progressFlow.collect { ev ->
-                backEdge.intValue = ev.swipeEdge
-                backProgress.floatValue = ev.progress.coerceIn(0f, 1f)
-            }
-            backProgress.floatValue = 0f
-            onClose()
-        } catch (_: CancellationException) {
-            backProgress.floatValue = 0f
-        }
-    }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val configStore = remember(context) { (context.applicationContext as? FlickApplication)?.ecosystem?.configStore }
@@ -142,16 +126,11 @@ fun HaHybridAppScreen(
         }.getOrNull()
     }
 
-    de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
-        progress = backProgress.floatValue,
-        swipeEdge = backEdge.intValue,
-        modifier = modifier,
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surface),
-        ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -210,7 +189,7 @@ fun HaHybridAppScreen(
         }
 
         if (activeTab == 1 && launchSpec != null) {
-            HaAuthenticatedPwaView(spec = launchSpec, modifier = Modifier.fillMaxSize(), onClose = { activeTab = 0 })
+            HaAuthenticatedPwaView(spec = launchSpec, modifier = Modifier.fillMaxSize(), onClose = { activeTab = 0 }, interceptClose = true)
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 152.dp),
@@ -305,6 +284,5 @@ fun HaHybridAppScreen(
                 }
             }
         }
-    }
     }
 }

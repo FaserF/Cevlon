@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.automation
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
@@ -143,28 +142,8 @@ fun RoutineStudioScreen(
         }
     }
 
-    BackHandler(onBack = {
-        when {
-            editingRule != null -> editingRule = null
-            wizardRule != null -> wizardRule = null
-            else -> onClose()
-        }
-    })
-
-    if (editingRule != null) {
-        RoutineEditorScreen(
-            initialRule = editingRule!!,
-            onSave = { updated ->
-                engine.upsertRule(updated)
-                AutomationRuntimeBridge.syncMonitors()
-                editingRule = null
-                statusBanner = resources.getString(R.string.routine_saved_fmt, updated.name)
-            },
-            onCancel = { editingRule = null },
-            modifier = modifier,
-        )
-        return
-    }
+    val reducedMotion = de.faserf.designsystem.dpad.rememberIsReducedMotion()
+    val editorBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = editingRule != null) { editingRule = null }
 
     if (wizardRule != null) {
         ModalBottomSheet(onDismissRequest = { wizardRule = null }) {
@@ -187,6 +166,7 @@ fun RoutineStudioScreen(
         FaserfVirtualTab(TAB_HEALTH, "Activity", Icons.Rounded.HealthAndSafety),
     )
 
+    val routinesShell: @Composable () -> Unit = {
     de.faserf.designsystem.stage.FaserfGlassAmbientStage(
         modifier = modifier.fillMaxSize(),
         accentPrimary = FaserfEcoAccents.Ha.accent,
@@ -324,6 +304,30 @@ fun RoutineStudioScreen(
             }
         }
     }
+    }
+    }
+    if (editingRule != null) {
+        de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
+            progress = editorBackScrub.progress,
+            swipeEdge = editorBackScrub.swipeEdge,
+            reducedMotion = reducedMotion,
+            underneathContent = routinesShell,
+            foregroundContent = {
+                RoutineEditorScreen(
+                    initialRule = editingRule!!,
+                    onSave = { updated ->
+                        engine.upsertRule(updated)
+                        AutomationRuntimeBridge.syncMonitors()
+                        editingRule = null
+                        statusBanner = resources.getString(R.string.routine_saved_fmt, updated.name)
+                    },
+                    onCancel = { editingRule = null },
+                    modifier = modifier,
+                )
+            },
+        )
+    } else {
+        routinesShell()
     }
 }
 

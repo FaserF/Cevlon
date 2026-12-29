@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -187,8 +186,9 @@ fun SetupWizardDialog(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    BackHandler {
-        if (step != SetupStep.WELCOME) setStep(resolveBackSetupStep(step)) else onSkipSession()
+    val reducedMotion = de.faserf.designsystem.dpad.rememberIsReducedMotion()
+    val stepBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = step != SetupStep.WELCOME) {
+        setStep(resolveBackSetupStep(step))
     }
 
     val essentialGranted = snapshot.items.count { it.id.isEssential && it.granted }
@@ -264,34 +264,35 @@ fun SetupWizardDialog(
         SetupStep.READY -> stringResource(R.string.setup_restore_backup)
     }
 
+    val renderStepShell: @Composable (SetupStep) -> Unit = { displayStep ->
     FaserfSetupWizardShell(
         steps = stepSpecs,
-        activeIndex = step.ordinal,
+        activeIndex = displayStep.ordinal,
         primaryLabel = primaryLabel,
         onPrimary = {
             hadLocalRemoteInteraction = true
-            when (step) {
-                SetupStep.WELCOME -> setStep(resolveNextSetupStep(step))
+            when (displayStep) {
+                SetupStep.WELCOME -> setStep(resolveNextSetupStep(displayStep))
                 SetupStep.PRESET -> {
                     applySelectedPreset(selectedPreset)
-                    setStep(resolveNextSetupStep(step))
+                    setStep(resolveNextSetupStep(displayStep))
                 }
-                SetupStep.PERMISSIONS -> setStep(resolveNextSetupStep(step))
+                SetupStep.PERMISSIONS -> setStep(resolveNextSetupStep(displayStep))
                 SetupStep.PAIR_HUB -> if (isMinimalStandalone) setStep(SetupStep.MODE_CHOICE) else onOpenQrLogin()
                 SetupStep.MODE_CHOICE -> setStep(SetupStep.READY)
                 SetupStep.READY -> finishSetup()
             }
         },
-        backLabel = if (step != SetupStep.WELCOME) stringResource(R.string.setup_back) else null,
-        onBack = if (step != SetupStep.WELCOME) ({ setStep(resolveBackSetupStep(step)) }) else null,
+        backLabel = if (displayStep != SetupStep.WELCOME) stringResource(R.string.setup_back) else null,
+        onBack = if (displayStep != SetupStep.WELCOME) ({ setStep(resolveBackSetupStep(displayStep)) }) else null,
         skipLabel = skipLabel,
-        onSkip = when (step) {
+        onSkip = when (displayStep) {
             SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS, SetupStep.MODE_CHOICE -> onSkipSession
             SetupStep.PAIR_HUB -> if (isMinimalStandalone) onOpenQrLogin else ({ setStep(SetupStep.MODE_CHOICE) })
             SetupStep.READY -> ({ onRestoreBackup(); finishSetup() })
         },
         isTv = isTv,
-        scrollableBody = step != SetupStep.PERMISSIONS,
+        scrollableBody = displayStep != SetupStep.PERMISSIONS,
     ) { activeSpec ->
         when (SetupStep.entries.firstOrNull { it.name == activeSpec.id } ?: SetupStep.WELCOME) {
             SetupStep.WELCOME -> Text(
@@ -354,6 +355,18 @@ fun SetupWizardDialog(
                 fontSize = 13.5.sp,
             )
         }
+    }
+    }
+    if (step != SetupStep.WELCOME) {
+        de.faserf.designsystem.motion.PredictiveLayerPeekContainer(
+            progress = stepBackScrub.progress,
+            swipeEdge = stepBackScrub.swipeEdge,
+            reducedMotion = reducedMotion,
+            underneathContent = { renderStepShell(resolveBackSetupStep(step)) },
+            foregroundContent = { renderStepShell(step) },
+        )
+    } else {
+        renderStepShell(step)
     }
 }
 

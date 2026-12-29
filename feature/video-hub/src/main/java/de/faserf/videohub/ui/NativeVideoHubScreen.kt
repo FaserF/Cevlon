@@ -48,6 +48,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.designsystem.components.FaserfEmptyStateCard
 import de.faserf.designsystem.components.FaserfGlassChip
@@ -103,60 +106,13 @@ fun NativeVideoHubScreen(
     }
 
     val playback = state.activePlayback
-    if (playback != null && !state.isPlayerMinimized) {
-        NativeVideoPlayerScreen(
-            controller = controller,
-            state = state,
-            bundle = playback,
-            isTv = isTv,
-            onBack = {
-                controller.dismissPlayer()
-                if (finishOnEnded) onVideoEnded?.invoke()
-            },
-            onMinimize = if (finishOnEnded) null else { posMs -> controller.minimizePlayer(posMs) },
-            onVideoEnded = {
-                controller.dismissPlayer()
-                onVideoEnded?.invoke()
-            },
-            onPlayAudioOnly = onPlayAudioOnly,
-            onSwitchToMusic = onSwitchToMusic,
-            onOpenChannel = { chId, chName -> scope.launch { controller.openChannel(chId, chName) } },
-        )
-        return
-    }
-
+    val showPlayer = playback != null && !state.isPlayerMinimized
     val activeChannelId = state.activeChannelId
-    if (activeChannelId != null) {
-        VideoChannelPageScreen(
-            channelId = activeChannelId,
-            channelName = state.activeChannelName,
-            videos = state.channelVideos,
-            playlists = state.playlists,
-            watchLaterIds = state.watchLaterIds,
-            isSubscribed = activeChannelId in state.subscribedChannelIds,
-            isWhitelisted = controller.sponsorWhitelist.isWhitelisted(activeChannelId, state.activeChannelName),
-            isLoading = state.isLoadingChannel,
-            isTv = isTv,
-            onBack = controller::closeChannel,
-            onToggleSubscribe = { controller.toggleSubscription(activeChannelId, state.activeChannelName) },
-            onToggleWhitelist = { controller.toggleChannelWhitelist(activeChannelId, state.activeChannelName) },
-            onPlayVideo = { item ->
-                val vid = item.videoId.ifBlank { item.id }
-                if (item.isShort && state.videoSettings.redirectShortsToShortsApp && onOpenShorts != null) {
-                    controller.closeChannel()
-                    onOpenShorts(vid)
-                } else {
-                    scope.launch { controller.closeChannel(); controller.playVideoById(vid) }
-                }
-            },
-            onPlayPlaylist = { pl -> scope.launch { controller.closeChannel(); controller.playPlaylist(pl) } },
-            onToggleWatchLater = { controller.toggleWatchLater(it) },
-            onDownload = { controller.requestDownload(it, audioOnly = false) },
-            modifier = Modifier.padding(horizontal = if (isTv) 28.dp else 0.dp, vertical = if (isTv) 20.dp else 0.dp),
-        )
-        return
+    val hasSubScreen = showPlayer || activeChannelId != null
+    val backState = rememberPredictiveBackScrubState(enabled = hasSubScreen) {
+        if (showPlayer) { controller.dismissPlayer(); if (finishOnEnded) onVideoEnded?.invoke() } else controller.closeChannel()
     }
-
+    val feedContent: @Composable () -> Unit = {
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -407,6 +363,29 @@ fun NativeVideoHubScreen(
             )
         }
     }
+    }
+    if (hasSubScreen) {
+        PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, Modifier.fillMaxSize(), rememberIsReducedMotion(), underneathContent = feedContent) {
+            if (showPlayer && playback != null) NativeVideoPlayerScreen(
+                controller, state, playback, isTv,
+                onBack = { controller.dismissPlayer(); if (finishOnEnded) onVideoEnded?.invoke() },
+                onMinimize = if (finishOnEnded) null else { posMs -> controller.minimizePlayer(posMs) },
+                onVideoEnded = { controller.dismissPlayer(); onVideoEnded?.invoke() },
+                onPlayAudioOnly = onPlayAudioOnly, onSwitchToMusic = onSwitchToMusic,
+                onOpenChannel = { chId, chName -> scope.launch { controller.openChannel(chId, chName) } }, handleBack = false,
+            ) else if (activeChannelId != null) VideoChannelPageScreen(
+                activeChannelId, state.activeChannelName, state.channelVideos, state.playlists, state.watchLaterIds,
+                activeChannelId in state.subscribedChannelIds, controller.sponsorWhitelist.isWhitelisted(activeChannelId, state.activeChannelName),
+                state.isLoadingChannel, isTv, onBack = controller::closeChannel,
+                onToggleSubscribe = { controller.toggleSubscription(activeChannelId, state.activeChannelName) },
+                onToggleWhitelist = { controller.toggleChannelWhitelist(activeChannelId, state.activeChannelName) },
+                onPlayVideo = { item -> val vid = item.videoId.ifBlank { item.id }; if (item.isShort && state.videoSettings.redirectShortsToShortsApp && onOpenShorts != null) { controller.closeChannel(); onOpenShorts(vid) } else scope.launch { controller.closeChannel(); controller.playVideoById(vid) } },
+                onPlayPlaylist = { pl -> scope.launch { controller.closeChannel(); controller.playPlaylist(pl) } },
+                onToggleWatchLater = { controller.toggleWatchLater(it) }, onDownload = { controller.requestDownload(it, audioOnly = false) },
+                modifier = Modifier.padding(horizontal = if (isTv) 28.dp else 0.dp, vertical = if (isTv) 20.dp else 0.dp), handleBack = false,
+            )
+        }
+    } else feedContent()
 }
 
 @Composable

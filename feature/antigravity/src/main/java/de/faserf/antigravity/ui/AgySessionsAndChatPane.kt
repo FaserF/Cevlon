@@ -5,7 +5,9 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Bitmap
 import android.speech.RecognizerIntent
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -122,7 +124,7 @@ fun AgySessionsAndChatPane(
     var qrUri by remember { mutableStateOf<String?>(null) }
     val de = lang.startsWith("de", ignoreCase = true)
 
-    BackHandler(enabled = !isTv && phoneChatOpen) { phoneChatOpen = false }
+    val backState = rememberPredictiveBackScrubState(enabled = !isTv && phoneChatOpen) { phoneChatOpen = false }
 
     val listPane: @Composable (Modifier) -> Unit = { m ->
         AgySessionListPane(
@@ -178,7 +180,15 @@ fun AgySessionsAndChatPane(
             chatPane(Modifier.weight(0.64f).fillMaxHeight())
         }
     } else if (phoneChatOpen) {
-        chatPane(modifier.fillMaxSize())
+        PredictiveLayerPeekContainer(
+            progress = backState.progress,
+            swipeEdge = backState.swipeEdge,
+            modifier = modifier,
+            reducedMotion = rememberIsReducedMotion(),
+            underneathContent = { listPane(Modifier.fillMaxSize()) },
+        ) {
+            chatPane(Modifier.fillMaxSize())
+        }
     } else {
         listPane(modifier.fillMaxSize())
     }

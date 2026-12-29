@@ -56,6 +56,7 @@
     <string name="cinema_urls_failover_hint">URL(s), comma-separated for failover</string>
     <string name="cinema_unlock">Unlock</string>
     <string name="cinema_unplayed">Unplayed</string>
+    <string name="cinema_reorder">Reorder</string>
     <string name="cinema_username">Username</string>
     <string name="cinema_watched">Watched</string>
     <string name="cinema_enter_pin_for">Enter PIN for %1$s</string>

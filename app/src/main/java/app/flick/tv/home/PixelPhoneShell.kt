@@ -2,7 +2,6 @@
 package app.flick.tv.home
 
 import android.content.Intent
-import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -27,7 +26,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -72,7 +70,6 @@ import de.faserf.pixelai.AppPredictionBridge
 import de.faserf.pixelai.GeminiAppBridge
 import de.faserf.pixelai.GeminiLaunchAction
 import de.faserf.pixelai.PredictedApp
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -183,7 +180,7 @@ fun PixelPhoneShell(
     var showLockOptIn by remember { mutableStateOf(false) }; var oneHandPulledDown by remember { mutableStateOf(false) }
     var moveToPageTarget by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var pendingScrollPagerPage by remember { mutableStateOf<Int?>(null) }
-    var backProgress by remember { mutableFloatStateOf(0f) }; var dockRootRect by remember { mutableStateOf<Rect?>(null) }; var footerHeightPx by remember { mutableIntStateOf(0) }
+    var dockRootRect by remember { mutableStateOf<Rect?>(null) }; var footerHeightPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(editMode) { if (!editMode) workspaceStore.update { PhoneWorkspaceOps.pruneEmptyTrailingPages(it) } }
     LaunchedEffect(totalPagerPages, pendingScrollPagerPage) {
         val target = pendingScrollPagerPage
@@ -253,13 +250,8 @@ fun PixelPhoneShell(
             PhoneBackTarget.NONE -> Unit
         }
     }
-    PredictiveBackHandler(enabled = oneHandPulledDown || backTarget != PhoneBackTarget.NONE) { progressFlow ->
-        try {
-            var crossed = false
-            progressFlow.collect { ev -> backProgress = ev.progress; if (!crossed && ev.progress > 0.35f) { crossed = true; PhoneHaptics.segmentTick(view); Android18PlatformCompat.requestHighRefreshSpringBurst(view) } }
-            backProgress = 0f; handleBack()
-        } catch (_: CancellationException) { backProgress = 0f }
-    }
+    val backScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = oneHandPulledDown || backTarget != PhoneBackTarget.NONE, onBack = handleBack)
+    val backProgress = backScrub.progress
     val edgePx = with(density) { 20.dp.toPx() }
     // Keep only the system navigation gesture pill excluded so swiping up from Dock/QSB opens the Drawer.
     val bottomPx = maxOf(WindowInsets.navigationBars.getBottom(density).toFloat() + with(density) { 10.dp.toPx() }, with(density) { 28.dp.toPx() })

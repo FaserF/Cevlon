@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.ui
 
-import androidx.activity.compose.BackHandler
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,12 +70,19 @@ fun MusicCollectionDetailView(
     onPlayNext: (PlaybackTrack) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    handleBack: Boolean = true,
 ) {
-    BackHandler(onBack = onBack)
+    val backState = rememberPredictiveBackScrubState(enabled = handleBack, onBack = onBack)
     val ctx = LocalContext.current
 
+    PredictiveLayerPeekContainer(
+        progress = backState.progress,
+        swipeEdge = backState.swipeEdge,
+        modifier = modifier,
+        reducedMotion = rememberIsReducedMotion(),
+    ) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(M3ExpressiveTokens.SurfaceContainer, M3ExpressiveTokens.SurfaceBase)))
             .padding(horizontal = 20.dp, vertical = 14.dp),
@@ -168,5 +177,6 @@ fun MusicCollectionDetailView(
                 }
             }
         }
+    }
     }
 }

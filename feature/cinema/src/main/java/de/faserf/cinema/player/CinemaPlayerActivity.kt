@@ -21,6 +21,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.lifecycleScope
 import de.faserf.cinema.engine.mpv.MpvPlayerEngine
@@ -34,6 +36,7 @@ import de.faserf.cinemaproto.vault.MediaServerConfig
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
 import de.faserf.designsystem.dpad.ProvideFaserfTvPivotScroll
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
 import de.faserf.designsystem.tv.TvPipConfig
 import de.faserf.designsystem.tv.TvPipController
@@ -53,6 +56,7 @@ class CinemaPlayerActivity : ComponentActivity() {
     private lateinit var mediaSessionBridge: CinemaMediaSessionBridge
     private val uiState = MutableStateFlow(CinemaPlayerUiState())
     private var isTvMode: Boolean = false
+    private var systemBackObserver: AutoCloseable? = null
 
     private val importShaderLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
@@ -153,6 +157,12 @@ class CinemaPlayerActivity : ComponentActivity() {
             },
         )
         controller.initEngines()
+        systemBackObserver = Android18PlatformCompat.registerSystemBackObserver(this) {
+            if (::controller.isInitialized) {
+                lifecycleScope.launch { controller.reportPlayState(stopped = false) }
+                CinemaWatchNextSyncWorker.triggerNow(this@CinemaPlayerActivity)
+            }
+        }
 
         setContent {
             val state by uiState.collectAsState()
@@ -174,6 +184,18 @@ class CinemaPlayerActivity : ComponentActivity() {
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
+                val osdBack = rememberPredictiveBackScrubState(enabled = !isTvMode && state.isOsdVisible) {
+                    controller.applySubtitleLift(false)
+                    uiState.update { it.copy(isOsdVisible = false) }
+                }
+                Box(
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        if (state.isOsdVisible && osdBack.isPeeking) {
+                            alpha = (1f - osdBack.progress * 0.65f).coerceIn(0.35f, 1f)
+                            translationY = osdBack.progress * 28.dp.toPx()
+                        }
+                    },
+                ) {
                 CinemaPlayerOverlayHost(
                     isTvMode = isTvMode,
                     state = state,
@@ -245,6 +267,7 @@ class CinemaPlayerActivity : ComponentActivity() {
                         onClose = ::exitPlayer,
                     ),
                 )
+                }
             }
             }
             }
@@ -348,6 +371,8 @@ class CinemaPlayerActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        runCatching { systemBackObserver?.close() }
+        systemBackObserver = null
         CinemaWatchNextSyncWorker.triggerNow(this)
         if (::mediaSessionBridge.isInitialized) {
             mediaSessionBridge.updatePlaybackState(false, false, uiState.value.positionMs, isStopped = true)
