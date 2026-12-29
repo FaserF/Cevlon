@@ -132,7 +132,7 @@ class OmniDeskClient(
         postJson("/api/lighting/toggle_all", JSONObject().put("on", on))
 
     suspend fun setProfile(profileIndex: Int): Boolean =
-        postJson("/api/profile", JSONObject().put("profile", profileIndex.coerceIn(0, 3)))
+        postJson("/api/profile", JSONObject().put("profile", profileIndex.coerceIn(0, 3) + 1))
 
     suspend fun setPollingRate(hz: Int): Boolean =
         postJson("/api/polling", JSONObject().put("hz", hz))

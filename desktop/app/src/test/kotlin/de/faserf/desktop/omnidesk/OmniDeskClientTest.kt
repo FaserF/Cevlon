@@ -14,10 +14,14 @@ class OmniDeskClientTest {
     @Test
     fun `dispatches keyboard ambilight logitech and pc commands`() = runTest {
         val seenPaths = CopyOnWriteArrayList<String>()
+        val seenProfiles = CopyOnWriteArrayList<Int>()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
         val port = server.address.port
         server.createContext("/") { ex ->
             seenPaths.add(ex.requestURI.path)
+            if (ex.requestURI.path == "/api/profile") {
+                seenProfiles.add(JSONObject(ex.requestBody.readBytes().toString(Charsets.UTF_8)).getInt("profile"))
+            }
             val body = when (ex.requestURI.path) {
                 "/api/status" -> JSONObject()
                     .put("lighting_owner", "screen_ambilight")
@@ -70,9 +74,12 @@ class OmniDeskClientTest {
             assertTrue(client.pushScreenCard("Test", "Hello"))
             assertTrue(client.setHallEffectConfig(HallEffectConfig(1.2f, true), applyAll = true))
             assertTrue(client.bindKeyAction(1, false, 14, "ha_trigger", 3))
+            assertTrue(client.setProfile(0))
+            assertTrue(client.setProfile(3))
+            assertEquals(listOf(1, 4), seenProfiles)
             assertTrue(client.setLogitechDpi(2000))
             assertTrue(client.setPcCaseLight(true, "#38BDF8"))
-            assertTrue(seenPaths.containsAll(listOf("/api/lighting/source", "/api/lighting/main", "/api/ambilight/power", "/api/ambilight/color", "/api/ambilight/standby", "/api/ambilight/notify", "/api/screen/card", "/api/he/config", "/api/keymap/bind", "/api/logitech/dpi", "/api/pc/case_light")))
+            assertTrue(seenPaths.containsAll(listOf("/api/lighting/source", "/api/lighting/main", "/api/ambilight/power", "/api/ambilight/color", "/api/ambilight/standby", "/api/ambilight/notify", "/api/screen/card", "/api/he/config", "/api/keymap/bind", "/api/profile", "/api/logitech/dpi", "/api/pc/case_light")))
         } finally {
             server.stop(0)
         }
