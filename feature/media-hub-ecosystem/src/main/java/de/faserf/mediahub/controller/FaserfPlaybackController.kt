@@ -412,7 +412,7 @@ class FaserfPlaybackController(
     }
 
     fun setSpeedAndPitch(speed: Float, pitch: Float) {
-        val s = speed.coerceIn(0.5f, 2.0f); val p = pitch.coerceIn(0.5f, 2.0f)
+        val s = speed.coerceIn(0.5f, 3.0f); val p = pitch.coerceIn(0.5f, 2.0f)
         deckStateMachine.config = deckStateMachine.config.copy(playbackSpeed = s, playbackPitch = p)
         configStore.update { it.copy(playbackSpeed = s, playbackPitch = p) }
         mediaController?.playbackParameters = PlaybackParameters(s, p)

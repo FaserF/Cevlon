@@ -1,10 +1,17 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -24,11 +31,14 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,15 +48,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
-import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.components.BeatReactiveBars
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.glass.faserfLiquidGlass
@@ -56,13 +65,13 @@ import de.faserf.designsystem.motion.GlyphSwap
 import de.faserf.designsystem.motion.drawInvalidation
 import de.faserf.designsystem.motion.pressHint
 import de.faserf.mediahub.controller.FaserfPlaybackController
-import kotlin.math.abs
-import de.faserf.common.M3ExpressiveTokens
+import kotlinx.coroutines.launch
 
 /**
- * Conditional `56.dp` glass capsule anchored above the Pixel 17 QSB/Hotseat dock:
+ * Conditional `56.dp` glass capsule anchored above the dock:
  * - Hidden completely when no track is loaded
- * - `84.dp` horizontal swipe-to-skip with spring kick translation
+ * - Spring-settled horizontal swipe-to-skip (never snaps abruptly to `0f`)
+ * - Smooth `AnimatedContent` track transition + Coil `.crossfade(true)`
  * - Zero-recomposition `DrawInvalidationSignal` hairline progress bar
  */
 @Composable
@@ -75,8 +84,12 @@ fun ImmersiveMiniPlayer(
 ) {
     val ui by controller.uiState.collectAsState()
     val track = ui.track
-    var swipePx by remember { mutableFloatStateOf(0f) }
+    val scope = rememberCoroutineScope()
+    val swipeAnimX = remember { Animatable(0f) }
     var swipePy by remember { mutableFloatStateOf(0f) }
+    val settleSpring = remember {
+        spring<Float>(dampingRatio = 0.78f, stiffness = 460f, visibilityThreshold = 0.5f)
+    }
 
     AnimatedVisibility(
         visible = track != null,
@@ -89,25 +102,30 @@ fun ImmersiveMiniPlayer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp)
-                .graphicsLayer { translationX = swipePx * 0.35f }
+                .graphicsLayer { translationX = swipeAnimX.value * 0.35f }
                 .faserfLiquidGlass(tier = tier, depthDp = 64f, shape = RoundedCornerShape(999.dp))
                 .pointerInput(track.id) {
                     detectDragGestures(
                         onDragEnd = {
                             val thresholdPx = 84.dp.toPx()
-                            when (resolveMiniPlayerSwipe(swipePx, swipePy, thresholdPx)) {
+                            when (resolveMiniPlayerSwipe(swipeAnimX.value, swipePy, thresholdPx)) {
                                 MiniPlayerSwipeOutcome.SKIP_NEXT -> controller.skipNext()
                                 MiniPlayerSwipeOutcome.SKIP_PREV -> controller.skipPrevious()
                                 MiniPlayerSwipeOutcome.EXPAND -> onExpand()
                                 MiniPlayerSwipeOutcome.NONE -> Unit
                             }
-                            swipePx = 0f
                             swipePy = 0f
+                            scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
                         },
-                        onDragCancel = { swipePx = 0f; swipePy = 0f },
+                        onDragCancel = {
+                            swipePy = 0f
+                            scope.launch { swipeAnimX.animateTo(0f, settleSpring) }
+                        },
                         onDrag = { _, dragAmount ->
-                            swipePx += dragAmount.x
                             swipePy += dragAmount.y
+                            scope.launch {
+                                swipeAnimX.snapTo((swipeAnimX.value + dragAmount.x).coerceIn(-360f, 360f))
+                            }
                         },
                     )
                 }
@@ -120,34 +138,55 @@ fun ImmersiveMiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh), contentAlignment = Alignment.Center) {
-                    if (track.artworkUrl.isNotBlank()) {
-                        val artCtx = LocalContext.current
-                        AsyncImage(
-                            model = remember(track.artworkUrl, artCtx) { ImageRequest.Builder(artCtx).data(track.artworkUrl).size(120, 120).build() },
-                            contentDescription = track.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Icon(Icons.Default.MusicNote, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(20.dp))
+                AnimatedContent(
+                    targetState = track,
+                    contentKey = { it.id },
+                    transitionSpec = {
+                        (fadeIn() + slideInHorizontally { it / 6 })
+                            .togetherWith(fadeOut() + slideOutHorizontally { -it / 6 })
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = "mini_player_track",
+                ) { active ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(M3ExpressiveTokens.SurfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (active.artworkUrl.isNotBlank()) {
+                                val artCtx = LocalContext.current
+                                AsyncImage(
+                                    model = remember(active.artworkUrl, artCtx) {
+                                        ImageRequest.Builder(artCtx).data(active.artworkUrl).crossfade(true).size(120, 120).build()
+                                    },
+                                    contentDescription = active.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            } else {
+                                Icon(Icons.Default.MusicNote, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(active.title.ifBlank { "Now Playing" }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(active.artist, color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.80f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(track.title.ifBlank { "Now Playing" }, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(track.artist, color = M3ExpressiveTokens.OnSurfaceMuted.copy(alpha = 0.80f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 BeatReactiveBars(isPlaying = ui.isPlaying, color = M3ExpressiveTokens.AccentPrimary)
                 if (onCastClick != null) {
                     Box(
-                        modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).clickable(onClick = onCastClick),
+                        modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.15f)).clickable(onClick = onCastClick),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.Default.Cast, "Cast to device", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
                 Box(
-                    modifier = Modifier.size(48.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable { controller.togglePlayPause() },
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.20f)).clickable { controller.togglePlayPause() },
                     contentAlignment = Alignment.Center,
                 ) {
                     GlyphSwap(ui.isPlaying) { playing ->

@@ -92,7 +92,6 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
     var seedsText by remember { mutableStateOf(ui.track?.artist.orEmpty()) }
     var variety by remember { mutableStateOf(RadioVariety.BLEND) }
     var mood by remember { mutableStateOf(RadioMood.ANY) }
-    var podUrl by remember { mutableStateOf("") }
 
     LazyColumn(modifier = modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
@@ -125,40 +124,7 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                 }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
             }
         }
-        item {
-            Column(
-                modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(stringResource(R.string.mediahub_podcasts_rss_atom), color = Color.White, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(
-                        value = podUrl,
-                        onValueChange = { podUrl = it },
-                        label = { Text("https://.../feed.xml") }, // i18n-ignore
-                        singleLine = true,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Button(enabled = podUrl.startsWith("https://"), onClick = { controller.loadPodcastFeed(podUrl.trim()) }) {
-                        Text(stringResource(R.string.mediahub_load))
-                    }
-                }
-                ui.podcastEpisodes.forEach { ep ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                val tr = PlaybackTrack("pod:${ep.id}", ep.audioUrl, ep.title, "Podcast", "", ep.artworkUrl, ep.durationSec * 1000L, "podcast")
-                                controller.playTrack(tr, listOf(tr))
-                            }.padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(ep.title, color = Color.White, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                        Text("${ep.durationSec / 60}m", color = Color.White.copy(alpha = 0.6f), fontSize = 11.sp)
-                    }
-                }
-            }
-        }
+        item { PodcastPlayerView(controller = controller) }
         item { PhoneRadioTab(controller = controller) }
     }
 }

@@ -4,11 +4,13 @@ package de.faserf.mediahub.controller
 import android.content.Context
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.lyrics.MultiSourceLyricsClient
 import de.faserf.mediacore.providers.DirectSpotifyClient
 import de.faserf.mediacore.providers.DirectYtmClient
 import de.faserf.mediacore.providers.OfflineFeedSnapshotStore
 import de.faserf.mediacore.queue.SmartShuffleOrder
 import de.faserf.pwaengine.NativeFailureTracker
+import java.io.File
 
 /**
  * Isolated holder for direct on-device Spotify/YTM clients, encrypted credential vault,
@@ -22,6 +24,7 @@ internal class FaserfDirectMusicDeps(
     val credentialVault = MusicCredentialVault.forContext(appContext)
     val directSpotify = DirectSpotifyClient(credentialVault)
     val directYtm = DirectYtmClient(credentialVault)
+    val multiSourceLyrics = MultiSourceLyricsClient(cacheDir = File(appContext.filesDir, "lyrics_cache"))
     val offlineSnapshot = OfflineFeedSnapshotStore(OfflineFeedSnapshotStore.defaultFile(appContext.filesDir))
     val failureTracker = NativeFailureTracker(suggestThreshold = 2)
 

@@ -36,6 +36,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -70,6 +73,12 @@ internal val AI_MUSIC_MOODS: List<String> = listOf("Focus", "Chill", "Workout", 
 
 @Composable
 internal fun TrackCard(track: PlaybackTrack, onClick: () -> Unit) {
+    var focused by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (focused) 1.05f else 1.0f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
+        label = "tv_track_card_scale",
+    )
     Surface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(16.dp)),
@@ -80,14 +89,19 @@ internal fun TrackCard(track: PlaybackTrack, onClick: () -> Unit) {
         border = ClickableSurfaceDefaults.border(
             focusedBorder = Border(BorderStroke(FaserfTvTokens.FocusBorderDp.dp, FaserfTvTokens.FocusFill), shape = RoundedCornerShape(16.dp)),
         ),
-        modifier = Modifier.width(204.dp),
+        modifier = Modifier
+            .width(204.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .onFocusChanged { focused = it.isFocused },
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.fillMaxWidth().height(116.dp).clip(RoundedCornerShape(10.dp)).background(M3ExpressiveTokens.SurfaceContainerHigh)) {
                 if (track.artworkUrl.isNotBlank()) {
                     val ctx = LocalContext.current
                     AsyncImage(
-                        model = remember(track.artworkUrl, ctx) { ImageRequest.Builder(ctx).data(track.artworkUrl).size(408, 232).build() },
+                        model = remember(track.artworkUrl, ctx) {
+                            ImageRequest.Builder(ctx).data(track.artworkUrl).crossfade(true).size(408, 232).build()
+                        },
                         contentDescription = track.title,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

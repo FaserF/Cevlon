@@ -245,9 +245,9 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
         else -> emptyList()
     }
     if (lines.isEmpty() && directDeps.allowExternalLyrics() && track.title.isNotBlank()) {
-        val lrclib = lrclibLyrics.fetchLyrics(track.title, track.artist, track.album, track.durationMs)
-        if (lrclib != null && lrclib.lines.isNotEmpty()) {
-            lines = lrclib.lines.map { l ->
+        val multi = directDeps.multiSourceLyrics.fetchLyrics(track.title, track.artist, track.album, track.durationMs)
+        if (multi != null && multi.lines.isNotEmpty()) {
+            lines = multi.lines.map { l ->
                 de.faserf.designsystem.lyrics.LyricLine(startMs = l.startMs, endMs = l.endMs, text = l.text, words = emptyList())
             }
         }
@@ -260,6 +260,25 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
         }
         parseAndStoreWordByWordLyrics(lrcText)
     }
+}
+
+suspend fun FaserfPlaybackController.fetchSearchSuggestions(query: String): List<String> {
+    val q = query.trim()
+    if (q.length < 2) return _uiState.value.recentSearches.take(6)
+    val remote = runCatching { directDeps.directYtm.fetchSearchSuggestions(q) }.getOrDefault(emptyList())
+    if (remote.isNotEmpty()) return remote.take(8)
+    val localMatches = (
+        _uiState.value.recentSearches +
+            _uiState.value.libraryTracks.map { "${it.title} ${it.artist}".trim() }
+        )
+        .filter { it.contains(q, ignoreCase = true) }
+        .distinct()
+    return localMatches.take(8)
+}
+
+fun FaserfPlaybackController.dismissEmergencyPwaSuggestion() {
+    directDeps.failureTracker.recordSuccess()
+    _uiState.value = _uiState.value.copy(suggestEmergencyPwa = false)
 }
 
 internal suspend fun FaserfPlaybackController.loadSponsorSegmentsForTrack(track: PlaybackTrack) {

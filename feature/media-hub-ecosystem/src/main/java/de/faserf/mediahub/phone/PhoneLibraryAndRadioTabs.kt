@@ -45,6 +45,7 @@ fun PhoneLibraryTab(
     controller: FaserfPlaybackController,
     modifier: Modifier = Modifier,
     onOpenCollection: ((MusicCollectionDetail) -> Unit)? = null,
+    onCreatePlaylistClick: (() -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -99,12 +100,50 @@ fun PhoneLibraryTab(
             "${visibleAlbums.size}"
         }
         item {
-            Text(
-                "Liked (${likedTracks.size}) • Albums ($albumCountLabel) • Local (${localTracks.size})",
-                color = M3ExpressiveTokens.OnSurfaceSubtle,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "Playlists (${ui.directPlaylists.size}) • Liked (${likedTracks.size}) • Albums ($albumCountLabel) • Local (${localTracks.size})",
+                    color = M3ExpressiveTokens.OnSurfaceSubtle,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                if (onCreatePlaylistClick != null) {
+                    Text(
+                        "+ New Playlist",
+                        color = M3ExpressiveTokens.AccentPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .clickable(onClick = onCreatePlaylistClick)
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+        }
+        if (ui.directPlaylists.isNotEmpty()) {
+            items(ui.directPlaylists.distinctBy { "${it.provider}:${it.id}" }, key = { "dpl:${it.provider}:${it.id}" }) { pl ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Default.Album, "Playlist", tint = M3ExpressiveTokens.AccentPrimary)
+                    Column(Modifier.weight(1f)) {
+                        Text(pl.title, color = FaserfDarkColors.Text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("${de.faserf.mediahub.controller.providerBadgeLabel(pl.provider)} · ${pl.trackCount} tracks", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp, maxLines = 1)
+                    }
+                }
+            }
         }
         if (!hasAudioPerm) {
             item {

@@ -163,32 +163,12 @@ fun AudioLabSheet(controller: FaserfPlaybackController, onClose: () -> Unit) {
 fun PhoneQueueSheet(controller: FaserfPlaybackController, onClose: () -> Unit) {
     val ui by controller.uiState.collectAsState()
     BottomGlassModal("Up Next Queue (${ui.queue.size})", onClose) {
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            itemsIndexed(ui.queue, key = { idx, t -> "${idx}_${t.id}" }) { idx, track ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (track.id == ui.track?.id) M3ExpressiveTokens.AccentPrimary.copy(alpha = 0.20f) else M3ExpressiveTokens.SurfaceContainerHigh)
-                        .clickable { controller.playTrack(track, ui.queue) }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(track.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (idx > 0) {
-                        Icon(Icons.Default.ArrowUpward, "Move up", tint = Color.White, modifier = Modifier.clickable { controller.reorderQueue(idx, idx - 1) })
-                    }
-                    if (idx < ui.queue.lastIndex) {
-                        Icon(Icons.Default.ArrowDownward, "Move down", tint = Color.White, modifier = Modifier.clickable { controller.reorderQueue(idx, idx + 1) })
-                    }
-                    Icon(Icons.Default.DeleteOutline, "Remove", tint = M3ExpressiveTokens.AccentDanger, modifier = Modifier.clickable { controller.removeFromQueue(idx) })
-                }
-            }
-        }
+        QueueList(
+            queue = ui.queue,
+            activeId = ui.track?.id,
+            controller = controller,
+            onDone = onClose,
+        )
     }
 }
 

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
-import de.faserf.designsystem.dpad.rememberIsReducedMotion
-import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
-import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,24 +22,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Cast
-import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.QueuePlayNext
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -48,77 +44,84 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.common.FeatureAvailabilityResolver
 import de.faserf.common.SmartMusicRecommendationEngine
-import de.faserf.designsystem.components.FaserfGlassSearchBar
+import de.faserf.designsystem.dpad.rememberIsReducedMotion
 import de.faserf.designsystem.glass.FaserfGlassTier
+import de.faserf.designsystem.motion.FaserfMotion
+import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
+import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.designsystem.shell.FaserfMediaShell
 import de.faserf.designsystem.shell.FaserfServiceSetupCard
 import de.faserf.designsystem.shell.FaserfVirtualLoadingSkeleton
 import de.faserf.designsystem.shell.FaserfVirtualTab
-import de.faserf.designsystem.shell.MediaArtworkPlaceholder
-import de.faserf.designsystem.stage.FaserfGlassAmbientStage
-import de.faserf.designsystem.stage.FaserfMediaVisualLook
-import de.faserf.mediahub.controller.MediaLookMode
 import de.faserf.designsystem.shell.MediaSourceOption
 import de.faserf.designsystem.shell.VirtualSkeletonStyle
+import de.faserf.designsystem.stage.FaserfGlassAmbientStage
+import de.faserf.designsystem.stage.FaserfMediaVisualLook
+import de.faserf.mediacore.sync.MusicSourceProvider
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.R
+import de.faserf.mediahub.accounts.HubAccountsClient
+import de.faserf.mediahub.accounts.PhoneConnectedAccountsTab
+import de.faserf.mediahub.accounts.PhoneZeroAccountsBanner
+import de.faserf.mediahub.accounts.VaultPwaSessionBridge
 import de.faserf.mediahub.cast.MusicCastBar
 import de.faserf.mediahub.cast.MusicCastPickerDialog
 import de.faserf.mediahub.controller.FaserfPlaybackController
-import de.faserf.mediahub.controller.registerAudioDeviceAutoSwitch
 import de.faserf.mediahub.controller.MusicProviderFilter
-import de.faserf.mediahub.controller.providerBadgeLabel
+import de.faserf.mediahub.controller.NativePlayerUiState
+import de.faserf.mediahub.controller.addTrackToDirectPlaylist
+import de.faserf.mediahub.controller.createDirectPlaylist
+import de.faserf.mediahub.controller.dismissEmergencyPwaSuggestion
+import de.faserf.mediahub.controller.fetchSearchSuggestions
 import de.faserf.mediahub.controller.refreshHomeAndLibrary
 import de.faserf.mediahub.controller.refreshServerMusic
+import de.faserf.mediahub.controller.registerAudioDeviceAutoSwitch
 import de.faserf.mediahub.controller.restoreLastQueueIfIdle
 import de.faserf.mediahub.controller.searchCatalog
 import de.faserf.mediahub.controller.setAmoledBlack
 import de.faserf.mediahub.controller.toPlaybackTrack
 import de.faserf.mediahub.ui.MusicArtistDetail
 import de.faserf.mediahub.ui.MusicArtistDetailView
+import de.faserf.mediahub.ui.MusicCollectionDetail
+import de.faserf.mediahub.ui.MusicCollectionDetailView
+import de.faserf.mediahub.ui.MusicExtensionsStoreView
+import de.faserf.pwaengine.EmergencyMediaPwaHost
+import de.faserf.pwaengine.EmergencyMediaService
 import kotlinx.coroutines.launch
 
 private enum class MusicPhoneTab(val id: String, val label: String) {
     HOME("home", "Home"),
-    SAMPLES("samples", "Samples"),
-    LIBRARY("library", "Library"),
-    RADIO("radio", "Radio"),
-    STUDIO("studio", "Studio"),
-    ACCOUNTS("accounts", "Accounts"),
     SEARCH("search", "Search"),
+    LIBRARY("library", "Library"),
+    RADIO_PODS("radio", "Radio & Pods"),
 }
 
 /**
- * Specialized `Music` Virtual App built on the shared [FaserfMediaShell] foundation.
- * - Clean 4-tab bottom NavigationBar (zero 3-row neon chip walls)
- * - Single compact top-bar Source Selector chip opening a Material 3 sheet
- * - Real media / clean setup CTA (no fake unplayable pop tracks)
- * - Deterministic duo-tone artwork placeholders (no empty grey squares)
+ * Calm 4-tab Phone `Music` Virtual App (`Home`, `Search`, `Library`, `Radio & Pods`)
+ * with Accounts/Privacy, Studio/Replay, Emergency Web Player & Tools inside the top menu.
  */
 @Composable
 fun MusicPhoneScreen(
@@ -135,7 +138,9 @@ fun MusicPhoneScreen(
     val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
-    androidx.compose.runtime.DisposableEffect(ctx, controller) {
+    val sessionBridge = remember(ctx) { VaultPwaSessionBridge.forContext(ctx) }
+
+    DisposableEffect(ctx, controller) {
         val cb = controller.registerAudioDeviceAutoSwitch(ctx)
         onDispose {
             if (cb != null) {
@@ -144,14 +149,20 @@ fun MusicPhoneScreen(
             }
         }
     }
+
     var activeTab by remember { mutableStateOf(MusicPhoneTab.HOME) }
     var searchQuery by remember { mutableStateOf("") }
     var showCastPicker by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showPluginsSheet by remember { mutableStateOf(false) }
     var showToolsSheet by remember { mutableStateOf(false) }
+    var showAccountsSheet by remember { mutableStateOf(false) }
+    var showStudioSheet by remember { mutableStateOf(false) }
+    var showCreatePlaylist by remember { mutableStateOf(false) }
+    var playlistTargetTrack by remember { mutableStateOf<PlaybackTrack?>(null) }
+    var emergencyPwaService by remember { mutableStateOf<EmergencyMediaService?>(null) }
     var expandedPlayer by remember { mutableStateOf(false) }
-    var activeCollection by remember { mutableStateOf<de.faserf.mediahub.ui.MusicCollectionDetail?>(null) }
+    var activeCollection by remember { mutableStateOf<MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     var activeMood by remember { mutableStateOf("") }
     var moodTracks by remember { mutableStateOf<List<PlaybackTrack>>(emptyList()) }
@@ -160,21 +171,29 @@ fun MusicPhoneScreen(
     LaunchedEffect(Unit) {
         controller.connect(); controller.refreshHomeAndLibrary(); controller.refreshServerMusic()
         if (configStore != null) {
-            linkedAccountCount = de.faserf.mediahub.accounts.HubAccountsClient(configStore).fetchStatus().takeIf { it.ok }?.connectedCount
+            linkedAccountCount = HubAccountsClient(configStore).fetchStatus().takeIf { it.ok }?.connectedCount
         }
     }
-    LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
-        controller.restoreLastQueueIfIdle()
+    LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) { controller.restoreLastQueueIfIdle() }
+
+    emergencyPwaService?.let { svc ->
+        EmergencyMediaPwaHost(svc, sessionBridge, onReturnToNative = { emergencyPwaService = null }, modifier = modifier, isTv = isTv)
+        return
     }
 
     val hasSubScreen = expandedPlayer || activeArtist != null || activeCollection != null
-    val hasOverlay = showCastPicker || showQueueSheet || showPluginsSheet || showToolsSheet
+    val hasOverlay = showCastPicker || showQueueSheet || showPluginsSheet || showToolsSheet ||
+        showAccountsSheet || showStudioSheet || showCreatePlaylist || playlistTargetTrack != null
     val backState = rememberPredictiveBackScrubState(enabled = hasOverlay || hasSubScreen || activeTab != MusicPhoneTab.HOME) {
         when {
+            playlistTargetTrack != null -> playlistTargetTrack = null
+            showCreatePlaylist -> showCreatePlaylist = false
             showCastPicker -> showCastPicker = false
             showQueueSheet -> showQueueSheet = false
             showPluginsSheet -> showPluginsSheet = false
             showToolsSheet -> showToolsSheet = false
+            showAccountsSheet -> showAccountsSheet = false
+            showStudioSheet -> showStudioSheet = false
             expandedPlayer -> expandedPlayer = false
             activeArtist != null -> activeArtist = null
             activeCollection != null -> activeCollection = null
@@ -186,9 +205,7 @@ fun MusicPhoneScreen(
     val sources = remember {
         MusicProviderFilter.entries.map { f ->
             MediaSourceOption(
-                id = f.name,
-                label = f.shortLabel,
-                subtitle = "",
+                id = f.name, label = f.shortLabel, subtitle = "",
                 accentColor = when (f) {
                     MusicProviderFilter.SPOTIFY -> Color(0xFF22C55E)
                     MusicProviderFilter.YOUTUBE_MUSIC -> Color(0xFFEF4444)
@@ -200,280 +217,257 @@ fun MusicPhoneScreen(
     }
     val tabs = listOf(
         FaserfVirtualTab(MusicPhoneTab.HOME.id, MusicPhoneTab.HOME.label, Icons.Rounded.Explore),
-        FaserfVirtualTab(MusicPhoneTab.SAMPLES.id, MusicPhoneTab.SAMPLES.label, Icons.Rounded.MusicNote),
+        FaserfVirtualTab(MusicPhoneTab.SEARCH.id, MusicPhoneTab.SEARCH.label, Icons.Rounded.Search),
         FaserfVirtualTab(MusicPhoneTab.LIBRARY.id, MusicPhoneTab.LIBRARY.label, Icons.Rounded.LibraryMusic),
-        FaserfVirtualTab(MusicPhoneTab.RADIO.id, MusicPhoneTab.RADIO.label, Icons.Rounded.Radio),
-        FaserfVirtualTab(MusicPhoneTab.STUDIO.id, MusicPhoneTab.STUDIO.label, Icons.Rounded.AutoAwesome),
-        FaserfVirtualTab(MusicPhoneTab.ACCOUNTS.id, MusicPhoneTab.ACCOUNTS.label, Icons.Rounded.Key),
+        FaserfVirtualTab(MusicPhoneTab.RADIO_PODS.id, MusicPhoneTab.RADIO_PODS.label, Icons.Rounded.Radio),
     )
+    val closeSidePanels = { showQueueSheet = false; showPluginsSheet = false; showAccountsSheet = false; showStudioSheet = false }
+    val visualLook = if (ui.amoledBlack) FaserfMediaVisualLook.CLASSIC_DARK else FaserfMediaVisualLook.IMMERSIVE
 
-    val visualLook = if (ui.amoledBlack) {
-        FaserfMediaVisualLook.CLASSIC_DARK
-    } else {
-        FaserfMediaVisualLook.IMMERSIVE
-    }
     val musicRoot: @Composable () -> Unit = {
-    FaserfGlassAmbientStage(
-        modifier = modifier.fillMaxSize(),
-        accentPrimary = ui.palette.vibrant,
-        look = visualLook,
-    ) {
-        FaserfMediaShell(
-            title = stringResource(R.string.media_music_title),
-            accentColor = musicAccent,
-            isTv = isTv,
-            onBack = {
-                when {
-                    showQueueSheet -> showQueueSheet = false
-                    showPluginsSheet -> showPluginsSheet = false
-                    else -> onBack?.invoke()
-                }
-            },
-            tabs = tabs,
-            selectedTabId = activeTab.id,
-            onSelectTab = { id ->
-                showQueueSheet = false
-                showPluginsSheet = false
-                activeTab = MusicPhoneTab.entries.firstOrNull { it.id == id } ?: MusicPhoneTab.HOME
-                if (id == MusicPhoneTab.LIBRARY.id) controller.refreshServerMusic()
-            },
-            sources = sources,
-            selectedSourceId = ui.activeProviderFilter.name,
-            onSelectSource = { name ->
-                val filter = MusicProviderFilter.entries.firstOrNull { it.name == name } ?: MusicProviderFilter.ALL
-                controller.setProviderFilter(filter)
-                if (filter == MusicProviderFilter.JELLYFIN_EMBY) controller.refreshServerMusic()
-            },
-            sourceSheetTitle = "Music source",
-            isSyncing = ui.isLoadingCatalog,
-            trailingActionOrb = de.faserf.designsystem.shell.FaserfPillActionOrb(
-                icon = Icons.Rounded.Search,
-                contentDescription = "Search music",
-                selected = activeTab == MusicPhoneTab.SEARCH,
-                onClick = { showQueueSheet = false; showPluginsSheet = false; activeTab = MusicPhoneTab.SEARCH },
-            ),
-            actions = {
-                IconButton(onClick = { showQueueSheet = !showQueueSheet; showPluginsSheet = false }) {
-                    Icon(Icons.Rounded.QueueMusic, contentDescription = "Queue", tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
-                }
-                IconButton(onClick = { showCastPicker = true }) {
-                    Icon(Icons.Rounded.Cast, contentDescription = "Cast queue", tint = MaterialTheme.colorScheme.onSurface)
-                }
-            },
-            overflowMenuContent = { dismiss ->
-                DropdownMenuItem(
-                    leadingIcon = { Icon(Icons.Rounded.Shuffle, null) },
-                    text = { Text(if (ui.shuffle) "Shuffle: On" else "Shuffle: Off") },
-                    onClick = { dismiss(); controller.toggleShuffle() },
-                )
-                DropdownMenuItem(
-                    leadingIcon = { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null) },
-                    text = { Text("Repeat: ${ui.repeatMode}") },
-                    onClick = { dismiss(); controller.cycleRepeatMode() },
-                )
-                DropdownMenuItem(
-                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
-                    text = { Text(if (ui.amoledBlack) "Look: Classic Dark" else "Look: Immersive") },
-                    onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) },
-                )
-                DropdownMenuItem(
-                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
-                    text = { Text(stringResource(R.string.mediahub_library_tools)) },
-                    onClick = { dismiss(); showToolsSheet = true },
-                )
-                if (configStore != null) {
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Rounded.Extension, null) },
-                        text = { Text(stringResource(R.string.mediahub_extensions_plugins)) },
-                        onClick = { dismiss(); showPluginsSheet = true; showQueueSheet = false },
-                    )
-                }
-                if (onOpenSettings != null) {
-                    DropdownMenuItem(
-                        leadingIcon = { Icon(Icons.Rounded.Settings, null) },
-                        text = { Text(stringResource(R.string.media_configure)) },
-                        onClick = { dismiss(); onOpenSettings() },
-                    )
-                }
-            },
-            miniPlayerSlot = if (ui.track != null) {
-                {
-                    Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                        ImmersiveMiniPlayer(
-                            controller = controller,
-                            tier = tier,
-                            onExpand = { if (onOpenNowPlaying != null) onOpenNowPlaying() else expandedPlayer = true },
-                        )
+        FaserfGlassAmbientStage(modifier = modifier.fillMaxSize(), accentPrimary = ui.palette.vibrant, look = visualLook) {
+            FaserfMediaShell(
+                title = stringResource(R.string.media_music_title),
+                accentColor = musicAccent,
+                isTv = isTv,
+                onBack = {
+                    if (showAccountsSheet || showStudioSheet || showQueueSheet || showPluginsSheet) closeSidePanels() else onBack?.invoke()
+                },
+                tabs = tabs,
+                selectedTabId = activeTab.id,
+                onSelectTab = { id ->
+                    closeSidePanels()
+                    activeTab = MusicPhoneTab.entries.firstOrNull { it.id == id } ?: MusicPhoneTab.HOME
+                    if (id == MusicPhoneTab.LIBRARY.id) controller.refreshServerMusic()
+                },
+                sources = sources,
+                selectedSourceId = ui.activeProviderFilter.name,
+                onSelectSource = { name ->
+                    val filter = MusicProviderFilter.entries.firstOrNull { it.name == name } ?: MusicProviderFilter.ALL
+                    controller.setProviderFilter(filter)
+                    if (filter == MusicProviderFilter.JELLYFIN_EMBY) controller.refreshServerMusic()
+                },
+                sourceSheetTitle = "Music source",
+                isSyncing = ui.isLoadingCatalog,
+                actions = {
+                    IconButton(onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
+                        Icon(Icons.AutoMirrored.Rounded.QueueMusic, "Queue", tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
+                    }
+                    IconButton(onClick = { showCastPicker = true }) {
+                        Icon(Icons.Rounded.Cast, "Cast queue", tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                },
+                overflowMenuContent = { dismiss ->
+                    if (configStore != null) {
+                        DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Key, null) }, text = { Text("Accounts & Privacy") }, onClick = { dismiss(); closeSidePanels(); showAccountsSheet = true })
+                    }
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text("Studio & Audio Lab") }, onClick = { dismiss(); closeSidePanels(); showStudioSheet = true })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text("Emergency Spotify Web") }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.SPOTIFY })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text("Emergency YT Music Web") }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.YOUTUBE_MUSIC })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Shuffle, null) }, text = { Text(if (ui.shuffle) "Shuffle: On" else "Shuffle: Off") }, onClick = { dismiss(); controller.toggleShuffle() })
+                    DropdownMenuItem(leadingIcon = { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null) }, text = { Text("Repeat: ${ui.repeatMode}") }, onClick = { dismiss(); controller.cycleRepeatMode() })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(if (ui.amoledBlack) "Look: Classic Dark" else "Look: Immersive") }, onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(stringResource(R.string.mediahub_library_tools)) }, onClick = { dismiss(); showToolsSheet = true })
+                    if (configStore != null) {
+                        DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Extension, null) }, text = { Text(stringResource(R.string.mediahub_extensions_plugins)) }, onClick = { dismiss(); closeSidePanels(); showPluginsSheet = true })
+                    }
+                    if (onOpenSettings != null) {
+                        DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Settings, null) }, text = { Text(stringResource(R.string.media_configure)) }, onClick = { dismiss(); onOpenSettings() })
+                    }
+                },
+                miniPlayerSlot = if (ui.track != null) {
+                    {
+                        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+                            ImmersiveMiniPlayer(controller, tier, onExpand = { if (onOpenNowPlaying != null) onOpenNowPlaying() else expandedPlayer = true })
+                        }
+                    }
+                } else null,
+            ) {
+                MusicCastBar(bridge = controller.castBridge, onOpenPicker = { showCastPicker = true })
+                val musicAvail = configStore?.let { FeatureAvailabilityResolver.forFeature(it.current, "music") }
+                if (musicAvail != null && !musicAvail.available) {
+                    val activeLocale = LocalConfiguration.current.locales.get(0) ?: java.util.Locale.US
+                    val isDe = remember(activeLocale) { activeLocale.language.equals("de", ignoreCase = true) }
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.22f),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                            .clickable { onConfigureSection?.invoke(musicAvail.settingsSectionId) ?: onOpenSettings?.invoke() },
+                    ) {
+                        Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(musicAvail.localizedHint(isDe), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Text(if (isDe) "Konfigurieren" else "Configure", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
-            } else null,
-        ) {
-            MusicCastBar(bridge = controller.castBridge, onOpenPicker = { showCastPicker = true })
-            val musicAvail = configStore?.let { de.faserf.common.FeatureAvailabilityResolver.forFeature(it.current, "music") }
-            if (musicAvail != null && !musicAvail.available) {
-                val activeLocale = LocalConfiguration.current.locales.get(0) ?: java.util.Locale.US
-                val isDe = remember(activeLocale) { activeLocale.language.equals("de", ignoreCase = true) }
-                androidx.compose.material3.Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.20f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clickable { onConfigureSection?.invoke(musicAvail.settingsSectionId) ?: onOpenSettings?.invoke() },
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(musicAvail.localizedHint(isDe), color = MaterialTheme.colorScheme.onSurface, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        Text(if (isDe) "Konfigurieren" else "Configure", color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
-            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
-                when {
-                    showPluginsSheet && configStore != null -> de.faserf.mediahub.ui.MusicExtensionsStoreView(configStore = configStore)
-                    showQueueSheet -> QueueList(ui.queue, ui.track?.id, controller, onDone = { showQueueSheet = false })
-                    else -> androidx.compose.animation.AnimatedContent(
-                        targetState = activeTab,
-                        transitionSpec = {
-                            val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
-                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(190, easing = de.faserf.designsystem.motion.FaserfMotion.EaseEmphasized)) +
-                                androidx.compose.animation.slideInHorizontally(de.faserf.designsystem.motion.FaserfMotion.spatialStandard()) { dir * (it / 18) })
-                                .togetherWith(
-                                    androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(130)) +
-                                        androidx.compose.animation.slideOutHorizontally(androidx.compose.animation.core.tween(150)) { -dir * (it / 24) },
-                                )
-                        },
-                        label = "music_tab_transition",
-                    ) { tab ->
-                    when (tab) {
-                    MusicPhoneTab.HOME -> {
-                        val combined = (moodTracks +
-                            ui.providerShelves.flatMap { s -> s.items.map { it.toPlaybackTrack() } } +
-                            ui.homeShelves.flatMap { it.items } +
-                            ui.serverMusic.tracks +
-                            ui.libraryTracks)
-                            .filter { ui.activeProviderFilter.matchesTrack(it) }
-                            .distinctBy { "${it.source}:${it.id}" }
-
-                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            if (configStore != null && linkedAccountCount == 0) {
-                                de.faserf.mediahub.accounts.PhoneZeroAccountsBanner(onOpenAccounts = { activeTab = MusicPhoneTab.ACCOUNTS })
-                            }
-                            if (configStore != null && configStore.current.mediaHubConfigured && (combined.isNotEmpty() || !ui.catalogError.contains("401"))) {
-                                LazyRow(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentPadding = PaddingValues(end = 8.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    items(listOf("Focus", "Chill", "Workout", "Synth", "Energy")) { mood ->
-                                        FilterChip(
-                                            selected = activeMood == mood,
-                                            onClick = {
-                                                activeMood = mood
-                                                scope.launch {
-                                                    val shelf = SmartMusicRecommendationEngine.generateAiPlaylist(configStore.current, mood)
-                                                    moodTracks = shelf.items.map {
-                                                        PlaybackTrack(it.id, it.streamUrl, it.title, it.artist, it.album, it.artworkUrl, 0L, it.source)
-                                                    }.filter { it.uri.isNotBlank() }
-                                                }
-                                            },
-                                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
-                                            label = { Text(mood, maxLines = 1) },
-                                            shape = RoundedCornerShape(999.dp),
-                                        )
-                                    }
-                                }
-                            }
-                            if (ui.isLoadingCatalog && combined.isEmpty()) {
-                                FaserfVirtualLoadingSkeleton(isTv = isTv, style = VirtualSkeletonStyle.LIST)
-                            } else {
-                                val authExpired = ui.catalogError.contains("401") ||
-                                    ui.catalogError.contains("403") ||
-                                    ui.catalogError.contains("token", ignoreCase = true) ||
-                                    ui.catalogError.contains("auth", ignoreCase = true)
-                                if (authExpired && combined.isNotEmpty()) {
-                                    androidx.compose.material3.Surface(
-                                        color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.20f),
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth().clickable { onOpenSettings?.invoke() },
-                                    ) {
-                                        Text(
-                                            text = "Media Hub auth expired · Showing Jellyfin Music",
-                                            color = MaterialTheme.colorScheme.tertiary,
-                                            fontSize = 11.5.sp,
-                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-                                        )
-                                    }
-                                }
-                                DiscoverList(
-                                    tracks = combined,
-                                    error = ui.catalogError,
-                                    accentColor = musicAccent,
-                                    onPlay = { t, list -> controller.playTrack(t, list) },
-                                    onPlayNext = controller::playNext,
-                                    onAddToQueue = controller::addToQueue,
-                                    onRetry = {
-                                        controller.refreshHomeAndLibrary()
-                                        controller.refreshServerMusic()
+                Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)) {
+                    when {
+                        showAccountsSheet && configStore != null -> SheetPanel("Accounts & Privacy", { showAccountsSheet = false }) {
+                            PhoneConnectedAccountsTab(configStore, { onOpenSettings?.invoke() }) { if (it.ok) linkedAccountCount = it.connectedCount }
+                        }
+                        showStudioSheet -> SheetPanel("Studio, Replay & Audio Lab", { showStudioSheet = false }) {
+                            MusicStudioAndReplayTabView(controller = controller)
+                        }
+                        showPluginsSheet && configStore != null -> MusicExtensionsStoreView(configStore = configStore)
+                        showQueueSheet -> QueueList(ui.queue, ui.track?.id, controller, onDone = { showQueueSheet = false })
+                        else -> AnimatedContent(
+                            targetState = activeTab,
+                            transitionSpec = {
+                                val dir = if (targetState.ordinal >= initialState.ordinal) 1 else -1
+                                (fadeIn(tween(190, easing = FaserfMotion.EaseEmphasized)) + slideInHorizontally(FaserfMotion.spatialStandard()) { dir * (it / 18) })
+                                    .togetherWith(fadeOut(tween(130)) + slideOutHorizontally(tween(150)) { -dir * (it / 24) })
+                            },
+                            label = "music_tab_transition",
+                        ) { tab ->
+                            when (tab) {
+                                MusicPhoneTab.HOME -> PhoneHomeFeedBody(
+                                    ui = ui, controller = controller, configStore = configStore, isTv = isTv,
+                                    musicAccent = musicAccent, linkedAccountCount = linkedAccountCount,
+                                    activeMood = activeMood, moodTracks = moodTracks,
+                                    onMoodClick = { mood ->
+                                        activeMood = mood
+                                        configStore?.let { store ->
+                                            scope.launch {
+                                                val shelf = SmartMusicRecommendationEngine.generateAiPlaylist(store.current, mood)
+                                                moodTracks = shelf.items.map {
+                                                    PlaybackTrack(it.id, it.streamUrl, it.title, it.artist, it.album, it.artworkUrl, 0L, it.source)
+                                                }.filter { it.uri.isNotBlank() }
+                                            }
+                                        }
                                     },
-                                    onOpenSettings = onOpenSettings,
+                                    onOpenAccounts = { closeSidePanels(); showAccountsSheet = true },
+                                    onOpenPwa = { emergencyPwaService = it },
+                                    onAddToPlaylist = { playlistTargetTrack = it },
                                 )
+                                MusicPhoneTab.SEARCH -> PhoneSearchSection(
+                                    query = searchQuery, onQueryChange = { searchQuery = it },
+                                    onSearch = { controller.searchCatalog(it, ui.activeProviderFilter) },
+                                    fetchSuggestions = { q -> controller.fetchSearchSuggestions(q) },
+                                    recentSearches = ui.recentSearches, results = ui.searchResults,
+                                    error = ui.catalogError, accentColor = musicAccent,
+                                    onPlay = { t, list -> controller.playTrack(t, list) },
+                                    onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
+                                    onAddToPlaylist = { playlistTargetTrack = it },
+                                )
+                                MusicPhoneTab.LIBRARY -> PhoneLibraryTab(controller, onOpenCollection = { activeCollection = it }, onCreatePlaylistClick = { showCreatePlaylist = true })
+                                MusicPhoneTab.RADIO_PODS -> MusicRadioAndPodcastsTabView(controller = controller)
                             }
                         }
                     }
-                    MusicPhoneTab.SAMPLES -> MusicSamplesTabView(controller = controller)
-                    MusicPhoneTab.LIBRARY -> PhoneLibraryTab(
-                        controller = controller,
-                        onOpenCollection = { col -> activeCollection = col },
-                    )
-                    MusicPhoneTab.RADIO -> MusicRadioAndPodcastsTabView(controller = controller)
-                    MusicPhoneTab.STUDIO -> MusicStudioAndReplayTabView(controller = controller)
-                    MusicPhoneTab.ACCOUNTS -> if (configStore != null) {
-                        de.faserf.mediahub.accounts.PhoneConnectedAccountsTab(configStore, { onOpenSettings?.invoke() }) { if (it.ok) linkedAccountCount = it.connectedCount }
-                    }
-                    MusicPhoneTab.SEARCH -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        FaserfGlassSearchBar(searchQuery, { searchQuery = it }, { controller.searchCatalog(searchQuery, ui.activeProviderFilter) }, placeholder = "Search tracks, artists, albums")
-                        DiscoverList(ui.searchResults, ui.catalogError, musicAccent, { t, list -> controller.playTrack(t, list) }, controller::playNext, controller::addToQueue)
-                    }
-                    }
-                    }
+                }
+            }
+            if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
+            if (showCreatePlaylist) CreatePlaylistDialog({ p, n, d -> controller.createDirectPlaylist(p, n, d) }, { showCreatePlaylist = false })
+            playlistTargetTrack?.let { tr ->
+                AddToPlaylistSheet(
+                    track = tr, playlists = ui.directPlaylists,
+                    onSelectPlaylist = { pl -> controller.addTrackToDirectPlaylist(MusicSourceProvider.fromRaw(pl.provider), pl.id, tr) },
+                    onCreateNew = { showCreatePlaylist = true },
+                    onKeepOffline = { _ -> controller.keepPlaylistTracksOffline(ctx, listOf(tr)) },
+                    onDismiss = { playlistTargetTrack = null },
+                )
+            }
+            MusicDeepLinkPreviewDialog(controller, onOpenPlayer = { expandedPlayer = true }, onOpenTogether = { expandedPlayer = true })
+            if (showCastPicker) {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp), contentAlignment = Alignment.Center) {
+                    MusicCastPickerDialog(controller.castBridge, { controller.castCurrentQueueTo(it) }, { showCastPicker = false })
                 }
             }
         }
-        if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
-        MusicDeepLinkPreviewDialog(
-            controller = controller,
-            onOpenPlayer = { expandedPlayer = true },
-            onOpenTogether = { expandedPlayer = true },
-        )
-        if (showCastPicker) {
-            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp), contentAlignment = Alignment.Center) {
-                MusicCastPickerDialog(controller.castBridge, onSelectPeer = { controller.castCurrentQueueTo(it) }, onDismiss = { showCastPicker = false })
-            }
-        }
     }
-    }
+
     if (hasSubScreen) {
         PredictiveLayerPeekContainer(backState.progress, backState.swipeEdge, Modifier.fillMaxSize(), rememberIsReducedMotion(), underneathContent = musicRoot) {
             when {
-                expandedPlayer -> ImmersivePlayerOverlay(controller, tier, onCollapse = { expandedPlayer = false }, onCastClick = { expandedPlayer = false; showCastPicker = true })
-                activeArtist != null -> {
-                    val artist = activeArtist ?: return@PredictiveLayerPeekContainer
+                expandedPlayer -> ImmersivePlayerOverlay(controller, tier, { expandedPlayer = false }, { expandedPlayer = false; showCastPicker = true })
+                activeArtist != null -> activeArtist?.let { artist ->
                     MusicArtistDetailView(
-                        artist = artist, activeTrackId = ui.track?.id,
-                        onPlayTrack = { t, list -> controller.playTrack(t, list) },
+                        artist = artist, activeTrackId = ui.track?.id, onPlayTrack = { t, list -> controller.playTrack(t, list) },
                         onStartRadio = { controller.searchCatalog(artist.name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
                         onOpenAlbum = { album -> activeArtist = null; activeCollection = album },
                         onOpenSimilarArtist = { name -> controller.searchCatalog(name, ui.activeProviderFilter); activeArtist = null; activeTab = MusicPhoneTab.SEARCH },
                         onBack = { activeArtist = null }, isTv = isTv, handleBack = false,
                     )
                 }
-                activeCollection != null -> {
-                    val col = activeCollection ?: return@PredictiveLayerPeekContainer
-                    de.faserf.mediahub.ui.MusicCollectionDetailView(
-                        collection = col, activeTrackId = ui.track?.id,
-                        onPlayTrack = { t, list -> controller.playTrack(t, list) },
-                        onPlayNext = controller::playNext, onBack = { activeCollection = null }, handleBack = false,
-                    )
+                activeCollection != null -> activeCollection?.let { col ->
+                    MusicCollectionDetailView(col, ui.track?.id, { t, list -> controller.playTrack(t, list) }, controller::playNext, onBack = { activeCollection = null }, handleBack = false)
                 }
             }
         }
     } else musicRoot()
+}
+
+@Composable
+private fun SheetPanel(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
+        }
+        content()
+    }
+}
+
+@Composable
+private fun PhoneHomeFeedBody(
+    ui: NativePlayerUiState, controller: FaserfPlaybackController, configStore: EcosystemConfigStore?,
+    isTv: Boolean, musicAccent: Color, linkedAccountCount: Int?, activeMood: String,
+    moodTracks: List<PlaybackTrack>, onMoodClick: (String) -> Unit, onOpenAccounts: () -> Unit,
+    onOpenPwa: (EmergencyMediaService) -> Unit, onAddToPlaylist: (PlaybackTrack) -> Unit,
+) {
+    val combined = (moodTracks + ui.providerShelves.flatMap { s -> s.items.map { it.toPlaybackTrack() } } +
+        ui.homeShelves.flatMap { it.items } + ui.serverMusic.tracks + ui.libraryTracks)
+        .filter { ui.activeProviderFilter.matchesTrack(it) }.distinctBy { "${it.source}:${it.id}" }
+
+    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = 110.dp)) {
+        if (ui.suggestEmergencyPwa) {
+            item { EmergencyPwaSuggestionBanner(ui.activeProviderFilter, onOpenPwa, controller::dismissEmergencyPwaSuggestion) }
+        }
+        if (configStore != null && linkedAccountCount == 0) {
+            item { PhoneZeroAccountsBanner(onOpenAccounts = onOpenAccounts) }
+        }
+        if (configStore != null && configStore.current.mediaHubConfigured) {
+            item {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("Focus", "Chill", "Workout", "Synth", "Energy")) { mood ->
+                        FilterChip(
+                            selected = activeMood == mood, onClick = { onMoodClick(mood) },
+                            leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp)) },
+                            label = { Text(mood, maxLines = 1) }, shape = RoundedCornerShape(999.dp),
+                        )
+                    }
+                }
+            }
+        }
+        if (ui.isLoadingCatalog && combined.isEmpty()) {
+            item { FaserfVirtualLoadingSkeleton(isTv = isTv, style = VirtualSkeletonStyle.LIST) }
+        } else if (combined.isEmpty()) {
+            item {
+                FaserfServiceSetupCard(
+                    icon = Icons.Rounded.LibraryMusic, title = "Connect music sources",
+                    body = "Sign in to Spotify or YT Music in Accounts, or add Jellyfin/Emby in Settings.",
+                    primaryActionLabel = "Open Accounts", onPrimaryAction = onOpenAccounts,
+                    secondaryActionLabel = stringResource(R.string.media_retry),
+                    onSecondaryAction = { controller.refreshHomeAndLibrary(); controller.refreshServerMusic() },
+                    accentColor = musicAccent,
+                )
+            }
+        } else {
+            item { SpeedDialGrid(tracks = combined, onPlay = { t, list -> controller.playTrack(t, list) }) }
+            item {
+                QuickPicksSection(
+                    title = "Quick Picks", tracks = combined.drop(6).ifEmpty { combined },
+                    onPlay = { t, list -> controller.playTrack(t, list) },
+                    onPlayNext = controller::playNext, onAddToQueue = controller::addToQueue,
+                    onAddToPlaylist = onAddToPlaylist,
+                )
+            }
+            items(ui.providerShelves, key = { "ps:${it.id}" }) { shelf ->
+                HorizontalShelfCarousel(shelf.title, shelf.items.map { it.toPlaybackTrack() }) { t, list -> controller.playTrack(t, list) }
+            }
+            items(ui.homeShelves, key = { "hs:${it.id}" }) { shelf ->
+                HorizontalShelfCarousel(shelf.title, shelf.items) { t, list -> controller.playTrack(t, list) }
+            }
+        }
+    }
 }
