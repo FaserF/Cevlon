@@ -200,8 +200,6 @@ internal fun PhoneDrawerGridPage(
         }
     }
 
-    val itemAnimMod: Modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween())
-
     Column(modifier = modifier.fillMaxSize()) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyVerticalGrid(
@@ -284,7 +282,7 @@ internal fun PhoneDrawerGridPage(
                             onLongClick = { rect -> onLongPressApp(entry, rect) },
                             onDragAppToHome = onDragAppToHome,
                             unavailable = unavail != null,
-                            modifier = itemAnimMod,
+                            modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                         )
                     }
                 }
@@ -309,7 +307,7 @@ internal fun PhoneDrawerGridPage(
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                         onDragAppToHome = onDragAppToHome,
                         unavailable = unavail != null,
-                        modifier = itemAnimMod,
+                        modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                     )
                 }
             }

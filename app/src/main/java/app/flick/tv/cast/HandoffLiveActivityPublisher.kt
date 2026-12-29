@@ -71,6 +71,7 @@ class HandoffLiveActivityPublisher(
             MediaControlKind.VIDEO_YT -> "video_youtube"
             MediaControlKind.MOVIE_SERIES -> "video_cinema"
             MediaControlKind.PODCAST -> "music_audio"
+            MediaControlKind.LIVE_TV -> "live_tv"
             MediaControlKind.TV_REMOTE_GENERIC -> "virtual_app"
         }
         val payload = JSONObject()

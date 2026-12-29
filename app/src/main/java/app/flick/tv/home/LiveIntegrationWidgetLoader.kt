@@ -387,7 +387,7 @@ internal suspend fun loadDbfWidgetBoard(
             baseUrlProvider = { cleanBase },
             defaultDataSourceProvider = { dataSource.ifBlank { "auto" } },
         ).fetchDepartures(station, limit = 8).getOrNull()
-            ?.takeIf { it.departures.isNotEmpty() } ?: return@use null
+            ?.takeIf { it.departures.isNotEmpty() } ?: return@runCatching null
         val legacyBoard = de.faserf.integration.transit.TransitStationBoard(
             station = board.station,
             departures = board.departures.map { dep ->

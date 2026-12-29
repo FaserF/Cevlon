@@ -277,7 +277,8 @@ fun PhoneExpandedMediaSheet(
                             Text(formatPlaybackSpeed(active.playbackSpeed))
                         }
                     }
-                    MediaControlKind.TV_REMOTE_GENERIC -> {
+                    MediaControlKind.TV_REMOTE_GENERIC,
+                    MediaControlKind.LIVE_TV -> {
                         IconButton(onClick = { onVolumeStep(-1) }, modifier = Modifier.size(48.dp)) {
                             Icon(Icons.AutoMirrored.Rounded.VolumeDown, "Volume down", modifier = Modifier.size(28.dp))
                         }
