@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -69,6 +70,8 @@ internal fun TvSplitHeroStage(
     onHeroFocusChanged: (Boolean) -> Unit,
     heroModifier: Modifier = Modifier,
     mediaCardPlayFocusModifier: Modifier = Modifier,
+    onMediaCardFocusChanged: (Boolean) -> Unit = {},
+    onMediaVerticalZoneChanged: (canMoveUpInside: Boolean, canMoveDownInside: Boolean) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val showMedia = envelope.isActive && mediaActions != null
@@ -80,6 +83,9 @@ internal fun TvSplitHeroStage(
     val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
     val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
     val mediaPlayRequester = remember { FocusRequester() }
+    LaunchedEffect(showMedia) {
+        if (!showMedia) onMediaVerticalZoneChanged(false, false)
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -111,7 +117,7 @@ internal fun TvSplitHeroStage(
                     backdropSlot = heroCardBackdropSlot(resolvedArtwork),
                     artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
                     playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { onMediaCardFocusChanged(it.hasFocus) },
                 )
             }
         }
