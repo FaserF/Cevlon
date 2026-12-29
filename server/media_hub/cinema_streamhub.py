@@ -12,6 +12,12 @@ import httpx
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import JSONResponse
 
+from .cinema_streamhub_normalize import (
+    CANONICAL_EVENING_PRESETS,
+    build_offline_recommendations,
+    normalize_evening_payload,
+    normalize_preset,
+)
 from .cinema_watch_party import pick_cinema_server, resolve_cinema_user_id
 from .jellyfin_auth import jellyfin_auth_headers
 
@@ -30,14 +36,24 @@ def clear_streamhub_caches() -> None:
     _evening_cache.clear()
 
 
-def _fallback_evening_payload(preset: str, *, configured: bool, reason: str = "") -> dict[str, Any]:
+def _fallback_evening_payload(
+    preset: str,
+    *,
+    configured: bool,
+    reason: str = "",
+    items: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    norm_preset = normalize_preset(preset)
+    fallback_items = items or []
     return {
         "configured": configured,
         "plugin_available": False,
         "fallback": True,
-        "presetId": preset,
-        "availablePresets": [],
-        "items": [],
+        "presetId": norm_preset,
+        "availablePresets": [dict(p) for p in CANONICAL_EVENING_PRESETS],
+        "items": fallback_items,
+        "localLibraryPicks": fallback_items,
+        "seerrDiscoveryPicks": [],
         "catchUpEpisodes": [],
         "fromCache": False,
         "detail": reason or "StreamHub plugin not installed.",
@@ -63,28 +79,48 @@ async def _fetch_evening_upstream(
     preset: str,
     limit: int,
     user_id: str,
+    force_refresh: bool = False,
 ) -> tuple[int, dict[str, Any]]:
+    norm_preset = normalize_preset(preset)
     headers = jellyfin_auth_headers(srv["api_key"])
     async with httpx.AsyncClient(timeout=10.0) as client:
         uid = user_id or await resolve_cinema_user_id(client, srv)
-        params: dict[str, Any] = {"preset": preset, "limit": limit}
+        params: dict[str, Any] = {"preset": norm_preset, "count": limit, "limit": limit}
         if uid:
             params["userId"] = uid
+        if force_refresh:
+            params["forceRefresh"] = "true"
         resp = await client.get(f"{srv['url']}/StreamHub/Recommendations/EveningFeed", headers=headers, params=params)
-    if resp.status_code in _PLUGIN_MISSING_STATUS:
-        return resp.status_code, _fallback_evening_payload(preset, configured=True)
+        if resp.status_code in _PLUGIN_MISSING_STATUS:
+            fallback_items: list[dict[str, Any]] = []
+            if uid:
+                try:
+                    items_resp = await client.get(
+                        f"{srv['url']}/Users/{uid}/Items",
+                        headers=headers,
+                        params={
+                            "Recursive": "true",
+                            "IncludeItemTypes": "Movie,Series",
+                            "Filters": "IsUnplayed",
+                            "Fields": "Genres,CommunityRating,ProductionYear",
+                            "Limit": str(max(limit * 2, 24)),
+                        },
+                    )
+                    if items_resp.status_code == 200:
+                        items_json = items_resp.json()
+                        raw_items = items_json.get("Items") if isinstance(items_json, dict) else []
+                        if isinstance(raw_items, list):
+                            fallback_items = build_offline_recommendations(raw_items, preset=norm_preset, limit=limit)
+                except (httpx.HTTPError, ValueError) as exc:
+                    _LOGGER.debug("Offline faserf-ai-core fallback skipped: %s", exc)
+            return resp.status_code, _fallback_evening_payload(norm_preset, configured=True, items=fallback_items)
     resp.raise_for_status()
     data = resp.json() if resp.content else {}
     if not isinstance(data, dict):
         data = {"items": []}
-    data.setdefault("configured", True)
-    data.setdefault("plugin_available", True)
-    data.setdefault("presetId", preset)
-    data.setdefault("items", [])
-    data.setdefault("catchUpEpisodes", [])
-    data.setdefault("availablePresets", [])
-    data["fromCache"] = False
-    return 200, data
+    normalized = normalize_evening_payload(data, preset=norm_preset)
+    normalized["fromCache"] = False
+    return 200, normalized
 
 
 async def _refresh_evening_bg(
@@ -114,10 +150,11 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
         server_id: str = "",
         user_id: str = "",
     ) -> dict[str, Any]:
+        norm_preset = normalize_preset(preset)
         srv = pick_cinema_server(state, server_id)
         if srv is None:
-            return _fallback_evening_payload(preset, configured=False, reason="No Cinema server configured.")
-        cache_key = (str(srv["id"]), preset.strip() or "all", int(limit), user_id.strip())
+            return _fallback_evening_payload(norm_preset, configured=False, reason="No Cinema server configured.")
+        cache_key = (str(srv["id"]), norm_preset, int(limit), user_id.strip())
         now = time.monotonic()
         cached = _evening_cache.get(cache_key)
         if not force_refresh and cached is not None:
@@ -126,12 +163,14 @@ def attach_streamhub_routes(router: APIRouter, state: Any, get_user: Any) -> Non
             if age < EVENING_FRESH_TTL_S:
                 return {**payload, "fromCache": True, "stale": False}
             if age < EVENING_STALE_TTL_S:
-                task = asyncio.create_task(_refresh_evening_bg(cache_key, srv, preset, limit, user_id))
+                task = asyncio.create_task(_refresh_evening_bg(cache_key, srv, norm_preset, limit, user_id))
                 _bg_tasks.add(task)
                 task.add_done_callback(_bg_tasks.discard)
                 return {**payload, "fromCache": True, "stale": True}
         try:
-            status, payload = await _fetch_evening_upstream(srv, preset=preset, limit=limit, user_id=user_id)
+            status, payload = await _fetch_evening_upstream(
+                srv, preset=norm_preset, limit=limit, user_id=user_id, force_refresh=force_refresh
+            )
         except (httpx.HTTPError, ValueError) as exc:
             _LOGGER.warning("StreamHub evening feed error: %s", exc)
             if cached is not None:

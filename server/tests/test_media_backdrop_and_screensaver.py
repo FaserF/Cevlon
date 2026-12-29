@@ -157,3 +157,60 @@ def test_sync_ha_entities_prefers_template_filtering() -> None:
         aliases = asyncio.run(smart_home.sync_ha_entities_from_mcp())
     mock_tpl.assert_awaited_once()
     assert aliases.get("floor lamp") == "light.floor_lamp"
+
+
+def test_launcher_wallpapers_prefer_streamhub_and_fallback_cleanly() -> None:
+    from server.hermes_hub import tv_launcher_wallpaper
+
+    tv_launcher_wallpaper._ITEMS_CACHE["ts"] = 0.0
+    tv_launcher_wallpaper._ITEMS_CACHE["items"] = {}
+    sh_jf = [
+        {
+            "id": "jf_sh_1",
+            "source": "jellyfin",
+            "badge": "FÜR DICH • 95%",
+            "title": "Frieren",
+            "backdrop_url": "http://jf/Items/1/Images/Backdrop/0",
+            "needs_jf_auth": True,
+        }
+    ]
+    sh_seerr = [
+        {
+            "id": "seerr_sh_tv_99",
+            "source": "seerr",
+            "badge": "SEERR FÜR DICH • 88%",
+            "title": "Andor",
+            "backdrop_url": "https://img.example/andor.jpg",
+            "needs_jf_auth": False,
+        }
+    ]
+    with (
+        patch.object(
+            tv_launcher_wallpaper,
+            "fetch_streamhub_wallpaper_items",
+            new=AsyncMock(return_value=(sh_jf, sh_seerr)),
+        ),
+        patch.object(tv_launcher_wallpaper, "_fetch_jellyfin_items", new=AsyncMock(return_value=[])) as mock_raw_jf,
+        patch.object(tv_launcher_wallpaper, "_fetch_seerr_items", new=AsyncMock(return_value=[])) as mock_raw_seerr,
+    ):
+        items = asyncio.run(tv_launcher_wallpaper.get_launcher_wallpaper_items(force=True))
+    assert [it["title"] for it in items] == ["Frieren", "Andor"]
+    mock_raw_jf.assert_not_awaited()
+    mock_raw_seerr.assert_not_awaited()
+
+    tv_launcher_wallpaper._ITEMS_CACHE["ts"] = 0.0
+    tv_launcher_wallpaper._ITEMS_CACHE["items"] = {}
+    raw_jf = [{"id": "jf_raw", "source": "jellyfin", "title": "Raw Movie"}]
+    with (
+        patch.object(
+            tv_launcher_wallpaper,
+            "fetch_streamhub_wallpaper_items",
+            new=AsyncMock(return_value=([], [])),
+        ),
+        patch.object(tv_launcher_wallpaper, "_fetch_jellyfin_items", new=AsyncMock(return_value=raw_jf)) as fb_jf,
+        patch.object(tv_launcher_wallpaper, "_fetch_seerr_items", new=AsyncMock(return_value=[])) as fb_seerr,
+    ):
+        fallback_items = asyncio.run(tv_launcher_wallpaper.get_launcher_wallpaper_items(force=True))
+    assert [it["title"] for it in fallback_items] == ["Raw Movie"]
+    fb_jf.assert_awaited_once()
+    fb_seerr.assert_awaited_once()
