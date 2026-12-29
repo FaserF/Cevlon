@@ -80,6 +80,7 @@ internal object TvCompanionWsHandler {
                         else JSONObject().put("ok", true).put("released", keyName)
                     }
                     "launch", "app_launch" -> actions.launchApp(msg.optString("package"))
+                    "media_cmd" -> actions.handleMediaCommand(msg)
                     "ping" -> JSONObject().put("ok", true).put("type", "pong")
                     else -> JSONObject().put("ok", false)
                 }
