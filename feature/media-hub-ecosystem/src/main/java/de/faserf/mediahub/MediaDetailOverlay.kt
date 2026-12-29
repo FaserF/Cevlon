@@ -280,7 +280,7 @@ fun MediaDetailOverlay(
                             onClick = onRequestSeerr,
                         )
                         DetailActionButton(
-                            label = if (isDe) "In Cinema öffnen" else "Open Cinema",
+                            label = if (isDe) "In Media öffnen" else "Open Media",
                             icon = Icons.Default.Tv,
                             onClick = onPlayPrimary,
                         )

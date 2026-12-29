@@ -42,7 +42,7 @@ internal fun buildCinemaSection(
         id = "cinema_engine",
         title = "Engine & Rendering",
         entries = listOf(
-            SettingsEntry.Action("open_cinema_hub", "Open Cinema", "Movies, series, Live TV EPG, Seerr requests & downloads", iconKey = "cinema", iconTint = SettingsTone.PRIMARY, onClick = onOpenCinema),
+            SettingsEntry.Action("open_cinema_hub", "Open Media", "Movies, series, Live TV EPG, Seerr requests & downloads", iconKey = "cinema", iconTint = SettingsTone.PRIMARY, onClick = onOpenCinema),
             SettingsEntry.SingleChoice(
                 "cinema_engine_backend", "Playback Engine", selectedId = cinema.playbackEngine.wireName,
                 options = listOf(

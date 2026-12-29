@@ -76,11 +76,11 @@ internal object HermesMediaCommandParser {
         }
         videoSearchRegex.find(q)?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }?.let { videoQuery ->
             return HermesCommandResult(
-                badge = "VIDEO SEARCH",
-                title = "Video: \"$videoQuery\"",
-                body = "Suche im nativen Video Hub (YouTube).",
+                badge = "MEDIA",
+                title = "Videos: \"$videoQuery\"",
+                body = "Suche im Media-Bereich (YouTube).",
                 accentHex = "#FB7185",
-                actions = listOf(HermesActionChip("Search Video", "search_video", videoQuery)),
+                actions = listOf(HermesActionChip("Search Videos", "search_video", videoQuery)),
                 autoExecuted = true,
             )
         }
@@ -88,11 +88,11 @@ internal object HermesMediaCommandParser {
             ?.takeIf { it.isNotBlank() && !it.startsWith("mode", ignoreCase = true) && !it.startsWith("modus", ignoreCase = true) }
             ?.let { cinemaQuery ->
             return HermesCommandResult(
-                badge = "CINEMA SEARCH",
-                title = "Cinema: \"$cinemaQuery\"",
-                body = "Durchsuche alle verbundenen Cinema-Server & Seerr.",
+                badge = "MEDIA",
+                title = "Media: \"$cinemaQuery\"",
+                body = "Durchsuche alle verbundenen Medienserver & Seerr.",
                 accentHex = "#818CF8",
-                actions = listOf(HermesActionChip("Search Cinema", "search_cinema", cinemaQuery)),
+                actions = listOf(HermesActionChip("Search Media", "search_cinema", cinemaQuery)),
                 autoExecuted = true,
             )
         }

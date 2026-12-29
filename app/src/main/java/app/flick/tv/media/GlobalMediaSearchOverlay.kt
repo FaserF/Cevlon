@@ -121,7 +121,7 @@ fun GlobalMediaSearchOverlay(
         TvSearchField(
             query = query,
             onQueryChange = { query = it },
-            placeholder = "Search Cinema, YouTube, Music, Streaming, Live TV & Apps…",
+            placeholder = "Search Media, YouTube, Music, Live TV & Apps…",
             focusRequester = searchFocus,
             onSubmit = { runCatching { firstChipFocus.requestFocus() } },
             onMoveDown = { runCatching { firstChipFocus.requestFocus() } },
@@ -158,7 +158,7 @@ fun GlobalMediaSearchOverlay(
                 fontSize = 13.sp,
             )
             result.isEmpty -> Text(
-                "No results across Cinema, Video, Music, Streaming, or Apps for \"${query.trim()}\".",
+                "No results across Media, Music, Streaming, or Apps for \"${query.trim()}\".",
                 color = FaserfDarkColors.TextMuted,
                 fontSize = 13.sp,
             )

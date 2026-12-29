@@ -76,21 +76,21 @@ object PhoneShortcuts {
     private fun virtualShortcutsFor(context: Context, pkg: String): List<PhoneShortcutInfo> {
         val list = when (pkg) {
             VirtualApps.LAUNCHER_PKG, VirtualApps.SETTINGS_PKG -> listOf(
-                Triple("v_remote", "TV Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
+                Triple("v_remote", "Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
                 Triple("v_dns", "Private DNS", "faserf-app://private_dns") to R.drawable.ic_virtual_settings,
                 Triple("v_updates", "Fleet Updates", "faserf-app://updates") to R.drawable.ic_virtual_settings,
             )
             VirtualApps.CINEMA_PKG -> listOf(
-                Triple("v_music", "Switch to Music", "faserf-app://music") to R.drawable.ic_virtual_music,
-                Triple("v_video", "Video Hub", "faserf-app://video") to R.drawable.ic_virtual_video,
+                Triple("v_music", "Music", "faserf-app://music") to R.drawable.ic_virtual_music,
+                Triple("v_video", "Videos", "faserf-app://video") to R.drawable.ic_virtual_video,
             )
             VirtualApps.MUSIC_PKG, VirtualApps.MEDIA_HUB_PKG -> listOf(
-                Triple("v_cinema", "Open Cinema", "faserf-app://cinema") to R.drawable.ic_virtual_cinema,
-                Triple("v_remote", "TV Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
+                Triple("v_cinema", "Media", "faserf-app://media") to R.drawable.ic_virtual_cinema,
+                Triple("v_remote", "Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
             )
             VirtualApps.HERMES_PKG -> listOf(
-                Triple("v_ha", "Smart Home", "faserf-app://settings") to R.drawable.ic_virtual_settings,
-                Triple("v_remote", "TV Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
+                Triple("v_ha", "Home Controls", "faserf-app://settings") to R.drawable.ic_virtual_settings,
+                Triple("v_remote", "Remote", "faserf-app://tv_remote") to R.drawable.ic_virtual_remote,
             )
             else -> emptyList()
         }

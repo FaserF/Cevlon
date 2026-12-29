@@ -147,7 +147,7 @@ data class TvSystemSettingsSnapshot(
 data class CevlonTvUiState(
     val hero: TvHeroModel = TvHeroModel(
         title = "Cevlon TV",
-        subtitle = "Unified Cinema, Music, Home Assistant & Plugins across every screen.",
+        subtitle = "Unified Media, Music, Home Assistant & Plugins across every screen.",
     ),
     val dockApps: List<TvAppTileModel> = emptyList(),
     val allApps: List<TvAppTileModel> = emptyList(),
