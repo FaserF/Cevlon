@@ -240,7 +240,7 @@ jobs:
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "tv"
-      emulator_api_level: "34"
+      emulator_api_level: "36"
       enable_emulator_fallback: true
       runner: "ubuntu-latest"
       strict: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
