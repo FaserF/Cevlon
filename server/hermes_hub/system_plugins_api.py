@@ -14,7 +14,14 @@ from aiohttp import web
 from . import __version__
 from .auth import request_user
 from .system_plugins_lifecycle import get_lifecycle_manager
-from .system_plugins_tier2 import TIER2_SLUGS, dispatch_tier2_action, read_tier2_state
+from .system_plugins_tier2 import (
+    TIER2_SLUGS,
+    dispatch_tier2_action,
+    load_system_plugin_store,
+    read_tier2_state,
+    save_system_plugin_store,
+)
+from .system_plugins_tier3 import TIER3_SLUGS, dispatch_tier3_action, read_tier3_state
 from .update_engine_api import _serialize_ha_update_item, get_update_engine
 
 log = logging.getLogger("hub.system_plugins")
@@ -32,10 +39,9 @@ CORE_SYSTEM_SLUGS: frozenset[str] = (
         }
     )
     | TIER2_SLUGS
+    | TIER3_SLUGS
 )
 _START_TIME = time.monotonic()
-_ACTIVE_THEME = "midnight"
-_REPAIRS_IGNORED: set[str] = set()
 
 
 def _plugins_dir() -> Path:
@@ -136,6 +142,7 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "diagnostics":
         pdir_ok = _plugins_dir().is_dir()
+        ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
         return {
             "slug": slug,
             "entities": {
@@ -145,7 +152,7 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "version": __version__,
             "uptime_seconds": int(time.monotonic() - _START_TIME),
             "plugins_dir_available": pdir_ok,
-            "ignored_repairs": sorted(_REPAIRS_IGNORED),
+            "ignored_repairs": ignored,
             "lifecycle": get_lifecycle_manager().get_lifecycle_status(),
         }
     if slug == "universal-search":
@@ -162,13 +169,16 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             },
         }
     if slug == "themes":
+        active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
         return {
             "slug": slug,
-            "entities": {"sensor.cevlon_active_theme": _ACTIVE_THEME},
+            "entities": {"sensor.cevlon_active_theme": active_theme},
             "available_themes": ["midnight", "graphite", "warm"],
         }
     if slug in TIER2_SLUGS:
         return read_tier2_state(slug)
+    if slug in TIER3_SLUGS:
+        return read_tier3_state(slug)
     return None
 
 
@@ -214,7 +224,6 @@ async def _dispatch_update_action(action: str, body: dict[str, Any]) -> web.Resp
 
 @system_plugins_routes.post("/api/v1/system-plugins/{slug}/actions/{action}")
 async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
-    global _ACTIVE_THEME
     if not request_user(request):
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
     slug = request.match_info["slug"]
@@ -231,6 +240,8 @@ async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
         return await _dispatch_update_action(action, body)
     if slug in TIER2_SLUGS:
         return dispatch_tier2_action(slug, action, body)
+    if slug in TIER3_SLUGS:
+        return dispatch_tier3_action(slug, action, body)
     if slug == "backup":
         if action == "backup.list":
             return web.json_response({"ok": True, "backups": _list_backups()})
@@ -247,16 +258,21 @@ async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
         if action in {"diagnostics.check_health", "diagnostics.collect"}:
             return web.json_response({"ok": True, "state": await _read_state("diagnostics")})
         if action == "repairs.list":
-            return web.json_response({"ok": True, "repairs": [], "ignored": sorted(_REPAIRS_IGNORED)})
+            ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
+            return web.json_response({"ok": True, "repairs": [], "ignored": ignored})
         if action == "repairs.ignore":
             rid = str(body.get("repair_id") or "").strip()
             if not rid:
                 return web.json_response({"ok": False, "error": "missing repair_id"}, status=400)
+            store = load_system_plugin_store()
+            ignored_set = set(store.get("repairs_ignored") or [])
             if body.get("ignore", True):
-                _REPAIRS_IGNORED.add(rid)
+                ignored_set.add(rid)
             else:
-                _REPAIRS_IGNORED.discard(rid)
-            return web.json_response({"ok": True, "ignored": sorted(_REPAIRS_IGNORED)})
+                ignored_set.discard(rid)
+            store["repairs_ignored"] = sorted(ignored_set)
+            save_system_plugin_store(store)
+            return web.json_response({"ok": True, "ignored": store["repairs_ignored"]})
     if slug == "universal-search" and action in {"search.query", "search.reindex"}:
         return web.json_response({"ok": True, "action": action, "query": str(body.get("query") or ""), "results": []})
     if slug == "wallpaper-screensaver" and action in {
@@ -271,8 +287,11 @@ async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
             tid = str(body.get("theme_id") or "").strip().lower()
             if tid not in {"midnight", "graphite", "warm"}:
                 return web.json_response({"ok": False, "error": "invalid theme_id"}, status=400)
-            _ACTIVE_THEME = tid
-            return web.json_response({"ok": True, "active_theme": _ACTIVE_THEME})
+            store = load_system_plugin_store()
+            store["active_theme"] = tid
+            save_system_plugin_store(store)
+            return web.json_response({"ok": True, "active_theme": tid})
         if action in {"theme.reload", "theme.export", "theme.import"}:
-            return web.json_response({"ok": True, "action": action, "active_theme": _ACTIVE_THEME})
+            active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
+            return web.json_response({"ok": True, "action": action, "active_theme": active_theme})
     return web.json_response({"ok": False, "error": f"unknown action '{action}' for '{slug}'"}, status=404)
