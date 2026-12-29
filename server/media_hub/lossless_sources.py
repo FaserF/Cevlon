@@ -69,9 +69,13 @@ def decrypt_saavn_url(encrypted_url: str, quality: str = "320") -> str:
         from cryptography.hazmat.primitives.padding import PKCS7
 
         key24 = _SAAVN_DES_KEY * 3
-        cipher = Cipher(TripleDES(key24), modes.ECB())
-        decryptor = cipher.decryptor()
-        padded = decryptor.update(base64.b64decode(raw)) + decryptor.finalize()
+        ct = base64.b64decode(raw)
+        zero_iv = b"\x00" * 8
+        padded_parts: list[bytes] = []
+        for offset in range(0, len(ct), 8):
+            decryptor = Cipher(TripleDES(key24), modes.CBC(zero_iv)).decryptor()
+            padded_parts.append(decryptor.update(ct[offset : offset + 8]) + decryptor.finalize())
+        padded = b"".join(padded_parts)
         unpadder = PKCS7(64).unpadder()
         plain = (unpadder.update(padded) + unpadder.finalize()).decode("utf-8", errors="replace")
     except Exception as exc:  # noqa: BLE001

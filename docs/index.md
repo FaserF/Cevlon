@@ -10,7 +10,7 @@ order: 1
   <div class="wt-doc-hero__actions">
     <a class="wt-doc-btn wt-doc-btn--primary" href="https://faserf.github.io/cevlon/demo/">Try Live Demo Studio</a>
     <a class="wt-doc-btn" href="https://faserf.github.io/cevlon/store/">Browse {{plugins.total}} Plugins</a>
-    <a class="wt-doc-btn" href="../SETUP.md">Setup Guide</a>
+    <a class="wt-doc-btn" href="https://github.com/FaserF/Cevlon/blob/main/SETUP.md">Setup Guide</a>
   </div>
 </div>
 
@@ -45,22 +45,22 @@ order: 1
 ## Start Here
 
 <div class="wt-doc-grid">
-  <a class="wt-doc-card" href="../SETUP.md">
+  <a class="wt-doc-card" href="https://github.com/FaserF/Cevlon/blob/main/SETUP.md">
     <span class="wt-doc-card__badge">Quickstart</span>
     <span class="wt-doc-card__title">Setup Guide</span>
     <span class="wt-doc-card__desc">Standalone vs. Docker Hub, hardware recommendations, HA OIDC SSO, and ADB bootstrap.</span>
   </a>
-  <a class="wt-doc-card" href="features-and-virtual-apps.md">
+  <a class="wt-doc-card" href="features-and-virtual-apps/">
     <span class="wt-doc-card__badge">{{virtual_apps.total}} Apps</span>
     <span class="wt-doc-card__title">Features &amp; Virtual Apps</span>
     <span class="wt-doc-card__desc">Complete catalog of Core &amp; Hermes domain apps, TV dock, overlays, and deep links.</span>
   </a>
-  <a class="wt-doc-card" href="../ARCHITECTURE.md">
+  <a class="wt-doc-card" href="https://github.com/FaserF/Cevlon/blob/main/ARCHITECTURE.md">
     <span class="wt-doc-card__badge">Architecture</span>
     <span class="wt-doc-card__title">Module &amp; System Map</span>
     <span class="wt-doc-card__desc">Shared Android/Desktop/Server architecture, Mermaid topology, and security boundaries.</span>
   </a>
-  <a class="wt-doc-card" href="reference/plugins-catalog.md">
+  <a class="wt-doc-card" href="reference/plugins-catalog/">
     <span class="wt-doc-card__badge">Live · {{plugins.total}}</span>
     <span class="wt-doc-card__title">Plugins Catalog</span>
     <span class="wt-doc-card__desc">Auto-generated index of all {{plugins.total}} plugins ({{plugins.core_os}} core OS, {{plugins.default_on}} default-on, {{plugins.opt_in}} opt-in).</span>

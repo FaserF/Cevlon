@@ -29,11 +29,12 @@ describe("FaserF v12.3 UI/UX contract", () => {
     expect(groups.some((g) => g.id === "system")).toBe(true);
   });
 
-  it("maps legacy settings sections into the 4 unified groups", () => {
+  it("maps legacy settings sections into the 5 unified groups", () => {
     expect(UNIFIED_WEB_SETTINGS_GROUPS.map((g) => g.id)).toEqual([
       "general",
       "appearance",
       "connections",
+      "plugins_updates",
       "advanced",
     ]);
     expect(classifyLegacySectionId("launcher_settings")).toBe("general");

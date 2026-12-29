@@ -5,7 +5,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any
 
-from Crypto.Cipher import Blowfish
+from cryptography.hazmat.decrepit.ciphers.algorithms import Blowfish
+from cryptography.hazmat.primitives.ciphers import Cipher, modes
 
 
 @dataclass(frozen=True)
@@ -51,8 +52,8 @@ def decrypt_bytes(data: bytes, transform: PatternTransform) -> bytes:
     for idx in range(total_complete):
         chunk = data[idx * seg : (idx + 1) * seg]
         if idx % transform.every == transform.offset:
-            cipher = Blowfish.new(transform.key, Blowfish.MODE_CBC, iv=transform.iv)
-            out.extend(cipher.decrypt(chunk))
+            decryptor = Cipher(Blowfish(transform.key), modes.CBC(transform.iv)).decryptor()
+            out.extend(decryptor.update(chunk) + decryptor.finalize())
         else:
             out.extend(chunk)
     remainder = len(data) % seg

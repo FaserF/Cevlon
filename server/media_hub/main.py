@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import os
+import tempfile
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -57,7 +58,20 @@ from .users import UserStateManager
 from .vault import ProviderVault
 from .watch_party_relay import build_watch_party_relay_router
 
-DATA_DIR = Path(os.getenv("DATA_DIR", "/data"))
+
+def _resolve_data_dir() -> Path:
+    explicit = (os.getenv("DATA_DIR") or os.getenv("HUB_DATA_DIR") or "").strip()
+    if explicit:
+        return Path(explicit)
+    default_dir = Path("/data")
+    if (default_dir.exists() and os.access(default_dir, os.W_OK)) or (
+        not default_dir.exists() and os.access(default_dir.parent, os.W_OK)
+    ):
+        return default_dir
+    return Path(tempfile.gettempdir()) / "cevlon-media-hub"
+
+
+DATA_DIR = _resolve_data_dir()
 PORT = int(os.getenv("PORT", str(DEFAULT_PORT)))
 APP_VERSION = os.getenv("APP_VERSION", "1.0.0")
 STATIC_DIR = Path(__file__).parent / "static"

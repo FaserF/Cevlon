@@ -11,12 +11,12 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@faserf/addon-ui": "^12.5.0",
-    "@faserf/notifications": "^12.5.0",
-    "@faserf/pwa-core": "^12.5.0",
-    "@faserf/tokens": "^12.5.0",
-    "@faserf/ui-core": "^12.5.0",
-    "@faserf/update-client": "^12.5.0",
+    "@faserf/addon-ui": "^12.6.0",
+    "@faserf/notifications": "^12.6.0",
+    "@faserf/pwa-core": "^12.6.0",
+    "@faserf/tokens": "^12.6.0",
+    "@faserf/ui-core": "^12.6.0",
+    "@faserf/update-client": "^12.6.0",
     "framer-motion": "^11.15.0",
     "lit": "^3.3.0",
     "lucide-react": "^0.469.0",
