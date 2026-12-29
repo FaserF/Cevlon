@@ -72,10 +72,17 @@ internal fun CinemaPlayerOverlayHost(
         val nextPrompt = state.nextEpisodePrompt
         if (nextPrompt != null) {
             val left = nextPrompt.countdownSeconds.coerceIn(0, 10)
+            val continuity = nextPrompt.continuity
+            val nextTitle = nextPrompt.episode?.name
+                ?: continuity?.badgeLabel?.takeIf(String::isNotBlank)
+                ?: "Next Episode"
+            val nextSubtitle = continuity?.let {
+                it.playerBannerHint.ifBlank { it.badgeLabel }.takeIf(String::isNotBlank)
+            }
             NetflixUpNextOverlay(
                 visible = true,
-                nextTitle = nextPrompt.episode?.title ?: nextPrompt.continuity?.title ?: "Next Episode",
-                nextSubtitle = nextPrompt.continuity?.subtitle,
+                nextTitle = nextTitle,
+                nextSubtitle = nextSubtitle,
                 countdownSec = left,
                 countdownProgress = ((10 - left) / 10f).coerceIn(0f, 1f),
                 onPlayNow = callbacks.onPlayNextEpisodeNow,
