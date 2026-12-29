@@ -80,6 +80,41 @@ _SQLITE_DDL = [
         last_activity_at REAL NOT NULL,
         created_at REAL NOT NULL
     )""",
+    """CREATE TABLE IF NOT EXISTS cast_device_prefs (
+        device_id TEXT PRIMARY KEY,
+        prefs_json TEXT NOT NULL DEFAULT '{}',
+        youtube_screen_id TEXT DEFAULT '',
+        updated_at REAL DEFAULT 0
+    )""",
+    """CREATE TABLE IF NOT EXISTS music_bookmarks (
+        id TEXT PRIMARY KEY,
+        track_id TEXT NOT NULL,
+        title TEXT DEFAULT '',
+        position_ms INTEGER DEFAULT 0,
+        note TEXT DEFAULT '',
+        created_at_ms INTEGER DEFAULT 0
+    )""",
+    """CREATE TABLE IF NOT EXISTS lyrics_offsets (
+        track_id TEXT PRIMARY KEY,
+        offset_ms INTEGER DEFAULT 0,
+        updated_at_ms INTEGER DEFAULT 0
+    )""",
+    """CREATE TABLE IF NOT EXISTS smart_playlists (
+        id TEXT PRIMARY KEY,
+        name TEXT DEFAULT '',
+        definition_json TEXT NOT NULL,
+        sort_order INTEGER DEFAULT 0,
+        updated_at_ms INTEGER DEFAULT 0
+    )""",
+    """CREATE TABLE IF NOT EXISTS synced_stat_events (
+        event_id TEXT PRIMARY KEY,
+        track_id TEXT DEFAULT '',
+        title TEXT DEFAULT '',
+        artist TEXT DEFAULT '',
+        listened_sec REAL DEFAULT 0,
+        played_at REAL DEFAULT 0,
+        synced_at REAL DEFAULT 0
+    )""",
 ]
 
 _MYSQL_DDL = [
@@ -145,6 +180,41 @@ _MYSQL_DDL = [
         state_json LONGTEXT NOT NULL,
         last_activity_at DOUBLE NOT NULL,
         created_at DOUBLE NOT NULL
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS cast_device_prefs (
+        device_id VARCHAR(191) PRIMARY KEY,
+        prefs_json LONGTEXT NOT NULL,
+        youtube_screen_id VARCHAR(128) DEFAULT '',
+        updated_at DOUBLE DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS music_bookmarks (
+        id VARCHAR(191) PRIMARY KEY,
+        track_id VARCHAR(191) NOT NULL,
+        title VARCHAR(512) DEFAULT '',
+        position_ms BIGINT DEFAULT 0,
+        note TEXT,
+        created_at_ms BIGINT DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS lyrics_offsets (
+        track_id VARCHAR(191) PRIMARY KEY,
+        offset_ms BIGINT DEFAULT 0,
+        updated_at_ms BIGINT DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS smart_playlists (
+        id VARCHAR(191) PRIMARY KEY,
+        name VARCHAR(255) DEFAULT '',
+        definition_json LONGTEXT NOT NULL,
+        sort_order INT DEFAULT 0,
+        updated_at_ms BIGINT DEFAULT 0
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
+    """CREATE TABLE IF NOT EXISTS synced_stat_events (
+        event_id VARCHAR(191) PRIMARY KEY,
+        track_id VARCHAR(191) DEFAULT '',
+        title VARCHAR(512) DEFAULT '',
+        artist VARCHAR(512) DEFAULT '',
+        listened_sec DOUBLE DEFAULT 0,
+        played_at DOUBLE DEFAULT 0,
+        synced_at DOUBLE DEFAULT 0
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4""",
 ]
 
@@ -342,3 +412,64 @@ class DatabaseManager:
             total_bytes -= int(row.get("size_bytes") or 0)
             removed += 1
         return removed
+
+    async def get_cast_device_prefs(self, device_id: str) -> dict[str, Any] | None:
+        row = await self.fetch_one(
+            "SELECT device_id, prefs_json, youtube_screen_id, updated_at FROM cast_device_prefs WHERE device_id = ?",
+            (device_id,),
+        )
+        if not row:
+            return None
+        try:
+            prefs = json.loads(row.get("prefs_json") or "{}")
+        except (TypeError, ValueError):
+            prefs = {}
+        return {
+            "device_id": str(row.get("device_id") or device_id),
+            "prefs": prefs if isinstance(prefs, dict) else {},
+            "youtube_screen_id": str(row.get("youtube_screen_id") or ""),
+            "updated_at": float(row.get("updated_at") or 0.0),
+        }
+
+    async def upsert_cast_device_prefs(
+        self, device_id: str, prefs: dict[str, Any], youtube_screen_id: str = ""
+    ) -> dict[str, Any]:
+        now = time.time()
+        clean_prefs = prefs if isinstance(prefs, dict) else {}
+        screen_id = str(youtube_screen_id or clean_prefs.get("youtube_screen_id") or "")
+        await self.upsert(
+            "cast_device_prefs",
+            "device_id",
+            {
+                "device_id": device_id,
+                "prefs_json": clean_prefs,
+                "youtube_screen_id": screen_id,
+                "updated_at": now,
+            },
+        )
+        return {
+            "device_id": device_id,
+            "prefs": clean_prefs,
+            "youtube_screen_id": screen_id,
+            "updated_at": now,
+        }
+
+    async def list_cast_device_prefs(self) -> list[dict[str, Any]]:
+        rows = await self.fetch_all(
+            "SELECT device_id, prefs_json, youtube_screen_id, updated_at FROM cast_device_prefs ORDER BY updated_at DESC"
+        )
+        out: list[dict[str, Any]] = []
+        for row in rows:
+            try:
+                prefs = json.loads(row.get("prefs_json") or "{}")
+            except (TypeError, ValueError):
+                prefs = {}
+            out.append(
+                {
+                    "device_id": str(row.get("device_id") or ""),
+                    "prefs": prefs if isinstance(prefs, dict) else {},
+                    "youtube_screen_id": str(row.get("youtube_screen_id") or ""),
+                    "updated_at": float(row.get("updated_at") or 0.0),
+                }
+            )
+        return out
