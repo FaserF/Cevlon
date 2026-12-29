@@ -9,3 +9,5 @@
 | ADR-005 | Nintendo Switch CFW Companion, Standalone TV App & Optional uLaunch | Accepted | `ADR-005-nintendo-switch-cfw-companion-and-ulaunch.md` |
 | ADR-006 | Unified Plugins, Updates Hub, and Flexible 5-Group Settings | Accepted | `ADR-006-unified-plugins-updates-and-flexible-settings.md` |
 | ADR-007 | TV-Mode Inline Previews via Plugin SPI | Accepted | `ADR-007-tv-inline-previews-via-plugin-spi.md` |
+| ADR-008 | Unified Launcher-User Provider Account Hub & Reliable Quick Toggles | Accepted | `ADR-008-unified-provider-account-hub.md` |
+| ADR-009 | Universal Predictive Back & Android 18 Platform Adoption | Accepted | `ADR-009-universal-predictive-back-and-android-18-platform.md` |
