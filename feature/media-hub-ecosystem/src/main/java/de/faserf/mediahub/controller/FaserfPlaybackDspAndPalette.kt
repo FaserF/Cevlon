@@ -74,6 +74,30 @@ internal fun sendDspCommand(
         .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending DSP command", it) }
 }
 
+internal fun sendRhythmDspCommand(
+    mediaController: MediaController?,
+    replayGainLinear: Float,
+    adaptiveDrcEnabled: Boolean,
+    monoFoldEnabled: Boolean,
+    bassBoostDb: Float,
+    hapticsEnabled: Boolean,
+    surroundDownmixEnabled: Boolean,
+    sampleRateCapHz: Int,
+) {
+    val mc = mediaController ?: return
+    val args = Bundle().apply {
+        putFloat(FaserfMediaLibraryService.EXTRA_REPLAY_GAIN_LINEAR, replayGainLinear)
+        putBoolean(FaserfMediaLibraryService.EXTRA_ADAPTIVE_DRC, adaptiveDrcEnabled)
+        putBoolean(FaserfMediaLibraryService.EXTRA_MONO_FOLD, monoFoldEnabled)
+        putFloat(FaserfMediaLibraryService.EXTRA_BASS_BOOST_DB, bassBoostDb)
+        putBoolean(FaserfMediaLibraryService.EXTRA_HAPTICS_ENABLED, hapticsEnabled)
+        putBoolean(FaserfMediaLibraryService.EXTRA_SURROUND_DOWNMIX, surroundDownmixEnabled)
+        putInt(FaserfMediaLibraryService.EXTRA_SAMPLE_RATE_CAP_HZ, sampleRateCapHz.coerceAtLeast(0))
+    }
+    runCatching { mc.sendCustomCommand(SessionCommand(FaserfMediaLibraryService.CMD_SET_RHYTHM_DSP, Bundle.EMPTY), args) }
+        .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending Rhythm DSP command", it) }
+}
+
 internal fun sendPreloadNextCommand(
     mediaController: MediaController?,
     track: PlaybackTrack,
@@ -208,6 +232,7 @@ internal fun FaserfPlaybackController.pushDspState() {
         karaokeMode = effKaraoke,
         bypassDsp = decision.bypassDsp,
     )
+    pushRhythmDspState()
 }
 
 internal suspend fun FaserfPlaybackController.resolvePlayableUrl(

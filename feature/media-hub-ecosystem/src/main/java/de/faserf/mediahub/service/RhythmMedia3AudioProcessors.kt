@@ -26,6 +26,7 @@ import kotlin.math.sqrt
 class RhythmDspAudioProcessor(
     private val isTvDevice: Boolean = false,
     private val onHapticFrame: ((HapticPulseFrame) -> Unit)? = null,
+    private val onBeatEnergy: ((Float) -> Unit)? = null,
 ) : BaseAudioProcessor() {
     @Volatile var replayGainLinear: Float = 1.0f
     @Volatile var adaptiveDrcEnabled: Boolean = false
@@ -40,6 +41,8 @@ class RhythmDspAudioProcessor(
     private val hapticsAnalyzer = MusicHapticsAnalyzer(48_000)
     private var sampleBuffer = FloatArray(0)
     private var hapticsFrameCounter = 0
+    private var energyFrameCounter = 0
+    private var smoothedEnergy = 0f
 
     // One-pole / biquad low-shelf state per channel (up to 8ch)
     private var shelfX1 = FloatArray(8)
@@ -68,6 +71,8 @@ class RhythmDspAudioProcessor(
         hapticsAnalyzer.reset()
         shelfX1.fill(0f); shelfX2.fill(0f); shelfY1.fill(0f); shelfY2.fill(0f)
         hapticsFrameCounter = 0
+        energyFrameCounter = 0
+        smoothedEnergy = 0f
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
@@ -81,18 +86,40 @@ class RhythmDspAudioProcessor(
             kotlin.math.abs(bassBoostDb + deckLowCutDb) > 0.25f ||
             (!isTvDevice && hapticsEnabled && onHapticFrame != null)
 
+        val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
+        val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
+        val bytesPerSample = if (isFloat) 4 else 2
+        val sampleCount = remaining / bytesPerSample
+        val frameCount = sampleCount / channels
+
         if (!needsDsp) {
+            if (onBeatEnergy != null && frameCount > 0) {
+                val sr = inputAudioFormat.sampleRate.coerceAtLeast(8_000)
+                energyFrameCounter += frameCount
+                if (energyFrameCounter >= sr / 15) {
+                    energyFrameCounter = 0
+                    val startPos = inputBuffer.position()
+                    var sumSq = 0f
+                    val step = (sampleCount / 64).coerceAtLeast(1)
+                    var n = 0
+                    var i = 0
+                    while (i < sampleCount) {
+                        val s = if (isFloat) inputBuffer.getFloat(startPos + i * 4) else inputBuffer.getShort(startPos + i * 2) / 32768.0f
+                        sumSq += s * s
+                        n++
+                        i += step
+                    }
+                    val rms = if (n > 0) sqrt(sumSq / n) else 0f
+                    smoothedEnergy = smoothedEnergy * 0.55f + (rms * 3.2f).coerceIn(0f, 1f) * 0.45f
+                    onBeatEnergy.invoke(smoothedEnergy)
+                }
+            }
             val out = replaceOutputBuffer(remaining)
             out.put(inputBuffer)
             out.flip()
             return
         }
 
-        val channels = inputAudioFormat.channelCount.coerceAtLeast(1)
-        val isFloat = inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT
-        val bytesPerSample = if (isFloat) 4 else 2
-        val sampleCount = remaining / bytesPerSample
-        val frameCount = sampleCount / channels
         if (frameCount <= 0) {
             inputBuffer.position(inputBuffer.limit())
             return
@@ -145,6 +172,26 @@ class RhythmDspAudioProcessor(
             if (frame.isKick || hapticsFrameCounter >= inputAudioFormat.sampleRate / 20) {
                 hapticsFrameCounter = 0
                 onHapticFrame.invoke(frame)
+            }
+        }
+        if (onBeatEnergy != null && frameCount > 0) {
+            val sr = inputAudioFormat.sampleRate.coerceAtLeast(8_000)
+            energyFrameCounter += frameCount
+            if (energyFrameCounter >= sr / 15) {
+                energyFrameCounter = 0
+                var sumSq = 0f
+                val step = (sampleCount / 64).coerceAtLeast(1)
+                var n = 0
+                var i = 0
+                while (i < sampleCount) {
+                    val s = sampleBuffer[i]
+                    sumSq += s * s
+                    n++
+                    i += step
+                }
+                val rms = if (n > 0) sqrt(sumSq / n) else 0f
+                smoothedEnergy = smoothedEnergy * 0.55f + (rms * 3.2f).coerceIn(0f, 1f) * 0.45f
+                onBeatEnergy.invoke(smoothedEnergy)
             }
         }
 

@@ -23,6 +23,12 @@ import de.faserf.mediacore.engine.FaserfMediaSessionController
 import de.faserf.mediacore.engine.TransitionStyle
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.MediaHubDspEngine
+import de.faserf.mediahub.controller.updateBeatEnergy
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.concurrent.ConcurrentHashMap
 
@@ -42,9 +48,25 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             standbyController?.notifyPlaybackState(isPlaying)
         }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                dualDeck?.onUserPaused()
+            }
+        }
+
+        override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+            when (playbackSuppressionReason) {
+                Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS ->
+                    dualDeck?.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.LOSS_TRANSIENT)
+                Player.PLAYBACK_SUPPRESSION_REASON_NONE ->
+                    dualDeck?.handleAudioFocusChange(de.faserf.mediacore.engine.AudioFocusChangeKind.GAIN)
+            }
+        }
     }
     private val urlHeaders = ConcurrentHashMap<String, Map<String, String>>()
     private lateinit var configStore: EcosystemConfigStore
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
@@ -91,9 +113,17 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                     runCatching { usbHaptics.emitHapticPulse(frame) }
                 }
             },
+            onBeatEnergy = { energy ->
+                FaserfPlaybackController.peekInstance()?.updateBeatEnergy(energy)
+            },
         )
         engine.initFlatIfNeeded()
         dualDeck = engine
+        serviceScope.launch {
+            runCatching {
+                MusicOfflineCacheProvider.pruneCacheWithAdaptiveEvictor(applicationContext)
+            }.onFailure { FaserfLogger.d(TAG, "Adaptive cache prune skipped: ${it.message}") }
+        }
 
         val initialPreset = MediaHubDspEngine.resolveEqPreset(
             presetName = configStore.current.eqPresetName,
@@ -179,6 +209,17 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                     },
                 )
             },
+            onApplyRhythmDsp = { req ->
+                engine.applyRhythmDsp(
+                    replayGainLinear = req.replayGainLinear,
+                    adaptiveDrcEnabled = req.adaptiveDrcEnabled,
+                    monoFoldEnabled = req.monoFoldEnabled,
+                    bassBoostDb = req.bassBoostDb,
+                    hapticsEnabled = req.hapticsEnabled,
+                    surroundDownmixEnabled = req.surroundDownmixEnabled,
+                    sampleRateCapHz = req.sampleRateCapHz,
+                )
+            },
             onRegisterHeaders = { url, headersJson ->
                 runCatching {
                     val obj = JSONObject(headersJson)
@@ -251,6 +292,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         mediaLibrarySession
 
     override fun onDestroy() {
+        serviceScope.cancel()
         standbyListenerPlayer?.removeListener(standbyPlayerListener)
         standbyListenerPlayer = null
         standbyController?.stop()
@@ -269,6 +311,14 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         const val ROOT_ID = "faserf_media_root"
 
         const val CMD_SET_DSP = "de.faserf.mediahub.CMD_SET_DSP"
+        const val CMD_SET_RHYTHM_DSP = "de.faserf.mediahub.CMD_SET_RHYTHM_DSP"
+        const val EXTRA_REPLAY_GAIN_LINEAR = "replay_gain_linear"
+        const val EXTRA_ADAPTIVE_DRC = "adaptive_drc"
+        const val EXTRA_MONO_FOLD = "mono_fold"
+        const val EXTRA_BASS_BOOST_DB = "bass_boost_db"
+        const val EXTRA_HAPTICS_ENABLED = "haptics_enabled"
+        const val EXTRA_SURROUND_DOWNMIX = "surround_downmix"
+        const val EXTRA_SAMPLE_RATE_CAP_HZ = "sample_rate_cap_hz"
         const val EXTRA_DSP_ENABLED = "dsp_enabled"
         const val EXTRA_EQ_PRESET = "eq_preset"
         const val EXTRA_EQ_GAINS_JSON = "eq_gains_json"

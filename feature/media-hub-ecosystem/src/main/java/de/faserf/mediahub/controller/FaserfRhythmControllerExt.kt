@@ -52,18 +52,47 @@ fun FaserfPlaybackController.refreshSignalPath() {
     )
 }
 
+fun FaserfPlaybackController.updateBeatEnergy(energy: Float) {
+    val clamped = energy.coerceIn(0f, 1f)
+    val cur = _uiState.value
+    if (kotlin.math.abs(cur.beatEnergy - clamped) > 0.03f) {
+        _uiState.value = cur.copy(beatEnergy = clamped)
+    }
+}
+
+fun FaserfPlaybackController.pushRhythmDspState() {
+    val ui = _uiState.value
+    val rgLinear = de.faserf.mediacore.engine.ReplayGainCalculator.computeLinearGain(
+        tags = de.faserf.mediacore.engine.ReplayGainTags(),
+        mode = ui.replayGainMode,
+    )
+    sendRhythmDspCommand(
+        mediaController = mediaController,
+        replayGainLinear = rgLinear,
+        adaptiveDrcEnabled = ui.adaptiveDrcEnabled,
+        monoFoldEnabled = ui.audioLab.dspSceneId.equals("mono_fold", ignoreCase = true) || ui.audioLab.stereoWidth <= 0.05f,
+        bassBoostDb = 0f,
+        hapticsEnabled = ui.musicHapticsEnabled,
+        surroundDownmixEnabled = ui.surroundDownmixEnabled,
+        sampleRateCapHz = ui.sampleRateCapHz,
+    )
+}
+
 fun FaserfPlaybackController.setReplayGainMode(mode: ReplayGainMode) {
     _uiState.value = _uiState.value.copy(replayGainMode = mode, statusMessage = "ReplayGain: ${mode.label}")
+    pushRhythmDspState()
     refreshSignalPath()
 }
 
 fun FaserfPlaybackController.setAdaptiveDrcEnabled(enabled: Boolean) {
     _uiState.value = _uiState.value.copy(adaptiveDrcEnabled = enabled, statusMessage = if (enabled) "Adaptive DRC ON" else "Adaptive DRC OFF")
+    pushRhythmDspState()
     refreshSignalPath()
 }
 
 fun FaserfPlaybackController.setMusicHapticsEnabled(enabled: Boolean) {
     _uiState.value = _uiState.value.copy(musicHapticsEnabled = enabled, statusMessage = if (enabled) "Music Haptics ON" else "Music Haptics OFF")
+    pushRhythmDspState()
 }
 
 fun FaserfPlaybackController.setUsbBitPerfectPreferred(enabled: Boolean) {
@@ -73,11 +102,13 @@ fun FaserfPlaybackController.setUsbBitPerfectPreferred(enabled: Boolean) {
 
 fun FaserfPlaybackController.setSurroundDownmixEnabled(enabled: Boolean) {
     _uiState.value = _uiState.value.copy(surroundDownmixEnabled = enabled)
+    pushRhythmDspState()
     refreshSignalPath()
 }
 
 fun FaserfPlaybackController.setSampleRateCapHz(capHz: Int) {
     _uiState.value = _uiState.value.copy(sampleRateCapHz = capHz.coerceAtLeast(0))
+    pushRhythmDspState()
     refreshSignalPath()
 }
 
