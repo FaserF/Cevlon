@@ -3,14 +3,17 @@ package de.faserf.mediahub.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -92,7 +95,7 @@ fun MusicLibraryToolsDialog(
                     Icon(Icons.Rounded.Close, "Close", tint = Color.White)
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 MusicToolTab.entries.forEach { t ->
                     FilterChip(
                         selected = tab == t,
@@ -111,14 +114,23 @@ fun MusicLibraryToolsDialog(
                         val mix = controller.buildOfflineDailyMix(25)
                         item {
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("On-Device Daily Mix (${mix.size} tracks)", color = Color(0xFFE2E8F0), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    "On-Device Daily Mix (${mix.size} tracks)",
+                                    color = Color(0xFFE2E8F0),
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                                )
                                 Button(
                                     enabled = mix.isNotEmpty(),
                                     onClick = { controller.playTrack(mix.first(), mix); onPlayStarted(); onDismiss() },
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                                     modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, null)
-                                    Text("Play Mix", fontSize = 12.sp)
+                                    Text("Play Mix", fontSize = 12.sp, maxLines = 1, softWrap = false)
                                 }
                             }
                         }

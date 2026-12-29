@@ -110,6 +110,11 @@ if [ -n "$APK_PATH" ]; then
 fi
 bash "$PROV_SCRIPT" "${PROV_ARGS[@]}"
 
+if [ "$BACKEND" = "kvm-emulator" ] && [ "${TV_E2E_SETTLE_SECONDS:-20}" -gt 0 ]; then
+  echo "[tv-e2e] Waiting ${TV_E2E_SETTLE_SECONDS:-20}s for emulator first-boot services to settle..."
+  sleep "${TV_E2E_SETTLE_SECONDS:-20}"
+fi
+
 adb -s "$ADB_TARGET" logcat -G 8M >/dev/null 2>&1 || true
 adb -s "$ADB_TARGET" logcat -c || true
 adb -s "$ADB_TARGET" shell am start -W -n "$MAIN_ACTIVITY" > "$OUT_DIR/am_start.txt" 2>&1 || true

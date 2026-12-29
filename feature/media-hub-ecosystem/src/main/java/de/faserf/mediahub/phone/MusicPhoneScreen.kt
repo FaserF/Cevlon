@@ -104,7 +104,7 @@ private enum class MusicPhoneTab(val id: String, val label: String) {
     HOME("home", "Home"),
     SAMPLES("samples", "Samples"),
     LIBRARY("library", "Library"),
-    RADIO("radio", "Radio & Pods"),
+    RADIO("radio", "Radio"),
     STUDIO("studio", "Studio"),
     SEARCH("search", "Search"),
 }

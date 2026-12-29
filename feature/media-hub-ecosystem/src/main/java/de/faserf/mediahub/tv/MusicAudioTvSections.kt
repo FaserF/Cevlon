@@ -309,7 +309,7 @@ internal fun ShelvesAndLibrarySection(
         return
     }
 
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp)) {
         if (heroContent != null) item(key = "music_hero") { heroContent() }
         if (ui.catalogError.isNotBlank()) item(key = "pair_banner") { PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry) }
         item(key = "mood_chips") { MoodChipRow(activeMood, isGeneratingMood, onSelectMood) }
