@@ -94,6 +94,8 @@ fun NativeVideoHubScreen(
 
     LaunchedEffect(Unit) {
         controller.loadFeeds(isAutoLoad = true)
+    }
+    LaunchedEffect(initialVideoId, finishOnEnded) {
         if (!initialVideoId.isNullOrBlank()) {
             controller.playVideoById(initialVideoId, startSeconds = 0L, finishOnEnded = finishOnEnded)
         }

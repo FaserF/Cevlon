@@ -43,9 +43,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +64,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.ui.PlayerView
 import de.faserf.shorts.ShortFeedFilter
 import de.faserf.shorts.ShortItem
@@ -69,9 +74,11 @@ import de.faserf.shorts.ShortPlaybackMode
 import de.faserf.shortshub.R
 import de.faserf.shortshub.ShortsHubController
 import de.faserf.shortshub.ShortsHubUiState
+import de.faserf.shortshub.ShortsMediaSessionBridge
 import de.faserf.shortshub.ShortsPlayerPool
 import de.faserf.wellbeing.WellbeingGateDecision
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Fullscreen 9:16 VerticalPager feed with 3-slot ExoPlayer pre-buffering, gestures & dopamine dimming. */
 @SuppressLint("SetJavaScriptEnabled")
@@ -79,48 +86,176 @@ import kotlinx.coroutines.delay
 fun ShortsVerticalFeedScreen(
     controller: ShortsHubController,
     state: ShortsHubUiState,
+    isOverlayBlocking: Boolean = false,
     onOpenInMedia: ((String) -> Unit)?,
     onOpenInMusic: ((String, String, String) -> Unit)?,
     onRequestProviderLogin: (de.faserf.shorts.ShortProvider) -> Unit,
 ) {
     val context = LocalContext.current
-    val playerPool = remember(context) { ShortsPlayerPool(context) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(initialPage = state.activeIndex.coerceIn(0, (state.feed.size - 1).coerceAtLeast(0)), pageCount = { state.feed.size.coerceAtLeast(1) })
     val gateAllowed = state.gateDecision is WellbeingGateDecision.Allowed
     val saturation = (state.gateDecision as? WellbeingGateDecision.Allowed)?.dopamineSaturation ?: 1f
 
     var cleanMode by remember { mutableStateOf(false) }
     var isPaused by remember { mutableStateOf(false) }
+    var isLifecycleResumed by remember { mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
     var speed2x by remember { mutableStateOf(false) }
     var showHeart by remember { mutableStateOf(false) }
     var lastPageMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var lastHandledDeepLinkNonce by remember { mutableIntStateOf(state.deepLinkNonce) }
+    var activeWebView by remember { mutableStateOf<WebView?>(null) }
 
-    DisposableEffect(playerPool) { onDispose { playerPool.release() } }
+    val mediaSessionRef = remember { arrayOfNulls<ShortsMediaSessionBridge>(1) }
+    val playerPool = remember(context) {
+        ShortsPlayerPool(context) { isPlaying, isBuffering, posMs, durMs ->
+            mediaSessionRef[0]?.updatePlaybackState(
+                isPlaying = isPlaying,
+                isBuffering = isBuffering,
+                positionMs = posMs,
+                speed = if (speed2x) 2.0f else 1.0f,
+                isStopped = !isLifecycleResumed && !isPlaying,
+            )
+            if (durMs > 0L) {
+                state.feed.getOrNull(pagerState.currentPage)?.let { cur ->
+                    mediaSessionRef[0]?.updateMetadata(cur.title, cur.creatorName, cur.thumbnailUrl, durMs)
+                }
+            }
+        }
+    }
+    val mediaSessionBridge = remember(context, playerPool) {
+        ShortsMediaSessionBridge(
+            context = context,
+            onPlay = {
+                isPaused = false
+                if (isLifecycleResumed && gateAllowed && !isOverlayBlocking) playerPool.setPlaying(true)
+            },
+            onPause = {
+                isPaused = true
+                playerPool.pauseAll()
+                activeWebView?.onPause()
+            },
+            onStop = {
+                isPaused = true
+                playerPool.pauseAll()
+                activeWebView?.onPause()
+            },
+            onSeekTo = { pos -> playerPool.seekTo(pos) },
+            onSkipToNext = {
+                scope.launch {
+                    if (pagerState.currentPage < pagerState.pageCount - 1) pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                }
+            },
+            onSkipToPrevious = {
+                scope.launch {
+                    if (pagerState.currentPage > 0) pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                }
+            },
+        ).also { mediaSessionRef[0] = it }
+    }
 
-    LaunchedEffect(pagerState.currentPage, state.feed, gateAllowed, state.policy.disableAutoLoop, state.settings.mutedByDefault) {
+    val shouldPlay = isLifecycleResumed && gateAllowed && !isPaused && !isOverlayBlocking && !state.isResolvingDeepLink
+
+    DisposableEffect(lifecycleOwner, playerPool, mediaSessionBridge) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> {
+                    isLifecycleResumed = true
+                    activeWebView?.onResume()
+                    mediaSessionBridge.setActive(true)
+                }
+                Lifecycle.Event.ON_PAUSE,
+                Lifecycle.Event.ON_STOP,
+                Lifecycle.Event.ON_DESTROY,
+                -> {
+                    isLifecycleResumed = false
+                    playerPool.pauseAll()
+                    activeWebView?.onPause()
+                    mediaSessionBridge.updatePlaybackState(
+                        isPlaying = false,
+                        isBuffering = false,
+                        positionMs = playerPool.currentPositionMs(),
+                        isStopped = event != Lifecycle.Event.ON_PAUSE,
+                    )
+                    if (event == Lifecycle.Event.ON_STOP || event == Lifecycle.Event.ON_DESTROY) {
+                        mediaSessionBridge.setActive(false)
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    DisposableEffect(controller, playerPool, mediaSessionBridge) {
+        controller.registerActivePauseCallback {
+            isPaused = true
+            playerPool.pauseAll()
+            activeWebView?.onPause()
+            mediaSessionBridge.setActive(false)
+        }
+        onDispose {
+            controller.registerActivePauseCallback(null)
+            mediaSessionRef[0] = null
+            playerPool.pauseAll()
+            activeWebView?.let { wv ->
+                runCatching {
+                    wv.onPause()
+                    wv.stopLoading()
+                    wv.loadUrl("about:blank")
+                }
+            }
+            mediaSessionBridge.release()
+            playerPool.release()
+        }
+    }
+
+    LaunchedEffect(state.deepLinkNonce, state.feed.firstOrNull()?.itemKey) {
+        if (state.deepLinkNonce != lastHandledDeepLinkNonce && state.feed.isNotEmpty()) {
+            val targetIdx = state.activeIndex.coerceIn(0, state.feed.lastIndex)
+            pagerState.scrollToPage(targetIdx)
+            lastHandledDeepLinkNonce = state.deepLinkNonce
+            lastPageMs = System.currentTimeMillis()
+        }
+    }
+
+    LaunchedEffect(pagerState.currentPage, state.feed, shouldPlay, state.policy.disableAutoLoop, state.settings.mutedByDefault) {
         if (state.feed.isNotEmpty()) {
             val elapsed = (System.currentTimeMillis() - lastPageMs).coerceAtLeast(0L)
-            if (pagerState.currentPage != state.activeIndex) {
+            if (state.deepLinkNonce == lastHandledDeepLinkNonce && !state.isResolvingDeepLink && pagerState.currentPage != state.activeIndex) {
                 controller.onPageChanged(pagerState.currentPage, elapsed)
                 lastPageMs = System.currentTimeMillis()
+            }
+            state.feed.getOrNull(pagerState.currentPage)?.let { cur ->
+                mediaSessionBridge.updateMetadata(
+                    title = cur.title,
+                    creator = cur.creatorName,
+                    artworkUri = cur.thumbnailUrl,
+                    durationMs = cur.durationSec * 1000L,
+                )
             }
             playerPool.prepareWindow(
                 items = state.feed,
                 currentIndex = pagerState.currentPage,
                 autoLoop = !state.policy.disableAutoLoop,
-                playCurrent = gateAllowed && !isPaused,
+                playCurrent = shouldPlay,
                 muted = state.settings.mutedByDefault,
                 onRewatch = { item -> controller.recordSignal(de.faserf.shorts.ShortEngagementEvent(item = item, rewatchCount = 1)) },
             )
         }
     }
 
-    LaunchedEffect(gateAllowed, isPaused) { playerPool.setPlaying(gateAllowed && !isPaused) }
+    LaunchedEffect(shouldPlay) {
+        playerPool.setPlaying(shouldPlay)
+        if (!shouldPlay) activeWebView?.onPause() else activeWebView?.onResume()
+    }
     LaunchedEffect(speed2x) { playerPool.setSpeed(if (speed2x) 2.0f else 1.0f) }
     LaunchedEffect(showHeart) { if (showHeart) { delay(650L); showHeart = false } }
 
-    LaunchedEffect(gateAllowed, isPaused) {
-        while (gateAllowed && !isPaused) {
+    LaunchedEffect(shouldPlay) {
+        while (shouldPlay) {
             delay(1000L)
             controller.onWatchTick(1L)
         }
@@ -174,7 +309,14 @@ fun ShortsVerticalFeedScreen(
                             )
                         },
                 ) {
-                    ShortMediaSurface(item = item, playerPool = playerPool, pageIndex = page, grayscalePaint = grayscalePaint, onLoginClick = { onRequestProviderLogin(item.provider) })
+                    ShortMediaSurface(
+                        item = item,
+                        playerPool = playerPool,
+                        pageIndex = page,
+                        grayscalePaint = grayscalePaint,
+                        onLoginClick = { onRequestProviderLogin(item.provider) },
+                        onWebViewBound = { wv -> if (page == pagerState.currentPage || wv == null) activeWebView = wv },
+                    )
 
                     if (!cleanMode) {
                         Box(modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1.0f to Color.Black.copy(alpha = 0.78f))))
@@ -270,6 +412,7 @@ private fun ShortMediaSurface(
     pageIndex: Int,
     grayscalePaint: Paint?,
     onLoginClick: () -> Unit,
+    onWebViewBound: (WebView?) -> Unit = {},
 ) {
     when {
         item.playbackMode == ShortPlaybackMode.AUTH_REQUIRED -> {
@@ -294,10 +437,17 @@ private fun ShortMediaSurface(
                         settings.allowContentAccess = false
                         settings.mediaPlaybackRequiresUserGesture = false
                         webViewClient = WebViewClient()
+                        onWebViewBound(this)
                         loadUrl(item.webFallbackUrl)
                     }
                 },
-                onRelease = { it.stopLoading(); it.destroy() },
+                onRelease = {
+                    it.onPause()
+                    it.stopLoading()
+                    it.loadUrl("about:blank")
+                    it.destroy()
+                    onWebViewBound(null)
+                },
             )
         }
         else -> {

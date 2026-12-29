@@ -82,6 +82,16 @@ class ShortsHubController(
     private val loadFeedMutex = Mutex()
     @Volatile private var nextYtCursor = ""
     @Volatile private var currentItemStartedMs = 0L
+    @Volatile private var pinnedDeepLinkKey: String? = null
+    @Volatile private var activePauseCallback: (() -> Unit)? = null
+
+    fun registerActivePauseCallback(callback: (() -> Unit)?) {
+        activePauseCallback = callback
+    }
+
+    fun pauseActivePlayback() {
+        activePauseCallback?.invoke()
+    }
 
     private val _uiState = MutableStateFlow(ShortsHubUiState())
     val uiState: StateFlow<ShortsHubUiState> = _uiState.asStateFlow()
@@ -248,15 +258,22 @@ class ShortsHubController(
     suspend fun openByUrlOrId(rawUrlOrId: String, providerHint: String? = null) {
         val parsed = ShortUrlParser.parse(rawUrlOrId)
         val targetProvider = parsed?.provider ?: ShortProvider.fromId(providerHint) ?: ShortProvider.YOUTUBE
-        val resolved = when (targetProvider) {
-            ShortProvider.YOUTUBE -> youtubeAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
-            ShortProvider.INSTAGRAM -> instagramAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
-            ShortProvider.TIKTOK -> tiktokAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
-        } ?: return
-        rawPool[resolved.itemKey] = resolved
-        _uiState.update { s ->
-            val rest = s.feed.filterNot { it.itemKey == resolved.itemKey }
-            s.copy(feed = listOf(resolved) + rest, activeIndex = 0, providerStatuses = buildStatuses(s.settings))
+        _uiState.update { it.copy(isResolvingDeepLink = true, errorMessage = "") }
+        try {
+            val resolved = when (targetProvider) {
+                ShortProvider.YOUTUBE -> youtubeAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
+                ShortProvider.INSTAGRAM -> instagramAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
+                ShortProvider.TIKTOK -> tiktokAdapter.resolveByUrlOrId(rawUrlOrId, _uiState.value.settings.anonymousYouTubeMode)
+            } ?: return
+            rawPool[resolved.itemKey] = resolved
+            pinnedDeepLinkKey = resolved.itemKey
+            _uiState.update { s ->
+                val rest = s.feed.filterNot { it.itemKey == resolved.itemKey }
+                s.copy(feed = listOf(resolved) + rest, activeIndex = 0, deepLinkNonce = s.deepLinkNonce + 1, providerStatuses = buildStatuses(s.settings))
+            }
+            if (_uiState.value.feed.size < 3) scope.launch { loadFeed(reset = false) }
+        } finally {
+            _uiState.update { it.copy(isResolvingDeepLink = false) }
         }
     }
 
@@ -277,6 +294,7 @@ class ShortsHubController(
         val prevItem = s.feed.getOrNull(s.activeIndex)
         val now = nowMsProvider()
         if (prevItem != null && prevItem.itemKey != s.feed.getOrNull(newIndex)?.itemKey) {
+            if (pinnedDeepLinkKey == prevItem.itemKey) pinnedDeepLinkKey = null
             val watchedMs = previousWatchMs.takeIf { it > 0L } ?: (if (currentItemStartedMs > 0L) now - currentItemStartedMs else 0L)
             recordSignal(ShortEngagementEvent(item = prevItem, watchDurationMs = watchedMs, timestampMs = now))
             seenKeys += prevItem.itemKey
@@ -407,9 +425,12 @@ class ShortsHubController(
         }
     }
 
-    private fun rerankFeed() {
+    internal fun rerankFeed() {
         val ranked = ranker.rank(rawPool.values.toList(), filter = _uiState.value.filter, seenItemKeys = seenKeys, limit = 40)
-        _uiState.update { it.copy(feed = ranked) }
+        val pinnedKey = pinnedDeepLinkKey
+        val pinnedItem = if (pinnedKey != null && _uiState.value.activeIndex == 0) rawPool[pinnedKey] else null
+        val finalFeed = if (pinnedItem != null) listOf(pinnedItem) + ranked.filterNot { it.itemKey == pinnedItem.itemKey } else ranked
+        _uiState.update { it.copy(feed = finalFeed) }
     }
 
     private fun refreshInspection() { _uiState.update { it.copy(inspection = vectorEngine.inspectProfile()) } }
@@ -441,18 +462,12 @@ class ShortsHubController(
         val usage = wbObj?.optString("usage")?.takeIf { it.isNotBlank() }?.let(WellbeingJsonCodec::decodeUsage) ?: WellbeingUsageSnapshot()
         val stObj = runCatching { if (settingsFile.exists()) JSONObject(settingsFile.readText(Charsets.UTF_8)) else null }.getOrNull()
         val settings = if (stObj != null) ShortsSettings(
-            anonymousYouTubeMode = stObj.optBoolean("anonymousYouTubeMode", false),
-            semanticEmbeddingsEnabled = stObj.optBoolean("semanticEmbeddingsEnabled", false),
-            pgVectorSyncEnabled = stObj.optBoolean("pgVectorSyncEnabled", false),
-            localVideoSeedEnabled = stObj.optBoolean("localVideoSeedEnabled", true),
-            sponsorBlockEnabled = stObj.optBoolean("sponsorBlockEnabled", true),
-            onboardingCompleted = stObj.optBoolean("onboardingCompleted", false),
-            mutedByDefault = stObj.optBoolean("mutedByDefault", false),
+            stObj.optBoolean("anonymousYouTubeMode", false), stObj.optBoolean("semanticEmbeddingsEnabled", false),
+            stObj.optBoolean("pgVectorSyncEnabled", false), stObj.optBoolean("localVideoSeedEnabled", true),
+            stObj.optBoolean("sponsorBlockEnabled", true), stObj.optBoolean("onboardingCompleted", false), stObj.optBoolean("mutedByDefault", false),
         ) else ShortsSettings()
         val libObj = runCatching { if (libraryFile.exists()) JSONObject(libraryFile.readText(Charsets.UTF_8)) else null }.getOrNull()
-        val liked = libObj?.optJSONArray("liked").toStringSet()
-        val saved = libObj?.optJSONArray("saved").toStringSet()
-        val subs = libObj?.optJSONArray("subs").toStringSet()
+        val liked = libObj?.optJSONArray("liked").toStringSet(); val saved = libObj?.optJSONArray("saved").toStringSet(); val subs = libObj?.optJSONArray("subs").toStringSet()
         _uiState.update {
             it.copy(
                 policy = policy, usage = wellbeingEngine.rolloverDayIfNeeded(usage, nowMsProvider()),
@@ -466,8 +481,7 @@ class ShortsHubController(
     private fun persistVector() = runCatching { vectorFile.writeText(vectorEngine.toJson(), Charsets.UTF_8) }
     private fun persistWellbeing() = runCatching {
         val s = _uiState.value
-        val obj = JSONObject().put("policy", WellbeingJsonCodec.encodePolicy(s.policy)).put("usage", WellbeingJsonCodec.encodeUsage(s.usage))
-        wellbeingFile.writeText(obj.toString(), Charsets.UTF_8)
+        wellbeingFile.writeText(JSONObject().put("policy", WellbeingJsonCodec.encodePolicy(s.policy)).put("usage", WellbeingJsonCodec.encodeUsage(s.usage)).toString(), Charsets.UTF_8)
     }
     private fun persistSettings() = runCatching {
         val st = _uiState.value.settings
@@ -478,11 +492,8 @@ class ShortsHubController(
     }
     private fun persistLibrary() = runCatching {
         val s = _uiState.value
-        val obj = JSONObject().put("liked", JSONArray(s.likedIds.toList())).put("saved", JSONArray(s.savedIds.toList())).put("subs", JSONArray(s.subscribedCreators.toList()))
-        libraryFile.writeText(obj.toString(), Charsets.UTF_8)
+        libraryFile.writeText(JSONObject().put("liked", JSONArray(s.likedIds.toList())).put("saved", JSONArray(s.savedIds.toList())).put("subs", JSONArray(s.subscribedCreators.toList())).toString(), Charsets.UTF_8)
     }
-
     private fun JSONArray?.toStringSet(): Set<String> = if (this == null) emptySet() else (0 until length()).mapNotNull { optString(it).takeIf(String::isNotBlank) }.toSet()
-
     companion object { private const val TAG = "ShortsHubController" }
 }

@@ -93,7 +93,9 @@ class FaserfEcosystemHost(private val context: Context) {
     val videoHubController: VideoHubController by lazy {
         VideoHubController(gateway = de.faserf.videohub.NativeVideoHubGateway(context.applicationContext, configStore, ComponentName(context.applicationContext, LauncherNotificationListenerService::class.java), { configStore.current.mediaHubUrl }, { configStore.current.mediaHubToken }), initialPreferredBackend = configStore.current.videoBackendPreference)
     }
+    @Volatile private var shortsInitializedFlag = false
     val shortsHubController: de.faserf.shortshub.ShortsHubController by lazy {
+        shortsInitializedFlag = true
         val appCtx = context.applicationContext
         val vault = de.faserf.videoengine.auth.VideoAuthVault(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_oauth_vault"))
         val library = de.faserf.videoengine.auth.LocalVideoLibraryStore(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_library"))
@@ -356,12 +358,26 @@ class FaserfEcosystemHost(private val context: Context) {
     fun unpairCastPeer(peerId: String) = castHost.unpairPeer(peerId)
 
     fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone) {
+        val isTv = BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, configStore.current.formFactorOverride)
+        val shouldUseStandalone = de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(
+            isTv = isTv,
+            tvStandaloneEnabled = configStore.current.tvStandaloneVirtualAppsEnabled,
+            isFromSystemEntry = standalone,
+        )
+        if (shouldUseStandalone) {
+            val spec = VirtualAppOverlayCodec.toLaunchSpec(target)
+            if (spec != null && VirtualAppHostActivity.launch(context, spec.surfaceId, spec.sectionId, extras = spec.extras.takeIf { it.isNotEmpty() }?.let { spec.toBundle() })) {
+                universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
+                return
+            }
+        }
         launchedStandalone = standalone
         _overlay.value = target
         universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
     }
 
     fun closeOverlay() {
+        if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
         _overlay.value = EcosystemOverlay.None
     }
 
@@ -396,6 +412,7 @@ class FaserfEcosystemHost(private val context: Context) {
             }
         } else {
             haLiveRepo.pause()
+            if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
             if (playbackInitializedFlag) playbackController.pauseSocket()
             runCatching { castDiscovery.stop() }
             runCatching { universalHandoff.stopDiscovery() }
@@ -417,47 +434,21 @@ class FaserfEcosystemHost(private val context: Context) {
         val id = rawId.trim().lowercase()
         if (id == VirtualAppRegistry.CORE_VIDEO || id == "video" || id == "youtube") return openVideoOrBridge()
         val target = when (id) {
-            VirtualAppRegistry.CORE_SETTINGS, "central_settings", "launcher_settings" -> EcosystemOverlay.LauncherSettings()
-            VirtualAppRegistry.CORE_TV_REMOTE, "remote" -> EcosystemOverlay.TvRemote
-            "pc-remote", "pc_remote", "pcremote", "windows-remote", "windows_remote" -> EcosystemOverlay.PcRemote()
-            VirtualAppRegistry.CORE_MEDIA -> EcosystemOverlay.Media()
-            VirtualAppRegistry.CORE_CINEMA, "media_hub", "mediahub" -> EcosystemOverlay.Media(initialTab = "cinema")
-            VirtualAppRegistry.CORE_MUSIC -> EcosystemOverlay.Music
-            VirtualAppRegistry.CORE_SHORTS, "shorts", "shorts_hub", "reels" -> EcosystemOverlay.Shorts()
-            VirtualAppRegistry.CORE_HERMES -> EcosystemOverlay.HermesAgent
-            "updates", "fleet_updates" -> EcosystemOverlay.Updates
-            "private_dns", "privatedns", "dns" -> EcosystemOverlay.PrivateDns
-            "integrations", "integrations_hub" -> EcosystemOverlay.IntegrationsHub
-            "tailscale" -> EcosystemOverlay.Tailscale
-            "dbf", "dbf_departures" -> EcosystemOverlay.DbfDepartures
-            "notification_blocker", "notif_blocker" -> EcosystemOverlay.NotificationBlocker
-            "ai_notifications", "ai-notifications", "notif_hub", "notification_hub" -> EcosystemOverlay.AiNotificationHub()
-            "routines", "routine_studio", "automation", "automations" -> EcosystemOverlay.RoutineStudio
-            "issue_reporter", "diagnostics" -> EcosystemOverlay.IssueReporter
-            "pwa", "pwa_manager", "web_apps" -> EcosystemOverlay.PwaManager
-            "store", "plugins", "plugin_store" -> EcosystemOverlay.StoreAndPlugins()
             "app_store", "app-store", "appstore" -> EcosystemOverlay.StoreAndPlugins(initialTab = "apps")
             "streaming_hub", "streaming-hub", "streaming" -> EcosystemOverlay.Media(initialTab = "streaming")
-            "messaging_hub", "messaging-hub", "messaging", "messages" -> EcosystemOverlay.MessagingHub()
-            "google_home", "google-home", "googlehome" -> EcosystemOverlay.GoogleHome()
-            VirtualAppRegistry.CORE_VIRTUAL_ANDROID, "virtual-android", "cloud_android", "cloud-android" -> EcosystemOverlay.VirtualAndroid()
-            "agents", "agy", "antigravity", "agy_headless", "coding_fleet", "team_agora", "agora" -> EcosystemOverlay.Agents()
-            "nexscore" -> EcosystemOverlay.NexScore()
-            "switchcraft" -> EcosystemOverlay.SwitchCraft()
+            "messaging-hub" -> EcosystemOverlay.MessagingHub()
+            "google-home" -> EcosystemOverlay.GoogleHome()
+            "dbf" -> EcosystemOverlay.DbfDepartures
+            "team_agora", "agora" -> EcosystemOverlay.Agents()
+            "integrations" -> EcosystemOverlay.IntegrationsHub
             else -> {
-                val manifest = VirtualAppRegistry.findById(id) ?: return false
-                EcosystemOverlay.VirtualApp(manifest.id)
+                val mapped = VirtualAppOverlayCodec.overlayForSurface(id, null, emptyMap())
+                if (mapped is EcosystemOverlay.VirtualApp) {
+                    EcosystemOverlay.VirtualApp(VirtualAppRegistry.findById(id)?.id ?: return false)
+                } else mapped
             }
         }
-        val isTv = BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, configStore.current.formFactorOverride)
-        val shouldUseStandalone = de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(
-            isTv = isTv,
-            tvStandaloneEnabled = configStore.current.tvStandaloneVirtualAppsEnabled,
-            isFromSystemEntry = standalone,
-        )
-        if (shouldUseStandalone && VirtualAppHostActivity.launch(context, id)) return true
-        launchedStandalone = standalone
-        _overlay.value = target
+        openOverlay(target, standalone)
         return true
     }
 
