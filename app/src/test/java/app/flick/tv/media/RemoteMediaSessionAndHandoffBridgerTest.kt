@@ -173,6 +173,8 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             name = "Living Room TV",
             protocol = HandoffProtocol.GOOGLE_CAST,
             category = HandoffDeviceCategory.TV_DISPLAY,
+            supportsAudio = true,
+            supportsVideo = true,
             isOnline = true,
         )
         val haTarget = HandoffTarget(
@@ -180,6 +182,8 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             name = "HA Media Addon",
             protocol = HandoffProtocol.HOME_ASSISTANT,
             category = HandoffDeviceCategory.SPEAKER,
+            supportsAudio = true,
+            supportsVideo = false,
             haEntityId = "media_player.addon_player",
             isOnline = true,
         )
