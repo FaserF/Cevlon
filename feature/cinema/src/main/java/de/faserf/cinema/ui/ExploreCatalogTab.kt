@@ -80,7 +80,10 @@ fun ExploreCatalogTab(
                 color = CinemaColors.TextMuted,
                 fontSize = 13.sp,
             )
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            else -> LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
+            ) {
                 items(visibleShelves, key = { it.id }) { shelf ->
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(shelf.title, color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)

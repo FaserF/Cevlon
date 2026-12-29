@@ -85,17 +85,12 @@ object PerDeviceAudioProfileStore {
 
     /** Formats a live lossless / spectral verification badge string for UI overlays. */
     fun formatSpectralBadge(report: SpectralReport, codecBadge: String): String {
-        val base = when (report.verdict) {
+        val verdictLabel = when (report.verdict) {
             SpectralVerdict.HIGH_RES_VERIFIED -> "Hi-Res Verified"
             SpectralVerdict.LOSSLESS_VERIFIED -> "Lossless Verified"
             SpectralVerdict.UPSAMPLED_LOSSY_WARNING -> "Upsampled Warning"
-            SpectralVerdict.UNKNOWN -> when {
-                codecBadge.contains("FLAC", true) || codecBadge.contains("ALAC", true) || codecBadge.contains("WAV", true) ->
-                    "16-bit Lossless"
-                codecBadge.isNotBlank() -> codecBadge
-                else -> "Signal Ready"
-            }
+            SpectralVerdict.UNKNOWN -> ""
         }
-        return if (report.cutoffHz > 0) "$base · ${report.cutoffHz / 1000} kHz" else "$base · $codecBadge"
+        return de.faserf.mediacore.engine.SpectralBadgeFormatter.format(verdictLabel, report.cutoffHz, codecBadge)
     }
 }

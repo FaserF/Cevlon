@@ -247,9 +247,9 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
         val hit = when (tier) {
             de.faserf.mediacore.resolvers.StreamSourceTier.OFFLINE_CACHE -> {
                 val direct = enriched.streamUrl.ifBlank { enriched.uri }
-                if (direct.startsWith("http://") || direct.startsWith("https://") ||
-                    direct.startsWith("file://") || direct.startsWith("content://")
-                ) ResolvedPlayback(direct, tier = tier) else null
+                if (de.faserf.mediacore.network.MusicStreamHttpPolicy.isDirectPlayableStreamUrl(direct, enriched.source)) {
+                    ResolvedPlayback(direct, tier = tier)
+                } else null
             }
             de.faserf.mediacore.resolvers.StreamSourceTier.JELLYFIN_DIRECT -> {
                 if (provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY) {
@@ -271,6 +271,7 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
                         artist = enriched.artist,
                         album = enriched.album,
                         durationMs = enriched.durationMs,
+                        trackUri = enriched.uri,
                     )
                     val url = resolved?.url?.takeIf { it.isNotBlank() }
                         ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }

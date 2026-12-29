@@ -105,7 +105,7 @@ export async function sendMeshTogetherAction(
       item_id: room.itemId ?? "",
       title: room.title ?? "",
       position_ms: room.positionMs ?? 0,
-      is_playing: room.isPlaying ?? true,
+      is_playing: room.isPlaying ?? false,
     }),
   });
 }

@@ -120,22 +120,64 @@ class PlaybackRealtimeHub:
         self._prune_handoffs()
         return self._handoffs.pop(handoff_id.strip(), None)
 
-    def upsert_live_activity(self, record: dict[str, Any]) -> dict[str, Any]:
+    def _prune_live_activities(self) -> None:
+        now_ms = int(time.time() * 1000)
+        paused_ttl_ms = 600_000  # 10 min paused freshness window
+        playing_ttl_ms = 900_000  # 15 min heartbeat timeout
+        stale: list[str] = []
+        for aid, entry in self._live_activities.items():
+            state_low = str(entry.get("state") or "").strip().lower()
+            is_active = bool(entry.get("active", True))
+            title = str(entry.get("title") or "").strip()
+            if not is_active or not title or state_low in ("idle", "stopped", "dismissed", "off", "standby"):
+                stale.append(aid)
+                continue
+            updated = int(entry.get("updated_ts_ms") or 0)
+            is_playing = bool(entry.get("is_playing", False))
+            ttl = playing_ttl_ms if is_playing else paused_ttl_ms
+            if updated > 0 and (now_ms - updated) > ttl:
+                stale.append(aid)
+        for aid in stale:
+            self._live_activities.pop(aid, None)
+
+    def upsert_live_activity(self, record: dict[str, Any]) -> dict[str, Any] | None:
         aid = str(record.get("activity_id") or "").strip()
         if not aid:
             aid = secrets.token_urlsafe(6)
+        state_low = str(record.get("state") or "").strip().lower()
+        is_active = bool(record.get("active", True))
+        title = str(record.get("title") or "").strip()
+        if not is_active or not title or state_low in ("idle", "stopped", "dismissed", "off", "standby"):
+            self._live_activities.pop(aid, None)
+            self._prune_live_activities()
+            return None
         now_ms = int(time.time() * 1000)
-        entry = {**record, "activity_id": aid, "updated_ts_ms": now_ms}
+        device_id = str(record.get("device_id") or record.get("source_device_id") or "").strip()
+        raw_name = str(record.get("device_name") or "").strip()
+        if not raw_name or raw_name.lower() == "device":
+            known_name = str(self._devices.get(device_id, {}).get("device_name") or "").strip()
+            clean_name = known_name if known_name and known_name.lower() != "device" else ""
+        else:
+            clean_name = raw_name
+        entry = {
+            **record,
+            "activity_id": aid,
+            "device_id": device_id or str(record.get("device_id") or ""),
+            "device_name": clean_name,
+            "updated_ts_ms": now_ms,
+        }
         if len(self._live_activities) >= MAX_LIVE_ACTIVITIES and aid not in self._live_activities:
             oldest = min(self._live_activities, key=lambda k: int(self._live_activities[k].get("updated_ts_ms") or 0))
             self._live_activities.pop(oldest, None)
         self._live_activities[aid] = entry
+        self._prune_live_activities()
         return dict(entry)
 
     def delete_live_activity(self, activity_id: str) -> bool:
         return self._live_activities.pop(activity_id.strip(), None) is not None
 
     def list_live_activities(self) -> list[dict[str, Any]]:
+        self._prune_live_activities()
         items = [dict(v) for v in self._live_activities.values()]
         items.sort(key=lambda x: int(x.get("updated_ts_ms") or 0), reverse=True)
         return items
@@ -383,9 +425,27 @@ def build_playback_ws_router(state: Any) -> APIRouter:
                     await hub.broadcast_state()
                     await hub.broadcast_event("activity_snapshot", {"devices": hub.snapshot()["devices"]})
                 elif mtype == "handoff_ack":
-                    await hub.broadcast_event("handoff_ack", {"ack": msg})
+                    await hub.broadcast_event(
+                        "handoff_ack",
+                        {
+                            "handoff_id": str(msg.get("handoff_id") or msg.get("id") or ""),
+                            "source_device": str(msg.get("source_device") or ""),
+                            "target_device": str(msg.get("target_device") or ""),
+                            "ok": bool(msg.get("ok", True)),
+                            "message": str(msg.get("message") or ""),
+                            "ack": msg,
+                        },
+                    )
                 elif mtype == "pull_request":
-                    await hub.broadcast_event("pull_request", {"request": msg})
+                    await hub.broadcast_event(
+                        "pull_request",
+                        {
+                            "requester_device_id": str(msg.get("requester_device_id") or ""),
+                            "requester_device_name": str(msg.get("requester_device_name") or msg.get("requester_name") or "Peer"),
+                            "source_device_id": str(msg.get("source_device_id") or ""),
+                            "request": msg,
+                        },
+                    )
                 elif mtype == "live_activity":
                     hub.upsert_live_activity(msg)
                     await hub.broadcast_event("live_activities", {"activities": hub.list_live_activities()})

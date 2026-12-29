@@ -38,7 +38,8 @@ class MusicStreamAuthPolicyTest {
             jellyfinUrl = "https://jf.example.org",
             jellyfinToken = "jf-tok",
         )
-        assertNull(jf["Authorization"])
+        assertEquals("MediaBrowser Token=\"jf-tok\"", jf["Authorization"])
         assertEquals("jf-tok", jf["X-Emby-Token"])
+        assertEquals("jf-tok", jf["X-MediaBrowser-Token"])
     }
 }

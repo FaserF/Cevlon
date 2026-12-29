@@ -42,7 +42,7 @@ def validate_plugin_subpath(subpath: str) -> str:
 def configured_cinema_servers(state: Any) -> list[dict[str, Any]]:
     opts = getattr(state, "options", None) or {}
     servers: list[dict[str, Any]] = []
-    jf_url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or "").strip().rstrip("/")
+    jf_url = str(opts.get("jellyfin_url") or os.getenv("JELLYFIN_URL") or os.getenv("JELLYFIN_INTERNAL_URL") or "").strip().rstrip("/")
     jf_key = str(opts.get("jellyfin_api_key") or os.getenv("JELLYFIN_API_KEY") or "").strip()
     if jf_url and jf_key:
         servers.append(

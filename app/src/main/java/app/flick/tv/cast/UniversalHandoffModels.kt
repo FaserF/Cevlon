@@ -16,6 +16,7 @@ data class UniversalHandoffOutcome(
     val message: String,
     val target: HandoffTarget,
     val ackedByReceiver: Boolean = false,
+    val handoffId: String = "",
 )
 
 data class ActiveRemoteSession(

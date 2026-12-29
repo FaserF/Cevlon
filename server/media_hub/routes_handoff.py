@@ -353,7 +353,7 @@ def build_handoff_router(state: Any, get_user: Any) -> APIRouter:
         hub = _ensure_playback_hub(state)
         saved = hub.upsert_live_activity(record.model_dump())
         await hub.broadcast_event("live_activities", {"activities": hub.list_live_activities()})
-        return {"ok": True, "activity": saved}
+        return {"ok": True, "removed": saved is None, "activity": saved}
 
     @router.delete("/live-activities/{activity_id}", dependencies=user_auth)
     async def delete_live_activity(activity_id: str) -> dict[str, Any]:

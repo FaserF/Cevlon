@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Disc3, Home, LayoutGrid, Search, Settings, Share2, Tv } from "lucide-react";
 import {
@@ -37,7 +37,8 @@ import { NotificationCenterHost } from "./components/NotificationCenterHost";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
 import { fetchSubAppConfig, type SubAppPublicConfig } from "./lib/subAppBridge";
 import { APP_IDENTITY } from "./config/appIdentity";
-import { MediaPlayerProvider, useMediaPlayer } from "./media/MediaPlayerContext";
+import { MediaPlayerProvider, useMediaPlaybackTime, useMediaPlayer } from "./media/MediaPlayerContext";
+import { useWebHandoffHandlers } from "./media/useWebHandoffAndJam";
 import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
 import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
@@ -133,18 +134,11 @@ function AppShellInner() {
     applyTheme(next);
   }, []);
 
-  const exportLocalState = useCallback((): UniversalHandoffPayload => {
-    return {
-      kind: route === "media" ? "music_audio" : "virtual_app",
-      title: `${APP_IDENTITY.displayName} · ${route}`,
-      virtual_app_id: route,
-      virtual_app_route: route,
-    };
-  }, [route]);
-
-  const handleIncomingHandoff = useCallback((payload: UniversalHandoffPayload) => {
-    setRoute(resolveRouteFromPayload(payload));
-  }, []);
+  const { positionSec } = useMediaPlaybackTime();
+  const livePosRef = useRef(positionSec);
+  livePosRef.current = positionSec;
+  const { exportLocalState, handleIncomingHandoff, handleHandoffAck, markTransferPending } =
+    useWebHandoffHandlers({ mp, route, setRoute, goMedia, livePosRef });
 
   const handleRemoteControl = useCallback(
     (cmd: { action: string; position_ms?: number; volume?: number; target_app?: string }) => {
@@ -172,6 +166,7 @@ function AppShellInner() {
   const handoff = useHandoffBus({
     activeApp: route,
     onIncomingHandoff: handleIncomingHandoff,
+    onHandoffAck: handleHandoffAck,
     onRemoteControl: handleRemoteControl,
     exportLocalState,
   });
@@ -456,7 +451,8 @@ function AppShellInner() {
         isPlaying={mp.isPlaying} playTrack={(track) => void mp.playTrack(track)}
         pickerPayload={pickerPayload} setPickerPayload={setPickerPayload} onOpenHandoff={() => openHandoffPicker()}
         handoffTargets={handoff.targets} localDeviceId={handoff.deviceId}
-        onRefreshTargets={() => void handoff.refreshTargets()} onDispatchHandoff={handoff.sendHandoff as never}
+        onRefreshTargets={() => void handoff.refreshTargets()}
+        onDispatchHandoff={((args: Parameters<typeof handoff.sendHandoff>[0]) => { markTransferPending(); return handoff.sendHandoff(args); }) as never}
         onPullHandoff={(srcId) => handoff.pullHere(srcId)} pendingApproval={handoff.pendingApproval}
         onApprovePending={() => void handoff.approvePending()} onRejectPending={() => void handoff.rejectPending()}
       />

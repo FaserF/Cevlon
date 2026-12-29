@@ -86,7 +86,7 @@ fun StreamingHubScreen(
     LaunchedEffect(isTv) { if (isTv) runCatching { entryFocus.requestFocus() } }
 
     LaunchedEffect(controller) {
-        if (state.allMerged.isEmpty()) controller.refresh()
+        if (state.allMerged.isEmpty() && state.errorMessage == null && !state.isLoading) controller.refresh()
     }
 
     LaunchedEffect(state.selectedService, state.searchQuery, lastOpenedTitle?.id) {
@@ -112,7 +112,12 @@ fun StreamingHubScreen(
         modifier = modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = if (isTv) 32.dp else 16.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(
+            start = if (isTv) 32.dp else 16.dp,
+            end = if (isTv) 32.dp else 16.dp,
+            top = 16.dp,
+            bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp,
+        ),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         item {

@@ -27,6 +27,10 @@ internal object EcosystemDeepLinkRouter {
         if (scheme == "http" || scheme == "https") {
             return dispatchHttpLink(context, uri, ecosystem, standalone)
         }
+        if (scheme == "spotify") {
+            ecosystem.openMusicWithPayload(uri.toString(), standalone)
+            return true
+        }
         if (scheme == "homeassistant") {
             ecosystem.openSurfaceById("settings", standalone = standalone)
             return true
@@ -325,8 +329,14 @@ internal object EcosystemDeepLinkRouter {
                 true
             }
             "music" -> {
-                if (!parsed.trackId.isNullOrBlank()) ecosystem.openMusicWithPayload(parsed.trackId, standalone)
-                else ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                val rawLink = uri.toString()
+                if (de.faserf.mediahub.deeplink.MusicDeepLinkParser.isSupportedMusicUrl(rawLink)) {
+                    ecosystem.openMusicWithPayload(rawLink, standalone)
+                } else if (!parsed.trackId.isNullOrBlank()) {
+                    ecosystem.openMusicWithPayload(parsed.trackId, standalone)
+                } else {
+                    ecosystem.openOverlay(EcosystemOverlay.Music, standalone)
+                }
                 true
             }
             "messaging_hub" -> {

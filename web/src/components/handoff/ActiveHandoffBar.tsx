@@ -9,6 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useI18n } from "../../i18n";
+import { dedupeDotJoin } from "../../lib/handoffNormalize";
 import { formatProtocolLabel, type ActiveHandoffSession } from "../../lib/handoffTypes";
 
 function fmtMs(ms: number): string {
@@ -49,7 +50,7 @@ export function ActiveHandoffBar({
               {t("handoff.opened_on_target", { target: session.target_name })}
             </div>
             <div className="truncate text-[11px] text-text-muted">
-              {session.payload.title} · {formatProtocolLabel(session.protocol)}
+              {dedupeDotJoin(session.payload.title, formatProtocolLabel(session.protocol))}
             </div>
           </div>
         </div>
@@ -94,7 +95,7 @@ export function ActiveHandoffBar({
       <div className="min-w-0 lg:w-56">
         <div className="truncate text-xs font-semibold text-text">{session.payload.title}</div>
         <div className="truncate text-[11px] text-accent-text">
-          {session.target_name} · {formatProtocolLabel(session.protocol)}
+          {dedupeDotJoin(session.target_name, formatProtocolLabel(session.protocol))}
         </div>
       </div>
 

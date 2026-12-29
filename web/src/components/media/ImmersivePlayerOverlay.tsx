@@ -467,8 +467,31 @@ export function ImmersivePlayerOverlay() {
       onClose={() => setTogetherOpen(false)}
       trackId={mp.currentTrack.id}
       trackTitle={mp.currentTrack.title}
+      trackArtist={mp.currentTrack.artist}
+      artworkUrl={mp.currentTrack.artwork ?? ""}
+      streamUrl={mp.currentTrack.stream_url ?? ""}
+      queue={mp.queue.map((t) => ({ id: t.id, title: t.title, artist: t.artist, artworkUrl: t.artwork ?? "", streamUrl: t.stream_url ?? "", durationMs: Math.round((t.duration_s ?? 0) * 1000) }))}
       positionSec={positionSec}
       isPlaying={mp.isPlaying}
+      onRemoteSync={(sync) => {
+        if (sync.trackId && sync.trackId !== mp.currentTrack?.id) {
+          void mp.playTrack(
+            {
+              id: sync.trackId,
+              title: sync.title || "Track",
+              artist: sync.artist || "",
+              artwork: sync.artworkUrl || "",
+              stream_url: sync.streamUrl || undefined,
+              provider: "jam",
+            },
+            undefined,
+            sync.positionSec,
+          );
+        } else {
+          if (Math.abs(sync.positionSec - positionSec) > 0.35) mp.seekTo(sync.positionSec);
+          if (sync.isPlaying !== mp.isPlaying) mp.togglePlayPause();
+        }
+      }}
     />
     </>
   );

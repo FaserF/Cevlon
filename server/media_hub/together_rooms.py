@@ -19,6 +19,11 @@ class TogetherRoom:
     queue_mode: str = "host_only"  # host_only | open_guest
     media_kind: str = "music"  # music | cinema | youtube | live_tv
     track_id: str = ""
+    track_title: str = ""
+    track_artist: str = ""
+    artwork_url: str = ""
+    track_uri: str = ""
+    queue: list[dict[str, Any]] = field(default_factory=list)
     position_sec: float = 0.0
     playing: bool = False
     server_ts_ms: int = field(default_factory=lambda: int(time.time() * 1000))
@@ -33,10 +38,18 @@ class TogetherRoom:
             "queue_mode": self.queue_mode,
             "media_kind": self.media_kind,
             "track_id": self.track_id,
+            "track_title": self.track_title,
+            "track_artist": self.track_artist,
+            "artwork_url": self.artwork_url,
+            "track_uri": self.track_uri,
+            "queue": list(self.queue),
             "position_sec": self.position_sec,
+            "position_ms": int(round(max(0.0, self.position_sec) * 1000.0)),
             "playing": self.playing,
+            "is_playing": self.playing,
             "server_ts_ms": self.server_ts_ms,
             "participants": sorted(self.participants),
+            "members": sorted(self.participants),
             "participant_count": len(self.participants),
             "invite_code": self.room_id,
         }
@@ -81,13 +94,21 @@ class TogetherRoomManager:
         queue_mode: str = "open_guest",
         media_kind: str = "music",
         item_id: str = "",
+        room_id: str | None = None,
     ) -> TogetherRoom:
-        room_id = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
-        while room_id in self._rooms:
-            room_id = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
+        if room_id and room_id.strip():
+            rid = room_id.strip().upper()
+            existing = self._rooms.get(rid)
+            if existing is not None:
+                existing.participants.add(host_user_id)
+                return existing
+        else:
+            rid = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
+            while rid in self._rooms:
+                rid = secrets.token_urlsafe(6).replace("-", "").replace("_", "")[:8].upper()
         norm_kind = media_kind if media_kind in VALID_MEDIA_KINDS else "music"
         room = TogetherRoom(
-            room_id=room_id,
+            room_id=rid,
             host_user_id=host_user_id,
             name=name.strip() or "Listening Room",
             queue_mode=queue_mode if queue_mode in ("host_only", "open_guest") else "open_guest",
@@ -95,7 +116,7 @@ class TogetherRoomManager:
             track_id=item_id.strip(),
             participants={host_user_id},
         )
-        self._rooms[room_id] = room
+        self._rooms[rid] = room
         return room
 
     def join_room(self, room_id: str, user_id: str) -> TogetherRoom | None:

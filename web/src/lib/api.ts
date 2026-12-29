@@ -92,7 +92,17 @@ export async function apiJson<T>(path: string, init?: RequestInit): Promise<T> {
   const url = apiUrl(path);
   try {
     const resp = await apiFetch(url, init);
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    if (!resp.ok) {
+      let detail = "";
+      try {
+        const body = (await resp.json()) as { detail?: unknown; error?: unknown; message?: unknown };
+        const raw = body?.detail ?? body?.error ?? body?.message;
+        if (typeof raw === "string") detail = raw.trim();
+      } catch {
+        // Non-JSON error body; keep HTTP status fallback.
+      }
+      throw new Error(detail ? `HTTP ${resp.status}: ${detail}` : `HTTP ${resp.status}`);
+    }
     return (await resp.json()) as T;
   } catch (err) {
     const isMutation = ["POST", "PUT", "PATCH", "DELETE"].includes(method);

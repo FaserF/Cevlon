@@ -13,6 +13,7 @@ import {
   saveProximityRule,
 } from "./handoffApi";
 import {
+  isStalePausedActivity,
   normalizeApprovalRequest,
   normalizeClipboardEntry,
   normalizeHandoffTarget,
@@ -39,6 +40,7 @@ export interface UseHandoffBusOptions {
   room?: string;
   deviceName?: string;
   onIncomingHandoff?: (payload: UniversalHandoffPayload) => void;
+  onHandoffAck?: (ack: { handoff_id?: string; source_device?: string; target_device?: string; ok: boolean; message?: string }) => void;
   onRemoteControl?: (cmd: RemoteControlCommand) => void;
   exportLocalState?: () => UniversalHandoffPayload;
 }
@@ -60,46 +62,28 @@ export function attachRemotePlayback(
   mediaEl: HTMLMediaElement | null,
   onPromptFallback?: () => void,
 ): (() => void) | undefined {
-  if (!mediaEl) return undefined;
-  const remote = (mediaEl as HTMLMediaElement & {
-    remote?: {
-      prompt?: () => Promise<void>;
-      watchAvailability?: (cb: (available: boolean) => void) => Promise<number>;
-      cancelWatchAvailability?: (id?: number) => Promise<void>;
-    };
-  }).remote;
+  const remote = (mediaEl as (HTMLMediaElement & { remote?: { watchAvailability?: (cb: (ok: boolean) => void) => Promise<number>; cancelWatchAvailability?: (id?: number) => Promise<void> } }) | null)?.remote;
   if (!remote?.watchAvailability) return undefined;
   let watchId: number | undefined;
   let cancelled = false;
-  remote
-    .watchAvailability(() => {
-      // Availability observed for Remote Playback capable outputs
-    })
-    .then((id) => {
-      if (cancelled) {
-        remote.cancelWatchAvailability?.(id).catch(() => {});
-      } else {
-        watchId = id;
-      }
-    })
-    .catch(() => {
-      if (!cancelled) onPromptFallback?.();
-    });
-  return () => {
-    cancelled = true;
-    if (watchId !== undefined) remote.cancelWatchAvailability?.(watchId).catch(() => {});
-  };
+  remote.watchAvailability(() => {}).then((id) => {
+    if (cancelled) remote.cancelWatchAvailability?.(id).catch(() => {});
+    else watchId = id;
+  }).catch(() => { if (!cancelled) onPromptFallback?.(); });
+  return () => { cancelled = true; if (watchId !== undefined) remote.cancelWatchAvailability?.(watchId).catch(() => {}); };
 }
 
 export function useHandoffBus(options: UseHandoffBusOptions) {
-  const { activeApp, room = "default", deviceName, onIncomingHandoff, onRemoteControl, exportLocalState } = options;
+  const { activeApp, room = "default", deviceName, onIncomingHandoff, onHandoffAck, onRemoteControl, exportLocalState } = options;
   const deviceId = useMemo(() => getOrCreateWebDeviceId(), []);
   const resolvedDeviceName = useMemo(() => deviceName || `Web Hub (${deviceId.slice(-4)})`, [deviceName, deviceId]);
   const wsRef = useRef<WebSocket | null>(null);
   const incomingRef = useRef(onIncomingHandoff);
+  const ackRef = useRef(onHandoffAck);
   const remoteControlRef = useRef(onRemoteControl);
   const exportRef = useRef(exportLocalState);
   incomingRef.current = onIncomingHandoff;
+  ackRef.current = onHandoffAck;
   remoteControlRef.current = onRemoteControl;
   exportRef.current = exportLocalState;
 
@@ -205,16 +189,38 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         const target = String(handoff.target_device ?? handoff.target_id ?? "");
         if (!target || target === deviceId || target === "web" || target === "all") {
           const payload = (handoff.payload ?? handoff) as UniversalHandoffPayload;
-          if (payload?.kind) incomingRef.current?.(payload);
+          if (payload?.kind) {
+            incomingRef.current?.(payload);
+            const ws = wsRef.current;
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              ws.send(JSON.stringify({
+                type: "handoff_ack",
+                handoff_id: String(handoff.handoff_id ?? handoff.id ?? ""),
+                source_device: String(handoff.source_device ?? handoff.source_device_id ?? ""),
+                target_device: deviceId,
+                ok: true,
+                message: "resumed",
+              }));
+            }
+          }
         }
       } else if (type === "handoff_approval_required") {
         const req = normalizeApprovalRequest(msg);
         if (req) setPendingApproval(req);
       } else if (type === "handoff_ack") {
-        setLastAck({
-          ok: msg.ok !== false,
-          message: typeof msg.message === "string" ? msg.message : undefined,
-        });
+        const ok = msg.ok !== false && msg.status !== "rejected";
+        const message = typeof msg.message === "string" ? msg.message : undefined;
+        setLastAck({ ok, message });
+        const src = String(msg.source_device ?? "");
+        if (!src || src === deviceId) {
+          ackRef.current?.({
+            handoff_id: typeof msg.handoff_id === "string" ? msg.handoff_id : undefined,
+            source_device: src || undefined,
+            target_device: typeof msg.target_device === "string" ? msg.target_device : undefined,
+            ok,
+            message,
+          });
+        }
       } else if (type === "pull_request") {
         const reqObj =
           msg.request && typeof msg.request === "object"
@@ -228,9 +234,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         }
       } else if (type === "activity_snapshot") {
         if (Array.isArray(msg.activities)) {
-          setLiveActivities(
-            msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null),
-          );
+          setLiveActivities(msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null && !isStalePausedActivity(x)));
         }
         const rawDevices = Array.isArray(msg.targets)
           ? msg.targets
@@ -245,9 +249,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         }
       } else if (type === "live_activities") {
         if (Array.isArray(msg.activities)) {
-          setLiveActivities(
-            msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null),
-          );
+          setLiveActivities(msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null && !isStalePausedActivity(x)));
         }
       } else if (type === "clipboard_sync") {
         const rawList = Array.isArray(msg.entries) ? msg.entries : msg.entry ? [msg.entry] : [];
@@ -380,28 +382,14 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
     }
     ms.playbackState = activeSession.is_playing ? "playing" : "paused";
     const safeSet = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
-      try {
-        ms.setActionHandler(action, handler);
-      } catch {
-        // Browser may not support all MediaSession actions
-      }
+      try { ms.setActionHandler(action, handler); } catch { /* unsupported action */ }
     };
     safeSet("play", () => void sendControl("play"));
     safeSet("pause", () => void sendControl("pause"));
     safeSet("previoustrack", () => void sendControl("previous"));
     safeSet("nexttrack", () => void sendControl("next"));
-    safeSet("seekto", (details) => {
-      if (typeof details.seekTime === "number") {
-        void sendControl("seek", { position_ms: Math.round(details.seekTime * 1000) });
-      }
-    });
-    return () => {
-      safeSet("play", null);
-      safeSet("pause", null);
-      safeSet("previoustrack", null);
-      safeSet("nexttrack", null);
-      safeSet("seekto", null);
-    };
+    safeSet("seekto", (d) => { if (typeof d.seekTime === "number") void sendControl("seek", { position_ms: Math.round(d.seekTime * 1000) }); });
+    return () => { (["play", "pause", "previoustrack", "nexttrack", "seekto"] as const).forEach((a) => safeSet(a, null)); };
   }, [activeSession, sendControl]);
 
   const sendHandoff = useCallback(
@@ -425,7 +413,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
           target_name: params.targetName,
           protocol: (res.protocol_used as HandoffProtocol) || params.forcedProtocol || params.protocol,
           payload: params.payload,
-          is_playing: params.payload.is_playing ?? true,
+          is_playing: params.payload.is_playing === true,
           position_ms: params.payload.position_ms ?? 0,
           duration_ms: params.payload.duration_ms ?? 240000,
           volume: params.payload.volume ?? 0.7,

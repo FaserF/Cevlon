@@ -34,6 +34,8 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -147,21 +149,36 @@ internal fun VideoHubItemCard(
                     }
                 }
                 if (!isTv) {
-                    IconButton(onClick = onToggleWatchLater, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = if (isSavedWatchLater) Icons.Default.Bookmark else Icons.Default.WatchLater,
-                            contentDescription = stringResource(if (isSavedWatchLater) R.string.video_watch_later_saved else R.string.video_watch_later_add),
-                            tint = if (isSavedWatchLater) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    IconButton(onClick = onDownload, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Download,
-                            contentDescription = stringResource(R.string.video_download_video),
-                            tint = Color.White.copy(alpha = 0.7f),
-                            modifier = Modifier.size(18.dp),
-                        )
+                    var menuOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+                    Box {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(34.dp)) {
+                            Icon(
+                                imageVector = Icons.Default.PlaylistPlay,
+                                contentDescription = "More actions",
+                                tint = if (isSavedWatchLater) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.78f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        androidx.compose.material3.DropdownMenu(
+                            expanded = menuOpen,
+                            onDismissRequest = { menuOpen = false },
+                        ) {
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = if (isSavedWatchLater) Icons.Default.Bookmark else Icons.Default.WatchLater,
+                                        contentDescription = null,
+                                    )
+                                },
+                                text = { Text(stringResource(if (isSavedWatchLater) R.string.video_watch_later_saved else R.string.video_watch_later_add)) },
+                                onClick = { menuOpen = false; onToggleWatchLater() },
+                            )
+                            androidx.compose.material3.DropdownMenuItem(
+                                leadingIcon = { Icon(Icons.Default.Download, contentDescription = null) },
+                                text = { Text(stringResource(R.string.video_download_video)) },
+                                onClick = { menuOpen = false; onDownload() },
+                            )
+                        }
                     }
                 }
             }

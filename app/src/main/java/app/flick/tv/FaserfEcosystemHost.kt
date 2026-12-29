@@ -151,11 +151,12 @@ class FaserfEcosystemHost(internal val context: Context) {
             onPauseLocalMedia = { if (playbackController.uiState.value.isPlaying) playbackController.togglePlayPause() },
         ).also { coord ->
             de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = coord
+            coord.exportLocalMediaPayload = { MusicHandoffResumeHelper.exportActiveMusic(this, playbackInitializedFlag) }
             coord.onIncomingMediaHandoff = { p ->
                 when (p.kind) {
                     de.faserf.cast.handoff.HandoffContentKind.CINEMA_VIDEO -> openOverlay(EcosystemOverlay.Cinema(initialItemId = p.itemId))
                     de.faserf.cast.handoff.HandoffContentKind.VIDEO_YOUTUBE -> openVideoOrBridge(p.videoId ?: p.webUrl ?: p.title)
-                    else -> openMusicWithPayload(p.itemId ?: p.title)
+                    else -> MusicHandoffResumeHelper.resumeMusicHandoff(this, p)
                 }
             }
         }

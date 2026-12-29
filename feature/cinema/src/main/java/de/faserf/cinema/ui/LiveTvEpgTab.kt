@@ -126,16 +126,48 @@ fun LiveTvEpgTab(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        de.faserf.designsystem.components.FaserfScrollableChipBar(
+            horizontalPadding = 16.dp,
+            verticalPadding = 6.dp,
+            spacing = 8.dp,
         ) {
-            FilterChip(selected = !showDvrTimers && !favoritesOnly, onClick = { showDvrTimers = false; favoritesOnly = false }, label = { Text(stringResource(R.string.cinema_all_channels)) })
-            FilterChip(selected = !showDvrTimers && favoritesOnly, onClick = { showDvrTimers = false; favoritesOnly = true }, label = { Text(stringResource(R.string.cinema_favorites)) })
-            FilterChip(selected = showWhatsOnSheet, onClick = { showWhatsOnSheet = true }, label = { Text(stringResource(R.string.cinema_whats_on)) })
-            FilterChip(selected = showDvrTimers, onClick = { showDvrTimers = true }, label = { Text("DVR (${dvrTimers.size + dvrSeriesTimers.size})") })
-            dvrNotice?.let { Text(it, color = CinemaColors.Accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            item("epg_all") {
+                de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                    label = stringResource(R.string.cinema_all_channels),
+                    selected = !showDvrTimers && !favoritesOnly,
+                    onClick = { showDvrTimers = false; favoritesOnly = false },
+                    accentColor = CinemaColors.Accent,
+                )
+            }
+            item("epg_fav") {
+                de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                    label = stringResource(R.string.cinema_favorites),
+                    selected = !showDvrTimers && favoritesOnly,
+                    onClick = { showDvrTimers = false; favoritesOnly = true },
+                    accentColor = CinemaColors.Accent,
+                )
+            }
+            item("epg_now") {
+                de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                    label = stringResource(R.string.cinema_whats_on),
+                    selected = showWhatsOnSheet,
+                    onClick = { showWhatsOnSheet = true },
+                    accentColor = CinemaColors.Accent,
+                )
+            }
+            item("epg_dvr") {
+                de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                    label = "DVR (${dvrTimers.size + dvrSeriesTimers.size})",
+                    selected = showDvrTimers,
+                    onClick = { showDvrTimers = true },
+                    accentColor = CinemaColors.Accent,
+                )
+            }
+            dvrNotice?.let { note ->
+                item("epg_note") {
+                    Text(note, color = CinemaColors.Accent, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
 
         if (isLoading) {
@@ -180,6 +212,9 @@ fun LiveTvEpgTab(
         val slotCount = (EPG_WINDOW_HOURS * 60L / EPG_SLOT_MINUTES).toInt()
         val totalTimelineWidth = EPG_DP_PER_MINUTE * (EPG_WINDOW_HOURS * 60L).toFloat()
 
+        val isTv = de.faserf.common.DeviceModeHelper.isTvHardware(androidx.compose.ui.platform.LocalContext.current)
+        val channelColWidth = if (isTv) EPG_CHANNEL_COL_WIDTH else 118.dp
+        val bottomInset = de.faserf.designsystem.components.LocalBottomBarInsetDp.current
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -189,7 +224,7 @@ fun LiveTvEpgTab(
                 color = CinemaColors.TextMuted,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.width(EPG_CHANNEL_COL_WIDTH + 10.dp),
+                modifier = Modifier.width(channelColWidth + 10.dp),
             )
             Row(modifier = Modifier.weight(1f).horizontalScroll(hScroll)) {
                 for (slot in 0 until slotCount) {
@@ -203,7 +238,7 @@ fun LiveTvEpgTab(
 
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = bottomInset + 24.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(channels, key = { it.id }) { ch ->
@@ -218,8 +253,8 @@ fun LiveTvEpgTab(
                 ) {
                     Row(
                         modifier = Modifier
-                            .width(EPG_CHANNEL_COL_WIDTH)
-                            .padding(horizontal = 4.dp),
+                            .width(channelColWidth)
+                            .padding(horizontal = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
@@ -230,20 +265,30 @@ fun LiveTvEpgTab(
                                 .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) }
                                 .padding(horizontal = 4.dp, vertical = 4.dp),
                         ) {
-                            Text("${ch.number?.let { "$it · " }.orEmpty()}${ch.name}", color = CinemaColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(ch.currentProgram?.name ?: "Live", color = CinemaColors.TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text("${ch.number?.let { "$it · " }.orEmpty()}${ch.name}", color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(ch.currentProgram?.name ?: "Live", color = CinemaColors.TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        IconButton(onClick = {
-                            val srv = coordinator.vaultManager.clientForServerId(ch.serverId)?.config
-                            coordinator.handoffItem(srv, CastItem.LiveTv(ch.id, ch.number), ch.name, ch.logoUrl.orEmpty())
-                        }) { Icon(Icons.Rounded.Cast, "Cast channel", tint = CinemaColors.Accent) }
-                        IconButton(onClick = {
-                            val client = coordinator.vaultManager.clientForServerId(ch.serverId) ?: return@IconButton
-                            scope.launch {
-                                runCatching { client.liveTv.setChannelFavorite(ch.id, !ch.isFavorite) }
-                                    .onSuccess { fav -> channels = channels.map { if (it.id == ch.id) it.copy(isFavorite = fav) else it } }
-                            }
-                        }) { Icon(if (ch.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder, "Favorite", tint = CinemaColors.BadgeHdr) }
+                        if (isTv) {
+                            IconButton(onClick = {
+                                val srv = coordinator.vaultManager.clientForServerId(ch.serverId)?.config
+                                coordinator.handoffItem(srv, CastItem.LiveTv(ch.id, ch.number), ch.name, ch.logoUrl.orEmpty())
+                            }) { Icon(Icons.Rounded.Cast, "Cast channel", tint = CinemaColors.Accent) }
+                        }
+                        Icon(
+                            imageVector = if (ch.isFavorite) Icons.Rounded.Star else Icons.Rounded.StarBorder,
+                            contentDescription = "Favorite",
+                            tint = CinemaColors.BadgeHdr,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable {
+                                    val client = coordinator.vaultManager.clientForServerId(ch.serverId) ?: return@clickable
+                                    scope.launch {
+                                        runCatching { client.liveTv.setChannelFavorite(ch.id, !ch.isFavorite) }
+                                            .onSuccess { fav -> channels = channels.map { if (it.id == ch.id) it.copy(isFavorite = fav) else it } }
+                                    }
+                                }
+                                .padding(4.dp),
+                        )
                     }
 
                     Row(modifier = Modifier.weight(1f).horizontalScroll(hScroll)) {

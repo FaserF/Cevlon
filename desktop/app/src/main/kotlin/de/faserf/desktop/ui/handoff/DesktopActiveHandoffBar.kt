@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.faserf.cast.handoff.LiveActivityFreshnessPolicy
 import de.faserf.desktop.state.DesktopUniversalHandoff
 import de.faserf.desktop.ui.DesktopColors
 import de.faserf.desktop.i18n.tr
@@ -119,10 +120,12 @@ fun DesktopActiveHandoffBar(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    val cleanTarget = LiveActivityFreshnessPolicy.sanitizeDeviceName(session.targetName, "Remote")
+                    val cleanProto = LiveActivityFreshnessPolicy.sanitizeAppLabel(session.protocol.badgeLabel, cleanTarget)
                     Column(modifier = Modifier.weight(1.2f)) {
                         Text(session.title, fontWeight = FontWeight.SemiBold, maxLines = 1)
                         Text(
-                            "${session.targetName} · ${session.protocol.badgeLabel}",
+                            if (cleanProto.isNotBlank()) "$cleanTarget · $cleanProto" else cleanTarget,
                             style = MaterialTheme.typography.bodySmall,
                             color = DesktopColors.TextMuted,
                         )

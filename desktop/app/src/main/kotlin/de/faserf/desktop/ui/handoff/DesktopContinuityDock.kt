@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import de.faserf.cast.handoff.LiveActivityFreshnessPolicy
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.FaserfContinuityBar
 import de.faserf.desktop.shell.LocalFaserfPalette
@@ -57,7 +58,13 @@ fun DesktopContinuityDock(
     modifier: Modifier = Modifier,
 ) {
     val handoff = controller.universalHandoff
-    val activities by handoff.liveActivities.collectAsState()
+    val rawActivities by handoff.liveActivities.collectAsState()
+    val activities = remember(rawActivities) {
+        val nowMs = System.currentTimeMillis()
+        rawActivities.filter { act ->
+            act.active && LiveActivityFreshnessPolicy.isFreshRemoteSession(act.isPlaying, null, act.updatedAtMs, nowMs)
+        }
+    }
     val clipHistory by controller.clipboardSync.history.collectAsState()
     val clipPopoverOpen by handoff.clipboardPopoverOpen.collectAsState()
     val cameraOpen by handoff.continuityCameraOpen.collectAsState()
@@ -65,9 +72,16 @@ fun DesktopContinuityDock(
     val uiState by controller.state.collectAsState()
     val palette = LocalFaserfPalette.current
 
+    fun formatActivityLabel(deviceName: String, appLabel: String, title: String, limit: Int): String {
+        val cleanDev = LiveActivityFreshnessPolicy.sanitizeDeviceName(deviceName, "Remote")
+        val cleanApp = LiveActivityFreshnessPolicy.sanitizeAppLabel(appLabel, cleanDev)
+        val prefix = if (cleanApp.isNotBlank()) "$cleanDev · $cleanApp" else cleanDev
+        return "$prefix: ${title.take(limit)}"
+    }
+
     val subtitle = when {
         togetherRoom != null -> tr("desk_ho_together_room", togetherRoom?.roomId.orEmpty())
-        activities.isNotEmpty() -> activities.take(2).joinToString(" · ") { "${it.deviceName}: ${it.title.take(24)}" }
+        activities.isNotEmpty() -> activities.take(2).joinToString(" · ") { formatActivityLabel(it.deviceName, it.appLabel, it.title, 24) }
         else -> "${clipHistory.size} Clipboard · LAN / Tailscale Ready"
     }
 
@@ -88,7 +102,7 @@ fun DesktopContinuityDock(
                 for (act in activities.take(2)) {
                     AssistChip(
                         onClick = { handoff.pullToHere(act.deviceId) },
-                        label = { Text("${act.deviceName}: ${act.title.take(18)}", color = palette.text) },
+                        label = { Text(formatActivityLabel(act.deviceName, act.appLabel, act.title, 18), color = palette.text) },
                         colors = AssistChipDefaults.assistChipColors(labelColor = palette.text),
                     )
                 }

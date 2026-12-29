@@ -69,14 +69,15 @@ class JellyfinEnhancedClient(
 
     private fun authRequest(url: String, server: MediaServerConfig): Request.Builder =
         Request.Builder().url(url).apply {
-            server.token?.takeIf { it.isNotBlank() }?.let {
-                header("X-Emby-Token", it)
-                header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-enhanced\", Version=\"1.0\", Token=\"$it\"")
+            val tok = server.token?.trim().orEmpty()
+            val baseAuth = "MediaBrowser Client=\"${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema\", Device=\"Android\", DeviceId=\"${server.deviceId}\", Version=\"10.0.0\""
+            if (tok.isNotEmpty()) {
+                header("X-Emby-Token", tok)
+                header("X-MediaBrowser-Token", tok)
+                header("Authorization", "$baseAuth, Token=\"$tok\"")
+            } else {
+                header("Authorization", baseAuth)
             }
-            header(
-                "Authorization",
-                "MediaBrowser Client=\"${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema\", Device=\"Android\", DeviceId=\"${server.deviceId}\", Version=\"10.0.0\"",
-            )
         }
 
     suspend fun detectCapabilities(): EnhancedCapabilities = withContext(Dispatchers.IO) {

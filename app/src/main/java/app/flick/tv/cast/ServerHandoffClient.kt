@@ -38,6 +38,7 @@ class ServerHandoffClient(
     private val roomProvider: () -> String = { "" },
 ) {
     private val http = FaserfHttpPool.client(connectTimeoutMs = 5_000L, readTimeoutMs = 10_000L)
+    private val wsHttp = FaserfHttpPool.websocketClient(pingIntervalMs = 20_000L)
     private val connected = AtomicBoolean(false)
     @Volatile
     private var socket: WebSocket? = null
@@ -66,7 +67,7 @@ class ServerHandoffClient(
         val req = Request.Builder().url(wsUrl).apply {
             if (token().isNotBlank()) header("Authorization", "Bearer ${token()}")
         }.build()
-        socket = http.newWebSocket(req, object : WebSocketListener() {
+        socket = wsHttp.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 sendRegister(webSocket)
             }
@@ -121,6 +122,23 @@ class ServerHandoffClient(
         runCatching { ws.send(msg.toString()) }
     }
 
+    fun sendHandoffAck(
+        handoffId: String,
+        sourceDevice: String,
+        ok: Boolean = true,
+        message: String = "resumed",
+    ) {
+        val ws = socket ?: return
+        val msg = JSONObject()
+            .put("type", "handoff_ack")
+            .put("handoff_id", handoffId)
+            .put("source_device", sourceDevice)
+            .put("target_device", configStore.current.deviceId)
+            .put("ok", ok)
+            .put("message", message)
+        runCatching { ws.send(msg.toString()) }
+    }
+
     suspend fun refreshTargets(): List<HandoffTarget> = withContext(Dispatchers.IO) {
         val json = getJson("/api/v1/handoff/targets") ?: return@withContext emptyList()
         val list = ServerHandoffJsonParser.parseTargets(json.optJSONArray("targets"))
@@ -146,7 +164,15 @@ class ServerHandoffClient(
         return postJsonResult("/api/v1/handoff/pull", body)
     }
 
-    suspend fun sendControl(targetId: String, action: String, value: Any? = null): Boolean {
+    suspend fun sendControl(
+        targetId: String,
+        action: String,
+        value: Any? = null,
+        key: String? = null,
+        deltaMs: Long? = null,
+        speed: Float? = null,
+        volumeStep: Int? = null,
+    ): Boolean {
         val body = JSONObject()
             .put("target_id", targetId)
             .put("action", action)
@@ -156,6 +182,10 @@ class ServerHandoffClient(
                     "volume" -> (value as? Number)?.toDouble()?.let { put("volume", it.coerceIn(0.0, 1.0)) }
                     else -> value?.let { put("value", it) }
                 }
+                if (!key.isNullOrBlank()) put("key", key)
+                if (deltaMs != null) put("delta_ms", deltaMs)
+                if (speed != null) put("speed", speed.toDouble())
+                if (volumeStep != null) put("volume_step", volumeStep)
             }
         return postJsonResult("/api/v1/handoff/control", body).isSuccess
     }
@@ -272,14 +302,23 @@ class ServerHandoffClient(
             .put("kind", payload.kind.name.lowercase())
             .put("title", payload.title)
             .put("subtitle", payload.subtitle)
+            .put("artist", payload.subtitle)
+            .put("artwork_url", payload.artworkUrl)
             .put("stream_url", payload.streamUrl)
             .put("content_type", payload.contentType)
             .put("position_ms", payload.positionMs)
             .put("duration_ms", payload.durationMs)
             .put("is_playing", payload.isPlaying)
+            .put("source_device", configStore.current.deviceId)
             .put("source_device_id", configStore.current.deviceId)
             .put("source_device_name", configStore.current.deviceName)
+            .put("start_index", payload.startIndex)
+            .put("shuffle", payload.shuffle)
             .apply {
+                payload.repeatMode?.let { put("repeat_mode", it) }
+                payload.provider?.let { put("provider", it) }
+                payload.tracksMetaJson?.let { put("tracks_meta_json", it) }
+                if (payload.trackIds.isNotEmpty()) put("track_ids", JSONArray(payload.trackIds))
                 payload.itemId?.let { put("item_id", it) }
                 payload.videoId?.let { put("video_id", it) }
                 payload.virtualAppId?.let { put("virtual_app_id", it) }

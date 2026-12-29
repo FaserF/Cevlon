@@ -344,13 +344,27 @@ fun MusicPhoneScreen(
                     ) { tab ->
                     when (tab) {
                     MusicPhoneTab.HOME -> {
-                        val combined = (moodTracks +
+                        val rawCombined = (moodTracks +
                             ui.providerShelves.flatMap { s -> s.items.map { it.toPlaybackTrack() } } +
                             ui.homeShelves.flatMap { it.items } +
                             ui.serverMusic.tracks +
                             ui.libraryTracks)
                             .filter { ui.activeProviderFilter.matchesTrack(it) }
-                            .distinctBy { "${it.source}:${it.id}" }
+                        val combined = buildList {
+                            val indexByKey = HashMap<String, Int>()
+                            for (t in rawCombined) {
+                                val normTitle = t.title.trim().lowercase()
+                                val normArtist = t.artist.trim().lowercase()
+                                val key = if (normTitle.isNotBlank()) "$normTitle|$normArtist" else t.id.substringAfterLast(':').trim().lowercase()
+                                val existingIdx = indexByKey[key]
+                                if (existingIdx == null) {
+                                    indexByKey[key] = size
+                                    add(t)
+                                } else if (this[existingIdx].artworkUrl.isBlank() && t.artworkUrl.isNotBlank()) {
+                                    this[existingIdx] = this[existingIdx].copy(artworkUrl = t.artworkUrl)
+                                }
+                            }
+                        }
 
                         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             if (configStore != null && linkedAccountCount == 0) {
@@ -438,6 +452,11 @@ fun MusicPhoneScreen(
             }
         }
         if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
+        MusicDeepLinkPreviewDialog(
+            controller = controller,
+            onOpenPlayer = { expandedPlayer = true },
+            onOpenTogether = { expandedPlayer = true },
+        )
         if (showCastPicker) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp), contentAlignment = Alignment.Center) {
                 MusicCastPickerDialog(controller.castBridge, onSelectPeer = { controller.castCurrentQueueTo(it) }, onDismiss = { showCastPicker = false })

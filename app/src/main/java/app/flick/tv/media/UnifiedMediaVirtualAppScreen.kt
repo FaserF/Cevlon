@@ -268,7 +268,7 @@ fun UnifiedMediaVirtualAppScreen(
             showSearch = false
             activeTab = UnifiedMediaTab.fromRaw(id)
         },
-        sources = if (vault.servers.isNotEmpty()) serverSources else emptyList(),
+        sources = if (vault.servers.isNotEmpty() && activeTab in setOf(UnifiedMediaTab.FOR_YOU, UnifiedMediaTab.CINEMA, UnifiedMediaTab.LIVE_OFFLINE)) serverSources else emptyList(),
         selectedSourceId = vault.activeServerId,
         onSelectSource = { sid ->
             if (sid == "_manage_servers") showVaultWizard = true
@@ -339,11 +339,11 @@ fun UnifiedMediaVirtualAppScreen(
                         onOpenDownloads = { activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" },
                     )
                     UnifiedMediaTab.CINEMA -> Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 44.dp else 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" }
-                            MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" }
-                            MediaSubModeChip("Discover", cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" }
-                            MediaSubModeChip("AI Search", cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" }
+                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
+                            item("sub_lib") { MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" } }
+                            item("sub_req") { MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" } }
+                            item("sub_disc") { MediaSubModeChip("Discover", cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" } }
+                            item("sub_ai") { MediaSubModeChip("AI Search", cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" } }
                         }
                         when (cinemaSubMode) {
                             "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
@@ -386,9 +386,9 @@ fun UnifiedMediaVirtualAppScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                     UnifiedMediaTab.LIVE_OFFLINE -> Column(modifier = Modifier.fillMaxSize()) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = if (isTv) 44.dp else 16.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            MediaSubModeChip(stringResource(R.string.media_live_tv), liveOfflineMode == "live", isTv) { liveOfflineMode = "live" }
-                            MediaSubModeChip(stringResource(R.string.media_downloads), liveOfflineMode == "downloads", isTv) { liveOfflineMode = "downloads" }
+                        de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
+                            item("sub_live") { MediaSubModeChip(stringResource(R.string.media_live_tv), liveOfflineMode == "live", isTv) { liveOfflineMode = "live" } }
+                            item("sub_dl") { MediaSubModeChip(stringResource(R.string.media_downloads), liveOfflineMode == "downloads", isTv) { liveOfflineMode = "downloads" } }
                         }
                         if (liveOfflineMode == "downloads") OfflineDownloadsTab(offlineStore)
                         else LiveTvEpgTab(coordinator, onTuneChannel = launchChannel)
@@ -461,7 +461,7 @@ fun UnifiedMediaVirtualAppScreen(
 @Composable
 private fun MediaSubModeChip(label: String, selected: Boolean, isTv: Boolean, onClick: () -> Unit) {
     if (!isTv) {
-        FilterChip(selected = selected, onClick = onClick, label = { Text(label) })
+        de.faserf.designsystem.components.FaserfSingleLineFilterChip(label = label, selected = selected, onClick = onClick, isTv = false)
         return
     }
     val cs = MaterialTheme.colorScheme

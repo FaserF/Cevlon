@@ -105,12 +105,13 @@ fun LibraryBrowseTab(
     var isLoading by remember { mutableStateOf(true) }
     var contextItem by remember { mutableStateOf<MediaItem?>(null) }
 
-    val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.activeServer?.userId.orEmpty()}|${vault.servers.size}"
+    val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.servers.size}"
     LaunchedEffect(srvKey, initialFilter) {
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         try {
-            libraries = client.browse.getLibraries()
+            val rawLibs = client.browse.getLibraries()
+            libraries = de.faserf.cinemaproto.browse.CinemaLibraryViewFilter.filterVideoLibraries(rawLibs)
             selectedLibrary = pickDefaultCinemaLibrary(libraries, initialFilter)
             if (selectedLibrary == null) isLoading = false
         } catch (ex: CancellationException) {
@@ -138,11 +139,11 @@ fun LibraryBrowseTab(
     }
     LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
         if ((mode == LibraryMode.LIBRARY || mode == LibraryMode.FOLDERS) && selectedLibrary == null) {
-            isLoading = libraries.isEmpty()
+            isLoading = false
             return@LaunchedEffect
         }
         val srv = coordinator.vaultManager.ensureUserIdResolved()
-        val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
+        val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         isLoading = true
         try {
             items = when (mode) {
@@ -159,7 +160,9 @@ fun LibraryBrowseTab(
                 }
                 LibraryMode.FOLDERS -> selectedLibrary?.let { client.browse.getFolderItems(it.id).items }.orEmpty()
                 LibraryMode.LIBRARY -> selectedLibrary?.let { lib ->
-                    alphaIndex = runCatching { client.browse.getAlphabeticalIndexCounts(lib.id) }.getOrDefault(emptyList())
+                    scope.launch {
+                        alphaIndex = runCatching { client.browse.getAlphabeticalIndexCounts(lib.id) }.getOrDefault(emptyList())
+                    }
                     if (facetState.hasActiveFacets) {
                         client.personAndFilters.queryItemsByFacets(
                             facetState.toQuery(parentId = lib.id, unplayedOnly = unplayedOnly, sortBy = sortBy, sortOrder = sortOrder),
@@ -233,6 +236,9 @@ fun LibraryBrowseTab(
                                 showLibraryMenu = false
                             },
                         )
+                    }
+                    if (libraries.isNotEmpty()) {
+                        androidx.compose.material3.HorizontalDivider()
                     }
                     LibraryMode.entries.filter { it != LibraryMode.LIBRARY }.forEach { m ->
                         DropdownMenuItem(

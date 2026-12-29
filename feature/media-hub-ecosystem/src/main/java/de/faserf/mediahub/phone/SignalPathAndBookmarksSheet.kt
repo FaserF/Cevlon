@@ -79,6 +79,7 @@ fun SignalPathAndBookmarksDialog(
     onSeekBookmark: (Long) -> Unit,
     onDeleteBookmark: (String) -> Unit,
     onDismiss: () -> Unit,
+    statsSlot: (@Composable () -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -100,6 +101,9 @@ fun SignalPathAndBookmarksDialog(
                 }
             }
             LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (statsSlot != null) {
+                    item { statsSlot() }
+                }
                 items(report.checks, key = { it.stage }) { check ->
                     Row(
                         modifier = Modifier

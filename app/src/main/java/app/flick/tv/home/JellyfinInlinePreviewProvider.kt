@@ -45,7 +45,7 @@ class JellyfinInlinePreviewProvider(
         val directOverride = request.metadata["preview_stream_url"]?.trim().orEmpty()
         val streamUrl = if (directOverride.startsWith("http")) directOverride else "$baseUrl/Videos/$encodedId/master.m3u8?$query"
         val headers = if (token.isNotEmpty()) {
-            mapOf("X-Emby-Token" to token)
+            de.faserf.common.JellyfinAuthHeaders.map(token, deviceId = "cevlon-tv-preview")
         } else {
             emptyMap()
         }

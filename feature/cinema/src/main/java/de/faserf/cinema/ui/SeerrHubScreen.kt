@@ -242,7 +242,7 @@ fun SeerrHubScreen(
                 columns = GridCells.Adaptive(minSize = 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
             ) {
                 items(requests, key = { "sr-${it.id}" }) { req ->
                     Surface(
@@ -278,7 +278,7 @@ fun SeerrHubScreen(
                 columns = GridCells.Adaptive(minSize = 300.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
-                contentPadding = PaddingValues(bottom = 24.dp),
+                contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
             ) {
                 items(issues, key = { "is-${it.id}" }) { issue ->
                     Surface(
@@ -305,7 +305,7 @@ fun SeerrHubScreen(
                 columns = GridCells.Adaptive(minSize = 152.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(bottom = 28.dp),
+                contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 28.dp),
             ) {
                 items(matches, key = { "${it.seerrItem.mediaType}-${it.seerrItem.id}" }) { match ->
                     SeerrTvCard(match = match, onClick = { selectedMatch = match })

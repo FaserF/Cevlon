@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,7 +47,25 @@ fun PhoneLibraryTab(
     onOpenCollection: ((MusicCollectionDetail) -> Unit)? = null,
 ) {
     val ui by controller.uiState.collectAsState()
-    LaunchedEffect(Unit) { controller.refreshLocalAudio() }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val audioPerm = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        android.Manifest.permission.READ_MEDIA_AUDIO
+    } else {
+        android.Manifest.permission.READ_EXTERNAL_STORAGE
+    }
+    var hasAudioPerm by androidx.compose.runtime.remember {
+        androidx.compose.runtime.mutableStateOf(
+            androidx.core.content.ContextCompat.checkSelfPermission(context, audioPerm) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED,
+        )
+    }
+    val permLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        hasAudioPerm = granted
+        if (granted) controller.refreshLocalAudio()
+    }
+    LaunchedEffect(hasAudioPerm) { if (hasAudioPerm) controller.refreshLocalAudio() }
 
     val allKnownTracks = (
         ui.libraryTracks +
@@ -71,7 +90,7 @@ fun PhoneLibraryTab(
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 12.dp),
+        contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
     ) {
         val visibleAlbums = if (onOpenCollection != null) ui.serverMusic.albums.take(6) else emptyList()
         val albumCountLabel = if (visibleAlbums.size < ui.serverMusic.albums.size && visibleAlbums.isNotEmpty()) {
@@ -87,8 +106,36 @@ fun PhoneLibraryTab(
                 fontWeight = FontWeight.SemiBold,
             )
         }
+        if (!hasAudioPerm) {
+            item {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .clickable { permLauncher.launch(audioPerm) }
+                        .padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        "Grant local audio permission to browse device music",
+                        color = FaserfDarkColors.Text,
+                        fontSize = 12.sp,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        "Allow",
+                        color = M3ExpressiveTokens.AccentPrimary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 10.dp),
+                    )
+                }
+            }
+        }
         if (visibleAlbums.isNotEmpty()) {
-            items(visibleAlbums, key = { "alb:${it.id}" }) { alb ->
+            items(visibleAlbums.distinctBy { it.id }, key = { "alb:${it.id}" }) { alb ->
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -178,7 +225,7 @@ fun PhoneRadioTab(controller: FaserfPlaybackController, modifier: Modifier = Mod
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(bottom = 12.dp),
+        contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp),
     ) {
         item {
             Text(

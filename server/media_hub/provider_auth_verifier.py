@@ -106,6 +106,8 @@ async def verify_spotify_session(
                     avatar = str(images[0].get("url") or "") if images and isinstance(images[0], dict) else ""
                     uid = str(me.get("id") or "")
                     display = str(me.get("display_name") or uid or "Spotify Account")
+                    raw_prod = str(me.get("product") or "free").strip().lower()
+                    is_prem = raw_prod == "premium"
                     return {
                         "ok": True,
                         "verified": True,
@@ -114,7 +116,9 @@ async def verify_spotify_session(
                         "username": uid,
                         "display_name": display,
                         "avatar_url": avatar,
-                        "product": str(me.get("product") or ""),
+                        "product": raw_prod,
+                        "account_tier": "premium" if is_prem else "free",
+                        "is_premium": is_prem,
                     }
         warning = f"Spotify web-player verification returned HTTP {tok_resp.status_code}; saved session unverified."
     except ValueError:

@@ -72,6 +72,16 @@ class UniversalHandoffCoordinator(
         serverClient = serverClient,
         peerStore = peerStore,
     )
+    private val remoteControlDispatcher = RemoteControlDispatcher(
+        context = context,
+        serverClient = serverClient,
+        dispatcher = dispatcher,
+        googleCastBridge = googleCastBridge,
+        dlnaBridge = dlnaBridge,
+        haLiveRepo = haLiveRepo,
+        targetsProvider = { allTargets.value },
+        scope = scope,
+    )
 
     private val _activeRequest = MutableStateFlow<UniversalHandoffRequest?>(null)
     val activeRequest: StateFlow<UniversalHandoffRequest?> = _activeRequest.asStateFlow()
@@ -112,6 +122,12 @@ class UniversalHandoffCoordinator(
 
     @Volatile
     var onIncomingMediaHandoff: ((UniversalHandoffPayload) -> Unit)? = null
+
+    @Volatile
+    var exportLocalMediaPayload: (() -> UniversalHandoffPayload?)? = null
+
+    private val pendingAckHandoffIds = ConcurrentHashMap.newKeySet<String>()
+    private val pendingAckTargets = ConcurrentHashMap.newKeySet<String>()
 
     fun publishProactiveSuggestion(suggestion: ProactiveHandoffSuggestion?) {
         _proactiveSuggestion.value = suggestion?.takeIf { it.id !in dismissedSuggestionIds }
@@ -249,6 +265,15 @@ class UniversalHandoffCoordinator(
     fun dismissProximitySuggestion() { _proximitySuggestion.value = null }
     fun clearOutcome() { _lastOutcome.value = null }
 
+    fun dispatchTargetControl(
+        targetId: String,
+        action: String,
+        key: String? = null,
+        deltaMs: Long? = null,
+        volumeStep: Int? = null,
+        speed: Float? = null,
+    ) = remoteControlDispatcher.dispatch(targetId, action, key, deltaMs, volumeStep, speed)
+
     fun answerWanApproval(handoffId: String, approved: Boolean) {
         _pendingWanApproval.value = null
         scope.launch {
@@ -267,10 +292,16 @@ class UniversalHandoffCoordinator(
     suspend fun handoff(target: HandoffTarget, payload: UniversalHandoffPayload): UniversalHandoffOutcome {
         val outcome = dispatcher.dispatch(target, payload)
         _lastOutcome.value = outcome
-        if (outcome.ok && outcome.ackedByReceiver) {
-            _activeRequest.value = null
-            if (payload.pauseSourceOnSuccess && payload.kind.isMedia) {
-                onPauseLocalMedia()
+        if (outcome.ok) {
+            if (outcome.ackedByReceiver) {
+                _activeRequest.value = null
+                if (payload.pauseSourceOnSuccess && payload.kind.isMedia) {
+                    onPauseLocalMedia()
+                }
+            } else {
+                _activeRequest.value = null
+                if (outcome.handoffId.isNotBlank()) pendingAckHandoffIds.add(outcome.handoffId)
+                pendingAckTargets.add(target.id)
             }
             if (payload.kind.isMedia) {
                 _activeRemoteSession.value = ActiveRemoteSession(
@@ -286,7 +317,7 @@ class UniversalHandoffCoordinator(
                     payload = payload,
                 )
             }
-        } else if (!outcome.ok && (target.protocol == HandoffProtocol.AIRPLAY_2 || target.protocol == HandoffProtocol.MATTER_CASTING) &&
+        } else if ((target.protocol == HandoffProtocol.AIRPLAY_2 || target.protocol == HandoffProtocol.MATTER_CASTING) &&
             outcome.message.contains("401")
         ) {
             _pairingPrompt.value = HandoffPairingPrompt(target.id, target.name, target.protocol, outcome.message)
@@ -376,62 +407,53 @@ class UniversalHandoffCoordinator(
                         _proximitySuggestion.value = s.copy(autoSwitchEnabled = auto)
                     }
                     is ServerHandoffEvent.TogetherSynced -> _togetherRoom.value = event.state
-                    is ServerHandoffEvent.HandoffReceived -> {
-                        val nested = event.raw.optJSONObject("payload") ?: event.raw
-                        val kindRaw = nested.optString("kind").ifBlank { event.raw.optString("kind") }.lowercase()
-                        val appId = nested.optString("virtual_app_id").ifBlank { event.raw.optString("virtual_app_id") }
-                        if (appId.isNotBlank() && (kindRaw.isBlank() || kindRaw == "virtual_app")) {
-                            _virtualAppSyncBanner.value = VirtualAppSyncBanner(
-                                appId = appId,
-                                title = nested.optString("title", appId),
-                                route = nested.optString("virtual_app_route").takeIf { it.isNotBlank() },
-                                stateJson = nested.optString("virtual_app_state_json").takeIf { it.isNotBlank() },
-                                sourceDeviceName = event.raw.optString("source_device_name"),
-                            )
-                        } else {
-                            val resolvedKind = when (kindRaw) {
-                                "video_cinema", "cinema_video", "cinema", "movie", "episode" -> HandoffContentKind.CINEMA_VIDEO
-                                "video_youtube", "youtube", "video" -> HandoffContentKind.VIDEO_YOUTUBE
-                                "live_tv" -> HandoffContentKind.LIVE_TV
-                                "web_url" -> HandoffContentKind.WEB_URL
-                                else -> HandoffContentKind.MUSIC_AUDIO
-                            }
-                            val payload = UniversalHandoffPayload(
-                                kind = resolvedKind,
-                                title = nested.optString("title").ifBlank { event.raw.optString("title") },
-                                subtitle = nested.optString("subtitle"),
-                                streamUrl = nested.optString("stream_url"),
-                                itemId = nested.optString("item_id").takeIf { it.isNotBlank() },
-                                videoId = nested.optString("video_id").takeIf { it.isNotBlank() },
-                                artworkUrl = nested.optString("artwork_url"),
-                                positionMs = nested.optLong("position_ms", event.raw.optLong("position_ms", 0L)),
-                                durationMs = nested.optLong("duration_ms", 0L),
-                                isPlaying = nested.optBoolean("is_playing", true),
-                                webUrl = nested.optString("web_url").takeIf { it.isNotBlank() },
-                                pullFromDeviceId = event.raw.optString("source_device").takeIf { it.isNotBlank() },
-                            )
-                            de.faserf.hamqtt.dnd.CevlonDndCoordinator.handoffVolumeCapPctOrNull()?.let { capPct ->
-                                val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
-                                am?.let { audio ->
-                                    val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
-                                    val maxSafe = (max * capPct) / 100
-                                    if (audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > maxSafe) {
-                                        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, maxSafe, 0)
-                                    }
-                                }
-                            }
-                            onIncomingMediaHandoff?.invoke(payload)
+                    is ServerHandoffEvent.HandoffReceived -> handleIncomingHandoffEvent(event.raw)
+                    is ServerHandoffEvent.HandoffAck -> {
+                        if (!event.ok) {
+                            FaserfLogger.w(TAG, "Handoff ACK failed (${event.handoffId}): ${event.message}")
+                        } else if (pendingAckHandoffIds.remove(event.handoffId) || pendingAckTargets.remove(event.targetDevice) ||
+                            (event.sourceDevice.isNotBlank() && event.sourceDevice == localDeviceId)
+                        ) {
+                            pendingAckTargets.remove(event.targetDevice)
+                            onPauseLocalMedia()
                         }
                     }
-                    is ServerHandoffEvent.HandoffAck -> {
-                        if (!event.ok) FaserfLogger.w(TAG, "Handoff ACK failed (${event.handoffId}): ${event.message}")
-                    }
                     is ServerHandoffEvent.PullRequest -> {
-                        onPauseLocalMedia()
-                        _activeRemoteSession.value = null
+                        if ((event.sourceDeviceId.isBlank() || event.sourceDeviceId == localDeviceId) &&
+                            event.requesterDeviceId.isNotBlank() && event.requesterDeviceId != localDeviceId
+                        ) {
+                            val exported = exportLocalMediaPayload?.invoke()
+                            if (exported != null) scope.launch {
+                                handoff(
+                                    HandoffTarget(event.requesterDeviceId, event.requesterName.ifBlank { "Peer" }, HandoffProtocol.SERVER_RELAY, HandoffDeviceCategory.PHONE_TABLET, supportsAudio = true, supportsVideo = true),
+                                    exported,
+                                )
+                            } else { onPauseLocalMedia(); _activeRemoteSession.value = null }
+                        }
                     }
+                    is ServerHandoffEvent.RemoteControlReceived -> remoteControlDispatcher.handleIncomingRemoteControl(event, configStore.current.deviceId)
                 }
             }
+        }
+    }
+
+    private fun handleIncomingHandoffEvent(raw: org.json.JSONObject) {
+        val frame = ServerHandoffJsonParser.parseIncomingHandoffPayload(raw)
+        val tgt = frame.targetDeviceId
+        if (tgt.isNotBlank() && tgt != configStore.current.deviceId && tgt != "android" && tgt != "all") return
+        if (frame.isVirtualApp) {
+            _virtualAppSyncBanner.value = VirtualAppSyncBanner(frame.virtualAppId, frame.payload.title.ifBlank { frame.virtualAppId }, frame.virtualAppRoute, frame.virtualAppStateJson, frame.sourceDeviceName)
+            return
+        }
+        de.faserf.hamqtt.dnd.CevlonDndCoordinator.handoffVolumeCapPctOrNull()?.let { capPct ->
+            (context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager)?.let { audio ->
+                val maxSafe = (audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC) * capPct) / 100
+                if (audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > maxSafe) audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, maxSafe, 0)
+            }
+        }
+        onIncomingMediaHandoff?.invoke(frame.payload)
+        if (frame.handoffId.isNotBlank() || frame.sourceDeviceId.isNotBlank()) {
+            serverClient.sendHandoffAck(frame.handoffId, frame.sourceDeviceId, ok = true)
         }
     }
 

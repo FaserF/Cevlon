@@ -49,6 +49,7 @@ export interface InitialShellContext {
   initialInstallRepoUrl?: string | null;
   shareTarget?: { title?: string; text?: string; url?: string } | null;
   linkToken?: string | null;
+  musicDeepLink?: string | null;
 }
 
 export interface LocationLike {
@@ -199,6 +200,7 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
   const shareText = params.get("share_text") ?? undefined;
   const shareUrl = params.get("share_url") ?? undefined;
   const shareTarget = shareTitle || shareText || shareUrl ? { title: shareTitle, text: shareText, url: shareUrl } : null;
+  const musicDeepLink = params.get("deeplink")?.trim() || null;
 
   const parsedHash = parseHashRoute(source.hash ?? "");
 
@@ -211,6 +213,7 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
   const extras = {
     ...(shareTarget ? { shareTarget } : {}),
     ...(parsedHash.linkToken ? { linkToken: parsedHash.linkToken } : {}),
+    ...(musicDeepLink ? { musicDeepLink } : {}),
   };
 
   if (subAppContext.isSubApp && subAppContext.subApp) {
@@ -250,6 +253,10 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
       ...(deepLink?.storeTab ? { initialStoreTab: deepLink.storeTab } : {}),
       ...extras,
     };
+  }
+
+  if (musicDeepLink) {
+    return { initialRoute: "media", initialMediaTab, mode: "music", ...extras };
   }
 
   if (shareTarget) {

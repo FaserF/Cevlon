@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Movie
@@ -56,8 +59,10 @@ import de.faserf.desktop.shell.FaserfTooltipBox
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.shell.faserfPointerHand
 import de.faserf.desktop.state.DesktopAppController
+import de.faserf.desktop.state.DesktopMusicDeepLinkParser
 import de.faserf.desktop.state.DesktopMusicProvider
 import de.faserf.desktop.state.DesktopUiState
+import de.faserf.desktop.ui.music.DesktopMusicDeepLinkDialog
 import de.faserf.desktop.ui.music.MusicDiscoverPanel
 import de.faserf.desktop.ui.music.MusicLibraryPanel
 import de.faserf.desktop.ui.music.MusicPodcastsPanel
@@ -100,6 +105,15 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
         if (snap.ok) linkedAccountCount = snap.connectedCount
     }
     var query by remember(state.searchQuery) { mutableStateOf(state.searchQuery) }
+    var pendingDeepLinkUrl by remember { mutableStateOf<String?>(null) }
+    fun submitSearchOrLink() {
+        val trimmed = query.trim()
+        if (DesktopMusicDeepLinkParser.isSupportedMusicUrl(trimmed)) {
+            pendingDeepLinkUrl = trimmed
+        } else {
+            controller.searchMusic(query)
+        }
+    }
     val positionMs = (musicState.positionSec * 1000.0).toLong()
 
     val dockItems = remember {
@@ -306,11 +320,13 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                     onValueChange = { query = it },
                     label = { Text(tr("desk_search_music_hint")) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { submitSearchOrLink() }),
                     modifier = Modifier.weight(1f),
                 )
                 Button(
                     modifier = Modifier.testTag("action/music.search"),
-                    onClick = { controller.searchMusic(query) },
+                    onClick = ::submitSearchOrLink,
                 ) { Text(tr("desk_search")) }
             }
         }
@@ -366,6 +382,18 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                 }
             },
             onDismiss = { musicCtl.setStatsModalOpen(false) },
+        )
+    }
+
+    pendingDeepLinkUrl?.let { linkUrl ->
+        DesktopMusicDeepLinkDialog(
+            rawUrl = linkUrl,
+            mediaHubUrl = state.preferences.resolvedMediaHubBaseUrl,
+            mediaHubToken = controller.getSecret("launcher_bearer_token"),
+            displayName = state.preferences.receiverName,
+            musicCtl = musicCtl,
+            onOpenTogether = { activeTab = MusicMainTab.TOGETHER },
+            onDismiss = { pendingDeepLinkUrl = null },
         )
     }
 }

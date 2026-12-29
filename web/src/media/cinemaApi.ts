@@ -154,11 +154,36 @@ export interface LiveTvProgram {
 export interface SeerrDiscoverItem {
   id: number;
   media_type: "movie" | "tv" | string;
+  mediaType?: "movie" | "tv" | string;
   title: string;
   overview?: string;
   poster_url?: string;
+  posterPath?: string;
   backdrop_url?: string;
+  backdropPath?: string;
+  voteAverage?: number;
+  releaseDate?: string;
   status?: number;
+}
+
+export function normalizeSeerrImageUrl(url?: string, path?: string, size: "w500" | "w1280" = "w500"): string | undefined {
+  const direct = (url ?? "").trim();
+  if (direct) return direct;
+  const rel = (path ?? "").trim();
+  if (!rel) return undefined;
+  if (/^https?:\/\//i.test(rel)) return rel;
+  return `https://image.tmdb.org/t/p/${size}${rel.startsWith("/") ? "" : "/"}${rel}`;
+}
+
+export function normalizeSeerrItem(raw: SeerrDiscoverItem): SeerrDiscoverItem {
+  const mediaType = String(raw.media_type || raw.mediaType || "movie");
+  return {
+    ...raw,
+    media_type: mediaType,
+    mediaType,
+    poster_url: normalizeSeerrImageUrl(raw.poster_url, raw.posterPath, "w500"),
+    backdrop_url: normalizeSeerrImageUrl(raw.backdrop_url, raw.backdropPath, "w1280"),
+  };
 }
 
 export interface SeerrRequestItem {
@@ -287,8 +312,27 @@ export const fetchLiveTvEpg = (channelIds = "", limit = 120) =>
     `/api/media/livetv/epg${qs({ channel_ids: channelIds, limit })}`,
   );
 
-export const fetchSeerrDiscover = (kind: "trending" | "movies" | "tv" = "trending") =>
-  apiJson<{ configured: boolean; results: SeerrDiscoverItem[] }>(`/api/v1/ecosystem/seerr/discover${qs({ kind })}`);
+export const fetchSeerrDiscover = async (
+  kind: "trending" | "movies" | "tv" = "trending",
+  opts: { page?: number; watchRegion?: string; watchProviders?: string } = {},
+) => {
+  const res = await apiJson<{ configured: boolean; results: SeerrDiscoverItem[] }>(
+    `/api/v1/ecosystem/seerr/discover${qs({
+      kind,
+      page: opts.page,
+      watch_region: opts.watchRegion,
+      watch_providers: opts.watchProviders,
+    })}`,
+  );
+  return { ...res, results: (res.results ?? []).map(normalizeSeerrItem) };
+};
+
+export const searchSeerrCatalog = async (q: string, page = 1) => {
+  const res = await apiJson<{ configured: boolean; results: SeerrDiscoverItem[] }>(
+    `/api/v1/ecosystem/seerr/search${qs({ q, page })}`,
+  );
+  return { ...res, results: (res.results ?? []).map(normalizeSeerrItem) };
+};
 
 export const fetchSeerrRequests = (take = 20) =>
   apiJson<{ configured: boolean; requests: SeerrRequestItem[] }>(`/api/v1/ecosystem/seerr/requests${qs({ take })}`);

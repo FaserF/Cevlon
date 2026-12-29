@@ -126,27 +126,59 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
     async def together_ws(websocket: WebSocket, room_id: str) -> None:
         await websocket.accept()
         clean_id = room_id.strip().upper()
+        peer_label = (websocket.query_params.get("client_id") or "").strip()[:48] or f"guest-{id(websocket) % 10000}"
         state.together_rooms.register_socket(clean_id, websocket)
-        room = state.together_rooms.get_room(clean_id)
-        if room is not None:
-            await websocket.send_json({"type": "state", "room": room.to_dict()})
+        room = state.together_rooms.join_room(clean_id, peer_label)
+        if room is None:
+            room = state.together_rooms.create_room(
+                host_user_id=peer_label,
+                name=f"Jam {clean_id}",
+                queue_mode="open_guest",
+                media_kind="music",
+                room_id=clean_id,
+            )
+        await state.together_rooms.broadcast(clean_id, {"type": "state", "room": room.to_dict()})
         try:
             while True:
                 msg = await websocket.receive_json()
-                action = str(msg.get("action") or "ping")
+                action = str(msg.get("action") or msg.get("type") or "ping").strip().lower()
                 if action == "sync":
+                    raw_pos_sec = msg.get("position_sec")
+                    raw_pos_ms = msg.get("position_ms")
+                    pos_sec = float(raw_pos_sec) if raw_pos_sec is not None else (float(raw_pos_ms or 0) / 1000.0)
+                    is_playing = bool(msg.get("playing") if "playing" in msg else msg.get("is_playing", False))
+                    r = state.together_rooms.get_room(clean_id)
+                    if r is not None:
+                        if msg.get("track_title"):
+                            r.track_title = str(msg["track_title"])
+                        if msg.get("track_artist"):
+                            r.track_artist = str(msg["track_artist"])
+                        if msg.get("artwork_url"):
+                            r.artwork_url = str(msg["artwork_url"])
+                        if msg.get("track_uri"):
+                            r.track_uri = str(msg["track_uri"])
+                        if isinstance(msg.get("queue"), list):
+                            r.queue = [q for q in msg["queue"] if isinstance(q, dict)][:100]
                     data = state.together_rooms.sync_state(
                         clean_id,
                         track_id=str(msg.get("track_id") or ""),
-                        position_sec=float(msg.get("position_sec") or 0.0),
-                        playing=bool(msg.get("playing", False)),
+                        position_sec=pos_sec,
+                        playing=is_playing,
                     )
                     if data is not None:
-                        await state.together_rooms.broadcast(clean_id, {"type": "sync", "room": data})
+                        await state.together_rooms.broadcast(clean_id, {"type": "sync", "room": data, "sender": peer_label})
+                elif action in ("queue_add", "queue_sync"):
+                    r = state.together_rooms.get_room(clean_id)
+                    if r is not None:
+                        if action == "queue_add" and isinstance(msg.get("track"), dict):
+                            r.queue = (r.queue + [msg["track"]])[-100:]
+                        elif isinstance(msg.get("queue"), list):
+                            r.queue = [q for q in msg["queue"] if isinstance(q, dict)][:100]
+                        await state.together_rooms.broadcast(clean_id, {"type": "sync", "room": r.to_dict(), "sender": peer_label})
                 elif action == "react":
                     event = state.together_rooms.add_reaction(
                         clean_id,
-                        str(msg.get("user_id") or "guest"),
+                        str(msg.get("user_id") or peer_label),
                         str(msg.get("emoji") or "❤️"),
                     )
                     if event is not None:
@@ -157,6 +189,13 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
             return
         finally:
             state.together_rooms.unregister_socket(clean_id, websocket)
+            r = state.together_rooms.get_room(clean_id)
+            if r is not None:
+                r.participants.discard(peer_label)
+                if not r.participants:
+                    state.together_rooms._rooms.pop(r.room_id, None)
+                else:
+                    await state.together_rooms.broadcast(clean_id, {"type": "state", "room": r.to_dict()})
 
     # --- Lyrics Sync Offset (WS4) ---
     @router.get("/api/v1/lyrics/offset/{track_id}", dependencies=user_auth)

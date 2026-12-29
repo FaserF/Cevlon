@@ -98,6 +98,7 @@ export interface UniversalHandoffPayload {
   kind: HandoffContentKind;
   title: string;
   subtitle?: string;
+  artist?: string;
   item_id?: string;
   video_id?: string;
   stream_url?: string;
@@ -106,6 +107,12 @@ export interface UniversalHandoffPayload {
   duration_ms?: number;
   is_playing?: boolean;
   volume?: number;
+  track_ids?: string[];
+  start_index?: number;
+  shuffle?: boolean;
+  repeat_mode?: string;
+  provider?: string;
+  tracks_meta_json?: string;
   audio_stream_index?: number | null;
   subtitle_stream_index?: number | null;
   virtual_app_id?: string | null;

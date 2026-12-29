@@ -21,6 +21,8 @@ import { ConnectedAccountsHub } from "./ConnectedAccountsHub";
 import { ProviderVaultPanel } from "./ProviderVaultPanel";
 import { ProviderLoginModal } from "./ProviderLoginModal";
 import { MediaContextMenuModal } from "./MediaContextMenuModal";
+import { DeepLinkPreviewModal } from "./DeepLinkPreviewModal";
+import { isSupportedMusicDeepLink } from "../../media/deepLink";
 import { handleTablistKeyDown } from "../../lib/useDialogA11y";
 
 // Unified Super-Media-Hub primary tabs + seamless secondary views (zero truncated labels)
@@ -61,6 +63,7 @@ export function MediaHubSuiteTabs({
   const [loginOpen, setLoginOpen] = useState(false);
   const [focusProvider, setFocusProvider] = useState<AccountProviderId | null>(null);
   const [accountsStatus, setAccountsStatus] = useState<AccountsHubStatus | null>(null);
+  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchAccountsHubStatus().then(setAccountsStatus).catch(() => undefined);
@@ -72,6 +75,10 @@ export function MediaHubSuiteTabs({
       setFocusProvider(connect);
       setInternalTab("accounts");
       onTabChange?.("accounts");
+    }
+    const rawDeepLink = (hashParams.get("deeplink") ?? params.get("deeplink") ?? "").trim();
+    if (rawDeepLink && isSupportedMusicDeepLink(rawDeepLink)) {
+      setDeepLinkUrl(rawDeepLink);
     }
   }, [onTabChange]);
 
@@ -99,13 +106,13 @@ export function MediaHubSuiteTabs({
     <section
       className="space-y-6 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] p-4 text-[var(--faserf-text)] shadow-lg sm:p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex max-w-full items-center gap-2 overflow-x-auto no-scrollbar">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 lg:flex-nowrap">
+        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1">
           <div
             role="tablist"
             aria-label="Super Media Hub sections"
             onKeyDown={handleTablistKeyDown}
-            className="no-scrollbar flex max-w-full items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-1 backdrop-blur-xl"
+            className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-1 backdrop-blur-xl"
           >
             {TABS.map(([id, label, Icon]) => {
               const active = tab === id;
@@ -272,6 +279,7 @@ export function MediaHubSuiteTabs({
         onClose={() => setContextItem(null)}
         onPlayFromStart={(item) => void mp.playTrack(item)}
       />
+      <DeepLinkPreviewModal rawUrl={deepLinkUrl} onClose={() => setDeepLinkUrl(null)} />
     </section>
   );
 }

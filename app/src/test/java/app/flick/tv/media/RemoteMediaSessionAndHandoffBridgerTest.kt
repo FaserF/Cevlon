@@ -3,10 +3,13 @@ package app.flick.tv.media
 
 import app.flick.tv.cast.HandoffDirection
 import app.flick.tv.cast.HandoffMediaBridger
+import app.flick.tv.cast.ServerHandoffEvent
+import app.flick.tv.cast.ServerHandoffJsonParser
 import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.HandoffDeviceCategory
 import de.faserf.cast.handoff.HandoffProtocol
 import de.faserf.cast.handoff.HandoffTarget
+import de.faserf.cast.handoff.LiveActivityRecord
 import de.faserf.designsystem.media.MediaControlKind
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
@@ -31,7 +34,7 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             mediaArtist = "Creator",
             mediaPackage = "org.smarttube.stable",
             isMusic = false,
-            updatedAtMs = 1_000L,
+            updatedAtMs = System.currentTimeMillis(),
         )
         val targets = RemoteMediaSessionRepository.buildAllTargets(
             localRaw = NowPlayingEnvelope.Empty,
@@ -121,5 +124,126 @@ class RemoteMediaSessionAndHandoffBridgerTest {
         )
         assertNotNull(pushSug)
         assertEquals(HandoffDirection.PUSH, pushSug!!.direction)
+    }
+
+    @Test
+    fun suppressesSelfEchoLiveActivityWithGenericDeviceName() {
+        val localMusic = NowPlayingEnvelope(
+            source = NowPlayingSource.MUSIC,
+            title = "On & On (feat. Daniel Levi)",
+            packageName = "de.fabiseitz.launcher",
+            isPlaying = true,
+            sessionFingerprint = "music:on-and-on",
+        )
+        val echo = LiveActivityRecord(
+            activityId = "media:other-id",
+            deviceId = "other-id",
+            deviceName = "Device",
+            kind = HandoffContentKind.MUSIC_AUDIO,
+            title = "On & On (feat. Daniel Levi)",
+            appId = "de.fabiseitz.launcher",
+            deviceType = "phone",
+            isPlaying = true,
+            active = true,
+            updatedAtMs = System.currentTimeMillis(),
+        )
+        val blankUnknownEcho = echo.copy(activityId = "media:unknown", deviceId = "unknown", deviceType = "")
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = localMusic,
+            remotePeers = emptyMap(),
+            liveActivities = listOf(echo, blankUnknownEcho),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel 10 Pro",
+            localModel = "Pixel 10 Pro",
+        )
+        assertEquals(1, targets.size)
+        assertEquals(TargetDeviceKind.LOCAL, targets.first().targetDeviceKind)
+    }
+
+    @Test
+    fun includesIdleTvAndHaTargetsWhileKeepingLocalActiveSelected() {
+        val localMusic = NowPlayingEnvelope(
+            source = NowPlayingSource.MUSIC,
+            title = "Local Track",
+            isPlaying = true,
+            sessionFingerprint = "music:local",
+        )
+        val tvTarget = HandoffTarget(
+            id = "tv-cast-1",
+            name = "Living Room TV",
+            protocol = HandoffProtocol.GOOGLE_CAST,
+            category = HandoffDeviceCategory.TV_DISPLAY,
+            supportsAudio = true,
+            supportsVideo = true,
+            isOnline = true,
+        )
+        val haTarget = HandoffTarget(
+            id = "media_player.addon_player",
+            name = "HA Media Addon",
+            protocol = HandoffProtocol.HOME_ASSISTANT,
+            category = HandoffDeviceCategory.SPEAKER,
+            supportsAudio = true,
+            supportsVideo = false,
+            haEntityId = "media_player.addon_player",
+            isOnline = true,
+        )
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = localMusic,
+            remotePeers = emptyMap(),
+            liveActivities = emptyList(),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel 10 Pro",
+            handoffTargets = listOf(tvTarget, haTarget),
+            pairedTvDeviceId = "paired-tv-99",
+            localModel = "Pixel 10 Pro",
+        )
+        val ids = targets.map { it.targetDeviceId }.toSet()
+        assertTrue("pixel-10" in ids)
+        assertTrue("tv-cast-1" in ids)
+        assertTrue("media_player.addon_player" in ids)
+        assertTrue("paired-tv-99" in ids)
+        assertEquals(TargetDeviceKind.LOCAL, RemoteMediaSessionRepository.selectActiveEnvelope(targets, null).targetDeviceKind)
+        assertEquals("media_player.addon_player", RemoteMediaSessionRepository.selectActiveEnvelope(targets, "media_player.addon_player").targetDeviceId)
+    }
+
+    @Test
+    fun hidesIdleRemoteTargetsWhenNothingPlayingAndNoExplicitTargetSelected() {
+        val tvTarget = HandoffTarget(
+            id = "tv-cast-1",
+            name = "Living Room TV",
+            protocol = HandoffProtocol.GOOGLE_CAST,
+            category = HandoffDeviceCategory.TV_DISPLAY,
+            supportsAudio = true,
+            supportsVideo = true,
+            isOnline = true,
+        )
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = NowPlayingEnvelope.Empty,
+            remotePeers = emptyMap(),
+            liveActivities = emptyList(),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel 10 Pro",
+            handoffTargets = listOf(tvTarget),
+            pairedTvDeviceId = "paired-tv-99",
+            localModel = "Pixel 10 Pro",
+        )
+        assertTrue(targets.any { it.targetDeviceId == "tv-cast-1" })
+        assertTrue(targets.any { it.targetDeviceId == "paired-tv-99" })
+        val selected = RemoteMediaSessionRepository.selectActiveEnvelope(targets, null)
+        assertEquals(NowPlayingEnvelope.Empty, selected)
+        assertTrue(!selected.isActive)
+    }
+
+    @Test
+    fun parsesRemoteControlWsEventWithActionAndKey() {
+        val json = """{"type":"remote_control","data":{"target_device":"tv-1","action":"key","key":"DPAD_CENTER","delta_ms":10000,"speed":1.25,"volume_step":1}}"""
+        val ev = ServerHandoffJsonParser.parseWsEvent(json) as? ServerHandoffEvent.RemoteControlReceived
+        assertNotNull(ev)
+        assertEquals("tv-1", ev!!.targetDeviceId)
+        assertEquals("key", ev.action)
+        assertEquals("DPAD_CENTER", ev.key)
+        assertEquals(10_000L, ev.deltaMs)
+        assertEquals(1.25f, ev.speed!!, 0.001f)
+        assertEquals(1, ev.volumeStep)
     }
 }

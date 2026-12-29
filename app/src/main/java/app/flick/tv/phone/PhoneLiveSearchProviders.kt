@@ -156,7 +156,7 @@ object PhoneLiveSearchEngine {
         val enc = URLEncoder.encode(query, "UTF-8")
         val req = Request.Builder()
             .url("$base/Items?searchTerm=$enc&Recursive=true&IncludeItemTypes=Movie,Series,Audio&Limit=5")
-            .header("X-Emby-Token", cfg.jellyfinApiKey)
+            .apply { de.faserf.common.JellyfinAuthHeaders.applyTo(this, cfg.jellyfinApiKey, deviceId = "cevlon-live-search") }
             .build()
         http.newCall(req).execute().use { res ->
             if (!res.isSuccessful) return emptyList()

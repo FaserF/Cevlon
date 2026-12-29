@@ -23,14 +23,25 @@ import kotlinx.coroutines.launch
  * into structured [UniversalHandoffPayload] instances.
  */
 object HandoffShareParser {
-    private val URL_REGEX = Regex("""https?://\S+""")
+    private val URL_REGEX = Regex("""(?:https?://\S+|spotify:[A-Za-z0-9:_-]+)""", RegexOption.IGNORE_CASE)
     private val YT_ID_REGEX = Regex("""(?:youtube\.com/watch\?.*?[?&]?v=|youtu\.be/|youtube\.com/shorts/)([A-Za-z0-9_-]{11})""")
-    private val SPOTIFY_REGEX = Regex("""open\.spotify\.com/(track|album|playlist|episode)/([A-Za-z0-9]+)""")
 
     fun parseSharedText(rawText: String, subject: String? = null): UniversalHandoffPayload {
         val text = rawText.trim()
         val url = URL_REGEX.find(text)?.value?.trimEnd('.', ',', ')', ']')
         if (url != null) {
+            de.faserf.mediacore.deeplink.MusicDeepLinkParser.parse(url)?.let { parsed ->
+                val kindName = parsed.kind.name.lowercase().replace('_', ' ')
+                return UniversalHandoffPayload(
+                    kind = HandoffContentKind.MUSIC_AUDIO,
+                    title = subject?.takeIf { it.isNotBlank() } ?: "${parsed.provider.replace('_', ' ').replaceFirstChar { it.uppercase() }} $kindName",
+                    subtitle = url,
+                    itemId = parsed.id,
+                    provider = parsed.provider,
+                    webUrl = url,
+                    trackIds = if (parsed.id.isNotBlank()) listOf(parsed.id) else emptyList(),
+                )
+            }
             YT_ID_REGEX.find(url)?.groupValues?.getOrNull(1)?.let { videoId ->
                 return UniversalHandoffPayload(
                     kind = HandoffContentKind.VIDEO_YOUTUBE,
@@ -38,19 +49,6 @@ object HandoffShareParser {
                     subtitle = url,
                     videoId = videoId,
                     webUrl = url,
-                )
-            }
-            SPOTIFY_REGEX.find(url)?.let { match ->
-                val kind = match.groupValues[1]
-                val id = match.groupValues[2]
-                return UniversalHandoffPayload(
-                    kind = HandoffContentKind.MUSIC_AUDIO,
-                    title = subject?.takeIf { it.isNotBlank() } ?: "Spotify $kind",
-                    subtitle = url,
-                    itemId = id,
-                    provider = "spotify",
-                    webUrl = url,
-                    trackIds = listOf(id),
                 )
             }
             val host = runCatching { URI(url).host }.getOrNull().orEmpty()
@@ -129,6 +127,21 @@ class HandoffShareActivity : Activity() {
             return
         }
         val payload = HandoffShareParser.parseSharedText(sharedText, subject)
+        val musicUrl = payload.webUrl?.takeIf {
+            payload.kind == HandoffContentKind.MUSIC_AUDIO &&
+                de.faserf.mediacore.deeplink.MusicDeepLinkParser.isSupportedMusicUrl(it)
+        }
+        if (musicUrl != null) {
+            val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(musicUrl))
+                .setPackage(packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            runCatching { startActivity(viewIntent) }.onFailure {
+                app.ecosystem.openMusicWithPayload(musicUrl)
+                openMainLauncher()
+            }
+            finish()
+            return
+        }
         coordinator.openPicker(payload, titleOverride = "Hand off")
         openMainLauncher()
         finish()

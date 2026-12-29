@@ -183,6 +183,28 @@ class DesktopMusicController(
         enqueueOutbox("queue_reorder", curId.orEmpty(), JSONObject().put("from", fromIdx).put("to", toIdx))
     }
 
+    fun playNext(track: DesktopMiniBarTrack) {
+        _state.update { s ->
+            val q = s.queue.filterNot { it.id == track.id }.toMutableList()
+            val insertAt = if (q.isEmpty()) 0 else (s.queueIndex + 1).coerceIn(0, q.size)
+            q.add(insertAt, track)
+            val curId = s.currentTrack?.id
+            val newIdx = if (curId != null) q.indexOfFirst { it.id == curId }.coerceAtLeast(0) else 0
+            s.copy(queue = q, queueIndex = newIdx)
+        }
+        enqueueOutbox("queue_play_next", track.id, JSONObject().put("title", track.title).put("artist", track.artist))
+    }
+
+    fun addAllToQueue(tracks: List<DesktopMiniBarTrack>) {
+        if (tracks.isEmpty()) return
+        _state.update { s ->
+            val existing = s.queue.map { it.id }.toSet()
+            val toAdd = tracks.filterNot { it.id in existing }
+            if (toAdd.isEmpty()) s else s.copy(queue = s.queue + toAdd)
+        }
+        enqueueOutbox("queue_add", tracks.first().id, JSONObject().put("count", tracks.size))
+    }
+
     fun clearQueue() {
         val cur = _state.value.currentTrack
         _state.update { it.copy(queue = listOfNotNull(cur), queueIndex = 0) }
