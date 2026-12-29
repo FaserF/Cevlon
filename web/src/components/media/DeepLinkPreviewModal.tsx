@@ -145,7 +145,7 @@ export function DeepLinkPreviewModal({ rawUrl, onClose, onJoinedTogether }: Deep
 
         {loading && (
           <div className="flex items-center gap-2 rounded-2xl bg-[var(--faserf-glass-surface-2)] p-4 text-xs text-[var(--faserf-text-muted)]">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--faserf-accent)]" />
+            <Loader2 className="h-4 w-4 faserf-nonlinear-spin text-[var(--faserf-accent)]" />
             <span>Resolving link metadata…</span>
           </div>
         )}
