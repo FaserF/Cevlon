@@ -267,6 +267,8 @@
     <string name="phone_cat_news">News &amp; Reading</string>
     <string name="phone_cat_browsers">Web</string>
     <string name="phone_cat_smart_home">Smart Home</string>
+    <string name="phone_cat_smart_home_travel">Smart Home &amp; Travel</string>
+    <string name="phone_cat_tools">Tools</string>
     <string name="phone_cat_system_tools">System &amp; Tools</string>
     <string name="phone_cat_other">Other</string>
     <string name="phone_drawer_suggested">Suggested</string>

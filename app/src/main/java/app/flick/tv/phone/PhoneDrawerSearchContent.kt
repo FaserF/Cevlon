@@ -105,6 +105,9 @@ internal fun shouldStartAutoKeyboardOnDrawerTransition(
 /** Returns true once the drawer sheet has settled fully closed and focus/IME should be cleared. */
 internal fun shouldClearSearchFocusOnClose(drawerFraction: Float): Boolean = drawerFraction <= 0.002f
 
+/** Always resets category filter, search query, and scroll position when leaving the drawer. */
+internal fun shouldResetDrawerFilterOnTransition(wasOpen: Boolean, nowOpen: Boolean): Boolean = wasOpen && !nowOpen
+
 /** Returns true when no local, live, contact, shortcut, HA, math, plugin, or store results exist. */
 internal fun isSearchResultEmpty(
     searchResults: PhoneSearchResults,

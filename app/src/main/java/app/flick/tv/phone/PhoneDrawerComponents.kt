@@ -207,17 +207,12 @@ private fun SegmentTabLabel(
 
 private fun drawerCategoryIcon(cat: PhoneAppCategory): ImageVector = when (cat) {
     PhoneAppCategory.ALL -> Icons.Rounded.Apps
-    PhoneAppCategory.INTEGRATED -> Icons.Rounded.CheckCircle
     PhoneAppCategory.COMMUNICATION -> Icons.Rounded.Forum
     PhoneAppCategory.MEDIA -> Icons.Rounded.PlayCircle
-    PhoneAppCategory.PHOTO_VIDEO -> Icons.Rounded.PhotoCamera
     PhoneAppCategory.GAMES -> Icons.Rounded.SportsEsports
     PhoneAppCategory.PRODUCTIVITY -> Icons.Rounded.Work
-    PhoneAppCategory.NAVIGATION -> Icons.Rounded.Map
-    PhoneAppCategory.NEWS -> Icons.Rounded.Article
-    PhoneAppCategory.BROWSERS_WEB -> Icons.Rounded.Public
-    PhoneAppCategory.SMART_HOME -> Icons.Rounded.Home
-    PhoneAppCategory.SYSTEM_TOOLS -> Icons.Rounded.Build
+    PhoneAppCategory.SMART_HOME_TRAVEL -> Icons.Rounded.Home
+    PhoneAppCategory.TOOLS -> Icons.Rounded.Build
     PhoneAppCategory.OTHER -> Icons.Rounded.Category
 }
 

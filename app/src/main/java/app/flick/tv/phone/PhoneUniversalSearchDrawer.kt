@@ -123,6 +123,7 @@ fun PhoneUniversalSearchDrawer(
 
     val capabilities by PhoneAppCategorizer.capabilities.collectAsState()
     val aiOverrides by PhoneAppAiCategorizer.overrides.collectAsState()
+    val storeCategories by PhoneAppStoreCategoryCache.categories.collectAsState()
 
     val workProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.WORK } }
     val privateProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.PRIVATE_SPACE } }
@@ -139,7 +140,9 @@ fun PhoneUniversalSearchDrawer(
     LaunchedEffect(apps.size) { profiles = withContext(Dispatchers.IO) { PhoneProfileSupport.listProfiles(context) } }
     LaunchedEffect(apps, config.drawerAiCategorization) {
         val snap = withContext(Dispatchers.IO) { if (capabilities.isEmpty()) PhoneAppCategorizer.refreshCapabilities(context) else capabilities }
-        PhoneAppAiCategorizer.refreshIfNeeded(context, apps, PhoneAppCategorizer.resolveAll(apps, snap), config.drawerAiCategorization)
+        val storeMap = PhoneAppStoreCategoryCache.loadCache(context)
+        scope.launch(Dispatchers.IO) { PhoneAppStoreCategoryCache.syncAndResolveMissing(context, apps) }
+        PhoneAppAiCategorizer.refreshIfNeeded(context, apps, PhoneAppCategorizer.resolveAll(apps, snap, storeCategories = storeMap), config.drawerAiCategorization)
     }
     LaunchedEffect(personalApps.size) {
         shortcutIndex = withContext(Dispatchers.IO) {
@@ -191,26 +194,23 @@ fun PhoneUniversalSearchDrawer(
     }
     LaunchedEffect(motion) {
         var wasOpen = motion.isSettledOpen
-        snapshotFlow { motion.isSettledOpen }
-            .distinctUntilChanged()
-            .collect { nowOpen ->
-                if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, autoKeyboardEnabled) &&
-                    shouldAutoOpenDrawerKeyboard(autoKeyboardEnabled, nowOpen, motion.isDragging)
-                ) {
-                    requestDrawerSearchKeyboard()
-                }
-                wasOpen = nowOpen
+        snapshotFlow { motion.isSettledOpen }.distinctUntilChanged().collect { nowOpen ->
+            if (shouldStartAutoKeyboardOnDrawerTransition(wasOpen, nowOpen, autoKeyboardEnabled) && shouldAutoOpenDrawerKeyboard(autoKeyboardEnabled, nowOpen, motion.isDragging)) requestDrawerSearchKeyboard()
+            if (shouldResetDrawerFilterOnTransition(wasOpen, nowOpen)) {
+                selectedCategory = PhoneAppCategory.ALL; activeChipScope = de.faserf.search.SearchScope.ALL
+                if (searchQuery.isNotBlank()) onSearchChange("")
+                personalGridState.scrollToItem(0); workGridState.scrollToItem(0); searchGridState.scrollToItem(0)
             }
+            wasOpen = nowOpen
+        }
     }
     LaunchedEffect(motion) {
-        snapshotFlow { motion.currentFraction() }
-            .distinctUntilChanged()
-            .collect { frac ->
-                if (shouldClearSearchFocusOnClose(frac)) {
-                    focusManager.clearFocus()
-                    keyboard?.hide()
-                }
+        snapshotFlow { motion.currentFraction() }.distinctUntilChanged().collect { frac ->
+            if (shouldClearSearchFocusOnClose(frac)) {
+                focusManager.clearFocus(); keyboard?.hide()
+                if (selectedCategory != PhoneAppCategory.ALL) selectedCategory = PhoneAppCategory.ALL
             }
+        }
     }
     DisposableEffect(Unit) { onDispose { PhoneAppSearchIndexer.closeSession() } }
 
@@ -242,17 +242,16 @@ fun PhoneUniversalSearchDrawer(
 
     val effectiveOverrides = if (config.drawerAiCategorization) aiOverrides else emptyMap()
     val excludedPkgs = config.excludedPackages
-    val resolvedPersonal = remember(personalApps, capabilities, effectiveOverrides) { PhoneAppCategorizer.resolveAll(personalApps, capabilities, effectiveOverrides) }
-    val resolvedWork = remember(workApps, capabilities, effectiveOverrides) { PhoneAppCategorizer.resolveAll(workApps, capabilities, effectiveOverrides) }
-    val personalCategories = remember(personalApps, resolvedPersonal, excludedPkgs) { PhoneAppCategorizer.availableCategories(personalApps.filter { it.packageName !in excludedPkgs }, resolvedPersonal) }
-    val workCategories = remember(workApps, resolvedWork, excludedPkgs) { PhoneAppCategorizer.availableCategories(workApps.filter { it.packageName !in excludedPkgs }, resolvedWork) }
+    val resolvedPersonalMulti = remember(personalApps, capabilities, effectiveOverrides, storeCategories) { PhoneAppCategorizer.resolveAllMulti(personalApps, capabilities, effectiveOverrides, storeCategories) }
+    val resolvedWorkMulti = remember(workApps, capabilities, effectiveOverrides, storeCategories) { PhoneAppCategorizer.resolveAllMulti(workApps, capabilities, effectiveOverrides, storeCategories) }
+    val resolvedPersonal = remember(resolvedPersonalMulti) { resolvedPersonalMulti.mapValues { it.value.first() } }
+    val resolvedWork = remember(resolvedWorkMulti) { resolvedWorkMulti.mapValues { it.value.first() } }
+    val personalCategories = remember(personalApps, resolvedPersonalMulti, excludedPkgs) { PhoneAppCategorizer.availableCategoriesMulti(personalApps.filter { it.packageName !in excludedPkgs }, resolvedPersonalMulti) }
+    val workCategories = remember(workApps, resolvedWorkMulti, excludedPkgs) { PhoneAppCategorizer.availableCategoriesMulti(workApps.filter { it.packageName !in excludedPkgs }, resolvedWorkMulti) }
     val activeCategories = if (onWorkPage) workCategories else personalCategories
-    LaunchedEffect(activeCategories) {
-        if (selectedCategory != PhoneAppCategory.ALL && selectedCategory !in activeCategories) selectedCategory = PhoneAppCategory.ALL
-    }
-
-    val personalFiltered = remember(personalApps, selectedCategory, excludedPkgs, resolvedPersonal) { PhoneSearchEngine.filterByCategory(personalApps, selectedCategory, excludedPkgs, resolvedPersonal) }
-    val workFiltered = remember(workApps, selectedCategory, excludedPkgs, resolvedWork) { PhoneSearchEngine.filterByCategory(workApps, selectedCategory, excludedPkgs, resolvedWork) }
+    LaunchedEffect(activeCategories) { if (selectedCategory != PhoneAppCategory.ALL && selectedCategory !in activeCategories) selectedCategory = PhoneAppCategory.ALL }
+    val personalFiltered = remember(personalApps, selectedCategory, excludedPkgs, resolvedPersonal, resolvedPersonalMulti) { PhoneSearchEngine.filterByCategory(personalApps, selectedCategory, excludedPkgs, resolvedPersonal, resolvedPersonalMulti) }
+    val workFiltered = remember(workApps, selectedCategory, excludedPkgs, resolvedWork, resolvedWorkMulti) { PhoneSearchEngine.filterByCategory(workApps, selectedCategory, excludedPkgs, resolvedWork, resolvedWorkMulti) }
     val searchPool = if (onWorkPage) workApps else personalApps
     val searchIndex = remember(searchPool) { PhoneSearchIndex(searchPool) }
     val ecosystem = remember(context) { (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem }

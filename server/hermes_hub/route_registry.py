@@ -14,6 +14,7 @@ from .agora_routes import agora_routes
 from .agy_routes import agy_routes
 from .agy_sessions_routes import agy_sessions_routes
 from .api_v1_bridge import api_v1_routes
+from .app_categories_routes import app_categories_routes
 from .assistant_context import assistant_context_routes
 from .athena_governance import governance_routes
 from .automation_engine import automation_routes
@@ -127,6 +128,7 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
     notification_routes,
     notification_mesh_routes,
     notification_source_routes,
+    app_categories_routes,
     wellbeing_routes,
     surface_deliver_routes,
     device_settings_routes,
