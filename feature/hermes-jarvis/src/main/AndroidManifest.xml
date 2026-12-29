@@ -45,6 +45,7 @@
         </receiver>
         <service
             android:name="de.faserf.hermesjarvis.HermesTvDreamService"
+            android:process=":dream"
             android:exported="true"
             android:label="Hermes Agent Ambient Screensaver"
             android:permission="android.permission.BIND_DREAM_SERVICE">

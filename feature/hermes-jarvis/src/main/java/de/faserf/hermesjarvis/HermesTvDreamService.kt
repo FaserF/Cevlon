@@ -37,6 +37,7 @@ class HermesTvDreamService : DreamService() {
     companion object {
         private val _isDreaming = MutableStateFlow(false)
         val isDreaming: StateFlow<Boolean> = _isDreaming.asStateFlow()
+        internal fun setDreamingFromIpc(active: Boolean) { _isDreaming.value = active }
     }
     private val handler = Handler(Looper.getMainLooper())
     private val dreamScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -245,14 +246,14 @@ class HermesTvDreamService : DreamService() {
         showingA = !showingA; hasRemoteWallpaper = true
         val curScale = mediaCoordinator?.currentLightScale((System.currentTimeMillis() - sessionStartMs).coerceAtLeast(0L), settings) ?: 1.15f
         submitPool(wallpaperPool) {
-            de.faserf.common.DirectPaletteSampler.sample(bmp, "screensaver", curScale, 5.0)?.let(de.faserf.common.DirectPaletteBus::publish)
+            de.faserf.common.DirectPaletteSampler.sample(bmp, "screensaver", curScale, 5.0)?.let { DreamIpcBridge.sendPalettePublish(this, it) }
         }
         if (meta != null) {
             val credit = listOf(meta.title, meta.source).filter { it.isNotBlank() }.joinToString(" • ")
             ui.wallpaperCreditTv.text = credit
             val showCredit = (isMediaOverride || dreamLayerVisibility(visualPhase, animatorScale()).showAmbientExtras) && credit.isNotBlank()
             ui.wallpaperCreditTv.visibility = if (showCredit) View.VISIBLE else View.GONE
-            if (!isMediaOverride) UnifiedWallpaperStore.setCurrent(this, meta.url, meta.title, meta.source)
+            if (!isMediaOverride) DreamIpcBridge.sendWallpaperCurrent(this, meta.url, meta.title, meta.source)
         }
         if (animatorScale() <= 0f) { incoming.animate().cancel(); outgoing.animate().cancel(); incoming.alpha = 1f; outgoing.alpha = 0f }
         kenBurnsAnim?.cancel()
@@ -280,6 +281,7 @@ class HermesTvDreamService : DreamService() {
     }
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        DreamIpcBridge.exitScheduler.onAttached(); DreamIpcBridge.attachDreamProcess(this)
         settings = HermesTvDreamConfig.getSettings(this)
         sessionStartMs = System.currentTimeMillis()
         isInteractive = true; isFullscreen = true; isScreenBright = !settings.energySaver
@@ -415,7 +417,7 @@ class HermesTvDreamService : DreamService() {
         }
     }
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        handleDreamKeyEvent(event, visualPhase, activeStage, ::stepSpotlight, ::renderIntelligence, ::finish) ||
+        handleDreamKeyEvent(event, visualPhase, activeStage, ::stepSpotlight, { DreamIpcBridge.sendInboxDismiss(this, it) }, ::renderIntelligence, ::finish) ||
             super.dispatchKeyEvent(event)
     private fun stepSpotlight(dir: Int) {
         if (visualPhase == DreamVisualPhase.HA_WEBVIEW_ACTIVE) {
@@ -428,8 +430,7 @@ class HermesTvDreamService : DreamService() {
     }
     override fun onDreamingStarted() {
         super.onDreamingStarted()
-        dreamStopped = false
-        _isDreaming.value = true
+        dreamStopped = false; _isDreaming.value = true; DreamIpcBridge.sendDreamState(this, true)
         window?.decorView?.animate()?.cancel()
         window?.decorView?.let { v ->
             if (animatorScale() <= 0f) v.alpha = 1f
@@ -473,19 +474,20 @@ class HermesTvDreamService : DreamService() {
         }
     }
     override fun onDreamingStopped() {
-        dreamStopped = true
-        _isDreaming.value = false
+        dreamStopped = true; _isDreaming.value = false; DreamIpcBridge.sendDreamState(this, false)
         nowPlayingJob?.cancel(); nowPlayingJob = null; wallpaperStoreJob?.cancel(); wallpaperStoreJob = null; inboxJob?.cancel(); inboxJob = null
         mediaCoordinator?.release(); spatialController?.release(); kenBurnsAnim?.cancel()
-        de.faserf.common.DirectPaletteBus.clear("screensaver")
-        window?.decorView?.animate()?.alpha(0f)?.setDuration(220L)?.start()
+        DreamIpcBridge.sendPaletteClear(this, "screensaver")
+        haWebView?.let { wv -> wv.stopLoading(); wv.onPause(); (wv.parent as? FrameLayout)?.removeView(wv); wv.loadUrl("about:blank") }
+        HermesTvDreamConfig.clearMemoryCache()
         handler.removeCallbacksAndMessages(null); super.onDreamingStopped()
     }
     override fun onDetachedFromWindow() { nowPlayingJob?.cancel(); nowPlayingJob = null; super.onDetachedFromWindow() }
     override fun onDestroy() {
-        dreamStopped = true
-        _isDreaming.value = false; dreamScope.cancel()
+        dreamStopped = true; _isDreaming.value = false; dreamScope.cancel()
         runCatching { haWebView?.destroy() }; haWebView = null
-        refreshPool.shutdownNow(); wallpaperPool.shutdownNow(); super.onDestroy()
+        refreshPool.shutdownNow(); wallpaperPool.shutdownNow()
+        DreamIpcBridge.detachDreamProcess(this); DreamIpcBridge.exitScheduler.onDestroyed()
+        super.onDestroy()
     }
 }

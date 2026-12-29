@@ -4,7 +4,6 @@ package de.faserf.hermesjarvis
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Handler
-import de.faserf.common.DirectPaletteBus
 import de.faserf.common.DreamNowPlayingSnapshot
 import de.faserf.common.NowPlayingDreamBus
 import kotlin.math.abs
@@ -139,7 +138,7 @@ internal class HermesTvDreamMediaCoordinator(
         if (lastLightDimScale < 0f || (timeDue && deltaEnough)) {
             lastLightDimEmitMs = nowMs
             lastLightDimScale = lightScale
-            DirectPaletteBus.updateBrightnessScale("screensaver", lightScale, transitionSeconds = 8.0)
+            DreamIpcBridge.sendPaletteBrightness(context, "screensaver", lightScale, transitionSeconds = 8.0)
         }
     }
 

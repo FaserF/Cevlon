@@ -108,11 +108,7 @@ object HermesTvDreamConfig {
     private val dbfHttpClient = de.faserf.ecosystem.http.FaserfHttpPool.client(connectTimeoutMs = 3_000, readTimeoutMs = 4_000, followRedirects = true)
 
     private val memoryCache = object : LruCache<String, Bitmap>(2) {}
-
-    fun clearMemoryCache() {
-        memoryCache.evictAll()
-    }
-
+    fun clearMemoryCache() { memoryCache.evictAll() }
     val FALLBACK_WALLPAPERS = listOf(
         TvDreamWallpaper("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85", "Yosemite Valley Mist", "Unsplash 4K"),
         TvDreamWallpaper("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85", "Alpine Peaks & Clouds", "Unsplash 4K"),
