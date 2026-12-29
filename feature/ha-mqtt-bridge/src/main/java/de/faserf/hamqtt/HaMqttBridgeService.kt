@@ -279,29 +279,32 @@ class HaMqttBridgeService : Service() {
     private suspend fun handleRemoteCommand(raw: String) {
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject().put("command", raw)
         val cfg = configStore.current
-        when (val cmd = obj.optString("command").ifBlank { obj.optString("action") }.uppercase()) {
-            "TURN_ON", "WAKE" -> adb.sendKeyEvent(KeyEvent.KEYCODE_WAKEUP, cfg.localAdbHost, cfg.localAdbPort)
-            "TURN_OFF", "SLEEP" -> adb.sendKeyEvent(KeyEvent.KEYCODE_SLEEP, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_UP" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_UP, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_DOWN" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_LEFT" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_LEFT, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_RIGHT" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_RIGHT, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_CENTER", "OK", "ENTER" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_CENTER, cfg.localAdbHost, cfg.localAdbPort)
-            "BACK" -> if (LauncherAccessibilityService.instance?.performGlobalKey("back") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_BACK, cfg.localAdbHost, cfg.localAdbPort)
-            "HOME" -> if (LauncherAccessibilityService.instance?.performGlobalKey("home") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_HOME, cfg.localAdbHost, cfg.localAdbPort)
-            "MENU" -> adb.sendKeyEvent(KeyEvent.KEYCODE_MENU, cfg.localAdbHost, cfg.localAdbPort)
-            "INPUT_TEXT" -> {
-                val txt = obj.optString("text")
-                if (LauncherAccessibilityService.instance?.injectText(txt) != true) adb.inputText(txt, cfg.localAdbHost, cfg.localAdbPort)
+        val cmdRaw = obj.optString("command").ifBlank { obj.optString("action") }.ifBlank { obj.optString("key") }.trim().uppercase()
+        val numericCode = obj.optInt("code", -1).takeIf { it > 0 } ?: obj.optInt("keycode", -1).takeIf { it > 0 }
+        val keyMap = mapOf(
+            "TURN_ON" to KeyEvent.KEYCODE_WAKEUP, "WAKE" to KeyEvent.KEYCODE_WAKEUP, "TURN_OFF" to KeyEvent.KEYCODE_SLEEP, "SLEEP" to KeyEvent.KEYCODE_SLEEP,
+            "DPAD_UP" to KeyEvent.KEYCODE_DPAD_UP, "DPAD_DOWN" to KeyEvent.KEYCODE_DPAD_DOWN, "DPAD_LEFT" to KeyEvent.KEYCODE_DPAD_LEFT, "DPAD_RIGHT" to KeyEvent.KEYCODE_DPAD_RIGHT,
+            "DPAD_CENTER" to KeyEvent.KEYCODE_DPAD_CENTER, "OK" to KeyEvent.KEYCODE_DPAD_CENTER, "ENTER" to KeyEvent.KEYCODE_DPAD_CENTER, "MENU" to KeyEvent.KEYCODE_MENU,
+        )
+        val mediaMap = mapOf(
+            "VOLUME_UP" to """{"action":"volume_up"}""", "VOLUME_DOWN" to """{"action":"volume_down"}""", "MUTE" to """{"action":"mute"}""", "VOLUME_MUTE" to """{"action":"mute"}""",
+            "MEDIA_PLAY_PAUSE" to """{"action":"play_pause"}""", "PLAY_PAUSE" to """{"action":"play_pause"}""", "MEDIA_NEXT" to """{"action":"next"}""", "NEXT" to """{"action":"next"}""",
+            "MEDIA_PREVIOUS" to """{"action":"previous"}""", "PREVIOUS" to """{"action":"previous"}""", "PREV" to """{"action":"previous"}""",
+            "MEDIA_REWIND" to """{"action":"seek_delta","delta_ms":-10000}""", "REWIND" to """{"action":"seek_delta","delta_ms":-10000}""",
+            "MEDIA_FAST_FORWARD" to """{"action":"seek_delta","delta_ms":10000}""", "FAST_FORWARD" to """{"action":"seek_delta","delta_ms":10000}""",
+        )
+        when {
+            cmdRaw == "BACK" -> if (LauncherAccessibilityService.instance?.performGlobalKey("back") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_BACK, cfg.localAdbHost, cfg.localAdbPort)
+            cmdRaw == "HOME" -> if (LauncherAccessibilityService.instance?.performGlobalKey("home") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_HOME, cfg.localAdbHost, cfg.localAdbPort)
+            cmdRaw in keyMap -> adb.sendKeyEvent(keyMap.getValue(cmdRaw), cfg.localAdbHost, cfg.localAdbPort)
+            cmdRaw in mediaMap -> handleMediaCommand(mediaMap.getValue(cmdRaw))
+            cmdRaw == "INPUT_TEXT" -> obj.optString("text").let { t -> if (LauncherAccessibilityService.instance?.injectText(t) != true) adb.inputText(t, cfg.localAdbHost, cfg.localAdbPort) }
+            cmdRaw == "LAUNCH_APP" -> launchPackage(obj.optString("package"))
+            cmdRaw == "OPEN_URL" -> obj.optString("url").takeIf { it.startsWith("http") || it.startsWith("market://") }?.let { u ->
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             }
-            "LAUNCH_APP" -> launchPackage(obj.optString("package"))
-            "OPEN_URL" -> obj.optString("url").takeIf { it.startsWith("http") || it.startsWith("market://") }?.let { u ->
-                runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }
-            "SHELL" -> obj.optString("cmd").takeIf { it.isNotBlank() }?.let { adb.shell(it, cfg.localAdbHost, cfg.localAdbPort) }
-            "KEYCODE" -> obj.optInt("keycode", -1).takeIf { it > 0 }?.let { adb.sendKeyEvent(it, cfg.localAdbHost, cfg.localAdbPort) }
+            cmdRaw == "SHELL" -> obj.optString("cmd").takeIf { it.isNotBlank() }?.let { adb.shell(it, cfg.localAdbHost, cfg.localAdbPort) }
+            cmdRaw == "KEYCODE" || numericCode != null -> numericCode?.let { adb.sendKeyEvent(it, cfg.localAdbHost, cfg.localAdbPort) }
         }
     }
 

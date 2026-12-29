@@ -35,8 +35,10 @@ class TvCompanionActions(
     private val vitals = TvCompanionVitals(context, configStore, adb, auth, audio)
     val tclTv = TclTvLocalController(context, adb, ::adbHost, ::adbPort)
     val tclOptimizer = TclTvOptimizer(context, adb, ::adbHost, ::adbPort)
+    val mediaOps = TvCompanionMediaOps(context, audio, adb, ::adbHost, ::adbPort)
 
     fun resolveDeviceId(): String = vitals.resolveDeviceId()
+    suspend fun handleMediaCommand(obj: JSONObject): JSONObject = mediaOps.handleMediaCommand(obj)
     fun resolveDeviceName(): String = vitals.resolveDeviceName()
 
     private fun adbHost(): String = configStore.current.localAdbHost.ifBlank { "127.0.0.1" }

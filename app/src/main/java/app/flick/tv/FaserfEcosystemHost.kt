@@ -151,7 +151,16 @@ class FaserfEcosystemHost(private val context: Context) {
             faserfDiscovery = castDiscovery, googleCastBridge = googleCastBridge,
             haLiveRepo = haLiveRepo, peerStore = castPeerStore,
             onPauseLocalMedia = { if (playbackController.uiState.value.isPlaying) playbackController.togglePlayPause() },
-        ).also { de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = it }
+        ).also { coord ->
+            de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = coord
+            coord.onIncomingMediaHandoff = { p ->
+                when (p.kind) {
+                    de.faserf.cast.handoff.HandoffContentKind.VIDEO_CINEMA -> openOverlay(EcosystemOverlay.Cinema(initialItemId = p.itemId))
+                    de.faserf.cast.handoff.HandoffContentKind.VIDEO_YOUTUBE -> openVideoOrBridge(p.videoId ?: p.webUrl ?: p.title)
+                    else -> openMusicWithPayload(p.itemId ?: p.title)
+                }
+            }
+        }
     }
     val agyController: de.faserf.antigravity.AgyFeatureController by lazy {
         de.faserf.antigravity.AgyFeatureController(

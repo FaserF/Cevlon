@@ -442,6 +442,7 @@ fun NativeVideoPlayerScreen(
             onOpenQuickDrawer = { controller.setShowQuickDrawer(true) }, onOpenSocialSheet = { controller.setActiveSocialSheet(VideoSocialTab.CHAPTERS) },
             onOpenEnhancements = { showEnhancements = true }, onOpenChannel = channelOpener,
             onEnterPip = enterPip, onAudioOnlyHandoff = audioHandoff, onListenInMusic = listenInMusic,
+            onCastHandoff = { de.faserf.videohub.VideoHubHandoffHelper.dispatchFromSnapshot(de.faserf.videohub.VideoHubNowPlaying(title = bundle.title, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, isPlaying = isPlaying), settings.sponsorBlockEnabled) },
             scrubPreviewMs = scrubPreviewMs, onScrubPreviewChanged = { scrubPreviewMs = it }, loopBadgeText = loopBadge,
         )
 

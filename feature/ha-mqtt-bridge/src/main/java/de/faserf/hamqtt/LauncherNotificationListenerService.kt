@@ -305,5 +305,11 @@ class LauncherNotificationListenerService : NotificationListenerService() {
 
         fun sendTransportCommand(context: Context, command: String, seekMs: Long = 0L): Boolean =
             MediaSessionTracker.sendTransportCommand(context, command, seekMs)
+
+        fun seekByDelta(context: Context, deltaMs: Long): Boolean =
+            MediaSessionTracker.seekByDelta(context, deltaMs)
+
+        fun setPlaybackSpeed(context: Context, speed: Float): Boolean =
+            MediaSessionTracker.setPlaybackSpeed(context, speed)
     }
 }

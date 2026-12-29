@@ -217,7 +217,27 @@ class CinemaPlayerActivity : ComponentActivity() {
                                 it.copy(isOsdVisible = next)
                             }
                         },
-                        onCastCurrent = controller::openCastHandoff,
+                        onCastCurrent = {
+                            if (de.faserf.common.handoff.UniversalHandoffBridgeHost.instance != null) {
+                                controller.openCastHandoff()
+                            } else {
+                                val st = uiState.value
+                                val uri = android.net.Uri.Builder()
+                                    .scheme("faserf-app")
+                                    .authority("media")
+                                    .appendQueryParameter("action", "handoff")
+                                    .appendQueryParameter("title", st.title)
+                                    .appendQueryParameter("positionMs", st.positionMs.toString())
+                                    .build()
+                                runCatching {
+                                    startActivity(
+                                        Intent(Intent.ACTION_VIEW, uri)
+                                            .setPackage(packageName)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                                    )
+                                }
+                            }
+                        },
                         onStartTogether = controller::startTogetherMode,
                         onChannelStep = controller::stepLiveChannel,
                         onImportCustomShader = { importShaderLauncher.launch(arrayOf("*/*")) },

@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -16,14 +18,17 @@ import app.flick.tv.EcosystemGlueHelpers
 import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FaserfEcosystemHost
 import app.flick.tv.TvRemoteSessionCoordinator
+import app.flick.tv.cast.HandoffMediaBridger
 import coil.compose.AsyncImage
 import de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer
 import de.faserf.designsystem.media.MiniPlayerPresentation
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
+import de.faserf.designsystem.media.TargetDeviceKind
 import de.faserf.designsystem.media.resolveNowPlayingEnvelope
-import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.hamqtt.ActiveMediaSnapshot
+import de.faserf.hamqtt.CrossDeviceSynergyBus
+import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.videohub.VideoHubUiState
 
@@ -241,15 +246,88 @@ fun UnifiedMediaMiniPlayerBar(
     onOpenQuickRemote: (() -> Unit)? = { TvRemoteSessionCoordinator.toggleFloatingRemote() },
     modifier: Modifier = Modifier,
 ) {
-    val envelope = rememberActiveNowPlayingEnvelope(ecosystem)
-    if (!envelope.isActive) return
-    val actions = rememberUnifiedMediaActions(ecosystem, envelope, onSwitchToVideo)
+    val context = LocalContext.current
+    val localEnvelope = rememberActiveNowPlayingEnvelope(ecosystem)
+    val remotePeers by CrossDeviceSynergyBus.remotePeers.collectAsStateWithLifecycle()
+    val liveActivities by ecosystem.universalHandoff.liveActivities.collectAsStateWithLifecycle()
+    val handoffTargets by ecosystem.universalHandoff.allTargets.collectAsStateWithLifecycle()
+    val selectedDeviceId by RemoteMediaSessionRepository.selectedDeviceId.collectAsStateWithLifecycle()
+    val proactive by ecosystem.universalHandoff.proactiveSuggestion.collectAsStateWithLifecycle()
+    var showExpandedSheet by remember { mutableStateOf(false) }
 
-    val artworkSlot: (@Composable () -> Unit)? = if (envelope.artworkUrl.isNotBlank()) {
+    val cfg = ecosystem.configStore.current
+    val isTvLocal = app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context)
+    val allTargets = remember(localEnvelope, remotePeers, liveActivities, cfg.deviceId, cfg.deviceName, proactive) {
+        RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = localEnvelope,
+            remotePeers = remotePeers,
+            liveActivities = liveActivities,
+            localDeviceId = cfg.deviceId,
+            localDeviceName = cfg.deviceName,
+            suggestion = proactive,
+        )
+    }
+    val activeEnvelope = remember(allTargets, selectedDeviceId) {
+        RemoteMediaSessionRepository.selectActiveEnvelope(allTargets, selectedDeviceId)
+    }
+    val computedSuggestion = remember(localEnvelope, activeEnvelope, handoffTargets, liveActivities, cfg.deviceId, cfg.deviceName, isTvLocal) {
+        HandoffMediaBridger.computeProactiveSuggestion(
+            localEnv = localEnvelope,
+            remoteEnv = activeEnvelope.takeIf { it.targetDeviceKind != TargetDeviceKind.LOCAL },
+            targets = handoffTargets,
+            liveActivities = liveActivities,
+            localDeviceId = cfg.deviceId,
+            localDeviceName = cfg.deviceName,
+            isTvLocal = isTvLocal,
+            dismissedIds = emptySet(),
+        )
+    }
+    androidx.compose.runtime.LaunchedEffect(computedSuggestion?.id) {
+        ecosystem.universalHandoff.publishProactiveSuggestion(computedSuggestion)
+    }
+    androidx.compose.runtime.LaunchedEffect(localEnvelope.sessionFingerprint, localEnvelope.isPlaying, localEnvelope.isActive) {
+        if (localEnvelope.source != NowPlayingSource.REMOTE_DEVICE && cfg.deviceId.isNotBlank()) {
+            val payload = org.json.JSONObject()
+                .put("activity_id", "media:${cfg.deviceId}")
+                .put("device_id", cfg.deviceId)
+                .put("device_name", cfg.deviceName.ifBlank { if (isTvLocal) "Android TV" else "Android" })
+                .put("device_type", if (isTvLocal) "tv" else "phone")
+                .put("kind", HandoffMediaBridger.buildPayloadFromEnvelope(localEnvelope).kind.name.lowercase())
+                .put("app_id", localEnvelope.packageName.ifBlank { "de.fabiseitz.launcher" })
+                .put("title", localEnvelope.title)
+                .put("subtitle", localEnvelope.subtitle)
+                .put("position_ms", localEnvelope.positionMs.coerceAtLeast(0L))
+                .put("duration_ms", localEnvelope.durationMs.coerceAtLeast(0L))
+                .put("is_playing", localEnvelope.isPlaying)
+                .put("active", localEnvelope.isActive)
+            runCatching { ecosystem.universalHandoff.serverClient.postLiveActivity(payload) }
+        }
+    }
+    if (!activeEnvelope.isActive) return
+
+    val actions = rememberUnifiedMediaActions(ecosystem, activeEnvelope, onSwitchToVideo)
+    val isRemote = activeEnvelope.targetDeviceKind != TargetDeviceKind.LOCAL
+    val effectiveOpen = {
+        if (presentation == MiniPlayerPresentation.PHONE_DOCK_ISLAND) showExpandedSheet = true
+        else actions.onOpenPlayer()
+    }
+    val effectiveToggle = {
+        if (isRemote) RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(activeEnvelope)
+        else actions.onTogglePlayPause()
+    }
+    val effectivePrev = {
+        if (isRemote) RemoteMediaSessionRepository.dispatchRemoteSkip("previous")
+        else actions.onSkipPrevious()
+    }
+    val effectiveNext = {
+        if (isRemote) RemoteMediaSessionRepository.dispatchRemoteSkip("next")
+        else actions.onSkipNext()
+    }
+    val artworkSlot: (@Composable () -> Unit)? = if (activeEnvelope.artworkUrl.isNotBlank()) {
         {
             AsyncImage(
-                model = envelope.artworkUrl,
-                contentDescription = envelope.title,
+                model = activeEnvelope.artworkUrl,
+                contentDescription = activeEnvelope.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -257,16 +335,41 @@ fun UnifiedMediaMiniPlayerBar(
     } else null
 
     FaserfOmnipresentMiniPlayer(
-        envelope = envelope,
+        envelope = activeEnvelope,
         presentation = presentation,
-        onOpenPlayer = actions.onOpenPlayer,
-        onTogglePlayPause = actions.onTogglePlayPause,
-        onSkipPrevious = actions.onSkipPrevious,
-        onSkipNext = actions.onSkipNext,
+        onOpenPlayer = effectiveOpen,
+        onTogglePlayPause = effectiveToggle,
+        onSkipPrevious = effectivePrev,
+        onSkipNext = effectiveNext,
         onSwitchAudioVideo = actions.onSwitchAudioVideo,
         onOpenQuickRemote = onOpenQuickRemote,
         onDismiss = actions.onDismiss,
         artworkSlot = artworkSlot,
+        onSeekDelta = { delta -> RemoteMediaSessionRepository.dispatchSeekDelta(context, ecosystem, activeEnvelope, delta) },
+        onVolumeStep = { step -> RemoteMediaSessionRepository.dispatchVolumeStep(step) },
+        onCycleSpeed = { RemoteMediaSessionRepository.dispatchCycleSpeed(context, activeEnvelope) },
+        onOpenHandoff = { RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, activeEnvelope) },
+        onProactiveHandoff = proactive?.let { sug -> { RemoteMediaSessionRepository.triggerProactiveSuggestion(ecosystem, sug) } },
+        onCycleTarget = { delta -> RemoteMediaSessionRepository.cycleTarget(allTargets, delta) },
+        availableTargetsCount = allTargets.size,
         modifier = modifier.padding(vertical = if (presentation == MiniPlayerPresentation.OVERLAY_BAR) 4.dp else 0.dp),
     )
+
+    if (showExpandedSheet && presentation == MiniPlayerPresentation.PHONE_DOCK_ISLAND) {
+        PhoneExpandedMediaSheet(
+            ecosystem = ecosystem,
+            targets = allTargets,
+            active = activeEnvelope,
+            onSelectTarget = { RemoteMediaSessionRepository.selectDevice(it) },
+            onTogglePlayPause = effectiveToggle,
+            onSkipPrev = effectivePrev,
+            onSkipNext = effectiveNext,
+            onSeekDelta = { delta -> RemoteMediaSessionRepository.dispatchSeekDelta(context, ecosystem, activeEnvelope, delta) },
+            onVolumeStep = { step -> RemoteMediaSessionRepository.dispatchVolumeStep(step) },
+            onCycleSpeed = { RemoteMediaSessionRepository.dispatchCycleSpeed(context, activeEnvelope) },
+            onOpenHandoff = { RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, activeEnvelope) },
+            onPullHere = { ecosystem.universalHandoff.requestPull(activeEnvelope.targetDeviceId) },
+            onDismiss = { showExpandedSheet = false },
+        )
+    }
 }

@@ -75,8 +75,26 @@ object TvRemoteSessionCoordinator {
         HaMqttBridgeService.publishToPairedTv("remote/command", payload.toString())
     }
 
-    fun sendMediaCommand(action: String) {
+    fun sendMediaCommand(
+        action: String,
+        deltaMs: Long? = null,
+        positionMs: Long? = null,
+        speed: Float? = null,
+        volumePercent: Int? = null,
+    ) {
         val payload = JSONObject().put("action", action).put("source", "floating_remote")
+        if (deltaMs != null) payload.put("delta_ms", deltaMs)
+        if (positionMs != null) payload.put("position_ms", positionMs)
+        if (speed != null) payload.put("speed", speed.toDouble())
+        if (volumePercent != null) payload.put("volume_percent", volumePercent)
         HaMqttBridgeService.publishToPairedTv("media_player/command", payload.toString())
+    }
+
+    fun sendSeekDelta(deltaMs: Long) {
+        sendMediaCommand("seek_delta", deltaMs = deltaMs)
+    }
+
+    fun sendVolumeStep(step: Int) {
+        sendMediaCommand(if (step >= 0) "volume_up" else "volume_down")
     }
 }

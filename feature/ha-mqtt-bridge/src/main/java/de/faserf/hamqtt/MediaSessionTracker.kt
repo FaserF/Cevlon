@@ -249,4 +249,23 @@ internal object MediaSessionTracker {
             else -> false
         }
     }
+
+    fun seekByDelta(context: Context, deltaMs: Long): Boolean {
+        val ctrl = refreshMediaSession(context) ?: return false
+        val pb = ctrl.playbackState ?: return false
+        val target = (pb.position + deltaMs).coerceAtLeast(0L)
+        return runCatching {
+            ctrl.transportControls.seekTo(target)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun setPlaybackSpeed(context: Context, speed: Float): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+        val ctrl = refreshMediaSession(context) ?: return false
+        return runCatching {
+            ctrl.transportControls.setPlaybackSpeed(speed.coerceIn(0.5f, 3.0f))
+            true
+        }.getOrDefault(false)
+    }
 }

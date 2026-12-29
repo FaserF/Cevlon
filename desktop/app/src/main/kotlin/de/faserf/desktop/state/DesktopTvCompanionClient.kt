@@ -32,6 +32,20 @@ class DesktopTvCompanionClient(
         return sendKey(host, port, key, token)
     }
 
+    suspend fun sendMediaCommand(
+        host: String,
+        port: Int = 8765,
+        action: String,
+        deltaMs: Long? = null,
+        speed: Float? = null,
+        token: String? = null,
+    ): Boolean {
+        val payload = JSONObject().put("action", action)
+        if (deltaMs != null) payload.put("delta_ms", deltaMs)
+        if (speed != null) payload.put("speed", speed.toDouble())
+        return postJson(host, port, "/api/v1/media/command", payload, token)
+    }
+
     private suspend fun postJson(host: String, port: Int, path: String, payload: JSONObject, token: String?): Boolean =
         withContext(Dispatchers.IO) {
             val cleanHost = host.trim()

@@ -178,6 +178,14 @@ class ServerHandoffClient(
         ServerHandoffJsonParser.parseLiveActivities(json.optJSONArray("activities") ?: json.optJSONArray("items"))
     }
 
+    suspend fun postLiveActivity(payload: JSONObject): Boolean {
+        runCatching {
+            val wsMsg = JSONObject(payload.toString()).put("type", "live_activity")
+            ws?.send(wsMsg.toString())
+        }
+        return postJsonResult("/api/v1/handoff/live-activities", payload).isSuccess
+    }
+
     suspend fun setProximityRule(room: String, autoSwitch: Boolean, primaryTargetId: String = "default"): Boolean = postJsonResult(
         "/api/v1/handoff/proximity/rules",
         JSONObject().put("room", room).put("primary_target_id", primaryTargetId.ifBlank { "default" }).put("auto_switch", autoSwitch),

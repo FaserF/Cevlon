@@ -21,6 +21,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.filled.AspectRatio
+import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.MoreVert
@@ -94,6 +95,7 @@ internal fun VideoPlayerOverlay(
     onEnterPip: (() -> Unit)?,
     onAudioOnlyHandoff: (() -> Unit)?,
     onListenInMusic: (() -> Unit)? = null,
+    onCastHandoff: (() -> Unit)? = null,
     scrubPreviewMs: Long? = null,
     onScrubPreviewChanged: ((Long?) -> Unit)? = null,
     loopBadgeText: String? = null,
@@ -146,6 +148,9 @@ internal fun VideoPlayerOverlay(
                         Text(stringResource(R.string.video_listen_in_music), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     }
                     Spacer(Modifier.width(4.dp))
+                }
+                if (onCastHandoff != null) {
+                    IconButton(onClick = onCastHandoff) { Icon(Icons.Default.Cast, "Handoff", tint = Color.White) }
                 }
                 if (onAudioOnlyHandoff != null) {
                     IconButton(onClick = onAudioOnlyHandoff) { Icon(Icons.Default.Headphones, stringResource(R.string.video_audio_only), tint = Color.White) }
