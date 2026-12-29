@@ -73,24 +73,32 @@ fun PhoneLibraryTab(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 12.dp),
     ) {
+        val visibleAlbums = if (onOpenCollection != null) ui.serverMusic.albums.take(6) else emptyList()
+        val albumCountLabel = if (visibleAlbums.size < ui.serverMusic.albums.size && visibleAlbums.isNotEmpty()) {
+            "${visibleAlbums.size}/${ui.serverMusic.albums.size}"
+        } else {
+            "${visibleAlbums.size}"
+        }
         item {
             Text(
-                "Liked (${likedTracks.size}) • Albums (${ui.serverMusic.albums.size}) • Local (${localTracks.size})",
+                "Liked (${likedTracks.size}) • Albums ($albumCountLabel) • Local (${localTracks.size})",
                 color = M3ExpressiveTokens.OnSurfaceSubtle,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        if (onOpenCollection != null && ui.serverMusic.albums.isNotEmpty()) {
-            items(ui.serverMusic.albums.take(6), key = { "alb:${it.id}" }) { alb ->
+        if (visibleAlbums.isNotEmpty()) {
+            items(visibleAlbums, key = { "alb:${it.id}" }) { alb ->
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .clickable {
-                            val albTracks = ui.serverMusic.tracks.filter { it.album.equals(alb.name, ignoreCase = true) }
-                            onOpenCollection(
+                            val albTracks = ui.serverMusic.tracks.filter {
+                                (alb.id.isNotBlank() && it.albumId == alb.id) || it.album.equals(alb.name, ignoreCase = true)
+                            }
+                            onOpenCollection?.invoke(
                                 MusicCollectionDetail(
                                     id = alb.id,
                                     title = alb.name,
@@ -130,7 +138,7 @@ fun PhoneLibraryTab(
                 Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
             }
         }
-        items(localTracks, key = { it.id }) { loc ->
+        items(localTracks.distinctBy { it.id }, key = { "loc:${it.id}" }) { loc ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -180,7 +188,7 @@ fun PhoneRadioTab(controller: FaserfPlaybackController, modifier: Modifier = Mod
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        items(ui.radioStations.zip(radioTracks), key = { it.first.stationUuid }) { (st, track) ->
+        items(ui.radioStations.zip(radioTracks).distinctBy { it.first.stationUuid }, key = { it.first.stationUuid }) { (st, track) ->
             Row(
                 Modifier
                     .fillMaxWidth()

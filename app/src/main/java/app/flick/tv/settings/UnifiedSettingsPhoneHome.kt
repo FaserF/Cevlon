@@ -77,7 +77,7 @@ internal fun buildPhoneHomeSection(
                         summary = "Opacity, categories, A–Z headers, QSB AI target & hidden apps",
                         iconKey = "apps", iconTint = SettingsTone.INFO, visibleOn = phoneOnly,
                         keywords = listOf("drawer", "opacity", "category", "alphabet", "keyboard", "search", "google", "media", "store", "qsb", "ai", "voice", "lens", "hidden"),
-                        groups = buildLauncherDrawerSearchGroups(store, cfg, phoneOnly, onMessage),
+                        groups = buildLauncherDrawerSearchGroups(store, cfg, phoneOnly, onMessage, context = context),
                     ),
                     SettingsEntry.SubPage(
                         id = "sub_launcher_glance_live", title = "At a Glance & Live Updates",

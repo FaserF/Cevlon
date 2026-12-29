@@ -94,6 +94,7 @@ internal fun HomeChannelEditorPane(
             text = when (channel.kind) {
                 TvChannelKind.BUILTIN -> "Built-in Home Row · ${channel.id}"
                 TvChannelKind.PREVIEW_CHANNEL -> "Android TV Preview Channel · ${channel.previewPackageName}"
+                TvChannelKind.PLUGIN_SHELF -> "Plugin Channel · ${channel.pluginShelfId}"
                 TvChannelKind.CUSTOM_APPS -> "Custom App Category · ${channel.appPackages.size} apps"
             },
             color = M3ExpressiveTokens.OnSurfaceMuted,
@@ -167,7 +168,7 @@ internal fun HomeChannelEditorPane(
         }
 
         // Aspect Ratio & Overlay Controls (Projectivity-grade)
-        if (channel.kind == TvChannelKind.PREVIEW_CHANNEL || channel.id == "continue_watching") {
+        if (channel.kind == TvChannelKind.PREVIEW_CHANNEL || channel.kind == TvChannelKind.PLUGIN_SHELF || channel.id == "continue_watching") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.channel_editor_cover_aspect_ratio), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -241,10 +242,14 @@ internal fun HomeChannelEditorPane(
 
         // Manage Apps for custom categories
         if (channel.kind == TvChannelKind.CUSTOM_APPS) {
+            val installedPkgSet = remember(allApps) { allApps.mapTo(HashSet()) { it.packageName } }
+            val activeAppCount = remember(channel.appPackages, installedPkgSet) {
+                channel.appPackages.count { it in installedPkgSet }
+            }
             Spacer(Modifier.height(4.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 EditorPillButton(
-                    label = if (showAppPicker) "Hide App Picker" else "Manage Apps (${channel.appPackages.size})",
+                    label = if (showAppPicker) "Hide App Picker" else "Manage Apps ($activeAppCount)",
                     icon = Icons.Rounded.Add,
                     selected = showAppPicker,
                     onClick = { showAppPicker = !showAppPicker },

@@ -62,7 +62,23 @@ internal object EcosystemDeepLinkRouter {
                 true
             }
             "streaming-hub", "streaming_hub", "streaming" -> {
-                ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "streaming"), standalone)
+                val titleId = uri.getQueryParameter("titleId")?.takeIf { it.isNotBlank() }
+                val serviceParam = uri.getQueryParameter("service")?.takeIf { it.isNotBlank() }
+                val isTv = context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+                val platform = if (isTv) de.faserf.streaming.StreamingPlatform.ANDROID_TV else de.faserf.streaming.StreamingPlatform.ANDROID_PHONE
+                val matched = titleId?.let { id ->
+                    ecosystem.pluginRuntime.streamingHubController.state.value.allMerged.firstOrNull { it.id == id }
+                }
+                val launched = when {
+                    matched != null -> de.faserf.streaminghub.StreamingDeepLinkLauncher.launchTitle(context, matched, platform)
+                    serviceParam != null -> de.faserf.streaming.StreamingService.fromId(serviceParam)?.let {
+                        de.faserf.streaminghub.StreamingDeepLinkLauncher.launchServiceHome(context, it, platform)
+                    } ?: false
+                    else -> false
+                }
+                if (!launched) {
+                    ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "streaming"), standalone)
+                }
                 true
             }
             "search", "media-search" -> {

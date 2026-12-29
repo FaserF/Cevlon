@@ -260,15 +260,17 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
   };
 
   const rawList =
-    subTab === "search"
-      ? searchResults
-      : subTab === "watch_later"
-        ? library.watch_later
-        : subTab === "history"
-          ? library.history
-          : subTab === "queue"
-            ? library.queue
-            : feedItems;
+    subTab === "bookmarks"
+      ? []
+      : subTab === "search"
+        ? searchResults
+        : subTab === "watch_later"
+          ? library.watch_later
+          : subTab === "history"
+            ? library.history
+            : subTab === "queue"
+              ? library.queue
+              : feedItems;
 
   const visibleItems = useMemo(() => filterVideoItems(rawList, settings), [rawList, settings]);
   const hiddenCount = rawList.length - visibleItems.length;
@@ -381,7 +383,7 @@ export function VideoHubView({ initialItems, initialSettings, isTv = false }: Vi
         </form>
       )}
 
-      {hiddenCount > 0 && (
+      {subTab !== "bookmarks" && hiddenCount > 0 && (
         <div className="text-[11px] text-text-muted">Filtered out {hiddenCount} item{hiddenCount === 1 ? "" : "s"} (Content Filter Engine).</div>
       )}
 

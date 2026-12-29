@@ -42,22 +42,30 @@ object StreamingDeepLinkLauncher {
         target: StreamingLaunchTarget,
     ): Boolean {
         val pm = context.packageManager
-        // 1. Try explicit native app packages with the primary deep-link URI.
+        val isDirect = StreamingDeepLinkBuilder.isDirectServiceDeepLink(target.primaryUri, target.service)
+        // 1. Try explicit native app packages: only pass direct verified deep links into the app.
         for (pkg in target.preferredPackages) {
             if (!isPackageInstalled(pm, pkg)) continue
-            val deepIntent = Intent(Intent.ACTION_VIEW, Uri.parse(target.primaryUri)).apply {
-                setPackage(pkg)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (isDirect) {
+                val deepIntent = Intent(Intent.ACTION_VIEW, Uri.parse(target.primaryUri)).apply {
+                    setPackage(pkg)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (tryStartActivity(context, deepIntent, "deep link into $pkg")) return true
             }
-            if (tryStartActivity(context, deepIntent, "deep link into $pkg")) return true
-
             val launchIntent = (pm.getLeanbackLaunchIntentForPackage(pkg) ?: pm.getLaunchIntentForPackage(pkg))
                 ?.apply { addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
             if (launchIntent != null && tryStartActivity(context, launchIntent, "app launch $pkg")) return true
         }
 
-        // 2. Try generic ACTION_VIEW on primary URI.
-        if (target.primaryUri.isNotBlank()) {
+        // On Android TV, never open broken web search / TMDB pages in a TV browser; let caller fall back in-launcher.
+        if (target.platform == StreamingPlatform.ANDROID_TV) {
+            FaserfLogger.d(LOG_SOURCE, "No native TV app installed for service=${target.service.id}; falling back in-launcher")
+            return false
+        }
+
+        // 2. Try generic ACTION_VIEW on direct deep link URI.
+        if (isDirect) {
             val viewIntent = Intent(Intent.ACTION_VIEW, Uri.parse(target.primaryUri)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
@@ -65,7 +73,7 @@ object StreamingDeepLinkLauncher {
         }
 
         // 3. Fallback to HTTPS browser URL if different from primary.
-        if (target.fallbackUri.isNotBlank() && target.fallbackUri != target.primaryUri) {
+        if (target.fallbackUri.isNotBlank() && !target.fallbackUri.contains("/search")) {
             val webIntent = Intent(Intent.ACTION_VIEW, Uri.parse(target.fallbackUri)).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }

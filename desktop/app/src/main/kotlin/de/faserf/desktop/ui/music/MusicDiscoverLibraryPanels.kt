@@ -124,10 +124,14 @@ fun MusicLibraryPanel(
     var folderInput by remember { mutableStateOf(System.getProperty("user.home").orEmpty() + "/Music") }
     var scanNotice by remember { mutableStateOf("") }
 
+    val likedTracks = remember(musicState.queue, musicState.localTracks, musicState.likedIds) {
+        (musicState.queue + musicState.localTracks).distinctBy { it.id }.filter { it.id in musicState.likedIds }
+    }
+
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf(
-                "liked" to "Liked (${musicState.likedIds.size})",
+                "liked" to "Liked (${likedTracks.size})",
                 "playlists" to "Playlists",
                 "albums" to "Albums",
                 "artists" to "Artists",
@@ -156,7 +160,7 @@ fun MusicLibraryPanel(
         }
 
         val itemsToShow: List<DesktopMiniBarTrack> = when (subTab) {
-            "liked" -> (musicState.queue + musicState.localTracks).distinctBy { it.id }.filter { it.id in musicState.likedIds }
+            "liked" -> likedTracks
             "local" -> musicState.localTracks
             else -> musicState.queue.ifEmpty {
                 state.musicTracks.map { t ->

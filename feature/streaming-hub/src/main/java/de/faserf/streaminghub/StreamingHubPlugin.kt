@@ -73,17 +73,20 @@ class StreamingHubPlugin(
                 title = shelf.title,
                 items = shelf.items.take(15).map { title ->
                     val target = StreamingDeepLinkBuilder.buildForTitle(title, platform)
+                    val encodedId = java.net.URLEncoder.encode(title.id, java.nio.charset.StandardCharsets.UTF_8.name())
                     PluginShelfItem(
                         id = title.id,
                         title = title.title,
                         subtitle = title.subtitle.ifBlank { title.service.displayName },
                         imageUrl = title.posterUrl ?: title.backdropUrl,
-                        deepLink = target.primaryUri,
+                        deepLink = "faserf-app://streaming-hub?titleId=$encodedId&service=${title.service.id}",
                         badge = title.service.displayName,
                         aspectRatio = if (shelf.id == "continue_watching") 16.0 / 9.0 else 2.0 / 3.0,
                         metadata = mapOf(
                             "service" to title.service.id,
                             "source" to title.source.name.lowercase(),
+                            "titleId" to title.id,
+                            "primaryUri" to target.primaryUri,
                         ),
                     )
                 },

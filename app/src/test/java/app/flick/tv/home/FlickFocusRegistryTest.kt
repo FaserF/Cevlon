@@ -200,4 +200,69 @@ class FlickFocusRegistryTest {
         assertEquals("app:com.example.two", fs.lastFocusedKeyByRow["your_apps"])
         assertEquals("app:com.example.two", fs.returnFocus)
     }
+
+    @Test fun smartForYouChipsUpNavigatesAboveWithoutTrapping() {
+        val visible = listOf("your_apps", "jellyfin_recs", "seerr_trending")
+        val fs = TvHomeFocusState("your_apps")
+        fs.commitActiveRow(JELLYFIN_CHIPS_ROW_KEY, visible)
+        assertEquals(JELLYFIN_CHIPS_ROW_KEY, fs.activeRowKey)
+        // Outer TvChannelRowShell focus bubble must NOT clobber chip sub-row back to parent.
+        fs.commitActiveRow("jellyfin_recs", visible)
+        assertEquals(JELLYFIN_CHIPS_ROW_KEY, fs.activeRowKey)
+
+        val upTarget = resolveUpwardRowFocusTarget(
+            activeRowKey = fs.activeRowKey,
+            visibleRowKeys = visible,
+            lastFocusedKeyByRow = mapOf("your_apps" to "app:com.example.one"),
+            rowStartKey = { row -> if (row == "your_apps") "app:com.example.one" else null },
+        )
+        assertEquals(UpwardRowFocusTarget("your_apps", "app:com.example.one"), upTarget)
+
+        val topChips = resolveUpwardRowFocusTarget(
+            activeRowKey = JELLYFIN_CHIPS_ROW_KEY,
+            visibleRowKeys = listOf("jellyfin_recs", "seerr_trending"),
+            lastFocusedKeyByRow = emptyMap(),
+            rowStartKey = { null },
+        )
+        assertNull(topChips)
+    }
+
+    @Test fun pluginShelfAndCustomizeFooterParticipateInVisibleRowsAndFocusKeys() {
+        val shelf = de.faserf.plugin.PluginShelf(
+            id = "streaming-hub:trending_all",
+            title = "Trending Across Services",
+            items = listOf(de.faserf.plugin.PluginShelfItem(id = "t1", title = "Dune")),
+        )
+        val visible = computeVisibleHomeRowKeys(
+            orderedRows = listOf("your_apps", "plugin:streaming-hub:trending_all"),
+            hiddenRows = emptySet(),
+            child = false,
+            showContinue = true,
+            hasSmartFeed = false,
+            hasContinue = false,
+            hasJellyfinRecs = false,
+            hasSeerrTrending = false,
+            hasVideoSubs = false,
+            hasVideoRecs = false,
+            hasChannels = false,
+            hasTvInputs = false,
+            pluginShelfChannelIds = setOf("plugin:streaming-hub:trending_all"),
+            includeCustomizeFooter = true,
+        )
+        assertEquals(listOf("your_apps", "plugin:streaming-hub:trending_all", "customize_channels"), visible)
+        assertEquals(
+            "plugin:streaming-hub:trending_all:t1",
+            resolveRowStartKey(
+                "plugin:streaming-hub:trending_all", sampleApps, sampleContinue, emptyList(),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), pluginShelves = listOf(shelf),
+            ),
+        )
+        assertEquals(
+            "customize-channels",
+            resolveRowStartKey(
+                "customize_channels", sampleApps, sampleContinue, emptyList(),
+                emptyList(), emptyList(), emptyList(), emptyList(), emptyList(),
+            ),
+        )
+    }
 }

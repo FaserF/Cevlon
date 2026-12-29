@@ -292,6 +292,7 @@ fun PhoneUniversalSearchDrawer(
     val togglePrivateVault: () -> Unit = {
         handleTogglePrivateVault(context, privateProfile, privateUnlocked, { unlockLauncher.launch(it) }) { privateUnlocked = it }
     }
+    val vaultAllApps = remember(personalApps, workApps) { personalApps + workApps }; val (hiddenVaultCount, lockedVaultCount) = remember(vaultAllApps, config.hiddenPackages, config.lockedPackages) { computeVaultCounts(vaultAllApps, config.hiddenPackages, config.lockedPackages) }
     val vaultAuth = rememberVaultAuthRequester()
     var openVaultKind by remember { mutableStateOf<de.faserf.designsystem.launcher.AppVaultKind?>(null) }
     val hiddenAuthTitle = stringResource(R.string.vault_hidden_title)
@@ -461,7 +462,7 @@ fun PhoneUniversalSearchDrawer(
                             onHideKeyboard = { keyboard?.hide() },
                             ecoCfg = ecoCfg,
                             onUnavailableAppClick = { configurePrompt = it },
-                            hiddenCount = config.hiddenPackages.size, lockedCount = config.lockedPackages.size,
+                            hiddenCount = hiddenVaultCount, lockedCount = lockedVaultCount,
                             onOpenHiddenVault = {
                                 if (config.hiddenAppsAuthRequired) vaultAuth.verify(hiddenAuthTitle, vaultAuthDesc) { if (it) openVaultKind = de.faserf.designsystem.launcher.AppVaultKind.HIDDEN }
                                 else openVaultKind = de.faserf.designsystem.launcher.AppVaultKind.HIDDEN
@@ -485,7 +486,7 @@ fun PhoneUniversalSearchDrawer(
             if (!searchBarAtTop) searchBarSlot()
         }
 
-        app.flick.tv.phone.search.PhoneDrawerVaultHost(openVaultKind = openVaultKind, allApps = personalApps + workApps, config = config, prefsStore = prefsStore, onLaunchApp = onLaunchApp, onDismiss = { openVaultKind = null })
+        app.flick.tv.phone.search.PhoneDrawerVaultHost(openVaultKind = openVaultKind, allApps = vaultAllApps, config = config, prefsStore = prefsStore, onLaunchApp = onLaunchApp, onDismiss = { openVaultKind = null })
         configurePrompt?.let { target ->
             val eco = (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
             app.flick.tv.ui.components.ConfigureFeaturePromptDialog(

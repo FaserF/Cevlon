@@ -138,16 +138,17 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         }
     }
 
+    val achList = NexScoreGamificationCatalog.ACHIEVEMENTS.filter { showLockedAch || it.id in profile.unlockedAchievements }
+    val unlockedCount = NexScoreGamificationCatalog.ACHIEVEMENTS.count { it.id in profile.unlockedAchievements }
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "Achievements (${profile.unlockedAchievements.size}/${NexScoreGamificationCatalog.ACHIEVEMENTS.size})",
+            "Achievements ($unlockedCount/${NexScoreGamificationCatalog.ACHIEVEMENTS.size})",
             fontWeight = FontWeight.SemiBold,
             color = DesktopColors.TextPrimary,
         )
         Button(onClick = { showLockedAch = !showLockedAch }) { Text(if (showLockedAch) "Unlocked Only" else "Show All") }
     }
-    val achList = NexScoreGamificationCatalog.ACHIEVEMENTS.filter { showLockedAch || it.id in profile.unlockedAchievements }
-    achList.take(24).forEach { ach ->
+    achList.forEach { ach ->
         val unlocked = ach.id in profile.unlockedAchievements
         Text(
             "${if (unlocked) "★" else "☆"} [${ach.difficulty.name}] ${ach.title} — ${ach.description} (+${ach.expReward} XP)",

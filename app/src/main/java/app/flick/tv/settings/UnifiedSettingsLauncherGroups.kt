@@ -296,31 +296,76 @@ internal fun buildLauncherHomeGridGroups(
     ),
 )
 
+internal fun resolveHiddenSettingsPackages(
+    hiddenPackages: Set<String>,
+    labelResolver: (String) -> String?,
+): Pair<List<Pair<String, String>>, List<String>> {
+    val active = mutableListOf<Pair<String, String>>()
+    val unavailable = mutableListOf<String>()
+    for (pkg in hiddenPackages.sorted()) {
+        val label = labelResolver(pkg)
+        if (!label.isNullOrBlank()) active += pkg to label else unavailable += pkg
+    }
+    return active.sortedBy { it.second.lowercase() } to unavailable
+}
+
 internal fun buildLauncherDrawerSearchGroups(
     store: PhoneLauncherPrefsStore,
     cfg: PhoneLauncherConfig,
     phoneOnly: Set<SettingsFormFactor>,
     onMessage: (String) -> Unit,
+    context: Context? = null,
 ): List<SettingsCardGroup> {
-    val hiddenEntries = if (cfg.hiddenPackages.isEmpty()) {
-        listOf(
-            SettingsEntry.StatusPill(
-                id = "phone_hidden_empty", title = "Hidden Apps Status",
-                summary = "No apps hidden from drawer", statusLabel = "0",
-                tone = SettingsTone.SUCCESS, visibleOn = phoneOnly,
-            ),
-        )
+    val (activeHidden, unavailableHidden) = if (context != null) {
+        val pm = context.packageManager
+        resolveHiddenSettingsPackages(cfg.hiddenPackages) { pkg ->
+            runCatching {
+                val ai = pm.getApplicationInfo(pkg, 0)
+                pm.getApplicationLabel(ai).toString().takeIf(String::isNotBlank)
+            }.getOrNull()
+        }
     } else {
         cfg.hiddenPackages.sorted().map { pkg ->
-            SettingsEntry.Action(
-                id = "phone_unhide_$pkg",
-                title = pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() },
-                summary = "Tap to restore $pkg in app drawer", iconKey = "apps",
-                iconTint = SettingsTone.AMBER, visibleOn = phoneOnly,
-                onClick = {
-                    store.update { it.copy(hiddenPackages = it.hiddenPackages - pkg) }
-                    onMessage("Restored $pkg")
-                },
+            pkg to pkg.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+        } to emptyList()
+    }
+    val hiddenEntries = buildList {
+        if (activeHidden.isEmpty()) {
+            add(
+                SettingsEntry.StatusPill(
+                    id = "phone_hidden_empty", title = "Hidden Apps Status",
+                    summary = "No apps hidden from drawer", statusLabel = "0",
+                    tone = SettingsTone.SUCCESS, visibleOn = phoneOnly,
+                ),
+            )
+        } else {
+            activeHidden.forEach { (pkg, label) ->
+                add(
+                    SettingsEntry.Action(
+                        id = "phone_unhide_$pkg",
+                        title = label,
+                        summary = "Tap to restore $pkg in app drawer", iconKey = "apps",
+                        iconTint = SettingsTone.AMBER, visibleOn = phoneOnly,
+                        onClick = {
+                            store.update { it.copy(hiddenPackages = it.hiddenPackages - pkg) }
+                            onMessage("Restored $label")
+                        },
+                    ),
+                )
+            }
+        }
+        if (unavailableHidden.isNotEmpty()) {
+            add(
+                SettingsEntry.Action(
+                    id = "phone_unhide_cleanup_stale",
+                    title = "Clean up ${unavailableHidden.size} inactive entries",
+                    summary = "Remove uninstalled or inactive packages from hidden list",
+                    iconKey = "delete", iconTint = SettingsTone.INFO, visibleOn = phoneOnly,
+                    onClick = {
+                        store.update { it.copy(hiddenPackages = it.hiddenPackages - unavailableHidden.toSet()) }
+                        onMessage("Removed ${unavailableHidden.size} inactive hidden entries")
+                    },
+                ),
             )
         }
     }

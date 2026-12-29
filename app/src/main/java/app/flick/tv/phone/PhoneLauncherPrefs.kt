@@ -102,15 +102,21 @@ class PhoneLauncherPrefsStore(context: Context) {
 
     private fun load(): PhoneLauncherConfig {
         val loadedHidden = prefs.getStringSet(K_HIDDEN, emptySet()).orEmpty().toSet()
+        val cleanedHidden = loadedHidden - LEGACY_PHANTOM_HIDDEN_PACKAGES
         val migratedHidden = if (!prefs.getBoolean(K_UPDATES_TILE_DEFAULT_HIDDEN_V1, false)) {
-            val withUpdates = loadedHidden + DEFAULT_HIDDEN_UPDATES_PACKAGES
+            val withUpdates = cleanedHidden + DEFAULT_HIDDEN_UPDATES_PACKAGES
             prefs.edit()
                 .putStringSet(K_HIDDEN, withUpdates)
                 .putBoolean(K_UPDATES_TILE_DEFAULT_HIDDEN_V1, true)
                 .apply()
             withUpdates
+        } else if (cleanedHidden.size != loadedHidden.size) {
+            prefs.edit()
+                .putStringSet(K_HIDDEN, cleanedHidden)
+                .apply()
+            cleanedHidden
         } else {
-            loadedHidden
+            cleanedHidden
         }
         return PhoneLauncherConfig(
         autoDpiGrid = prefs.getBoolean(K_AUTO_DPI, true),
@@ -426,9 +432,11 @@ class PhoneLauncherPrefsStore(context: Context) {
         private const val K_AI_CAT = "drawer_ai_categorization"
         private const val K_HIDDEN = "hidden_pkgs"
         private const val K_UPDATES_TILE_DEFAULT_HIDDEN_V1 = "updates_tile_default_hidden_v1"
+        private val LEGACY_PHANTOM_HIDDEN_PACKAGES = setOf(
+            "virtual.faserf.updates",
+        )
         private val DEFAULT_HIDDEN_UPDATES_PACKAGES = setOf(
             "de.faserf.virtual.updates",
-            "virtual.faserf.updates",
         )
         private const val K_HIDDEN_AUTH = "hidden_apps_auth_required"
         private const val K_LOCKED_PKGS = "locked_pkgs"

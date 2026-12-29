@@ -144,9 +144,12 @@ private fun CatalogSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    val availableFavoriteCount = remember(ui.catalog, ui.favoriteGameIds) {
+        ui.catalog.count { it.id in ui.favoriteGameIds }
+    }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
         ProviderPill("All", ui.selectedCategory == null && !favOnly) { favOnly = false; ns.selectCategory(null) }
-        ProviderPill("★ Favorites (${ui.favoriteGameIds.size})", favOnly) { favOnly = !favOnly }
+        ProviderPill("★ Favorites ($availableFavoriteCount)", favOnly) { favOnly = !favOnly }
         GameCategory.entries.forEach { cat ->
             ProviderPill(cat.name, ui.selectedCategory == cat) { favOnly = false; ns.selectCategory(cat) }
         }

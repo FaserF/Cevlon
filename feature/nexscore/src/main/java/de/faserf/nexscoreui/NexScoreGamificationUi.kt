@@ -221,14 +221,15 @@ internal fun CareerPanel(
         }
 
         item {
+            val unlockedCount = NexScoreGamificationCatalog.ACHIEVEMENTS.count { it.id in profile.unlockedAchievements }
             Text(
-                "Achievements (${profile.unlockedAchievements.size}/${NexScoreGamificationCatalog.ACHIEVEMENTS.size})",
+                "Achievements ($unlockedCount/${NexScoreGamificationCatalog.ACHIEVEMENTS.size})",
                 color = NexScorePalette.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
-        items(NexScoreGamificationCatalog.ACHIEVEMENTS.take(24), key = { it.id }) { ach ->
+        items(NexScoreGamificationCatalog.ACHIEVEMENTS, key = { it.id }) { ach ->
             val unlocked = ach.id in profile.unlockedAchievements
             val badgeColor = when (ach.difficulty) {
                 AchievementDifficulty.EASY -> NexScorePalette.Emerald

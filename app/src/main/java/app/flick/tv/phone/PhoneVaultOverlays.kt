@@ -37,6 +37,26 @@ import de.faserf.designsystem.launcher.AppCollectionVaultSheet
 import de.faserf.designsystem.launcher.AppVaultKind
 
 /**
+ * Single source of truth for resolving visible Vault entries (Hidden Apps / Locked Folder).
+ * Guarantees that Drawer pill counts and Vault sheet contents always match 1:1 and never
+ * count uninstalled, disabled, or non-existent phantom virtual packages.
+ */
+internal fun resolveVaultEntries(
+    allApps: List<AppEntry>,
+    activePackages: Set<String>,
+): List<AppEntry> =
+    allApps.filter { it.packageName in activePackages }.sortedBy { it.name.lowercase() }
+
+/** Computes `(hiddenCount, lockedCount)` directly from [resolveVaultEntries]. */
+internal fun computeVaultCounts(
+    allApps: List<AppEntry>,
+    hiddenPackages: Set<String>,
+    lockedPackages: Set<String>,
+): Pair<Int, Int> =
+    resolveVaultEntries(allApps, hiddenPackages).size to
+        resolveVaultEntries(allApps, lockedPackages).size
+
+/**
  * Shared App Vault sheet hosting either Hidden Apps (optional auth toggle) or
  * Locked Folder (always auth-gated), using [AppCollectionVaultSheet] from repo-template.
  */
@@ -52,7 +72,7 @@ fun PhoneAppVaultModal(
 ) {
     val activePkgs = if (kind == AppVaultKind.HIDDEN) config.hiddenPackages else config.lockedPackages
     val vaultEntries = remember(allApps, activePkgs) {
-        allApps.filter { it.packageName in activePkgs }.sortedBy { it.name.lowercase() }
+        resolveVaultEntries(allApps, activePkgs)
     }
     var managing by remember { mutableStateOf(false) }
 
