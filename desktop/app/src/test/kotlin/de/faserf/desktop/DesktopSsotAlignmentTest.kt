@@ -63,12 +63,12 @@ class DesktopSsotAlignmentTest {
     @Test
     fun cinemaLibraryViewFilterDropsVirtualAndNonVideoLibraries() {
         val raw = listOf(
-            LibraryView("1", "Movies", "movies"),
-            LibraryView("2", "Shows", "tvshows"),
-            LibraryView("3", "Playlists", "playlists"),
-            LibraryView("4", "Music", "music"),
-            LibraryView("5", "Collections", "boxsets"),
-            LibraryView("6", "Bücher und Mangas", "books"),
+            LibraryView("1", "srv-1", "Movies", "movies"),
+            LibraryView("2", "srv-1", "Shows", "tvshows"),
+            LibraryView("3", "srv-1", "Playlists", "playlists"),
+            LibraryView("4", "srv-1", "Music", "music"),
+            LibraryView("5", "srv-1", "Collections", "boxsets"),
+            LibraryView("6", "srv-1", "Bücher und Mangas", "books"),
         )
         val filtered = CinemaLibraryViewFilter.filterVideoLibraries(raw)
         assertEquals(listOf("1", "2"), filtered.map { it.id })
