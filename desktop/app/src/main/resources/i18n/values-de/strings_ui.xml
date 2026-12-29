@@ -38,7 +38,7 @@
     <string name="desk_ui_live_server_active">Aktiv (24h auto + manuell)</string>
     <string name="desk_ui_live_server_manual">Nur manuell</string>
     <string name="desk_ui_client_only_title">Client-Only-Sicherung (Optional)</string>
-    <string name="desk_ui_client_only_subtitle">Lokal auf diesem PC oder in Ihrem privaten GitHub Secret Gist sichern.</string>
+    <string name="desk_ui_client_only_subtitle">Lokal auf diesem PC oder in deinem privaten GitHub Secret Gist sichern.</string>
     <string name="desk_ui_mode_encrypted">Verschlüsselt (AES-256-GCM) · Alle Geheimnisse enthalten</string>
     <string name="desk_ui_mode_unencrypted">Unverschlüsselt · Alle Geheimnisse ausgeschlossen</string>
     <string name="desk_ui_mode_short_passphrase">Passwort muss mindestens 6 Zeichen lang sein</string>
@@ -56,7 +56,7 @@
     <string name="desk_ui_gist_restore">Wiederherstellen</string>
     <string name="desk_ui_gist_empty">Noch keine Gerätesicherungen im Secret Gist vorhanden.</string>
     <string name="desk_ui_unlock_title">Verschlüsselte Sicherung gesperrt</string>
-    <string name="desk_ui_unlock_hint">Bitte geben Sie das Sicherungspasswort ein, um die Vorschau zu entschlüsseln.</string>
+    <string name="desk_ui_unlock_hint">Bitte gib das Sicherungspasswort ein, um die Vorschau zu entschlüsseln.</string>
     <string name="desk_ui_unlock_button">Entschlüsseln &amp; Vorschau</string>
     <string name="desk_ui_snooze_5m">5 Min. schlummern</string>
     <string name="desk_ui_notification_center">Benachrichtigungszentrale</string>

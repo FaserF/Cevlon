@@ -433,7 +433,7 @@
     "live_server_active": "Aktiv (24h auto + manuell)",
     "live_server_manual": "Nur manuell",
     "client_only_title": "Client-Only-Sicherung (Optional)",
-    "client_only_subtitle": "Lokal in diesem Browser oder in Ihrem privaten GitHub Secret Gist sichern.",
+    "client_only_subtitle": "Lokal in diesem Browser oder in deinem privaten GitHub Secret Gist sichern.",
     "mode_encrypted": "Verschlüsselt (AES-256-GCM) · Alle Secrets enthalten",
     "mode_unencrypted": "Unverschlüsselt · Alle Secrets ausgeschlossen",
     "mode_short_passphrase": "Passwort muss mindestens 6 Zeichen lang sein",
@@ -453,7 +453,7 @@
     "gist_restore": "Wiederherstellen",
     "gist_empty": "Noch keine Gerätesicherungen im Secret Gist vorhanden.",
     "unlock_title": "Verschlüsselte Sicherung gesperrt",
-    "unlock_hint": "Bitte geben Sie das Sicherungspasswort ein, um die Vorschau zu entschlüsseln.",
+    "unlock_hint": "Bitte gib das Sicherungspasswort ein, um die Vorschau zu entschlüsseln.",
     "unlock_button": "Entschlüsseln & Vorschau"
   }
 }
