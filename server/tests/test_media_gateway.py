@@ -216,6 +216,7 @@ def test_stream_redirect_external_user_session_token() -> None:
                 patch.object(mg, "HA_OFFLOAD_ENABLED", False),
                 patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=mkv_item)),
                 patch.object(mg, "_validate_jellyfin_user_token", new=AsyncMock(return_value=True)) as mock_val,
+                patch.object(mg, "_can_serve_from_cf_worker", new=AsyncMock(return_value=True)) as mock_cf,
             ):
                 resp = await client.get(
                     "/api/media/stream_redirect?item_id=abc&ApiKey=plezy-user-token",
@@ -225,6 +226,23 @@ def test_stream_redirect_external_user_session_token() -> None:
                 assert resp.status == 302
                 assert resp.headers["Location"].startswith("https://direct.example.test/play?token=")
                 mock_val.assert_awaited_once_with("plezy-user-token")
+                mock_cf.assert_awaited_once()
+
+            with (
+                patch.object(mg, "JELLYFIN_API_KEY", "admin-key-only"),
+                patch.object(mg, "CF_WORKER_ENABLED", True),
+                patch.object(mg, "CF_WORKER_URL", "https://direct.example.test"),
+                patch.object(mg, "HA_OFFLOAD_ENABLED", False),
+                patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=mkv_item)),
+                patch.object(mg, "_validate_jellyfin_user_token", new=AsyncMock(return_value=True)),
+                patch.object(mg, "_can_serve_from_cf_worker", new=AsyncMock(return_value=False)),
+            ):
+                resp_miss = await client.get(
+                    "/api/media/stream_redirect?item_id=abc&ApiKey=plezy-user-token",
+                    headers={"X-Forwarded-For": "203.0.113.10", "Host": "stream.example.test"},
+                    allow_redirects=False,
+                )
+                assert resp_miss.status == 404
 
             with (
                 patch.object(mg, "JELLYFIN_API_KEY", "admin-key-only"),
@@ -236,5 +254,26 @@ def test_stream_redirect_external_user_session_token() -> None:
                     allow_redirects=False,
                 )
                 assert resp_bad.status == 401
+
+    asyncio.run(run())
+
+
+def test_can_serve_from_cf_worker_caching() -> None:
+    async def run() -> None:
+        mg._CF_AVAILABILITY_CACHE.clear()
+        with patch.object(mg, "check_remote_media_available", new=AsyncMock(return_value=True)) as mock_probe:
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep1.mkv", "https://cf.test/play?1") is True
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep1.mkv", "https://cf.test/play?2") is True
+            assert mock_probe.await_count == 1
+
+        with patch.object(mg, "check_remote_media_available", new=AsyncMock(return_value=False)) as mock_probe:
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep2.mkv", "https://cf.test/play?1") is False
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep2.mkv", "https://cf.test/play?2") is False
+            assert mock_probe.await_count == 1
+
+        with patch.object(mg, "check_remote_media_available", new=AsyncMock(return_value=None)) as mock_probe:
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep3.mkv", "https://cf.test/play?1") is False
+            assert await mg._can_serve_from_cf_worker("tv/Show/ep3.mkv", "https://cf.test/play?2") is False
+            assert mock_probe.await_count == 2
 
     asyncio.run(run())
