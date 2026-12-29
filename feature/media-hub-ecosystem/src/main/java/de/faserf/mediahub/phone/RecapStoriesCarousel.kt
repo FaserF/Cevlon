@@ -72,7 +72,7 @@ fun RecapStoriesCarousel(
     ) {
         val base = RecapStoryAggregator.buildStories(ui)
         if (localNote != null && ui.replaySummary.isBlank() && base.isNotEmpty()) {
-            listOf(base.first().copy(subtitle = localNote)) + base.drop(1)
+            listOf(base.first().copy(body = localNote)) + base.drop(1)
         } else base
     }
 

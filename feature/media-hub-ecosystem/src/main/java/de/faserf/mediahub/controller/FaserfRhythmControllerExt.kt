@@ -29,7 +29,7 @@ fun FaserfPlaybackController.refreshSignalPath() {
     val cur = _uiState.value
     val hasEq = cur.eqPreset.bands.any { kotlin.math.abs(it.gainDb) > 0.1f }
     val hasRg = cur.replayGainMode != ReplayGainMode.OFF || cur.adaptiveDrcEnabled
-    val hasDsp = cur.audioLab.vocalSuppress || cur.audioLab.monoFold || cur.audioLab.reverbWet > 0.05f
+    val hasDsp = cur.audioLab.vocalSuppress || cur.audioLab.reverbMix > 0.05f || cur.audioLab.crossfeed > 0.05f
     val codec = cur.codecBadge.substringBefore("·").trim().ifBlank { "AAC" }
     val report = usbHapticsBridge().evaluateSignalPath(
         sourceCodec = codec,
