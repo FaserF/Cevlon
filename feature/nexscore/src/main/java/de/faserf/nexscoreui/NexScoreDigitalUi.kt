@@ -75,7 +75,7 @@ internal fun NexScoreDigitalScreen(
                 val standings = controller.digitalScores(gameId)
                 if (standings.isNotEmpty()) {
                     NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Emerald) {
-                        Text("Live Standings", color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text(stringResource(R.string.nexscore_live_standings), color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         val line = standings.entries.sortedByDescending { it.value }.joinToString("  ·  ") { (pid, sc) -> "${controller.playerName(pid)}: $sc" }
                         Text(line, color = NexScorePalette.TextPrimary, fontSize = 13.sp)
                     }
@@ -106,7 +106,7 @@ private fun WizardDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETER
         Text("Active: ${c.playerName(st.currentPlayerId)} · Trick: ${st.currentTrick.playedCards.values.joinToString { it.shortLabel }.ifBlank { "—" }}", color = NexScorePalette.TextPrimary)
         when (st.phase) {
             WizardPhase.BIDDING -> {
-                Text("Place Bid:", color = NexScorePalette.Amber, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.nexscore_place_bid_label), color = NexScorePalette.Amber, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items((0..st.currentRound).toList()) { bid ->
                         NexScoreFocusButton("$bid", { c.wizardHumanBid(bid) })
@@ -115,7 +115,7 @@ private fun WizardDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETER
                 Text("Hand: ${hand.joinToString(" ") { it.shortLabel }}", color = NexScorePalette.TextSecondary, fontSize = 13.sp)
             }
             WizardPhase.PLAYING -> {
-                Text("Play Legal Card:", color = NexScorePalette.Emerald, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.nexscore_play_legal_card_label), color = NexScorePalette.Emerald, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(hand, key = { it.id }) { card ->
                         NexScoreFocusButton(card.shortLabel, { c.wizardHumanPlayCard(card) }, outlined = card.id !in legalIds, enabled = card.id in legalIds)
@@ -159,7 +159,7 @@ private fun QwixxDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETER"
                 item { NexScoreFocusButton("Skip", c::qwixxHumanSkip, outlined = true) }
             }
             QwixxPhase.OTHER_PLAYERS -> NexScoreFocusButton("End Turn", c::qwixxHumanEndTurn, containerColor = NexScorePalette.Emerald)
-            QwixxPhase.FINISHED -> Text("Game Finished!", color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
+            QwixxPhase.FINISHED -> Text(stringResource(R.string.nexscore_game_finished), color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
         }
         Text("Score: ${ps?.totalScore ?: 0} · Penalties: ${ps?.penalties ?: 0}/4", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
     }
@@ -172,7 +172,7 @@ private fun KniffelDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETE
     NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Emerald) {
         Text("Round ${st.roundNumber}/13 · ${c.playerName(st.currentPlayerId)} · Rolls Left: ${st.rollsLeft}", color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
         if (st.phase == KniffelPhase.FINISHED) {
-            Text("Game Over!", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_game_over), color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 st.dice.forEachIndexed { idx, value ->
@@ -186,7 +186,7 @@ private fun KniffelDigitalBody(c: NexScoreController, @Suppress("UNUSED_PARAMETE
                 }
                 NexScoreFocusButton("Roll", c::kniffelHumanRoll, enabled = st.rollsLeft > 0, containerColor = NexScorePalette.Amber)
             }
-            Text("Score Category:", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+            Text(stringResource(R.string.nexscore_score_category_label), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(available) { cat ->
                     val pts = c.kniffelDigital.calculateScore(st.dice, cat)

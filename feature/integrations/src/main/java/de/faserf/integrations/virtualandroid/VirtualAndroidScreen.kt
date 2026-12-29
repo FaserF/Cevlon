@@ -63,6 +63,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.integration.HaPanelAuthBridge
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.feature.integrations.R
 
 /**
  * Hybrid M3 Expressive Virtual Android screen:
@@ -130,7 +132,7 @@ fun VirtualAndroidScreen(
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Virtual Android is disabled", style = MaterialTheme.typography.titleLarge, color = Color.White)
+                Text(stringResource(R.string.integ_va_disabled), style = MaterialTheme.typography.titleLarge, color = Color.White)
                 Text(
                     "Enable Virtual Android and set your server URL in Settings → Servers.",
                     style = MaterialTheme.typography.bodyMedium,

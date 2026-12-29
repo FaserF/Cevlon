@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="integ_va_disabled">Virtual Android is disabled</string>
+    <string name="integ_va_search_apps">Search apps or packages</string>
+    <string name="integ_va_back">Back</string>
+    <string name="integ_va_home">Home</string>
+    <string name="integ_va_recents">Recents</string>
+    <string name="integ_va_wake">Wake</string>
+    <string name="integ_va_send_clipboard">Send Clipboard</string>
+    <string name="integ_va_fetch_clipboard">Fetch Clipboard</string>
+</resources>

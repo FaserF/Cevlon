@@ -280,7 +280,7 @@ private fun ShortMediaSurface(
             ) {
                 Text("${item.provider.displayName} requires sign-in", color = Color.White, style = MaterialTheme.typography.titleMedium)
                 Text(item.statusReason.ifBlank { "No anti-bot bypass is performed." }, color = Color.White.copy(alpha = 0.7f), fontSize = 13.sp, modifier = Modifier.padding(vertical = 8.dp))
-                Button(onClick = onLoginClick) { Text("Sign in") }
+                Button(onClick = onLoginClick) { Text(stringResource(R.string.shorts_sign_in)) }
             }
         }
         item.playbackMode == ShortPlaybackMode.EMBEDDED_WEBVIEW && item.webFallbackUrl.isNotBlank() -> {

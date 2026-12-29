@@ -110,7 +110,7 @@ fun OfflineDownloadsTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Download Storage Folder (SAF)", color = CinemaColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(stringResource(R.string.cinema_download_storage_folder), color = CinemaColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             Text(
                                 downloadFolderUri ?: "App internal storage (default)",
                                 color = CinemaColors.TextMuted,
@@ -121,10 +121,10 @@ fun OfflineDownloadsTab(
                         }
                         OutlinedButton(onClick = { safFolderPicker.launch(null) }) {
                             Icon(Icons.Rounded.FolderOpen, null)
-                            Text("Choose")
+                            Text(stringResource(R.string.cinema_choose))
                         }
                     }
-                    Text("Download Transcode Profile", color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.cinema_download_transcode_profile), color = CinemaColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(StreamQualityPreset.entries) { preset ->
                             FilterChip(
@@ -135,8 +135,8 @@ fun OfflineDownloadsTab(
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { showTrackersDialog = true }) { Text("External Trackers") }
-                        OutlinedButton(onClick = { showMpvConfigDialog = true }) { Text("mpv.conf & Logs") }
+                        OutlinedButton(onClick = { showTrackersDialog = true }) { Text(stringResource(R.string.cinema_external_trackers)) }
+                        OutlinedButton(onClick = { showMpvConfigDialog = true }) { Text(stringResource(R.string.cinema_mpv_conf_logs)) }
                     }
                 }
             }

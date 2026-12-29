@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.sp
 import de.faserf.remotecontrol.RemoteInputEvent
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
+import androidx.compose.ui.res.stringResource
+import de.faserf.tvremote.feature.R
 
 @Composable
 internal fun ScreenAndMouseTab(
@@ -190,7 +192,7 @@ internal fun ScreenAndMouseTab(
                         },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Trackpad Area", color = PcRemotePalette.TextSecondary.copy(alpha = 0.6f), fontSize = 13.sp)
+                    Text(stringResource(R.string.tvremote_trackpad_area), color = PcRemotePalette.TextSecondary.copy(alpha = 0.6f), fontSize = 13.sp)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PcRemoteButton("Left", isTv = isTv, enabled = state.isPaired, modifier = Modifier.weight(1f)) {
@@ -211,7 +213,7 @@ internal fun ScreenAndMouseTab(
 
         item {
             PcRemoteCard {
-                Text("Keyboard Input", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.tvremote_keyboard_input), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -220,7 +222,7 @@ internal fun ScreenAndMouseTab(
                     OutlinedTextField(
                         value = keyboardText,
                         onValueChange = { keyboardText = it },
-                        label = { Text("Type text on PC") },
+                        label = { Text(stringResource(R.string.tvremote_type_text_on_pc)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -246,7 +248,7 @@ internal fun ScreenAndMouseTab(
 
         item {
             PcRemoteCard {
-                Text("Windows Quick Shortcuts", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.tvremote_windows_quick_shortcuts), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 val shortcuts = listOf(
                     "Win" to RemoteInputEvent.keyPress("WIN"),
                     "Alt+Tab" to RemoteInputEvent.shortcut("ALT", "TAB"),

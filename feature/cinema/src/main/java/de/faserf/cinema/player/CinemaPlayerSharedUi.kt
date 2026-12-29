@@ -435,8 +435,8 @@ internal fun CinemaPlayerSettingsDrawer(
                 Text("Shaders, Zoom (${state.zoomPercent}%) & Sleep Timer", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 VideoZoomPresetRow(zoomPercent = state.zoomPercent) { pct -> callbacks.onSelectZoom(pct, state.zoomPreset) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = callbacks.onImportCustomShader) { Text("Import .glsl", fontSize = 11.sp) }
-                    OutlinedButton(onClick = callbacks.onImportCustomFont) { Text("Import .ttf", fontSize = 11.sp) }
+                    OutlinedButton(onClick = callbacks.onImportCustomShader) { Text(stringResource(R.string.cinema_import_glsl), fontSize = 11.sp) }
+                    OutlinedButton(onClick = callbacks.onImportCustomFont) { Text(stringResource(R.string.cinema_import_ttf), fontSize = 11.sp) }
                 }
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(ShaderPreset.entries.filter { it != ShaderPreset.CUSTOM }) { preset ->

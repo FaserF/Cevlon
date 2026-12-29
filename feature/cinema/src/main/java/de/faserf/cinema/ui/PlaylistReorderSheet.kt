@@ -34,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 data class ReorderablePlaylistEntry(val id: String, val title: String, val subtitle: String = "")
 
@@ -111,8 +113,8 @@ fun PlaylistReorderSheet(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onCommitOrder(items.map { it.id }); onDismiss() }) { Text("Save Order") }
+            TextButton(onClick = { onCommitOrder(items.map { it.id }); onDismiss() }) { Text(stringResource(R.string.cinema_save_order)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_cancel)) } },
     )
 }

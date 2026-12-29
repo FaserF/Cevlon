@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -251,19 +250,11 @@ fun NativeVideoHubScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     if (onOpenShorts != null) {
-                        TextButton(onClick = { onOpenShorts(null) }) {
-                            Text("Shorts →", color = VideoHubDesign.AccentPurple)
-                        }
-                    } else {
-                        Spacer(Modifier.height(1.dp))
-                    }
+                        TextButton(onClick = { onOpenShorts(null) }) { Text(stringResource(R.string.videohub_shorts_arrow), color = VideoHubDesign.AccentPurple) }
+                    } else Spacer(Modifier.height(1.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { controller.selectSection(VideoHubSection.SEARCH) }) {
-                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.video_section_search), tint = Color.White)
-                        }
-                        IconButton(onClick = controller::toggleIncognito) {
-                            Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.video_incognito), tint = if (state.incognitoMode) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.72f))
-                        }
+                        IconButton(onClick = { controller.selectSection(VideoHubSection.SEARCH) }) { Icon(Icons.Default.Search, contentDescription = stringResource(R.string.video_section_search), tint = Color.White) }
+                        IconButton(onClick = controller::toggleIncognito) { Icon(Icons.Default.VisibilityOff, contentDescription = stringResource(R.string.video_incognito), tint = if (state.incognitoMode) VideoHubDesign.AccentAmber else Color.White.copy(alpha = 0.72f)) }
                         IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) {
                             Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White)
                         }
@@ -326,12 +317,8 @@ fun NativeVideoHubScreen(
                     VideoHubSection.entries.firstOrNull { it.name == id }?.let(controller::selectSection)
                 },
                 actions = {
-                    IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) {
-                        Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White)
-                    }
-                    IconButton(onClick = { controller.setAuthModalVisible(true) }) {
-                        Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White)
-                    }
+                    IconButton(onClick = { scope.launch { controller.refreshFeedsSilently() } }) { Icon(Icons.Default.Refresh, contentDescription = stringResource(R.string.video_refresh), tint = Color.White) }
+                    IconButton(onClick = { controller.setAuthModalVisible(true) }) { Icon(Icons.Default.AccountCircle, contentDescription = stringResource(R.string.video_account), tint = if (state.isSignedIn) VideoHubDesign.AccentGreen else Color.White) }
                 },
                 overflowMenuContent = { dismiss ->
                     DropdownMenuItem(
@@ -367,11 +354,8 @@ fun NativeVideoHubScreen(
                     }
                 }
                 if (onOpenShorts != null) {
-                    TextButton(
-                        onClick = { onOpenShorts(null) },
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                    ) {
-                        Text("Shorts →", color = VideoHubDesign.AccentPurple)
+                    TextButton(onClick = { onOpenShorts(null) }, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text(stringResource(R.string.videohub_shorts_arrow), color = VideoHubDesign.AccentPurple)
                     }
                 }
                 SectionContent(

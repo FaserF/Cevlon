@@ -45,6 +45,8 @@ import de.faserf.cinemaproto.api.RemoteImageResult
 import de.faserf.common.FaserfLogger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 private enum class MetadataEditorTab(val label: String) {
     METADATA("Metadata"),
@@ -159,7 +161,7 @@ fun MetadataEditDialog(
         containerColor = CinemaColors.SurfaceElevated,
         title = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Edit Metadata & Artwork", color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.cinema_edit_metadata_artwork), color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MetadataEditorTab.entries.forEach { tab ->
                         FilterChip(
@@ -175,24 +177,24 @@ fun MetadataEditDialog(
             if (loading) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircularProgressIndicator(color = CinemaColors.Accent)
-                    Text("Loading metadata…", color = CinemaColors.TextMuted)
+                    Text(stringResource(R.string.cinema_loading_metadata), color = CinemaColors.TextMuted)
                 }
             } else if (activeTab == MetadataEditorTab.METADATA) {
                 Column(
                     modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = overview, onValueChange = { overview = it }, label = { Text("Overview") }, maxLines = 4, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.cinema_title_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = overview, onValueChange = { overview = it }, label = { Text(stringResource(R.string.cinema_overview)) }, maxLines = 4, modifier = Modifier.fillMaxWidth())
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedTextField(value = yearText, onValueChange = { yearText = it.filter(Char::isDigit).take(4) }, label = { Text("Year") }, singleLine = true, modifier = Modifier.weight(1f))
-                        OutlinedTextField(value = rating, onValueChange = { rating = it }, label = { Text("Rating") }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = yearText, onValueChange = { yearText = it.filter(Char::isDigit).take(4) }, label = { Text(stringResource(R.string.cinema_year)) }, singleLine = true, modifier = Modifier.weight(1f))
+                        OutlinedTextField(value = rating, onValueChange = { rating = it }, label = { Text(stringResource(R.string.cinema_rating)) }, singleLine = true, modifier = Modifier.weight(1f))
                     }
-                    OutlinedTextField(value = genresText, onValueChange = { genresText = it }, label = { Text("Genres (comma-separated)") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = tagsText, onValueChange = { tagsText = it }, label = { Text("Tags (comma-separated)") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = studiosText, onValueChange = { studiosText = it }, label = { Text("Studios (comma-separated)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = genresText, onValueChange = { genresText = it }, label = { Text(stringResource(R.string.cinema_genres_csv)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = tagsText, onValueChange = { tagsText = it }, label = { Text(stringResource(R.string.cinema_tags_csv)) }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = studiosText, onValueChange = { studiosText = it }, label = { Text(stringResource(R.string.cinema_studios_csv)) }, modifier = Modifier.fillMaxWidth())
                     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Lock metadata", color = CinemaColors.TextPrimary, fontSize = 13.sp)
+                        Text(stringResource(R.string.cinema_lock_metadata), color = CinemaColors.TextPrimary, fontSize = 13.sp)
                         Switch(checked = lockData, onCheckedChange = { lockData = it })
                     }
                     statusMsg?.let { Text(it, color = CinemaColors.BadgeHdr, fontSize = 12.sp) }
@@ -291,6 +293,6 @@ fun MetadataEditDialog(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }

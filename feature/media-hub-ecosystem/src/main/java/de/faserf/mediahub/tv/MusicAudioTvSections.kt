@@ -294,7 +294,7 @@ internal fun ShelvesAndLibrarySection(
                 }
             }
             if (ui.localTracks.isNotEmpty()) {
-                Text("Local & Offline Audio", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_local_offline_audio), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 val locals = ui.localTracks.map { loc ->
                     PlaybackTrack(id = loc.id, uri = loc.uri, title = loc.title, artist = loc.artist, album = "Local Audio", durationMs = loc.durationMs, source = "local")
                 }

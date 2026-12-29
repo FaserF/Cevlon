@@ -31,6 +31,7 @@ import de.faserf.nexscore.scoreboards.DartsStartType
 import de.faserf.nexscore.scoreboards.Phase10Phase
 import de.faserf.nexscore.scoreboards.Phase10PlayerState
 import de.faserf.nexscore.scoreboards.Phase10Variant
+import androidx.compose.ui.res.stringResource
 
 @Composable
 internal fun ArschlochScoreboardBody(controller: NexScoreController, ids: List<String>, state: NexScoreUiState, isTv: Boolean) {
@@ -71,7 +72,7 @@ internal fun ArschlochScoreboardBody(controller: NexScoreController, ids: List<S
         }
         if (prompts.isNotEmpty()) {
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-                Text("Card Exchange Prompts", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_card_exchange_prompts), color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
                 prompts.forEach {
                     Text("${it.fromPlayerName} → ${it.toPlayerName}: ${it.cardCount} ${it.cardQuality} cards", color = NexScorePalette.TextPrimary, fontSize = 13.sp)
                 }
@@ -82,7 +83,7 @@ internal fun ArschlochScoreboardBody(controller: NexScoreController, ids: List<S
         AlertDialog(
             onDismissRequest = { showRankEditor = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Custom Rank Labels", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_custom_rank_labels), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ArschlochRole.entries.forEach { role ->
@@ -124,7 +125,7 @@ internal fun DartsScoreboardBody(controller: NexScoreController, ids: List<Strin
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = customTarget, onValueChange = { if (it.all(Char::isDigit)) customTarget = it }, label = { Text("Custom start") }, singleLine = true, modifier = Modifier.weight(1f), colors = nexScoreTextFieldColors())
+            OutlinedTextField(value = customTarget, onValueChange = { if (it.all(Char::isDigit)) customTarget = it }, label = { Text(stringResource(R.string.nexscore_custom_start)) }, singleLine = true, modifier = Modifier.weight(1f), colors = nexScoreTextFieldColors())
             NexScoreFocusButton("Set", { controller.setupDarts(customTarget.toIntOrNull() ?: 501, eng.state.finishType, eng.state.startType) }, outlined = true)
         }
         state.dartsBustAlert?.let { NexScoreBadge(it, NexScorePalette.Rose) }
@@ -142,7 +143,7 @@ internal fun DartsScoreboardBody(controller: NexScoreController, ids: List<Strin
                 OutlinedTextField(
                     value = directInput,
                     onValueChange = { if (it.all(Char::isDigit)) directInput = it },
-                    label = { Text("Direct round score (0–180)") },
+                    label = { Text(stringResource(R.string.nexscore_direct_round_score)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = nexScoreTextFieldColors(),
@@ -220,7 +221,7 @@ internal fun Phase10ScoreboardBody(controller: NexScoreController, ids: List<Str
                     OutlinedTextField(
                         value = penText,
                         onValueChange = { if (it.all(Char::isDigit)) penInputs[pid] = it },
-                        label = { Text("Penalty") },
+                        label = { Text(stringResource(R.string.nexscore_penalty)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                         colors = nexScoreTextFieldColors(),
@@ -240,7 +241,7 @@ internal fun Phase10ScoreboardBody(controller: NexScoreController, ids: List<Str
         AlertDialog(
             onDismissRequest = { showCustomEditor = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Custom Phase 10 Rules (1 per line)", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_custom_phase10_rules), color = NexScorePalette.TextPrimary) },
             text = {
                 OutlinedTextField(value = lineInput, onValueChange = { lineInput = it }, modifier = Modifier.fillMaxWidth(), colors = nexScoreTextFieldColors())
             },
@@ -306,7 +307,7 @@ internal fun GenericScoreboardBody(controller: NexScoreController, ids: List<Str
                 OutlinedTextField(
                     value = targetInput,
                     onValueChange = { if (it.all(Char::isDigit)) targetInput = it },
-                    label = { Text("Target score") },
+                    label = { Text(stringResource(R.string.nexscore_target_score)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = nexScoreTextFieldColors(),

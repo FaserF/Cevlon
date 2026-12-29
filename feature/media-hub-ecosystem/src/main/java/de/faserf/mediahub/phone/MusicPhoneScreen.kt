@@ -305,7 +305,7 @@ fun MusicPhoneScreen(
                 if (configStore != null) {
                     DropdownMenuItem(
                         leadingIcon = { Icon(Icons.Rounded.Extension, null) },
-                        text = { Text("Extensions & Plugins") },
+                        text = { Text(stringResource(R.string.mediahub_extensions_plugins)) },
                         onClick = { dismiss(); showPluginsSheet = true; showQueueSheet = false },
                     )
                 }

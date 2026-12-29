@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="integ_va_disabled">Virtuelles Android ist deaktiviert</string>
+    <string name="integ_va_search_apps">Apps oder Pakete suchen</string>
+    <string name="integ_va_back">Zurück</string>
+    <string name="integ_va_home">Startseite</string>
+    <string name="integ_va_recents">Letzte Apps</string>
+    <string name="integ_va_wake">Aufwecken</string>
+    <string name="integ_va_send_clipboard">Zwischenablage senden</string>
+    <string name="integ_va_fetch_clipboard">Zwischenablage abrufen</string>
+</resources>

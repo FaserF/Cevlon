@@ -38,6 +38,8 @@ import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.mediahub.controller.RecapStoryAggregator
 import de.faserf.mediahub.controller.RecapStoryCard
 import de.faserf.mediahub.controller.RecapStoryKind
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 
 private fun storyGradient(kind: RecapStoryKind, accent: Color): List<Color> = when (kind) {
     RecapStoryKind.SUMMARY -> listOf(accent.copy(alpha = 0.85f), Color(0xFF1A1025))
@@ -81,7 +83,7 @@ fun RecapStoriesCarousel(
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
             )
-            OutlinedButton(onClick = onRefresh) { Text("Refresh", fontSize = 11.sp) }
+            OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.media_refresh), fontSize = 11.sp) }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -138,7 +140,7 @@ fun RecapStoriesCarousel(
                     OutlinedButton(
                         enabled = safeIdx > 0,
                         onClick = { activeIndex = (safeIdx - 1).coerceAtLeast(0) },
-                    ) { Text("Prev") }
+                    ) { Text(stringResource(R.string.mediahub_prev)) }
                     Button(
                         onClick = {
                             if (safeIdx < stories.lastIndex) activeIndex = safeIdx + 1 else showStoryDialog = false

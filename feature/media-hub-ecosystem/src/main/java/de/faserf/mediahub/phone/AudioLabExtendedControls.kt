@@ -59,13 +59,13 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
     if (showAutoEqImport) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { showAutoEqImport = false },
-            title = { Text("Import AutoEq Parametric EQ") },
+            title = { Text(stringResource(R.string.mediahub_import_autoeq_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     androidx.compose.material3.OutlinedTextField(
                         value = autoEqText,
                         onValueChange = { autoEqText = it },
-                        label = { Text("Paste AutoEq ParametricEQ.txt") },
+                        label = { Text(stringResource(R.string.mediahub_paste_autoeq_hint)) },
                         minLines = 4,
                         maxLines = 8,
                         modifier = Modifier.fillMaxWidth(),
@@ -80,10 +80,10 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
                     val count = controller.importAutoEqText(autoEqText)
                     autoEqImportResult = if (count > 0) "Imported $count filter band(s)" else "No valid AutoEq filters found"
                     if (count > 0) showAutoEqImport = false
-                }) { Text("Import") }
+                }) { Text(stringResource(R.string.mediahub_import)) }
             },
             dismissButton = {
-                androidx.compose.material3.TextButton(onClick = { showAutoEqImport = false }) { Text("Cancel") }
+                androidx.compose.material3.TextButton(onClick = { showAutoEqImport = false }) { Text(stringResource(R.string.mediahub_cancel)) }
             },
         )
     }
@@ -172,7 +172,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             )
         }
 
-        Text("DSP Scenes (24)", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
+        Text(stringResource(R.string.mediahub_dsp_scenes_24), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             items(MediaHubDspEngine.DSP_SCENES.size) { idx ->
                 val scene = MediaHubDspEngine.DSP_SCENES[idx]
@@ -194,7 +194,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("AutoEq Headphones", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_autoeq_headphones), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
             Text(
                 "Import Text",
                 color = M3ExpressiveTokens.AccentPrimary,
@@ -241,27 +241,27 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Bit-Perfect USB DAC Bypass", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_bit_perfect_usb_dac), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.bitPerfectUsb, onCheckedChange = { v -> controller.updateAudioLab { it.copy(bitPerfectUsb = v) } })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Hardware Offload (No DSP)", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_hardware_offload_no_dsp), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.hardwareOffload, onCheckedChange = { v -> controller.updateAudioLab { it.copy(hardwareOffload = v) } })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Soft-Knee Peak Limiter", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_soft_knee_peak_limiter), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.softLimiterEnabled, onCheckedChange = { v -> controller.updateAudioLab { it.copy(softLimiterEnabled = v) } })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Pause When Muted", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_pause_when_muted), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.pauseWhenMuted, onCheckedChange = { v -> controller.updateAudioLab { it.copy(pauseWhenMuted = v) } })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Pure Music Mode (Hide Videos)", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_pure_music_mode), color = Color.White, fontSize = 12.sp)
             Switch(checked = ui.pureMusicMode, onCheckedChange = { controller.setPureMusicMode(it) })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Sleep At End Of Track", color = Color.White, fontSize = 12.sp)
+            Text(stringResource(R.string.mediahub_sleep_at_end_of_track), color = Color.White, fontSize = 12.sp)
             Switch(checked = ui.sleepTimerEndOfTrack, onCheckedChange = { controller.setEndOfTrackSleepTimer(it) })
         }
 

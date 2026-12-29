@@ -36,6 +36,8 @@ import de.faserf.cinemaproto.trackers.ExploreCatalogConfig
 import de.faserf.cinemaproto.trackers.ExploreCatalogItem
 import de.faserf.cinemaproto.trackers.ExploreShelf
 import de.faserf.cinemaproto.trackers.ExploreSource
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 /**
  * Unified multi-source Explore tab combining Seerr, Trakt, AniList, MyAnimeList, Simkl, and MDBList
@@ -65,7 +67,7 @@ fun ExploreCatalogTab(
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
-                FilterChip(selected = selectedSource == null, onClick = { selectedSource = null }, label = { Text("All Sources") })
+                FilterChip(selected = selectedSource == null, onClick = { selectedSource = null }, label = { Text(stringResource(R.string.cinema_all_sources)) })
             }
             items(ExploreSource.entries) { src ->
                 FilterChip(selected = selectedSource == src, onClick = { selectedSource = src }, label = { Text(src.label) })

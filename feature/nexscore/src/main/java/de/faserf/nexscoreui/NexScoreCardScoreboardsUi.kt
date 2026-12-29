@@ -151,11 +151,11 @@ private fun WizardScoreboardBody(controller: NexScoreController, ids: List<Strin
                         Text("Total: ${totals[pid] ?: 0}", color = NexScorePalette.Emerald, fontSize = 12.sp)
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Bid", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.nexscore_bid), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                         NexScoreFocusButton("-", { bids[pid] = (b - 1).coerceAtLeast(0) }, outlined = true)
                         Text("$b", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
                         NexScoreFocusButton("+", { bids[pid] = (b + 1).coerceAtMost(nextRoundNum) }, outlined = true)
-                        Text("Won", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                        Text(stringResource(R.string.nexscore_won), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                         NexScoreFocusButton("-", { tricks[pid] = (t - 1).coerceAtLeast(0) }, outlined = true)
                         Text("$t", color = NexScorePalette.Cyan, fontWeight = FontWeight.Bold)
                         NexScoreFocusButton("+", { tricks[pid] = (t + 1).coerceAtMost(nextRoundNum) }, outlined = true)
@@ -169,7 +169,7 @@ private fun WizardScoreboardBody(controller: NexScoreController, ids: List<Strin
         }
         if (eng.state.rounds.isNotEmpty()) {
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
-                Text("Round Table", color = NexScorePalette.Cyan, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_round_table), color = NexScorePalette.Cyan, fontWeight = FontWeight.Bold)
                 eng.state.rounds.forEach { r ->
                     val line = ids.joinToString(" · ") { pid ->
                         val sc = de.faserf.nexscore.scoreboards.WizardScoreEngine.calculateRoundScore(pid, r, eng.state.scoringVariant)
@@ -241,7 +241,7 @@ private fun QwixxScoreboardBody(controller: NexScoreController, ids: List<String
                 }
             }
             Row(modifier = Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Misthrows (-5):", color = NexScorePalette.Rose, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_misthrows_minus5), color = NexScorePalette.Rose, fontWeight = FontWeight.Bold)
                 for (i in 1..QwixxPlayerSheet.MAX_MISTHROWS) {
                     val active = i <= sheet.misthrows
                     NexScoreFocusButton(
@@ -294,18 +294,18 @@ private fun SchafkopfScoreboardBody(controller: NexScoreController, ids: List<St
             item { NexScoreFocusButton(if (isMussSpiel) "Muss ON" else "Muss", { isMussSpiel = !isMussSpiel }, outlined = !isMussSpiel) }
         }
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-            Text("Tariff / Game Type", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_tariff_game_type), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(SchafkopfGameType.entries) { gt ->
                     NexScoreFocusButton(gt.name, { gameType = gt }, outlined = gameType != gt)
                 }
             }
-            Text("Active Player", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+            Text(stringResource(R.string.nexscore_active_player), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(four) { pid -> NexScoreFocusButton(controller.playerName(pid), { activePid = pid }, outlined = activePid != pid) }
             }
             if (gameType == SchafkopfGameType.SAUSPIEL) {
-                Text("Partner", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                Text(stringResource(R.string.nexscore_partner), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(four.filter { it != activePid }) { pid ->
                         NexScoreFocusButton(controller.playerName(pid), { partnerPid = pid }, outlined = partnerPid != pid)

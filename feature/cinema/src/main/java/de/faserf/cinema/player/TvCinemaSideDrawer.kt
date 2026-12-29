@@ -159,7 +159,7 @@ internal fun TvCinemaSideDrawer(
                         when (section) {
                             TvDrawerSection.AUDIO -> {
                                 if (state.audioTracks.isEmpty()) {
-                                    Text("No alternate audio tracks", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp)
+                                    Text(stringResource(R.string.cinema_no_alternate_audio), color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp)
                                 }
                                 state.audioTracks.forEach { track ->
                                     TvDrawerOptionRow(
@@ -231,7 +231,7 @@ internal fun TvCinemaSideDrawer(
                             }
                             TvDrawerSection.CHAPTERS -> {
                                 if (state.chapters.isEmpty()) {
-                                    Text("No chapters available", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp)
+                                    Text(stringResource(R.string.cinema_no_chapters), color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp)
                                 }
                                 state.chapters.forEachIndexed { idx, ch ->
                                     val active = state.positionMs >= ch.startPositionMs &&

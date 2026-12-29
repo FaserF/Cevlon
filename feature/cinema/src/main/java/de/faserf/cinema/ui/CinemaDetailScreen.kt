@@ -245,7 +245,7 @@ fun CinemaDetailScreen(
                             }
                         }) {
                             Icon(Icons.Rounded.MusicNote, null)
-                            Text("Soundtrack")
+                            Text(stringResource(R.string.cinema_soundtrack))
                         }
                     }
                     if (detail.type.equals("Series", ignoreCase = true)) {

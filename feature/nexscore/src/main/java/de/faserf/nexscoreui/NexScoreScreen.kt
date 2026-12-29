@@ -249,7 +249,7 @@ private fun HubCatalogGrid(controller: NexScoreController, state: NexScoreUiStat
             OutlinedTextField(
                 value = state.searchQuery,
                 onValueChange = controller::setSearchQuery,
-                label = { Text("Search games…") },
+                label = { Text(stringResource(R.string.nexscore_search_games_hint)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
                 colors = nexScoreTextFieldColors(),
@@ -318,7 +318,7 @@ private fun PlayersPanel(controller: NexScoreController, state: NexScoreUiState,
                 OutlinedTextField(
                     value = nameInput,
                     onValueChange = { nameInput = it },
-                    label = { Text("New player name") },
+                    label = { Text(stringResource(R.string.nexscore_new_player_name)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = nexScoreTextFieldColors(),
@@ -402,11 +402,11 @@ private fun PlayersPanel(controller: NexScoreController, state: NexScoreUiState,
         AlertDialog(
             onDismissRequest = { editingPlayer = null },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Edit Player", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_edit_player), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text("Name") }, singleLine = true, colors = nexScoreTextFieldColors())
-                    OutlinedTextField(value = editEmoji, onValueChange = { editEmoji = it.take(2) }, label = { Text("Emoji") }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = editName, onValueChange = { editName = it }, label = { Text(stringResource(R.string.nexscore_name)) }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = editEmoji, onValueChange = { editEmoji = it.take(2) }, label = { Text(stringResource(R.string.nexscore_emoji)) }, singleLine = true, colors = nexScoreTextFieldColors())
                 }
             },
             confirmButton = {
@@ -427,7 +427,7 @@ private fun HistoryPanel(controller: NexScoreController, state: NexScoreUiState,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (state.sessions.isEmpty()) {
-            item { Text("No saved game sessions yet. Finish a scoreboard to record history.", color = NexScorePalette.TextSecondary) }
+            item { Text(stringResource(R.string.nexscore_no_sessions_yet), color = NexScorePalette.TextSecondary) }
         }
         items(state.sessions, key = { it.id }) { session ->
             NexScorePanel(isTv = isTv) {
@@ -449,7 +449,7 @@ private fun LeaderboardPanel(state: NexScoreUiState, isTv: Boolean) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.leaderboards.isEmpty()) {
-            item { Text("No leaderboard entries yet. Save a game session to rank players.", color = NexScorePalette.TextSecondary) }
+            item { Text(stringResource(R.string.nexscore_no_leaderboard_yet), color = NexScorePalette.TextSecondary) }
         }
         state.leaderboards.forEach { (gameType, rows) ->
             item(key = gameType) {

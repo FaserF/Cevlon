@@ -55,6 +55,8 @@ import de.faserf.common.FaserfLogger
 import de.faserf.designsystem.tokens.FaserfDarkColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 /** Pure helper building a one-off [DvrTimer] from a Live TV program + optional server defaults. */
 object LiveTvDvrHelper {
@@ -146,12 +148,12 @@ fun DvrProgramActionDialog(
                     FilterChip(
                         selected = !seriesMode,
                         onClick = { seriesMode = false },
-                        label = { Text("Record Once", fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.cinema_record_once), fontSize = 11.sp) },
                     )
                     FilterChip(
                         selected = seriesMode,
                         onClick = { seriesMode = true },
-                        label = { Text("Series Rule", fontSize = 11.sp) },
+                        label = { Text(stringResource(R.string.cinema_series_rule), fontSize = 11.sp) },
                     )
                 }
                 if (seriesMode) {
@@ -180,7 +182,7 @@ fun DvrProgramActionDialog(
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { onTuneChannel(); onDismiss() }) {
                     Icon(Icons.Rounded.PlayArrow, null)
-                    Text("Tune")
+                    Text(stringResource(R.string.cinema_tune))
                 }
                 Button(
                     enabled = dvrApi != null && !busy,
@@ -232,7 +234,7 @@ fun DvrProgramActionDialog(
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 
@@ -263,10 +265,10 @@ fun WhatsOnAndScheduleSheet(
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (selectedChannel != null) {
                     val ch = selectedChannel!!
-                    TextButton(onClick = { selectedChannel = null }) { Text("← All Channels", color = CinemaColors.Accent) }
+                    TextButton(onClick = { selectedChannel = null }) { Text(stringResource(R.string.cinema_back_all_channels), color = CinemaColors.Accent) }
                     val schedule = programsByChannel[ch.id].orEmpty()
                     if (schedule.isEmpty()) {
-                        Text("No upcoming schedule entries.", color = CinemaColors.TextMuted, fontSize = 12.sp)
+                        Text(stringResource(R.string.cinema_no_upcoming_schedule), color = CinemaColors.TextMuted, fontSize = 12.sp)
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(schedule, key = { it.id }) { prog ->
@@ -321,7 +323,7 @@ fun WhatsOnAndScheduleSheet(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 
@@ -339,7 +341,7 @@ fun DvrTimersManagerList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (timers.isEmpty() && seriesTimers.isEmpty()) {
-            item { Text("No scheduled DVR recordings or series rules.", color = CinemaColors.TextMuted, modifier = Modifier.padding(12.dp)) }
+            item { Text(stringResource(R.string.cinema_no_scheduled_dvr), color = CinemaColors.TextMuted, modifier = Modifier.padding(12.dp)) }
         }
         items(timers, key = { "t_${it.id}" }) { timer ->
             Surface(shape = RoundedCornerShape(12.dp), color = CinemaColors.SurfaceGlass, modifier = Modifier.fillMaxWidth()) {

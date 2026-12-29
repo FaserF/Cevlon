@@ -175,7 +175,7 @@ fun ShortsCommentsSheet(
             Text(stringResource(R.string.shorts_comments), style = MaterialTheme.typography.titleMedium, color = Color.White, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             if (isLoading) {
-                Text("Loading…", color = Color.White.copy(alpha = 0.65f))
+                Text(stringResource(R.string.shorts_loading), color = Color.White.copy(alpha = 0.65f))
             } else if (comments.isEmpty()) {
                 Text(stringResource(R.string.shorts_comments_empty), color = Color.White.copy(alpha = 0.65f))
             } else {

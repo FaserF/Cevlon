@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mediahub_import_autoeq_title">Import AutoEq Parametric EQ</string>
+    <string name="mediahub_paste_autoeq_hint">Paste AutoEq ParametricEQ.txt</string>
+    <string name="mediahub_import">Import</string>
+    <string name="mediahub_cancel">Cancel</string>
+    <string name="mediahub_dsp_scenes_24">DSP Scenes (24)</string>
+    <string name="mediahub_autoeq_headphones">AutoEq Headphones</string>
+    <string name="mediahub_bit_perfect_usb_dac">Bit-Perfect USB DAC Bypass</string>
+    <string name="mediahub_hardware_offload_no_dsp">Hardware Offload (No DSP)</string>
+    <string name="mediahub_soft_knee_peak_limiter">Soft-Knee Peak Limiter</string>
+    <string name="mediahub_pause_when_muted">Pause When Muted</string>
+    <string name="mediahub_pure_music_mode">Pure Music Mode (Hide Videos)</string>
+    <string name="mediahub_sleep_at_end_of_track">Sleep At End Of Track</string>
+    <string name="mediahub_no_samples_loaded">No samples loaded yet</string>
+    <string name="mediahub_load_samples">Load Samples</string>
+    <string name="mediahub_play_full_song">Play Full Song</string>
+    <string name="mediahub_add_to_queue">Add to Queue</string>
+    <string name="mediahub_dynamic_radio_tuner">Dynamic Radio Tuner</string>
+    <string name="mediahub_seed_artists_hint">Seed artists (comma-separated)</string>
+    <string name="mediahub_start_tuned_radio">Start Tuned Radio</string>
+    <string name="mediahub_podcasts_rss_atom">Podcasts (RSS / Atom)</string>
+    <string name="mediahub_load">Load</string>
+    <string name="mediahub_ai_dj_ask_music">AI DJ &amp; Ask Music</string>
+    <string name="mediahub_ai_dj_intro">AI DJ Intro</string>
+    <string name="mediahub_ask_music_ai">Ask Music AI</string>
+    <string name="mediahub_ask">Ask</string>
+    <string name="mediahub_extension_debug_console">Extension Debug Console</string>
+    <string name="mediahub_extensions_plugins">Extensions &amp; Plugins</string>
+    <string name="mediahub_prev">Prev</string>
+    <string name="mediahub_karaoke_label">Karaoke:</string>
+    <string name="mediahub_local_offline_audio">Local &amp; Offline Audio</string>
+    <string name="mediahub_play">Play</string>
+    <string name="mediahub_shuffle">Shuffle</string>
+    <string name="mediahub_radio">Radio</string>
+</resources>

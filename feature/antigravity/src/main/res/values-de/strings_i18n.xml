@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agy_auto_route">Auto-Routing</string>
+    <string name="agy_smart_quota_switch">Intelligenter Kontingentwechsel</string>
+</resources>

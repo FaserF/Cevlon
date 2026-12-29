@@ -65,7 +65,7 @@ fun ShortsDiscoverTab(
         )
         Spacer(Modifier.height(8.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { scope.launch { controller.search(query) } }) { Text("Search") }
+            Button(onClick = { scope.launch { controller.search(query) } }) { Text(stringResource(R.string.shorts_search)) }
             quickTopics.take(3).forEach { topic ->
                 FilterChip(selected = false, onClick = { query = topic; scope.launch { controller.search(topic) } }, label = { Text("#$topic") })
             }

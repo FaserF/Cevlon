@@ -85,7 +85,7 @@ fun ShortsVirtualAppScreen(
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.shorts_phone_only_desc), color = Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onBack) { Text("Back") }
+            Button(onClick = onBack) { Text(stringResource(R.string.shorts_back)) }
         }
         return
     }
