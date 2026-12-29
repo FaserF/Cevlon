@@ -191,6 +191,7 @@ fun MusicAudioTvScreen(
     LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
         controller.restoreLastQueueIfIdle()
     }
+    LaunchedEffect(Unit) {
         runCatching { entryFocus.requestFocus() }
         launch {
             val rec = SmartMusicRecommendationEngine.fetchRecommendations(cfg, mood = initialAiMood)
