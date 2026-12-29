@@ -20,6 +20,7 @@ from .core_loader import (
 )
 from .graph_ops import get_intune_client, resolve_graph_token
 from .ops import resolve_artifact_path, save_upload_limited
+from .routes_crud import register_crud_routes
 from .routes_relay import register_windows_relay_routes
 from .routes_studio import register_studio_routes
 from .storage import SwitchCraftStore
@@ -384,53 +385,6 @@ def register_graph_crud_and_relay_routes(
         client = get_intune_client(state)
         return {"ok": True, "items": await asyncio.to_thread(client.fetch_intune_news, limit=limit)}
 
-    def _register_collection(name: str, *, allow_update: bool, allow_clear: bool = False) -> None:
-        @router.get(f"/{name}", dependencies=auth_deps, name=f"sc_list_{name}")
-        async def _list() -> Any:
-            if (resp := _gate()) is not None:
-                return resp
-            return {"ok": True, "items": store.list_items(name, state=state)}
-
-        @router.post(f"/{name}", dependencies=auth_deps, name=f"sc_create_{name}")
-        async def _create(request: Request) -> Any:
-            if (resp := _gate()) is not None:
-                return resp
-            body = await request.json()
-            item = store.add_item(name, body if isinstance(body, dict) else {"value": body}, state=state)
-            return JSONResponse({"ok": True, "item": item}, status_code=201)
-
-        if allow_update:
-
-            @router.put(f"/{name}/{{item_id}}", dependencies=auth_deps, name=f"sc_update_{name}")
-            async def _update(item_id: str, request: Request) -> Any:
-                if (resp := _gate()) is not None:
-                    return resp
-                body = await request.json()
-                updated = store.update_item(name, item_id, body if isinstance(body, dict) else {}, state=state)
-                if updated is None:
-                    return JSONResponse({"error": "not_found"}, status_code=404)
-                return {"ok": True, "item": updated}
-
-        @router.delete(f"/{name}/{{item_id}}", dependencies=auth_deps, name=f"sc_delete_{name}")
-        async def _delete(item_id: str) -> Any:
-            if (resp := _gate()) is not None:
-                return resp
-            if not store.delete_item(name, item_id, state=state):
-                return JSONResponse({"error": "not_found"}, status_code=404)
-            return {"ok": True, "deleted": item_id}
-
-        if allow_clear:
-
-            @router.delete(f"/{name}", dependencies=auth_deps, name=f"sc_clear_{name}")
-            async def _clear() -> Any:
-                if (resp := _gate()) is not None:
-                    return resp
-                removed = store.clear_items(name, state=state)
-                return {"ok": True, "removed": removed}
-
-    _register_collection("history", allow_update=False, allow_clear=True)
-    _register_collection("library", allow_update=True)
-    _register_collection("stacks", allow_update=True)
-
+    register_crud_routes(router, state, store, auth_deps, _gate)
     register_studio_routes(router, state, store, agents, auth_deps)
     register_windows_relay_routes(router, agents, auth_deps, _gate)

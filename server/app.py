@@ -32,6 +32,7 @@ from server.config import (
     get_upstream_hub_url,
 )
 from server.gateway_subapps import register_subapp_routes
+from server.security_utils import is_trusted_proxy_ip as _is_trusted_proxy_ip
 from server.subapps import load_subapp_config, rewrite_sso_set_cookie
 
 __all__ = [
@@ -147,28 +148,6 @@ _STREAMING_PREFIXES: tuple[str, ...] = (
 
 def _is_streaming_path(path: str) -> bool:
     return any(path.startswith(prefix) for prefix in _STREAMING_PREFIXES)
-
-
-def _is_trusted_proxy_ip(client_host: str | None) -> bool:
-    if not client_host:
-        return False
-    import ipaddress
-
-    raw_cidrs = os.environ.get("TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
-    try:
-        peer = ipaddress.ip_address(client_host.strip().split("%")[0])
-    except ValueError:
-        return False
-    for part in raw_cidrs.split(","):
-        cidr = part.strip()
-        if not cidr:
-            continue
-        try:
-            if peer in ipaddress.ip_network(cidr, strict=False):
-                return True
-        except ValueError:
-            continue
-    return False
 
 
 def _build_proxy_headers(headers: Any, scheme: str, host: str, client_host: str | None, *, drop_ws: bool = False) -> dict[str, str]:

@@ -113,13 +113,17 @@ def register_studio_routes(
     async def deploy_stack(stack_id: str, request: Request) -> Any:
         if (resp := _gate()) is not None:
             return resp
-        items = store.list_items("stacks", state=state)
+        items = await asyncio.to_thread(store.list_items, "stacks", state)
         stack = next((s for s in items if str(s.get("id")) == stack_id), None)
         if stack is None:
             return JSONResponse({"ok": False, "error": "stack_not_found"}, status_code=404)
         body = await request.json()
         mode = str(body.get("mode") or "script").strip().lower()
-        packages = [str(p).strip() for p in (stack.get("packages") or stack.get("items") or []) if str(p).strip()]
+        packages = [
+            str(p).strip()
+            for p in (stack.get("packages") or stack.get("app_ids") or stack.get("items") or [])
+            if str(p).strip()
+        ]
         if mode == "windows_relay":
             results: list[dict[str, Any]] = []
             for pkg_id in packages:
@@ -154,7 +158,7 @@ def register_studio_routes(
     async def export_history_csv() -> Any:
         if (resp := _gate()) is not None:
             return resp
-        rows = store.list_items("history", state=state)
+        rows = await asyncio.to_thread(store.list_items, "history", state)
         buf = io.StringIO()
         cols = ["id", "kind", "file_name", "installer_type", "product_name", "product_version", "sha256", "created_at"]
         writer = csv.DictWriter(buf, fieldnames=cols, extrasaction="ignore")

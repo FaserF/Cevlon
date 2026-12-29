@@ -12,6 +12,7 @@ from .account_links import account_routes
 from .action_receipts import receipt_routes
 from .agora_routes import agora_routes
 from .agy_routes import agy_routes
+from .agy_sessions_routes import agy_sessions_routes
 from .api_v1_bridge import api_v1_routes
 from .assistant_context import assistant_context_routes
 from .athena_governance import governance_routes
@@ -58,6 +59,7 @@ from .persona_card import persona_routes
 from .personalization import personalization_routes
 from .pwa_registry import pwa_routes
 from .routes import routes
+from .routes_relay import relay_routes
 from .routes_routines import routine_studio_routes
 from .routines_routes import routine_routes
 from .runner_routes import runner_routes
@@ -103,6 +105,7 @@ HERMES_WS_PATHS: frozenset[str] = frozenset(
     {
         "/api/v1/sync/ws",
         "/api/v1/mobile/link",
+        "/api/v1/relay/ws",
         "/api/voice/live",
         "/api/ws/updates",
     }
@@ -179,6 +182,8 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
     agora_routes,
     a2a_routes,
     agy_routes,
+    agy_sessions_routes,
+    relay_routes,
     autopilot_routes,
     self_test_routes,
     telemetry_routes,

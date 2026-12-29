@@ -110,3 +110,46 @@ def write_private_text(path: str | Path, content: str, *, mode: int = 0o600) -> 
         handle.write(content)
     os.chmod(target, mode)
     return target
+
+
+def is_trusted_proxy_ip(client_host: str | None) -> bool:
+    """Return True iff ``client_host`` falls inside ``TRUSTED_PROXY_CIDRS`` (default loopback only)."""
+    if not client_host:
+        return False
+    import ipaddress
+
+    raw_cidrs = os.environ.get("TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
+    try:
+        peer = ipaddress.ip_address(client_host.strip().split("%")[0])
+    except ValueError:
+        return False
+    for part in raw_cidrs.split(","):
+        cidr = part.strip()
+        if not cidr:
+            continue
+        try:
+            if peer in ipaddress.ip_network(cidr, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def is_internal_private_ip(client_host: str | None) -> bool:
+    """Return True iff ``client_host`` is loopback or internal Docker private subnet."""
+    if not client_host:
+        return False
+    import ipaddress
+
+    try:
+        peer = ipaddress.ip_address(client_host.strip().split("%")[0])
+    except ValueError:
+        return False
+    if peer.is_loopback:
+        return True
+    if peer.version == 4:
+        raw = int(peer)
+        first = raw >> 24
+        second = (raw >> 16) & 0xFF
+        return first == 10 or (first == 172 and 16 <= second <= 31)
+    return False

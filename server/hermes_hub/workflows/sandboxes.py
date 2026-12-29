@@ -66,8 +66,8 @@ try:
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, (4, 4))
     resource.setrlimit(resource.RLIMIT_AS, (256 * 1024 * 1024, 256 * 1024 * 1024))
-except Exception:
-    pass
+except (OSError, ValueError) as exc:
+    sys.stderr.write(f"sandbox setrlimit skipped: {exc}\n")
 
 req = json.loads(sys.stdin.read(262144))
 allowed_mods = set(req["allowed_modules"])

@@ -154,7 +154,7 @@ def request_user(request: web.Request) -> str | None:
     if x_mobile:
         if uid := _resolve_bearer_token(x_mobile, request):
             return uid
-    if request.path in ("/api/v1/sync/ws", "/api/v1/mobile/link"):
+    if request.path in ("/api/v1/sync/ws", "/api/v1/mobile/link", "/api/v1/relay/ws"):
         q_tok = request.query.get("token", "").strip()
         if q_tok:
             if uid := _resolve_bearer_token(q_tok, request):
@@ -176,7 +176,8 @@ def set_session_cookie(resp: web.Response, user_id: str, request: web.Request | 
     is_iframe = False
     if request is not None:
         host = request.headers.get("Host", "").split(":")[0].lower()
-        fwd_proto = request.headers.get("X-Forwarded-Proto", "").lower()
+        from server.security_utils import is_trusted_proxy_ip
+        fwd_proto = request.headers.get("X-Forwarded-Proto", "").lower() if is_trusted_proxy_ip(request.remote) else ""
         sec_dest = request.headers.get("Sec-Fetch-Dest", "").lower()
         if (request.scheme == "http" and fwd_proto != "https") or host in ("localhost", "127.0.0.1", "jarvis-hub"):
             is_local_http = True
@@ -218,8 +219,8 @@ def _is_internal_docker_request(request: web.Request) -> bool:
     """Return True only for direct internal Docker/loopback requests (never proxied)."""
     if request.headers.get("X-Forwarded-For") or request.headers.get("CF-Connecting-IP"):
         return False
-    remote = (request.remote or "").strip()
-    return remote in ("127.0.0.1", "::1") or remote.startswith(("172.", "10."))
+    from server.security_utils import is_internal_private_ip
+    return is_internal_private_ip(request.remote)
 
 
 @web.middleware
@@ -341,7 +342,8 @@ async def login_telegram_native_page(request: web.Request) -> web.Response:
     req_host = (request.host or "").lower()
     if "tailnet" in req_host or "127.0.0.1" in req_host or "localhost" in req_host:
         if not redirect_to and not is_native:
-            scheme = request.headers.get("X-Forwarded-Proto") or request.scheme
+            from server.security_utils import is_trusted_proxy_ip
+            scheme = (request.headers.get("X-Forwarded-Proto") if is_trusted_proxy_ip(request.remote) else None) or request.scheme
             return_origin = f"{scheme}://{request.host}/"
             if _is_safe_redirect(return_origin):
                 sep = "&" if request.rel_url.query_string else "?"

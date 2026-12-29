@@ -99,9 +99,29 @@ def save_instance_config(patch: dict[str, Any]) -> dict[str, Any]:
     return current
 
 
+def _env_flag(name: str, default: bool) -> bool:
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    return raw.strip().lower() in ("1", "true", "yes", "on")
+
+
 def detect_capabilities(user_id: str | None = None) -> dict[str, Any]:
     """Detect enabled integrations and capabilities for UI module gating."""
     cfg = load_instance_config()
+    preset = str(os.getenv("CEVLON_ACTIVE_PRESET") or "").strip().lower()
+    mcp_env = os.getenv("MCP_ENABLED")
+    mcp_enabled = (
+        _env_flag("MCP_ENABLED", False)
+        if mcp_env is not None and mcp_env.strip() != ""
+        else bool(os.getenv("MCP_API_TOKEN") or os.getenv("HUB_MCP_TOKEN"))
+    )
+    issue_env = os.getenv("ISSUE_REPORTER_ENABLED")
+    issue_reporter_enabled = (
+        _env_flag("ISSUE_REPORTER_ENABLED", False)
+        if issue_env is not None and issue_env.strip() != ""
+        else preset == "faserf_default"
+    )
     caps = {
         "chats": True,
         "control_center": True,
@@ -119,7 +139,15 @@ def detect_capabilities(user_id: str | None = None) -> dict[str, Any]:
         "jellyfin": bool(os.getenv("JELLYFIN_API_KEY") and JELLYFIN_INTERNAL_URL),
         "jellyseerr": bool(os.getenv("JELLYSEERR_API_KEY") and JELLYSEERR_INTERNAL_URL),
         "spotify": bool(os.getenv("SPOTIFY_CLIENT_ID") or os.getenv("SPOTIFY_REFRESH_TOKEN")),
-        "nexscore": os.getenv("NEXSCORE_ENABLED", "true").lower() == "true",
+        "nexscore": _env_flag("NEXSCORE_ENABLED", False),
+        "cf_worker": _env_flag("CF_WORKER_ENABLED", True),
+        "ha_offload": _env_flag("HA_OFFLOAD_ENABLED", True),
+        "jules": _env_flag("JULES_ENABLED", True),
+        "mcp": mcp_enabled,
+        "issue_reporter": issue_reporter_enabled,
+        "oidc": _env_flag("OIDC_ENABLED", False),
+        "telegram_oidc": _env_flag("AUTH_TELEGRAM_OIDC_ENABLED", False),
+        "telegram_legacy_widget": _env_flag("AUTH_TELEGRAM_LEGACY_WIDGET_ENABLED", False),
         "telegram_auth": bool(BOT_TOKEN),
         "local_auth": cfg["allow_local_auth"],
         "news_ready": True,
