@@ -107,11 +107,11 @@ internal fun DesktopAgentsSessionsTab(
                 OutlinedTextField(
                     value = search,
                     onValueChange = { search = it },
-                    placeholder = { Text("Filter sessions…", maxLines = 1) },
+                    placeholder = { Text(tr("desk_ui_filter_sessions"), maxLines = 1) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = onNewSession) { Text("New") }
+                Button(onClick = onNewSession) { Text(tr("desk_ui_new")) }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 ProviderPill("All (${fleetCounts.total})", triageFilter == "all") { onTriageFilterChange("all") }
@@ -139,7 +139,7 @@ internal fun DesktopAgentsSessionsTab(
                                     Text(w.title, color = palette.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text("${w.status.uppercase()} · ${w.node}", color = palette.textMuted, fontSize = 11.sp)
                                 }
-                                OutlinedButton(onClick = { onStopWorker(w.id) }) { Text("Stop", fontSize = 11.sp) }
+                                OutlinedButton(onClick = { onStopWorker(w.id) }) { Text(tr("desk_pl_stop"), fontSize = 11.sp) }
                             }
                         }
                     }
@@ -165,8 +165,8 @@ internal fun DesktopAgentsSessionsTab(
                                         OutlinedButton(onClick = { onAnswerOption(s, opt.index, opt.label) }) { Text(opt.label, fontSize = 10.sp) }
                                     }
                                     if (q.kind == "plan_approval" || q.kind == "permission") {
-                                        Button(onClick = { onApproveSession(s, true) }) { Text("Approve", fontSize = 10.sp) }
-                                        OutlinedButton(onClick = { onApproveSession(s, false) }) { Text("Reject", fontSize = 10.sp) }
+                                        Button(onClick = { onApproveSession(s, true) }) { Text(tr("desk_approve"), fontSize = 10.sp) }
+                                        OutlinedButton(onClick = { onApproveSession(s, false) }) { Text(tr("desk_reject"), fontSize = 10.sp) }
                                     }
                                 }
                             }
@@ -263,10 +263,10 @@ internal fun DesktopAgentsFleetTab(
                 ) {
                     Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Smart Quota Switch", color = agentAccentText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Text(tr("desk_ui_smart_quota_switch"), color = agentAccentText, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text("${bestSwitch.email} (${bestSwitch.tierLabel} · ${bestSwitch.effectivePct?.toInt() ?: 0}%)", color = palette.text, fontSize = 12.sp)
                         }
-                        Button(onClick = { onSwitchAccount(bestSwitch.email) }) { Text("Switch") }
+                        Button(onClick = { onSwitchAccount(bestSwitch.email) }) { Text(tr("desk_ho_switch")) }
                     }
                 }
             }
@@ -285,8 +285,8 @@ internal fun DesktopAgentsFleetTab(
                             Text("${node.state.uppercase()} · G5h ${node.gemini5hPct?.toInt() ?: 0}% · ${node.activeAccount}", color = palette.textMuted, fontSize = 12.sp)
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { onWakeNode(node.entryId) }) { Text("Wake") }
-                            OutlinedButton(onClick = { onRestartNode(node.entryId) }) { Text("Restart") }
+                            OutlinedButton(onClick = { onWakeNode(node.entryId) }) { Text(tr("desk_agents_wake")) }
+                            OutlinedButton(onClick = { onRestartNode(node.entryId) }) { Text(tr("desk_agents_restart")) }
                         }
                     }
                     LinearProgressIndicator(progress = { pct }, modifier = Modifier.fillMaxWidth(), color = agentAccent, trackColor = palette.surfaceElevated)
@@ -294,12 +294,12 @@ internal fun DesktopAgentsFleetTab(
             }
         }
         item {
-            Text("Code Agents (Paseo)", color = agentAccentText, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+            Text(tr("desk_ui_code_agents_paseo"), color = agentAccentText, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = paseoDraft, onValueChange = { paseoDraft = it }, placeholder = { Text("Dispatch task to Code Agents…") }, singleLine = true, modifier = Modifier.weight(1f))
-                Button(enabled = paseoDraft.isNotBlank(), onClick = { val p = paseoDraft.trim(); paseoDraft = ""; onDispatchPaseo(p) }) { Text("Dispatch") }
+                OutlinedTextField(value = paseoDraft, onValueChange = { paseoDraft = it }, placeholder = { Text(tr("desk_ui_dispatch_code_agents_hint")) }, singleLine = true, modifier = Modifier.weight(1f))
+                Button(enabled = paseoDraft.isNotBlank(), onClick = { val p = paseoDraft.trim(); paseoDraft = ""; onDispatchPaseo(p) }) { Text(tr("desk_pl_dispatch")) }
             }
         }
         items(paseoWorkers, key = { "fw_${it.id}" }) { w ->
@@ -313,7 +313,7 @@ internal fun DesktopAgentsFleetTab(
                         Text(w.title, color = palette.text, fontWeight = FontWeight.SemiBold)
                         Text("${w.status.uppercase()} · ${w.node}", color = palette.textMuted, fontSize = 12.sp)
                     }
-                    OutlinedButton(onClick = { onStopWorker(w.id) }) { Text("Stop") }
+                    OutlinedButton(onClick = { onStopWorker(w.id) }) { Text(tr("desk_pl_stop")) }
                 }
             }
         }
@@ -338,7 +338,7 @@ internal fun DesktopAgentsNodeTab(
             border = BorderStroke(1.dp, agentAccent.copy(alpha = 0.28f)),
         ) {
             Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Antigravity Runtime Diagnostics", color = palette.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(tr("desk_ui_agy_runtime_diagnostics"), color = palette.text, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 Text("Active backend: ${backendSource.uppercase()}", color = agentAccentText, fontSize = 13.sp)
                 Text("Home Assistant (ha-agy-headless): ${if (haConfigured) "Configured" else "Not configured"}", color = palette.text, fontSize = 12.sp)
                 Text("Hermes Hub / Paseo API: ${if (hubConfigured) "Configured" else "Not configured"}", color = palette.text, fontSize = 12.sp)

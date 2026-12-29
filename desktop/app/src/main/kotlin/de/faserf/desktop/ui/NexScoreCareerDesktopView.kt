@@ -33,6 +33,7 @@ import de.faserf.nexscore.gamification.LeaderboardMode
 import de.faserf.nexscore.gamification.NexScoreGamificationCatalog
 import de.faserf.nexscore.gamification.PlayerGamificationProfile
 import java.time.LocalDate
+import de.faserf.desktop.i18n.tr
 
 /** Career, XP, daily quests, cosmetics, GDPR toggles, leaderboards, and achievements view. */
 @Composable
@@ -51,13 +52,13 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     var showLockedAch by remember { mutableStateOf(false) }
 
     if (!ui.hubOptions.gamificationEnabled) {
-        Text("Gamification is disabled by Hub options (pure scoreboard mode).", color = DesktopColors.Warning)
+        Text(tr("desk_ns_gamification_disabled"), color = DesktopColors.Warning)
     }
 
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Player:", color = DesktopColors.TextMuted)
+        Text(tr("desk_ns_player_label"), color = DesktopColors.TextMuted)
         activeIds.forEach { pid -> ProviderPill(ns.playerName(pid), pid == selPid) { ns.selectGamificationPlayer(pid) } }
-        OutlinedButton(onClick = { ns.retroactiveBackfillGamification() }) { Text("Backfill History") }
+        OutlinedButton(onClick = { ns.retroactiveBackfillGamification() }) { Text(tr("desk_ns_backfill_history")) }
     }
 
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -87,7 +88,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         )
     }
 
-    Text("Titles & Frames", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
+    Text(tr("desk_ns_titles_frames"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         NexScoreGamificationCatalog.TITLES.filter { it.id in profile.unlockedTitles }.forEach { t ->
             ProviderPill(t.label, profile.selectedTitleId == t.id) { ns.selectPlayerTitle(selPid, t.id) }
@@ -99,7 +100,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         }
     }
 
-    Text("Daily Quests", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
+    Text(tr("desk_ns_daily_quests"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
     todayQuests.forEach { q ->
         val done = q.id in profile.completedDailyQuestIds
         val cur = profile.dailyStats[q.targetStat] ?: 0
@@ -110,7 +111,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         )
     }
 
-    Text("Leaderboards (5 Modes)", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
+    Text(tr("desk_ns_leaderboards_5_modes"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 4.dp))
     val lbModes = listOf(
         LeaderboardMode.ALLTIME to "All-Time",
         LeaderboardMode.SEASON to "Season",
@@ -125,7 +126,7 @@ internal fun CareerSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     if (lb == null || !lb.visible) {
         Text(lb?.reason ?: "Opt in to gamification and leaderboards to view rankings.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     } else if (lb.entries.isEmpty()) {
-        Text("No eligible matches yet. Finish a game to climb the board!", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+        Text(tr("desk_ns_no_eligible_matches"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     } else {
         lb.entries.take(10).forEach { e ->
             Text(

@@ -170,7 +170,7 @@ fun SettingsView(
             val remoteSchema = remoteState.activeRemoteSchema
             if (remoteState.loading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                Text("Loading remote device settings…", color = DesktopColors.TextMuted)
+                Text(tr("desk_ui_loading_remote_settings"), color = DesktopColors.TextMuted)
             } else if (remoteSchema != null) {
                 de.faserf.desktop.shell.DesktopRemoteSettingsRenderer(
                     schema = remoteSchema,
@@ -227,11 +227,11 @@ fun SettingsView(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("Configuration Preset", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                            Text(tr("desk_ui_config_preset"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
                             OutlinedButton(
                                 modifier = Modifier.testTag("action/open_setup_wizard"),
                                 onClick = onOpenSetupWizard,
-                            ) { Text("Open Setup Wizard") }
+                            ) { Text(tr("desk_ui_open_setup_wizard")) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for ((presetId, label) in listOf(
@@ -379,7 +379,7 @@ fun SettingsView(
             DesktopSettingsPillarId.ADVANCED, DesktopSettingsPillarId.UPDATES, DesktopSettingsPillarId.ABOUT -> {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text("Advanced Connections & Player", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                        Text(tr("desk_ui_advanced_conn_player"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedTextField(value = mqttHost, onValueChange = { mqttHost = it }, label = { Text(tr("desk_mqtt_host")) }, singleLine = true, modifier = Modifier.weight(0.5f))
                             OutlinedTextField(value = mqttPort, onValueChange = { mqttPort = it }, label = { Text(tr("desk_mqtt_port")) }, singleLine = true, modifier = Modifier.weight(0.2f))

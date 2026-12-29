@@ -101,7 +101,7 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
                 OutlinedTextField(
                     value = aiQuery,
                     onValueChange = { aiQuery = it },
-                    placeholder = { Text("AI & Cross-Server Search (movies, shows, actors, moods)...") },
+                    placeholder = { Text(tr("desk_ui_cinema_ai_search_hint")) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -214,7 +214,7 @@ fun CinemaMediaItemCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (onInspect != null) {
-                    OutlinedButton(onClick = onInspect) { Text("Details") }
+                    OutlinedButton(onClick = onInspect) { Text(tr("desk_ui_details")) }
                 }
                 if (server != null) {
                     OutlinedButton(onClick = {

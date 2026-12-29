@@ -87,7 +87,7 @@ fun NexScoreDesktopView(controller: DesktopAppController) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ProviderPill(if (ui.sfxEnabled) "SFX ON" else "SFX OFF", ui.sfxEnabled) { ns.setSfxEnabled(!ui.sfxEnabled) }
                 ProviderPill(if (ui.ttsEnabled) "TTS ON" else "TTS OFF", ui.ttsEnabled) { ns.setTtsEnabled(!ui.ttsEnabled) }
-                OutlinedButton(onClick = { rulesGameId = ui.selectedScoreboardId }) { Text("Rules") }
+                OutlinedButton(onClick = { rulesGameId = ui.selectedScoreboardId }) { Text(tr("desk_ns_rules")) }
             }
         }
         ui.winnerConfettiName?.let { winner -> WinnerConfettiOverlay(winner) { ns.dismissWinnerConfetti() } }
@@ -101,8 +101,8 @@ fun NexScoreDesktopView(controller: DesktopAppController) {
                 ) {
                     Text("Resume saved game: ${latest.label}", color = DesktopColors.Accent, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Button(onClick = { ns.resumeActiveSave(latest.id) }) { Text("Resume") }
-                        OutlinedButton(onClick = { ns.deleteActiveSave(latest.id) }) { Text("Dismiss") }
+                        Button(onClick = { ns.resumeActiveSave(latest.id) }) { Text(tr("desk_ui_resume")) }
+                        OutlinedButton(onClick = { ns.deleteActiveSave(latest.id) }) { Text(tr("desk_gh_dismiss")) }
                     }
                 }
             }
@@ -140,7 +140,7 @@ private fun CatalogSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     OutlinedTextField(
         value = ui.catalogSearch,
         onValueChange = { ns.setCatalogSearch(it) },
-        label = { Text("Search games...") },
+        label = { Text(tr("desk_ns_search_games")) },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -181,7 +181,7 @@ private fun CatalogSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
                         }
                         GameCategory.DIGITAL, GameCategory.BOARD_GAME -> { ns.selectDigitalGame(entry.id); ns.selectSection(NexScoreSection.DIGITAL) }
                     }
-                }) { Text("Open") }
+                }) { Text(tr("desk_ui_open")) }
             }
         }
     }
@@ -197,7 +197,7 @@ private fun PlayersSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     var backupJsonInput by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    Text("Players", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+    Text(tr("desk_ns_tab_players"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = name,
@@ -211,19 +211,19 @@ private fun PlayersSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
             if (pid == null) ns.addPlayer(name) else ns.editPlayer(pid, name)
             name = ""; editingPlayerId = null
         }) { Text(if (editingPlayerId == null) tr("desk_ns_add_player") else "Save Name") }
-        if (editingPlayerId != null) OutlinedButton(onClick = { editingPlayerId = null; name = "" }) { Text("Cancel") }
+        if (editingPlayerId != null) OutlinedButton(onClick = { editingPlayerId = null; name = "" }) { Text(tr("desk_cancel")) }
     }
     ui.players.forEach { p ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${p.emoji ?: "👤"} ${p.name}", color = DesktopColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                OutlinedButton(onClick = { editingPlayerId = p.id; name = p.name }) { Text("Edit") }
-                OutlinedButton(onClick = { ns.removePlayer(p.id); selectedMembers.remove(p.id) }) { Text("Remove") }
+                OutlinedButton(onClick = { editingPlayerId = p.id; name = p.name }) { Text(tr("desk_ns_edit")) }
+                OutlinedButton(onClick = { ns.removePlayer(p.id); selectedMembers.remove(p.id) }) { Text(tr("desk_remove")) }
             }
         }
     }
 
-    Text("Groups", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
+    Text(tr("desk_ns_groups"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = groupName,
@@ -238,7 +238,7 @@ private fun PlayersSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
             else ns.updateGroup(targetId, groupName, selectedMembers.toList())
             groupName = ""; editingGroupId = null; selectedMembers.clear()
         }) { Text(if (editingGroupId == null) "Create Group" else "Update") }
-        if (editingGroupId != null) OutlinedButton(onClick = { editingGroupId = null; groupName = ""; selectedMembers.clear() }) { Text("Cancel") }
+        if (editingGroupId != null) OutlinedButton(onClick = { editingGroupId = null; groupName = ""; selectedMembers.clear() }) { Text(tr("desk_cancel")) }
     }
     if (ui.players.isNotEmpty()) {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -256,41 +256,41 @@ private fun PlayersSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
                 Text(members, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { ns.loadGroupIntoRoster(g.id) }) { Text("Load") }
-                OutlinedButton(onClick = { editingGroupId = g.id; groupName = g.name; selectedMembers.clear(); selectedMembers.addAll(g.playerIds) }) { Text("Edit") }
-                OutlinedButton(onClick = { ns.removeGroup(g.id) }) { Text("Delete") }
+                Button(onClick = { ns.loadGroupIntoRoster(g.id) }) { Text(tr("desk_ns_load")) }
+                OutlinedButton(onClick = { editingGroupId = g.id; groupName = g.name; selectedMembers.clear(); selectedMembers.addAll(g.playerIds) }) { Text(tr("desk_ns_edit")) }
+                OutlinedButton(onClick = { ns.removeGroup(g.id) }) { Text(tr("desk_delete")) }
             }
         }
     }
 
     Text("History (${ui.sessions.size})", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
     if (ui.sessions.isEmpty()) {
-        Text("No saved sessions yet. Use 'Save Session' in Scoreboards or Digital AI.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+        Text(tr("desk_ns_no_saved_sessions"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     } else {
         ui.sessions.asReversed().take(12).forEach { sess ->
             val scoreStr = sess.scores.entries.joinToString(", ") { "${ns.playerName(it.key)}: ${it.value}" }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("${sess.gameType} · ${sess.startTimeIso.take(16).replace('T', ' ')} · $scoreStr", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = DesktopColors.TextPrimary, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.deleteSession(sess.id, syncHub = ui.hubOptions.enableMultiplayerSync) } }) { Text("Delete") }
+                OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.deleteSession(sess.id, syncHub = ui.hubOptions.enableMultiplayerSync) } }) { Text(tr("desk_delete")) }
             }
         }
     }
 
     if (ui.leaderboards.isNotEmpty()) {
-        Text("Leaderboards", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("desk_ns_leaderboards"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
         ui.leaderboards.forEach { (game, entries) ->
             Text("$game: " + entries.take(5).joinToString(", ") { "${it.playerName} (${it.wins}W/${it.totalScore})" }, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
         }
     }
 
-    Text("JSON Backup & Export", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
+    Text(tr("desk_ns_json_backup_export"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, modifier = Modifier.padding(top = 6.dp))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = { scope.launch(Dispatchers.IO) { ns.exportBackupJson() } }) { Text("Export Backup JSON") }
-        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.exportScorecardPng() } }) { Text("Export Scorecard PNG") }
+        Button(onClick = { scope.launch(Dispatchers.IO) { ns.exportBackupJson() } }) { Text(tr("desk_ns_export_backup_json")) }
+        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.exportScorecardPng() } }) { Text(tr("desk_ns_export_scorecard_png")) }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(value = backupJsonInput, onValueChange = { backupJsonInput = it }, label = { Text("Paste backup JSON to import") }, singleLine = true, modifier = Modifier.weight(1f))
-        OutlinedButton(enabled = backupJsonInput.isNotBlank(), onClick = { if (ns.importBackupJson(backupJsonInput)) backupJsonInput = "" }) { Text("Import") }
+        OutlinedTextField(value = backupJsonInput, onValueChange = { backupJsonInput = it }, label = { Text(tr("desk_ns_paste_backup_json")) }, singleLine = true, modifier = Modifier.weight(1f))
+        OutlinedButton(enabled = backupJsonInput.isNotBlank(), onClick = { if (ns.importBackupJson(backupJsonInput)) backupJsonInput = "" }) { Text(tr("desk_ns_import")) }
     }
 }
 
@@ -300,11 +300,11 @@ private fun HubSyncSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     var stateNote by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
 
-    Text("Hub Cloud Sync (LWW + Tombstones)", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+    Text(tr("desk_ns_hub_cloud_sync"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Button(onClick = { scope.launch(Dispatchers.IO) { ns.syncWithHub() } }) { Text("Sync Now") }
-        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.refreshHubOptions() } }) { Text("Refresh Options") }
-        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.refreshHubRooms() } }) { Text("List Rooms") }
+        Button(onClick = { scope.launch(Dispatchers.IO) { ns.syncWithHub() } }) { Text(tr("desk_vid_sync_now")) }
+        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.refreshHubOptions() } }) { Text(tr("desk_ns_refresh_options")) }
+        OutlinedButton(onClick = { scope.launch(Dispatchers.IO) { ns.refreshHubRooms() } }) { Text(tr("desk_ns_list_rooms")) }
         Text(ui.hubSyncStatus, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     }
     val o = ui.hubOptions
@@ -319,8 +319,8 @@ private fun HubSyncSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         if (ui.hubConnected) {
             OutlinedButton(onClick = { ns.disconnectHubRoom() }) { Text(tr("desk_ns_disconnect")) }
         } else {
-            Button(onClick = { scope.launch(Dispatchers.IO) { ns.hostHubRoom() } }) { Text("Host Room") }
-            Button(enabled = code.length == 5, onClick = { scope.launch(Dispatchers.IO) { ns.joinHubRoom(code) } }) { Text("Join") }
+            Button(onClick = { scope.launch(Dispatchers.IO) { ns.hostHubRoom() } }) { Text(tr("desk_ns_host_room")) }
+            Button(enabled = code.length == 5, onClick = { scope.launch(Dispatchers.IO) { ns.joinHubRoom(code) } }) { Text(tr("desk_ns_join")) }
             OutlinedButton(enabled = code.length == 5, onClick = { ns.connectHubRoom(code) }) { Text(tr("desk_ns_connect")) }
         }
     }
@@ -337,8 +337,8 @@ private fun HubSyncSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     if (ui.hubLastEvent.isNotBlank()) Text("Last event: ${ui.hubLastEvent}", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextSubtle)
     if (ui.hubConnected) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = stateNote, onValueChange = { stateNote = it }, label = { Text("Sync note / state_updated") }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(enabled = stateNote.isNotBlank(), onClick = { ns.sendHubStateUpdate(JSONObject().put("note", stateNote).put("scoreboard", ui.selectedScoreboardId)); stateNote = "" }) { Text("Send Update") }
+            OutlinedTextField(value = stateNote, onValueChange = { stateNote = it }, label = { Text(tr("desk_ns_sync_note_hint")) }, singleLine = true, modifier = Modifier.weight(1f))
+            Button(enabled = stateNote.isNotBlank(), onClick = { ns.sendHubStateUpdate(JSONObject().put("note", stateNote).put("scoreboard", ui.selectedScoreboardId)); stateNote = "" }) { Text(tr("desk_ns_send_update")) }
         }
         Text("Remote state: ${ui.hubRemoteStateJson}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     }

@@ -27,6 +27,10 @@ object DesktopI18n {
     private const val DE_EXT_PATH = "i18n/values-de/strings_ext.xml"
     private const val EN_PLUGINS_PATH = "i18n/values/strings_plugins.xml"
     private const val DE_PLUGINS_PATH = "i18n/values-de/strings_plugins.xml"
+    private const val EN_UI_PATH = "i18n/values/strings_ui.xml"
+    private const val DE_UI_PATH = "i18n/values-de/strings_ui.xml"
+    private const val EN_NEXSCORE_PATH = "i18n/values/strings_nexscore.xml"
+    private const val DE_NEXSCORE_PATH = "i18n/values-de/strings_nexscore.xml"
 
     fun normalizeMode(raw: String?): String = when (raw?.trim()?.lowercase(Locale.ROOT)) {
         MODE_EN -> MODE_EN
@@ -83,10 +87,18 @@ object DesktopI18n {
     }
 
     val enStrings: Map<String, String> by lazy {
-        loadResource(EN_PATH) + loadResource(EN_EXT_PATH) + loadResource(EN_PLUGINS_PATH)
+        loadResource(EN_PATH) +
+            loadResource(EN_EXT_PATH) +
+            loadResource(EN_PLUGINS_PATH) +
+            loadResource(EN_UI_PATH) +
+            loadResource(EN_NEXSCORE_PATH)
     }
     val deStrings: Map<String, String> by lazy {
-        loadResource(DE_PATH) + loadResource(DE_EXT_PATH) + loadResource(DE_PLUGINS_PATH)
+        loadResource(DE_PATH) +
+            loadResource(DE_EXT_PATH) +
+            loadResource(DE_PLUGINS_PATH) +
+            loadResource(DE_UI_PATH) +
+            loadResource(DE_NEXSCORE_PATH)
     }
 
     fun bundleFor(mode: String?, systemLocale: Locale = Locale.getDefault()): DesktopStringBundle {

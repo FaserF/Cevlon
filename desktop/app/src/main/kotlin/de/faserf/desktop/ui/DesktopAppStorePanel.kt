@@ -285,7 +285,7 @@ private fun DesktopAppCard(
             Spacer(Modifier.width(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onPackageInSwitchCraft != null) {
-                    OutlinedButton(onClick = onPackageInSwitchCraft) { Text("SwitchCraft") }
+                    OutlinedButton(onClick = onPackageInSwitchCraft) { Text(tr("desk_route_switchcraft")) }
                 }
                 if (canPushRemote) {
                     OutlinedButton(onClick = onPushRemote) { Text(tr("desk_app_store_push")) }

@@ -138,7 +138,7 @@ fun CinemaLibraryTab(state: DesktopUiState, controller: DesktopAppController) {
                     val pick = items.randomOrNull() ?: return@OutlinedButton
                     controller.playVideo(pick.name, buildAuthenticatedStreamUrl(server!!, pick.id), tokenHeader = server.token, mediaItemId = pick.id)
                 },
-            ) { Text("Shuffle Play") }
+            ) { Text(tr("desk_ui_shuffle_play")) }
         }
 
         if (section == CinemaLibrarySection.FOLDERS && libraries.isNotEmpty()) {
@@ -231,7 +231,7 @@ fun CinemaItemDetailDialog(
                 }
 
                 if (fullItem.people.isNotEmpty()) {
-                    Text("Cast & Crew", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_cast_crew"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         fullItem.people.take(8).forEach { p ->
                             Text("${p.name}${p.role?.let { " ($it)" }.orEmpty()}", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
@@ -243,7 +243,7 @@ fun CinemaItemDetailDialog(
                     OutlinedButton(onClick = {
                         controller.playVideo("${fullItem.name} — Trailer", fullItem.remoteTrailers.first())
                         onDismiss()
-                    }) { Text("Play Trailer") }
+                    }) { Text(tr("desk_ui_play_trailer")) }
                 }
 
                 HorizontalDivider(color = DesktopColors.Border)
@@ -253,8 +253,8 @@ fun CinemaItemDetailDialog(
                     }
                 }
                 if (editingMeta) {
-                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = editOverview, onValueChange = { editOverview = it }, label = { Text("Overview") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text(tr("desk_ui_title")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editOverview, onValueChange = { editOverview = it }, label = { Text(tr("desk_ui_overview")) }, minLines = 3, modifier = Modifier.fillMaxWidth())
                     Button(enabled = server != null, onClick = {
                         scope.launch {
                             runCatching {
@@ -268,7 +268,7 @@ fun CinemaItemDetailDialog(
                                 metaStatus = "Save failed: ${err.message}"
                             }
                         }
-                    }) { Text("Save Metadata") }
+                    }) { Text(tr("desk_ui_save_metadata")) }
                 }
                 if (metaStatus.isNotBlank()) Text(metaStatus, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
             }

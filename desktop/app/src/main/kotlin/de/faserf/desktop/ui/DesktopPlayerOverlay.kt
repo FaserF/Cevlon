@@ -249,7 +249,7 @@ fun DesktopPlayerOverlay(
                     shape = RoundedCornerShape(10.dp),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text("Stats for Nerds", color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(tr("desk_ui_stats_nerds"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         Text(playback.statsSummary.ifBlank { "Engine active · HW=${controller.mpvHost.attachedHwnd}" }, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelSmall)
                         Text("Pos: ${formatVideoTimestamp(playback.positionSeconds)} / ${formatVideoTimestamp(playback.durationSeconds)} · Speed ${playback.speed}x", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
                     }
@@ -295,7 +295,7 @@ fun DesktopPlayerOverlay(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text("Preview ${formatVideoTimestamp(shownPos)}", color = DesktopColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                             if (!previewFrame.isNullOrBlank()) {
-                                Text("Storyboard ready", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                                Text(tr("desk_ui_storyboard_ready"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }

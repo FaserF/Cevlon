@@ -118,7 +118,7 @@ fun DesktopGlobalSearchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Universal Search (Ctrl+K)", fontWeight = FontWeight.SemiBold) },
+        title = { Text(tr("desk_ui_universal_search_title"), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
@@ -127,7 +127,7 @@ fun DesktopGlobalSearchDialog(
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Search apps, media, music, /scrum, /hermes, /set…") },
+                    label = { Text(tr("desk_ui_universal_search_hint")) },
                     singleLine = true,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -202,7 +202,7 @@ fun DesktopGlobalSearchDialog(
                                             style = MaterialTheme.typography.labelSmall,
                                         )
                                     }
-                                    TextButton(onClick = { selectItem(item) }) { Text("Open") }
+                                    TextButton(onClick = { selectItem(item) }) { Text(tr("desk_ui_open")) }
                                 }
                             }
                         }

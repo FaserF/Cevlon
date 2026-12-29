@@ -145,7 +145,7 @@ internal fun WindowsSettingsDeepLinksCard() {
     var status by remember { mutableStateOf("") }
     GlassCard(modifier = Modifier.fillMaxWidth().testTag("settings/windows_deeplinks")) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Windows System Settings", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+            Text(tr("desk_ui_win_system_settings"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
             Text(
                 "Jump directly to native Windows 11 settings pages via ms-settings: deep links.",
                 color = DesktopColors.TextMuted,
@@ -176,7 +176,7 @@ internal fun WindowsSettingsDeepLinksCard() {
                                 modifier = Modifier.testTag("deeplink/${link.id}").faserfPointerHand(),
                                 onClick = { scope.launch { status = openSettingsUriAsync(link.uri) } },
                             ) {
-                                Text("Open")
+                                Text(tr("desk_ui_open"))
                             }
                         }
                     }
@@ -194,7 +194,7 @@ internal fun WindowsSettingsDeepLinksCard() {
 internal fun InAppModulesSummaryCard() {
     GlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Connected In-App Modules", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+            Text(tr("desk_ui_connected_modules"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
             Text(
                 "Shared module configuration synced with the canonical FaserF settings specification.",
                 color = DesktopColors.TextMuted,
@@ -259,7 +259,7 @@ internal fun AboutPillarCard() {
                         Button(
                             modifier = Modifier.testTag("about/repo").faserfPointerHand(),
                             onClick = { linkStatus = openSettingsUri(url) },
-                        ) { Text("GitHub Repo") }
+                        ) { Text(tr("desk_ui_github_repo")) }
                     }
                 }
                 info.docsUrl?.let { url ->
@@ -269,7 +269,7 @@ internal fun AboutPillarCard() {
                         OutlinedButton(
                             modifier = Modifier.testTag("about/docs").faserfPointerHand(),
                             onClick = { linkStatus = openSettingsUri(url) },
-                        ) { Text("Documentation") }
+                        ) { Text(tr("desk_ui_documentation")) }
                     }
                 }
                 val relUrl = DesktopAboutMetadata.releasesUrl()
@@ -279,7 +279,7 @@ internal fun AboutPillarCard() {
                     OutlinedButton(
                         modifier = Modifier.testTag("about/releases").faserfPointerHand(),
                         onClick = { linkStatus = openSettingsUri(relUrl) },
-                    ) { Text("Releases") }
+                    ) { Text(tr("desk_ui_releases")) }
                 }
             }
             if (linkStatus.isNotBlank()) {

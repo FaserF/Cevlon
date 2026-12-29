@@ -25,6 +25,7 @@ import java.awt.Desktop
 import java.awt.Toolkit
 import java.awt.datatransfer.StringSelection
 import java.net.URI
+import de.faserf.desktop.i18n.tr
 
 internal fun openExternalBrowserUrl(rawUrl: String): Boolean = runCatching {
     if (rawUrl.startsWith("http://") || rawUrl.startsWith("https://")) {
@@ -74,16 +75,16 @@ internal fun DesktopPluginMetaBar(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (resolved.storeUrl.isNotBlank()) {
-                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.storeUrl) }) { Text("Web Store") }
+                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.storeUrl) }) { Text(tr("desk_ui_web_store")) }
             }
             if (resolved.docsUrl.isNotBlank()) {
-                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.docsUrl) }) { Text("Docs") }
+                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.docsUrl) }) { Text(tr("desk_ui_docs")) }
             }
             if (resolved.sourceUrl.isNotBlank()) {
-                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.sourceUrl) }) { Text("Source") }
+                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.sourceUrl) }) { Text(tr("desk_ui_source")) }
             }
             if (resolved.issuesUrl.isNotBlank()) {
-                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.issuesUrl) }) { Text("Issue") }
+                OutlinedButton(onClick = { openExternalBrowserUrl(resolved.issuesUrl) }) { Text(tr("desk_ui_issue")) }
             }
             if (resolved.myUrl.isNotBlank()) {
                 OutlinedButton(onClick = {

@@ -55,7 +55,7 @@ fun CinemaDownloadsTab(controller: DesktopAppController) {
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Offline SyncRules", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(tr("desk_ui_offline_sync_rules"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("Auto-sync next $syncEpisodeCount unwatched episodes", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                     Switch(checked = autoSyncNextUnwatched, onCheckedChange = { autoSyncNextUnwatched = it })
@@ -66,7 +66,7 @@ fun CinemaDownloadsTab(controller: DesktopAppController) {
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Auto-remove watched offline items", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_auto_remove_watched"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                     Switch(checked = autoDeleteWatched, onCheckedChange = { autoDeleteWatched = it })
                 }
             }

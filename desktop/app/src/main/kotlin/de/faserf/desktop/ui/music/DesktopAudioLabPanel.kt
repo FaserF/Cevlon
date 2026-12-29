@@ -53,7 +53,7 @@ fun DesktopAudioLabPanel(
     ) {
         Text(tr("desk_audio_lab_title"), color = DesktopColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
 
-        Text("24 FX Scenes", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_24_fx_scenes"), color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesktopDspScenes.ALL.forEach { scene ->
                 ProviderPill(scene.name, cfg.activeSceneId == scene.id) {

@@ -34,6 +34,7 @@ import de.faserf.updater.UpdateNotifyMode
 import de.faserf.updater.UpdateSettingsState
 import de.faserf.updater.ui.shared.UnifiedUpdateCenter
 import de.faserf.updater.ui.shared.formatUpdateBytes
+import de.faserf.desktop.i18n.tr
 
 /**
  * Unified Desktop Update Center delegating all layout & Settings side-sheet UX to
@@ -116,7 +117,7 @@ internal fun DesktopUpdatesPanel(controller: DesktopAppController) {
                 onClick = triggerCheck,
                 modifier = Modifier.testTag("action/update.check"),
             ) {
-                Text("Check for updates")
+                Text(tr("desk_ui_check_updates"))
             }
         }
         UnifiedUpdateCenter(

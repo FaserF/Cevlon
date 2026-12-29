@@ -93,14 +93,14 @@ internal fun SudokuSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     }
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         SudokuDifficulty.entries.forEach { d -> ProviderPill(d.name, board.difficulty == d) { ns.newSudoku(board.variant, d) } }
-        OutlinedButton(onClick = { ns.startDailySudoku() }) { Text("Daily") }
-        OutlinedButton(onClick = { showTutorial = true }) { Text("Tutorial") }
-        OutlinedButton(onClick = { showCustom = !showCustom }) { Text("Custom") }
+        OutlinedButton(onClick = { ns.startDailySudoku() }) { Text(tr("desk_ns_daily")) }
+        OutlinedButton(onClick = { showTutorial = true }) { Text(tr("desk_ns_tutorial")) }
+        OutlinedButton(onClick = { showCustom = !showCustom }) { Text(tr("desk_ns_custom")) }
     }
     if (showCustom) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(value = customDigits, onValueChange = { customDigits = it }, label = { Text("${board.variant.totalCells} digits (0 or . for blank)") }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(onClick = { if (ns.createCustomSudoku(board.variant, customDigits)) showCustom = false }) { Text("Load") }
+            Button(onClick = { if (ns.createCustomSudoku(board.variant, customDigits)) showCustom = false }) { Text(tr("desk_ns_load")) }
         }
     }
     Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -109,7 +109,7 @@ internal fun SudokuSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         Text("${tr("desk_ns_campaign")} ${ui.selectedCampaignLevel}/${SudokuGeneratorAndCampaign.CAMPAIGN_LEVELS.size}$doneMark", color = DesktopColors.TextPrimary)
         OutlinedButton(onClick = { ns.loadCampaignLevel(ui.selectedCampaignLevel + 1) }) { Text(">") }
         OutlinedButton(enabled = ui.sudokuCanUndo, onClick = { ns.undoSudoku() }) { Text(tr("desk_ns_undo")) }
-        OutlinedButton(enabled = ui.sudokuCanRedo, onClick = { ns.redoSudoku() }) { Text("Redo") }
+        OutlinedButton(enabled = ui.sudokuCanRedo, onClick = { ns.redoSudoku() }) { Text(tr("desk_ns_redo")) }
         OutlinedButton(onClick = { ns.toggleSudokuNotes() }) { Text(if (board.notesMode) "${tr("desk_ns_notes")}: ON" else "${tr("desk_ns_notes")}: OFF") }
         Button(onClick = { ns.requestSudokuHint() }) { Text(tr("desk_ns_hint")) }
     }
@@ -123,7 +123,7 @@ internal fun SudokuSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         SudokuMultiplayerMode.entries.forEach { m -> ProviderPill("MP:${m.name}", ui.sudokuMpMode == m) { ns.startSudokuMultiplayer(m, ui.sudokuMpVsBots, ui.sudokuMpBotDifficulty) } }
         ProviderPill(if (ui.sudokuMpVsBots) "Vs Bot" else "Pass-Play", ui.sudokuMpVsBots) { ns.startSudokuMultiplayer(ui.sudokuMpMode, !ui.sudokuMpVsBots, ui.sudokuMpBotDifficulty) }
         SudokuBotDifficulty.entries.forEach { bd -> ProviderPill(bd.name, ui.sudokuMpBotDifficulty == bd) { ns.startSudokuMultiplayer(ui.sudokuMpMode, ui.sudokuMpVsBots, bd) } }
-        if (mp != null && mp.isVsBots && !mp.isFinished) OutlinedButton(onClick = { ns.stepSudokuBotMove() }) { Text("Bot Move") }
+        if (mp != null && mp.isVsBots && !mp.isFinished) OutlinedButton(onClick = { ns.stepSudokuBotMove() }) { Text(tr("desk_ns_bot_move")) }
     }
     if (mp != null) {
         Text("MP ${mp.mode.name}: " + mp.players.joinToString(" · ") { "${it.displayName} ${it.score}pts (${it.cellsFilled})" }, style = MaterialTheme.typography.bodySmall, color = DesktopColors.AccentSecondary)
@@ -210,7 +210,7 @@ internal fun PartyDecksSection(ui: DesktopNexScoreState, ns: DesktopNexScoreCont
         }
     }
     if ((ui.activeDeckType == DeckType.SIPDECK || ui.activeDeckType == DeckType.BUZZTAP) && !ui.adultModeEnabled) {
-        Text("18+ Gate active: Enable '18+ ON' above to draw adult party cards.", color = DesktopColors.Warning, fontWeight = FontWeight.Medium)
+        Text(tr("desk_ns_18plus_gate_msg"), color = DesktopColors.Warning, fontWeight = FontWeight.Medium)
     }
     if (ui.deckCardTitle.isNotBlank()) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -233,7 +233,7 @@ internal fun PartyDecksSection(ui: DesktopNexScoreState, ns: DesktopNexScoreCont
         ui.activeViruses.forEach { v ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("🦠 ${v.text(ui.deckLanguage).take(80)}", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextPrimary, modifier = Modifier.weight(1f))
-                OutlinedButton(onClick = { ns.cureVirus(v.id) }) { Text("Cure") }
+                OutlinedButton(onClick = { ns.cureVirus(v.id) }) { Text(tr("desk_ns_cure")) }
             }
         }
     }
@@ -243,10 +243,10 @@ internal fun PartyDecksSection(ui: DesktopNexScoreState, ns: DesktopNexScoreCont
             Text("${ns.playerName(pid)}: $valNow", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (ui.activeDeckType == DeckType.SIPDECK) {
-                    OutlinedButton(onClick = { ns.adjustDeckSips(pid, -1) }) { Text("-1 Sip") }
-                    OutlinedButton(onClick = { ns.adjustDeckSips(pid, 1) }) { Text("+1 Sip") }
+                    OutlinedButton(onClick = { ns.adjustDeckSips(pid, -1) }) { Text(tr("desk_ns_sip_minus_1")) }
+                    OutlinedButton(onClick = { ns.adjustDeckSips(pid, 1) }) { Text(tr("desk_ns_sip_plus_1")) }
                 } else if (ui.activeDeckType == DeckType.WAYQUEST) {
-                    Button(onClick = { ns.recordWayQuestWinner(pid, 1) }) { Text("Winner +1") }
+                    Button(onClick = { ns.recordWayQuestWinner(pid, 1) }) { Text(tr("desk_ns_winner_plus_1")) }
                 }
             }
         }
@@ -256,7 +256,7 @@ internal fun PartyDecksSection(ui: DesktopNexScoreState, ns: DesktopNexScoreCont
         Button(enabled = !gateBlocked, onClick = { ns.drawDeckCard() }) { Text(tr("desk_ns_draw_card")) }
         OutlinedButton(onClick = { ns.completeDeckCard(false) }) { Text(tr("desk_ns_done_card")) }
         OutlinedButton(onClick = { ns.completeDeckCard(true) }) { Text(tr("desk_ns_skip_card")) }
-        OutlinedButton(enabled = ui.deckCardSubtitle.isNotBlank() && ui.ttsEnabled, onClick = { ns.speakCurrentCard() }) { Text("Speak") }
+        OutlinedButton(enabled = ui.deckCardSubtitle.isNotBlank() && ui.ttsEnabled, onClick = { ns.speakCurrentCard() }) { Text(tr("desk_ns_speak")) }
         OutlinedButton(enabled = ui.deckCanUndo, onClick = { ns.undoDeck() }) { Text(tr("desk_ns_undo")) }
     }
 }
@@ -273,13 +273,13 @@ internal fun DigitalSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControl
     Text("Round ${snap.round} · Phase: ${snap.phase} · Turn: ${ns.playerName(snap.activePlayerId)}", color = DesktopColors.TextPrimary, fontWeight = FontWeight.Medium)
     if (snap.detailText.isNotBlank()) Text(snap.detailText, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     if (ui.selectedDigitalId == "arschloch_digital" && ui.pendingCardSwaps.isNotEmpty()) {
-        Text("Pending Card Swaps", fontWeight = FontWeight.SemiBold, color = DesktopColors.Warning)
+        Text(tr("desk_ns_pending_swaps"), fontWeight = FontWeight.SemiBold, color = DesktopColors.Warning)
         ui.pendingCardSwaps.forEach { sw ->
             Text("${ns.playerName(sw.fromPlayerId)} → ${ns.playerName(sw.toPlayerId)}: ${sw.count} ${if (sw.mustGiveBest) "(best)" else "(any)"}", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextPrimary)
         }
-        Button(onClick = { ns.autoCompleteArschlochSwaps() }) { Text("Auto-Complete Swaps") }
+        Button(onClick = { ns.autoCompleteArschlochSwaps() }) { Text(tr("desk_ns_auto_complete_swaps")) }
     }
-    if (snap.diceValues.isNotEmpty()) Text("Dice: " + snap.diceValues.mapIndexed { i, v -> if (snap.diceHolds.getOrNull(i) == true) "[$v✓]" else "[$v]" }.joinToString(" "), fontFamily = FontFamily.Monospace, color = DesktopColors.Accent)
+    if (snap.diceValues.isNotEmpty()) Text(tr("desk_ns_dice_prefix") + " " + snap.diceValues.mapIndexed { i, v -> if (snap.diceHolds.getOrNull(i) == true) "[$v✓]" else "[$v]" }.joinToString(" "), fontFamily = FontFamily.Monospace, color = DesktopColors.Accent)
     if (snap.handLabels.isNotEmpty()) Text("Hand (${snap.handLabels.size}): ${snap.handLabels.joinToString("  ")}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextPrimary)
     if (snap.actions.isNotEmpty()) {
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -289,11 +289,11 @@ internal fun DigitalSection(ui: DesktopNexScoreState, ns: DesktopNexScoreControl
     ui.digitalScores.forEach { (pid, sc) -> Text("${ns.playerName(pid)}: $sc", fontFamily = FontFamily.Monospace, color = DesktopColors.TextPrimary) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         if (snap.canAdvanceRound) {
-            Button(onClick = { ns.nextDigitalRound() }) { Text("Next Round") }
-            if (ui.selectedDigitalId == "arschloch_digital") OutlinedButton(onClick = { ns.startArschlochSwapPhase() }) { Text("Swap Phase") }
+            Button(onClick = { ns.nextDigitalRound() }) { Text(tr("desk_ns_next_round")) }
+            if (ui.selectedDigitalId == "arschloch_digital") OutlinedButton(onClick = { ns.startArschlochSwapPhase() }) { Text(tr("desk_ns_swap_phase")) }
         }
         Button(onClick = { ns.stepDigitalBotTurn() }) { Text(tr("desk_ns_step_bot")) }
         OutlinedButton(onClick = { ns.resetDigitalGame() }) { Text(tr("desk_ns_reset")) }
-        OutlinedButton(onClick = { ns.saveCurrentDigitalSession() }) { Text("Save Session") }
+        OutlinedButton(onClick = { ns.saveCurrentDigitalSession() }) { Text(tr("desk_ns_save_session")) }
     }
 }

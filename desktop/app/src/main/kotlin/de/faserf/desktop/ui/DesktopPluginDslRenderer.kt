@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.desktop.shell.FaserfEmptyState
 import de.faserf.plugin.PluginUiDocument
 import de.faserf.plugin.PluginUiNode
+import de.faserf.desktop.i18n.tr
 
 /** Renders server-driven [PluginUiDocument] trees produced by third-party plugins or AI Plugin Studio. */
 @Composable
@@ -52,7 +53,7 @@ private fun RenderNode(node: PluginUiNode, onAction: (String, String?) -> Unit) 
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(node.title, fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (node.items.isEmpty()) {
-                    Text("No items yet", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_no_items_yet"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                 } else {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (card in node.items.take(8)) {
@@ -72,7 +73,7 @@ private fun RenderNode(node: PluginUiNode, onAction: (String, String?) -> Unit) 
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 node.title?.let { Text(it, fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 if (node.items.isEmpty()) {
-                    Text("No items yet", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_no_items_yet"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                 } else {
                     for (card in node.items.take(10)) {
                         Text(

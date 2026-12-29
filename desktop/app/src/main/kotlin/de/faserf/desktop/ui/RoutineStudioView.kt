@@ -53,6 +53,7 @@ import de.faserf.desktop.shell.faserfPointerHand
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopHubApiClient
 import kotlinx.coroutines.launch
+import de.faserf.desktop.i18n.tr
 
 /**
  * Desktop Routine Studio v10 view with Routines, Templates & Hermes AI, and Log & Health tabs,
@@ -145,12 +146,12 @@ fun RoutineStudioView(hubApi: DesktopHubApiClient, deviceName: String = "pc") {
             FaserfTooltipBox(text = "Pull latest routines from fleet") {
                 OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { pullFromHub() }) {
                     Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Text("Sync", modifier = Modifier.padding(start = 6.dp), maxLines = 1, softWrap = false)
+                    Text(tr("desk_ui_sync"), modifier = Modifier.padding(start = 6.dp), maxLines = 1, softWrap = false)
                 }
             }
             Button(modifier = Modifier.faserfPointerHand(), onClick = { showCreateDialog = true }) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                Text("New Routine", modifier = Modifier.padding(start = 6.dp), maxLines = 1, softWrap = false)
+                Text(tr("desk_ui_new_routine"), modifier = Modifier.padding(start = 6.dp), maxLines = 1, softWrap = false)
             }
         }
 
@@ -295,13 +296,13 @@ private fun DesktopRoutinesListTab(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                             Button(onClick = { onTestRun(rule, false) }) {
                                 Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Text("Test Run", modifier = Modifier.padding(start = 4.dp), maxLines = 1, softWrap = false)
+                                Text(tr("desk_ui_test_run"), modifier = Modifier.padding(start = 4.dp), maxLines = 1, softWrap = false)
                             }
-                            OutlinedButton(onClick = { onTestRun(rule, true) }) { Text("Dry Run", maxLines = 1, softWrap = false) }
+                            OutlinedButton(onClick = { onTestRun(rule, true) }) { Text(tr("desk_ui_dry_run"), maxLines = 1, softWrap = false) }
                             if (!rule.isPreset) {
                                 TextButton(onClick = { onDelete(rule) }) {
                                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.error)
-                                    Text("Delete", color = palette.error, modifier = Modifier.padding(start = 4.dp))
+                                    Text(tr("desk_delete"), color = palette.error, modifier = Modifier.padding(start = 4.dp))
                                 }
                             }
                         }

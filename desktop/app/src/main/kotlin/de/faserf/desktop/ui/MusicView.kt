@@ -214,7 +214,7 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                         OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = musicCtl::switchCurrentToVideo) {
                             Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Watch Video")
+                            Text(tr("desk_ui_watch_video"))
                         }
                     }
                 }
@@ -227,21 +227,21 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                     }) {
                         Icon(Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Stats")
+                        Text(tr("desk_ui_stats"))
                     }
                 }
                 FaserfTooltipBox(text = "Toggle 10-band EQ & Audio Lab DSP") {
                     OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { musicCtl.setAudioLabOpen(!musicState.audioLabOpen) }) {
                         Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Audio Lab")
+                        Text(tr("desk_ui_audio_lab"))
                     }
                 }
                 FaserfTooltipBox(text = "Start a shareable Music Jam session via expiring link") {
                     Button(modifier = Modifier.faserfPointerHand(), onClick = controller.sharedSessionHost::openCreateDialog) {
                         Icon(Icons.Rounded.Groups, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Start Session")
+                        Text(tr("desk_ui_start_session"))
                     }
                 }
                 if (musicState.pendingOutbox.isNotEmpty()) {
