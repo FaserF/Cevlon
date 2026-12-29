@@ -40,8 +40,8 @@ import de.faserf.wellbeing.WellbeingPreset
 fun ShortsWellbeingAndAlgoTab(
     controller: ShortsHubController,
     state: ShortsHubUiState,
-    onRequestProviderLogin: (ShortProvider) -> Unit,
     onOpenCentralWellbeing: () -> Unit = {},
+    onRequestProviderLogin: (ShortProvider) -> Unit,
 ) {
     val p = state.policy
     Column(
