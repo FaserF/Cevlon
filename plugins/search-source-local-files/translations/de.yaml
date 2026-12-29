@@ -1,0 +1,13 @@
+configuration:
+  enabled:
+    name: "Lokale Dateien & Einstellungen aktivieren"
+    description: "Indiziert lokale Dateien, Kalendereinträge und OS-Einstellungen."
+  include_downloads:
+    name: "Downloads einbeziehen"
+    description: "Dateien im Downloads-Ordner durchsuchen."
+  include_documents:
+    name: "Dokumente einbeziehen"
+    description: "Dateien im Dokumente-Ordner durchsuchen."
+  include_calendar:
+    name: "Kalendereinträge einbeziehen"
+    description: "Anstehende Kalendereinträge durchsuchen."

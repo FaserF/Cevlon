@@ -3469,6 +3469,36 @@
       "issues_url": "https://github.com/FaserF/Cevlon/issues/new?title=%5BPlugin%3A%20wiki-js%5D%20&labels=plugin",
       "my_url": "",
       "app_link": "faserf-app://store/plugin/wiki-js"
+    },
+    "search-source-google": {
+      "latest_version": "1.0.0",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": "Initial release: Google Search & In-App Deep Search"
+        }
+      ]
+    },
+    "search-source-instant-answers": {
+      "latest_version": "1.0.0",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": "Initial release: Instant Answers & Converters"
+        }
+      ]
+    },
+    "search-source-local-files": {
+      "latest_version": "1.0.0",
+      "changelog": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-29",
+          "notes": "Initial release: Local Files, Calendar & System Settings"
+        }
+      ]
     }
   },
   "audio_extensions": {

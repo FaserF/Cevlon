@@ -5,7 +5,7 @@ schema_version: "2.1"
 author: FaserF
 description: "Companion search-source plugin indexing local device files & Downloads, upcoming calendar events, and granular OS system settings deep-links."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-local-files"
-kind: search_source
+kind: system_feature
 category: system
 integration_type: core_system
 iot_class: local_polling
@@ -38,15 +38,14 @@ search:
     - people
   supports_instant_answers: false
   commands:
-    - command: /file
-      scope: files
-      label_en: "Local files & downloads"
-      label_de: "Lokale Dateien & Downloads"
+    - /file
   synonyms:
-    datei: [file, files, download, downloads, ordner]
-    kalender: [calendar, termin, event, schedule]
-    akku: [battery, energie, strom]
-    speicher: [storage, disk, platz]
+    datei: "file,files,download,downloads,ordner"
+    kalender: "calendar,termin,event,schedule"
+    akku: "battery,energie,strom"
+    speicher: "storage,disk,platz"
+actions:
+  search.query: "Search local files, calendar events, and OS settings (fields: query: str)"
 options:
   enabled: true
   include_downloads: true

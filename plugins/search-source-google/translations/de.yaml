@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Google-Suchquelle aktivieren"
+    description: "Stellt Google Web, Autovervollständigung, Lens, Sprache, KI-Modus und In-App-Suche bereit."
+  enable_autocomplete:
+    name: "Autovervollständigung aktivieren"
+    description: "Zeigt Google-Vorschläge mit Pfeil zum Übernehmen an."
+  enable_in_app_chips:
+    name: "In-App-Suchchips aktivieren"
+    description: "Zeigt Chips wie 'In YouTube suchen', Maps, Spotify und Play Store."
