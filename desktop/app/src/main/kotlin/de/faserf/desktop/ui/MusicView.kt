@@ -66,7 +66,8 @@ import de.faserf.desktop.ui.music.MusicRightDockPanel
 import de.faserf.desktop.ui.music.MusicSamplesPanel
 import de.faserf.desktop.ui.music.MusicStatsReplayDialog
 import de.faserf.desktop.ui.music.MusicTogetherPanel
-import de.faserf.desktop.ui.music.MusicVaultPanel
+import de.faserf.desktop.ui.music.DesktopConnectedAccountsPanel
+import de.faserf.desktop.ui.music.DesktopZeroAccountsBanner
 import kotlinx.coroutines.launch
 
 private enum class MusicMainTab(val label: String) {
@@ -91,6 +92,12 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
     val palette = LocalFaserfPalette.current
     val scope = rememberCoroutineScope()
     var activeTab by remember { mutableStateOf(MusicMainTab.DISCOVER) }
+    var linkedAccountCount by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(state.preferences.resolvedMediaHubBaseUrl) {
+        val snap = de.faserf.desktop.state.DesktopAccountsSyncClient(controller.hubApi).fetchStatus()
+        if (snap.ok) linkedAccountCount = snap.connectedCount
+    }
     var query by remember(state.searchQuery) { mutableStateOf(state.searchQuery) }
     val positionMs = (musicState.positionSec * 1000.0).toLong()
 
@@ -102,7 +109,7 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
             FaserfNavItem(MusicMainTab.RADIO.name, MusicMainTab.RADIO.label, Icons.Rounded.Radio),
             FaserfNavItem(MusicMainTab.PODCASTS.name, MusicMainTab.PODCASTS.label, Icons.Rounded.Podcasts),
             FaserfNavItem(MusicMainTab.TOGETHER.name, MusicMainTab.TOGETHER.label, Icons.Rounded.Groups),
-            FaserfNavItem(MusicMainTab.VAULT.name, MusicMainTab.VAULT.label, Icons.Rounded.Key),
+            FaserfNavItem(MusicMainTab.VAULT.name, "Accounts", Icons.Rounded.Key),
         )
     }
 
@@ -281,6 +288,9 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
         )
         }
 
+        if (activeTab == MusicMainTab.DISCOVER && linkedAccountCount == 0) {
+            DesktopZeroAccountsBanner(onOpenAccounts = { activeTab = MusicMainTab.VAULT })
+        }
         if (activeTab == MusicMainTab.DISCOVER) {
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (provider in DesktopMusicProvider.entries) {
@@ -316,7 +326,9 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                     }
                     MusicMainTab.PODCASTS -> MusicPodcastsPanel(state.preferences.resolvedMediaHubBaseUrl, musicCtl)
                     MusicMainTab.TOGETHER -> MusicTogetherPanel(state, musicState, musicCtl)
-                    MusicMainTab.VAULT -> MusicVaultPanel(state, controller)
+                    MusicMainTab.VAULT -> DesktopConnectedAccountsPanel(state, controller) {
+                        if (it.ok) linkedAccountCount = it.connectedCount
+                    }
                 }
             }
 
