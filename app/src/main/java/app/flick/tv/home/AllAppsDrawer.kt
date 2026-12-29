@@ -37,7 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.MaterialTheme as M3Theme
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
@@ -163,9 +162,8 @@ internal fun AllAppsDrawer(
     }
 
     val tileWidth = 142.dp
-    val bgTop = M3Theme.colorScheme.surfaceContainerLow
-    val bgMid = M3Theme.colorScheme.background
-    val bgBottom = M3Theme.colorScheme.surfaceContainerLowest
+    val baseBg = FlickColors.Background
+    val ambientAccent = MaterialTheme.colorScheme.primary
     Box(
         Modifier
             .fillMaxSize()
@@ -176,12 +174,17 @@ internal fun AllAppsDrawer(
                 scaleY = s
                 alpha = 1f - 0.14f * p
             }
-            .background(bgMid)
             .background(
                 Brush.verticalGradient(
-                    0.0f to bgTop,
-                    0.35f to bgMid,
-                    1.0f to bgBottom,
+                    0.0f to baseBg.copy(alpha = 0.84f),
+                    0.45f to baseBg.copy(alpha = 0.88f),
+                    1.0f to baseBg.copy(alpha = 0.94f),
+                ),
+            )
+            .background(
+                Brush.radialGradient(
+                    colors = listOf(ambientAccent.copy(alpha = 0.08f), Color.Transparent),
+                    radius = 920f,
                 ),
             )
             .pointerInput(Unit) { detectTapGestures(onTap = {}) },
@@ -203,13 +206,13 @@ internal fun AllAppsDrawer(
                     Text(
                         stringResource(R.string.ui_all_apps),
                         style = MaterialTheme.typography.headlineMedium,
-                        color = Color.White,
+                        color = FlickColors.Foreground,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         "Long-press OK on any tile to pin, move, inspect, or uninstall.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = M3Theme.colorScheme.onSurfaceVariant,
+                        color = FlickColors.Secondary,
                     )
                 }
                 Text(
@@ -241,13 +244,13 @@ internal fun AllAppsDrawer(
                             .onFocusChanged { chipFocused = it.isFocused },
                         shape = ClickableSurfaceDefaults.shape(CircleShape),
                         colors = ClickableSurfaceDefaults.colors(
-                            containerColor = if (active) Color.White.copy(alpha = 0.20f) else Color.White.copy(alpha = 0.09f),
-                            contentColor = if (active) M3Theme.colorScheme.onSurface else M3Theme.colorScheme.onSurface.copy(alpha = 0.80f),
-                            focusedContainerColor = M3Theme.colorScheme.inverseSurface.copy(alpha = 0.95f),
-                            focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
+                            containerColor = if (active) FlickColors.Foreground.copy(alpha = 0.20f) else FlickColors.Foreground.copy(alpha = 0.09f),
+                            contentColor = if (active) FlickColors.Foreground else FlickColors.Foreground.copy(alpha = 0.80f),
+                            focusedContainerColor = FlickColors.FocusBackground.copy(alpha = 0.95f),
+                            focusedContentColor = FlickColors.FocusForeground,
                         ),
                         border = ClickableSurfaceDefaults.border(
-                            border = if (active) Border(BorderStroke(1.dp, Color.White.copy(alpha = 0.44f)), shape = CircleShape) else Border.None,
+                            border = if (active) Border(BorderStroke(1.dp, FlickColors.Foreground.copy(alpha = 0.44f)), shape = CircleShape) else Border.None,
                             focusedBorder = Border.None,
                         ),
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.0f),
@@ -292,7 +295,7 @@ internal fun AllAppsDrawer(
                             Text(
                                 "${section.title} (${section.apps.size})",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = Color.White,
+                                color = FlickColors.Foreground,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             LazyRow(
@@ -434,10 +437,10 @@ private fun TvAllAppsTile(
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
                         .size(18.dp)
-                        .background(M3Theme.colorScheme.primary.copy(alpha = 0.87f), CircleShape),
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.87f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.PushPin, "Pinned", tint = M3Theme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                    Icon(Icons.Default.PushPin, "Pinned", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
                 }
             }
         }

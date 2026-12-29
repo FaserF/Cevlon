@@ -1,0 +1,16 @@
+configuration:
+  enabled:
+    name: "Sofortantworten aktivieren"
+    description: "Stellt Rechner, Umrechner, Wetter, Live-Wechselkurse, Wörterbuch, Weltzeit und direkte URLs bereit."
+  enable_live_weather:
+    name: "Live-Wetter aktivieren"
+    description: "Ruft Wetterdaten über Open-Meteo mit 15-Minuten-Cache ab."
+  enable_live_fx:
+    name: "Live-Wechselkurse aktivieren"
+    description: "Ruft Wechselkurse über Frankfurter mit Offline-Fallback ab."
+  enable_dictionary:
+    name: "Wörterbuch aktivieren"
+    description: "Ruft Wortdefinitionen über die Free Dictionary API ab."
+  cache_ttl_minutes:
+    name: "Cache-Dauer (Minuten)"
+    description: "Wie lange Live-Sofortantworten lokal zwischengespeichert werden."

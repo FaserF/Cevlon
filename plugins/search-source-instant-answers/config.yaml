@@ -5,7 +5,7 @@ schema_version: "2.1"
 author: FaserF
 description: "Companion search-source plugin providing Calculator, Unit/FX Converter, Open-Meteo Weather, Frankfurter live FX, Free Dictionary, World Clock, and Direct URL open with 15-minute caching and offline fallbacks."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-instant-answers"
-kind: search_source
+kind: system_feature
 category: system
 integration_type: core_system
 iot_class: cloud_polling
@@ -41,10 +41,12 @@ search:
     - system
   supports_instant_answers: true
   synonyms:
-    wetter: [weather, forecast, temperatur]
-    rechner: [calc, calculator, math]
-    zeit: [time, clock, uhrzeit, timezone]
-    definition: [define, meaning, bedeutung, dictionary]
+    wetter: "weather,forecast,temperatur"
+    rechner: "calc,calculator,math"
+    zeit: "time,clock,uhrzeit,timezone"
+    definition: "define,meaning,bedeutung,dictionary"
+actions:
+  search.query: "Evaluate instant answers, calculators, conversions, weather, FX, or world clock (fields: query: str)"
 options:
   enabled: true
   enable_live_weather: true

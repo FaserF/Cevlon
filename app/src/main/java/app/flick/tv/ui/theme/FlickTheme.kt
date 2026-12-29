@@ -1,5 +1,7 @@
 package app.flick.tv.ui.theme
 
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -140,6 +142,20 @@ private fun dynamicMonetColorScheme(context: android.content.Context) = darkColo
     surfaceTint = Color.Transparent,
 )
 
+/** Android TV OS defaults to dark UI even when `isSystemInDarkTheme()` reports false. */
+internal fun resolveFlickDarkTheme(
+    themeMode: MaterialYouThemeMode,
+    systemDark: Boolean,
+    isTv: Boolean,
+): Boolean {
+    if (isTv) return true
+    return when (themeMode) {
+        MaterialYouThemeMode.SYSTEM -> systemDark
+        MaterialYouThemeMode.DARK -> true
+        MaterialYouThemeMode.LIGHT -> false
+    }
+}
+
 @Composable
 fun FlickTheme(
     largeText: Boolean = false,
@@ -151,11 +167,12 @@ fun FlickTheme(
     val styleStore = remember(context) { MaterialYouPrefsStore.get(context) }
     val styleCfg by styleStore.state.collectAsState()
     val systemDark = isSystemInDarkTheme()
-    val isDark = when (styleCfg.themeMode) {
-        MaterialYouThemeMode.SYSTEM -> systemDark
-        MaterialYouThemeMode.DARK -> true
-        MaterialYouThemeMode.LIGHT -> false
+    val isTv = remember(context) {
+        val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+        uiMode == Configuration.UI_MODE_TYPE_TELEVISION ||
+            runCatching { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }.getOrDefault(false)
     }
+    val isDark = resolveFlickDarkTheme(styleCfg.themeMode, systemDark, isTv)
     val (colors, m3Colors) = remember(appearance, useDynamicColor, styleCfg, context, isDark) {
         if (!useDynamicColor) {
             val palette = ThemeCatalog.resolve(appearance).colors
