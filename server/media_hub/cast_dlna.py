@@ -243,7 +243,7 @@ class DlnaCastAdapter:
         key = target_id.removeprefix("dlna:")
         return self._devices.get(key)
 
-    async def discover(self, timeout: float = 2.5) -> list[DlnaDevice]:
+    async def discover(self, timeout: float = 2.5) -> list[DlnaDevice]:  # noqa: ASYNC109
         """Run SSDP M-SEARCH for MediaRenderer:1 and fetch device XML descriptions."""
         loop = asyncio.get_running_loop()
         locations: dict[str, dict[str, str]] = {}
@@ -300,7 +300,7 @@ class DlnaCastAdapter:
         service_ns: str,
         action: str,
         args: dict[str, Any],
-        timeout: float = 5.0,
+        timeout: float = 5.0,  # noqa: ASYNC109
     ) -> tuple[bool, str]:
         if not control_url:
             return False, "Missing controlURL"

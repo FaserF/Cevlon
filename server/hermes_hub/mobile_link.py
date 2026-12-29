@@ -162,7 +162,7 @@ async def dispatch_mobile_command(
     action: str,
     params: dict[str, Any] | None = None,
     device_id: str | None = None,
-    timeout: float = 15.0,
+    timeout: float = 15.0,  # noqa: ASYNC109
 ) -> dict[str, Any]:
     """Send a JSON-RPC command to the connected Android phone via WebSocket."""
     params = params or {}

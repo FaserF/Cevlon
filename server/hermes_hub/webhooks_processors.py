@@ -62,7 +62,7 @@ def verify_webhook_secret(
     return None
 
 
-async def _run_bg_subprocess(cmd: list[str], *, label: str, timeout: float = 60.0) -> None:
+async def _run_bg_subprocess(cmd: list[str], *, label: str, timeout: float = 60.0) -> None:  # noqa: ASYNC109
     try:
         proc = await asyncio.create_subprocess_exec(
             *cmd,

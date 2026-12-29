@@ -69,10 +69,8 @@ def attach_video_feed_routes(
             formats=(resolved or {}).get("formats"),
         )
         preview_stream_url = str(meta.get("preview_stream_url") or "")
-        if format.strip().lower() != "json":
-            if preview_stream_url:
-                return RedirectResponse(url=preview_stream_url, status_code=302)
-            raise HTTPException(status_code=404, detail="No playable preview stream available")
+        if format.strip().lower() != "json" and preview_stream_url:
+            return RedirectResponse(url=preview_stream_url, status_code=302)
         return {
             "ok": True,
             "video_id": vid,

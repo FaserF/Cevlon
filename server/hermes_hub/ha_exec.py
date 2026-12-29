@@ -122,7 +122,7 @@ async def _deliver_telegram(title: str, message: str, deliver: str, thread_id: s
         log.warning("Telegram notify error: %s", exc)
 
 
-async def _run_ssh_command(remote_cmd: str, timeout: int) -> tuple[int, str, str]:
+async def _run_ssh_command(remote_cmd: str, timeout: int) -> tuple[int, str, str]:  # noqa: ASYNC109
     """Execute an allowlisted command on the Oracle VM host via SSH."""
     known_hosts = os.getenv("HA_SSH_KNOWN_HOSTS", os.getenv("HA_EXEC_SSH_KNOWN_HOSTS", "")).strip()
     host_key_opts = (

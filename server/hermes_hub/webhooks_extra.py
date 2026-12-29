@@ -184,7 +184,7 @@ async def whatsapp_webhook(request: web.Request) -> web.Response:
         import sys
         from pathlib import Path
 
-        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")  # noqa: ASYNC240
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
         import world_state_engine

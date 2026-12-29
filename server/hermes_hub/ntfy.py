@@ -25,7 +25,7 @@ async def publish_ntfy(
     tags: list[str] | None = None,
     click_url: str | None = None,
     actions: list[dict[str, str]] | None = None,
-    timeout: float = 8.0,
+    timeout: float = 8.0,  # noqa: ASYNC109
 ) -> bool:
     """Publish a notification to local or remote ntfy server."""
     if not NTFY_URL or not topic:

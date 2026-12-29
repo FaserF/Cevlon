@@ -56,7 +56,7 @@ class MessageBus:
         if handlers:
             await asyncio.gather(*(h(message) for h in handlers), return_exceptions=True)
 
-    async def receive_direct(self, agent_id: str, timeout: float | None = None) -> AgentMessage:
+    async def receive_direct(self, agent_id: str, timeout: float | None = None) -> AgentMessage:  # noqa: ASYNC109
         """Wait for the next direct message for an agent."""
         if timeout:
             return await asyncio.wait_for(self._direct_queues[agent_id].get(), timeout=timeout)

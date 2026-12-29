@@ -7,7 +7,6 @@ import os
 from pathlib import Path
 
 import pytest
-
 from server.security_utils import (
     is_safe_redirect_url,
     redact_for_log,

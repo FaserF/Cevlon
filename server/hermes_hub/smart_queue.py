@@ -157,7 +157,7 @@ class DAGEngine:
             ready_candidates: list[tuple[float, DAGTaskNode, dict[str, Any]]] = []
             now = time.time()
 
-            for node_id, node in list(self.nodes.items()):
+            for _node_id, node in list(self.nodes.items()):
                 if node.status in (NodeStatus.COMPLETED, NodeStatus.CANCELLED, NodeStatus.FAILED):
                     continue
 

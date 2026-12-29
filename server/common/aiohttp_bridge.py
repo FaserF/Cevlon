@@ -15,7 +15,7 @@ from aiohttp import WSMsgType, web
 from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
 from multidict import CIMultiDict, CIMultiDictProxy, MultiDict, MultiDictProxy
-from starlette.websockets import WebSocketDisconnect
+from starlette.websockets import WebSocketDisconnect, WebSocketState
 from yarl import URL
 
 log = logging.getLogger("server.common.aiohttp_bridge")
@@ -367,9 +367,14 @@ def mount_aiohttp_handler(
                 return
             req = AiohttpRequestAdapter(websocket, app_state=app_state, is_ws=True)
             try:
-                await wrapped(req)
+                result = await wrapped(req)
             except web.HTTPException as exc:
-                await websocket.close(code=1008, reason=str(exc.reason or ""))
+                if websocket.application_state == WebSocketState.CONNECTING:
+                    await websocket.close(code=1008, reason=str(exc.reason or ""))
+                return
+            if websocket.application_state == WebSocketState.CONNECTING:
+                code = 1008 if isinstance(result, web.Response) and result.status in (401, 403) else 1011
+                await websocket.close(code=code)
 
         router.add_api_websocket_route(fast_path, _ws_endpoint)
         return

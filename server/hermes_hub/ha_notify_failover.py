@@ -197,7 +197,7 @@ async def _post_telegram_api(
 
 async def drain_outbox_once(db_path: str | None = None, session: aiohttp.ClientSession | None = None) -> int:
     bot_token, path = os.getenv("TELEGRAM_BOT_TOKEN", "").strip(), db_path or _outbox_db_path()
-    if not bot_token or not os.path.isfile(path):
+    if not bot_token or not await asyncio.to_thread(os.path.isfile, path):
         return 0
     delivered = 0
     async with _DRAIN_LOCK:

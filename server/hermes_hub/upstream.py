@@ -218,7 +218,7 @@ class Upstream(OmniRouteMixin, CloudflareMemoryMixin):
             raise UpstreamError(f"Hermes stream failed: {exc}") from exc
 
     # ---------- Paseo MCP (:6767) ----------
-    async def paseo(self, tool: str, arguments: dict | None = None, timeout: float = 30.0) -> dict | list | str:
+    async def paseo(self, tool: str, arguments: dict | None = None, timeout: float = 30.0) -> dict | list | str:  # noqa: ASYNC109
         assert self.http is not None
         self._rpc_id += 1
         effective_timeout = (

@@ -150,7 +150,7 @@ async def get_fleet(_request: web.Request) -> web.Response:
             "draining": False,
             "capabilities": {"name": r["name"], "clis": r["clis"]},
         }
-        for r, is_online in zip(RUNNERS, results)
+        for r, is_online in zip(RUNNERS, results, strict=True)
     ]
     return web.json_response({"offline": False, "runners": runners_list, "tasks": list(TASKS.values())[-50:]})
 
@@ -295,7 +295,7 @@ async def faro_spokesperson(request: web.Request) -> web.Response:
     active_tasks = sum(1 for t in TASKS.values() if t.get("status") == "working")
     completed_tasks = sum(1 for t in TASKS.values() if t.get("status") == "completed")
     probe_results = await asyncio.gather(*[_probe_runner(r["url"]) for r in RUNNERS], return_exceptions=True)
-    online_ids = [r["id"] for r, ok in zip(RUNNERS, probe_results) if ok is True]
+    online_ids = [r["id"] for r, ok in zip(RUNNERS, probe_results, strict=True) if ok is True]
     runners_online = len(online_ids) or sum(1 for r in RUNNERS if r.get("id") in ("primary-node", "build-worker"))
     fleet_summary = (
         f"Fleet status: {len(RUNNERS)} runners registered ({runners_online} online: {', '.join(online_ids) if online_ids else 'Oracle VM, Dell Precision, HA OS'}). "

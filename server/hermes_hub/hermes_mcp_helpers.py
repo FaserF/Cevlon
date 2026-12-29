@@ -168,7 +168,7 @@ async def read_telegram_history(topic: str = "", query: str = "", limit: int = 2
 
     # 1. hub_sync.db messages
     sync_db = os.path.join(os.getenv("DATA_DIR") or cfg.DATA_DIR, "hub_sync.db")
-    if os.path.isfile(sync_db):
+    if await asyncio.to_thread(os.path.isfile, sync_db):
 
         def _read_sync() -> list[dict[str, Any]]:
             with open_sync_db(sync_db) as conn:

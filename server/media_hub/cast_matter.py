@@ -86,7 +86,7 @@ class MatterCastAdapter:
     def get_device(self, target_id: str) -> MatterCastingDevice | None:
         return self._devices.get(target_id.removeprefix("matter:"))
 
-    async def discover(self, timeout: float = 2.0) -> list[MatterCastingDevice]:
+    async def discover(self, timeout: float = 2.0) -> list[MatterCastingDevice]:  # noqa: ASYNC109
         """Browse _matterd._udp. / _matter._tcp. via zeroconf when available."""
         try:
             from zeroconf import ServiceBrowser, ServiceListener, Zeroconf

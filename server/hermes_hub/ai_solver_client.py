@@ -156,7 +156,7 @@ class AISolverClient:
         try:
             import sys
 
-            scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+            scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")  # noqa: ASYNC240
             if scripts_dir not in sys.path:
                 sys.path.insert(0, scripts_dir)
             import compute_dispatcher

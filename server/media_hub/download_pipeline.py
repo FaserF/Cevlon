@@ -187,7 +187,7 @@ async def remux_to_flac_file(
             stderr=asyncio.subprocess.PIPE,
         )
         await asyncio.wait_for(proc.communicate(), timeout=timeout_s)
-        return proc.returncode == 0 and output_path.is_file()
+        return proc.returncode == 0 and await asyncio.to_thread(output_path.is_file)
     except (OSError, TimeoutError) as exc:
         _LOGGER.warning("FLAC remux failed (%s): %s", remux_mode, exc)
         return False

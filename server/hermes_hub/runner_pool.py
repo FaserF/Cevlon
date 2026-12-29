@@ -202,7 +202,7 @@ class RunnerPoolCoordinator:
         reclaimed = 0
 
         # Mark dead runners
-        for r_id, node in list(self.runners.items()):
+        for _r_id, node in list(self.runners.items()):
             if not node.is_alive(self.heartbeat_timeout_sec):
                 node.status = RunnerStatus.OFFLINE
 

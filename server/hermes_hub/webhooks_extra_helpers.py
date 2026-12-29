@@ -92,10 +92,10 @@ async def _run_on_demand_pr_review(repo: str, pr_num: int, pr_url: str, action: 
         import sys
         from pathlib import Path
 
-        root_scripts = str(Path(__file__).resolve().parent.parent / "scripts")
+        root_scripts = str(Path(__file__).resolve().parent.parent / "scripts")  # noqa: ASYNC240
         if root_scripts not in sys.path:
             sys.path.insert(0, root_scripts)
-        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")
+        scripts_dir = str(Path(__file__).resolve().parent.parent / "personal" / "hermes" / "scripts")  # noqa: ASYNC240
         if scripts_dir not in sys.path:
             sys.path.insert(0, scripts_dir)
 

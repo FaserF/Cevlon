@@ -95,7 +95,7 @@ async def collect_raw_topology() -> dict[str, Any]:
         "omni_conns": omni_conns if isinstance(omni_conns, list) else [],
         "hermes_jobs": hermes_jobs.get("jobs", []) if isinstance(hermes_jobs, dict) else [],
         "hermes_sessions": hermes_sess.get("data", []) if isinstance(hermes_sess, dict) else [],
-        "runners": [{**r, "online": bool(ok)} for r, ok in zip(RUNNERS, runner_probes)],
+        "runners": [{**r, "online": bool(ok)} for r, ok in zip(RUNNERS, runner_probes, strict=True)],
         "devices": get_all_devices(),
     }
 

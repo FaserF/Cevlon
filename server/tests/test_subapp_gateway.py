@@ -25,7 +25,11 @@ from server.subapps import (
 def test_catalog_contains_24_virtual_apps_plus_2_plugins() -> None:
     assert len(SUBAPP_CATALOG) == 26
     core = [s for s in SUBAPP_CATALOG if s.has_system_alias and s.category != "PLUGIN"]
-    assert len(core) == 14
+    assert len(core) == 12
+    for embedded_id in ("plugins", "updates"):
+        embedded = find_subapp(embedded_id)
+        assert embedded is not None and embedded.has_system_alias is False
+        assert embedded.web_route == "settings" and embedded.web_tab == "plugins_updates"
     sc = find_subapp("switchcraft")
     assert sc is not None and sc.has_system_alias is True and sc.accent_color_hex == "#D64938"
     assert find_subapp("music") is not None

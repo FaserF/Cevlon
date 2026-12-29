@@ -274,7 +274,7 @@ def query_notifications(
                     "actions_json",
                     "raw_json",
                 )
-                return [dict(zip(cols, r)) for r in cur.fetchall()]
+                return [dict(zip(cols, r, strict=True)) for r in cur.fetchall()]
         except Exception as exc:
             log.debug("PG query_notifications fallback to SQLite: %s", exc)
 

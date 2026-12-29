@@ -26,7 +26,7 @@ logger = logging.getLogger("jarvis.on_demand")
 
 DELL_HOST = os.getenv("DELL_HOST", "127.0.0.1")
 DELL_LAN_HOST = os.getenv("DELL_LAN_HOST", "")
-DELL_MAC = os.getenv("DELL_MAC", "8c:04:ba:0d:87:31")
+DELL_MAC = os.getenv("DELL_MAC", "")
 ORACLE_HOST = os.getenv("ORACLE_HOST", os.getenv("ANDROID_VIRTUAL_HOST", "127.0.0.1"))
 HA_URL = os.getenv("HA_URL", "http://127.0.0.1:8123").rstrip("/")
 

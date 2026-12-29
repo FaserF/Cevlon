@@ -57,7 +57,7 @@ class TestMobileLinkHelpers(AioHTTPTestCase):
         ml, _, _, _ = _load_modules()
         seen_calls: list[tuple[str, dict]] = []
 
-        async def fake_dispatch(action: str, params=None, device_id=None, timeout=15.0):
+        async def fake_dispatch(action: str, params=None, device_id=None, timeout=15.0):  # noqa: ASYNC109
             seen_calls.append((action, dict(params or {})))
             if params and params.get("caller") == "mcp":
                 return {"ok": False, "blocked": True, "status": "TELEGRAM_APPROVAL_REQUIRED"}
@@ -112,7 +112,7 @@ class TestMobileLinkHelpers(AioHTTPTestCase):
         raw_img = b"fake-webp-bytes"
         b64_img = base64.b64encode(raw_img).decode("ascii")
 
-        async def fake_dispatch(action: str, params=None, device_id=None, timeout=15.0):
+        async def fake_dispatch(action: str, params=None, device_id=None, timeout=15.0):  # noqa: ASYNC109
             if action == "photo_get":
                 return {"ok": True, "result": {"data_b64": b64_img, "mime": "image/webp"}}
             if action == "file_write_b64":

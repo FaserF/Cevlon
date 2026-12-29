@@ -85,7 +85,7 @@ class AirPlayCastAdapter:
     def get_device(self, target_id: str) -> AirPlayDevice | None:
         return self._devices.get(target_id.removeprefix("airplay:"))
 
-    async def discover(self, timeout: float = 3.0) -> list[AirPlayDevice]:
+    async def discover(self, timeout: float = 3.0) -> list[AirPlayDevice]:  # noqa: ASYNC109
         """Scan for _airplay._tcp. and _raop._tcp. receivers via pyatv when available."""
         pyatv = _load_pyatv()
         if pyatv is None:

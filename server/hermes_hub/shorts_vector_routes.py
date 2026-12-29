@@ -82,7 +82,7 @@ def _ema_update_vector(current: list[float] | None, item_vec: list[float], weigh
     if not current or len(current) != len(item_vec):
         scaled = [x * weight for x in item_vec]
         return _l2_normalize(scaled)
-    updated = [(c * 0.99) + (v * lr * weight) for c, v in zip(current, item_vec)]
+    updated = [(c * 0.99) + (v * lr * weight) for c, v in zip(current, item_vec, strict=True)]
     return _l2_normalize(updated)
 
 
@@ -273,7 +273,7 @@ def _apply_signal_to_profile(
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
-    return sum(x * y for x, y in zip(a, b))
+    return sum(x * y for x, y in zip(a, b, strict=True))
 
 
 @shorts_vector_routes.post("/api/v1/shorts/vector/signal")

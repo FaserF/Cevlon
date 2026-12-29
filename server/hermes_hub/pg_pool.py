@@ -231,7 +231,7 @@ class WirePGConnection:
         c_final_no_proof = f"c=biws,r={s_nonce}"
         auth_msg = f"{c_first_bare},{s_first},{c_final_no_proof}".encode()
         c_sig = hmac.new(stored_key, auth_msg, hashlib.sha256).digest()
-        c_proof = bytes(a ^ b for a, b in zip(c_key, c_sig))
+        c_proof = bytes(a ^ b for a, b in zip(c_key, c_sig, strict=True))
         c_final = f"{c_final_no_proof},p={base64.b64encode(c_proof).decode('ascii')}".encode()
         self._send_msg(b"p", c_final)
 

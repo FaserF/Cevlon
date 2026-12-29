@@ -7,6 +7,7 @@ Supports:
 - Activity feed notifications via Microsoft Graph (POST /api/teams/activity)
 """
 
+import asyncio
 import hmac
 import json
 import logging
@@ -342,7 +343,7 @@ async def download_teams_package(_request: web.Request) -> web.StreamResponse:
         "/data/HermesTeamsBot.zip",
         "teams-app/HermesTeamsBot.zip",
     ]
-    zip_path = next((p for p in candidate_paths if os.path.isfile(p)), None)
+    zip_path = await asyncio.to_thread(lambda: next((p for p in candidate_paths if os.path.isfile(p)), None))
     if not zip_path:
         return web.Response(text="HermesTeamsBot.zip not found", status=404)
     return web.FileResponse(

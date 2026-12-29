@@ -46,7 +46,7 @@ class GoogleCastExtraAdapter:
         artwork_url: str = "",
         is_live: bool = False,
         position_ms: int = 0,
-        timeout: float = 6.0,
+        timeout: float = 6.0,  # noqa: ASYNC109
     ) -> dict[str, Any]:
         """Play media on Chromecast and verify media_status before reporting success."""
         def _run() -> dict[str, Any]:
@@ -99,7 +99,7 @@ class GoogleCastExtraAdapter:
         hass_url: str,
         dashboard_path: str = "lovelace",
         view_path: str = "0",
-        timeout: float = 6.0,
+        timeout: float = 6.0,  # noqa: ASYNC109
     ) -> dict[str, Any]:
         """Launch Home Assistant Cast app (B12CE3CA) and show a Lovelace view."""
         def _run() -> dict[str, Any]:
@@ -126,7 +126,7 @@ class GoogleCastExtraAdapter:
         payload: dict[str, Any],
         *,
         app_id: str = "",
-        timeout: float = 6.0,
+        timeout: float = 6.0,  # noqa: ASYNC109
     ) -> dict[str, Any]:
         """Launch custom CAF v3 Web Receiver and send a JSON message on the handoff namespace."""
         resolved_app = (app_id or custom_web_receiver_app_id()).strip()
@@ -165,7 +165,7 @@ class GoogleCastExtraAdapter:
         position_ms: int = 0,
         fallback_stream_url: str = "",
         title: str = "YouTube",
-        timeout: float = 6.0,
+        timeout: float = 6.0,  # noqa: ASYNC109
     ) -> dict[str, Any]:
         """Play a YouTube video via native YouTubeController (233637DE) with proxy stream fallback."""
         def _run_native() -> dict[str, Any]:
