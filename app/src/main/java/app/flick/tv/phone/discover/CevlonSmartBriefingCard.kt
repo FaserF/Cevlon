@@ -80,45 +80,45 @@ internal fun CevlonSmartBriefingCard(
 
     FaserfWidgetSurface(
         modifier = modifier.fillMaxWidth(),
-        healthAccent = ambientTint,
-        ambientTint = if (calmMode) null else ambientTint,
+        healthAccent = cs.primary,
+        ambientTint = null,
         isHero = true,
-    ) { _, accent ->
+    ) { _, _ ->
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(
-                modifier = Modifier.size(28.dp).clip(CircleShape).background(accent.copy(alpha = 0.22f)),
+                modifier = Modifier.size(26.dp).clip(CircleShape).background(cs.primaryContainer.copy(alpha = 0.78f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(16.dp))
+                Icon(Icons.Rounded.AutoAwesome, null, tint = cs.onPrimaryContainer, modifier = Modifier.size(15.dp))
             }
             Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = cs.onSurface, modifier = Modifier.weight(1f))
             Text(
                 text = rationale,
-                color = accent,
+                color = cs.onSecondaryContainer,
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .clip(RoundedCornerShape(999.dp))
-                    .background(accent.copy(alpha = 0.16f))
+                    .background(cs.secondaryContainer.copy(alpha = 0.80f))
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             )
         }
 
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (weather != null) {
-                BriefingPill(Icons.Rounded.Cloud, "${weather.temperature}°", accent)
+                BriefingPill(Icons.Rounded.Cloud, "${weather.temperature}°", cs.primary)
             }
             if (nextDepartureLabel.isNotBlank()) {
-                BriefingPill(Icons.Rounded.Train, nextDepartureLabel, Color(0xFF38BDF8))
+                BriefingPill(Icons.Rounded.Train, nextDepartureLabel, cs.primary)
             }
             if (nextEventTitle.isNotBlank()) {
-                BriefingPill(Icons.Rounded.CalendarMonth, nextEventTitle, Color(0xFFA78BFA), Modifier.weight(1f, fill = false))
+                BriefingPill(Icons.Rounded.CalendarMonth, nextEventTitle, cs.secondary, Modifier.weight(1f, fill = false))
             }
             if (activeLights > 0 || (isEvening && haEntities.isNotEmpty())) {
                 BriefingPill(
                     Icons.Rounded.Home,
                     if (german) "$activeLights Lichter" else "$activeLights lights",
-                    Color(0xFF34D399),
+                    cs.primary,
                     onClick = onOpenSmartHome,
                 )
             }

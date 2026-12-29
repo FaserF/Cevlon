@@ -201,63 +201,89 @@ private fun EditorialHeroStoryCard(
     val topicAccent = remember(article.topicId) {
         WidgetStyleResolver.parseHexColor(DirectPublisherRssCatalog.topicAccentHex(article.topicId), Color(0xFF38BDF8))
     }
+    var imageFailed by remember(article.imageUrl) { mutableStateOf(false) }
+    val showImage = article.imageUrl.isNotBlank() && !imageFailed
+    val badgeText = when {
+        article.isBreaking -> if (german) "EILMELDUNG" else "BREAKING"
+        article.reasonLabel.isNotBlank() -> article.reasonLabel
+        else -> NewsTopic.fromId(article.topicId)?.displayLabel(german).orEmpty()
+    }
 
     FaserfWidgetSurface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
         healthAccent = topicAccent,
         isHero = true,
     ) { _, accent ->
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.42f), Color(0xFF0F172A)))),
-        ) {
-            if (article.imageUrl.isNotBlank()) {
+        if (showImage) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(16f / 9f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), Color(0xFF0F172A)))),
+            ) {
                 AsyncImage(
                     model = ImageRequest.Builder(ctx).data(article.imageUrl).crossfade(true).build(),
                     contentDescription = article.title,
                     contentScale = ContentScale.Crop,
+                    onError = { imageFailed = true },
                     modifier = Modifier.fillMaxSize(),
                 )
-            } else {
-                Icon(Icons.Rounded.Newspaper, null, tint = Color.White.copy(alpha = 0.25f), modifier = Modifier.size(48.dp).align(Alignment.Center))
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA0B1020), Color(0xE60B1020)))),
-            )
-            val badgeText = when {
-                article.isBreaking -> if (german) "EILMELDUNG" else "BREAKING"
-                article.reasonLabel.isNotBlank() -> article.reasonLabel
-                else -> NewsTopic.fromId(article.topicId)?.displayLabel(german).orEmpty()
-            }
-            if (badgeText.isNotBlank()) {
-                Text(
-                    text = badgeText,
-                    color = Color.White,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
+                Box(
                     modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (article.isBreaking) Color(0xFFDC2626) else accent.copy(alpha = 0.85f))
-                        .padding(horizontal = 9.dp, vertical = 3.dp),
+                        .fillMaxSize()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA0B1020), Color(0xE60B1020)))),
+                )
+                if (badgeText.isNotBlank()) {
+                    Text(
+                        text = badgeText,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(10.dp)
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (article.isBreaking) Color(0xFFDC2626) else cs.primaryContainer.copy(alpha = 0.92f))
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                    )
+                }
+                Text(
+                    text = article.title,
+                    color = Color.White,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
                 )
             }
-            Text(
-                text = article.title,
-                color = Color.White,
-                fontSize = 17.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Bold,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
-            )
+        } else {
+            // Typographic editorial card when imageUrl is missing or fails to load (no empty 16:9 box).
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (badgeText.isNotBlank()) {
+                    Text(
+                        text = badgeText,
+                        color = if (article.isBreaking) Color(0xFFFCA5A5) else cs.onSecondaryContainer,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(if (article.isBreaking) Color(0xFF7F1D1D).copy(alpha = 0.72f) else cs.secondaryContainer.copy(alpha = 0.80f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp),
+                    )
+                }
+                Text(
+                    text = article.title,
+                    color = cs.onSurface,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (article.summary.isNotBlank()) {
             Text(article.summary, color = cs.onSurfaceVariant, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -293,6 +319,8 @@ private fun MagazineStoryCard(
     val topicAccent = remember(article.topicId) {
         WidgetStyleResolver.parseHexColor(DirectPublisherRssCatalog.topicAccentHex(article.topicId), Color(0xFF38BDF8))
     }
+    var imageFailed by remember(article.imageUrl) { mutableStateOf(false) }
+    val showImage = article.imageUrl.isNotBlank() && !imageFailed
 
     FaserfWidgetSurface(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
@@ -303,30 +331,32 @@ private fun MagazineStoryCard(
                 if (article.isBreaking || article.reasonLabel.isNotBlank()) {
                     Text(
                         text = if (article.isBreaking) (if (german) "EILMELDUNG" else "BREAKING") else article.reasonLabel,
-                        color = if (article.isBreaking) Color(0xFFFCA5A5) else accent,
+                        color = if (article.isBreaking) Color(0xFFFCA5A5) else cs.primary,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                     )
                 }
                 Text(article.title, color = cs.onSurface, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (!showImage && article.summary.isNotBlank()) {
+                    Text(article.summary, color = cs.onSurfaceVariant, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
-            Box(
-                modifier = Modifier
-                    .size(86.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), cs.surfaceContainerHighest.copy(alpha = 0.7f)))),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (article.imageUrl.isNotBlank()) {
+            if (showImage) {
+                Box(
+                    modifier = Modifier
+                        .size(86.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(cs.surfaceContainerHighest.copy(alpha = 0.7f)),
+                    contentAlignment = Alignment.Center,
+                ) {
                     AsyncImage(
                         model = ImageRequest.Builder(ctx).data(article.imageUrl).crossfade(true).build(),
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
+                        onError = { imageFailed = true },
                         modifier = Modifier.fillMaxSize(),
                     )
-                } else {
-                    Icon(Icons.Rounded.Newspaper, null, tint = accent.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
                 }
             }
         }
@@ -361,15 +391,27 @@ private fun StoryMetaFooter(
     var menuOpen by remember { mutableStateOf(false) }
     val rel = remember(article.publishedAtMs, german) { GoogleNewsRssEngine.formatRelativeTime(article.publishedAtMs, german) }
     val favUrl = article.faviconUrl.ifBlank { DirectPublisherRssCatalog.faviconUrlFor(article.url) }
+    var faviconFailed by remember(favUrl) { mutableStateOf(false) }
+    val monogram = remember(article.sourceName) {
+        article.sourceName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "N"
+    }
     val readLabel = if (article.readMinutes > 0) " · ${article.readMinutes} min" else ""
 
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (favUrl.isNotBlank()) {
+        if (favUrl.isNotBlank() && !faviconFailed) {
             AsyncImage(
                 model = ImageRequest.Builder(ctx).data(favUrl).crossfade(true).build(),
                 contentDescription = null,
+                onError = { faviconFailed = true },
                 modifier = Modifier.size(16.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
             )
+        } else {
+            Box(
+                modifier = Modifier.size(16.dp).clip(CircleShape).background(cs.secondaryContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(monogram, color = cs.onSecondaryContainer, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
         }
         Text(
             text = "${article.sourceName}${if (rel.isNotBlank()) " · $rel" else ""}$readLabel",

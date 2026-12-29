@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone.discover
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.flick.tv.weather.WeatherCondition
 import app.flick.tv.weather.WeatherReading
 import app.flick.tv.weather.icon
+import de.faserf.widgetui.FaserfWidgetSurface
 import kotlin.math.roundToInt
 
 /**
@@ -54,19 +54,14 @@ internal fun DiscoverWeatherBentoCard(
 ) {
     val cs = MaterialTheme.colorScheme
     if (weather == null && haWeatherFallback.isBlank()) return
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(24.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.28f)),
+    FaserfWidgetSurface(
         modifier = modifier.fillMaxWidth(),
-    ) {
+        healthAccent = cs.primary,
+        onClick = onClick,
+    ) { _, _ ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Brush.horizontalGradient(listOf(cs.primary.copy(alpha = 0.14f), Color.Transparent)))
-                .padding(horizontal = 16.dp, vertical = if (compact) 12.dp else 16.dp),
-            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 10.dp),
         ) {
             if (weather != null) {
                 Row(

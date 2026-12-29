@@ -394,7 +394,7 @@ fun Modifier.pixelHomeLayer(
     val a = alphaProvider().coerceIn(0f, 1f)
     val s = scaleProvider() * (1f - p * 0.05f)
     scaleX = s; scaleY = s
-    alpha = a * (1f - (p / 0.42f)).coerceIn(0f, 1f)
+    alpha = a * (1f - (p / 0.28f)).coerceIn(0f, 1f)
     translationY = reachOffsetPx() - (p * screenHeightPx * 0.07f)
     compositingStrategy = if (p in 0.002f..0.998f || a < 0.998f) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
 }
@@ -402,7 +402,7 @@ fun Modifier.pixelHomeLayer(
 /** Pixel-staged Drawer scrim skipping GPU draw completely when closed. */
 fun Modifier.pixelDrawerScrim(motion: PhoneDrawerMotion): Modifier =
     drawWithContent { if (motion.currentFraction() > 0.002f) drawContent() }
-        .graphicsLayer { alpha = (motion.currentFraction() / 0.55f).coerceIn(0f, 0.95f) }
+        .graphicsLayer { alpha = (motion.currentFraction() / 0.35f).coerceIn(0f, 1.0f) }
 
 /** Pixel-staged Drawer sheet skipping GPU draw completely when closed. */
 fun Modifier.pixelDrawerSheet(

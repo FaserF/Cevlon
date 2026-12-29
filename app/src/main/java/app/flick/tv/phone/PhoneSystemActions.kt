@@ -70,40 +70,14 @@ object PhoneSystemActions {
             .onFailure { FaserfLogger.w("PhoneSystemActions", "Unable to open accessibility settings", it) }
     }
 
-    fun buildClipRevealOptions(view: View?, bounds: Rect?): Bundle? {
-        // On API 34+ (Android 14–17), let SystemUI Shell Transitions handle app launch,
-        // swipe-to-Recents, and smooth Predictive Back-to-Home natively without override.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
-        if (view == null) return null
-        if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
-            val viewLoc = IntArray(2)
-            val rootLoc = IntArray(2)
-            view.getLocationInWindow(viewLoc)
-            view.rootView?.getLocationInWindow(rootLoc)
-            val offsetX = viewLoc[0] - rootLoc[0]
-            val offsetY = viewLoc[1] - rootLoc[1]
-            val maxW = view.width.coerceAtLeast(1)
-            val maxH = view.height.coerceAtLeast(1)
-            val rawX = (bounds.left - offsetX).roundToInt()
-            val rawY = (bounds.top - offsetY).roundToInt()
-            val x = rawX.coerceIn(0, (maxW - 1).coerceAtLeast(0))
-            val y = rawY.coerceIn(0, (maxH - 1).coerceAtLeast(0))
-            val w = bounds.width.roundToInt().coerceIn(1, (maxW - x).coerceAtLeast(1))
-            val h = bounds.height.roundToInt().coerceIn(1, (maxH - y).coerceAtLeast(1))
-            return runCatching {
-                ActivityOptions.makeClipRevealAnimation(view, x, y, w, h).toBundle()
-            }.getOrElse {
-                runCatching { ActivityOptions.makeScaleUpAnimation(view, x, y, w, h).toBundle() }.getOrNull()
-            }
-        }
-        return runCatching {
-            ActivityOptions.makeCustomAnimation(
-                view.context,
-                R.anim.launcher_app_open_enter,
-                R.anim.launcher_app_open_exit,
-            ).toBundle()
-        }.getOrNull()
-    }
+    fun buildClipRevealOptions(view: View?, bounds: Rect?): Bundle? =
+        de.faserf.designsystem.launcher.PixelAppLaunchTransitions.buildIconLaunchOptions(
+            view = view,
+            anchorRectInRoot = bounds,
+            reducedMotion = false,
+            fallbackEnterAnim = R.anim.launcher_app_open_enter,
+            fallbackExitAnim = R.anim.launcher_app_open_exit,
+        )
 
     fun launchPackageWithReveal(
         context: Context,
@@ -114,6 +88,8 @@ object PhoneSystemActions {
         componentName: String = "",
     ): Boolean {
         if (packageName == context.packageName) return false
+        de.faserf.ecosystem.platform.Android18PlatformCompat.requestHighRefreshSpringBurst(view, targetFps = 120f)
+        val sourceBounds = de.faserf.designsystem.launcher.PixelAppLaunchTransitions.toSourceBounds(bounds)
         val opts = buildClipRevealOptions(view, bounds)
         if (userSerial > 0L) {
             val la = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
@@ -121,9 +97,6 @@ object PhoneSystemActions {
             val comp = componentName.takeIf { it.isNotBlank() }?.let(ComponentName::unflattenFromString)
                 ?: la?.getActivityList(packageName, handle)?.firstOrNull()?.componentName
             if (la != null && comp != null) {
-                val sourceBounds = bounds?.let {
-                    AndroidRect(it.left.roundToInt(), it.top.roundToInt(), it.right.roundToInt(), it.bottom.roundToInt())
-                }
                 return runCatching {
                     la.startMainActivity(comp, handle, sourceBounds, opts)
                     PhoneRecentAppsTracker.recordLaunch(packageName)
@@ -138,6 +111,7 @@ object PhoneSystemActions {
             ?: context.packageManager.getLeanbackLaunchIntentForPackage(packageName)
             ?: return false
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (sourceBounds != null) intent.sourceBounds = sourceBounds
         return runCatching {
             if (opts != null) context.startActivity(intent, opts) else context.startActivity(intent)
             PhoneRecentAppsTracker.recordLaunch(packageName)

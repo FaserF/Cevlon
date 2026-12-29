@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -32,24 +29,22 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import de.faserf.designsystem.components.FaserfModalOverlayScrim
 
 /**
  * Android 17 QPR3 / 18 Beta frosted Home Screen long-press menu featuring a
- * Recent Wallpapers quick-switcher carousel + clean tonal action rows.
+ * Recent Wallpapers quick-switcher carousel + clean tonal action rows with
+ * smooth enter/exit transitions via [FaserfModalOverlayScrim].
  */
 @Composable
 fun PhoneHomeLongPressMenu(
@@ -62,37 +57,34 @@ fun PhoneHomeLongPressMenu(
     onOpenHomeSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    visible: Boolean = true,
     onOpenWidgetTheme: (() -> Unit)? = null,
 ) {
-    var shown by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { shown = true }
-    val scale by animateFloatAsState(
-        targetValue = if (shown) 1f else 0.90f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
-        label = "home_menu_scale",
-    )
     val scheme = MaterialTheme.colorScheme
+    val isDark = scheme.surface.luminance() < 0.45f
     val cardShape = RoundedCornerShape(28.dp)
+    val rimBrush = Brush.verticalGradient(
+        listOf(
+            Color.White.copy(alpha = if (isDark) 0.24f else 0.65f),
+            scheme.outlineVariant.copy(alpha = if (isDark) 0.22f else 0.45f),
+            scheme.outlineVariant.copy(alpha = 0.10f),
+        ),
+    )
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.24f))
-            .clickable(onClick = onDismiss),
+    FaserfModalOverlayScrim(
+        visible = visible,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        scrimAlpha = 0.48f,
         contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth(0.92f)
                 .padding(bottom = 24.dp)
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = scale
-                }
                 .clip(cardShape)
-                .background(scheme.surfaceContainerHigh.copy(alpha = 0.92f))
-                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.30f), cardShape)
+                .background(scheme.surfaceContainerHigh.copy(alpha = 0.96f))
+                .border(1.dp, rimBrush, cardShape)
                 .clickable(enabled = false) {}
                 .padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),

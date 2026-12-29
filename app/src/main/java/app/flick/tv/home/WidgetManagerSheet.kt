@@ -3,6 +3,7 @@ package app.flick.tv.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -88,6 +89,7 @@ internal fun WidgetManagerDialog(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(RoundedCornerShape(999.dp))
+                            .focusable()
                             .clickable(onClick = onDismiss)
                             .padding(6.dp),
                     )

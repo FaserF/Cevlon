@@ -286,8 +286,8 @@ fun PhoneUniversalSearchDrawer(
         }
     }
 
-    val baseAlpha = config.drawerOpacity.coerceIn(0.45f, 1.0f)
-    val backdropTop = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = (baseAlpha * 0.88f).coerceIn(0.38f, 0.96f))
+    val baseAlpha = config.drawerOpacity.coerceIn(0.84f, 1.0f)
+    val backdropTop = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = (baseAlpha * 0.94f).coerceIn(0.80f, 0.98f))
     val backdropBottom = MaterialTheme.colorScheme.surface.copy(alpha = baseAlpha)
     val togglePrivateVault: () -> Unit = {
         handleTogglePrivateVault(context, privateProfile, privateUnlocked, { unlockLauncher.launch(it) }) { privateUnlocked = it }

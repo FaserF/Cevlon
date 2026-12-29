@@ -43,6 +43,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import de.faserf.widgetui.FaserfWidgetSurface
 import androidx.compose.ui.unit.dp
 import app.flick.tv.phone.PhoneQuickToggleController
 import app.flick.tv.phone.PhoneQuickToggleId
@@ -93,13 +94,11 @@ internal fun DiscoverDeviceMonitorCard(
         QuickToggleChipSpec(PhoneQuickToggleId.SYSTEM, if (german) "System" else "System", Icons.Rounded.Settings, false),
     )
 
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.25f)),
+    FaserfWidgetSurface(
         modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        healthAccent = cs.primary,
+    ) { _, _ ->
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Surface(shape = RoundedCornerShape(14.dp), color = cs.surfaceContainerHighest, modifier = Modifier.weight(1f)) {
                     Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

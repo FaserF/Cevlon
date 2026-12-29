@@ -205,6 +205,7 @@ internal fun PhoneIntelligentSearchFeed(
                         badgeCount = badges[entry.packageName]?.count ?: 0,
                         fillCellWidth = true,
                         labelColor = MaterialTheme.colorScheme.onSurface,
+                        themedOverride = config.themedIcons && config.themedDrawerIcons,
                         onClick = { rect -> onHideKeyboard(); onLaunchAppTile(entry, rect) },
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                     )
@@ -312,6 +313,7 @@ private fun resolveArtwork(
                     badgeCount = badges[entry.packageName]?.count ?: 0,
                     fillCellWidth = false,
                     labelColor = MaterialTheme.colorScheme.onSurface,
+                    themedOverride = config.themedIcons && config.themedDrawerIcons,
                     onClick = { _ -> item.onPrimaryAction() },
                     onLongClick = { _ -> },
                 )

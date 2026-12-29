@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -143,13 +144,13 @@ internal fun LivePhoneSmartWidgetContent(
                     )
                 }
                 if (!tempText.isNullOrBlank()) {
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
                         Text(tempText, color = cs.onSurface, fontSize = if (layout.isCompactWidth) 20.sp else 24.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         if (!condText.isNullOrBlank()) {
-                            Text(condText, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
+                            Text(condText, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(bottom = 3.dp))
                         }
                     }
-                    if (tile.spanX >= 3 && effectiveWeather?.hourlySlots?.isNotEmpty() == true) {
+                    if (tile.spanY >= 2 && tile.spanX >= 3 && effectiveWeather?.hourlySlots?.isNotEmpty() == true) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             effectiveWeather.hourlySlots.take(4).forEach { slot ->
                                 Column(
@@ -163,14 +164,16 @@ internal fun LivePhoneSmartWidgetContent(
                         }
                     }
                 } else {
-                    FaserfWidgetStatusBody(
-                        title = if (german) "Keine Live-Daten" else "No weather yet",
-                        subtitle = if (german) "Tippen zum Laden" else "Tap to refresh",
-                        accent = accentOverride ?: meta.accent,
-                        actionLabel = if (!isResizing && !layout.isCompactWidth) (if (german) "Laden" else "Retry") else null,
-                        onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
-                        compact = layout.isCompactWidth,
-                    )
+                    androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
+                        FaserfWidgetStatusBody(
+                            title = if (german) "Kein Wetter" else "No weather yet",
+                            subtitle = if (german) "Tippen zum Laden" else "Tap to refresh",
+                            accent = accentOverride ?: meta.accent,
+                            actionLabel = if (!isResizing && !layout.isCompactWidth) (if (german) "Laden" else "Retry") else null,
+                            onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
+                            compact = layout.isCompactWidth,
+                        )
+                    }
                 }
             }
         }
@@ -228,15 +231,15 @@ internal fun LivePhoneSmartWidgetContent(
                         val rowAccent = transitSeverityColor(summary.severity)
                         val walk = TransitLocationResolver.computeWalkAdvice(dep, walkMin, german)
                         Row(
-                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 3.dp),
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 6.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
                         ) {
                             Text(summary.headline, color = cs.onSurface, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             if (walk.label.isNotBlank() && !layout.isCompactWidth) {
-                                Text(walk.label, color = walkAdviceColor(walk.reachability), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text(walk.label, color = walkAdviceColor(walk.reachability), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                             }
-                            Text(summary.badge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(summary.badge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                         }
                     }
                 } else {
@@ -256,13 +259,15 @@ internal fun LivePhoneSmartWidgetContent(
             val eventLines = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty()
             val todayPill = OsDateTimeFormat.formatShortDate(context, Date()).substringBefore(",")
             if (eventLines.isEmpty() && visual.smartQuietEnabled) {
-                FaserfQuietAmbientStrip(
-                    icon = meta.icon,
-                    label = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
-                    detail = if (german) "Keine Termine" else "Clear schedule",
-                    accent = accentOverride ?: meta.accent,
-                    trailingPill = todayPill,
-                )
+                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    FaserfQuietAmbientStrip(
+                        icon = meta.icon,
+                        label = tile.titleOverride.ifBlank { if (german) "Heute" else "Today" },
+                        detail = if (german) "Keine Termine" else "Clear schedule",
+                        accent = accentOverride ?: meta.accent,
+                        trailingPill = todayPill,
+                    )
+                }
             } else {
                 Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (visual.showHeader) {
@@ -306,13 +311,15 @@ internal fun LivePhoneSmartWidgetContent(
             val count = snapshot?.heroValue?.trim()?.toIntOrNull() ?: 0
             val extras = snapshot?.extraLines?.filter(String::isNotBlank).orEmpty()
             if (count == 0 && extras.isEmpty() && visual.smartQuietEnabled) {
-                FaserfQuietAmbientStrip(
-                    icon = meta.icon,
-                    label = tile.titleOverride.ifBlank { meta.title },
-                    detail = if (german) "Keine Hinweise" else "All clear",
-                    accent = accent,
-                    trailingPill = if (german) "Ruhig" else "Quiet",
-                )
+                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    FaserfQuietAmbientStrip(
+                        icon = meta.icon,
+                        label = tile.titleOverride.ifBlank { meta.title },
+                        detail = if (german) "Keine Hinweise" else "All clear",
+                        accent = accent,
+                        trailingPill = if (german) "Ruhig" else "Quiet",
+                    )
+                }
             } else {
                 Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (visual.showHeader) {
@@ -336,32 +343,68 @@ internal fun LivePhoneSmartWidgetContent(
             val title = tile.titleOverride.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
             val subtitle = snapshot?.subtitle?.takeIf(String::isNotBlank)
                 ?: smartId?.let { widgetFallbackSubtitle(it, german) } ?: meta.subtitle
-            Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (visual.showHeader) {
-                    FaserfUnifiedWidgetHeader(
-                        title = title,
+            val heroVal = snapshot?.heroValue?.trim().orEmpty()
+            val isIdleFleet = id == "FLEET_STATUS" && (heroVal.isBlank() || heroVal == "-" || heroVal == "—") && snapshot?.extraLines.isNullOrEmpty()
+            if (isIdleFleet && visual.smartQuietEnabled) {
+                androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
+                    FaserfQuietAmbientStrip(
                         icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
+                        label = title,
+                        detail = if (german) "Alle Nodes ruhig" else "All idle",
                         accent = accent,
-                        layout = layout,
-                        badge = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null,
-                        freshness = freshness,
-                        updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
-                        showFreshness = visual.showFreshnessBadge,
+                        trailingPill = snapshot?.badge?.takeIf(String::isNotBlank) ?: "IDLE",
                     )
                 }
-                if (!snapshot?.heroValue.isNullOrBlank()) {
-                    Text(snapshot?.heroValue.orEmpty(), color = cs.onSurface, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                } else {
-                    Text(subtitle, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            } else {
+                val hasActions = visual.showQuickActions && smartId != null && snapshot?.actions?.isNotEmpty() == true
+                val displayActions = remember(snapshot?.actions, id, layout.isCompactWidth) {
+                    snapshot?.actions.orEmpty().map { act ->
+                        if (id == "SHIELD_DNS" && layout.isCompactWidth) {
+                            act.copy(label = act.label.removePrefix("Pause ").removePrefix("Pausieren ").trim())
+                        } else act
+                    }
                 }
-                if (visual.showQuickActions && smartId != null && snapshot?.actions?.isNotEmpty() == true) {
-                    FaserfWidgetActionBar(
-                        actions = snapshot.actions,
-                        accent = accent,
-                        onAction = { act -> if (!isResizing) onQuickAction(smartId, act) },
-                    )
-                } else if (!layout.isCompactWidth && snapshot?.metrics?.isNotEmpty() == true) {
-                    FaserfWidgetMetricRow(metrics = snapshot.metrics, accent = accent, maxItems = 2)
+                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(if (layout.isSingleRow) 3.dp else 4.dp)) {
+                    if (visual.showHeader) {
+                        FaserfUnifiedWidgetHeader(
+                            title = title,
+                            icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
+                            accent = accent,
+                            layout = layout,
+                            badge = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null,
+                            freshness = freshness,
+                            updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
+                            showFreshness = visual.showFreshnessBadge,
+                        )
+                    }
+                    if (heroVal.isNotBlank() && heroVal != "-" && heroVal != "—") {
+                        Text(
+                            text = heroVal,
+                            color = cs.onSurface,
+                            fontSize = if (layout.isCompactWidth) 15.sp else 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else {
+                        Text(
+                            text = subtitle,
+                            color = cs.onSurfaceVariant,
+                            fontSize = if (layout.isCompactWidth) 11.sp else 11.5.sp,
+                            maxLines = if (hasActions && layout.isSingleRow) 1 else 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    if (hasActions && smartId != null) {
+                        FaserfWidgetActionBar(
+                            actions = displayActions,
+                            accent = accent,
+                            compact = layout.isCompactWidth,
+                            onAction = { act -> if (!isResizing) onQuickAction(smartId, act) },
+                        )
+                    } else if (!layout.isCompactWidth && snapshot?.metrics?.isNotEmpty() == true) {
+                        FaserfWidgetMetricRow(metrics = snapshot.metrics, accent = accent, maxItems = 2)
+                    }
                 }
             }
         }

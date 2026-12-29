@@ -3,6 +3,7 @@ package app.flick.tv.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -128,7 +129,7 @@ internal fun DeepLinkEntryCard(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .then(if (onRowClick != null) Modifier.clickable(onClick = onRowClick) else Modifier),
+            .then(if (onRowClick != null) Modifier.focusable().clickable(onClick = onRowClick) else Modifier),
     ) {
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(

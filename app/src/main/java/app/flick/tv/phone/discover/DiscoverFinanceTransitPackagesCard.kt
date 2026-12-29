@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone.discover
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.flick.tv.phone.smartspace.PackageDeliveryStatus
 import de.faserf.common.intelligence.FinanceQuote
+import de.faserf.widgetui.FaserfWidgetSurface
 import java.util.Locale
 
 /**
@@ -48,13 +48,11 @@ internal fun DiscoverFinanceTransitPackagesCard(
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (packages.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.25f)),
+            FaserfWidgetSurface(
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                healthAccent = cs.primary,
+            ) { _, _ ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.LocalShipping, null, tint = cs.primary, modifier = Modifier.size(16.dp))
                         Text(if (german) "Pakete & Lieferungen" else "Packages & Deliveries", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -70,13 +68,11 @@ internal fun DiscoverFinanceTransitPackagesCard(
         }
 
         if (quotes.isNotEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-                border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.25f)),
+            FaserfWidgetSurface(
                 modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                healthAccent = cs.primary,
+            ) { _, _ ->
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.ShowChart, null, tint = cs.primary, modifier = Modifier.size(16.dp))
                         Text(if (german) "Watchlist" else "Watchlist", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

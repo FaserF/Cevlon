@@ -3,7 +3,6 @@ package app.flick.tv.phone.discover
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.faserf.common.intelligence.CustomApiCardResult
+import de.faserf.widgetui.FaserfWidgetSurface
 
 /**
  * Renders user-configured REST/JSON status cards plus existing launcher plugin shelves.
@@ -40,19 +40,17 @@ internal fun DiscoverCustomApiCard(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { res ->
                         val accent = runCatching { Color(android.graphics.Color.parseColor(res.spec.accentHex)) }.getOrDefault(cs.primary)
-                        Surface(
+                        FaserfWidgetSurface(
+                            modifier = Modifier.weight(1f),
+                            healthAccent = if (res.ok) accent else cs.error,
                             onClick = {
                                 val target = res.spec.tapUrl.ifBlank { res.spec.url }
                                 if (target.startsWith("http")) {
                                     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(target)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                                 }
                             },
-                            shape = RoundedCornerShape(20.dp),
-                            color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-                            border = BorderStroke(1.dp, if (res.ok) accent.copy(alpha = 0.35f) else cs.error.copy(alpha = 0.35f)),
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        ) { _, _ ->
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(res.spec.title, style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 Text(res.value.ifBlank { "—" }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (res.ok) accent else cs.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 if (res.subtitle.isNotBlank()) {

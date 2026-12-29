@@ -205,6 +205,22 @@ html[data-faserf-oled] {
 }
 .faserf-spatial-card { box-shadow: var(--sh-shadow-spatial-card); }
 .faserf-spatial-hero { box-shadow: var(--sh-shadow-spatial-hero); }
+.faserf-liquid-glass {
+  background: var(--faserf-glass-surface-1, color-mix(in oklch, var(--faserf-surface) 88%, transparent));
+  border: 1px solid var(--faserf-glass-border, color-mix(in oklch, var(--faserf-border) 75%, transparent));
+  backdrop-filter: blur(var(--faserf-glass-blur, 18px)) saturate(1.18);
+  -webkit-backdrop-filter: blur(var(--faserf-glass-blur, 18px)) saturate(1.18);
+  box-shadow: inset 0 1px 0 var(--sh-spatial-rim-top);
+}
+html[data-faserf-theme="oled"] .faserf-liquid-glass,
+html[data-faserf-oled] .faserf-liquid-glass,
+.faserf-low-perf .faserf-liquid-glass,
+.low-perf .faserf-liquid-glass {
+  background: var(--faserf-surface);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none;
+}
 .faserf-spatial-tilt-hover {
   transition: box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }

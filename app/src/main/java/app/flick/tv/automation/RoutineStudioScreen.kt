@@ -3,6 +3,7 @@ package app.flick.tv.automation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -422,6 +423,7 @@ private fun RoutineGlassCard(
             .fillMaxWidth()
             .clip(RoundedCornerShape(FaserfGlass.RadiusLg))
             .let { if (isTv) it.faserfFocus(RoundedCornerShape(FaserfGlass.RadiusLg)) else it }
+            .focusable()
             .clickable(onClick = onOpen),
     ) {
         Row(

@@ -131,8 +131,7 @@ object PhoneIconCache {
         // Guard against genuinely blank/transparent bitmaps while keeping synthesized monochrome glyphs intact.
         val validBitmap = when {
             rendered != null && hasVisibleIconContent(rendered) -> rendered
-            rendered != null -> renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx)
-            else -> renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx)
+            else -> renderFallbackDrawableBitmap(context, entry, providedDrawable ?: fallbackDrawable, shape, targetPx, themed, bgTint, fgTint)
         } ?: return null
 
         val imageBitmap = validBitmap.asImageBitmap()
@@ -141,20 +140,18 @@ object PhoneIconCache {
         return imageBitmap
     }
 
-    /** Samples a 5x5 grid across the icon interior to reject transparent or uniform solid-color bitmaps. */
+    /** Samples a 9x9 grid across the icon interior to reject transparent or uniform solid-color bitmaps. */
     internal fun hasVisibleIconContent(bitmap: Bitmap): Boolean {
         val w = bitmap.width
         val h = bitmap.height
         if (w < 8 || h < 8) return false
         var refColor: Int? = null
-        var opaqueCount = 0
-        for (ix in 1..5) {
-            val x = (w * ix) / 6
-            for (iy in 1..5) {
-                val y = (h * iy) / 6
+        for (ix in 1..9) {
+            val x = (w * ix) / 10
+            for (iy in 1..9) {
+                val y = (h * iy) / 10
                 val px = bitmap.getPixel(x, y)
                 if (Color.alpha(px) < 16) continue
-                opaqueCount++
                 val ref = refColor
                 if (ref == null) {
                     refColor = px
@@ -162,7 +159,7 @@ object PhoneIconCache {
                     val delta = abs(Color.red(px) - Color.red(ref)) +
                         abs(Color.green(px) - Color.green(ref)) +
                         abs(Color.blue(px) - Color.blue(ref))
-                    if (delta > 18) return true
+                    if (delta > 14) return true
                 }
             }
         }
@@ -175,6 +172,9 @@ object PhoneIconCache {
         providedDrawable: Drawable?,
         shape: PhoneIconShape,
         targetPx: Int,
+        themed: Boolean = false,
+        bgTint: Int = 0,
+        fgTint: Int = 0,
     ): Bitmap? {
         val drawable = providedDrawable
             ?: runCatching { context.packageManager.getApplicationIcon(entry.packageName) }.getOrNull()
@@ -184,11 +184,26 @@ object PhoneIconCache {
         val clipPath = AdaptiveAppIconRenderer.buildShapePath(toLauncherShape(shape), targetPx.toFloat())
         canvas.save()
         canvas.clipPath(clipPath)
-        drawable.mutate().apply {
-            alpha = 255
-            colorFilter = null
-            setBounds(0, 0, targetPx, targetPx)
-            draw(canvas)
+        if (themed) {
+            val raw = Bitmap.createBitmap(targetPx, targetPx, Bitmap.Config.ARGB_8888)
+            val rawCanvas = Canvas(raw)
+            drawable.mutate().apply {
+                alpha = 255
+                colorFilter = null
+                setBounds(0, 0, targetPx, targetPx)
+                draw(rawCanvas)
+            }
+            val mono = de.faserf.designsystem.launcher.MonochromeIconSynthesizer.synthesizeMonochromeGlyph(raw, bgTint, fgTint)
+            raw.recycle()
+            canvas.drawBitmap(mono, 0f, 0f, null)
+            mono.recycle()
+        } else {
+            drawable.mutate().apply {
+                alpha = 255
+                colorFilter = null
+                setBounds(0, 0, targetPx, targetPx)
+                draw(canvas)
+            }
         }
         canvas.restore()
         return bitmap.takeIf(::hasVisibleIconContent)

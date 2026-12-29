@@ -344,7 +344,7 @@ fun PhoneAdaptiveIconTile(
                 ),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
             )
         }
     }

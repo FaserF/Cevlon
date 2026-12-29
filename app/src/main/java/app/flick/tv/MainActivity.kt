@@ -297,6 +297,11 @@ class MainActivity : FragmentActivity() {
             return
         }
         setIntent(intent)
+        if (intent.hasExtra(de.faserf.notify.android.RichNotificationRequest.EXTRA_NOTIFICATION_ID)) {
+            val nId = intent.getIntExtra(de.faserf.notify.android.RichNotificationRequest.EXTRA_NOTIFICATION_ID, 0)
+            val nTag = intent.getStringExtra(de.faserf.notify.android.RichNotificationRequest.EXTRA_NOTIFICATION_TAG)
+            de.faserf.notify.android.RichNotificationDispatcher.cancel(this, nId, nTag)
+        }
         ecosystem.handleIncomingIntent(intent)
     }
 

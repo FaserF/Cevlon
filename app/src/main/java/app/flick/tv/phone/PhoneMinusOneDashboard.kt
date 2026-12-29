@@ -4,6 +4,7 @@ package app.flick.tv.phone
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -227,6 +229,15 @@ fun PhoneMinusOneDashboard(
     }
     val displayedArticles = if (selectedNewsFilter == NEWS_FILTER_FOR_YOU) forYouArticles else newsArticles
 
+    val cs = MaterialTheme.colorScheme
+    val hubBackdrop = remember(cs) {
+        Brush.verticalGradient(
+            listOf(
+                cs.surfaceContainerLowest.copy(alpha = 0.80f),
+                cs.surface.copy(alpha = 0.76f),
+            ),
+        )
+    }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
         onRefresh = {
@@ -234,7 +245,7 @@ fun PhoneMinusOneDashboard(
             refreshNonce++
             scope.launch { kotlinx.coroutines.delay(900L); isRefreshing = false }
         },
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize().background(hubBackdrop),
     ) {
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 10.dp else 14.dp),

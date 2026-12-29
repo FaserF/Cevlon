@@ -177,6 +177,7 @@ fun FlickScreen(
     var hasActiveHomeFocus by remember { mutableStateOf(false) }
     var focusLostAtMs by remember { mutableLongStateOf(0L) }
     var reorderingChannelId by remember { mutableStateOf<String?>(null) }
+    var gutterFocused by remember { mutableStateOf(false) }
     var firstFilteredJfId by remember { mutableStateOf<String?>(null) }
 
     val effectiveChannels = remember(channels, rowOrder, hiddenRows, state.previewChannels) {
@@ -410,6 +411,7 @@ fun FlickScreen(
             },
             onMoveToHeader = moveToHeaderWithTopScroll, onMoveOrderChange = { moveOrder = it },
             onCommitMove = { actions.reorderApps(profile.id, moveOrder.filter(byPackage::containsKey)); moving = null },
+            suppressVerticalRowJump = gutterFocused || reorderingChannelId != null,
         )
     }) {
         val rowStartPad = TvLayout.SafeHorizontal + TvLayout.HomeRowPadding
@@ -435,6 +437,7 @@ fun FlickScreen(
             onFinishReorder = { reorderingChannelId = null },
             onOpenChannelManager = onOpenChannelManager,
             onHideChannel = onHideChannel,
+            onGutterFocusChanged = { gutterFocused = it },
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
             rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
             nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,

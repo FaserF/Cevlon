@@ -74,6 +74,22 @@ class NotificationActionReceiver : BroadcastReceiver() {
         if (actionId.isNotBlank()) {
             AutomationRuntimeBridge.dispatchNotificationActionButton(actionId)
             AutomationRuntimeBridge.dispatchCustomBroadcast("faserf.notify.$actionId")
+            if (payload.startsWith("faserf://", true) ||
+                payload.startsWith("faserf-app://", true) ||
+                payload.startsWith("cevlon://", true) ||
+                payload.startsWith("http://", true) ||
+                payload.startsWith("https://", true)
+            ) {
+                val isHttp = payload.startsWith("http://", true) || payload.startsWith("https://", true)
+                val open = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(payload)).apply {
+                    if (!isHttp) setPackage(context.packageName)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                }
+                runCatching { context.startActivity(open) }
+            }
+            if (replyText.isBlank() && hasNotifId) {
+                RichNotificationDispatcher.cancel(context, notifId, tag)
+            }
         }
         if (replyText.isNotBlank()) {
             AutomationRuntimeBridge.dispatchNotification(context.packageName, eventKey)

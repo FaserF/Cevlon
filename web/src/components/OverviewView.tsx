@@ -96,7 +96,7 @@ export function OverviewView({
       </header>
 
       {servicesOpen && upstreamEntries.length > 0 && (
-        <div className="grid grid-cols-1 gap-2.5 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-4 backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-3">
+        <div className="faserf-liquid-glass grid grid-cols-1 gap-2.5 rounded-3xl p-4 sm:grid-cols-2 lg:grid-cols-3">
           {upstreamEntries.map(([name, status]) => (
             <div
               key={name}
@@ -114,7 +114,7 @@ export function OverviewView({
       <CommuteBufferCard />
 
       {/* Now Playing / Continue Listening Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-[var(--faserf-border)] bg-[var(--faserf-surface)] p-5 sm:p-7">
+      <section className="faserf-liquid-glass relative overflow-hidden rounded-3xl p-5 sm:p-7">
         {track?.artwork && (
           <img
             src={track.artwork}

@@ -11,3 +11,4 @@
 | ADR-007 | TV-Mode Inline Previews via Plugin SPI | Accepted | `ADR-007-tv-inline-previews-via-plugin-spi.md` |
 | ADR-008 | Unified Launcher-User Provider Account Hub & Reliable Quick Toggles | Accepted | `ADR-008-unified-provider-account-hub.md` |
 | ADR-009 | Universal Predictive Back & Android 18 Platform Adoption | Accepted | `ADR-009-universal-predictive-back-and-android-18-platform.md` |
+| ADR-010 | Refined Liquid Glass, TV D-Pad Guard, Smart Charset Decoding & Trampoline-Free Notifications | Accepted | `ADR-010-refined-liquid-glass-dpad-charset-and-notify-actions.md` |

@@ -204,7 +204,8 @@ fun PixelPhoneShell(
     }
     val editScaleAnim by animateFloatAsState(if (editMode) 0.90f else 1f, FaserfMotion.spatialSnappy(), label = "phone_edit_scale")
     val reachOffsetPx by animateFloatAsState(if (phoneCfg.oneHandReachability && oneHandPulledDown) screenHeightPx * 0.36f else 0f, FaserfMotion.spatialStandard(), label = "phone_reachability_offset")
-    val backdropLambda = remember(drawerMotion) { { maxOf(drawerMotion.currentFraction(), if (editMode || openFolder != null) 0.55f else 0f) } }
+    val anyTransientOverlay = showHomeMenu || showWidgetPicker || showSmartHomeSheet || showGlobalWidgetTheme || studioTarget != null || openFolder != null || editMode
+    val backdropLambda = remember(drawerMotion, anyTransientOverlay) { { maxOf(drawerMotion.currentFraction(), if (anyTransientOverlay) 0.52f else 0f) } }
     LaunchedEffect(backdropLambda) { onBindBackdropProgressProvider(backdropLambda) }
     BindPhonePagerParallax(pagerState, totalPagerPages, onBindParallaxProvider)
     LaunchedEffect(displayApps, phoneCfg.iconShape, phoneCfg.themedIcons) {
@@ -222,19 +223,23 @@ fun PixelPhoneShell(
         if (entry.packageName.startsWith("virtual.")) onLaunchApp(entry)
         else if (!PhoneSystemActions.launchPackageWithReveal(context, view, rect, entry.packageName, entry.userSerial, entry.componentName)) onLaunchApp(entry)
     }
-    val openInstantSearch: () -> Unit = { oneHandPulledDown = false; searchQuery = ""; drawerMotion.open(); focusSearchTrigger++ }
+    val dismissTransientOverlays: (String) -> Unit = { except ->
+        if (except != "popup") popupTarget = null; if (except != "folder") openFolder = null; if (except != "widgetPicker") showWidgetPicker = false
+        if (except != "smartHome") showSmartHomeSheet = false; if (except != "homeMenu") showHomeMenu = false; if (except != "lockOptIn") showLockOptIn = false
+        if (except != "player") playerExpanded = false; if (except != "moveToPage") moveToPageTarget = null; if (except != "studio") studioTarget = null; if (except != "widgetTheme") showGlobalWidgetTheme = false
+        if (except != "drawer" && drawerMotion.currentFraction() > 0.01f) { searchQuery = ""; keyboard?.hide(); focusManager.clearFocus(); drawerMotion.close() }
+    }
+    val openInstantSearch: () -> Unit = { oneHandPulledDown = false; dismissTransientOverlays("drawer"); searchQuery = ""; drawerMotion.open(); focusSearchTrigger++ }
     LaunchedEffect(homeShortcutVersion) {
         if (homeShortcutVersion > 0) {
-            if (popupTarget != null || openFolder != null || showWidgetPicker || showSmartHomeSheet || showLockOptIn || editMode || resizingWidgetId != null || playerExpanded || oneHandPulledDown || searchQuery.isNotEmpty() || drawerMotion.currentFraction() > 0.01f) {
-                popupTarget = null; openFolder = null; showWidgetPicker = false; showSmartHomeSheet = false; showLockOptIn = false; editMode = false; resizingWidgetId = null; playerExpanded = false; oneHandPulledDown = false
-                if (searchQuery.isNotEmpty()) searchQuery = ""; keyboard?.hide(); focusManager.clearFocus(); drawerMotion.close()
-            }
+            dismissTransientOverlays("")
+            editMode = false; resizingWidgetId = null; oneHandPulledDown = false
             if (pagerState.currentPage != homePagerIndex) pagerState.animateScrollToPage(homePagerIndex)
         }
     }
     val backTarget = resolvePhoneBackTarget(
         hasPopup = popupTarget != null, hasFolder = openFolder != null,
-        hasSheet = showWidgetPicker || showLockOptIn || showSmartHomeSheet || showHomeMenu || playerExpanded || moveToPageTarget != null,
+        hasSheet = showWidgetPicker || showLockOptIn || showSmartHomeSheet || showHomeMenu || playerExpanded || moveToPageTarget != null || studioTarget != null || showGlobalWidgetTheme,
         isDrawerOpen = drawerSettledOpen, isEditOrResize = editMode || resizingWidgetId != null,
         currentPage = pagerState.currentPage, homePage = homePagerIndex,
     )
@@ -243,7 +248,7 @@ fun PixelPhoneShell(
         else when (backTarget) {
             PhoneBackTarget.POPUP -> popupTarget = null
             PhoneBackTarget.FOLDER -> openFolder = null
-            PhoneBackTarget.SHEET -> { showWidgetPicker = false; showLockOptIn = false; showSmartHomeSheet = false; showHomeMenu = false; playerExpanded = false; moveToPageTarget = null }
+            PhoneBackTarget.SHEET -> { showWidgetPicker = false; showLockOptIn = false; showSmartHomeSheet = false; showHomeMenu = false; playerExpanded = false; moveToPageTarget = null; studioTarget = null; showGlobalWidgetTheme = false }
             PhoneBackTarget.DRAWER_OR_SEARCH -> { searchQuery = ""; keyboard?.hide(); focusManager.clearFocus(); drawerMotion.close() }
             PhoneBackTarget.EDIT_OR_RESIZE -> { editMode = false; resizingWidgetId = null }
             PhoneBackTarget.NON_HOME_PAGE -> scope.launch { pagerState.animateScrollToPage(homePagerIndex, animationSpec = FaserfMotion.spatialStandard()) }
@@ -255,7 +260,7 @@ fun PixelPhoneShell(
     val edgePx = with(density) { 20.dp.toPx() }
     // Keep only the system navigation gesture pill excluded so swiping up from Dock/QSB opens the Drawer.
     val bottomPx = maxOf(WindowInsets.navigationBars.getBottom(density).toFloat() + with(density) { 10.dp.toPx() }, with(density) { 28.dp.toPx() })
-    val canStartHomeGesture = { !drawerMotion.isSettledOpen && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet }
+    val canStartHomeGesture = { !drawerMotion.isSettledOpen && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet && !showHomeMenu && !showGlobalWidgetTheme && !showLockOptIn && studioTarget == null && moveToPageTarget == null }
     val dockBlock: @Composable (Boolean) -> Unit = { isRail ->
         PhoneBottomDockAndQsb(
             dockSlots = workspace.dock, appsByPkg = appsByPkg, predictedApps = predictedApps, badges = badges,
@@ -400,7 +405,7 @@ fun PixelPhoneShell(
                                                 onLaunchShortcut = { sc, rect -> oneHandPulledDown = false; PhoneShortcuts.launchPinned(context, sc.packageName, sc.shortcutId, sc.intentUri, view, rect) },
                                                 onLongPressApp = { entry, _, rect -> oneHandPulledDown = false; popupTarget = PhonePopupTarget(entry, rect) },
                                                 onOpenFolder = { folder, rect -> oneHandPulledDown = false; openFolder = PhoneOpenFolderTarget.Grid(folder, rect) },
-                                                onEmptyLongPress = { showHomeMenu = true },
+                                                onEmptyLongPress = { dismissTransientOverlays("homeMenu"); showHomeMenu = true },
                                                 onEmptyDoubleTap = {
                                                     if (oneHandPulledDown) oneHandPulledDown = false else when (phoneCfg.doubleTapAction) {
                                                         PhoneDoubleTapAction.LOCK_SCREEN -> if (!PhoneSystemActions.tryLockScreen()) showLockOptIn = true
@@ -434,7 +439,7 @@ fun PixelPhoneShell(
                                         onMovePage = { from, to -> workspaceStore.update { PhoneWorkspaceOps.movePage(it, from, to) }; pendingScrollPagerPage = to + minusOneOffset },
                                         onSetDefaultHome = { idx -> workspaceStore.update { PhoneWorkspaceOps.setDefaultHomePage(it, idx) } },
                                         onDeletePage = { idx, move -> workspaceStore.update { PhoneWorkspaceOps.removePage(it, idx, effectiveCols, effectiveRows, move) } },
-                                        onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceOps.compactPage(it, p, effectiveCols, effectiveRows) } },
+                                        onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceOps.compactPage(app.flick.tv.phone.PhoneWorkspaceWidgetOps.optimizeCompactWidgetSpans(it), p, effectiveCols, effectiveRows) } },
                                         onWallpapers = { editMode = false; onOpenWallpaperPicker?.invoke() ?: onOpenSettings() },
                                         onWidgets = { editMode = false; widgetFilterPkg = null; showWidgetPicker = true },
                                         onHomeSettings = { editMode = false; onOpenHomeSettings?.invoke() ?: onOpenSettings() },
@@ -455,7 +460,7 @@ fun PixelPhoneShell(
                         modifier = Modifier
                             .fillMaxSize()
                             .pixelDrawerScrim(drawerMotion)
-                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = phoneCfg.drawerOpacity)),
+                            .background(androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = phoneCfg.drawerOpacity.coerceIn(0.84f, 1f))),
                     )
                     PhoneUniversalSearchDrawer(
                         apps = displayApps, suggestedApps = predictedApps, homeControls = homeControls, badges = badges, config = phoneCfg,
@@ -476,7 +481,7 @@ fun PixelPhoneShell(
                         modifier = Modifier.pixelDrawerSheet(drawerMotion, screenHeightPx, { backTarget == PhoneBackTarget.DRAWER_OR_SEARCH }, { backProgress }),
                     )
                     PhoneShellOverlays(context, view, displayApps, appsByPkg, badges, effectivePhoneCfg, workspace, (pagerState.currentPage - minusOneOffset).coerceAtLeast(0), popupTarget, openFolder, showWidgetPicker, widgetFilterPkg, showLockOptIn, prefsStore, workspaceStore, { popupTarget = it }, { openFolder = it }, { widgetFilterPkg = it; showWidgetPicker = true }, { showWidgetPicker = false }, placeWidget, onOpenSettings, { showLockOptIn = false }, launchWithReveal, viewportMetrics.folderColumns, backTarget, { backProgress }, appsByRef, { id, page -> moveToPageTarget = id to page })
-                    if (showHomeMenu) app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { drawerMotion.open() } }, { onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false }, onOpenWidgetTheme = { showGlobalWidgetTheme = true })
+                    app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { dismissTransientOverlays(""); onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { dismissTransientOverlays("widgetPicker"); widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { showHomeMenu = false; kotlinx.coroutines.delay(110); drawerMotion.open() } }, { dismissTransientOverlays(""); onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false }, visible = showHomeMenu, onOpenWidgetTheme = { dismissTransientOverlays("widgetTheme"); showGlobalWidgetTheme = true })
                     moveToPageTarget?.let { (itemId, curPage) -> PhoneMoveToPageDialog(workspace.pageCount, curPage, workspace.defaultHomePage, { p -> workspaceStore.update { PhoneWorkspaceOps.moveItemToPage(it, itemId, p, effectiveCols, effectiveRows) }; pendingScrollPagerPage = p + 1 }, { moveToPageTarget = null }) }
                     PixelPhoneSmartHomeAndCompanionOverlays(scope, ecosystem, cfg, haEntities, weather, dockRootRect?.height ?: 0f, showSmartHomeSheet, { if (backTarget == PhoneBackTarget.SHEET) backProgress else 0f }, { showSmartHomeSheet = true }, onOpenHermes, onOpenMediaHub, onOpenSettings, { showSmartHomeSheet = false })
                     PixelPhoneWidgetStudioHost(studioTarget, showGlobalWidgetTheme, globalWidgetTheme, workspaceStore, prefsStore, isGerman, { studioTarget = null }, { showGlobalWidgetTheme = false }, haEntities = haEntities)

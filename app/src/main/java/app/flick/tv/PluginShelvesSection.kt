@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -313,6 +314,7 @@ private fun QuickHubPill(label: String, icon: ImageVector, onClick: () -> Unit) 
         modifier = Modifier
             .clip(RoundedCornerShape(999.dp))
             .background(Color(0xB80F172A))
+            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,

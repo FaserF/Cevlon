@@ -31,7 +31,7 @@ internal object EcosystemDeepLinkRouter {
             ecosystem.openSurfaceById("settings", standalone = standalone)
             return true
         }
-        if (scheme != "faserf-app" && scheme != "cevlon" && scheme != "smarthome-launcher") return false
+        if (scheme != "faserf" && scheme != "faserf-app" && scheme != "cevlon" && scheme != "smarthome-launcher") return false
         val host = uri.host.orEmpty().ifBlank { uri.pathSegments.firstOrNull().orEmpty() }.lowercase()
         val firstSeg = uri.pathSegments.firstOrNull()?.lowercase().orEmpty()
 

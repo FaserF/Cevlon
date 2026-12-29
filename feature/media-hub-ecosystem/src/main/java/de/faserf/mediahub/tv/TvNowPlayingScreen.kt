@@ -160,7 +160,7 @@ fun TvNowPlayingScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { // tv-touch-backdrop
                         oledBlackout = false
                     },
             )

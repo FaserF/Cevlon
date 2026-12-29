@@ -272,7 +272,7 @@ fun PhoneWidgetPickerSheet(
                             }.getOrDefault(info.provider.packageName)
                         }
                         val spanX = remember(info, gridColumns) { ceil((info.minWidth / 72f)).toInt().coerceIn(1, gridColumns) }
-                        val spanY = remember(info, gridRows) { ceil((info.minHeight / 86f)).toInt().coerceIn(1, gridRows) }
+                        val spanY = remember(info, gridRows) { ceil((info.minHeight / 116f)).toInt().coerceIn(1, gridRows) }
                         val previewBmp by produceState<androidx.compose.ui.graphics.ImageBitmap?>(initialValue = null, info) {
                             value = withContext(Dispatchers.IO) {
                                 runCatching {

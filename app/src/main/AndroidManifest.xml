@@ -232,6 +232,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="faserf" />
                 <data android:scheme="faserf-app" />
                 <data android:scheme="cevlon" />
             </intent-filter>

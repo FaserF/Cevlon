@@ -92,6 +92,7 @@ internal data class FlickHomeRowContext(
     val onFinishReorder: () -> Unit,
     val onOpenChannelManager: (String?) -> Unit,
     val onHideChannel: (String) -> Unit,
+    val onGutterFocusChanged: (Boolean) -> Unit = {},
     val pluginShelves: List<PluginShelf> = emptyList(),
     val onOpenPluginLink: (String) -> Unit = {},
     val pluginQuickBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
@@ -134,17 +135,15 @@ internal fun LazyListScope.renderFlickHomeRows(
             val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
             val baseAlpha = animatedRowAlpha(rowStyle.alpha, "rowAlpha_$itemKey")
             TvChannelRowShell(
-                channel = ch,
-                isReordering = isReorderingThis,
-                showGutter = showGutter,
-                enabled = ctx.backgroundEnabled,
-                isRowActive = isRowActive,
+                channel = ch, isReordering = isReorderingThis, showGutter = showGutter,
+                enabled = ctx.backgroundEnabled, isRowActive = isRowActive,
                 onStartReorder = { ctx.onStartReorder(ch.id) },
                 onMoveDelta = { delta -> ctx.onMoveChannelDelta(ch.id, delta) },
                 onFinishReorder = ctx.onFinishReorder,
                 onEditChannel = { ctx.onOpenChannelManager(ch.id) },
                 onHideChannel = { ctx.onHideChannel(ch.id) },
                 onRowFocused = { ctx.onActiveRowChange(rowKey) },
+                onGutterFocusChanged = ctx.onGutterFocusChanged,
                 modifier = Modifier.fadeBehindHeader(ctx.homeListState, itemKey, ctx.headerBottomPx, baseAlpha, isRowActive),
                 content = body,
             )

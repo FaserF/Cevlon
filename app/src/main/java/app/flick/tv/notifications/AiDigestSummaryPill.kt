@@ -4,6 +4,7 @@ package app.flick.tv.notifications
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -59,6 +60,7 @@ fun AiDigestSummaryPill(
             .clip(LauncherShapeTokens.Pill)
             .background(Color(0x880B1221))
             .border(1.dp, Color(0x5538BDF8), LauncherShapeTokens.Pill)
+            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 11.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,

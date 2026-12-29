@@ -43,9 +43,9 @@ internal fun HermesAiWidgetContent(
     onOpenFleet: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.tertiary
+    val accent = snapshot?.let { widgetHealthAccent(it.health) } ?: cs.primary
     val isNarrow = layout.isCompactWidth
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
         if (visual.showHeader) {
             FaserfUnifiedWidgetHeader(
                 title = tile.titleOverride.ifBlank { if (isNarrow) "Hermes" else "Hermes AI" },
@@ -61,13 +61,13 @@ internal fun HermesAiWidgetContent(
         }
         Row(
             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp))
-                .background(cs.tertiaryContainer.copy(alpha = 0.88f))
+                .background(cs.primaryContainer.copy(alpha = 0.88f))
                 .clickable(enabled = !isResizing) { onAsk() }
                 .padding(horizontal = 12.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
         ) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = cs.onTertiaryContainer, modifier = Modifier.size(14.dp))
+            Icon(Icons.Rounded.AutoAwesome, null, tint = cs.onPrimaryContainer, modifier = Modifier.size(14.dp))
             Text(
                 text = when {
                     isNarrow && german -> "Fragen"
@@ -75,7 +75,7 @@ internal fun HermesAiWidgetContent(
                     german -> "Hermes fragen…"
                     else -> "Ask Hermes…"
                 },
-                color = cs.onTertiaryContainer,
+                color = cs.onPrimaryContainer,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

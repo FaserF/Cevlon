@@ -238,6 +238,7 @@ internal fun PhoneDrawerSearchContent(
                     badgeCount = badges[entry.packageName]?.count ?: 0,
                     fillCellWidth = true,
                     labelColor = MaterialTheme.colorScheme.onSurface,
+                    themedOverride = config.themedIcons && config.themedDrawerIcons,
                     onClick = { rect -> onHideKeyboard(); onLaunchApp(entry, rect) },
                     onLongClick = { rect -> onLongPressApp(entry, rect) },
                     modifier = animMod,

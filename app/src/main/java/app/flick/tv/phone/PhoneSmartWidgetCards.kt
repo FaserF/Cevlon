@@ -250,14 +250,19 @@ private fun SmartHomeWidgetContent(
             )
         }
         if (!haConfigured || featured.isEmpty()) {
-            FaserfWidgetStatusBody(
-                title = if (haConfigured) (if (german) "Keine Favoriten" else "No favorites") else (if (german) "HA verbinden" else "Connect HA"),
-                subtitle = if (german) "Smart Home öffnen" else "Open Smart Home",
-                accent = cs.primary,
-                actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Setup" else "Setup"),
-                onAction = if (!isResizing) onOpen else null,
-                compact = layout.isCompactWidth,
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                FaserfWidgetStatusBody(
+                    title = if (haConfigured) (if (german) "Keine Favoriten" else "No favorites") else (if (german) "HA verbinden" else "Connect HA"),
+                    subtitle = if (german) "Smart Home öffnen" else "Open Smart Home",
+                    accent = cs.primary,
+                    actionLabel = if (haConfigured) (if (german) "Öffnen" else "Open") else (if (german) "Setup" else "Setup"),
+                    onAction = if (!isResizing) onOpen else null,
+                    compact = layout.isCompactWidth,
+                )
+            }
             return@Column
         }
         val cols = if (tile.spanX >= 3) 3 else 2
@@ -327,7 +332,7 @@ private fun NowPlayingWidgetContent(
     val isPlaying = uiState?.isPlaying ?: (bus?.isPlaying == true)
 
     if (title.isBlank()) {
-        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             if (visual.showHeader) {
                 FaserfUnifiedWidgetHeader(
                     title = tile.titleOverride.ifBlank { if (german) "Wiedergabe" else "Now Playing" },
@@ -336,14 +341,19 @@ private fun NowPlayingWidgetContent(
                     layout = layout,
                 )
             }
-            FaserfWidgetStatusBody(
-                title = if (german) "Nichts läuft" else "Nothing playing",
-                subtitle = if (german) "Media Hub" else "Open Media Hub",
-                accent = cs.primary,
-                actionLabel = if (!layout.isCompactWidth) (if (german) "Öffnen" else "Browse") else null,
-                onAction = if (!isResizing) onOpenHub else null,
-                compact = layout.isCompactWidth,
-            )
+            androidx.compose.foundation.layout.Box(
+                modifier = Modifier.fillMaxWidth().weight(1f),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                FaserfWidgetStatusBody(
+                    title = if (german) "Nichts läuft" else "Nothing playing",
+                    subtitle = if (german) "Media Hub" else "Open Media Hub",
+                    accent = cs.primary,
+                    actionLabel = if (!layout.isCompactWidth) (if (german) "Öffnen" else "Browse") else null,
+                    onAction = if (!isResizing) onOpenHub else null,
+                    compact = layout.isCompactWidth,
+                )
+            }
         }
         return
     }
@@ -437,8 +447,22 @@ private fun JellyfinPicksWidgetContent(
                 modifier = Modifier.fillMaxWidth(),
                 itemAspectRatio = 16f / 10f,
             ) { item, imgMod ->
-                if (item.imageUrl.isNotBlank()) {
-                    AsyncImage(model = item.imageUrl, contentDescription = item.title, contentScale = ContentScale.Crop, modifier = imgMod)
+                var posterFailed by remember(item.imageUrl) { mutableStateOf(false) }
+                if (item.imageUrl.isNotBlank() && !posterFailed) {
+                    AsyncImage(
+                        model = item.imageUrl,
+                        contentDescription = item.title,
+                        contentScale = ContentScale.Crop,
+                        onError = { posterFailed = true },
+                        modifier = imgMod,
+                    )
+                } else {
+                    Box(
+                        modifier = imgMod.background(cs.surfaceContainerHighest.copy(alpha = 0.85f)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Movie, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = 0.65f), modifier = Modifier.size(22.dp))
+                    }
                 }
             }
         }

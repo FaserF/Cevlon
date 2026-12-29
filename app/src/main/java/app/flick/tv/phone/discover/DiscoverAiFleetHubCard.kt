@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone.discover
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +30,7 @@ import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FlickApplication
 import de.faserf.hamqtt.digest.NotificationDigestCoordinator
 import de.faserf.hermesjarvis.HermesInsight
+import de.faserf.widgetui.FaserfWidgetSurface
 
 /**
  * AI & Fleet Command Hub card inside Discover+:
@@ -59,15 +59,12 @@ internal fun DiscoverAiFleetHubCard(
         if (agentsCard != null) agentsCard()
 
         if (topDigest != null) {
-            Surface(
-                onClick = { eco?.openOverlay(EcosystemOverlay.AiNotificationHub()) },
-                shape = RoundedCornerShape(20.dp),
-                color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-                border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.28f)),
+            FaserfWidgetSurface(
                 modifier = Modifier.fillMaxWidth(),
-            ) {
+                healthAccent = cs.primary,
+                onClick = { eco?.openOverlay(EcosystemOverlay.AiNotificationHub()) },
+            ) { _, _ ->
                 Row(
-                    modifier = Modifier.padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -82,14 +79,12 @@ internal fun DiscoverAiFleetHubCard(
         }
 
         val lead = briefings.firstOrNull()
-        Surface(
-            onClick = onOpenHermes,
-            shape = RoundedCornerShape(24.dp),
-            color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-            border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.25f)),
+        FaserfWidgetSurface(
             modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            healthAccent = cs.primary,
+            onClick = onOpenHermes,
+        ) { _, _ ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = cs.primary, modifier = Modifier.size(16.dp))
                     Text(

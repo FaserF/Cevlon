@@ -180,6 +180,7 @@ internal fun MainActivityRootContent(
                                 currentFallbackCredit = unifiedWall.currentCredit,
                                 jellyfinRecs = jfRecsForHero,
                                 isIdle = !isPhoneMode && isTvIdle,
+                                isOverlayOpen = ecoOverlay != EcosystemOverlay.None,
                             )
                             val backdropFocus = remember { TvBackdropFocusState() }
                             // Draw-phase providers updated once on mount so 120Hz drags never recompose MainActivity.

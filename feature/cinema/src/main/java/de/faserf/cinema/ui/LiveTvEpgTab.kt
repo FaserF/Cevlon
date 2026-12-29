@@ -3,6 +3,8 @@ package de.faserf.cinema.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -217,11 +219,17 @@ fun LiveTvEpgTab(
                     Row(
                         modifier = Modifier
                             .width(EPG_CHANNEL_COL_WIDTH)
-                            .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) }
-                            .padding(horizontal = 6.dp),
+                            .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(8.dp))
+                                .focusable()
+                                .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) }
+                                .padding(horizontal = 4.dp, vertical = 4.dp),
+                        ) {
                             Text("${ch.number?.let { "$it · " }.orEmpty()}${ch.name}", color = CinemaColors.TextPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(ch.currentProgram?.name ?: "Live", color = CinemaColors.TextMuted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
@@ -241,7 +249,10 @@ fun LiveTvEpgTab(
                     Row(modifier = Modifier.weight(1f).horizontalScroll(hScroll)) {
                         if (programs.isEmpty()) {
                             Surface(
-                                modifier = Modifier.width(totalTimelineWidth.coerceAtMost(240.dp)).clickable { onTuneChannel(ch.serverId, ch.id, ch.name) },
+                                modifier = Modifier
+                                    .width(totalTimelineWidth.coerceAtMost(240.dp))
+                                    .focusable()
+                                    .clickable { onTuneChannel(ch.serverId, ch.id, ch.name) },
                                 shape = RoundedCornerShape(8.dp),
                                 color = CinemaColors.SurfaceElevated,
                             ) {
@@ -259,6 +270,7 @@ fun LiveTvEpgTab(
                                     modifier = Modifier
                                         .width((EPG_DP_PER_MINUTE * durMin.toFloat()) - 2.dp)
                                         .padding(end = 2.dp)
+                                        .focusable()
                                         .clickable { selectedProgram = ch to prog },
                                     shape = RoundedCornerShape(8.dp),
                                     color = if (prog.isLive) CinemaColors.AccentSoft else CinemaColors.SurfaceElevated,

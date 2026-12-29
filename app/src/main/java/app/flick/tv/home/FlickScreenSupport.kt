@@ -166,6 +166,7 @@ internal fun handleFlickHomeKeyEvent(
     onMoveToHeader: (() -> Unit)?,
     onMoveOrderChange: (List<String>) -> Unit,
     onCommitMove: () -> Unit,
+    suppressVerticalRowJump: Boolean = false,
 ): Boolean {
     if (event.type == KeyEventType.KeyDown) onUserActivity()
     if (event.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_SETTINGS) {
@@ -173,7 +174,7 @@ internal fun handleFlickHomeKeyEvent(
         if (event.type == KeyEventType.KeyDown && !child) onOpenSettings()
         return true
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
+    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusUp()) return true
         val atTopRow = activeRowKey == visibleRowKeys.firstOrNull()
         if (onMoveToHeader != null && atTopRow) {
@@ -182,7 +183,7 @@ internal fun handleFlickHomeKeyEvent(
         }
         return false
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
+    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusDown()) return true
         return false
     }

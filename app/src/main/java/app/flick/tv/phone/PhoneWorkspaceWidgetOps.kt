@@ -128,4 +128,32 @@ object PhoneWorkspaceWidgetOps {
         )
         return state.copy(pageCount = maxOf(state.pageCount, page + 1), items = state.items + tile).normalized()
     }
+
+    private val COMPACT_HEIGHT_WIDGET_IDS = setOf(
+        "AT_A_GLANCE",
+        "CALENDAR",
+        "LIVE_UPDATES",
+        "FLEET_STATUS",
+        "MEDIA_NOW_PLAYING",
+    )
+
+    /**
+     * Non-destructively compacts oversized ambient/single-line smart widgets (`spanY > 1`)
+     * down to `spanY = 1` while leaving all icons, folders, and positions untouched.
+     */
+    fun optimizeCompactWidgetSpans(state: PhoneWorkspaceState): PhoneWorkspaceState {
+        var changed = false
+        val updated = state.items.map { item ->
+            if (item is PhoneGridItem.SmartWidgetTile &&
+                item.spanY > 1 &&
+                item.widgetId.uppercase() in COMPACT_HEIGHT_WIDGET_IDS
+            ) {
+                changed = true
+                item.copy(spanY = 1)
+            } else {
+                item
+            }
+        }
+        return if (changed) state.copy(items = updated).normalized() else state
+    }
 }

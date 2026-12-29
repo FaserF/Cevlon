@@ -257,6 +257,12 @@ internal fun buildLauncherHomeGridGroups(
                 },
             ),
             SettingsEntry.Toggle(
+                id = "phone_themed_drawer_icons", title = "Themed Icons in App Drawer",
+                summary = "Keep uniform themed icons in Drawer (off = full-color)", iconKey = "apps",
+                iconTint = SettingsTone.TEAL, checked = cfg.themedDrawerIcons, visibleOn = phoneOnly,
+                onCheckedChange = { v -> store.update { it.copy(themedDrawerIcons = v) } },
+            ),
+            SettingsEntry.Toggle(
                 id = "phone_live_clock_icon", title = "Live Clock Icon",
                 summary = "Show moving real-time hands on the Clock app icon", iconKey = "tune",
                 iconTint = SettingsTone.PRIMARY, checked = cfg.liveClockIconEnabled, visibleOn = phoneOnly,

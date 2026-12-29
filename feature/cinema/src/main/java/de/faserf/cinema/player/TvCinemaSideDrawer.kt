@@ -10,6 +10,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -85,7 +86,7 @@ internal fun TvCinemaSideDrawer(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.45f))
-                .clickable(onClick = onDismiss),
+                .clickable(onClick = onDismiss), // tv-touch-backdrop
         ) {
             AnimatedVisibility(
                 visible = visible,
@@ -106,7 +107,7 @@ internal fun TvCinemaSideDrawer(
                             BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                             RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
                         )
-                        .clickable(enabled = false) {}
+                        .clickable(enabled = false) {} // tv-touch-backdrop
                         .padding(horizontal = 24.dp, vertical = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -297,6 +298,7 @@ private fun TvDrawerPill(
             .background(bg)
             .border(BorderStroke(if (focused) 2.dp else 1.dp, if (focused) Color.White else Color.White.copy(alpha = 0.18f)), shape)
             .onFocusChanged { focused = it.isFocused }
+            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center,
@@ -342,6 +344,7 @@ private fun TvDrawerOptionRow(
                 shape,
             )
             .onFocusChanged { focused = it.isFocused }
+            .focusable()
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.SpaceBetween,

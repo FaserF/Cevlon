@@ -4,6 +4,7 @@ package de.faserf.videohub.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -134,7 +135,7 @@ internal fun VideoHubItemCard(
                             fontSize = 11.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = if (onOpenChannel != null && !isTv) Modifier.clickable(onClick = onOpenChannel) else Modifier,
+                            modifier = if (onOpenChannel != null && !isTv) Modifier.clickable(onClick = onOpenChannel) else Modifier, // tv-touch-backdrop
                         )
                     }
                     if (item.likesCount > 0L || item.dislikesCount > 0L) {
@@ -189,6 +190,7 @@ internal fun VideoHubItemCard(
             modifier = modifier
                 .clip(RoundedCornerShape(VideoHubDesign.CardRadius))
                 .background(VideoHubDesign.CardFill)
+                .focusable()
                 .clickable(onClick = onPlay),
         ) { content() }
     }
@@ -213,7 +215,7 @@ internal fun VideoHubMiniPlayerBar(
     modifier: Modifier = Modifier,
 ) {
     val body: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth().clickable(onClick = onExpand)) {
+        Column(modifier = Modifier.fillMaxWidth().focusable().clickable(onClick = onExpand)) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

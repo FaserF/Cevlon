@@ -5,7 +5,6 @@ import android.content.Intent
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -33,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.faserf.common.CalendarEventItem
 import de.faserf.common.OsDateTimeFormat
+import de.faserf.widgetui.FaserfWidgetSurface
 import java.util.Date
 
 /**
@@ -48,13 +48,11 @@ internal fun DiscoverCalendarAlarmCard(
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
     if (events.isEmpty() && nextAlarmLabel.isBlank()) return
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.25f)),
+    FaserfWidgetSurface(
         modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        healthAccent = cs.primary,
+    ) { _, _ ->
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

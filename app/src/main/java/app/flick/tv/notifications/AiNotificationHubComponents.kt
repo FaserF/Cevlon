@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -64,7 +65,7 @@ internal fun DigestClusterCard(
         shape = LauncherShapeTokens.CardLarge,
         colors = CardDefaults.cardColors(containerColor = Color(0xFF131D31)),
         border = BorderStroke(1.dp, accentColor.copy(alpha = 0.45f)),
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onToggleExpand),
+        modifier = Modifier.fillMaxWidth().focusable().clickable(onClick = onToggleExpand),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(

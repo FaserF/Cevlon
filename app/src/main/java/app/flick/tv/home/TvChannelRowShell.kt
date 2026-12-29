@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -103,10 +104,16 @@ internal fun TvChannelRowShell(
     onEditChannel: () -> Unit,
     onHideChannel: () -> Unit,
     onRowFocused: () -> Unit = {},
+    onGutterFocusChanged: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
     content: @Composable (contentStartPad: Dp) -> Unit,
 ) {
     var gutterFocused by remember { mutableStateOf(false) }
+    val internalReorderFr = remember { FocusRequester() }
+    val reorderFr = reorderFocusRequester ?: internalReorderFr
+    val editFr = remember { FocusRequester() }
+    val hideFr = remember { FocusRequester() }
+    val canHide = channel.id != "your_apps"
     val (targetControlsAlpha, targetWhisperAlpha) = computeChannelGutterAlphas(
         isReordering = isReordering,
         gutterFocused = gutterFocused,
@@ -182,7 +189,13 @@ internal fun TvChannelRowShell(
                     }
                     Column(
                         modifier = Modifier
-                            .onFocusChanged { gutterFocused = it.hasFocus }
+                            .onFocusChanged {
+                                val focused = it.hasFocus
+                                if (gutterFocused != focused) {
+                                    gutterFocused = focused
+                                    onGutterFocusChanged(focused)
+                                }
+                            }
                             .graphicsLayer {
                                 alpha = controlsAlpha
                                 scaleX = controlsScale
@@ -197,7 +210,9 @@ internal fun TvChannelRowShell(
                             active = isReordering,
                             enabled = enabled,
                             idleAlpha = 1f,
-                            modifier = if (reorderFocusRequester != null) Modifier.focusRequester(reorderFocusRequester) else Modifier,
+                            modifier = Modifier
+                                .focusRequester(reorderFr)
+                                .focusProperties { down = editFr },
                             onClick = { if (isReordering) onFinishReorder() else onStartReorder() },
                         )
                         GutterIconButton(
@@ -205,14 +220,23 @@ internal fun TvChannelRowShell(
                             contentDescription = "Customize channel",
                             enabled = enabled && !isReordering,
                             idleAlpha = 1f,
+                            modifier = Modifier
+                                .focusRequester(editFr)
+                                .focusProperties {
+                                    up = reorderFr
+                                    if (canHide) down = hideFr
+                                },
                             onClick = onEditChannel,
                         )
-                        if (channel.id != "your_apps") {
+                        if (canHide) {
                             GutterIconButton(
                                 icon = Icons.Rounded.VisibilityOff,
                                 contentDescription = "Hide channel",
                                 enabled = enabled && !isReordering,
                                 idleAlpha = 1f,
+                                modifier = Modifier
+                                    .focusRequester(hideFr)
+                                    .focusProperties { up = editFr },
                                 onClick = onHideChannel,
                             )
                         }

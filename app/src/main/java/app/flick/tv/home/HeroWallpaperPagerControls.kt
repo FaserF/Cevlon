@@ -83,6 +83,13 @@ class HeroWallpaperBrowseState {
         manualBrowseUntilMs = now + pauseSec.coerceIn(5, 120) * 1000L
     }
 
+    /** Silently advances the hero carousel without flashing indicators or resetting browse pause timers. */
+    fun autoAdvance(itemCount: Int) {
+        if (itemCount <= 1) return
+        direction = 1
+        index = ((index % itemCount) + itemCount + 1) % itemCount
+    }
+
     fun clampTo(itemCount: Int) {
         if (itemCount <= 0) {
             index = 0
@@ -441,9 +448,10 @@ fun rememberHeroWallpaperController(
     currentFallbackCredit: String = "",
     jellyfinRecs: List<JellyfinRecItem> = emptyList(),
     isIdle: Boolean = false,
+    isOverlayOpen: Boolean = false,
 ): HeroWallpaperController {
     val browse = rememberHeroWallpaperBrowseState()
-    val controller = remember(browse) { HeroWallpaperController(browse) { ecoCfg.recManualScrollPauseSec } }
+    val controller = remember(browse) { HeroWallpaperController(browse) { ecoCfg.recManualScrollPauseSec.coerceAtLeast(20) } }
     val recAvailable = ecoCfg.seerrConnected || (ecoCfg.jellyfinUrl.isNotBlank() && ecoCfg.jellyfinApiKey.isNotBlank())
     val isSingleStatic = sourceMode == WallpaperSourceMode.Local || sourceMode == WallpaperSourceMode.Url
     val poolItems = remember(sourceMode, currentFallbackUrl, currentFallbackTitle, currentFallbackCredit) {
@@ -482,18 +490,10 @@ fun rememberHeroWallpaperController(
         }
     }
     CarouselAutoRotateEffect(
-        enabled = !isSingleStatic && !isIdle,
-        itemCount = controller.items.size,
-        intervalSeconds = intervalSeconds,
-        isHighlighted = controller.isHeroHighlighted,
+        enabled = !isSingleStatic && !isIdle && !isOverlayOpen, itemCount = controller.items.size,
+        intervalSeconds = intervalSeconds.coerceAtLeast(15), isHighlighted = controller.isHeroHighlighted,
         remainingPauseMs = browse::remainingPauseMs,
-        onAdvance = {
-            if (controller.items.size > 1) {
-                browse.step(1, controller.items.size, 0)
-            } else {
-                onFallbackAdvance()
-            }
-        },
+        onAdvance = { if (controller.items.size > 1) browse.autoAdvance(controller.items.size) else onFallbackAdvance() },
     )
     return controller
 }

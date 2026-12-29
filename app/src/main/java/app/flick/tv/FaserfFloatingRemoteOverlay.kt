@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -86,7 +87,7 @@ internal fun FaserfFloatingRemoteOverlay(
                 modifier = Modifier
                     .padding(20.dp)
                     .widthIn(min = 264.dp, max = 320.dp)
-                    .clickable(enabled = false, onClick = {}),
+                    .clickable(enabled = false, onClick = {}), // tv-touch-backdrop
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -214,6 +215,7 @@ private fun RemoteKeyCircle(
             .size(44.dp)
             .clip(CircleShape)
             .let { if (isTv) it.faserfFocus(CircleShape, accent = cs.primary) else it }
+            .focusable()
             .clickable(onClick = onClick),
     ) {
         Box(contentAlignment = Alignment.Center) {
