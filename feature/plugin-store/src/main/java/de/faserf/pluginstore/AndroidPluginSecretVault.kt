@@ -6,6 +6,8 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import de.faserf.common.FaserfLogger
 import de.faserf.plugin.PluginSecretVault
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 /**
  * Android [PluginSecretVault] backed by `EncryptedSharedPreferences` (`AES256_SIV` / `AES256_GCM`).
@@ -61,10 +63,18 @@ class AndroidPluginSecretVault(
                     EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
                     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
                 )
+            } catch (e: GeneralSecurityException) {
+                fallbackPrefs(context, prefsName, e)
+            } catch (e: IOException) {
+                fallbackPrefs(context, prefsName, e)
             } catch (e: RuntimeException) {
-                FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; falling back to private prefs", e)
-                context.getSharedPreferences("${prefsName}_fallback", Context.MODE_PRIVATE)
+                fallbackPrefs(context, prefsName, e)
             }
+        }
+
+        private fun fallbackPrefs(context: Context, prefsName: String, cause: Throwable): SharedPreferences {
+            FaserfLogger.w(TAG, "EncryptedSharedPreferences unavailable; falling back to private prefs", cause)
+            return context.getSharedPreferences("${prefsName}_fallback", Context.MODE_PRIVATE)
         }
     }
 }
