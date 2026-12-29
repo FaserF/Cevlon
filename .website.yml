@@ -134,7 +134,7 @@ showcase_tabs:
       subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 69 modular plugins & AI Studio
+        - Unified Store with 78 modular plugins & AI Studio
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
       light_image: docs/assets/screenshots/phone-hermes-apps.webp
       dark_image: docs/assets/screenshots/phone-hermes-apps.webp

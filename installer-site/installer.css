@@ -1,147 +1,404 @@
-/* Installer PWA - Clean Liquid-Glass Styling */
-:root {
-  --faserf-accent: #1d4ed8;
-  --faserf-on-accent: #ffffff;
-  --faserf-surface: #f8f9fa;
-  --faserf-surface-2: #e2e6e9;
-  --faserf-radius-card-outer: 24px;
-  --faserf-radius-card-inner: 4px;
-}
+/* Installer PWA - Liquid-Glass Styling aligned with @faserf/tokens v12 */
+@layer faserf.tokens, faserf.base, faserf.components;
 
-.install-container {
-  max-width: 800px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-family: system-ui, -apple-system, sans-serif;
-}
-
-/* TV Mode specific overrides */
-.install-container[data-ui-mode="tv"] {
-  --faserf-tap-min: 48px;
-  --faserf-radius-card-outer: 32px;
-}
-
-.install-header {
-  text-align: center;
-  margin-bottom: 2rem;
-}
-
-.install-header h1 {
-  font-size: 2rem;
-  margin-bottom: 0.5rem;
-  color: var(--faserf-accent);
-}
-
-.install-header p {
-  color: #6b7280;
-  font-size: 1.1rem;
-}
-
-/* Mode Toggle */
-.mode-options {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: center;
-  margin-top: 1rem;
-}
-
-.mode-btn {
-  padding: 0.75rem 1.5rem;
-  border: 2px solid var(--faserf-surface-2);
-  background: white;
-  color: #374151;
-  border-radius: var(--faserf-radius-card-inner);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.mode-btn:hover {
-  border-color: var(--faserf-accent);
-  color: var(--faserf-accent);
-}
-
-.mode-btn[data-mode][aria-pressed="true"] {
-  background: var(--faserf-accent);
-  color: var(--faserf-on-accent);
-  border-color: var(--faserf-accent);
-}
-
-/* Target Cards */
-.target-cards {
-  display: grid;
-  gap: 1.5rem;
-}
-
-.target-card {
-  background: white;
-  border-radius: var(--faserf-radius-card-outer);
-  padding: 1.5rem;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-  transition: transform 0.2s ease;
-}
-
-.target-card:hover {
-  transform: translateY(-2px);
-}
-
-.target-card h3 {
-  margin: 0 0 0.75rem 0;
-  font-size: 1.25rem;
-  color: #111827;
-}
-
-.target-card p {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-}
-
-/* Buttons */
-.copy-command,
-.download-btn {
-  padding: 0.5rem 1rem;
-  border-radius: var(--faserf-radius-card-inner);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.copy-command {
-  background: var(--faserf-surface-2);
-  border: none;
-  color: #374151;
-}
-
-.copy-command:hover {
-  background: var(--faserf-accent);
-  color: white;
-}
-
-.download-btn {
-  background: var(--faserf-accent);
-  color: white;
-  border: none;
-}
-
-.download-btn:hover {
-  background: #6366f1;
-}
-
-/* Focus rings for TV mode */
-.target-card:focus-within {
-  outline: 3px solid var(--faserf-accent);
-  outline-offset: 2px;
-}
-
-/* Responsive */
-@media (max-width: 640px) {
-  .mode-options {
-    flex-wrap: wrap;
-    justify-content: center;
+@layer faserf.tokens {
+  :root {
+    color-scheme: light dark;
+    --faserf-bg: light-dark(oklch(0.985 0 0), oklch(0.141 0.005 286));
+    --faserf-surface: light-dark(oklch(1 0 0), oklch(0.178 0.006 286));
+    --faserf-surface-2: light-dark(oklch(0.967 0.002 286), oklch(0.21 0.006 286));
+    --faserf-text: light-dark(oklch(0.141 0.005 286), oklch(0.985 0 0));
+    --faserf-text-muted: light-dark(oklch(0.442 0.015 286), oklch(0.712 0.012 286));
+    --faserf-border: light-dark(oklch(0.141 0.005 286 / 0.1), oklch(1 0 0 / 0.1));
+    --faserf-border-strong: light-dark(oklch(0.141 0.005 286 / 0.25), oklch(1 0 0 / 0.22));
+    --faserf-glass-elevated: light-dark(oklch(1 0 0 / 0.92), oklch(0.17 0.015 260 / 0.9));
+    --faserf-glass-blur-heavy: blur(20px) saturate(180%);
+    --faserf-accent: oklch(0.62 0.16 205);
+    --faserf-accent-hover: oklch(0.68 0.16 205);
+    --faserf-on-accent: oklch(0.99 0.005 205);
+    --faserf-focus-ring: light-dark(oklch(0.46 0.16 205), oklch(0.75 0.14 205));
+    --faserf-space-md: 1rem;
+    --faserf-text-sm: clamp(0.84rem, 0.82rem + 0.12vw, 0.875rem);
+    --faserf-radius-card-outer: 24px;
+    --faserf-radius-card-inner: 8px;
+    --faserf-radius-full: 9999px;
+    --faserf-tap-min: 44px;
+    --faserf-nav-height: 4.25rem;
+    --faserf-container-max: 1120px;
+    --faserf-z-sticky: 60;
+    --faserf-duration-base: 200ms;
+    --faserf-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --faserf-shadow-1: 0 2px 10px oklch(0 0 0 / 0.08);
   }
-  
+
+  :root[data-faserf-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  :root[data-faserf-theme="light"] {
+    color-scheme: light;
+  }
+}
+
+@layer faserf.base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--faserf-bg);
+    color: var(--faserf-text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+
+  a {
+    color: var(--faserf-accent);
+  }
+}
+
+@layer faserf.components {
+  .faserf-navbar {
+    position: fixed;
+    inset-inline: 0;
+    top: 0;
+    z-index: var(--faserf-z-sticky);
+    height: calc(var(--faserf-nav-height) + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    display: flex;
+    align-items: center;
+    background: var(--faserf-glass-elevated);
+    border-bottom: 1px solid var(--faserf-border);
+    -webkit-backdrop-filter: var(--faserf-glass-blur-heavy);
+    backdrop-filter: var(--faserf-glass-blur-heavy);
+  }
+
+  .faserf-navbar__shell {
+    width: 100%;
+    max-width: var(--faserf-container-max);
+    margin: 0 auto;
+    padding-inline: max(var(--faserf-space-md), env(safe-area-inset-left, 0px));
+  }
+
+  .faserf-navbar__inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--faserf-space-md);
+  }
+
+  .faserf-navbar__brand {
+    font-weight: 800;
+    font-size: 1.05rem;
+    letter-spacing: -0.02em;
+    color: var(--faserf-text);
+    text-decoration: none;
+    min-height: var(--faserf-tap-min);
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .faserf-navbar__links {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0.25rem;
+    border-radius: var(--faserf-radius-full);
+    border: 1px solid var(--faserf-border);
+    background: var(--faserf-surface-2);
+  }
+
+  .faserf-navbar__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 0.85rem;
+    border-radius: var(--faserf-radius-full);
+    font-size: var(--faserf-text-sm);
+    color: var(--faserf-text-muted);
+    text-decoration: none;
+    transition: background-color var(--faserf-duration-base) var(--faserf-ease-standard),
+      color var(--faserf-duration-base) var(--faserf-ease-standard);
+  }
+
+  .faserf-navbar__link:hover,
+  .faserf-navbar__link:focus-visible {
+    background: var(--faserf-surface);
+    color: var(--faserf-text);
+  }
+
+  .faserf-navbar__actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .faserf-lang-dropdown {
+    position: relative;
+  }
+
+  .faserf-lang-trigger,
+  .faserf-icon-btn {
+    min-height: var(--faserf-tap-min);
+    padding: 0 0.85rem;
+    border-radius: var(--faserf-radius-full);
+    border: 1px solid var(--faserf-border-strong);
+    background: var(--faserf-surface);
+    color: var(--faserf-text);
+    font-size: var(--faserf-text-sm);
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color var(--faserf-duration-base) var(--faserf-ease-standard),
+      background-color var(--faserf-duration-base) var(--faserf-ease-standard);
+  }
+
+  .faserf-lang-trigger:hover,
+  .faserf-icon-btn:hover {
+    border-color: var(--faserf-accent);
+  }
+
+  .faserf-lang-menu {
+    min-width: 140px;
+    margin: 0.4rem 0 0 auto;
+    padding: 0.35rem;
+    border-radius: 14px;
+    border: 1px solid var(--faserf-border-strong);
+    background: var(--faserf-glass-elevated);
+    box-shadow: var(--faserf-shadow-1);
+    color: var(--faserf-text);
+  }
+
+  .faserf-lang-menu:popover-open,
+  .faserf-lang-menu.is-open {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .faserf-lang-menu__item {
+    width: 100%;
+    text-align: left;
+    min-height: 36px;
+    padding: 0.4rem 0.75rem;
+    border: none;
+    border-radius: var(--faserf-radius-card-inner);
+    background: transparent;
+    color: var(--faserf-text);
+    font-size: var(--faserf-text-sm);
+    cursor: pointer;
+  }
+
+  .faserf-lang-menu__item:hover,
+  .faserf-lang-menu__item:focus-visible {
+    background: var(--faserf-surface-2);
+  }
+
+  .faserf-bottom-dock {
+    display: none;
+    position: fixed;
+    inset-inline: 0;
+    bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+    z-index: var(--faserf-z-sticky);
+    justify-content: center;
+    padding-inline: var(--faserf-space-md);
+    pointer-events: none;
+  }
+
+  .faserf-bottom-dock__pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.35rem;
+    border-radius: var(--faserf-radius-full);
+    border: 1px solid var(--faserf-border-strong);
+    background: var(--faserf-glass-elevated);
+    -webkit-backdrop-filter: var(--faserf-glass-blur-heavy);
+    backdrop-filter: var(--faserf-glass-blur-heavy);
+    box-shadow: var(--faserf-shadow-1);
+  }
+
+  .faserf-bottom-dock__item {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--faserf-tap-min);
+    padding: 0 0.85rem;
+    border-radius: var(--faserf-radius-full);
+    color: var(--faserf-text);
+    font-size: var(--faserf-text-sm);
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  .faserf-bottom-dock__item:hover,
+  .faserf-bottom-dock__item:focus-visible {
+    background: var(--faserf-surface-2);
+  }
+
+  .install-container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: calc(var(--faserf-nav-height) + 2rem) 1.5rem 3rem;
+  }
+
+  html[data-ui-mode="tv"] .install-container,
+  .install-container[data-ui-mode="tv"] {
+    --faserf-tap-min: 48px;
+    --faserf-radius-card-outer: 32px;
+    font-size: 1.08rem;
+  }
+
+  .install-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .install-header h1 {
+    font-size: 2rem;
+    margin: 0 0 0.5rem;
+    color: var(--faserf-accent);
+  }
+
+  .install-header p {
+    color: var(--faserf-text-muted);
+    font-size: 1.1rem;
+    margin: 0;
+  }
+
+  .mode-options {
+    display: flex;
+    gap: 0.75rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 1rem 0 2rem;
+  }
+
+  .mode-btn,
+  .copy-command,
+  .download-btn {
+    min-height: var(--faserf-tap-min);
+    padding: 0.6rem 1.15rem;
+    border-radius: var(--faserf-radius-card-inner);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color var(--faserf-duration-base) var(--faserf-ease-standard),
+      border-color var(--faserf-duration-base) var(--faserf-ease-standard),
+      color var(--faserf-duration-base) var(--faserf-ease-standard);
+  }
+
+  .mode-btn {
+    border: 1.5px solid var(--faserf-border-strong);
+    background: var(--faserf-surface);
+    color: var(--faserf-text);
+  }
+
+  .mode-btn:hover,
+  .copy-command:hover {
+    border-color: var(--faserf-accent);
+    color: var(--faserf-accent);
+  }
+
+  .mode-btn[aria-pressed="true"],
+  .download-btn {
+    background: var(--faserf-accent);
+    color: var(--faserf-on-accent);
+    border: 1.5px solid var(--faserf-accent);
+  }
+
+  .download-btn:hover {
+    background: var(--faserf-accent-hover);
+    border-color: var(--faserf-accent-hover);
+  }
+
+  .copy-command {
+    background: var(--faserf-surface-2);
+    border: 1px solid var(--faserf-border-strong);
+    color: var(--faserf-text);
+  }
+
   .target-cards {
-    grid-template-columns: 1fr;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .target-card {
+    background: var(--faserf-surface);
+    border: 1px solid var(--faserf-border);
+    border-radius: var(--faserf-radius-card-outer);
+    padding: 1.5rem;
+    box-shadow: var(--faserf-shadow-1);
+    transition: transform var(--faserf-duration-base) var(--faserf-ease-standard);
+  }
+
+  .target-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .target-card h3 {
+    margin: 0 0 0.65rem;
+    font-size: 1.15rem;
+    color: var(--faserf-text);
+  }
+
+  .target-card p {
+    color: var(--faserf-text-muted);
+    font-size: 0.9rem;
+    margin: 0 0 1rem;
+  }
+
+  :is(button, a):focus-visible,
+  .target-card:focus-within {
+    outline: 3px solid var(--faserf-focus-ring);
+    outline-offset: 2px;
+  }
+
+  .install-footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--faserf-border);
+    text-align: center;
+    color: var(--faserf-text-muted);
+    font-size: var(--faserf-text-sm);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--faserf-accent);
+    color: var(--faserf-on-accent);
+    padding: 0.75rem 1.25rem;
+    border-radius: var(--faserf-radius-card-inner);
+    z-index: 9999;
+    box-shadow: 0 6px 20px oklch(0 0 0 / 0.25);
+    max-width: min(92vw, 600px);
+    text-align: center;
+  }
+
+  @media (max-width: 720px) {
+    .faserf-desktop-nav {
+      display: none;
+    }
+
+    .faserf-bottom-dock {
+      display: flex;
+    }
+
+    .install-container {
+      padding-bottom: 6rem;
+    }
+
+    .target-cards {
+      grid-template-columns: 1fr;
+    }
   }
 }

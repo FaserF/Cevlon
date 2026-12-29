@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
-  "name": "SmartHome Launcher Audio Extensions",
-  "description": "Curated first-party catalog of audio source extensions and companion bridges managed via SmartHome Launcher Store.",
+  "name": "Cevlon Audio Extensions",
+  "description": "Curated first-party catalog of audio source extensions and companion bridges managed via Cevlon Store.",
   "extensions": [
     {
       "id": "spotify-bridge",

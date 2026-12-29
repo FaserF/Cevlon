@@ -29,15 +29,15 @@ order: 1
 
 <div class="wt-doc-shots wt-doc-shots--phone">
   <figure>
-    <img src="assets/screenshots/phone-home.png" alt="Cevlon Android phone home launcher" loading="lazy" />
+    <img src="assets/screenshots/phone-home.webp" alt="Cevlon Android phone home launcher" loading="lazy" />
     <figcaption>Phone Home (M3)</figcaption>
   </figure>
   <figure>
-    <img src="assets/screenshots/phone-store-plugins.png" alt="Cevlon plugin store on Android phone" loading="lazy" />
+    <img src="assets/screenshots/phone-store-plugins.webp" alt="Cevlon plugin store on Android phone" loading="lazy" />
     <figcaption>Store &amp; Plugins</figcaption>
   </figure>
   <figure>
-    <img src="assets/screenshots/phone-tv-remote.png" alt="Cevlon TV remote on Android phone" loading="lazy" />
+    <img src="assets/screenshots/phone-tv-remote.webp" alt="Cevlon TV remote on Android phone" loading="lazy" />
     <figcaption>TV Remote</figcaption>
   </figure>
 </div>

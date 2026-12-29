@@ -24,7 +24,7 @@ order: 10
     <figcaption>Android TV — Home Assistant drawer &amp; live entity controls</figcaption>
   </figure>
   <figure>
-    <img src="assets/screenshots/phone-media.png" alt="Android Phone Media Hub" loading="lazy" />
+    <img src="assets/screenshots/phone-media.webp" alt="Android Phone Media Hub" loading="lazy" />
     <figcaption>Android Phone — Unified Media Hub</figcaption>
   </figure>
 </div>

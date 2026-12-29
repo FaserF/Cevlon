@@ -9,6 +9,7 @@ preflight:
     i18n: true
 keep_local_workflows:
   - build.yml
+  - docker-stacks.yml
   - docker.yml
   - e2e.yml
   - pages.yml

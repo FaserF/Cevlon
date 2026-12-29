@@ -1,51 +1,21 @@
-# Cevlon TV for Switch
+# Cevlon TV for Switch (Theme Specification)
 
-## Overview
+This directory contains **only the theme metadata specification** (`brand-theme.json`) for the external **XorTroll/uLaunch** overlay that styles Nintendo Switch as a **Cevlon Hub** companion.
 
-Cevlon TV is a custom theme and overlay for **XorTroll/uLaunch** that transforms your Nintendo Switch into a **Cevlon Hub** experience. This project integrates **Home Assistant**, **Jellyfin**, and **Cevlon Hub** directly into the uLaunch environment.
+> [!NOTE]
+> No compiled Switch binaries (`.nro` / `.nsp`), `apply_overlay.sh` scripts, or bundled uLaunch assets live in this repository directory. Build artifacts and overlay packages are produced/managed externally alongside [XorTroll/uLaunch](https://github.com/XorTroll/uLaunch).
 
-### Features
+## Contents
 
-- **Cevlon TV Theme**: Dark glass UI with accent color `#38BDF8`.
-- **Home Assistant Integration**: Toggle states, fetch entity statuses.
-- **Jellyfin Integration**: View and interact with media items.
-- **Standalone Launcher**: Optional standalone `cevlon-tv.nro` for direct use.
-- **uManager Toggle**: One-click toggle for uLaunch replacement.
+- `brand-theme.json` — Theme identity, version, author, GPL-2.0 license, and dark-glass accent (`#38BDF8`) consumed by external uLaunch overlay tooling.
 
-### Setup
+## External Setup Summary
 
-1. **Install uLaunch** (from [XorTroll/uLaunch](https://github.com/XorTroll/uLaunch))
-2. **Apply Overlay**
+1. Install [XorTroll/uLaunch](https://github.com/XorTroll/uLaunch) on your Switch.
+2. Apply your external Cevlon overlay bundle built from `brand-theme.json`.
+3. Configure your external overlay's `sdmc:/config/cevlon/config.json` with your Hub, Home Assistant, and Jellyfin URLs and tokens.
 
-   ```bash
-   cd /sdmc/config/cevlon
-   ./apply_overlay.sh
-   ```
+## License
 
-3. **Configure `config.json`**
-   Edit `sdmc:/config/cevlon/config.json` with your Hub/HA/Jellyfin URLs and tokens.
-
-### Credits & Thanks
-
-- **XorTroll/uLaunch** ([GPL-2.0 License](https://github.com/XorTroll/uLaunch)) for the base launcher.
-- **Cevlon Team** for the Hub and UI inspiration.
-
-### Standalone vs. uLaunch Replacement
-
-- **Standalone (`cevlon-tv.nro`)**
-  - Runs as an alternative launcher alongside the stock HOME Menu.
-  - No uLaunch dependencies.
-
-- **uLaunch Replacement (`Cevlon-Switch-Launcher-uLaunch-v<VER>.zip`)**
-  - Replaces the uLaunch environment with the Cevlon theme.
-  - Includes `uManager` for one-click toggling between uLaunch and standalone.
-
-### License
-
-This project is licensed under **GPL-3.0-only** and includes the **XorTroll/uLaunch** theme under **GPL-2.0**.
-
-### Troubleshooting
-
-- Ensure `SWITCH_PROD_KEYS` is set for `.nsp` builds.
-- Verify `sdmc:/config/cevlon/config.json` contains valid Hub/HA/Jellyfin URLs and tokens.
-- If using the standalone `.nro`, ensure it is placed in `sdmc:/switch/` or `sdmc:/atmosphere/contents/`.
+- Theme specification (`brand-theme.json`): **GPL-2.0** (matching upstream **XorTroll/uLaunch**).
+- Cevlon repository: **GPL-3.0-only**.

@@ -8,7 +8,7 @@ order: 30
 # Cinema, Music, Video, Cast & Per-ABI Packaging
 
 <div class="wt-doc-shots">
-  <figure><img src="assets/screenshots/phone-music.png" alt="Cevlon Music Hub" loading="lazy" /><figcaption>Native Music Hub &amp; queue</figcaption></figure>
+  <figure><img src="assets/screenshots/phone-music.webp" alt="Cevlon Music Hub" loading="lazy" /><figcaption>Native Music Hub &amp; queue</figcaption></figure>
   <figure><img src="assets/screenshots/web-media-dark.webp" alt="Cevlon Web Media Hub" loading="lazy" /><figcaption>Web Media Hub (Cinema &amp; Live TV)</figcaption></figure>
 </div>
 

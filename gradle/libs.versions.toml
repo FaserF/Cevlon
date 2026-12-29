@@ -162,6 +162,7 @@ faserf-issue-reporter-core = { module = "de.faserf:issue-reporter-core", version
 faserf-media-core = { module = "de.faserf:media-core", version.ref = "faserfRepoTemplate" }
 faserf-messaging-hub-core = { module = "de.faserf:messaging-hub-core", version.ref = "faserfRepoTemplate" }
 faserf-mini-os-kernel = { module = "de.faserf:mini-os-kernel", version.ref = "faserfRepoTemplate" }
+faserf-network-core = { module = "de.faserf:network-core", version.ref = "faserfRepoTemplate" }
 faserf-nexscore-core = { module = "de.faserf:nexscore-core", version.ref = "faserfRepoTemplate" }
 faserf-notify-android = { module = "de.faserf:notify-android", version.ref = "faserfRepoTemplate" }
 faserf-notify-core = { module = "de.faserf:notify-core", version.ref = "faserfRepoTemplate" }
