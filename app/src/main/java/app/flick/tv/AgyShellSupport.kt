@@ -209,7 +209,7 @@ internal fun AgyTvHomeShelfHost(
 ) {
     if (!ecoCfg.agyPluginEnabled) return
     val agyState by ecosystem.agyController.state.collectAsStateWithLifecycle()
-    val sessions = agyState.snapshot.sessions
+    val sessions = agyState.sessions
     if (sessions.isEmpty()) return
     de.faserf.antigravity.ui.AgyTvHomeShelf(
         sessions = sessions,

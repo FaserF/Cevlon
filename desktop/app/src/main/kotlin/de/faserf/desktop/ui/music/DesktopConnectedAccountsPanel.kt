@@ -34,7 +34,7 @@ import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopDeviceFlowStart
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.ui.DesktopColors
-import de.faserf.desktop.ui.FaserfGlassCard
+import de.faserf.desktop.shell.FaserfGlassCard
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.awt.Desktop
