@@ -57,7 +57,7 @@ object PhoneAppAiCategorizer {
 
     private val ALLOWED_CATEGORY_NAMES: List<String> =
         PhoneAppCategory.entries
-            .filter { it != PhoneAppCategory.ALL && it != PhoneAppCategory.INTEGRATED }
+            .filter { it != PhoneAppCategory.ALL && it != PhoneAppCategory.OTHER }
             .map { it.name }
 
     /** Loads cached AI categories into [overrides] on IO without making any network call. */
@@ -152,7 +152,7 @@ object PhoneAppAiCategorizer {
         for ((pkg, entry) in cache) {
             val installed = currentVersions[pkg] ?: continue
             if (installed >= 0L && entry.versionCode == installed &&
-                entry.category != PhoneAppCategory.ALL && entry.category != PhoneAppCategory.INTEGRATED
+                entry.category != PhoneAppCategory.ALL && entry.category != PhoneAppCategory.OTHER
             ) {
                 valid[pkg] = entry.category
             }
@@ -181,9 +181,9 @@ object PhoneAppAiCategorizer {
                 val pkg = keys.next()
                 if (pkg !in allowedPackages) continue
                 val catRaw = obj.optString(pkg, "").trim().uppercase(Locale.US)
-                val cat = PhoneAppCategory.entries.firstOrNull {
-                    it != PhoneAppCategory.ALL && it != PhoneAppCategory.INTEGRATED && it.name == catRaw
-                } ?: continue
+                val cat = PhoneAppCategory.fromWireOrLegacy(catRaw)
+                    ?.takeIf { it != PhoneAppCategory.ALL && it != PhoneAppCategory.OTHER }
+                    ?: continue
                 result[pkg] = cat
             }
             result
@@ -200,9 +200,9 @@ object PhoneAppAiCategorizer {
                 val pkg = keys.next()
                 val obj = root.optJSONObject(pkg) ?: continue
                 val catName = obj.optString("c", "").trim().uppercase(Locale.US)
-                val cat = PhoneAppCategory.entries.firstOrNull {
-                    it != PhoneAppCategory.ALL && it != PhoneAppCategory.INTEGRATED && it.name == catName
-                } ?: continue
+                val cat = PhoneAppCategory.fromWireOrLegacy(catName)
+                    ?.takeIf { it != PhoneAppCategory.ALL && it != PhoneAppCategory.OTHER }
+                    ?: continue
                 val ver = obj.optLong("v", -1L)
                 map[pkg] = CachedAppCategory(category = cat, versionCode = ver)
             }

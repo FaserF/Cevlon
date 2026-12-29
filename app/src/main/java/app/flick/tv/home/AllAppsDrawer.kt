@@ -153,7 +153,12 @@ internal fun AllAppsDrawer(
 
     val drawerBackScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = interactive, onBack = onClose)
     LaunchedEffect(interactive) {
-        if (interactive && !chipFocused) focusPending = true
+        if (interactive && !chipFocused) {
+            focusPending = true
+        } else if (!interactive) {
+            filter = AllAppsFilter.All
+            scroll.scrollToItem(0)
+        }
     }
     LaunchedEffect(interactive, filteredApps.isEmpty(), windowFocused) {
         if (interactive && windowFocused && filteredApps.isEmpty()) {

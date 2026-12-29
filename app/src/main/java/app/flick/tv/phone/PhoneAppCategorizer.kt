@@ -15,38 +15,44 @@ import app.flick.tv.apps.VirtualAppCatalogueBuilder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 
 /**
- * Dynamic, zero-hardcode app categories for the App Drawer.
- * Classification relies strictly on:
- * 1. Cached AI override (when enabled & matching versionCode)
- * 2. Official Android `ApplicationInfo.category` (API 26+)
- * 3. Live `PackageManager` intent-filter capability queries
- * 4. Honest `OTHER` fallback (never dumps unknown apps into tools)
+ * Ultra-lean 6-group App Drawer categories (+ `ALL` & `OTHER`).
+ * Apps may belong to at most [MAX_GROUPS_PER_APP] (2) non-`OTHER` groups automatically.
  */
 enum class PhoneAppCategory(
     val label: String,
     @StringRes val labelRes: Int,
 ) {
     ALL("All", R.string.phone_cat_all),
-    INTEGRATED("Integrated", R.string.phone_cat_integrated),
     COMMUNICATION("Social & Chat", R.string.phone_cat_communication),
     MEDIA("Media", R.string.phone_cat_media),
-    PHOTO_VIDEO("Camera & Photos", R.string.phone_cat_photo_video),
     GAMES("Games", R.string.phone_cat_games),
     PRODUCTIVITY("Productivity", R.string.phone_cat_productivity),
-    NAVIGATION("Maps & Travel", R.string.phone_cat_navigation),
-    NEWS("News & Reading", R.string.phone_cat_news),
-    BROWSERS_WEB("Web", R.string.phone_cat_browsers),
-    SMART_HOME("Smart Home", R.string.phone_cat_smart_home),
-    SYSTEM_TOOLS("System & Tools", R.string.phone_cat_system_tools),
+    SMART_HOME_TRAVEL("Smart Home & Travel", R.string.phone_cat_smart_home_travel),
+    TOOLS("Tools", R.string.phone_cat_tools),
     OTHER("Other", R.string.phone_cat_other),
+    ;
+
+    companion object {
+        const val MAX_GROUPS_PER_APP = 2
+
+        /** Parses current or legacy cached enum names into the consolidated 6-group model. */
+        fun fromWireOrLegacy(raw: String?): PhoneAppCategory? = when (raw?.trim()?.uppercase(Locale.US)) {
+            "COMMUNICATION", "SOCIAL" -> COMMUNICATION
+            "MEDIA", "PHOTO_VIDEO", "CAMERA", "VIDEO", "AUDIO", "MUSIC" -> MEDIA
+            "GAMES", "GAME" -> GAMES
+            "PRODUCTIVITY", "NEWS", "BROWSERS_WEB", "WEB", "OFFICE", "FINANCE", "SHOPPING" -> PRODUCTIVITY
+            "SMART_HOME_TRAVEL", "SMART_HOME", "NAVIGATION", "MAPS", "TRAVEL" -> SMART_HOME_TRAVEL
+            "TOOLS", "SYSTEM_TOOLS", "INTEGRATED", "UTILITIES", "SYSTEM" -> TOOLS
+            "OTHER" -> OTHER
+            else -> null
+        }
+    }
 }
 
-/**
- * Snapshot of package capabilities discovered dynamically via `PackageManager`.
- * Contains zero hardcoded package names or brand strings.
- */
+/** Snapshot of package capabilities discovered dynamically via `PackageManager`. */
 data class CapabilitySnapshot(
     val browsers: Set<String> = emptySet(),
     val communication: Set<String> = emptySet(),
@@ -71,10 +77,6 @@ object PhoneAppCategorizer {
     private val _capabilities = MutableStateFlow(CapabilitySnapshot())
     val capabilities: StateFlow<CapabilitySnapshot> = _capabilities.asStateFlow()
 
-    /**
-     * Queries `PackageManager` intent filters and service declarations on the caller's thread.
-     * Intended to run on `Dispatchers.IO` during catalogue refreshes or drawer cold starts.
-     */
     fun refreshCapabilities(context: Context): CapabilitySnapshot {
         val pm = context.packageManager
         val snapshot = CapabilitySnapshot(
@@ -90,10 +92,7 @@ object PhoneAppCategorizer {
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CONTACTS),
                 Intent(Intent.ACTION_DIAL),
             ),
-            media = queryActivities(
-                pm,
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC),
-            ),
+            media = queryActivities(pm, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC)),
             photoVideo = queryActivities(
                 pm,
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_GALLERY),
@@ -104,10 +103,7 @@ object PhoneAppCategorizer {
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR),
                 Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALCULATOR),
             ),
-            navigation = queryActivities(
-                pm,
-                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MAPS),
-            ),
+            navigation = queryActivities(pm, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MAPS)),
             smartHome = queryServices(pm, Intent(ACTION_CONTROLS_PROVIDER)),
             systemTools = queryActivities(
                 pm,
@@ -121,106 +117,151 @@ object PhoneAppCategorizer {
         return snapshot
     }
 
-    /** Pure deterministic classifier with strict zero-hardcode priority order. */
+    /**
+     * Multi-group classifier (max 2 non-`OTHER` groups per app):
+     * 1. Cached Play/Aurora/F-Droid store categories
+     * 2. AI/manual overrides
+     * 3. Official Android `ApplicationInfo.category`
+     * 4. `PackageManager` capability intent filters
+     * 5. `OTHER` fallback when nothing matches
+     */
+    fun classifyAll(
+        app: AppEntry,
+        capabilities: CapabilitySnapshot = _capabilities.value,
+        overrides: Map<String, PhoneAppCategory> = emptyMap(),
+        storeCategories: Map<String, List<PhoneAppCategory>> = emptyMap(),
+    ): Set<PhoneAppCategory> {
+        val groups = LinkedHashSet<PhoneAppCategory>()
+        fun add(cat: PhoneAppCategory?) {
+            if (cat == null || cat == PhoneAppCategory.ALL || cat == PhoneAppCategory.OTHER) return
+            if (groups.size < PhoneAppCategory.MAX_GROUPS_PER_APP) groups.add(cat)
+        }
+
+        if (VirtualAppCatalogueBuilder.isVirtualPackage(app.packageName)) {
+            val id = (app.packageName + " " + app.name).lowercase(Locale.US)
+            when {
+                app.category == ApplicationInfo.CATEGORY_GAME || id.contains("nexscore") || id.contains("game") -> add(PhoneAppCategory.GAMES)
+                id.contains("cinema") || id.contains("music") || id.contains("video") || id.contains("short") || id.contains("stream") -> add(PhoneAppCategory.MEDIA)
+                id.contains("messag") || id.contains("chat") || id.contains("mail") -> add(PhoneAppCategory.COMMUNICATION)
+                id.contains("transit") || id.contains("home") || id.contains("weather") -> add(PhoneAppCategory.SMART_HOME_TRAVEL)
+                else -> add(PhoneAppCategory.TOOLS)
+            }
+            return groups.ifEmpty { setOf(PhoneAppCategory.TOOLS) }
+        }
+
+        storeCategories[app.packageName]?.forEach(::add)
+        add(overrides[app.packageName])
+        add(fromAndroidCategory(app.category))
+
+        val pkg = app.packageName
+        if (pkg in capabilities.smartHome) add(PhoneAppCategory.SMART_HOME_TRAVEL)
+        if (pkg in capabilities.navigation) add(PhoneAppCategory.SMART_HOME_TRAVEL)
+        if (pkg in capabilities.communication) add(PhoneAppCategory.COMMUNICATION)
+        if (pkg in capabilities.media || pkg in capabilities.photoVideo) add(PhoneAppCategory.MEDIA)
+        if (pkg in capabilities.browsers || pkg in capabilities.productivity) add(PhoneAppCategory.PRODUCTIVITY)
+        if (pkg in capabilities.systemTools) add(PhoneAppCategory.TOOLS)
+
+        return if (groups.isEmpty()) setOf(PhoneAppCategory.OTHER) else groups
+    }
+
+    /** Primary category helper preserving single-value callers. */
     fun classify(
         app: AppEntry,
         capabilities: CapabilitySnapshot = _capabilities.value,
         overrides: Map<String, PhoneAppCategory> = emptyMap(),
-    ): PhoneAppCategory {
-        if (VirtualAppCatalogueBuilder.isVirtualPackage(app.packageName)) {
-            return if (app.category == ApplicationInfo.CATEGORY_GAME) {
-                PhoneAppCategory.GAMES
-            } else {
-                PhoneAppCategory.INTEGRATED
-            }
-        }
-        overrides[app.packageName]?.takeIf {
-            it != PhoneAppCategory.ALL && it != PhoneAppCategory.INTEGRATED
-        }?.let { return it }
-
-        fromAndroidCategory(app.category)?.let { return it }
-
-        val pkg = app.packageName
-        return when {
-            pkg in capabilities.smartHome -> PhoneAppCategory.SMART_HOME
-            pkg in capabilities.browsers -> PhoneAppCategory.BROWSERS_WEB
-            pkg in capabilities.photoVideo -> PhoneAppCategory.PHOTO_VIDEO
-            pkg in capabilities.media -> PhoneAppCategory.MEDIA
-            pkg in capabilities.communication -> PhoneAppCategory.COMMUNICATION
-            pkg in capabilities.navigation -> PhoneAppCategory.NAVIGATION
-            pkg in capabilities.productivity -> PhoneAppCategory.PRODUCTIVITY
-            pkg in capabilities.systemTools -> PhoneAppCategory.SYSTEM_TOOLS
-            else -> PhoneAppCategory.OTHER
-        }
-    }
+        storeCategories: Map<String, List<PhoneAppCategory>> = emptyMap(),
+    ): PhoneAppCategory = classifyAll(app, capabilities, overrides, storeCategories).first()
 
     /** Maps official Android `ApplicationInfo.category` constants (API 26+). */
     fun fromAndroidCategory(category: Int): PhoneAppCategory? = when (category) {
         ApplicationInfo.CATEGORY_GAME -> PhoneAppCategory.GAMES
         ApplicationInfo.CATEGORY_AUDIO,
         ApplicationInfo.CATEGORY_VIDEO,
+        ApplicationInfo.CATEGORY_IMAGE,
         -> PhoneAppCategory.MEDIA
-        ApplicationInfo.CATEGORY_IMAGE -> PhoneAppCategory.PHOTO_VIDEO
         ApplicationInfo.CATEGORY_SOCIAL -> PhoneAppCategory.COMMUNICATION
-        ApplicationInfo.CATEGORY_NEWS -> PhoneAppCategory.NEWS
-        ApplicationInfo.CATEGORY_MAPS -> PhoneAppCategory.NAVIGATION
-        ApplicationInfo.CATEGORY_PRODUCTIVITY -> PhoneAppCategory.PRODUCTIVITY
-        ApplicationInfo.CATEGORY_ACCESSIBILITY -> PhoneAppCategory.SYSTEM_TOOLS
+        ApplicationInfo.CATEGORY_NEWS,
+        ApplicationInfo.CATEGORY_PRODUCTIVITY,
+        -> PhoneAppCategory.PRODUCTIVITY
+        ApplicationInfo.CATEGORY_MAPS -> PhoneAppCategory.SMART_HOME_TRAVEL
+        ApplicationInfo.CATEGORY_ACCESSIBILITY -> PhoneAppCategory.TOOLS
         else -> null
     }
 
-    /** Pure JVM-testable batch resolver returning `packageName -> PhoneAppCategory`. */
+    /** Deterministically maps Google Play / Aurora / F-Droid genre strings into max 2 groups. */
+    fun mapPlayGenreToCategories(rawGenre: String?): List<PhoneAppCategory> {
+        val g = rawGenre.orEmpty().trim().uppercase(Locale.US)
+            .replace('&', '_')
+            .replace(Regex("[^A-Z0-9]+"), "_")
+            .trim('_')
+        if (g.isEmpty()) return emptyList()
+        val out = LinkedHashSet<PhoneAppCategory>()
+        when {
+            g.startsWith("GAME") -> out.add(PhoneAppCategory.GAMES)
+            g.contains("SOCIAL") || g.contains("COMMUNICATION") || g.contains("DATING") -> out.add(PhoneAppCategory.COMMUNICATION)
+            g.contains("VIDEO") || g.contains("MUSIC") || g.contains("AUDIO") || g.contains("ENTERTAINMENT") ||
+                g.contains("PHOTOGRAPHY") || g.contains("COMICS") || g.contains("ART_DESIGN") -> out.add(PhoneAppCategory.MEDIA)
+            g.contains("MAPS") || g.contains("NAVIGATION") || g.contains("TRAVEL") || g.contains("AUTO") ||
+                g.contains("WEATHER") || g.contains("HOUSE_HOME") || g.contains("SMART_HOME") -> out.add(PhoneAppCategory.SMART_HOME_TRAVEL)
+            g.contains("PRODUCTIVITY") || g.contains("BUSINESS") || g.contains("FINANCE") || g.contains("NEWS") ||
+                g.contains("BOOKS") || g.contains("EDUCATION") || g.contains("SHOPPING") || g.contains("OFFICE") ||
+                g.contains("FOOD_DRINK") || g.contains("HEALTH") || g.contains("LIFESTYLE") -> out.add(PhoneAppCategory.PRODUCTIVITY)
+            g.contains("TOOLS") || g.contains("PERSONALIZATION") || g.contains("SYSTEM") || g.contains("LIBRARIES") ||
+                g.contains("UTILITIES") || g.contains("SECURITY") -> out.add(PhoneAppCategory.TOOLS)
+        }
+        return out.take(PhoneAppCategory.MAX_GROUPS_PER_APP)
+    }
+
+    fun resolveAllMulti(
+        apps: List<AppEntry>,
+        capabilities: CapabilitySnapshot = _capabilities.value,
+        cachedOverrides: Map<String, PhoneAppCategory> = emptyMap(),
+        storeCategories: Map<String, List<PhoneAppCategory>> = emptyMap(),
+    ): Map<String, Set<PhoneAppCategory>> {
+        val result = HashMap<String, Set<PhoneAppCategory>>(apps.size)
+        for (app in apps) {
+            result[app.packageName] = classifyAll(app, capabilities, cachedOverrides, storeCategories)
+        }
+        return result
+    }
+
     fun resolveAll(
         apps: List<AppEntry>,
         capabilities: CapabilitySnapshot = _capabilities.value,
         cachedOverrides: Map<String, PhoneAppCategory> = emptyMap(),
-    ): Map<String, PhoneAppCategory> {
-        val result = HashMap<String, PhoneAppCategory>(apps.size)
-        for (app in apps) {
-            result[app.packageName] = classify(app, capabilities, cachedOverrides)
-        }
-        return result
-    }
+        storeCategories: Map<String, List<PhoneAppCategory>> = emptyMap(),
+    ): Map<String, PhoneAppCategory> =
+        resolveAllMulti(apps, capabilities, cachedOverrides, storeCategories).mapValues { it.value.first() }
 
-    /**
-     * Returns only non-empty categories for the chip bar:
-     * - `ALL` always first
-     * - Real categories ordered by descending app count (tie-broken by enum ordinal)
-     * - `OTHER` always last
-     * - Empty list if fewer than 2 non-`ALL` categories exist (hides redundant chip bar)
-     */
-    fun availableCategories(
+    /** Counts apps across multi-group memberships (`ALL` first, ordered by count, `OTHER` last). */
+    fun availableCategoriesMulti(
         apps: List<AppEntry>,
-        resolved: Map<String, PhoneAppCategory>,
+        resolvedMulti: Map<String, Set<PhoneAppCategory>>,
     ): List<PhoneAppCategory> {
         if (apps.isEmpty()) return emptyList()
         val counts = HashMap<PhoneAppCategory, Int>()
         for (app in apps) {
-            val cat = resolved[app.packageName] ?: PhoneAppCategory.OTHER
-            if (cat != PhoneAppCategory.ALL) {
-                counts[cat] = (counts[cat] ?: 0) + 1
+            val cats = resolvedMulti[app.packageName] ?: setOf(PhoneAppCategory.OTHER)
+            for (cat in cats) {
+                if (cat != PhoneAppCategory.ALL) counts[cat] = (counts[cat] ?: 0) + 1
             }
         }
         if (counts.size < 2) return emptyList()
         val ordered = counts.entries
-            .filter {
-                it.key != PhoneAppCategory.OTHER &&
-                    it.key != PhoneAppCategory.INTEGRATED &&
-                    it.value > 0
-            }
+            .filter { it.key != PhoneAppCategory.OTHER && it.value > 0 }
             .sortedWith(compareByDescending<Map.Entry<PhoneAppCategory, Int>> { it.value }.thenBy { it.key.ordinal })
             .map { it.key }
         val result = ArrayList<PhoneAppCategory>(counts.size + 1)
         result.add(PhoneAppCategory.ALL)
-        if ((counts[PhoneAppCategory.INTEGRATED] ?: 0) > 0) {
-            result.add(PhoneAppCategory.INTEGRATED)
-        }
         result.addAll(ordered)
-        if ((counts[PhoneAppCategory.OTHER] ?: 0) > 0) {
-            result.add(PhoneAppCategory.OTHER)
-        }
+        if ((counts[PhoneAppCategory.OTHER] ?: 0) > 0) result.add(PhoneAppCategory.OTHER)
         return result
     }
+
+    fun availableCategories(
+        apps: List<AppEntry>,
+        resolved: Map<String, PhoneAppCategory>,
+    ): List<PhoneAppCategory> = availableCategoriesMulti(apps, resolved.mapValues { setOf(it.value) })
 
     private fun queryActivities(pm: PackageManager, vararg intents: Intent): Set<String> {
         val pkgs = HashSet<String>()

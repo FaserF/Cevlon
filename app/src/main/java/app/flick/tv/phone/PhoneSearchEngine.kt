@@ -138,12 +138,15 @@ object PhoneSearchEngine {
         category: PhoneAppCategory,
         hiddenPackages: Set<String>,
         resolvedCategories: Map<String, PhoneAppCategory>? = null,
+        resolvedMulti: Map<String, Set<PhoneAppCategory>>? = null,
     ): List<AppEntry> {
         val visible = apps.filter { it.packageName !in hiddenPackages }
-        return when (category) {
-            PhoneAppCategory.ALL -> visible
-            PhoneAppCategory.INTEGRATED -> visible.filter { VirtualAppCatalogueBuilder.isVirtualPackage(it.packageName) }
-            else -> visible.filter { app ->
+        if (category == PhoneAppCategory.ALL) return visible
+        return visible.filter { app ->
+            val multi = resolvedMulti?.get(app.packageName)
+            if (multi != null) {
+                category in multi
+            } else {
                 (resolvedCategories?.get(app.packageName) ?: classify(app)) == category
             }
         }
