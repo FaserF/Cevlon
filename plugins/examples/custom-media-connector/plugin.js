@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Reference example: Custom Media Connector (schema v2.0)
 var LIBRARY = [
-  { id: 'doc-1', title: 'Open Cinema Short', type: 'movie', year: 2026 },
+  { id: 'doc-1', title: 'Sample Media Short', type: 'movie', year: 2026 },
   { id: 'doc-2', title: 'Home Tech Showcase', type: 'episode', year: 2026 }
 ];
 

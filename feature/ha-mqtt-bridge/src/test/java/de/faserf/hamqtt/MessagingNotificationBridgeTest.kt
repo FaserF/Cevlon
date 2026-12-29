@@ -28,11 +28,11 @@ class MessagingNotificationBridgeTest {
             seen += topic to payload
         }
 
-        assertTrue(PluginRelayRouter.dispatch("faserf/synergy/messaging/threads", """{"ok":true}"""))
+        assertTrue(PluginRelayRouter.dispatch("cevlon/synergy/messaging/threads", """{"ok":true}"""))
         assertTrue(PluginRelayRouter.dispatch("messaging/reply", """{"id":"1"}"""))
-        assertFalse(PluginRelayRouter.dispatch("faserf/synergy/googlehome/state", "{}"))
+        assertFalse(PluginRelayRouter.dispatch("cevlon/synergy/googlehome/state", "{}"))
         assertEquals(2, seen.size)
-        assertEquals("faserf/synergy/messaging/threads", seen[0].first)
+        assertEquals("cevlon/synergy/messaging/threads", seen[0].first)
         assertEquals("messaging/reply", seen[1].first)
     }
 
@@ -65,7 +65,7 @@ class MessagingNotificationBridgeTest {
         PluginRelayRouter.registerHandler("appstore") { _, _ ->
             throw IllegalStateException("boom")
         }
-        assertFalse(PluginRelayRouter.dispatch("faserf/synergy/appstore/update", "{}"))
+        assertFalse(PluginRelayRouter.dispatch("cevlon/synergy/appstore/update", "{}"))
     }
 
     @Test
@@ -161,12 +161,12 @@ class MessagingNotificationBridgeTest {
         assertEquals(PluginRelayRouter.SUBTOPIC_SYNC_CHANGED, published.first().second)
         assertTrue(published.first().third.contains("pixel-9"))
 
-        assertTrue(PluginRelayRouter.dispatch("faserf/synergy/plugins/sync_changed", """{"device_id":"tv-1"}"""))
-        assertFalse(PluginRelayRouter.dispatch("faserf/synergy/plugins/other", "{}"))
+        assertTrue(PluginRelayRouter.dispatch("cevlon/synergy/plugins/sync_changed", """{"device_id":"tv-1"}"""))
+        assertFalse(PluginRelayRouter.dispatch("cevlon/synergy/plugins/other", "{}"))
         assertEquals(1, received.size)
         assertEquals("""{"device_id":"tv-1"}""", received.first())
 
         PluginRelayRouter.unregisterPluginsSyncChangedListener()
-        assertFalse(PluginRelayRouter.dispatch("faserf/synergy/plugins/sync_changed", "{}"))
+        assertFalse(PluginRelayRouter.dispatch("cevlon/synergy/plugins/sync_changed", "{}"))
     }
 }
