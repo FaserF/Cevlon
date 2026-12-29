@@ -95,10 +95,10 @@ jobs:
 
       - name: Setup Android & Gradle
         if: needs.changes.outputs.run_android_checks == 'true'
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "21"
-          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Cache Robolectric M2 SDK jars
@@ -171,10 +171,10 @@ jobs:
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "21"
-          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Run Android Lint Tasks
@@ -203,10 +203,10 @@ jobs:
         with: {repository: FaserF/repo-template, ref: v12, path: repo-template}
 
       - name: Setup Android & Gradle
-        uses: FaserF/repo-template/.github/actions/setup-android-gradle@98408feaf9fce71cfb9a9f94c891f59212dcbba6 # v12
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
           java_version: "21"
-          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "${{ github.ref != 'refs/heads/main' }}"
 
       - name: Decode Release Keystore (if configured)

@@ -54,7 +54,7 @@ jobs:
       gradle_args: "-PtvOnly=true -PtargetAbi=armeabi-v7a${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-tv-armv7.apk"
       artifact_name: "cevlon-test-apk-armv7-tv"
-      sdk_packages: "'platforms;android-37.1' 'build-tools;37.0.0'"
+      sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
       run_unit_tests: ${{ inputs.run_unit_tests }}
       run_lint: ${{ inputs.run_lint }}
       require_signing: true
@@ -78,7 +78,7 @@ jobs:
       gradle_args: "-PtvOnly=true -PtargetAbi=x86_64${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-tv-x86_64.apk"
       artifact_name: "cevlon-test-apk-tv-x86_64"
-      sdk_packages: "'platforms;android-37.1' 'build-tools;37.0.0'"
+      sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
       run_unit_tests: ${{ inputs.run_unit_tests }}
       run_lint: ${{ inputs.run_lint }}
       require_signing: true
@@ -102,7 +102,7 @@ jobs:
       gradle_args: "-PtvOnly=false -PtargetAbi=arm64-v8a${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-arm64-fullfleet.apk"
       artifact_name: "cevlon-test-apk-arm64"
-      sdk_packages: "'platforms;android-37.1' 'build-tools;37.0.0'"
+      sdk_packages: "'platforms;android-37.2' 'build-tools;37.0.0'"
       run_unit_tests: ${{ inputs.run_unit_tests }}
       run_lint: ${{ inputs.run_lint }}
       require_signing: true

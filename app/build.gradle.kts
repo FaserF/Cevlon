@@ -61,7 +61,7 @@ val idArtifactPrefix = (appIdentityMap["artifactPrefix"] as? String)?.takeIf { i
 android {
     namespace = "app.flick.tv"
     compileSdk {
-        version = release(37) { minorApiLevel = 1 }
+        version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
         applicationId = idPackageId
