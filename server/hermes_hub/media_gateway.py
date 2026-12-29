@@ -1,9 +1,7 @@
 """Media Stream Gateway & Failover Redirect Router for Jellyfin (Tier1 HA, Tier2 CF, Tier3 Jellyfin)."""
 
 import asyncio
-import hashlib
 import hmac
-import ipaddress
 import logging
 import os
 import secrets
@@ -26,11 +24,15 @@ from .media_gateway_helpers import (  # noqa: F401
     _is_lan_client,
     _is_tailnet_client,
     build_tv_transcode_redirect,
+    check_remote_media_available,
     choose_ha_redirect_url,
     extract_jellyfin_token,
+    generate_stream_hmac,
     host_matches_suffix,
     is_tv_client_request,
     normalize_media_rel_path,
+    read_initial_chunk,
+    resolve_client_ip,
     resolve_physical_path,
     select_next_episode,
     trusted_proxy_networks,
@@ -43,6 +45,7 @@ media_gateway_routes = web.RouteTableDef()
 _ITEM_CACHE: dict[str, ItemInfo] = {}
 _ITEM_CACHE_TTL = 3600.0  # 1 hour RAM cache
 _USER_TOKEN_CACHE = TokenValidationCache()
+_CF_AVAILABILITY_CACHE = TokenValidationCache(pos_ttl=300.0, neg_ttl=30.0, max_entries=2048)
 
 JELLYFIN_INTERNAL_URL = os.environ.get("JELLYFIN_INTERNAL_URL") or os.environ.get("JELLYFIN_URL") or "http://jellyfin:8096"
 JELLYFIN_API_KEY = os.environ.get("JELLYFIN_API_KEY", "")
@@ -63,8 +66,19 @@ STREAM_SECRET = (
 
 def _generate_hmac(path: str, exp: int) -> str:
     """Generate HMAC-SHA256 token for Cloudflare Edge Worker."""
-    msg = f"{path}:{exp}".encode()
-    return hmac.new(STREAM_SECRET.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+    return generate_stream_hmac(path, exp, STREAM_SECRET)
+
+
+async def _can_serve_from_cf_worker(rel_path: str, cf_url: str) -> bool:
+    """Check if Tier 2 stream endpoint can serve rel_path with bounded TTL caching."""
+    cached = _CF_AVAILABILITY_CACHE.get(rel_path)
+    if cached is not None:
+        return cached
+    avail = await check_remote_media_available(cf_url)
+    if avail is not None:
+        _CF_AVAILABILITY_CACHE.set(rel_path, avail)
+        return avail
+    return False
 
 
 _last_ha_check_time = 0.0
@@ -236,15 +250,8 @@ async def _validate_jellyfin_user_token(token: str) -> bool:
 
 
 def _read_initial_chunk(file_path: str, chunk_size: int = 16 * 1024 * 1024) -> int:
-    """Read initial chunk of media file into host VFS/page cache."""
-    try:
-        resolved = resolve_physical_path(file_path)
-        if os.path.exists(resolved):
-            with open(resolved, "rb") as f:
-                return len(f.read(chunk_size))
-    except Exception as err:
-        log.debug("Local chunk read failed for %s: %s", file_path, err)
-    return 0
+    """Compatibility wrapper reading initial chunk into host VFS/page cache."""
+    return read_initial_chunk(file_path, chunk_size, log)
 
 
 async def prewarm_media(item_id: str, file_path: str, title: str = "") -> None:
@@ -324,15 +331,7 @@ async def _trigger_smart_prefetch(current_item_id: str) -> None:
 
 def _resolve_client_ip(request: web.Request) -> str:
     """Resolve client IP, trusting forwarded headers only from TRUSTED_PROXY_CIDRS peers."""
-    peer = (request.remote or "127.0.0.1").strip().split("%")[0]
-    try:
-        peer_ip = ipaddress.ip_address(peer)
-        trusted = any(peer_ip in net for net in trusted_proxy_networks(log))
-    except ValueError:
-        trusted = False
-    if trusted:
-        return request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.headers.get("X-Real-IP", "").strip() or peer
-    return peer
+    return resolve_client_ip(request, log)
 
 
 @media_gateway_routes.post("/api/media/prefetch")
@@ -459,8 +458,10 @@ async def stream_redirect(request: web.Request) -> web.Response:
     if CF_WORKER_ENABLED and CF_WORKER_URL:
         exp = int(time.time()) + 7200
         cf_url = f"{CF_WORKER_URL}/play?token={_generate_hmac(rel_path, exp)}&exp={exp}&path={quote(rel_path)}"
-        log.info("Redirecting %s to Tier 2 stream endpoint: %s", client_ip, rel_path)
-        raise web.HTTPFound(location=cf_url)
+        if await _can_serve_from_cf_worker(rel_path, cf_url):
+            log.info("Redirecting %s to Tier 2 stream endpoint: %s", client_ip, rel_path)
+            raise web.HTTPFound(location=cf_url)
+        log.info("File %s unavailable on Tier 2 -> origin Jellyfin fallback", rel_path)
 
     raise web.HTTPNotFound()
 

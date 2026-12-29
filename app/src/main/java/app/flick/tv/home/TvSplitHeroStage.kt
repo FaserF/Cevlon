@@ -83,6 +83,9 @@ internal fun TvSplitHeroStage(
     val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
     val mediaPlayRequester = remember { FocusRequester() }
     val heroCardRequester = remember { FocusRequester() }
+    LaunchedEffect(showMedia) {
+        if (!showMedia) onMediaVerticalZoneChanged(false, false)
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),

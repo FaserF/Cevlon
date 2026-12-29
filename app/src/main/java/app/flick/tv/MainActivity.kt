@@ -292,7 +292,6 @@ class MainActivity : FragmentActivity() {
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
             if (ecosystem.overlay.value != EcosystemOverlay.None) ecosystem.closeOverlay()
-            app.flick.tv.media.RemoteMediaSessionRepository.closeExpandedSheet()
             TvRemoteSessionCoordinator.closeFloatingRemote()
             ecosystem.universalHandoff.dismissPicker()
             runtime.notifications.closeLauncherCamera()

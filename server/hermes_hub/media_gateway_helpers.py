@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote, unquote, urlencode
 
+import aiohttp
+
 ALLOWED_MEDIA_PREFIXES = ("tv/", "movies/", "anime-crunchyroll/", "youtube/")
 
 
@@ -346,3 +348,60 @@ class TokenValidationCache:
 
     def clear(self) -> None:
         self._entries.clear()
+
+
+def generate_stream_hmac(path: str, exp: int, secret: str) -> str:
+    """Generate HMAC-SHA256 token for Tier 2 stream endpoint."""
+    msg = f"{path}:{exp}".encode()
+    return hmac.new(secret.encode("utf-8"), msg, hashlib.sha256).hexdigest()
+
+
+async def check_remote_media_available(url: str, *, timeout_s: float = 2.5) -> bool | None:
+    """Probe Tier 2 stream URL with HEAD.
+
+    Returns True for 200/206, False for 404, or None on transient errors/other statuses.
+    """
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.head(
+                url,
+                timeout=aiohttp.ClientTimeout(total=timeout_s),
+                allow_redirects=False,
+            ) as resp:
+                if resp.status in (200, 206):
+                    return True
+                if resp.status == 404:
+                    return False
+                return None
+    except Exception:
+        return None
+
+
+def resolve_client_ip(request: Any, logger: logging.Logger | None = None) -> str:
+    """Resolve client IP, trusting forwarded headers only from TRUSTED_PROXY_CIDRS peers."""
+    peer = (request.remote or "127.0.0.1").strip().split("%")[0]
+    try:
+        peer_ip = ipaddress.ip_address(peer)
+        trusted = any(peer_ip in net for net in trusted_proxy_networks(logger))
+    except ValueError:
+        trusted = False
+    if trusted:
+        return (
+            request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            or request.headers.get("X-Real-IP", "").strip()
+            or peer
+        )
+    return peer
+
+
+def read_initial_chunk(file_path: str, chunk_size: int = 16 * 1024 * 1024, logger: logging.Logger | None = None) -> int:
+    """Read initial chunk of media file into host VFS/page cache."""
+    try:
+        resolved = resolve_physical_path(file_path)
+        if os.path.exists(resolved):
+            with open(resolved, "rb") as f:
+                return len(f.read(chunk_size))
+    except Exception as err:
+        if logger is not None:
+            logger.debug("Local chunk read failed for %s: %s", file_path, err)
+    return 0
