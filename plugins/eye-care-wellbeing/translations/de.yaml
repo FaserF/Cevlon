@@ -1,7 +1,13 @@
 configuration:
   enabled:
     name: Augenschutz aktivieren
-    description: Konfiguriere Augenschutz aktivieren für Augenschutz & Wohlbefinden.
+    description: Aktiviert den zentralen Augenschutz und Wellbeing-Dienst.
+  preset:
+    name: Wellbeing-Profil
+    description: Zentrales Profil wählen (off, relaxed, balanced, strict oder custom).
   pause_during_hdr:
     name: Bei HDR pausieren
-    description: Konfiguriere Bei HDR pausieren für Augenschutz & Wohlbefinden.
+    description: Pausiert den zirkadianen Filter automatisch bei HDR- und Kinowiedergabe.
+  sync_with_hub:
+    name: Mit Hub synchronisieren
+    description: Synchronisiert Einstellungen, Bildschirmzeit, Bestätigungen, Schlummern und Kino-Pause über den Hub.
