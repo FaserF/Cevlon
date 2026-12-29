@@ -3,7 +3,7 @@ name: Device Mesh & Presence
 version: "1.0.0"
 schema_version: "2.1"
 author: FaserF
-description: "Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices."
+description: "Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices (powers focus-dnd Continuity Bus)."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/device-mesh"
 kind: system_feature
 category: system

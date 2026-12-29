@@ -1009,6 +1009,39 @@
       "computed_quality_scale": "internal"
     },
     {
+      "slug": "focus-dnd",
+      "name": "Focus & Do Not Disturb",
+      "version": "1.0.0",
+      "description": "Cross-platform Focus/DND schedule with holiday-eve rules, 30m Wind-Down, Smart Scheduled Summary digest, repeat-urgency breakthrough, and Continuity Bus sync across Phone, TV, Desktop, and Web.",
+      "path": "focus-dnd",
+      "engine": "native:focus-dnd",
+      "kind": "system_feature",
+      "category": "wellbeing",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
       "slug": "soundscapes",
       "name": "Soundscapes",
       "version": "1.0.0",

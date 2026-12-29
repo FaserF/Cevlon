@@ -168,6 +168,8 @@ def evaluate_suppression(config: dict[str, Any], ctx: dict[str, Any]) -> tuple[b
         reasons.append("cinema")
     if config.get("suppress_in_meeting", True) and ctx.get("in_meeting") is True:
         reasons.append("meeting")
+    if config.get("suppress_when_dnd", True) and ctx.get("dnd_active") is True:
+        reasons.append("dnd")
     return bool(reasons), reasons
 
 
@@ -188,7 +190,14 @@ def build_wellbeing_snapshot(user_id: str, *, now: float | None = None) -> dict[
     total_screen_min = round(total_screen_min, 2)
     shorts_min = round(max(0.0, float(rec.get("shorts_minutes") or 0.0)), 2)
 
-    suppressed, suppression_reasons = evaluate_suppression(cfg, rec.get("suppression_context") or {})
+    from .dnd_engine import build_continuity_state, evaluate_dnd_state
+
+    dnd_state = evaluate_dnd_state()
+    continuity = build_continuity_state(user_id=str(user_id))
+    supp_ctx = dict(rec.get("suppression_context") or {})
+    if dnd_state["active"] and dnd_state["config"].get("suppress_wellbeing_during_dnd", True):
+        supp_ctx["dnd_active"] = True
+    suppressed, suppression_reasons = evaluate_suppression(cfg, supp_ctx)
     reminders: dict[str, dict[str, Any]] = {}
     for rtype in REMINDER_TYPES:
         thresh = float(cfg["thresholds_min"].get(rtype, 30))
@@ -223,6 +232,8 @@ def build_wellbeing_snapshot(user_id: str, *, now: float | None = None) -> dict[
         "by_platform": by_platform,
         "suppressed": suppressed,
         "suppression_reasons": suppression_reasons,
+        "in_wind_down": bool(dnd_state["in_wind_down"]),
+        "late_night_dnd_minutes": float(continuity["late_night_screen_minutes"]),
         "config": cfg,
         "reminders": reminders,
         "updated_at": ts,

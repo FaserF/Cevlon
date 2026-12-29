@@ -357,6 +357,28 @@ DEVICE_TOOL_SPECS: list[dict[str, Any]] = [
             "required": ["action"],
         },
     },
+    # Local Focus / DND & Continuity controls
+    {
+        "name": "cevlon_dnd_status",
+        "description": "Get cross-platform Focus/DND schedule state, wind-down, active mode, digest queue count, and continuity status.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"device": {"type": "string"}},
+        },
+    },
+    {
+        "name": "cevlon_dnd_control",
+        "description": "Control Focus/DND overrides (on|off|on_1h|on_2h|pause_30m|until_next|clear) or flush digest (flush_digest).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "device": {"type": "string"},
+                "action": {"type": "string"},
+                "slot_label": {"type": "string"},
+            },
+            "required": ["action"],
+        },
+    },
 ]
 
 DEVICE_TOOL_NAMES = frozenset(spec["name"] for spec in DEVICE_TOOL_SPECS)
@@ -381,7 +403,28 @@ _WIN_MAP = {
 
 
 async def call_device_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
-    """Forward a ``cevlon_*`` device/ADB/phone/QA tool call to the HA ``cevlon`` MCP."""
+    """Forward a ``cevlon_*`` device/ADB/phone/QA tool call to the HA ``cevlon`` MCP (or handle DND locally)."""
+    if name == "cevlon_dnd_status":
+        from .dnd_engine import build_continuity_state, evaluate_dnd_state
+
+        dev = args.get("device") or None
+        return {"ok": True, "dnd": evaluate_dnd_state(device_id=dev), "continuity": build_continuity_state(device_id=dev)}
+    if name == "cevlon_dnd_control":
+        from .dnd_engine import _broadcast_dnd_event, apply_dnd_override, build_continuity_state, flush_focus_digest
+
+        act = str(args.get("action") or "").strip().lower()
+        dev = str(args.get("device") or "")
+        if act == "flush_digest":
+            digest = flush_focus_digest(slot_label=str(args.get("slot_label") or "mcp"))
+            await _broadcast_dnd_event("dnd.digest_ready", digest, origin_device_id=dev)
+            return {"ok": True, "digest": digest}
+        try:
+            status = apply_dnd_override(act, origin_device_id=dev)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        await _broadcast_dnd_event("dnd.state_changed", status, origin_device_id=dev)
+        await _broadcast_dnd_event("continuity.state_updated", build_continuity_state(device_id=dev or None), origin_device_id=dev)
+        return {"ok": True, **status}
     if name == "cevlon_tcl_control":
         act = str(args.get("action") or "audit").lower()
         target = _TCL_MAP.get(act, "cevlon_tcl_audit")

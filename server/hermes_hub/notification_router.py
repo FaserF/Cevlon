@@ -98,17 +98,28 @@ async def route_user_notification(
     priority: int = 3,
     target_device: str = "auto",
     actions: list[dict[str, str]] | None = None,
+    source_key: str = "",
 ) -> dict[str, Any]:
-    """Route notification to the active device first (or target), respecting quiet hours."""
+    """Route notification to the active device first (or target), respecting Focus/DND & smart digest."""
     uid = str(user_id)
     prefs = get_notification_prefs(uid)
     cat_cfg = prefs["categories"].get(category, {"enabled": True, "priority": priority})
     if not cat_cfg.get("enabled", True) and priority < 5:
         return {"ok": True, "suppressed": True, "reason": "category_disabled"}
 
-    policy = evaluate_interruption_policy(priority=priority, category=category)
+    from .dnd_engine import enqueue_focus_digest, get_dnd_config, should_bypass_dnd
+
+    eff_source_key = source_key or f"{category}:{title[:40]}"
+    dnd_cfg = get_dnd_config()
+    policy = evaluate_interruption_policy(priority=priority, category=category, source_key=eff_source_key)
+    is_urgent = bool(policy.get("repeat_urgent")) or should_bypass_dnd(category=category, priority=priority, config=dnd_cfg)
+    sched_digest_on = bool(dnd_cfg.get("scheduled_summary_enabled", False))
     if prefs["quiet_hours_enabled"] and not policy["deliver_now"]:
-        delivery_mode = "digest_quiet"
+        delivery_mode = "digest_scheduled" if (sched_digest_on and not is_urgent) else "digest_quiet"
+        enqueue_focus_digest({"title": title, "body": body, "category": category, "priority": priority, "source_key": eff_source_key, "delivery_reason": "focus"})
+    elif sched_digest_on and not is_urgent:
+        delivery_mode = "digest_scheduled"
+        enqueue_focus_digest({"title": title, "body": body, "category": category, "priority": priority, "source_key": eff_source_key, "delivery_reason": "scheduled_summary"})
     else:
         delivery_mode = "immediate"
 
@@ -224,6 +235,7 @@ async def api_send_notification(request: web.Request) -> web.Response:
         priority=int(body.get("priority") or 3),
         target_device=str(body.get("target_device") or "auto"),
         actions=body.get("actions") if isinstance(body.get("actions"), list) else None,
+        source_key=str(body.get("source_key") or ""),
     )
     return web.json_response(res)
 

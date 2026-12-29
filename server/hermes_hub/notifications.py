@@ -49,14 +49,38 @@ def evaluate_interruption_policy(
     category: str = "general",
     hour_utc: int | None = None,
     now_utc: datetime | None = None,
+    source_key: str | None = None,
 ) -> dict[str, Any]:
-    """Compute interruption cost & quiet-hours gating (22:00-07:00 Europe/Berlin) (C6)."""
+    """Compute interruption cost & Focus/DND or legacy quiet-hours gating (22:00-07:00 Europe/Berlin)."""
     if now_utc is not None:
         dt_utc = now_utc if now_utc.tzinfo is not None else now_utc.replace(tzinfo=UTC)
     elif hour_utc is not None:
         dt_utc = datetime.now(UTC).replace(hour=int(hour_utc) % 24)
     else:
         dt_utc = datetime.now(UTC)
+
+    from .dnd_engine import check_repeat_urgency, evaluate_dnd_state, get_dnd_config, should_bypass_dnd
+
+    dnd_cfg = get_dnd_config()
+    if dnd_cfg.get("enabled", False):
+        dnd_state = evaluate_dnd_state(now_utc=dt_utc)
+        dnd_active = bool(dnd_state["active"])
+        bypass = should_bypass_dnd(category=category, priority=priority, config=dnd_cfg)
+        repeat_urgent = bool(source_key and check_repeat_urgency(source_key, now_ts=dt_utc.timestamp(), config=dnd_cfg))
+        is_urgent = bypass or repeat_urgent
+        deliver_now = is_urgent or not dnd_active
+        return {
+            "deliver_now": deliver_now,
+            "quiet_hours": dnd_active,
+            "dnd_active": dnd_active,
+            "focus_mode": dnd_state["focus_mode"],
+            "in_wind_down": bool(dnd_state["in_wind_down"]),
+            "reason": "repeat_urgency" if (repeat_urgent and not bypass) else str(dnd_state["reason"]),
+            "repeat_urgent": repeat_urgent,
+            "batch_to_digest": not deliver_now,
+            "interruption_score": 1.0 if is_urgent else (0.2 if dnd_active else 0.6),
+        }
+
     berlin_hour = _berlin_hour(dt_utc)
     is_quiet_hours = berlin_hour >= 22 or berlin_hour < 7
     is_urgent = priority >= 5 or category in ("security", "critical", "call", "alarm")
@@ -64,6 +88,11 @@ def evaluate_interruption_policy(
     return {
         "deliver_now": deliver_now,
         "quiet_hours": is_quiet_hours,
+        "dnd_active": False,
+        "focus_mode": "off",
+        "in_wind_down": False,
+        "reason": "legacy_quiet_hours" if is_quiet_hours else "outside_schedule",
+        "repeat_urgent": False,
         "batch_to_digest": not deliver_now,
         "interruption_score": 1.0 if is_urgent else (0.2 if is_quiet_hours else 0.6),
     }

@@ -25,6 +25,7 @@ from .conductor import conductor_routes
 from .connectors.registry import connector_routes
 from .device_settings import device_settings_routes
 from .devices import update_routes
+from .dnd_routes import dnd_routes
 from .endpoints import endpoints_routes
 from .finance_engine import finance_routes
 from .finance_market import finance_market_routes
@@ -133,6 +134,7 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
     wellbeing_routes,
     surface_deliver_routes,
     device_settings_routes,
+    dnd_routes,
     telegram_sync_sse_routes,
     telegram_sync_action_routes,
     telegram_sync_routes,

@@ -45,6 +45,9 @@ async def on_startup(_app: Any) -> None:
     from .update_scheduler import start_update_scheduler
 
     start_update_scheduler(get_update_engine)
+    from .dnd_engine import start_dnd_scheduler
+
+    start_dnd_scheduler()
     from .system_plugins_lifecycle import get_lifecycle_manager
 
     await get_lifecycle_manager().startup()
@@ -77,6 +80,9 @@ async def on_cleanup(_app: Any) -> None:
     from .update_scheduler import stop_update_scheduler
 
     await stop_update_scheduler()
+    from .dnd_engine import stop_dnd_scheduler
+
+    await stop_dnd_scheduler()
     from .system_plugins_lifecycle import get_lifecycle_manager
 
     await get_lifecycle_manager().shutdown()

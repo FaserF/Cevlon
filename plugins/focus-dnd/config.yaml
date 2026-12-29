@@ -1,0 +1,61 @@
+slug: focus-dnd
+name: Focus & Do Not Disturb
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Cross-platform Focus/DND schedule with holiday-eve rules, 30m Wind-Down, Smart Scheduled Summary digest, repeat-urgency breakthrough, and Continuity Bus sync across Phone, TV, Desktop, and Web."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/focus-dnd"
+kind: system_feature
+category: wellbeing
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: true
+engine: "native:focus-dnd"
+platforms:
+  - android_phone
+  - android_tv
+  - windows
+  - web
+facets: []
+capabilities:
+  - settings_panel
+permissions:
+  - network
+allowed_domains: []
+system_component:
+  initialization_order: 80
+  required_for_startup: false
+  system_dependencies:
+    - device-mesh
+    - eye-care-wellbeing
+entities:
+  - "switch.focus_dnd_enabled: Active state of Focus & Do Not Disturb"
+  - "sensor.focus_dnd_mode: Current Focus mode (dnd, sleep, cinema, work, or off)"
+  - "sensor.focus_dnd_pending_digest: Number of notifications queued for the next digest"
+actions:
+  focus_dnd.override: "Apply a Focus/DND override (fields: action: str)"
+  focus_dnd.flush_digest: "Flush queued notifications into a Smart Scheduled Summary digest"
+events:
+  - dnd.state_changed
+  - dnd.digest_ready
+  - continuity.state_updated
+options:
+  enabled: false
+  scheduled_summary_enabled: false
+  scheduled_summary_time: "20:00"
+  holiday_region: "DE-ALL"
+schema:
+  enabled: bool
+  scheduled_summary_enabled: bool
+  scheduled_summary_time: str
+  holiday_region: str
+secrets: []

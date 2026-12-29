@@ -3,7 +3,7 @@ name: Eye Care & Wellbeing
 version: "1.0.0"
 schema_version: "2.1"
 author: FaserF
-description: "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard."
+description: "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard (synergizes with focus-dnd)."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing"
 kind: system_feature
 category: wellbeing

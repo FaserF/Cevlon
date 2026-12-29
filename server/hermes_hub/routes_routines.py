@@ -116,8 +116,14 @@ def generate_automation_rule_fallback(prompt: str, *, domain_hint: str = "") -> 
         triggers.append({"t": "wifi", "ssid": "HOME_WIFI", "inv": True})
     elif any(k in low for k in ("bedtime", "sleep", "schlaf", "night", "nacht")):
         triggers.append({"t": "cron", "expr": "23:00"})
+    elif any(k in low for k in ("when dnd", "when focus", "focus starts", "focus ends", "dnd starts", "dnd ends", "wenn dnd", "wenn fokus")):
+        triggers.append({"t": "dnd_state", "active": not any(x in low for x in ("end", "off", "aus", "stop"))})
     else:
         triggers.append({"t": "tile", "slot": 1})
+
+    conditions: list[dict[str, Any]] = []
+    if any(k in low for k in ("while dnd", "during dnd", "during focus", "if dnd", "wenn dnd", "während fokus", "während dnd")):
+        conditions.append({"t": "dnd_active", "active": True})
 
     actions: list[dict[str, Any]] = []
     tags: list[str] = ["ai-generated"]
@@ -141,7 +147,9 @@ def generate_automation_rule_fallback(prompt: str, *, domain_hint: str = "") -> 
         inferred_domain = "HOME_ASSISTANT"
         actions.append({"t": "ha", "d": "climate", "s": "set_preset_mode", "dev": "all", "data": {"preset_mode": "eco"}, "tg": False})
     if any(k in low for k in ("dnd", "nicht stören", "focus", "work")):
-        actions.append({"t": "audio", "c": "ENABLE_DND"})
+        dnd_off = any(x in low for x in ("off", "aus", "disable", "pause", "stop"))
+        actions.append({"t": "audio", "c": "DISABLE_DND" if dnd_off else "ENABLE_DND"})
+        actions.append({"t": "dnd_control", "action": "off" if dnd_off else "on"})
     if any(k in low for k in ("airplane", "flugmodus")):
         actions.append({"t": "dev", "k": "AIRPLANE_MODE", "v": "off" if "off" in low or "aus" in low else "on"})
     if any(k in low for k in ("silent", "lautlos", "mute")):
@@ -173,7 +181,7 @@ def generate_automation_rule_fallback(prompt: str, *, domain_hint: str = "") -> 
         "cooldown_s": 0,
         "tags": sorted(set(tags)),
         "triggers": triggers,
-        "conditions": [],
+        "conditions": conditions,
         "actions": actions,
         "exit_actions": [],
         "confirm": False,
