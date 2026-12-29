@@ -1,0 +1,13 @@
+configuration:
+  enabled:
+    name: "Enable Local Files & Settings Source"
+    description: "Index local files, calendar events, and granular OS settings deep-links."
+  include_downloads:
+    name: "Include Downloads"
+    description: "Search files inside Downloads."
+  include_documents:
+    name: "Include Documents"
+    description: "Search files inside Documents."
+  include_calendar:
+    name: "Include Calendar Events"
+    description: "Search upcoming calendar events."

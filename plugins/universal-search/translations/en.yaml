@@ -5,3 +5,18 @@ configuration:
   max_results_per_provider:
     name: "Max Results per Provider"
     description: "Limit how many hits each provider contributes to search results."
+  app_only_max_chars:
+    name: "App-Only Short Query Max Length"
+    description: "Restrict searches up to this length to installed apps only (except math and slash commands)."
+  max_visible_sections:
+    name: "Max Visible Sections"
+    description: "Maximum number of categories shown before collapsing extras."
+  default_section_cap:
+    name: "Default Items per Section"
+    description: "Maximum items displayed per non-App category before 'Show more'."
+  enable_personalization_sync:
+    name: "Enable Personalization Sync"
+    description: "Sync search habits, shortcuts, and skip feedback across devices via Hermes PG18."
+  disabled_providers:
+    name: "Disabled Search Providers"
+    description: "Plugin slugs of search providers disabled by the user."

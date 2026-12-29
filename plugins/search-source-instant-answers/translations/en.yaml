@@ -1,0 +1,16 @@
+configuration:
+  enabled:
+    name: "Enable Instant Answers"
+    description: "Provide calculator, converters, weather, live FX, dictionary, world clock, and URL open."
+  enable_live_weather:
+    name: "Enable Live Weather"
+    description: "Fetch weather answers via Open-Meteo with 15-minute cache."
+  enable_live_fx:
+    name: "Enable Live FX Rates"
+    description: "Fetch currency rates via Frankfurter with offline fallback."
+  enable_dictionary:
+    name: "Enable Dictionary"
+    description: "Fetch word definitions via Free Dictionary API."
+  cache_ttl_minutes:
+    name: "Cache TTL (Minutes)"
+    description: "How long live instant answers are cached locally."
