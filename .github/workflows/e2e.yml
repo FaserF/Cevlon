@@ -152,7 +152,7 @@ jobs:
 
   build-android-tv-e2e:
     needs: [select-runner]
-    if: ${{ (github.event_name != 'workflow_call' || inputs.run_android != false) && (github.event_name != 'pull_request' || inputs.tier == 'release') && (inputs.apk_tv_artifact_name == '' || inputs.apk_tv_artifact_name == null) }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release')) && (github.event_name != 'workflow_call' || inputs.run_android != false) && (inputs.apk_tv_artifact_name == '' || inputs.apk_tv_artifact_name == null) }}
     runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
@@ -228,7 +228,7 @@ jobs:
 
   android-tv-e2e:
     needs: [build-android-tv-e2e]
-    if: always() && (github.event_name != 'workflow_call' || inputs.run_android != false) && (github.event_name != 'pull_request' || inputs.tier == 'release') && (needs.build-android-tv-e2e.result == 'success' || needs.build-android-tv-e2e.result == 'skipped')
+    if: always() && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release')) && (github.event_name != 'workflow_call' || inputs.run_android != false) && (needs.build-android-tv-e2e.result == 'success' || needs.build-android-tv-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
       apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-tv-e2e' }}
@@ -237,6 +237,7 @@ jobs:
       set_home_launcher: true
       home_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"
+      verify_script: "scripts/verify_tv_media_e2e.sh"
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "tv"
@@ -389,6 +390,8 @@ jobs:
       RES_TV: ${{ needs.android-tv-e2e.result }}
       RES_WEB: ${{ needs.web-hub-e2e.result }}
       IS_PR: ${{ github.event_name == 'pull_request' }}
+      IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -404,7 +407,8 @@ jobs:
               "web-hub-e2e": os.environ["RES_WEB"],
           }
           strict = os.environ.get("STRICT_MODE", "false") == "true"
-          is_pr = os.environ.get("IS_PR", "false") == "true"
+          is_dispatch = os.environ.get("IS_DISPATCH", "false") == "true"
+          is_release = os.environ.get("IS_RELEASE", "false") == "true"
 
           flows = sorted(pathlib.Path("e2e/flows").rglob("*.yaml"))
           summary = {"results": results, "strict": strict, "total_flows": len(flows), "suites": {}}
@@ -420,7 +424,7 @@ jobs:
           expected = {
               "desktop-e2e": os.environ.get("RUN_DESKTOP", "true") == "true",
               "android-phone-e2e": os.environ.get("RUN_ANDROID", "true") == "true",
-              "android-tv-e2e": os.environ.get("RUN_ANDROID", "true") == "true" and not is_pr,
+              "android-tv-e2e": os.environ.get("RUN_ANDROID", "true") == "true" and (is_release or is_dispatch),
               "web-hub-e2e": os.environ.get("RUN_WEB", "true") == "true",
           }
           for name, res in results.items():

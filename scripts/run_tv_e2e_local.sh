@@ -19,6 +19,7 @@ KEEP_EMULATOR="false"
 FORCE_DISK="false"
 DPAD_KEYS="22 20 19"
 SEND_BACK_AFTER_CAPTURE="false"
+VERIFY_SCRIPT=""
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -29,6 +30,7 @@ while [ "$#" -gt 0 ]; do
     --api-level) API_LEVEL="$2"; shift 2 ;;
     --out-dir) OUT_DIR="$2"; shift 2 ;;
     --dpad-keys) DPAD_KEYS="$2"; shift 2 ;;
+    --verify-script) VERIFY_SCRIPT="$2"; shift 2 ;;
     --send-back) SEND_BACK_AFTER_CAPTURE="true"; shift ;;
     --keep) KEEP_EMULATOR="true"; shift ;;
     --force) FORCE_DISK="true"; shift ;;
@@ -130,10 +132,19 @@ if command -v faserf-ctl >/dev/null 2>&1 && [ -d "$REPO_ROOT/e2e/flows/android" 
     --out "$OUT_DIR/ctl" --junit "$OUT_DIR/tv-ctl-junit.xml"
 fi
 
-adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.txt" 2>/dev/null || true
-adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen.png" || true
-adb -s "$ADB_TARGET" logcat -d -b main,system,crash > "$OUT_DIR/logcat.txt" 2>/dev/null || true
-grep -Ei "de\.fabiseitz|flick\.tv|AndroidRuntime|FATAL|ANR in |Process.*died|Displayed " "$OUT_DIR/logcat.txt" > "$OUT_DIR/logcat-app.txt" || true
+if [ -z "$VERIFY_SCRIPT" ] && [ -f "$REPO_ROOT/scripts/verify_tv_media_e2e.sh" ]; then
+  VERIFY_SCRIPT="$REPO_ROOT/scripts/verify_tv_media_e2e.sh"
+fi
+
+if [ -n "$VERIFY_SCRIPT" ] && [ -f "$VERIFY_SCRIPT" ]; then
+  echo "[tv-e2e] Running verify script: $VERIFY_SCRIPT"
+  MAIN_ACTIVITY="$MAIN_ACTIVITY" bash "$VERIFY_SCRIPT" "$ADB_TARGET" "$PACKAGE_NAME" "$OUT_DIR"
+else
+  adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.txt" 2>/dev/null || true
+  adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen.png" || true
+  adb -s "$ADB_TARGET" logcat -d -b main,system,crash > "$OUT_DIR/logcat.txt" 2>/dev/null || true
+  grep -Ei "de\.fabiseitz|flick\.tv|AndroidRuntime|FATAL|ANR in |Process.*died|Displayed " "$OUT_DIR/logcat.txt" > "$OUT_DIR/logcat-app.txt" || true
+fi
 
 if [ "$SEND_BACK_AFTER_CAPTURE" = "true" ]; then
   adb -s "$ADB_TARGET" shell input keyevent 4 || true
