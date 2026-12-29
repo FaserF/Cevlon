@@ -51,6 +51,14 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onCreate() {
         super.onCreate()
+        val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
+        if (procName.endsWith(":dream")) {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                runCatching { android.webkit.WebView.setDataDirectorySuffix("dream") }
+            }
+            CevlonIdentityDefaults.apply()
+            return
+        }
         CevlonIdentityDefaults.apply()
         UpdateForegroundCoordinator.install(this)
         app.flick.tv.diagnostics.LauncherIssueReporterBridge.install(this)
@@ -70,17 +78,18 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             val memCache = runCatching { imageLoader.memoryCache }.getOrNull() ?: return@registerEvictor
             when (severity) {
                 MemoryTrimSeverity.CRITICAL -> memCache.clear()
-                MemoryTrimSeverity.MODERATE -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
-                MemoryTrimSeverity.SOFT_BACKGROUND -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+                MemoryTrimSeverity.MODERATE,
+                MemoryTrimSeverity.SOFT_BACKGROUND,
+                -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
             }
         }
         // Defer non-critical background initialization past the first rendered frame.
         // Foreground services (HaMqttBridgeService) are started strictly from MainActivity.onStart()
         // so Android 12-16 background starts never crash with ForegroundServiceStartNotAllowedException.
-        val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
         if (procName != packageName) {
             return
         }
+        runCatching { de.faserf.hermesjarvis.DreamIpcBridge.installMainProcess(this, appScope) }
         val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         appScope.launch {
             delay(if (isTv) 6_000L else 1_200L)
@@ -219,6 +228,9 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+            app.flick.tv.wallpaper.ActiveHomeBackdropHolder.clear()
+        }
         FaserfMemoryPressureGovernor.dispatchTrim(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             _trimMemoryEvents.tryEmit(level)
