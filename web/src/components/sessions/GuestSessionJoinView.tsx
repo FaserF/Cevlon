@@ -24,6 +24,7 @@ import {
 } from "../../lib/sharedSessionTypes";
 import { applyTheme, readStoredTheme } from "../../lib/theme";
 import { GuestSessionQueueAndSearch } from "./GuestSessionQueueAndSearch";
+import { WavyProgress } from "../media/WavyProgress";
 
 const REACTIONS = ["🔥", "❤️", "🎉", "👏", "😂"] as const;
 
@@ -283,15 +284,20 @@ export function GuestSessionJoinView({ shareToken }: { shareToken: string }) {
                     <p className="truncate text-sm text-text-muted">{np?.artist ?? "Add a track below to get the session started"}</p>
                   </div>
                   <div className="space-y-1">
-                    <input
-                      aria-label="Playback progress"
-                      type="range"
-                      min={0}
-                      max={Math.max(1, np?.durationMs ?? 1)}
-                      value={Math.min(np?.positionMs ?? 0, Math.max(1, np?.durationMs ?? 1))}
-                      disabled={!perms?.playbackSeek || !np}
-                      onChange={(e) => void runAction(() => guestPlaybackAction(shareToken, "seek", guestToken, { positionMs: Number(e.target.value) }))}
-                      className="h-1.5 w-full cursor-pointer accent-[var(--faserf-accent)] disabled:cursor-not-allowed disabled:opacity-60"
+                    <WavyProgress
+                      progress={np && np.durationMs > 0 ? np.positionMs / np.durationMs : 0}
+                      playing={Boolean(np?.isPlaying)}
+                      seed={np?.title || shareToken}
+                      onSeek={
+                        perms?.playbackSeek && np && np.durationMs > 0
+                          ? (ratio) =>
+                              void runAction(() =>
+                                guestPlaybackAction(shareToken, "seek", guestToken, {
+                                  positionMs: Math.round(ratio * np.durationMs),
+                                }),
+                              )
+                          : undefined
+                      }
                     />
                     <div className="flex justify-between font-mono text-[11px] tabular-nums text-text-subtle">
                       <span>{formatMs(np?.positionMs ?? 0)}</span>

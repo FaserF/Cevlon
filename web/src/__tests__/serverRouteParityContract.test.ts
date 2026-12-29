@@ -38,7 +38,6 @@ async function loadNodeBuiltins(): Promise<{ fs: FsLike; path: PathLike; url: Ur
 const RUNTIME_EXTERNAL_PREFIXES = ["/api/hassio_ingress/"];
 const LEGACY_HERMES_FALLTHROUGH = new Set([
   "/api/agents",
-  "/api/chat",
   "/api/shop/drafts",
   "/api/games/discover",
 ]);
@@ -97,7 +96,9 @@ function segmentsMatch(fePath: string, bePath: string): boolean {
 }
 
 function loadGatewayMediaPrefixes(fs: FsLike, path: PathLike, serverDir: string): string[] {
-  const gwText = fs.readFileSync(path.join(serverDir, "gateway.py"), "utf-8");
+  const gwPath = path.join(serverDir, "gateway.py");
+  if (!fs.existsSync(gwPath)) return [];
+  const gwText = fs.readFileSync(gwPath, "utf-8");
   const match = gwText.match(/MEDIA_HUB_PREFIXES\s*(?::[^=]+)?=\s*\(([\s\S]*?)\)/);
   if (!match) return [];
   const prefixes: string[] = [];
@@ -166,7 +167,10 @@ describe("frontend <-> server API route parity contract", () => {
     const backendRoutes = loadBackendRoutes(fs, path, serverDir);
     const fePaths = collectFrontendApiPaths(fs, path, repoRoot, webSrc);
 
-    expect(mediaPrefixes.length).toBeGreaterThan(20);
+    const hasLegacyGateway = fs.existsSync(path.join(serverDir, "gateway.py"));
+    if (hasLegacyGateway) {
+      expect(mediaPrefixes.length).toBeGreaterThan(20);
+    }
     expect(backendRoutes.size).toBeGreaterThan(100);
     expect(fePaths.size).toBeGreaterThan(30);
 

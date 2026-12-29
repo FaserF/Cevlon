@@ -39,11 +39,11 @@ export function MediaHubSettingsSection() {
       await updateMediaSettings({
         audio_format: format,
         audio_bitrate: bitrate,
-        crossfade_seconds: crossfadeSec,
+        crossfade_s: crossfadeSec,
         cache_max_mb: cacheMaxMb,
         allow_guest_mode: allowGuest,
         novnc_enabled: novncEnabled,
-        group_dedup: groupDedup,
+        default_deduplication_enabled: groupDedup,
         monochrome_enabled: monochromeEnabled,
         jiosaavn_enabled: jiosaavnEnabled,
         pure_music_mode: pureMusicMode,

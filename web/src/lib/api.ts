@@ -143,8 +143,11 @@ export const fetchUpdates = () => apiJson<unknown>("/api/updates/status");
 export const fetchBackups = () => apiJson<unknown>("/api/backups/list");
 export const fetchMediaState = () => apiJson<unknown>("/api/playback/state");
 export const fetchTopology = () => apiJson<unknown>("/api/topology");
-export const sendHermesChat = (message: string) =>
-  apiJson<{ reply?: string; response?: string }>("/api/chat", {
-    method: "POST",
-    body: JSON.stringify({ message }),
-  });
+export const sendHermesChat = (message: string, sessionId = "default") =>
+  apiJson<{ reply?: string; response?: string }>(
+    `/api/hermes/sessions/${encodeURIComponent(sessionId)}/chat`,
+    {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    },
+  );

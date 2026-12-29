@@ -33,6 +33,9 @@ import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
 import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
+import { PwaInstallBanner } from "./components/PwaInstallBanner";
+import { WebTvShell } from "./components/WebTvShell";
+import { useUiMode } from "./lib/uiMode";
 import pkg from "../package.json";
 
 export type RouteId = AppRouteId;
@@ -48,6 +51,7 @@ function AppShellInner() {
   const [mediaTab, setMediaTab] = useState<MediaSuiteTab>(initialCtx.initialMediaTab);
   const [shellMode] = useState(initialCtx.mode);
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
+  const { resolved: uiModeResolved, setUiMode } = useUiMode();
   const [health, setHealth] = useState<HubHealth | null>(null);
   const refreshHealth = useCallback(() => {
     fetchHealth().then(setHealth).catch(() => setHealth(null));
@@ -327,7 +331,7 @@ function AppShellInner() {
     onSetRoute: setRoute,
     onOpenHandoffPicker: openHandoffPicker,
   });
-  const shellBanners = undefined;
+  const shellBanners = <PwaInstallBanner />;
   const shellBody = (
         <div className="mx-auto w-full max-w-6xl space-y-6">
           {activeRequirement && (
@@ -367,6 +371,15 @@ function AppShellInner() {
           />
         </div>
   );
+
+  if (uiModeResolved === "tv") {
+    return (
+      <WebTvShell
+        onNavigate={(tab) => setRoute(tab as RouteId)}
+        onExitTvMode={() => setUiMode("desktop")}
+      />
+    );
+  }
 
   return (
     <>

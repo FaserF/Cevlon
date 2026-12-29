@@ -111,11 +111,21 @@ export async function dispatchMeshAction(
   actionId: string,
   extra?: { replyText?: string; source?: NotificationSource },
 ): Promise<{ ok?: boolean }> {
-  return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/action`, {
+  if (extra?.replyText) {
+    return sendMeshDraftReply(id, extra.replyText, extra.source);
+  }
+  const normalized = actionId.trim().toLowerCase();
+  if (normalized === "dismiss" || normalized === "archive") {
+    return updateMeshNotificationState(id, "dismissed_user");
+  }
+  if (normalized === "restore") {
+    return updateMeshNotificationState(id, "active");
+  }
+  return apiJson<{ ok?: boolean }>("/api/v1/notifications/action", {
     method: "POST",
     body: JSON.stringify({
+      notification_id: id,
       action_id: actionId,
-      reply_text: extra?.replyText,
       source: extra?.source,
     }),
   });
@@ -126,9 +136,19 @@ export async function updateMeshNotificationState(
   syncState: SyncState,
   snoozeSeconds = 0,
 ): Promise<{ ok?: boolean }> {
-  return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/state`, {
+  const encodedId = encodeURIComponent(id);
+  if (syncState === "active") {
+    return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodedId}/restore`, {
+      method: "POST",
+    });
+  }
+  return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodedId}/dismiss`, {
     method: "POST",
-    body: JSON.stringify({ sync_state: syncState, snooze_seconds: snoozeSeconds }),
+    body: JSON.stringify({
+      mode: syncState === "dismissed_ai" ? "ai" : "user",
+      reason: syncState,
+      ...(snoozeSeconds > 0 ? { snooze_seconds: snoozeSeconds } : {}),
+    }),
   });
 }
 
@@ -137,7 +157,7 @@ export async function sendMeshDraftReply(
   text: string,
   source?: NotificationSource,
 ): Promise<{ ok?: boolean }> {
-  return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/reply`, {
+  return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/send_draft`, {
     method: "POST",
     body: JSON.stringify({ text, from_draft: true, source }),
   });
@@ -150,7 +170,7 @@ export async function respondToMeshReflex(
 ): Promise<{ ok?: boolean }> {
   return apiJson<{ ok?: boolean }>(`/api/v1/notifications/mesh/${encodeURIComponent(id)}/reflex`, {
     method: "POST",
-    body: JSON.stringify({ pattern_id: patternId, approved }),
+    body: JSON.stringify({ pattern: patternId, action: approved ? "allow" : "block" }),
   });
 }
 

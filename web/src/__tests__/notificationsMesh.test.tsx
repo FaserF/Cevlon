@@ -112,7 +112,7 @@ describe("notifications mesh & Wave 3 web integration", () => {
 
     await sendMeshDraftReply("n-active", "Edited reply", "redroid");
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/notifications/mesh/n-active/reply"),
+      expect.stringContaining("/api/v1/notifications/mesh/n-active/send_draft"),
       expect.objectContaining({ method: "POST" }),
     );
 
@@ -199,7 +199,7 @@ describe("notifications mesh & Wave 3 web integration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send Draft" }));
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining("/api/v1/notifications/mesh/c-n1/reply"),
+        expect.stringContaining("/api/v1/notifications/mesh/c-n1/send_draft"),
         expect.objectContaining({
           body: JSON.stringify({ text: "Got it, thanks!", from_draft: true, source: "windows" }),
         }),
@@ -212,7 +212,7 @@ describe("notifications mesh & Wave 3 web integration", () => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining("/api/v1/notifications/mesh/c-n1/reflex"),
         expect.objectContaining({
-          body: JSON.stringify({ pattern_id: "pat-win", approved: true }),
+          body: JSON.stringify({ pattern: "pat-win", action: "allow" }),
         }),
       ),
     );

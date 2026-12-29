@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useRef, useState } from "react";
 import { Users, X } from "lucide-react";
+import { computeDriftCorrection, estimateClockOffsetMs } from "../../media/togetherSync";
 
 interface TogetherRoomModalProps {
   open: boolean;
@@ -23,13 +24,16 @@ export function TogetherRoomModal({
   const [activeRoom, setActiveRoom] = useState("");
   const [peers, setPeers] = useState<string[]>([]);
   const [status, setStatus] = useState("Disconnected");
+  const [syncHint, setSyncHint] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
+  const lastSendMsRef = useRef<number>(0);
 
   const disconnect = () => {
     wsRef.current?.close();
     wsRef.current = null;
     setActiveRoom("");
     setPeers([]);
+    setSyncHint(null);
     setStatus("Disconnected");
   };
 
@@ -54,6 +58,7 @@ export function TogetherRoomModal({
       ws.onopen = () => {
         setActiveRoom(clean);
         setStatus("Connected");
+        lastSendMsRef.current = Date.now();
         ws.send(
           JSON.stringify({
             type: "sync",
@@ -66,9 +71,25 @@ export function TogetherRoomModal({
       };
       ws.onmessage = (ev) => {
         try {
-          const msg = JSON.parse(String(ev.data)) as { room?: { members?: string[]; peers?: string[] } };
+          const msg = JSON.parse(String(ev.data)) as {
+            room?: { members?: string[]; peers?: string[] };
+            server_ts_ms?: number;
+            position_ms?: number;
+          };
           const list = msg.room?.members ?? msg.room?.peers ?? [];
           if (Array.isArray(list)) setPeers(list);
+          if (typeof msg.server_ts_ms === "number" && lastSendMsRef.current > 0) {
+            const { offsetMs, rttMs } = estimateClockOffsetMs({
+              clientSendMs: lastSendMsRef.current,
+              serverTsMs: msg.server_ts_ms,
+              clientRecvMs: Date.now(),
+            });
+            const driftMs = typeof msg.position_ms === "number"
+              ? msg.position_ms - Math.round(positionSec * 1000) + offsetMs
+              : offsetMs;
+            const correction = computeDriftCorrection(driftMs);
+            setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
+          }
         } catch {
           // ignore malformed frame
         }
@@ -84,6 +105,7 @@ export function TogetherRoomModal({
   };
 
   const broadcastSync = () => {
+    lastSendMsRef.current = Date.now();
     wsRef.current?.send(
       JSON.stringify({
         type: "sync",
@@ -108,7 +130,9 @@ export function TogetherRoomModal({
           </button>
         </div>
 
-        <div className="text-xs text-[var(--faserf-text-muted)]">Status: {status}</div>
+        <div className="text-xs text-[var(--faserf-text-muted)]">
+          Status: {status}{syncHint ? ` · ${syncHint}` : ""}
+        </div>
 
         {!activeRoom ? (
           <div className="flex gap-2">
