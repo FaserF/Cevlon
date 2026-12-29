@@ -12,7 +12,7 @@ Cevlon targets Android Phone, Tablet, Foldable, and Android TV/Google TV clients
 
 1. **SDK & Preview Target Strategy:**
    - Adopt `compileSdk 37.2` for build compilation against the latest Android 17 minor SDK surface.
-   - Configure `lint.targetSdk = 38` and `testOptions.targetSdk = 38` to surface Android 18 behavioral checks in lint and unit/instrumented test execution ahead of production `targetSdk` promotion.
+   - Configure `lint.targetSdk = 38` on `:app` and `lint.targetSdk = 38` / `testOptions.targetSdk = 38` on library modules to surface Android 18 behavioral checks ahead of production `targetSdk` promotion.
 2. **Live Multi-Layer Predictive Back (`PredictiveLayerPeekContainer`):**
    - Delegate in-app predictive back gestures through centralized `PredictiveLayerPeekContainer` (`de.faserf.designsystem.motion`, wrapped by `PredictiveBackScrubContainer` in `app/src/main/java/app/flick/tv/ui/PredictiveBackScrubContainer.kt` and used by surfaces such as `HaHybridAppScreen`).
    - Keep both foreground and underlying layers live during scrub progress so users peek directly at the real destination rather than static snapshots.

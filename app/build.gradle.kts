@@ -152,7 +152,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions {
-        targetSdk = 38
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
