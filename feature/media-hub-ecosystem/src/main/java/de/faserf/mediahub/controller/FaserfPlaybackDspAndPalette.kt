@@ -249,7 +249,7 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
                     )
                     val url = resolved?.url?.takeIf { it.isNotBlank() }
                         ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
-                        ?: api.audioStreamUrl(enriched.id)
+                        ?: return@runCatching null
                     ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = tier)
                 }.getOrNull()
             }

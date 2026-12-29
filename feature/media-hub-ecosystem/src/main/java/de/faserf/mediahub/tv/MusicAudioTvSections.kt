@@ -273,9 +273,10 @@ internal fun ShelvesAndLibrarySection(
             if (ui.catalogError.isNotBlank()) PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry)
             Text("Library · ${ui.activeProviderFilter.label}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (filteredLibrary.isEmpty()) {
+                val hasFallbackTracks = (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) || ui.localTracks.isNotEmpty()
                 if (ui.isLoadingCatalog) {
                     de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 0.dp, count = 5, cardWidth = 176.dp, aspectRatio = 1f)
-                } else {
+                } else if (!hasFallbackTracks) {
                     Text("No tracks loaded for ${ui.activeProviderFilter.label} yet.", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp)
                 }
             } else {

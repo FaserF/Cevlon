@@ -101,7 +101,7 @@ internal fun FaserfOverlayHost(
     val tvPipMode = remember(context) { TvPipController.detectMode(context) }
 
     val dismissOverlay: () -> Unit = {
-        val standalone = ecosystem.launchedStandalone
+        val standalone = ecosystem.launchedStandalone || activity is VirtualAppHostActivity
         ecosystem.closeOverlay()
         if (standalone) activity.finish()
     }
@@ -152,7 +152,7 @@ internal fun FaserfOverlayHost(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
         de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
-        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) 84.dp else 0.dp,
+        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) (if (isTv) 116.dp else 84.dp) else 0.dp,
     ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
     FaserfOverlayContainer(

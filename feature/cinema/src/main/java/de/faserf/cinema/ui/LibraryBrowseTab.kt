@@ -111,12 +111,8 @@ fun LibraryBrowseTab(
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         try {
             libraries = client.browse.getLibraries()
-            val filt = initialFilter?.trim()?.lowercase()
-            selectedLibrary = when (filt) {
-                "movies" -> libraries.firstOrNull { it.collectionType.equals("movies", true) || it.name.contains("movie", true) || it.name.contains("film", true) } ?: libraries.firstOrNull()
-                "series" -> libraries.firstOrNull { it.collectionType.equals("tvshows", true) || it.name.contains("series", true) || it.name.contains("show", true) || it.name.contains("serien", true) } ?: libraries.firstOrNull()
-                else -> libraries.firstOrNull()
-            }
+            selectedLibrary = pickDefaultCinemaLibrary(libraries, initialFilter)
+            if (selectedLibrary == null) isLoading = false
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
@@ -137,6 +133,10 @@ fun LibraryBrowseTab(
     }
 
     LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
+        if ((mode == LibraryMode.LIBRARY || mode == LibraryMode.FOLDERS) && selectedLibrary == null) {
+            isLoading = libraries.isEmpty()
+            return@LaunchedEffect
+        }
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
         isLoading = true
@@ -168,7 +168,7 @@ fun LibraryBrowseTab(
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
-            FaserfLogger.w("LibraryBrowseTab", "Failed loading library items", ex)
+            FaserfLogger.w("LibraryBrowseTab", "Failed loading library items (${selectedLibrary?.name}): ${ex.message}", ex)
         } finally {
             isLoading = false
         }
@@ -367,5 +367,33 @@ fun LibraryBrowseTab(
                 }
             }
         }
+    }
+}
+
+internal fun pickDefaultCinemaLibrary(
+    libraries: List<LibraryView>,
+    initialFilter: String?,
+): LibraryView? {
+    if (libraries.isEmpty()) return null
+    val excludedTypes = setOf("books", "music", "playlists", "boxsets")
+    val nonMediaTokens = listOf("bücher", "books", "manga", "music")
+    fun LibraryView.isVideoLibrary(): Boolean {
+        val ct = collectionType.orEmpty().lowercase()
+        val n = name.lowercase()
+        return ct !in excludedTypes && nonMediaTokens.none { n.contains(it) }
+    }
+    val filt = initialFilter?.trim()?.lowercase()
+    val firstVideo = libraries.firstOrNull { it.isVideoLibrary() }
+    return when (filt) {
+        "movies" -> libraries.firstOrNull {
+            it.collectionType.equals("movies", true) || it.name.contains("movie", true) || it.name.contains("film", true)
+        } ?: firstVideo ?: libraries.firstOrNull()
+        "series" -> libraries.firstOrNull {
+            it.collectionType.equals("tvshows", true) || it.name.contains("series", true) || it.name.contains("show", true) || it.name.contains("serien", true)
+        } ?: firstVideo ?: libraries.firstOrNull()
+        else -> libraries.firstOrNull { it.collectionType.equals("movies", true) }
+            ?: libraries.firstOrNull { it.collectionType.equals("tvshows", true) }
+            ?: firstVideo
+            ?: libraries.firstOrNull()
     }
 }

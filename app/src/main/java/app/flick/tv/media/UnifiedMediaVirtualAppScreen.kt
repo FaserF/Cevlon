@@ -140,11 +140,31 @@ fun UnifiedMediaVirtualAppScreen(
 
     fun openCinemaItemById(itemId: String, serverId: String?) {
         scope.launch {
-            val srv = coordinator.vaultManager.ensureUserIdResolved(serverId)
+            if (coordinator.vaultManager.vault.value.servers.isEmpty()) {
+                coordinator.vaultManager.syncFromEcosystemConfig()
+            }
+            val currentVault = coordinator.vaultManager.vault.value
+            val matchedServerId = serverId?.takeIf { it.isNotBlank() }?.let { rawSrv ->
+                currentVault.servers.firstOrNull { srv ->
+                    srv.id.equals(rawSrv, ignoreCase = true) ||
+                        srv.name.equals(rawSrv, ignoreCase = true) ||
+                        srv.normalizedBaseUrls.any { it.contains(rawSrv, ignoreCase = true) }
+                }?.id ?: currentVault.activeServerId
+            }
+            val srv = coordinator.vaultManager.ensureUserIdResolved(matchedServerId)
+                ?: coordinator.vaultManager.ensureUserIdResolved(null)
             val client = srv?.let(coordinator.vaultManager::clientFor)
-                ?: coordinator.vaultManager.clientForServerId(serverId)
-                ?: return@launch
-            runCatching { client.browse.getItemDetails(itemId) }.onSuccess { selectedItem = it }
+                ?: coordinator.vaultManager.clientForServerId(matchedServerId)
+                ?: coordinator.vaultManager.activeServer?.let(coordinator.vaultManager::clientFor)
+            val detail = if (client != null) {
+                runCatching { client.browse.getItemDetails(itemId) }.getOrNull()
+            } else null
+            if (detail != null) {
+                selectedItem = detail
+            } else {
+                activeTab = UnifiedMediaTab.CINEMA
+                showSearch = true
+            }
         }
     }
 
@@ -153,8 +173,10 @@ fun UnifiedMediaVirtualAppScreen(
         coordinator.vaultManager.ensureAllUserIdsResolved()
         ecosystem.unifiedContinueRepo.refresh()
     }
-    LaunchedEffect(initialItemId, initialServerId, vault.activeServerId) {
-        if (!initialItemId.isNullOrBlank()) openCinemaItemById(initialItemId, initialServerId)
+    LaunchedEffect(initialItemId, initialServerId, vault.activeServerId, vault.servers.size) {
+        if (!initialItemId.isNullOrBlank() && selectedItem == null && vault.servers.isNotEmpty()) {
+            openCinemaItemById(initialItemId, initialServerId)
+        }
     }
 
     BackHandler {
@@ -182,7 +204,9 @@ fun UnifiedMediaVirtualAppScreen(
                 serverSnapshotJson = srvJson,
                 settingsSnapshotJson = cfgJson,
                 forceExternal = forceExt,
-            ),
+            ).apply {
+                if (context !is android.app.Activity) addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
         )
     }
     val launchChannel: (String, String, String) -> Unit = { serverId, channelId, title ->
@@ -196,7 +220,9 @@ fun UnifiedMediaVirtualAppScreen(
                 title = title,
                 serverSnapshotJson = srvJson,
                 settingsSnapshotJson = cfgJson,
-            ),
+            ).apply {
+                if (context !is android.app.Activity) addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
         )
     }
 
@@ -280,6 +306,7 @@ fun UnifiedMediaVirtualAppScreen(
         miniPlayerSlot = {
             UnifiedMediaMiniPlayerBar(
                 ecosystem = ecosystem,
+                onOpenQuickRemote = null,
                 onSwitchToVideo = {
                     showSearch = false
                     activeTab = UnifiedMediaTab.VIDEO

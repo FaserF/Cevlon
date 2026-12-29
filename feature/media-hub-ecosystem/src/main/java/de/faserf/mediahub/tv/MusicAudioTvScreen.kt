@@ -169,26 +169,25 @@ fun MusicAudioTvScreen(
         heroStatus = "Searching: ${item.title}"
     }
 
-    fun playRecItem(item: MusicRecItem) {
-        if (item.streamUrl.isNotBlank()) {
-            val track = PlaybackTrack(
-                id = item.id,
-                uri = item.streamUrl,
-                title = item.title,
-                artist = item.artist,
-                album = item.album,
-                artworkUrl = item.artworkUrl,
-                durationMs = 0L,
-                source = item.source,
-            )
-            controller.playTrack(track, listOf(track))
-            showFullNowPlaying = true
-        } else {
-            searchNativeItem(item)
-        }
+    fun playRecItem(item: MusicRecItem, shelfItems: List<MusicRecItem> = emptyList()) {
+        fun MusicRecItem.toTrack(): PlaybackTrack = PlaybackTrack(
+            id = id,
+            uri = streamUrl,
+            title = title,
+            artist = artist,
+            album = album,
+            artworkUrl = artworkUrl,
+            durationMs = 0L,
+            source = source.ifBlank { "ai" },
+        )
+        val track = item.toTrack()
+        val queue = shelfItems.takeIf { it.isNotEmpty() }?.map { it.toTrack() } ?: listOf(track)
+        controller.playTrack(track, queue)
+        showFullNowPlaying = true
     }
 
     LaunchedEffect(Unit) {
+        runCatching { entryFocus.requestFocus() }
         launch {
             val rec = SmartMusicRecommendationEngine.fetchRecommendations(cfg, mood = initialAiMood)
             discovery = rec
@@ -384,7 +383,7 @@ fun MusicAudioTvScreen(
                         isGeneratingMood = isGeneratingMood,
                         onSelectMood = ::triggerMoodMix,
                         onRecFocused = { focusedRec = it },
-                        onPlayRec = ::playRecItem,
+                        onPlayRec = { playRecItem(it) },
                         heroContent = {
                             MusicHeroSpotlight(
                                 item = focusedRec ?: discovery?.hero,
@@ -392,7 +391,7 @@ fun MusicAudioTvScreen(
                                 sourceLabel = discovery?.source.orEmpty(),
                                 statusNote = heroStatus,
                                 isGenerating = isGeneratingMood,
-                                onPlayMix = ::playRecItem,
+                                onPlayMix = { playRecItem(it) },
                                 onSearchNative = ::searchNativeItem,
                                 onGenerateMoodMix = { triggerMoodMix(activeMood) },
                             )
