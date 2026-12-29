@@ -11,6 +11,7 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { verifyRoutesThemesAndMotion } from "./routes_a11y_motion.spec.mjs";
+import { verifyLauncherMediaMusicUx } from "./launcher_media_music_ux.spec.mjs";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -314,6 +315,7 @@ async function main() {
   try {
     await verifyHubUi(browser);
     await verifyRoutesThemesAndMotion(browser, HUB_URL, authHeaders());
+    await verifyLauncherMediaMusicUx(browser, HUB_URL, authHeaders());
     await verifyAstroSite(browser);
   } finally {
     await browser.close();

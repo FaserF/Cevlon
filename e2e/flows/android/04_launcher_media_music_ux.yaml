@@ -1,0 +1,61 @@
+name: android_launcher_media_music_ux
+description: End-to-end UI/UX verification across Android TV & Phone Launcher, Media Hub, and Music Hub
+platform: android
+steps:
+  - action:
+      id: profile.select
+      args:
+        profile: tv
+  - navigate:
+      route: home
+  - action:
+      id: input.dpad
+      args:
+        keys: ["DPAD_RIGHT", "DPAD_RIGHT", "DPAD_LEFT", "DPAD_DOWN", "DPAD_UP"]
+  - snapshot:
+      name: android_tv_launcher_topbar_hero
+  - action:
+      id: virtual_apps.launch
+      args:
+        app_id: media_hub
+  - action:
+      id: input.dpad
+      args:
+        keys: ["DPAD_DOWN", "DPAD_RIGHT", "DPAD_LEFT"]
+  - snapshot:
+      name: android_tv_media_hub_browse
+  - back: {}
+  - action:
+      id: virtual_apps.launch
+      args:
+        app_id: music_hub
+  - action:
+      id: input.dpad
+      args:
+        keys: ["DPAD_DOWN", "DPAD_RIGHT"]
+  - snapshot:
+      name: android_tv_music_hub_browse
+  - back: {}
+  - action:
+      id: profile.select
+      args:
+        profile: phone
+  - navigate:
+      route: home
+  - snapshot:
+      name: android_phone_launcher_dock
+  - navigate:
+      route: media
+  - snapshot:
+      name: android_phone_media_ux
+  - navigate:
+      route: music
+  - snapshot:
+      name: android_phone_music_ux
+  - navigate:
+      route: settings
+  - snapshot:
+      name: android_phone_settings_pillars
+  - expect_no_crash:
+      tail: 250
+      level: error

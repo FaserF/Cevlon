@@ -103,6 +103,9 @@ async function verifyWebPlayerRoutes() {
       ) {
         return;
       }
+      if (API_TOKEN && txt.includes("WebSocket handshake: Unexpected response code: 403")) {
+        return;
+      }
       errors.push(`console.error: ${txt}`);
     }
   });

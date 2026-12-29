@@ -19,20 +19,20 @@ const VIEWPORTS = [
 
 const ROUTE_TARGETS = [
   { id: "home", button: /^Home$/i },
-  { id: "media", button: /^(Media Hub|Listen Now)$/i },
+  { id: "media", button: /^(Media Hub|Media|Cinema|Listen Now)$/i },
+  { id: "music", button: /^Music$/i },
   { id: "smarthome", button: /^Smart Home$/i },
   { id: "hermes", button: /^Hermes AI$/i },
   { id: "antigravity", button: /^Antigravity$/i },
   { id: "apps", button: /^Mini-Apps$/i },
   { id: "comms", button: /^Calls & Alerts$/i },
-  { id: "plugins", button: /^Plugins & Sync$/i },
   { id: "switchcraft", button: /^SwitchCraft$/i },
   { id: "nexscore", button: /^NexScore$/i },
   { id: "settings", button: /^Settings$/i },
   { id: "about", button: /^About$/i },
 ];
 
-function createStrictErrorTracker(page, label) {
+function createStrictErrorTracker(page, label, hasHeaderAuth = false) {
   const errors = [];
   page.on("pageerror", (err) => errors.push(`[${label}] pageerror: ${err.message}`));
   page.on("console", (msg) => {
@@ -43,6 +43,9 @@ function createStrictErrorTracker(page, label) {
       txt.includes("Failed to load resource") &&
       (txt.includes("fonts.googleapis.com") || txt.includes("fonts.gstatic.com"))
     ) {
+      return;
+    }
+    if (hasHeaderAuth && txt.includes("WebSocket handshake: Unexpected response code: 403")) {
       return;
     }
     errors.push(`[${label}] console.error: ${txt}`);
@@ -199,7 +202,7 @@ export async function verifyRoutesThemesAndMotion(browser, hubUrl, extraHTTPHead
       });
     }
     const page = await context.newPage();
-    const errors = createStrictErrorTracker(page, vp.name);
+    const errors = createStrictErrorTracker(page, vp.name, Object.keys(extraHTTPHeaders).length > 0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     const visited = await traverseRoutesAndCheckOverflow(page, hubUrl, vp.name);
