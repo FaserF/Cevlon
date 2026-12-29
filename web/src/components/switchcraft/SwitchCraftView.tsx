@@ -225,8 +225,8 @@ export function SwitchCraftView({
           {tab === "winget" && <WingetTab disabled={optInDisabled} />}
           {tab === "stacks" && <StacksHistoryTab disabled={optInDisabled} />}
           {tab === "windows" && <WindowsLocalToolsTab agent={agent} disabled={optInDisabled} />}
-          {tab === "directory" && <DirectoryEntraTab />}
-          {tab === "exchange_tickets" && <ExchangeTicketsTab />}
+          {tab === "directory" && <DirectoryEntraTab disabled={optInDisabled} />}
+          {tab === "exchange_tickets" && <ExchangeTicketsTab disabled={optInDisabled} />}
         </div>
       </div>
 

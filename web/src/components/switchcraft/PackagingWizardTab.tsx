@@ -4,6 +4,7 @@ import { Copy, Download, Package, Sparkles, Upload } from "lucide-react";
 import { useI18n } from "../../i18n";
 import {
   buildIntunewinPackage,
+  downloadSwitchCraftFile,
   downloadTextFile,
   generatePackagingScript,
   suggestWithOmniRoute,
@@ -307,10 +308,14 @@ export function PackagingWizardTab({ disabled = false, analysis }: PackagingWiza
               {intunewin.artifact_id && <span className="ml-2 font-mono text-[10px] text-text-muted">#{intunewin.artifact_id}</span>}
             </div>
             {intunewin.download_url && (
-              <a href={intunewin.download_url} download={intunewin.filename} className="inline-flex items-center gap-1 rounded-lg bg-ok px-2.5 py-1 font-semibold text-on-accent">
+              <button
+                type="button"
+                onClick={() => void downloadSwitchCraftFile(intunewin.download_url!, intunewin.filename).catch(() => setNotice(t("common.error")))}
+                className="inline-flex items-center gap-1 rounded-lg bg-ok px-2.5 py-1 font-semibold text-on-accent"
+              >
                 <Download className="h-3.5 w-3.5" aria-hidden="true" />
                 {t("switchcraft.download")}
-              </a>
+              </button>
             )}
           </div>
           {intunewin.detection_xml && (

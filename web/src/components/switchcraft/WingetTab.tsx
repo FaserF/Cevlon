@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n";
 import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   downloadTextFile,
+  exportWingetJson,
   fetchWingetPackageDetail,
   generateWingetManifest,
   hashWingetUrl,
@@ -71,6 +72,10 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
   const handleGenerate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pkgId.trim() || !name.trim() || disabled) return;
+    if (!installerUrl.trim() || !/^[a-fA-F0-9]{64}$/.test(sha256.trim())) {
+      setNotice(t("switchcraft.winget_sha_required"));
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
@@ -79,14 +84,26 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
         package_name: name.trim(),
         package_version: version.trim() || "1.0.0",
         publisher: publisher.trim() || undefined,
-        installer_url: installerUrl.trim() || undefined,
-        installer_sha256: sha256.trim() || undefined,
+        installer_url: installerUrl.trim(),
+        installer_sha256: sha256.trim().toUpperCase(),
       });
       setManifest(bundle);
     } catch {
       setNotice(t("common.error"));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const handleExportJson = async () => {
+    const ids = pkgId.trim() ? [pkgId.trim()] : results.map((r) => r.id).filter(Boolean);
+    if (ids.length === 0 || disabled) return;
+    try {
+      const res = await exportWingetJson(ids);
+      downloadTextFile("winget-export.json", JSON.stringify(res.export, null, 2), "application/json;charset=utf-8");
+      setNotice(t("switchcraft.winget_export_ok"));
+    } catch {
+      setNotice(t("common.error"));
     }
   };
 
@@ -205,6 +222,14 @@ export function WingetTab({ disabled = false }: { disabled?: boolean }) {
             className="rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs font-medium text-text disabled:opacity-50"
           >
             {t("switchcraft.auto_hash_btn")}
+          </button>
+          <button
+            type="button"
+            disabled={disabled || busy || (!pkgId.trim() && results.length === 0)}
+            onClick={() => void handleExportJson()}
+            className="rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs font-medium text-text disabled:opacity-50"
+          >
+            {t("switchcraft.winget_export_btn")}
           </button>
         </div>
       </form>

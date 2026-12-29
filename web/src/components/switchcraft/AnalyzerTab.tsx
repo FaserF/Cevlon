@@ -179,7 +179,7 @@ export function AnalyzerTab({ disabled = false, result, onAnalyzed }: AnalyzerTa
           ref={inputRef}
           type="file"
           disabled={disabled || busy}
-          accept=".exe,.msi,.msix,.pkg,.dmg,.zip"
+          accept=".exe,.msi,.msix,.msixbundle,.appx,.appxbundle,.pkg,.dmg,.zip,.7z,.ipa"
           aria-label={t("switchcraft.analyzer_pick_file")}
           onChange={(e) => void handleFile(e.target.files?.[0])}
           className="sr-only"
