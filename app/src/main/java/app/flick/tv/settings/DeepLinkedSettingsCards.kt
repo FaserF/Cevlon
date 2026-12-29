@@ -108,6 +108,11 @@ internal fun DeepLinkEntryCard(
         is SettingsEntry.SubPage -> ({ onOpenSubPage(entry) })
         is SettingsEntry.StatusPill -> entry.onClick
         is SettingsEntry.SliderStep -> null
+        is SettingsEntry.CustomSlot,
+        is SettingsEntry.ListInput,
+        is SettingsEntry.SecretInput,
+        is SettingsEntry.TextInput,
+        -> null
     }
 
     val subtitle = when (entry) {
@@ -200,7 +205,14 @@ internal fun DeepLinkEntryCard(
                         Spacer(Modifier.width(10.dp))
                         Text(entry.valueFormatter(sliderVal), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
                     }
-                    is SettingsEntry.SingleChoice, is SettingsEntry.OsSystemEntry, is SettingsEntry.SubPage -> Unit
+                    is SettingsEntry.SingleChoice,
+                    is SettingsEntry.OsSystemEntry,
+                    is SettingsEntry.SubPage,
+                    is SettingsEntry.CustomSlot,
+                    is SettingsEntry.ListInput,
+                    is SettingsEntry.SecretInput,
+                    is SettingsEntry.TextInput,
+                    -> Unit
                 }
             }
             if (entry is SettingsEntry.SliderStep) {

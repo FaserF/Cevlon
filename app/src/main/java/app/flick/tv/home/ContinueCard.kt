@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme as M3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +53,8 @@ import de.faserf.common.TvChannelAspectRatio
 import de.faserf.designsystem.channels.TvChannelDisplayRules
 import de.faserf.designsystem.media.EpisodeContinuityBadge
 import de.faserf.designsystem.tokens.FaserfDarkColors
+import de.faserf.tvui.preview.TvInlinePreviewExpandableCover
+import de.faserf.tvui.preview.TvPreviewSurfaceKind
 
 private val fallbackArtworkCache = java.util.concurrent.ConcurrentHashMap<String, android.graphics.drawable.Drawable>()
 private val missingFallbackArtwork = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -105,10 +108,32 @@ internal fun ContinueCard(
     }
     var attempt by remember(item.id, candidates) { mutableIntStateOf(0) }
     val activeUrl = candidates.getOrNull(attempt)
-    val ecoCfg = remember(context) {
-        (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.configStore?.current
+    val ecoConfigStore = remember(context) {
+        (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.configStore
     }
+    val ecoCfg = ecoConfigStore?.state?.collectAsState()?.value
     var focused by remember { mutableStateOf(false) }
+    val previewCoordinator = LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
+    val previewState by previewCoordinator.state.collectAsState()
+    val isCinemaCard = item.sourceKind == "cinema" || item.intentUri.startsWith("faserf-app://cinema")
+    val previewItemId: String = remember(item.id, item.intentUri) {
+        runCatching { android.net.Uri.parse(item.intentUri).getQueryParameter("id") }.getOrNull().orEmpty().ifBlank { item.id.toString() }
+    }
+    LaunchedEffect(focused, previewItemId, ecoCfg?.tvInlinePreviewEnabled, ecoCfg?.tvInlinePreviewMaxHeight) {
+        if (focused && ecoCfg?.tvInlinePreviewEnabled == true && isCinemaCard) {
+            previewCoordinator.onItemFocused(previewItemId, TvPreviewSurfaceKind.SHELF_COVER) {
+                resolveTvInlinePreview(
+                    context = context,
+                    itemId = previewItemId,
+                    sourcePlugin = "jellyfin",
+                    mediaKind = "movie",
+                    maxHeight = ecoCfg.tvInlinePreviewMaxHeight,
+                )
+            }
+        } else {
+            previewCoordinator.onItemBlurred(previewItemId)
+        }
+    }
     val cachedEnrich = remember(item.id, item.title) { ContinueEnrichmentCache.peek(item.title) }
     var seerrArtUrl by remember(item.id, item.title) { mutableStateOf(cachedEnrich?.artworkUrl) }
     var seerrArtFailed by remember(item.id, item.title) { mutableStateOf(false) }
@@ -128,7 +153,21 @@ internal fun ContinueCard(
         if (resolved.ratings != null) ratings = resolved.ratings
     }
     TvFocusSurface(
-        onClick = onClick,
+        onClick = {
+            if (isCinemaCard && item.intentUri.isNotBlank()) {
+                val handoffMs = previewCoordinator.captureHandoffPositionMs(previewItemId)
+                previewCoordinator.onOverlayOrBackground()
+                if (handoffMs > 0L) {
+                    val link = previewCoordinator.buildContinueDeepLink(item.intentUri, previewItemId, handoffMs)
+                    (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.handleIncomingIntent(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)),
+                    )
+                    return@TvFocusSurface
+                }
+            }
+            previewCoordinator.onOverlayOrBackground()
+            onClick()
+        },
         onLongClick = onLongClick,
         onFocusChanged = { f ->
             focused = f
@@ -198,25 +237,37 @@ internal fun ContinueCard(
                     .diskCachePolicy(coil.request.CachePolicy.ENABLED)
                     .build()
             }
-            AsyncImage(
-                model = cardReq,
-                contentDescription = item.title,
-                onError = { err ->
-                    if (activeUrl != null) {
-                        val t = err.result.throwable
-                        val denied = DeniedArtworkAuthorities.recordDeniedIfPermissionError(activeUrl, t) { auth ->
-                            FaserfLogger.d("ContinueCard", "Skipped non-exported artwork provider '$auth'")
-                        }
-                        if (!denied && !DeniedArtworkAuthorities.isPermissionDenial(t)) {
-                            FaserfLogger.d("ContinueCard", "Artwork failed title='${item.title}': ${t.message}")
-                        }
-                        attempt++
-                    } else {
-                        seerrArtFailed = true
-                    }
-                },
-                contentScale = ContentScale.Crop,
+            TvInlinePreviewExpandableCover(
+                focused = focused,
+                previewState = previewState,
+                itemId = previewItemId,
                 modifier = Modifier.fillMaxSize(),
+                onProgress = { pos, dur, playing, buf -> previewCoordinator.onPlaybackPosition(previewItemId, pos, dur, playing, buf) },
+                artworkSlot = {
+                    AsyncImage(
+                        model = cardReq,
+                        contentDescription = item.title,
+                        onError = { err ->
+                            if (activeUrl != null) {
+                                val t = err.result.throwable
+                                val denied = DeniedArtworkAuthorities.recordDeniedIfPermissionError(activeUrl, t) { auth ->
+                                    FaserfLogger.d("ContinueCard", "Skipped non-exported artwork provider '$auth'")
+                                }
+                                if (!denied && !DeniedArtworkAuthorities.isPermissionDenial(t)) {
+                                    FaserfLogger.d("ContinueCard", "Artwork failed title='${item.title}': ${t.message}")
+                                }
+                                attempt++
+                            } else {
+                                seerrArtFailed = true
+                            }
+                        },
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                },
+                videoPlayerSlot = { st, onProg ->
+                    TvPreviewPlayerBinding(st, ecoCfg?.tvInlinePreviewMaxHeight ?: 720, onProg, Modifier.fillMaxSize())
+                },
             )
         } else {
             val style = remember(item.packageName, item.title) {

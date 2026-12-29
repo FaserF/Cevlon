@@ -8,6 +8,7 @@ android {
 dependencies {
     api(libs.faserf.common)
     api(libs.faserf.privatedns.core)
+    implementation(libs.faserf.cast.core)
     implementation(libs.faserf.compose.designsystem)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)

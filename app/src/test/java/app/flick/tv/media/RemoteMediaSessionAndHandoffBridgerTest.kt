@@ -106,6 +106,8 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             name = "Wohnzimmer TV",
             protocol = HandoffProtocol.FASERF_PEER,
             category = HandoffDeviceCategory.TV_DISPLAY,
+            supportsAudio = true,
+            supportsVideo = true,
         )
         val pushSug = HandoffMediaBridger.computeProactiveSuggestion(
             localEnv = localMusic,
