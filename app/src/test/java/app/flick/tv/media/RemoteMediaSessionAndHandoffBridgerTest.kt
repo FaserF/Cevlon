@@ -42,6 +42,7 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             liveActivities = emptyList(),
             localDeviceId = "pixel-10",
             localDeviceName = "Pixel",
+            nowMs = 1_500L,
         )
         assertEquals(1, targets.size)
         val selected = RemoteMediaSessionRepository.selectActiveEnvelope(targets, null)
@@ -61,6 +62,7 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             liveActivities = emptyList(),
             localDeviceId = "pixel-10",
             localDeviceName = "Pixel",
+            nowMs = 1_500L,
         )
         assertEquals(2, both.size)
         assertEquals(TargetDeviceKind.LOCAL, RemoteMediaSessionRepository.selectActiveEnvelope(both, null).targetDeviceKind)

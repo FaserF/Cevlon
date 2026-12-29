@@ -141,7 +141,7 @@ object PhoneAppCategorizer {
             val id = (app.packageName + " " + app.name).lowercase(Locale.US)
             when {
                 app.category == ApplicationInfo.CATEGORY_GAME || id.contains("nexscore") || id.contains("game") -> add(PhoneAppCategory.GAMES)
-                id.contains("cinema") || id.contains("music") || id.contains("video") || id.contains("short") || id.contains("stream") -> add(PhoneAppCategory.MEDIA)
+                id.contains("media") || id.contains("cinema") || id.contains("music") || id.contains("video") || id.contains("short") || id.contains("stream") -> add(PhoneAppCategory.MEDIA)
                 id.contains("messag") || id.contains("chat") || id.contains("mail") -> add(PhoneAppCategory.COMMUNICATION)
                 id.contains("transit") || id.contains("home") || id.contains("weather") -> add(PhoneAppCategory.SMART_HOME_TRAVEL)
                 else -> add(PhoneAppCategory.TOOLS)

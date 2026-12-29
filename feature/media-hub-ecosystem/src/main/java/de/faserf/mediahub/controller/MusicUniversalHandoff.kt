@@ -146,7 +146,7 @@ fun FaserfPlaybackController.resumeFromUniversalHandoff(payload: UniversalHandof
                 artist = payload.subtitle,
                 artworkUrl = payload.artworkUrl,
                 durationMs = payload.durationMs.coerceAtLeast(0L),
-                source = payload.provider,
+                source = payload.provider.orEmpty(),
             ),
         )
     }
@@ -157,7 +157,7 @@ fun FaserfPlaybackController.resumeFromUniversalHandoff(payload: UniversalHandof
     playTrack(target, queue)
     scope.launch {
         kotlinx.coroutines.delay(900L)
-        if (resumePosMs > 500L) seekTo(resumePosMs)
+        if (resumePosMs > 500L) seekToMs(resumePosMs)
         if (!shouldPlay && _uiState.value.isPlaying) togglePlayPause()
     }
     payload.togetherRoomId?.takeIf { it.isNotBlank() }?.let { roomCode ->

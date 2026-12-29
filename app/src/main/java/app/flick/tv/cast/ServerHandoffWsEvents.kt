@@ -7,6 +7,7 @@ import de.faserf.cast.handoff.HandoffProtocol
 import de.faserf.cast.handoff.HandoffTarget
 import de.faserf.cast.handoff.LiveActivityRecord
 import de.faserf.cast.handoff.TogetherRoomState
+import de.faserf.cast.handoff.UniversalHandoffPayload
 import org.json.JSONArray
 import org.json.JSONObject
 
