@@ -2,6 +2,12 @@ configuration:
   enabled:
     name: Enable Eye Care
     description: Configure enable eye care for Eye Care & Wellbeing.
+  preset:
+    name: Wellbeing Preset
+    description: Choose a centralized preset (off, relaxed, balanced, strict, or custom).
   pause_during_hdr:
     name: Pause During HDR
-    description: Configure pause during hdr for Eye Care & Wellbeing.
+    description: Automatically pause circadian filtering during HDR and cinema playback.
+  sync_with_hub:
+    name: Sync With Hub
+    description: Synchronize settings, active screen time, acks, snoozes, and cinema pause via the Hub.
