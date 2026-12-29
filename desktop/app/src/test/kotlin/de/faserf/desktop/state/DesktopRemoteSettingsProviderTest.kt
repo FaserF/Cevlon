@@ -25,7 +25,13 @@ class DesktopRemoteSettingsProviderTest {
         val schema = provider.buildSchema()
         assertEquals(RemoteDevicePlatform.WINDOWS_DESKTOP, schema.platform)
         assertEquals(
-            RemoteSettingsPillar.entries.toSet(),
+            setOf(
+                RemoteSettingsPillar.OS_SETTINGS,
+                RemoteSettingsPillar.LAUNCHER_SETTINGS,
+                RemoteSettingsPillar.IN_APP_SETTINGS,
+                RemoteSettingsPillar.UPDATES,
+                RemoteSettingsPillar.ABOUT,
+            ),
             schema.sections.map { it.pillar }.toSet(),
         )
 
