@@ -43,6 +43,12 @@ data class TvOsBootstrapConfig(
     val enableCec: Boolean = true,
     val idleSleepMinutes: Int = 5,
     val logLevel: String = "info",
+    val castOnlyMode: Boolean = false,
+    val spotifyConnectEnabled: Boolean = true,
+    val youtubeLoungeEnabled: Boolean = true,
+    val dlnaDmrEnabled: Boolean = true,
+    val airplayEnabled: Boolean = false,
+    val screenMirrorEnabled: Boolean = true,
 ) {
     val isProvisioned: Boolean
         get() = hubUrl.isNotBlank() || mediaHubUrl.isNotBlank() || haUrl.isNotBlank() ||
@@ -114,6 +120,12 @@ data class TvOsBootstrapConfig(
                 enableCec = bool("enable_cec", "enableCec", true),
                 idleSleepMinutes = obj.optInt("idle_sleep_minutes", obj.optInt("idleSleepMinutes", 5)).coerceIn(0, 120),
                 logLevel = obj.optString("log_level", obj.optString("logLevel", "info")).ifBlank { "info" },
+                castOnlyMode = bool("cast_only_mode", "castOnlyMode", false),
+                spotifyConnectEnabled = bool("enable_spotify_connect", "spotifyConnectEnabled", true),
+                youtubeLoungeEnabled = bool("enable_youtube_lounge", "youtubeLoungeEnabled", true),
+                dlnaDmrEnabled = bool("enable_dlna_dmr", "dlnaDmrEnabled", true),
+                airplayEnabled = bool("enable_airplay", "airplayEnabled", false),
+                screenMirrorEnabled = bool("enable_screen_mirror", "screenMirrorEnabled", true),
             )
         }.onFailure { err ->
             DesktopLog.w("TvOsBootstrap", err) { "Failed to parse bootstrap file at $candidate" }

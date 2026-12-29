@@ -23,6 +23,7 @@ import { AppRouteContent } from "./components/AppRouteContent";
 import { buildStatusItems } from "./components/buildStatusItems";
 import { StatusPillHub } from "./components/StatusPillHub";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
+import { useCevlonDnd } from "./lib/dndApi";
 import { isEditableTarget, matchesShortcutEvent } from "@faserf/pwa-core";
 import { NotificationCenterHost } from "./components/NotificationCenterHost";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
@@ -34,6 +35,7 @@ import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView
 import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
 import { extractSharedSessionToken } from "./lib/sharedSessionApi";
 import { PwaInstallBanner } from "./components/PwaInstallBanner";
+import { TvPairApprovalModal } from "./components/TvPairApprovalModal";
 import { WebTvShell } from "./components/WebTvShell";
 import { useUiMode } from "./lib/uiMode";
 import pkg from "../package.json";
@@ -78,7 +80,12 @@ function AppShellInner() {
     () => initialCtx.shareTarget?.text || initialCtx.shareTarget?.url || initialCtx.shareTarget?.title || null,
   );
   const [subAppConfig, setSubAppConfig] = useState<SubAppPublicConfig | null>(null);
+  const [tvPairToken, setTvPairToken] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("tv_pair")?.trim() || null;
+  });
   const pwaRuntime = usePwaRuntime({ keepAwakeReason: route === "media" ? "media-hub" : null });
+  const dnd = useCevlonDnd();
   const activeSubApp = initialCtx.subAppContext?.isSubApp ? initialCtx.subAppContext.subApp : null;
 
   useTelegramMiniApp({
@@ -316,12 +323,9 @@ function AppShellInner() {
     />
   );
   const statusItems = buildStatusItems({
-    activeSession: handoff.activeSession,
-    proximitySuggestion: handoff.proximitySuggestion,
-    liveActivities: handoff.liveActivities,
-    connected: handoff.connected,
-    pwaRuntime,
-    clipboard,
+    activeSession: handoff.activeSession, proximitySuggestion: handoff.proximitySuggestion,
+    liveActivities: handoff.liveActivities, connected: handoff.connected, pwaRuntime, clipboard,
+    dndStatus: dnd.status, onDndRefresh: () => void dnd.refresh(),
     onControl: (action, extra) => void handoff.sendControl(action as never, extra),
     onPullHere: (targetId, payload) => void handoff.pullHere(targetId, payload),
     onDisconnect: handoff.disconnectSession,
@@ -382,7 +386,7 @@ function AppShellInner() {
   }
 
   return (
-    <>
+    <div data-focus-calm={dnd.status?.visual_calm_active ? "true" : undefined}>
       {activeSubApp ? (
         <SubAppShellChrome
           subApp={activeSubApp}
@@ -461,7 +465,20 @@ function AppShellInner() {
         onApprovePending={() => void handoff.approvePending()}
         onRejectPending={() => void handoff.rejectPending()}
       />
-    </>
+      {tvPairToken && (
+        <TvPairApprovalModal
+          token={tvPairToken}
+          onClose={() => {
+            setTvPairToken(null);
+            if (typeof window !== "undefined") {
+              const url = new URL(window.location.href);
+              url.searchParams.delete("tv_pair");
+              window.history.replaceState({}, "", url.toString());
+            }
+          }}
+        />
+      )}
+    </div>
   );
 }
 

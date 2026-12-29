@@ -139,6 +139,8 @@ data class DesktopPreferences(
     val seerrBaseUrl: String = "",
     val telegramApprovalRequired: Boolean = true,
     val respectFocusAssist: Boolean = true,
+    val dndOptOut: Boolean = false,
+    val dndSyncWithHub: Boolean = true,
     val autoMuteOnCall: Boolean = true,
     val mutedNotificationApps: Set<String> = emptySet(),
     val autoBackupEnabled: Boolean = true,
@@ -146,6 +148,12 @@ data class DesktopPreferences(
     val tvHomeLayoutStyle: String = "google_tv_tabs",
     val idleSleepMinutes: Int = 5,
     val tvExclusiveAppsDisabledCsv: String = "",
+    val castOnlyMode: Boolean = false,
+    val spotifyConnectEnabled: Boolean = true,
+    val youtubeLoungeEnabled: Boolean = true,
+    val dlnaDmrEnabled: Boolean = true,
+    val airplayEnabled: Boolean = false,
+    val screenMirrorEnabled: Boolean = true,
 ) {
     /** Unified Media Hub URL preferring `mediaHubBaseUrl`, falling back to `launcherAccountBaseUrl`. */
     val resolvedMediaHubBaseUrl: String
@@ -160,6 +168,12 @@ data class DesktopPreferences(
         put("tvHomeLayoutStyle", tvHomeLayoutStyle)
         put("idleSleepMinutes", idleSleepMinutes)
         put("tvExclusiveAppsDisabledCsv", tvExclusiveAppsDisabledCsv)
+        put("castOnlyMode", castOnlyMode)
+        put("spotifyConnectEnabled", spotifyConnectEnabled)
+        put("youtubeLoungeEnabled", youtubeLoungeEnabled)
+        put("dlnaDmrEnabled", dlnaDmrEnabled)
+        put("airplayEnabled", airplayEnabled)
+        put("screenMirrorEnabled", screenMirrorEnabled)
         put("language", language)
         put("mediaHubBaseUrl", mediaHubBaseUrl)
         put("tvCompanionHost", tvCompanionHost)
@@ -201,6 +215,8 @@ data class DesktopPreferences(
         put("seerrBaseUrl", seerrBaseUrl)
         put("telegramApprovalRequired", telegramApprovalRequired)
         put("respectFocusAssist", respectFocusAssist)
+        put("dndOptOut", dndOptOut)
+        put("dndSyncWithHub", dndSyncWithHub)
         put("autoMuteOnCall", autoMuteOnCall)
         put("mutedNotificationApps", org.json.JSONArray(mutedNotificationApps.sorted()))
         put("autoBackupEnabled", autoBackupEnabled)
@@ -225,6 +241,12 @@ data class DesktopPreferences(
                 tvHomeLayoutStyle = obj.optString("tvHomeLayoutStyle", "google_tv_tabs").ifBlank { "google_tv_tabs" },
                 idleSleepMinutes = obj.optInt("idleSleepMinutes", 5).coerceIn(0, 120),
                 tvExclusiveAppsDisabledCsv = obj.optString("tvExclusiveAppsDisabledCsv", ""),
+                castOnlyMode = obj.optBoolean("castOnlyMode", false),
+                spotifyConnectEnabled = obj.optBoolean("spotifyConnectEnabled", true),
+                youtubeLoungeEnabled = obj.optBoolean("youtubeLoungeEnabled", true),
+                dlnaDmrEnabled = obj.optBoolean("dlnaDmrEnabled", true),
+                airplayEnabled = obj.optBoolean("airplayEnabled", false),
+                screenMirrorEnabled = obj.optBoolean("screenMirrorEnabled", true),
                 language = obj.optString("language", "system").ifBlank { "system" },
                 mediaHubBaseUrl = obj.optString("mediaHubBaseUrl", ""),
                 tvCompanionHost = obj.optString("tvCompanionHost", ""),
@@ -266,6 +288,8 @@ data class DesktopPreferences(
                 seerrBaseUrl = obj.optString("seerrBaseUrl", ""),
                 telegramApprovalRequired = obj.optBoolean("telegramApprovalRequired", true),
                 respectFocusAssist = obj.optBoolean("respectFocusAssist", true),
+                dndOptOut = obj.optBoolean("dndOptOut", false),
+                dndSyncWithHub = obj.optBoolean("dndSyncWithHub", true),
                 autoMuteOnCall = obj.optBoolean("autoMuteOnCall", true),
                 mutedNotificationApps = mutedSet,
                 autoBackupEnabled = obj.optBoolean("autoBackupEnabled", true),

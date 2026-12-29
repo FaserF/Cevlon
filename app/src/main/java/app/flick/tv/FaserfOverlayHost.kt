@@ -460,7 +460,12 @@ internal fun FaserfOverlayHost(
                     initialQuery = target.initialQuery, initialRoute = target.initialRoute,
                     onBack = dismissOverlay, onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
                 )
-                EcosystemOverlay.None -> Unit
+                EcosystemOverlay.None -> if (isTv && ecoCfg.setupCompleted && ecoCfg.castOnly.castOnlyMode) {
+                    app.flick.tv.cast.TvCastOnlyHostOverlay(
+                        config = ecoCfg, isMediaPlaying = false, backdropUrl = currentWallpaperUri,
+                        onRequestSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "sub_spotify_connect")) },
+                    )
+                }
                 else -> FaserfUtilityOverlayRoute(
                     context = context, target = target, ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv,
                     updateController = updateController, updateState = updateState, scope = scope,

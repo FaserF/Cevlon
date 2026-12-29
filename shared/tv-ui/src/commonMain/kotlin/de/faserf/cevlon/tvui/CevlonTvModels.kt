@@ -3,7 +3,11 @@ package de.faserf.cevlon.tvui
 
 import androidx.compose.ui.graphics.Color
 import de.faserf.tvshell.AdaptiveUiMode
+import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOobeStep
+import de.faserf.tvshell.TvOperatingMode
+import de.faserf.tvui.TvAmbientState
+import de.faserf.tvui.TvZeroTouchSetupState
 
 enum class TvHomeLayoutStyle(val id: String, val label: String) {
     GOOGLE_TV_TABS("google_tv_tabs", "Google TV Tabs"),
@@ -125,6 +129,8 @@ data class TvSystemSettingsSnapshot(
     val weatherLabel: String = "",
     val profileName: String = "Home",
     val uiMode: AdaptiveUiMode = AdaptiveUiMode.AUTO,
+    val operatingMode: TvOperatingMode = TvOperatingMode.FULL_TV,
+    val castReceivers: CastReceiverConfig = CastReceiverConfig(),
     val haConnected: Boolean = false,
     val haSummary: String = "Not connected",
     val hubConnected: Boolean = false,
@@ -155,4 +161,7 @@ data class CevlonTvUiState(
     val settings: TvSystemSettingsSnapshot = TvSystemSettingsSnapshot(),
     val visibleTabs: List<TvLauncherTab> = TvLauncherTab.entries,
     val statusToast: String? = null,
+    val isPlaybackActive: Boolean = false,
+    val ambient: TvAmbientState = TvAmbientState(),
+    val qrSetup: TvZeroTouchSetupState = TvZeroTouchSetupState(),
 )

@@ -55,9 +55,17 @@ class ProviderCookieLoginRequest(BaseModel):
     cookie_value: str
 
 
+class TvPairStartRequest(BaseModel):
+    had_local_remote: bool = False
+    device_name: str = ""
+
+
 class TvPairApproveRequest(BaseModel):
     token: str = ""
     user_code: str = ""
+    operating_mode: str = ""
+    device_name: str = ""
+    sync_accounts: bool = True
 
 
 def sanitize_redirect_after(raw: str) -> str:

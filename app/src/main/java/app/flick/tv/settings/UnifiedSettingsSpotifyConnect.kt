@@ -17,6 +17,8 @@ internal fun buildSpotifyConnectSubPage(
     visibleOn: Set<SettingsFormFactor> = setOf(SettingsFormFactor.TV, SettingsFormFactor.PHONE),
 ): SettingsEntry.SubPage {
     val mgr = SpotifyConnectReceiverManager.get(context)
+    val ecoStore = de.faserf.common.EcosystemConfigStore.get(context)
+    val castOnly = ecoStore.current.castOnly
     val st = mgr.state.value
     val summary = when {
         !st.enabled -> "Disabled · Turn on to appear in Spotify Connect picker"
@@ -27,13 +29,63 @@ internal fun buildSpotifyConnectSubPage(
     }
     return SettingsEntry.SubPage(
         id = "sub_spotify_connect",
-        title = "Spotify Connect Receiver",
-        summary = summary,
+        title = "Cast & Receivers",
+        summary = if (castOnly.castOnlyMode) "Cast-Only Ambient active · $summary" else summary,
         iconKey = "apps",
         iconTint = SettingsTone.TEAL,
         visibleOn = visibleOn,
-        keywords = listOf("spotify", "connect", "librespot", "zeroconf", "cast", "audio", "speaker"),
+        keywords = listOf("spotify", "connect", "librespot", "zeroconf", "cast", "audio", "speaker", "ambient", "dlna", "youtube"),
         groups = listOf(
+            SettingsCardGroup(
+                id = "cast_only_receivers_group",
+                title = "Cast-Only Mode & Multi-Protocol Receivers",
+                entries = listOf(
+                    SettingsEntry.Toggle(
+                        id = "cast_only_mode",
+                        title = "Cast-Only Mode (Chromecast Ambient)",
+                        summary = "Opt-in permanent Ambient screensaver with discreet phone-control hint; auto-plays incoming casts.",
+                        checked = castOnly.castOnlyMode,
+                        visibleOn = visibleOn,
+                        onCheckedChange = { enabled ->
+                            ecoStore.update { it.copy(castOnly = it.castOnly.copy(castOnlyMode = enabled)) }
+                            onMessage("Cast-Only Mode ${if (enabled) "enabled" else "disabled"}")
+                        },
+                    ),
+                    SettingsEntry.Toggle(
+                        id = "enable_youtube_lounge",
+                        title = "YouTube Lounge / DIAL Receiver",
+                        summary = "Advertise this TV to the official YouTube mobile app Cast menu.",
+                        checked = castOnly.youtubeLoungeEnabled,
+                        visibleOn = visibleOn,
+                        onCheckedChange = { enabled ->
+                            ecoStore.update { it.copy(castOnly = it.castOnly.copy(youtubeLoungeEnabled = enabled)) }
+                            onMessage("YouTube Lounge ${if (enabled) "enabled" else "disabled"}")
+                        },
+                    ),
+                    SettingsEntry.Toggle(
+                        id = "enable_dlna_dmr",
+                        title = "DLNA MediaRenderer (DMR)",
+                        summary = "Accept playback from UPnP / DLNA casting apps on your LAN.",
+                        checked = castOnly.dlnaDmrEnabled,
+                        visibleOn = visibleOn,
+                        onCheckedChange = { enabled ->
+                            ecoStore.update { it.copy(castOnly = it.castOnly.copy(dlnaDmrEnabled = enabled)) }
+                            onMessage("DLNA DMR ${if (enabled) "enabled" else "disabled"}")
+                        },
+                    ),
+                    SettingsEntry.Toggle(
+                        id = "enable_screen_mirror",
+                        title = "Screen & Audio Mirror (/ws/cast)",
+                        summary = "Receive phone screen and internal audio streams from the Quick Settings tile.",
+                        checked = castOnly.screenMirrorEnabled,
+                        visibleOn = visibleOn,
+                        onCheckedChange = { enabled ->
+                            ecoStore.update { it.copy(castOnly = it.castOnly.copy(screenMirrorEnabled = enabled)) }
+                            onMessage("Screen Mirror ${if (enabled) "enabled" else "disabled"}")
+                        },
+                    ),
+                ),
+            ),
             SettingsCardGroup(
                 id = "spotify_connect_group",
                 title = "On-Device Spotify Connect (librespot)",

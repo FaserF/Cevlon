@@ -28,6 +28,12 @@ fun DesktopAppController.applyBootstrapConfig(cfg: TvOsBootstrapConfig) {
             receiverName = cfg.receiverName.ifBlank { p.receiverName },
             language = cfg.language.ifBlank { p.language },
             setupCompleted = if (cfg.skipOobe) true else p.setupCompleted,
+            castOnlyMode = cfg.castOnlyMode || p.castOnlyMode,
+            spotifyConnectEnabled = cfg.spotifyConnectEnabled,
+            youtubeLoungeEnabled = cfg.youtubeLoungeEnabled,
+            dlnaDmrEnabled = cfg.dlnaDmrEnabled,
+            airplayEnabled = cfg.airplayEnabled,
+            screenMirrorEnabled = cfg.screenMirrorEnabled,
         )
     }
     if (cfg.hubToken.isNotBlank()) saveSecret("launcher_bearer_token", cfg.hubToken)

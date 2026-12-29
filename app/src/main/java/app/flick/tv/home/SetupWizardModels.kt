@@ -18,6 +18,7 @@ enum class SetupStep {
     PRESET,
     PERMISSIONS,
     PAIR_HUB,
+    MODE_CHOICE,
     READY,
 }
 
@@ -58,7 +59,8 @@ fun resolveNextSetupStep(current: SetupStep): SetupStep = when (current) {
     SetupStep.WELCOME -> SetupStep.PRESET
     SetupStep.PRESET -> SetupStep.PERMISSIONS
     SetupStep.PERMISSIONS -> SetupStep.PAIR_HUB
-    SetupStep.PAIR_HUB -> SetupStep.READY
+    SetupStep.PAIR_HUB -> SetupStep.MODE_CHOICE
+    SetupStep.MODE_CHOICE -> SetupStep.READY
     SetupStep.READY -> SetupStep.READY
 }
 
@@ -67,7 +69,8 @@ fun resolveBackSetupStep(current: SetupStep): SetupStep = when (current) {
     SetupStep.PRESET -> SetupStep.WELCOME
     SetupStep.PERMISSIONS -> SetupStep.PRESET
     SetupStep.PAIR_HUB -> SetupStep.PERMISSIONS
-    SetupStep.READY -> SetupStep.PAIR_HUB
+    SetupStep.MODE_CHOICE -> SetupStep.PAIR_HUB
+    SetupStep.READY -> SetupStep.MODE_CHOICE
 }
 
 /** True when Minimal Standalone is active so Hub pairing can be skipped directly to Ready. */

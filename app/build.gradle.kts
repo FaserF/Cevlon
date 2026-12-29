@@ -206,6 +206,8 @@ composeCompiler {
 dependencies {
     implementation(libs.faserf.ambilight.core)
     implementation(libs.faserf.common)
+    implementation(libs.faserf.design.tokens)
+    implementation(project(":shared:tv-ui-android"))
     implementation(libs.faserf.widget.ui)
     implementation(libs.faserf.widget.glance)
     implementation(libs.androidx.glance.appwidget)
@@ -266,6 +268,7 @@ dependencies {
     implementation(libs.faserf.switchcraft.core)
     implementation(libs.faserf.profiles.core)
     implementation(libs.faserf.weather.core)
+    implementation(libs.faserf.transit.core)
     implementation(libs.markdown.renderer.m3)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

@@ -77,7 +77,7 @@ object RoutineStudioClient {
     ): AiRoutineGenerationResult = withContext(Dispatchers.IO) {
         val trimmed = prompt.trim()
         val cfg = EcosystemConfigStore.get(context).current
-        val baseUrl = cfg.hermesHubUrl.ifBlank { cfg.mediaHubUrl }.trim().trimEnd('/')
+        val baseUrl = cfg.resolvedPrimaryHubUrl
         val token = cfg.hermesToken.ifBlank { cfg.mediaHubToken }.trim()
 
         if (baseUrl.isNotBlank()) {
@@ -119,7 +119,7 @@ object RoutineStudioClient {
         pushLocal: Boolean = true,
     ): FleetSyncResponse = withContext(Dispatchers.IO) {
         val cfg = EcosystemConfigStore.get(context).current
-        val baseUrl = cfg.hermesHubUrl.ifBlank { cfg.mediaHubUrl }.trim().trimEnd('/')
+        val baseUrl = cfg.resolvedPrimaryHubUrl
         val token = cfg.hermesToken.ifBlank { cfg.mediaHubToken }.trim()
         val deviceId = cfg.deviceId.ifBlank { "android_launcher" }
 

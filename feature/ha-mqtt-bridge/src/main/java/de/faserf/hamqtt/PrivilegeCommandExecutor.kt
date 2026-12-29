@@ -66,6 +66,13 @@ object PrivilegeCommandExecutor {
         val installed = SHIZUKU_PACKAGES.any { pkg ->
             runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
         }
+        if (installed) {
+            runCatching {
+                rikka.shizuku.ShizukuProvider.requestBinderForNonProviderProcess(context.applicationContext)
+            }.onFailure { err ->
+                FaserfLogger.d(TAG, "requestBinderForNonProviderProcess skipped: ${err.message}")
+            }
+        }
         return if (installed) ShizukuBridgeStatus.INSTALLED_NOT_RUNNING else ShizukuBridgeStatus.NOT_INSTALLED
     }
 

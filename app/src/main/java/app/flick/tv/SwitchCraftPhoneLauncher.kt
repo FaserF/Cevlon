@@ -51,7 +51,7 @@ object SwitchCraftPhoneLauncher {
         query: String? = null,
         route: String? = null,
     ): Boolean {
-        val base = ecoCfg.hermesHubUrl.ifBlank { ecoCfg.mediaHubUrl }.trim().trimEnd('/')
+        val base = ecoCfg.resolvedPrimaryHubUrl
         if (base.isBlank()) return false
         val startUrl = buildStartUrl(base, query = query, route = route)
         val pwa = InstalledPwa(
@@ -90,7 +90,7 @@ fun SwitchCraftPhoneHostScreen(
     onBack: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
-    val hubBase = ecoCfg.hermesHubUrl.ifBlank { ecoCfg.mediaHubUrl }.trim()
+    val hubBase = ecoCfg.resolvedPrimaryHubUrl
     LaunchedEffect(hubBase, initialQuery, initialRoute, isTv) {
         if (!isTv && hubBase.isNotBlank()) {
             if (SwitchCraftPhoneLauncher.launchStandalone(context, ecoCfg, initialQuery, initialRoute)) {

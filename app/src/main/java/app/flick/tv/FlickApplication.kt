@@ -139,7 +139,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     app.flick.tv.notifications.LauncherNtfyWakeReceiver.isUnifiedPushRegistered(ctx)
                 }
                 de.faserf.hamqtt.HaMqttUnifiedControlHelper.onIncomingControlEvent = { eventType, payloadJson ->
-                    ecosystem.serverHandoffClient.ingestMqttRawEvent(eventType, payloadJson)
+                    ecosystem.universalHandoff.serverClient.ingestMqttRawEvent(eventType, payloadJson)
                 }
             }
             runCatching {
@@ -148,7 +148,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     onEnterForeground = {
                         runCatching { runtime.homeAssistant.resume() }
                         runCatching { runtime.bridge.resume() }
-                        runCatching { ecosystem.serverHandoffClient.connectWebSocket() }
+                        runCatching { ecosystem.universalHandoff.serverClient.connectWebSocket() }
                         runCatching {
                             val cfg = ecosystem.configStore.current
                             if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
@@ -160,7 +160,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                         runCatching { runtime.homeAssistant.pause() }
                         runCatching { runtime.bridge.pause() }
                         runCatching { ecosystem.meshWsClient.disconnect() }
-                        runCatching { ecosystem.serverHandoffClient.disconnectWebSocket() }
+                        runCatching { ecosystem.universalHandoff.serverClient.disconnectWebSocket() }
                     },
                 ).register(this@FlickApplication)
             }

@@ -30,6 +30,7 @@ internal class CompanionWsRouter(
     private val approvalTokenVerifier: (String) -> Boolean = { false },
     private val bridgeProvider: () -> RemoteCompanionBridge?,
     private val framePushProvider: (() -> ByteArray?)?,
+    private val onWsCastFrame: ((ByteArray) -> Unit)? = null,
 ) : Closeable {
     private val serverSocket = ServerSocket(listenPort, 64)
     private val executor: ExecutorService = Executors.newCachedThreadPool { r ->
@@ -74,11 +75,14 @@ internal class CompanionWsRouter(
             val isWsRemote = method == "GET" &&
                 path.trimEnd('/') == "/ws/remote" &&
                 headers["upgrade"]?.equals("websocket", ignoreCase = true) == true
+            val isWsCast = method == "GET" &&
+                path.trimEnd('/') == "/ws/cast" &&
+                headers["upgrade"]?.equals("websocket", ignoreCase = true) == true
 
-            if (isWsRemote) {
-                handleWebSocket(client, query, headers)
-            } else {
-                proxyToUpstream(client, rawHeaderBytes, headerText)
+            when {
+                isWsRemote -> handleWebSocket(client, query, headers)
+                isWsCast -> handleCastWebSocket(client, query, headers)
+                else -> proxyToUpstream(client, rawHeaderBytes, headerText)
             }
         } catch (err: Exception) {
             if (!closed) DesktopLog.d(TAG) { "Connection closed: ${err.message}" }
@@ -109,6 +113,78 @@ internal class CompanionWsRouter(
             telegramApproved = telegramApproved,
             framePushProvider = framePushProvider,
         )
+    }
+
+    private fun handleCastWebSocket(client: Socket, query: String, headers: Map<String, String>) {
+        val sink = onWsCastFrame
+        if (sink == null) {
+            writeSimpleHttp(client.getOutputStream(), 503, "Service Unavailable", """{"ok":false,"error":"Cast sink unavailable"}""")
+            return
+        }
+        val token = extractBearerToken(headers["authorization"], query)
+        if (token.isNotEmpty() && !authorizeToken(token)) {
+            writeSimpleHttp(client.getOutputStream(), 401, "Unauthorized", """{"ok":false,"error":"Unauthorized"}""")
+            return
+        }
+        val key = headers["sec-websocket-key"].orEmpty()
+        if (key.isBlank()) {
+            writeSimpleHttp(client.getOutputStream(), 400, "Bad Request", """{"ok":false,"error":"Missing Sec-WebSocket-Key"}""")
+            return
+        }
+        val accept = computeWsAccept(key)
+        val out = client.getOutputStream()
+        out.write(
+            ("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: $accept\r\n\r\n")
+                .toByteArray(StandardCharsets.ISO_8859_1),
+        )
+        out.flush()
+        readMaskedBinaryFrames(client.getInputStream(), sink)
+    }
+
+    private fun computeWsAccept(key: String): String {
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest((key.trim() + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11").toByteArray(StandardCharsets.ISO_8859_1))
+        return java.util.Base64.getEncoder().encodeToString(digest)
+    }
+
+    private fun readMaskedBinaryFrames(input: InputStream, sink: (ByteArray) -> Unit) {
+        while (!closed) {
+            val b0 = input.read()
+            if (b0 < 0) break
+            val b1 = input.read()
+            if (b1 < 0) break
+            val opcode = b0 and 0x0F
+            val masked = (b1 and 0x80) != 0
+            var len = (b1 and 0x7F).toLong()
+            if (len == 126L) {
+                val hi = input.read()
+                val lo = input.read()
+                if (hi < 0 || lo < 0) break
+                len = ((hi shl 8) or lo).toLong()
+            } else if (len == 127L) {
+                len = 0L
+                for (i in 0 until 8) {
+                    val v = input.read()
+                    if (v < 0) return
+                    len = (len shl 8) or v.toLong()
+                }
+            }
+            if (len < 0 || len > 8 * 1024 * 1024) break
+            val mask = if (masked) ByteArray(4) else null
+            if (mask != null && input.readNBytes(mask, 0, 4) < 4) break
+            val payload = ByteArray(len.toInt())
+            var off = 0
+            while (off < payload.size) {
+                val r = input.read(payload, off, payload.size - off)
+                if (r < 0) return
+                off += r
+            }
+            if (mask != null) {
+                for (i in payload.indices) payload[i] = (payload[i].toInt() xor mask[i and 3].toInt()).toByte()
+            }
+            if (opcode == 0x8) break // Close
+            if (opcode == 0x2) sink(payload)
+        }
     }
 
     private fun proxyToUpstream(client: Socket, rawHeaderBytes: ByteArray, headerText: String) {

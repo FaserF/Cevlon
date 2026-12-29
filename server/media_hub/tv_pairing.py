@@ -1,4 +1,4 @@
-"""Unauthenticated TV QR Device-Auth pairing store (300s TTL, one-time consumption)."""
+"""Unauthenticated TV QR Device-Auth pairing store (300s TTL, one-time consumption) with zero-touch mode selection."""
 
 from __future__ import annotations
 
@@ -15,6 +15,17 @@ if TYPE_CHECKING:
 PAIR_TTL_SECONDS = 300
 MAX_PENDING_SESSIONS = 256
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+_VALID_MODES = frozenset({"full_tv", "cast_only"})
+
+
+def normalize_operating_mode(raw: str | None, fallback: str = "cast_only") -> str:
+    """Normalize TV operating mode wire value to `full_tv` or `cast_only`."""
+    cleaned = (raw or "").strip().lower().replace("-", "_")
+    if cleaned in ("cast_only", "castonly", "ambient_only", "chromecast"):
+        return "cast_only"
+    if cleaned in ("full_tv", "fulltv", "tv", "launcher"):
+        return "full_tv"
+    return fallback if fallback in _VALID_MODES else "cast_only"
 
 
 @dataclass(slots=True)
@@ -25,6 +36,11 @@ class TvPairingSession:
     expires_at: float
     status: str = "pending"
     principal: AuthPrincipal | None = None
+    had_local_remote: bool = False
+    default_mode: str = "cast_only"
+    operating_mode: str = "cast_only"
+    device_name: str = ""
+    sync_accounts: bool = True
 
 
 def _render_qr_base64(payload: str) -> str:
@@ -44,7 +60,7 @@ def _generate_user_code() -> str:
 
 
 class TvPairingStore:
-    """In-memory store for TV QR sign-in sessions."""
+    """In-memory store for TV QR sign-in and zero-touch provisioning sessions."""
 
     def __init__(self, ttl_seconds: int = PAIR_TTL_SECONDS) -> None:
         self.ttl_seconds = ttl_seconds
@@ -58,7 +74,22 @@ class TvPairingStore:
             if sess:
                 self._by_code.pop(sess.user_code, None)
 
-    def create(self, base_url: str) -> dict[str, Any]:
+    def _lookup(self, *, token: str = "", user_code: str = "") -> TvPairingSession | None:
+        resolved_token = token.strip()
+        if not resolved_token and user_code:
+            norm_code = user_code.strip().upper().replace(" ", "")
+            if len(norm_code) == 6 and "-" not in norm_code:
+                norm_code = f"{norm_code[:4]}-{norm_code[4:]}"
+            resolved_token = self._by_code.get(norm_code, "")
+        return self._by_token.get(resolved_token)
+
+    def create(
+        self,
+        base_url: str,
+        *,
+        had_local_remote: bool = False,
+        device_name: str = "",
+    ) -> dict[str, Any]:
         now = time.time()
         self._prune(now)
         if len(self._by_token) >= MAX_PENDING_SESSIONS:
@@ -69,11 +100,16 @@ class TvPairingStore:
         user_code = _generate_user_code()
         while user_code in self._by_code:
             user_code = _generate_user_code()
+        default_mode = "full_tv" if had_local_remote else "cast_only"
         sess = TvPairingSession(
             token=token,
             user_code=user_code,
             created_at=now,
             expires_at=now + self.ttl_seconds,
+            had_local_remote=bool(had_local_remote),
+            default_mode=default_mode,
+            operating_mode=default_mode,
+            device_name=device_name.strip()[:80],
         )
         self._by_token[token] = sess
         self._by_code[user_code] = token
@@ -85,6 +121,26 @@ class TvPairingStore:
             "approve_url": approve_url,
             "qr_png_base64": _render_qr_base64(approve_url),
             "expires_in": self.ttl_seconds,
+            "default_mode": default_mode,
+            "had_local_remote": sess.had_local_remote,
+            "device_name": sess.device_name,
+        }
+
+    def get_session_info(self, *, token: str = "", user_code: str = "") -> dict[str, Any] | None:
+        """Return non-sensitive pairing metadata for the phone approval UI."""
+        now = time.time()
+        self._prune(now)
+        sess = self._lookup(token=token, user_code=user_code)
+        if not sess or sess.expires_at <= now:
+            return None
+        return {
+            "user_code": sess.user_code,
+            "status": sess.status,
+            "default_mode": sess.default_mode,
+            "operating_mode": sess.operating_mode,
+            "had_local_remote": sess.had_local_remote,
+            "device_name": sess.device_name or "Cevlon TV",
+            "expires_in": max(0, int(sess.expires_at - now)),
         }
 
     def approve(
@@ -93,33 +149,46 @@ class TvPairingStore:
         *,
         token: str = "",
         user_code: str = "",
+        operating_mode: str | None = None,
+        device_name: str = "",
+        sync_accounts: bool = True,
     ) -> TvPairingSession | None:
         now = time.time()
         self._prune(now)
-        resolved_token = token.strip()
-        if not resolved_token and user_code:
-            norm_code = user_code.strip().upper().replace(" ", "")
-            if len(norm_code) == 6 and "-" not in norm_code:
-                norm_code = f"{norm_code[:4]}-{norm_code[4:]}"
-            resolved_token = self._by_code.get(norm_code, "")
-        sess = self._by_token.get(resolved_token)
+        sess = self._lookup(token=token, user_code=user_code)
         if not sess or sess.expires_at <= now or sess.status != "pending":
             return None
         sess.principal = principal
         sess.status = "approved"
+        sess.operating_mode = normalize_operating_mode(operating_mode, fallback=sess.default_mode)
+        if device_name.strip():
+            sess.device_name = device_name.strip()[:80]
+        sess.sync_accounts = bool(sync_accounts)
         return sess
 
     def poll(self, token: str) -> tuple[str, AuthPrincipal | None]:
+        """Legacy 2-tuple poll helper preserving existing callers."""
+        status, principal, _meta = self.poll_with_metadata(token)
+        return status, principal
+
+    def poll_with_metadata(self, token: str) -> tuple[str, AuthPrincipal | None, dict[str, Any]]:
         now = time.time()
         self._prune(now)
         sess = self._by_token.get(token.strip())
         if not sess or sess.expires_at <= now:
-            return "expired", None
+            return "expired", None, {}
         if sess.status != "approved" or sess.principal is None:
-            return "pending", None
+            return "pending", None, {}
         self._by_token.pop(sess.token, None)
         self._by_code.pop(sess.user_code, None)
-        return "approved", sess.principal
+        meta = {
+            "operating_mode": sess.operating_mode,
+            "default_mode": sess.default_mode,
+            "had_local_remote": sess.had_local_remote,
+            "device_name": sess.device_name,
+            "sync_accounts": sess.sync_accounts,
+        }
+        return "approved", sess.principal, meta
 
 
 class NativeAuthHandoffStore:

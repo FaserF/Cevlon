@@ -27,7 +27,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.faserf.tvshell.AdaptiveUiMode
+import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOobeStep
+import de.faserf.tvshell.TvOperatingMode
+import de.faserf.tvui.TvFinalModeChoiceStep
 import de.faserf.tvui.TvFocusSurface
 import de.faserf.tvui.TvLazyPanel
 import de.faserf.tvui.TvPanel
@@ -57,6 +60,8 @@ fun CevlonTvSettingsDrawer(
     onOpenCecSettings: () -> Unit = onOpenDesktopSettings,
     onOpenAboutInfo: () -> Unit = onOpenDesktopSettings,
     onOpenCompanionApi: () -> Unit = onOpenDesktopSettings,
+    onSelectOperatingMode: (TvOperatingMode) -> Unit = {},
+    onUpdateCastReceivers: (CastReceiverConfig) -> Unit = {},
 ) {
     when (section) {
         "wallpapers" -> TvPanel(title = "Wallpapers", onBack = { onNavigateSection("root") }) {
@@ -121,6 +126,25 @@ fun CevlonTvSettingsDrawer(
                 TvSettingRow(title = "Switch to Desktop UI", icon = Icons.Default.DesktopWindows, onClick = onSwitchToDesktop)
             }
         }
+        "cast" -> TvPanel(title = "Cast & Receivers", onBack = { onNavigateSection("root") }) {
+            TvSectionHeader("Operating Mode")
+            TvOperatingMode.entries.forEach { mode ->
+                TvSettingRow(
+                    title = mode.localizedLabel(settings.language),
+                    subtitle = mode.localizedDescription(settings.language),
+                    icon = Icons.Default.Tv,
+                    selected = settings.operatingMode == mode,
+                    onClick = { onSelectOperatingMode(mode) },
+                )
+            }
+            TvSectionHeader("Receivers")
+            val rx = settings.castReceivers
+            TvToggleRow("Screen & Audio Mirror", checked = rx.screenMirrorEnabled, onCheckedChange = { onUpdateCastReceivers(rx.copy(screenMirrorEnabled = it)) })
+            TvToggleRow("Spotify Connect", checked = rx.spotifyConnectEnabled, onCheckedChange = { onUpdateCastReceivers(rx.copy(spotifyConnectEnabled = it)) })
+            TvToggleRow("YouTube Lounge (DIAL)", checked = rx.youtubeLoungeEnabled, onCheckedChange = { onUpdateCastReceivers(rx.copy(youtubeLoungeEnabled = it)) })
+            TvToggleRow("DLNA MediaRenderer", checked = rx.dlnaDmrEnabled, onCheckedChange = { onUpdateCastReceivers(rx.copy(dlnaDmrEnabled = it)) })
+            TvToggleRow("AirPlay (uxplay)", checked = rx.airplayEnabled, onCheckedChange = { onUpdateCastReceivers(rx.copy(airplayEnabled = it)) })
+        }
         "about" -> TvPanel(title = "About", onBack = { onNavigateSection("root") }) {
             TvSettingRow(title = settings.platformLabel, subtitle = "Version ${settings.appVersion}", icon = Icons.Default.Info, onClick = onOpenAboutInfo)
             TvSettingRow(title = "Companion API", subtitle = "LAN Port :${settings.companionPort}", icon = Icons.Default.Hub, onClick = onOpenCompanionApi)
@@ -134,6 +158,7 @@ fun CevlonTvSettingsDrawer(
             TvSettingRow("Clock & weather", icon = Icons.Default.Schedule, showChevron = true) { onNavigateSection("clock") }
             TvSettingRow("Profiles", subtitle = settings.profileName, icon = Icons.Default.Person, showChevron = true) { onOpenDesktopSettings() }
             TvSettingRow("Device", subtitle = "${settings.uiMode.name} · ${settings.cecStatus}", icon = Icons.Default.Tv, showChevron = true) { onNavigateSection("device") }
+            TvSettingRow("Cast & Receivers", subtitle = settings.operatingMode.localizedLabel(settings.language), icon = Icons.Default.Tv, showChevron = true) { onNavigateSection("cast") }
             TvSettingRow("Updates", subtitle = settings.updateSummary, icon = Icons.Default.SystemUpdate) { onTriggerUpdateCheck() }
             TvSettingRow("About", subtitle = settings.appVersion, icon = Icons.Default.Info, showChevron = true) { onNavigateSection("about") }
         }
@@ -192,16 +217,32 @@ fun CevlonTvAllAppsDrawer(
 fun CevlonTvOobeDrawer(
     step: TvOobeStep,
     companionPort: Int,
+    selectedOperatingMode: TvOperatingMode = TvOperatingMode.FULL_TV,
+    hadLocalRemoteInteraction: Boolean = true,
+    language: String = "en",
+    onSelectOperatingMode: (TvOperatingMode) -> Unit = {},
     onNext: () -> Unit,
     onSkip: () -> Unit,
 ) {
     TvPanel(title = "Welcome to Cevlon TV", onBack = onSkip) {
+        if (step == TvOobeStep.MODE_CHOICE) {
+            TvFinalModeChoiceStep(
+                selectedModeWire = selectedOperatingMode.wire,
+                hadLocalRemoteInteraction = hadLocalRemoteInteraction,
+                language = language,
+                onSelectMode = { wire -> onSelectOperatingMode(TvOperatingMode.fromWire(wire)) },
+                onFinish = onNext,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+            return@TvPanel
+        }
         val (heading, detail) = when (step) {
             TvOobeStep.PAIRING_REMOTE -> "Pair Remote" to "Use Bluetooth controller, HDMI-CEC TV remote, Smartphone :$companionPort, or Home Assistant."
             TvOobeStep.LANGUAGE -> "Language" to "Choose your preferred display language in Settings anytime."
             TvOobeStep.NETWORK -> "Network" to "Connected via LAN/Wi-Fi. Companion API ready on port :$companionPort."
             TvOobeStep.HUB_AND_HA -> "Hub & Home Assistant" to "Link your account to sync media, settings, and exclusive Linux apps."
             TvOobeStep.DISPLAY_AUDIO -> "Display & Audio Check" to "HDMI output and audio sink are configured for 10-ft TV playback."
+            TvOobeStep.MODE_CHOICE -> "Choose Mode" to "Pick Full TV Launcher or Cast-Only Ambient mode."
             TvOobeStep.DONE -> "Ready" to "Enjoy your unified Cevlon TV OS."
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 8.dp)) {

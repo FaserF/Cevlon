@@ -106,6 +106,13 @@ fun SetupWizardDialog(
     }
 
     var selectedPreset by remember(ecoCfg.activePreset) { mutableStateOf(LauncherPreset.fromId(ecoCfg.activePreset)) }
+    var selectedOperatingMode by remember(ecoCfg.castOnly.castOnlyMode) {
+        mutableStateOf(
+            if (ecoCfg.castOnly.castOnlyMode) de.faserf.tvshell.TvOperatingMode.CAST_ONLY
+            else de.faserf.tvshell.TvOperatingMode.FULL_TV,
+        )
+    }
+    var hadLocalRemoteInteraction by remember { mutableStateOf(false) }
     val isMinimalStandalone = selectedPreset == LauncherPreset.MINIMAL_STANDALONE
     var snapshot by remember(isTv) { mutableStateOf(inspectLauncherPermissions(context, isTv)) }
     var autoGrantBusy by remember { mutableStateOf(false) }
@@ -137,7 +144,21 @@ fun SetupWizardDialog(
     }
 
     fun finishSetup() {
-        configStore.update { it.copy(setupCompleted = true) }
+        val resolvedMode = de.faserf.tvshell.TvModeSelectionPolicy.resolveFinalMode(
+            explicitChoice = if (isTv) selectedOperatingMode else null,
+            hadLocalRemoteInteraction = hadLocalRemoteInteraction,
+            completionChannel = if (hadLocalRemoteInteraction) {
+                de.faserf.tvshell.SetupCompletionChannel.LOCAL_REMOTE
+            } else {
+                de.faserf.tvshell.SetupCompletionChannel.PHONE_QR_ZERO_TOUCH
+            },
+        )
+        configStore.update {
+            it.copy(
+                setupCompleted = true,
+                castOnly = it.castOnly.copy(castOnlyMode = isTv && resolvedMode == de.faserf.tvshell.TvOperatingMode.CAST_ONLY),
+            )
+        }
         prefs.recordInstalledVersion(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE.toLong(), BuildConfig.BUILD_DATE)
         if (isTv) {
             if (de.faserf.hamqtt.DefaultHomePersistence.isHomeRoleOrDefaultHeld(context)) {
@@ -213,6 +234,13 @@ fun SetupWizardDialog(
                 completed = configStore.current.hermesConfigured || step.ordinal > SetupStep.PAIR_HUB.ordinal,
             ),
             SetupWizardStepSpec(
+                id = SetupStep.MODE_CHOICE.name,
+                title = if (isDe) "TV-Modus wählen" else "Choose TV Mode",
+                subtitle = if (isDe) "Vollständiger TV-Launcher oder Nur-Cast Ambient." else "Full TV Launcher or Cast-Only Ambient.",
+                iconKey = "tv",
+                completed = step.ordinal > SetupStep.MODE_CHOICE.ordinal,
+            ),
+            SetupWizardStepSpec(
                 id = SetupStep.READY.name,
                 title = resources.getString(R.string.setup_ready_title),
                 subtitle = resources.getString(R.string.setup_ready_body),
@@ -223,15 +251,15 @@ fun SetupWizardDialog(
     }
 
     val primaryLabel = when (step) {
-        SetupStep.WELCOME, SetupStep.PRESET -> stringResource(R.string.setup_continue)
+        SetupStep.WELCOME, SetupStep.PRESET, SetupStep.MODE_CHOICE -> stringResource(R.string.setup_continue)
         SetupStep.PERMISSIONS -> if (allEssentialReady) stringResource(R.string.setup_continue) else stringResource(R.string.setup_skip_for_now)
         SetupStep.PAIR_HUB -> if (isMinimalStandalone) {
-            if (isDe) "Direkt weiter" else "Skip to Ready"
+            if (isDe) "Direkt weiter" else "Skip to Mode"
         } else stringResource(R.string.setup_open_qr)
         SetupStep.READY -> stringResource(R.string.setup_finish)
     }
     val skipLabel = when (step) {
-        SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS -> stringResource(R.string.setup_skip_for_now)
+        SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS, SetupStep.MODE_CHOICE -> stringResource(R.string.setup_skip_for_now)
         SetupStep.PAIR_HUB -> if (isMinimalStandalone) stringResource(R.string.setup_open_qr) else stringResource(R.string.setup_skip)
         SetupStep.READY -> stringResource(R.string.setup_restore_backup)
     }
@@ -241,6 +269,7 @@ fun SetupWizardDialog(
         activeIndex = step.ordinal,
         primaryLabel = primaryLabel,
         onPrimary = {
+            hadLocalRemoteInteraction = true
             when (step) {
                 SetupStep.WELCOME -> setStep(resolveNextSetupStep(step))
                 SetupStep.PRESET -> {
@@ -248,7 +277,8 @@ fun SetupWizardDialog(
                     setStep(resolveNextSetupStep(step))
                 }
                 SetupStep.PERMISSIONS -> setStep(resolveNextSetupStep(step))
-                SetupStep.PAIR_HUB -> if (isMinimalStandalone) setStep(SetupStep.READY) else onOpenQrLogin()
+                SetupStep.PAIR_HUB -> if (isMinimalStandalone) setStep(SetupStep.MODE_CHOICE) else onOpenQrLogin()
+                SetupStep.MODE_CHOICE -> setStep(SetupStep.READY)
                 SetupStep.READY -> finishSetup()
             }
         },
@@ -256,8 +286,8 @@ fun SetupWizardDialog(
         onBack = if (step != SetupStep.WELCOME) ({ setStep(resolveBackSetupStep(step)) }) else null,
         skipLabel = skipLabel,
         onSkip = when (step) {
-            SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS -> onSkipSession
-            SetupStep.PAIR_HUB -> if (isMinimalStandalone) onOpenQrLogin else ({ setStep(SetupStep.READY) })
+            SetupStep.WELCOME, SetupStep.PRESET, SetupStep.PERMISSIONS, SetupStep.MODE_CHOICE -> onSkipSession
+            SetupStep.PAIR_HUB -> if (isMinimalStandalone) onOpenQrLogin else ({ setStep(SetupStep.MODE_CHOICE) })
             SetupStep.READY -> ({ onRestoreBackup(); finishSetup() })
         },
         isTv = isTv,
@@ -303,6 +333,19 @@ fun SetupWizardDialog(
                 },
                 color = M3ExpressiveTokens.OnSurfaceSubtle,
                 fontSize = 13.5.sp,
+            )
+            SetupStep.MODE_CHOICE -> de.faserf.tvui.TvFinalModeChoiceStep(
+                selectedModeWire = selectedOperatingMode.wire,
+                hadLocalRemoteInteraction = hadLocalRemoteInteraction,
+                language = if (isDe) "de" else "en",
+                onSelectMode = { wire ->
+                    hadLocalRemoteInteraction = true
+                    selectedOperatingMode = de.faserf.tvshell.TvOperatingMode.fromWire(wire)
+                },
+                onFinish = {
+                    hadLocalRemoteInteraction = true
+                    setStep(SetupStep.READY)
+                },
             )
             SetupStep.READY -> Text(
                 if (isDe) "Alles bereit! Du kannst Preset, Setup, Rechte-Matrix, What's New & OTA-Updates jederzeit in den Einstellungen öffnen."

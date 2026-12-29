@@ -49,7 +49,7 @@ object LauncherIssueReporterBridge {
 
     private fun seedFromEcosystem(context: Context, reporter: AndroidIssueReporter) {
         val eco = runCatching { EcosystemConfigStore.get(context).current }.getOrNull() ?: return
-        val hubBase = eco.hermesHubUrl.ifBlank { eco.mediaHubUrl }.trim().trimEnd('/')
+        val hubBase = eco.resolvedPrimaryHubUrl
         val tok = eco.hermesToken.ifBlank { eco.mediaHubToken }
         val shouldEnableFaserf = eco.activePreset.equals(LauncherPreset.FASERF_DEFAULT.id, ignoreCase = true)
         val cur = reporter.getConfig()

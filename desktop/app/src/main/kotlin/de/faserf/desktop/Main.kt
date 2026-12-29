@@ -102,46 +102,12 @@ fun main(args: Array<String>) {
     cli.uiModeOverride?.let { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.fromWire(it)) }
     val bootstrapCfg = de.faserf.desktop.linux.TvOsBootstrapConfig.load(cli.bootstrapPath)
     if (bootstrapCfg != null) controller.applyBootstrapConfig(bootstrapCfg)
+    if (cli.castOnly) controller.updatePreferences { it.copy(castOnlyMode = true) }
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC & APT OTA).
+    // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC, Companion & external Cast).
     if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
-        val linuxRuntime = de.faserf.desktop.linux.LinuxTvRuntime(
-            onRemoteAction = { action -> controller.dispatchTvRemoteAction(action) },
-            kioskBrowser = cli.kioskBrowser,
-            idleSleepMinutes = bootstrapCfg?.idleSleepMinutes ?: controller.state.value.preferences.idleSleepMinutes,
-            isPlaybackActive = { controller.state.value.playback != null },
-        )
-        controller.linuxTvRuntime = linuxRuntime
-        val linuxWindow = LinuxAppWindow(
-            initialTitle = DesktopProjectIdentity.displayName,
-            startFullscreen = cli.fullscreen || cli.tvOs,
-        )
-        val closedOnce = java.util.concurrent.atomic.AtomicBoolean(false)
-        fun closeLinux() {
-            if (!closedOnce.compareAndSet(false, true)) return
-            runCatching { linuxRuntime.close() }
-            runCatching { controller.close() }
-            runCatching { appScope.cancel() }
-        }
-        linuxWindow.setOnClose(::closeLinux)
-        try {
-            linuxWindow.run {
-                LaunchedEffect(cli.link) {
-                    linuxRuntime.start()
-                    linuxRuntime.powerManager.start(appScope)
-                    controller.start(initialDeepLink = cli.link)
-                }
-                DisposableEffect(Unit) { onDispose { closeLinux() } }
-                DesktopShell(
-                    controller = controller,
-                    onToggleFullscreen = { linuxWindow.toggleFullscreen() },
-                    forceOobe = cli.forceOobe,
-                )
-            }
-        } finally {
-            closeLinux()
-        }
+        de.faserf.desktop.linux.runLinuxTvSession(cli, controller, bootstrapCfg, appScope)
         return
     }
 
@@ -245,6 +211,9 @@ fun main(args: Array<String>) {
             controller.openHandoff()
             appWindow.show()
         },
+        onToggleFocusDnd = { controller.dnd.toggleOverride() },
+        focusDndLabelProvider = { controller.dnd.trayLabel() },
+        isFocusDndActive = { controller.dnd.isDndActive() },
         onQuickPasteClipboard = { idx ->
             controller.clipboardSync.history.value.getOrNull(idx)?.let {
                 controller.clipboardSync.pasteFromHistory(it)

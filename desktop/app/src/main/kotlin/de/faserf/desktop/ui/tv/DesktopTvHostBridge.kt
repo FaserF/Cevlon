@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import de.faserf.cevlon.tvui.CevlonTvShell
 import de.faserf.cevlon.tvui.CevlonTvUiState
@@ -19,6 +20,8 @@ import de.faserf.cevlon.tvui.TvLauncherTab
 import de.faserf.cevlon.tvui.TvMediaItemModel
 import de.faserf.cevlon.tvui.TvStoreEntryModel
 import de.faserf.cevlon.tvui.TvSystemSettingsSnapshot
+import de.faserf.desktop.cast.DesktopExternalCastHost
+import de.faserf.desktop.cast.DesktopQrPairingController
 import de.faserf.desktop.linux.LinuxTvRuntime
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
@@ -27,7 +30,18 @@ import de.faserf.desktop.state.openMediaById
 import de.faserf.desktop.state.recordTvUserActivity
 import de.faserf.desktop.ui.HermesHubView
 import de.faserf.tvshell.AdaptiveUiMode
+import de.faserf.tvshell.CastReceiverConfig
+import de.faserf.tvshell.TvOperatingMode
 import de.faserf.tvui.LocalTvPlatformBridge
+import de.faserf.tvui.TvAmbientState
+import de.faserf.tvui.TvZeroTouchSetupState
+
+/** Shared runtime holder linking Linux TV OS runner with Compose `DesktopTvShellHost`. */
+internal object LinuxTvHostWiring {
+    @Volatile var qrPairing: DesktopQrPairingController? = null
+    @Volatile var externalCastHost: DesktopExternalCastHost? = null
+    @Volatile var localPinProvider: () -> String = { "" }
+}
 
 /**
  * Wires live `DesktopAppController` + `LinuxTvRuntime` directly into the shared
@@ -121,6 +135,31 @@ fun DesktopTvShellHost(
             }
     }
 
+    val castReceivers = CastReceiverConfig(
+        castOnlyMode = prefs.castOnlyMode,
+        spotifyConnectEnabled = prefs.spotifyConnectEnabled,
+        youtubeLoungeEnabled = prefs.youtubeLoungeEnabled,
+        dlnaDmrEnabled = prefs.dlnaDmrEnabled,
+        airplayEnabled = prefs.airplayEnabled,
+        screenMirrorEnabled = prefs.screenMirrorEnabled,
+    )
+    val qrSetupState = LinuxTvHostWiring.qrPairing?.state?.collectAsState()?.value ?: TvZeroTouchSetupState()
+    val hostScope = rememberCoroutineScope()
+    val isPlaybackActive = state.playback != null
+    val activeTrack = state.activeTrack
+    val ambientState = TvAmbientState(
+        deviceName = prefs.receiverName.ifBlank { "Cevlon TV" },
+        backdropUrl = activeTrack?.artworkUrl ?: musicItems.firstOrNull()?.artworkUrl,
+        mediaArtworkUrl = activeTrack?.artworkUrl,
+        mediaTitle = activeTrack?.title ?: state.playback?.title.orEmpty(),
+        mediaArtist = activeTrack?.artist.orEmpty(),
+        isMediaPlaying = activeTrack != null && state.playback == null,
+        language = prefs.language.ifBlank { "en" },
+        companionHintUrl = "http://${DesktopQrPairingController.resolveLanIp()}:${prefs.companionPort}",
+        activeReceivers = castReceivers.activeProtocolLabels(),
+        showExitHint = true,
+    )
+
     val uiState = CevlonTvUiState(
         hero = TvHeroModel(
             title = "Cevlon TV",
@@ -144,6 +183,8 @@ fun DesktopTvShellHost(
             showWeather = true,
             profileName = prefs.receiverName.ifBlank { "Home" },
             uiMode = AdaptiveUiMode.fromWire(prefs.uiMode),
+            operatingMode = castReceivers.operatingMode,
+            castReceivers = castReceivers,
             haConnected = prefs.haUrl.isNotBlank(),
             haSummary = if (prefs.haUrl.isNotBlank()) "Connected" else "Not configured",
             hubConnected = prefs.mediaHubBaseUrl.isNotBlank(),
@@ -156,6 +197,9 @@ fun DesktopTvShellHost(
         ),
         visibleTabs = TvLauncherTab.entries,
         statusToast = state.toast,
+        isPlaybackActive = isPlaybackActive,
+        ambient = ambientState,
+        qrSetup = qrSetupState,
     )
 
     CompositionLocalProvider(LocalTvPlatformBridge provides platformBridge) {
@@ -196,6 +240,27 @@ fun DesktopTvShellHost(
                 onSwitchToDesktop = onSwitchToDesktop,
                 onFinishOobe = { controller.updatePreferences { it.copy(setupCompleted = true) } },
                 onUserActivity = { controller.recordTvUserActivity("ui") },
+                onSelectOperatingMode = { mode ->
+                    controller.updatePreferences { it.copy(castOnlyMode = mode == TvOperatingMode.CAST_ONLY) }
+                },
+                onUpdateCastReceivers = { cfg ->
+                    controller.updatePreferences {
+                        it.copy(
+                            spotifyConnectEnabled = cfg.spotifyConnectEnabled,
+                            youtubeLoungeEnabled = cfg.youtubeLoungeEnabled,
+                            dlnaDmrEnabled = cfg.dlnaDmrEnabled,
+                            airplayEnabled = cfg.airplayEnabled,
+                            screenMirrorEnabled = cfg.screenMirrorEnabled,
+                        )
+                    }
+                    LinuxTvHostWiring.externalCastHost?.applyConfig(cfg)
+                },
+                onRefreshQr = {
+                    LinuxTvHostWiring.qrPairing?.startSession(hostScope, localPin = LinuxTvHostWiring.localPinProvider())
+                },
+                onLocalRemoteInteraction = {
+                    LinuxTvHostWiring.qrPairing?.recordLocalRemoteInteraction()
+                },
                 hermesSlot = { HermesHubView(controller) },
             )
         }
