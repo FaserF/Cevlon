@@ -142,6 +142,24 @@ The optional Cevlon TV Home Menu replacement (`exefs.nsp.disabled`) and v3 theme
 
 Ultrahand / Tesla overlay framework used by `cevlon-hud.ovl`.
 
+### rlaphoenix/hacBrewPack (GPL-2.0)
+
+- **License:** GPL-2.0
+- **Attribution:** rlaphoenix/hacBrewPack
+- **Source:** [https://github.com/rlaphoenix/hacBrewPack](https://github.com/rlaphoenix/hacBrewPack)
+- **Commit SHA:** `745b16ecfc9ce055743067d200572204cb2aac6c`
+
+Nintendo Switch NCA/NSP packer used in release builds to sign the optional installable `cevlon-tv` forwarder `.nsp` when `SWITCH_PROD_KEYS` is configured.
+
+### switchbrew/nx-hbloader (ISC)
+
+- **License:** ISC License
+- **Attribution:** switchbrew/nx-hbloader
+- **Source:** [https://github.com/switchbrew/nx-hbloader](https://github.com/switchbrew/nx-hbloader)
+- **Commit SHA:** `82b95122c5ae8dc059bf23893ba7623c72c86773`
+
+Homebrew NRO host loader compiled with `DEFAULT_NRO` pointing to `sdmc:/switch/cevlon-tv/cevlon-tv.nro` for the optional Home Menu forwarder `.nsp`.
+
 ### ErSeraph/switch-assistant (MIT)
 
 - **License:** MIT License (Copyright (c) 2026 ErSeraph)
