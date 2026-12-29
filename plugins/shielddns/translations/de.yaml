@@ -1,10 +1,10 @@
 configuration:
   enabled:
     name: ShieldDNS aktivieren
-    description: Konfigurieren Sie ShieldDNS aktivieren für ShieldDNS.
+    description: Konfiguriere ShieldDNS aktivieren für ShieldDNS.
   api_url:
     name: API-URL
-    description: Konfigurieren Sie API-URL für ShieldDNS.
+    description: Konfiguriere API-URL für ShieldDNS.
 secrets:
   api_token:
     name: API-Token

@@ -1,10 +1,10 @@
 configuration:
   enabled:
     name: Paperless-ngx aktivieren
-    description: Konfigurieren Sie Paperless-ngx aktivieren für Paperless-ngx.
+    description: Konfiguriere Paperless-ngx aktivieren für Paperless-ngx.
   server_url:
     name: Server-URL
-    description: Konfigurieren Sie Server-URL für Paperless-ngx.
+    description: Konfiguriere Server-URL für Paperless-ngx.
 secrets:
   api_token:
     name: API-Token

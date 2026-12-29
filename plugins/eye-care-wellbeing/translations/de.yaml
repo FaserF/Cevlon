@@ -1,7 +1,7 @@
 configuration:
   enabled:
     name: Augenschutz aktivieren
-    description: Konfigurieren Sie Augenschutz aktivieren für Augenschutz & Wohlbefinden.
+    description: Konfiguriere Augenschutz aktivieren für Augenschutz & Wohlbefinden.
   pause_during_hdr:
     name: Bei HDR pausieren
-    description: Konfigurieren Sie Bei HDR pausieren für Augenschutz & Wohlbefinden.
+    description: Konfiguriere Bei HDR pausieren für Augenschutz & Wohlbefinden.

@@ -1,10 +1,10 @@
 configuration:
   enabled:
     name: AegisBot aktivieren
-    description: Konfigurieren Sie AegisBot aktivieren für AegisBot.
+    description: Konfiguriere AegisBot aktivieren für AegisBot.
   endpoint_url:
     name: Endpunkt-URL
-    description: Konfigurieren Sie Endpunkt-URL für AegisBot.
+    description: Konfiguriere Endpunkt-URL für AegisBot.
 secrets:
   api_token:
     name: API-Token
