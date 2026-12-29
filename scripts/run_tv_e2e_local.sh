@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # On-demand headless Android TV E2E runner (KVM android-tv x86_64 AVD).
 # Never leaves the emulator running unless --keep is explicitly passed.
+# Note: when running inside Docker without /dev/kvm mounted, invoke via a sibling
+# container with --device /dev/kvm and X11/GL libs (libx11-6 libpulse0 libnss3 libgl1 ...).
 # Usage:
 #   bash scripts/run_tv_e2e_local.sh --apk path/to/Cevlon-tv-universal-debug.apk
 #   bash scripts/run_tv_e2e_local.sh --target 127.0.0.1:5555 --apk path/to/app.apk
@@ -15,7 +17,8 @@ OUT_DIR=".e2e-out-tv"
 MIN_FREE_GB=6
 KEEP_EMULATOR="false"
 FORCE_DISK="false"
-DPAD_KEYS="22 20 19 4"
+DPAD_KEYS="22 20 19"
+SEND_BACK_AFTER_CAPTURE="false"
 
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -26,6 +29,7 @@ while [ "$#" -gt 0 ]; do
     --api-level) API_LEVEL="$2"; shift 2 ;;
     --out-dir) OUT_DIR="$2"; shift 2 ;;
     --dpad-keys) DPAD_KEYS="$2"; shift 2 ;;
+    --send-back) SEND_BACK_AFTER_CAPTURE="true"; shift ;;
     --keep) KEEP_EMULATOR="true"; shift ;;
     --force) FORCE_DISK="true"; shift ;;
     -h|--help)
@@ -90,15 +94,30 @@ if [ "$AVAILABLE" != "true" ] || [ -z "$ADB_TARGET" ]; then
 fi
 echo "[tv-e2e] Ready: target=$ADB_TARGET backend=$BACKEND"
 
+echo "[tv-e2e] Waiting for PackageManager readiness..."
+for _ in $(seq 1 30); do
+  if adb -s "$ADB_TARGET" shell pm path android >/dev/null 2>&1; then
+    break
+  fi
+  sleep 2
+done
+
 PROV_ARGS=(--target "$ADB_TARGET" --package "$PACKAGE_NAME" --home-activity "$MAIN_ACTIVITY")
 if [ -n "$APK_PATH" ]; then
   PROV_ARGS+=(--apk "$APK_PATH")
 fi
 bash "$PROV_SCRIPT" "${PROV_ARGS[@]}"
 
+adb -s "$ADB_TARGET" logcat -G 8M >/dev/null 2>&1 || true
 adb -s "$ADB_TARGET" logcat -c || true
-adb -s "$ADB_TARGET" shell am start -W -n "$MAIN_ACTIVITY"
-sleep 4
+adb -s "$ADB_TARGET" shell am start -W -n "$MAIN_ACTIVITY" > "$OUT_DIR/am_start.txt" 2>&1 || true
+cat "$OUT_DIR/am_start.txt"
+sleep 8
+
+# Capture launch state & full crash/system logcat BEFORE any BACK/navigation keys.
+adb -s "$ADB_TARGET" shell pidof "$PACKAGE_NAME" > "$OUT_DIR/app_pid.txt" 2>&1 || true
+adb -s "$ADB_TARGET" shell dumpsys window 2>/dev/null | grep -E "mCurrentFocus|mFocusedApp" > "$OUT_DIR/focus.txt" || true
+adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen-launch.png" || true
 
 for keycode in $DPAD_KEYS; do
   adb -s "$ADB_TARGET" shell input keyevent "$keycode" || true
@@ -113,10 +132,19 @@ fi
 
 adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.txt" 2>/dev/null || true
 adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen.png" || true
-adb -s "$ADB_TARGET" logcat -d -t 500 > "$OUT_DIR/logcat.txt" || true
+adb -s "$ADB_TARGET" logcat -d -b main,system,crash > "$OUT_DIR/logcat.txt" 2>/dev/null || true
+grep -Ei "de\.fabiseitz|flick\.tv|AndroidRuntime|FATAL|ANR in |Process.*died|Displayed " "$OUT_DIR/logcat.txt" > "$OUT_DIR/logcat-app.txt" || true
+
+if [ "$SEND_BACK_AFTER_CAPTURE" = "true" ]; then
+  adb -s "$ADB_TARGET" shell input keyevent 4 || true
+fi
 
 if grep -Eq "FATAL EXCEPTION|ANR in " "$OUT_DIR/logcat.txt"; then
   echo "ERROR: Crash or ANR detected in $OUT_DIR/logcat.txt" >&2
+  exit 1
+fi
+if [ ! -s "$OUT_DIR/app_pid.txt" ]; then
+  echo "ERROR: $PACKAGE_NAME process not running after launch (see $OUT_DIR/am_start.txt, $OUT_DIR/focus.txt, $OUT_DIR/logcat-app.txt)" >&2
   exit 1
 fi
 
