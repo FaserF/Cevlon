@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.common.JellyfinLibraryBadgeMapper
 import de.faserf.common.JellyfinLibraryBadgeMapper.LibraryBadgeRule
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Interactive Phone/TV dialog allowing users to freely add, remove, or reset
@@ -57,7 +59,7 @@ internal fun LibraryBadgeMappingDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Jellyfin Library Badge Mapping") },
+        title = { Text(stringResource(R.string.library_badge_mapping_title)) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth(),
@@ -118,15 +120,15 @@ internal fun LibraryBadgeMappingDialog(
                     OutlinedTextField(
                         value = newLibrary,
                         onValueChange = { newLibrary = it },
-                        label = { Text("Library") },
-                        placeholder = { Text("Serien") },
+                        label = { Text(stringResource(R.string.library_badge_library_label)) },
+                        placeholder = { Text(stringResource(R.string.library_badge_example_series)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     OutlinedTextField(
                         value = newBadge,
                         onValueChange = { newBadge = it },
-                        label = { Text("Badge") },
+                        label = { Text(stringResource(R.string.library_badge_label)) },
                         placeholder = { Text("Jellyfin") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -159,10 +161,10 @@ internal fun LibraryBadgeMappingDialog(
                             rules.addAll(JellyfinLibraryBadgeMapper.parseRules(JellyfinLibraryBadgeMapper.DEFAULT_MAPPING_SPEC))
                         },
                     ) {
-                        Text("Reset defaults")
+                        Text(stringResource(R.string.library_badge_reset_defaults))
                     }
                     OutlinedButton(onClick = { rules.clear() }) {
-                        Text("All real names")
+                        Text(stringResource(R.string.library_badge_all_real_names))
                     }
                 }
             }
@@ -181,11 +183,11 @@ internal fun LibraryBadgeMappingDialog(
                     onSave(JellyfinLibraryBadgeMapper.serializeRules(finalRules))
                 },
             ) {
-                Text("Save")
+                Text(stringResource(R.string.action_save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

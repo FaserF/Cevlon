@@ -27,6 +27,7 @@ import de.faserf.pwaengine.InstalledPwa
 import de.faserf.pwaengine.PwaHostActivity
 import de.faserf.pwaengine.PwaRegistryStore
 import java.net.URLEncoder
+import androidx.compose.ui.res.stringResource
 
 /** Launches SwitchCraft as a standalone coral-themed authenticated Sub-App container on Android Phone. */
 object SwitchCraftPhoneLauncher {
@@ -103,7 +104,7 @@ fun SwitchCraftPhoneHostScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text("SwitchCraft", style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFDF2F0))
+            Text("SwitchCraft", style = MaterialTheme.typography.headlineSmall, color = Color(0xFFFDF2F0)) // i18n-ignore
             Text(
                 when {
                     isTv -> "SwitchCraft is available on Android Phone, Windows Desktop, and Web Studio."
@@ -118,14 +119,14 @@ fun SwitchCraftPhoneHostScreen(
                     Button(
                         onClick = onOpenSettings,
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD64938)),
-                    ) { Text("Open Settings") }
+                    ) { Text(stringResource(R.string.switchcraft_open_settings)) }
                 } else if (!isTv) {
                     Button(
                         onClick = { SwitchCraftPhoneLauncher.launchStandalone(context, ecoCfg, initialQuery, initialRoute) },
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFD64938)),
-                    ) { Text("Open Studio") }
+                    ) { Text(stringResource(R.string.switchcraft_open_studio)) }
                 }
-                OutlinedButton(onClick = onBack) { Text("Back") }
+                OutlinedButton(onClick = onBack) { Text(stringResource(R.string.ui_back)) }
             }
         }
     }

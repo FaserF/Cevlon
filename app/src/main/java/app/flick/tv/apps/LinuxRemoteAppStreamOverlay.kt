@@ -25,6 +25,8 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Fullscreen Android TV overlay that renders a streamed Linux-exclusive app from the paired
@@ -80,7 +82,7 @@ fun LinuxRemoteAppStreamOverlay(
                 Text("Switch to ${shortcut.hdmiInput.uppercase()} (4K60)")
             }
             OutlinedButton(onClick = onClose, shape = RoundedCornerShape(999.dp)) {
-                Text("Close", color = Color.White)
+                Text(stringResource(R.string.ui_close), color = Color.White)
             }
         }
     }

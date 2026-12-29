@@ -79,7 +79,7 @@ internal fun TemplatesAndHermesAiTab(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Text("Hermes AI Routine Generator", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.routine_hermes_ai_generator), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     }
                     OutlinedTextField(
                         value = prompt,
@@ -135,7 +135,7 @@ internal fun TemplatesAndHermesAiTab(
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(if (isDe) tmpl.nameDe else tmpl.nameEn, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                         if (tmpl.requiresHa) Text("HA", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                        if (tmpl.requiresServer) Text("Server", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
+                        if (tmpl.requiresServer) Text(stringResource(R.string.routine_requires_server), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.tertiary)
                     }
                     Text(
                         if (isDe) tmpl.descriptionDe else tmpl.descriptionEn,
@@ -224,15 +224,15 @@ internal fun HealthAndSyncTab(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Fleet Routine Sync", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.routine_fleet_sync_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     Text(
                         syncStatus.message.ifBlank { "${syncStatus.compactLabel()} · ${syncStatus.ruleCount} rules" },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedButton(onClick = onPull, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier) { Text("Pull") }
-                Button(onClick = onPush, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier) { Text("Sync") }
+                OutlinedButton(onClick = onPull, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier) { Text(stringResource(R.string.routine_fleet_pull)) }
+                Button(onClick = onPush, modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier) { Text(stringResource(R.string.routine_fleet_sync)) }
             }
         }
         if (history.isNotEmpty()) {

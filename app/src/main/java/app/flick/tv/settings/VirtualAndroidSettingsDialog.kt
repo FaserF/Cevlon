@@ -32,6 +32,8 @@ import de.faserf.integrations.virtualandroid.VirtualAndroidApiClient
 import de.faserf.integrations.virtualandroid.VirtualAndroidApp
 import de.faserf.integrations.virtualandroid.VirtualAndroidFilters
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Interactive configuration dialog for Virtual Android URL, masked API token,
@@ -56,20 +58,20 @@ internal fun VirtualAndroidSettingsDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Virtual Android Setup") },
+        title = { Text(stringResource(R.string.virtual_android_setup_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = url,
                     onValueChange = { url = it },
-                    label = { Text("Server URL (https://...)") },
+                    label = { Text(stringResource(R.string.virtual_android_server_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = token,
                     onValueChange = { token = it },
-                    label = { Text("API Token (Bearer)") },
+                    label = { Text(stringResource(R.string.virtual_android_api_token)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth(),
@@ -77,8 +79,8 @@ internal fun VirtualAndroidSettingsDialog(
                 OutlinedTextField(
                     value = allowlistRaw,
                     onValueChange = { allowlistRaw = it },
-                    label = { Text("Notification Allowlist (packages)") },
-                    supportingText = { Text("Comma-separated. Empty = mirror nothing.") },
+                    label = { Text(stringResource(R.string.virtual_android_allowlist_label)) },
+                    supportingText = { Text(stringResource(R.string.virtual_android_allowlist_help)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -101,13 +103,13 @@ internal fun VirtualAndroidSettingsDialog(
                                 busy = false
                             }
                         },
-                    ) { Text("Test & Load Apps") }
+                    ) { Text(stringResource(R.string.virtual_android_test_load_apps)) }
                 }
                 if (statusText.isNotBlank()) {
                     Text(statusText, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                 }
                 if (fetchedApps.isNotEmpty()) {
-                    Text("Tap apps to allow notifications:", style = MaterialTheme.typography.labelMedium)
+                    Text(stringResource(R.string.virtual_android_tap_apps_hint), style = MaterialTheme.typography.labelMedium)
                     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 180.dp)) {
                         items(fetchedApps, key = { it.packageName }) { app ->
                             val checked = app.packageName in selectedPkgs
@@ -152,8 +154,8 @@ internal fun VirtualAndroidSettingsDialog(
                     onMessage("Virtual Android settings saved")
                     onDismiss()
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.action_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

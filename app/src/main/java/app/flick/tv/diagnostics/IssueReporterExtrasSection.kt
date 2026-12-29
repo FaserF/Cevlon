@@ -34,6 +34,8 @@ import de.faserf.issuereporter.IssueReporterConfig
 import de.faserf.issuereporter.OpenGitHubIssue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * GitHub OAuth Device Flow login and live open-issues viewer for [IssueReporterSettingsScreen].
@@ -59,7 +61,7 @@ internal fun IssueReporterExtrasSection(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("GitHub Device Login", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.issue_github_device_login), color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
                 deviceSession?.let { ds ->
                     Text("Code: ${ds.userCode}", color = Color(0xFF38BDF8), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Text(ds.verificationUri, color = Color(0xFF94A3B8), style = MaterialTheme.typography.bodySmall)
@@ -107,7 +109,7 @@ internal fun IssueReporterExtrasSection(
                                 }
                             }
                         },
-                    ) { Text("Sign in with GitHub Device") }
+                    ) { Text(stringResource(R.string.issue_sign_in_github_device)) }
                 }
             }
         }

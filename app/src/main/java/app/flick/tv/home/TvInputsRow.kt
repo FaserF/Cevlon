@@ -229,7 +229,7 @@ internal fun TvInputsQuickDialog(
                 OutlinedTextField(
                     value = renameDraft,
                     onValueChange = { renameDraft = it },
-                    label = { Text("Custom name (blank resets)") },
+                    label = { Text(stringResource(R.string.tv_input_custom_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -250,10 +250,10 @@ internal fun TvInputsQuickDialog(
                         }
                         renamingInput = null
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renamingInput = null }) { Text("Cancel") }
+                TextButton(onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -448,7 +448,7 @@ internal fun TvInputsRow(
                 OutlinedTextField(
                     value = renameDraft,
                     onValueChange = { renameDraft = it },
-                    label = { Text("Custom name (blank resets)") },
+                    label = { Text(stringResource(R.string.tv_input_custom_name_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -469,10 +469,10 @@ internal fun TvInputsRow(
                         }
                         renamingInput = null
                     },
-                ) { Text("Save") }
+                ) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = {
-                TextButton(onClick = { renamingInput = null }) { Text("Cancel") }
+                TextButton(onClick = { renamingInput = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }

@@ -21,6 +21,8 @@ import de.faserf.settingsui.SettingsEntry
 import de.faserf.settingsui.SettingsTone
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Builds the native per-user Jellyfin Newsletter settings sub-page synced directly
@@ -195,13 +197,13 @@ internal fun NewsletterEmailOverrideDialog(
     var draft by remember(initialEmail) { mutableStateOf(initialEmail) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Newsletter E-Mail-Adresse") },
+        title = { Text(stringResource(R.string.newsletter_email_title)) },
         text = {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
                 singleLine = true,
-                placeholder = { Text("leer = Standard-Konto-Adresse") },
+                placeholder = { Text(stringResource(R.string.newsletter_email_placeholder)) },
                 modifier = Modifier.fillMaxWidth(),
             )
         },
@@ -209,10 +211,10 @@ internal fun NewsletterEmailOverrideDialog(
             TextButton(onClick = {
                 onSave(draft.trim().takeIf { it.isNotBlank() })
                 onDismiss()
-            }) { Text("Speichern") }
+            }) { Text(stringResource(R.string.action_save)) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Abbrechen") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

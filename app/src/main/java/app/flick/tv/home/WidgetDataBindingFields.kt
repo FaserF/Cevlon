@@ -20,6 +20,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.faserf.common.widgets.WidgetDataBinding
 import de.faserf.ecosystem.ha.HaLiveEntity
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Shared data-binding editor used by both [PixelPhoneWidgetStudioHost] and
@@ -111,14 +113,14 @@ internal fun WidgetDataBindingFields(
                 OutlinedTextField(
                     value = data.customApiUrl,
                     onValueChange = { onDataChange(data.copy(customApiUrl = it)) },
-                    label = { Text("JSON API URL") },
+                    label = { Text(stringResource(R.string.widget_json_api_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = data.customApiJsonPath,
                     onValueChange = { onDataChange(data.copy(customApiJsonPath = it)) },
-                    label = { Text("JSONPath (e.g. data.temp)") },
+                    label = { Text(stringResource(R.string.widget_jsonpath_label)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )

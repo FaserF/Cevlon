@@ -271,10 +271,10 @@ fun UnifiedMediaVirtualAppScreen(
         },
         overflowMenuContent = { dismiss ->
             if (!isTv) {
-                DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.LibraryMusic, null) }, text = { Text("Open Music") }, onClick = { dismiss(); ecosystem.openOverlay(EcosystemOverlay.Music) })
+                DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.LibraryMusic, null) }, text = { Text(stringResource(R.string.media_open_music)) }, onClick = { dismiss(); ecosystem.openOverlay(EcosystemOverlay.Music) })
             }
-            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Storage, null) }, text = { Text("Servers & Vault") }, onClick = { dismiss(); showVaultWizard = true })
-            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) }, text = { Text("Requests (Seerr)") }, onClick = { dismiss(); activeTab = UnifiedMediaTab.CINEMA; cinemaSubMode = "explore" })
+            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Storage, null) }, text = { Text(stringResource(R.string.media_servers_and_vault)) }, onClick = { dismiss(); showVaultWizard = true })
+            DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.VideoLibrary, null) }, text = { Text(stringResource(R.string.media_requests_seerr)) }, onClick = { dismiss(); activeTab = UnifiedMediaTab.CINEMA; cinemaSubMode = "explore" })
             DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Download, null) }, text = { Text(stringResource(R.string.media_downloads)) }, onClick = { dismiss(); activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" })
         },
         miniPlayerSlot = {

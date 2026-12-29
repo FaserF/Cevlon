@@ -176,7 +176,7 @@ fun IssueReporterSettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Target", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.issue_target), color = Color.White, fontWeight = FontWeight.SemiBold)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         IssueReportTarget.entries.forEach { t ->
                             FilterChip(
@@ -190,7 +190,7 @@ fun IssueReporterSettingsScreen(
                         OutlinedTextField(
                             value = cfg.scrumUrl,
                             onValueChange = { save(cfg.copy(scrumUrl = it)) },
-                            label = { Text("Cevlon Scrum Hub URL") },
+                            label = { Text(stringResource(R.string.issue_cevlon_scrum_hub_url)) },
                             singleLine = true,
                             shape = LauncherShapeTokens.Tile,
                             modifier = Modifier.fillMaxWidth(),

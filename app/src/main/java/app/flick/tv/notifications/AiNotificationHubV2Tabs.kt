@@ -36,6 +36,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 enum class UnifiedNotifTab(val label: String) {
     ACTIVE("Active"),
@@ -223,7 +225,7 @@ internal fun EnvelopeV2Card(
                 }
                 if (showRestore) {
                     Button(shape = LauncherShapeTokens.Pill, onClick = onRestore) {
-                        Text("Restore")
+                        Text(stringResource(R.string.ai_notif_restore))
                     }
                 } else {
                     TextButton(onClick = onDismiss) {
@@ -250,7 +252,7 @@ internal fun EnvelopeV2Card(
                         if (canReply) {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 OutlinedButton(shape = LauncherShapeTokens.Pill, onClick = { onUseDraft(draft.text) }) {
-                                    Text("Send Draft")
+                                    Text(stringResource(R.string.ai_notif_send_draft))
                                 }
                             }
                         }
@@ -264,14 +266,14 @@ internal fun EnvelopeV2Card(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Allow next time?", style = MaterialTheme.typography.labelSmall, color = Color(0xFFC4B5FD), fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.ai_notif_allow_next_time_q), style = MaterialTheme.typography.labelSmall, color = Color(0xFFC4B5FD), fontWeight = FontWeight.Bold)
                         Text(reflex.question, style = MaterialTheme.typography.bodySmall, color = Color(0xFFE2E8F0))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(shape = LauncherShapeTokens.Pill, onClick = onApproveReflex) {
-                                Text("Allow next time")
+                                Text(stringResource(R.string.ai_notif_allow_next_time))
                             }
                             OutlinedButton(shape = LauncherShapeTokens.Pill, onClick = onDenyReflex) {
-                                Text("No")
+                                Text(stringResource(R.string.action_no))
                             }
                         }
                     }
@@ -302,7 +304,7 @@ internal fun SnoozedTopicEntryCard(
                 Text("Snoozed until $untilLabel", style = MaterialTheme.typography.bodySmall, color = Color(0xFF94A3B8))
             }
             OutlinedButton(shape = LauncherShapeTokens.Pill, onClick = onClear) {
-                Text("Resume")
+                Text(stringResource(R.string.ai_notif_resume))
             }
         }
     }

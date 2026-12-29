@@ -37,6 +37,8 @@ import de.faserf.automation.EditableFieldKind
 import de.faserf.designsystem.components.FaserfRoutineStepCard
 import de.faserf.designsystem.components.RoutineStepRole
 import de.faserf.designsystem.dpad.faserfFocus
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Accessible picker dialog for adding a Trigger, Condition, or Action step.
@@ -101,7 +103,7 @@ fun <T : Any> RoutineStepPickerDialog(
             TextButton(
                 onClick = onDismiss,
                 modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier,
-            ) { Text("Close") }
+            ) { Text(stringResource(R.string.ui_close)) }
         },
     )
 }
@@ -159,13 +161,13 @@ fun RoutineStepParamDialog(
             Button(
                 onClick = { onApply(values.toMap()) },
                 modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier,
-            ) { Text("Apply") }
+            ) { Text(stringResource(R.string.action_apply)) }
         },
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
                 modifier = if (isTv) Modifier.faserfFocus(RoundedCornerShape(12.dp)) else Modifier,
-            ) { Text("Cancel") }
+            ) { Text(stringResource(R.string.action_cancel)) }
         },
     )
 }

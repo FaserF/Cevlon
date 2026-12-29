@@ -419,7 +419,7 @@ fun AiNotificationHubScreen(
                 FilterChip(selected = activeFilter == HubFilter.ALL, onClick = { activeFilter = HubFilter.ALL }, label = { Text(stringResource(R.string.ai_notif_filter_all)) })
                 FilterChip(selected = activeFilter == HubFilter.VIP, onClick = { activeFilter = HubFilter.VIP }, label = { Text(stringResource(R.string.ai_notif_filter_vip)) })
                 FilterChip(selected = activeFilter == HubFilter.MESSAGING, onClick = { activeFilter = HubFilter.MESSAGING }, label = { Text(stringResource(R.string.ai_notif_filter_messaging)) })
-                FilterChip(selected = activeFilter == HubFilter.SNAPCHAT, onClick = { activeFilter = HubFilter.SNAPCHAT }, label = { Text("Snapchat") })
+                FilterChip(selected = activeFilter == HubFilter.SNAPCHAT, onClick = { activeFilter = HubFilter.SNAPCHAT }, label = { Text("Snapchat") }) // i18n-ignore
                 FilterChip(selected = activeFilter == HubFilter.SOCIAL, onClick = { activeFilter = HubFilter.SOCIAL }, label = { Text(stringResource(R.string.ai_notif_filter_social)) })
                 FilterChip(selected = activeFilter == HubFilter.PROMO, onClick = { activeFilter = HubFilter.PROMO }, label = { Text(stringResource(R.string.ai_notif_filter_promo)) })
             }

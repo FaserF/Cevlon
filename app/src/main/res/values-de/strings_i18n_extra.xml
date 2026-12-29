@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="switchcraft_open_settings">Einstellungen öffnen</string>
+    <string name="switchcraft_open_studio">Studio öffnen</string>
+    <string name="action_apply">Übernehmen</string>
+    <string name="action_open">Öffnen</string>
+    <string name="action_no">Nein</string>
+    <string name="routine_hermes_ai_generator">Hermes-KI-Routinen-Generator</string>
+    <string name="routine_requires_server">Server</string>
+    <string name="routine_fleet_sync_title">Flotten-Routinen-Sync</string>
+    <string name="routine_fleet_pull">Abrufen</string>
+    <string name="routine_fleet_sync">Synchronisieren</string>
+    <string name="backup_card_title">Konfigurations-Backup &amp; Wiederherstellung (v2)</string>
+    <string name="backup_auto_24h">24h Server-Auto-Backup (1 neuestes)</string>
+    <string name="backup_passphrase_label">Optionale AES-256-Passphrase (Geheimnisse)</string>
+    <string name="backup_export_json">JSON exportieren</string>
+    <string name="backup_export_zip">ZIP exportieren</string>
+    <string name="backup_import_file">Datei importieren</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_restore_latest">Neuestes wiederherstellen</string>
+    <string name="backup_apply_restore">Wiederherstellung anwenden</string>
+    <string name="issue_github_device_login">GitHub-Geräte-Anmeldung</string>
+    <string name="issue_sign_in_github_device">Mit GitHub-Gerät anmelden</string>
+    <string name="issue_target">Ziel</string>
+    <string name="issue_cevlon_scrum_hub_url">Cevlon-Scrum-Hub-URL</string>
+    <string name="channel_editor_title">Titel</string>
+    <string name="channel_editor_card_size">Kartengröße</string>
+    <string name="channel_editor_cover_aspect_ratio">Cover-Seitenverhältnis</string>
+    <string name="channel_editor_card_overlays">Karten-Overlays</string>
+    <string name="channel_editor_layout_mode">Layout-Modus</string>
+    <string name="channel_editor_max_items">Max. Einträge</string>
+    <string name="channels_manager_title">Startseiten-Kanäle &amp; Kategorien</string>
+    <string name="channels_manager_subtitle">Neu anordnen, ausblenden, Größe ändern oder eigene Kategorien hinzufügen – im Projectivy-Stil</string>
+    <string name="channels_manager_choose_preset">Vorlage wählen:</string>
+    <string name="channels_manager_unified_builtin">Über integrierte Zeile vereinheitlicht</string>
+    <string name="tv_input_custom_name_label">Eigener Name (leer = zurücksetzen)</string>
+    <string name="widget_json_api_url">JSON-API-URL</string>
+    <string name="widget_jsonpath_label">JSONPath (z. B. data.temp)</string>
+    <string name="media_open_music">Musik öffnen</string>
+    <string name="media_servers_and_vault">Server &amp; Vault</string>
+    <string name="media_requests_seerr">Anfragen (Seerr)</string>
+    <string name="ai_notif_restore">Wiederherstellen</string>
+    <string name="ai_notif_send_draft">Entwurf senden</string>
+    <string name="ai_notif_allow_next_time_q">Nächstes Mal erlauben?</string>
+    <string name="ai_notif_allow_next_time">Nächstes Mal erlauben</string>
+    <string name="ai_notif_resume">Fortsetzen</string>
+    <string name="discover_ticker_crypto">Ticker / Krypto</string>
+    <string name="discover_json_path_label">JSON-Pfad (z. B. stats.ok)</string>
+    <string name="ha_exclusions_title">HA-Entitätsausschlüsse</string>
+    <string name="ha_exclusions_show_hidden">Ausgeblendete Entitäten im Dashboard anzeigen</string>
+    <string name="library_badge_mapping_title">Jellyfin-Mediathek-Badge-Zuordnung</string>
+    <string name="library_badge_library_label">Mediathek</string>
+    <string name="library_badge_example_series">Serien</string>
+    <string name="library_badge_label">Badge</string>
+    <string name="library_badge_reset_defaults">Standards zurücksetzen</string>
+    <string name="library_badge_all_real_names">Alle echten Namen</string>
+    <string name="newsletter_email_title">Newsletter E-Mail-Adresse</string>
+    <string name="newsletter_email_placeholder">leer = Standard-Konto-Adresse</string>
+    <string name="virtual_android_setup_title">Virtual-Android-Einrichtung</string>
+    <string name="virtual_android_server_url">Server-URL (https://...)</string>
+    <string name="virtual_android_api_token">API-Token (Bearer)</string>
+    <string name="virtual_android_allowlist_label">Benachrichtigungs-Allowlist (Pakete)</string>
+    <string name="virtual_android_allowlist_help">Kommagetrennt. Leer = nichts spiegeln.</string>
+    <string name="virtual_android_test_load_apps">Apps testen &amp; laden</string>
+    <string name="virtual_android_tap_apps_hint">Tippe auf Apps, um Benachrichtigungen zu erlauben:</string>
+    <string name="style_wallpaper_and_style">Hintergrund &amp; Stil</string>
+    <string name="style_wallpapers">Hintergründe</string>
+</resources>

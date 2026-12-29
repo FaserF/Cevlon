@@ -321,7 +321,7 @@ fun WallpaperAndStyleScreen(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = scheme.onBackground)
                 }
-                Text("Wallpaper & style", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = scheme.onBackground)
+                Text(stringResource(R.string.style_wallpaper_and_style), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, color = scheme.onBackground)
             }
 
             if (isTv) {
@@ -340,7 +340,7 @@ fun WallpaperAndStyleScreen(
                             FilledTonalButton(onClick = { showPickerSheet = true }, shape = RoundedCornerShape(999.dp)) {
                                 Icon(Icons.Rounded.Wallpaper, null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text("Wallpapers")
+                                Text(stringResource(R.string.style_wallpapers))
                             }
                             FilledTonalIconButton(onClick = onNextWallpaper) { Icon(Icons.Rounded.SkipNext, "Next wallpaper") }
                         }
@@ -411,7 +411,7 @@ fun WallpaperAndStyleScreen(
                         FilledTonalButton(onClick = { showPickerSheet = true }, shape = RoundedCornerShape(999.dp)) {
                             Icon(Icons.Rounded.Wallpaper, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
-                            Text("Wallpapers")
+                            Text(stringResource(R.string.style_wallpapers))
                         }
                         Spacer(Modifier.width(8.dp))
                         FilledTonalIconButton(onClick = onNextWallpaper) {
