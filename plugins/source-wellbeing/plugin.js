@@ -100,7 +100,7 @@ function onNotificationSourceDismiss(item) {
     item_id: String(target.id || ('wb_' + osKey)),
     os_key: osKey,
     soft_dismiss: true,
-    broadcast_dismiss: false,
+    broadcast_dismiss: true,
     dispatch: 'wellbeing_dismiss'
   };
 }
