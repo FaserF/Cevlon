@@ -320,6 +320,7 @@ internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
             statsSummary = stats,
         )
         stepPlaybackSponsorCheck(enriched, pos)
+        stepNextMediaPreload(enriched, pos, dur)
         if (enriched.isAudioOnly) {
             musicController.tickPlayback(pos, dur)
         }

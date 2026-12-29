@@ -14,6 +14,12 @@ from aiohttp import web
 
 from server.common.atomic_json import atomic_write_json, read_json_safe
 
+from .system_plugins_services import (
+    get_live_companion_ws_ids,
+    hash_profile_pin,
+    verify_profile_pin_digest,
+)
+
 log = logging.getLogger("hub.system_plugins_store")
 
 TIER2_SLUGS: frozenset[str] = frozenset(
@@ -125,12 +131,15 @@ def read_tier2_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "phone-link":
         paired = state["phone_link_paired"]
+        live_ids = get_live_companion_ws_ids()
         return {
             "slug": slug,
             "entities": {
                 "sensor.cevlon_phone_link_devices": len(paired),
-                "binary_sensor.cevlon_phone_link_connected": len(paired) > 0,
+                "binary_sensor.cevlon_phone_link_connected": len(live_ids) > 0,
             },
+            "status": "online" if live_ids else "offline",
+            "connected_peers": live_ids,
             "paired_devices": paired,
         }
     if slug == "oidc-account-sync":
@@ -173,23 +182,54 @@ def dispatch_tier2_action(slug: str, action: str, body: dict[str, Any]) -> web.R
             return web.json_response({"ok": True, "active_profile_id": pid})
         if action in {"profiles.lock", "profiles.list"}:
             return web.json_response({"ok": True, "action": action, "active_profile_id": state["active_profile_id"]})
-        if action == "profiles.verify_pin":
+        if action == "profiles.set_pin":
+            pid = str(body.get("profile_id") or state["active_profile_id"] or "default").strip()
             pin = str(body.get("pin") or "")
-            valid_fmt = len(pin) == 4 and pin.isdigit()
-            return web.json_response({"ok": valid_fmt, "pin_format_valid": valid_fmt}, status=200 if valid_fmt else 400)
+            if not (pin.isdigit() and 4 <= len(pin) <= 8):
+                return web.json_response({"ok": False, "error": "invalid_pin_format"}, status=400)
+            pin_map = dict(store.get("profile_pin_hashes") or {})
+            pin_map[pid] = hash_profile_pin(pin)
+            store["profile_pin_hashes"] = pin_map
+            save_system_plugin_store(store)
+            return web.json_response({"ok": True, "profile_id": pid, "pin_configured": True})
+        if action == "profiles.verify_pin":
+            pid = str(body.get("profile_id") or state["active_profile_id"] or "default").strip()
+            pin = str(body.get("pin") or "")
+            pin_map = store.get("profile_pin_hashes") if isinstance(store.get("profile_pin_hashes"), dict) else {}
+            stored_hash = str(pin_map.get(pid) or store.get("profile_pin_hash") or "").strip()
+            if not stored_hash:
+                return web.json_response(
+                    {"ok": False, "verified": False, "error": "pin_not_configured"},
+                    status=400,
+                )
+            if not (pin.isdigit() and 4 <= len(pin) <= 8):
+                return web.json_response(
+                    {"ok": False, "verified": False, "error": "invalid_pin_format"},
+                    status=400,
+                )
+            if verify_profile_pin_digest(pin, stored_hash):
+                return web.json_response({"ok": True, "verified": True, "profile_id": pid})
+            return web.json_response({"ok": False, "verified": False, "error": "invalid_pin"}, status=403)
 
     if slug == "weather":
         weather = state["weather"]
         if action == "weather.refresh":
-            weather["last_refresh"] = time.time()
-            store["weather"] = weather
-            save_system_plugin_store(store)
-            return web.json_response({"ok": True, "weather": weather})
+            return web.json_response({"ok": False, "status": "unconfigured", "weather": weather})
         if action == "weather.set_location":
             loc = str(body.get("location") or "").strip()
             if not loc:
                 return web.json_response({"ok": False, "error": "missing location"}, status=400)
             weather["location"] = loc
+            if body.get("latitude", body.get("lat")) not in (None, ""):
+                try:
+                    weather["latitude"] = float(body.get("latitude", body.get("lat")))
+                except (TypeError, ValueError):
+                    return web.json_response({"ok": False, "error": "invalid latitude"}, status=400)
+            if body.get("longitude", body.get("lon")) not in (None, ""):
+                try:
+                    weather["longitude"] = float(body.get("longitude", body.get("lon")))
+                except (TypeError, ValueError):
+                    return web.json_response({"ok": False, "error": "invalid longitude"}, status=400)
             weather["last_refresh"] = time.time()
             store["weather"] = weather
             save_system_plugin_store(store)
@@ -197,8 +237,30 @@ def dispatch_tier2_action(slug: str, action: str, body: dict[str, Any]) -> web.R
 
     if slug == "phone-link":
         paired = state["phone_link_paired"]
-        if action in {"phone_link.ring", "phone_link.clipboard_set", "phone_link.status"}:
-            return web.json_response({"ok": True, "action": action, "paired_count": len(paired)})
+        live_ids = get_live_companion_ws_ids()
+        if action == "phone_link.status":
+            return web.json_response(
+                {
+                    "ok": True,
+                    "action": action,
+                    "status": "online" if live_ids else "offline",
+                    "paired_count": len(paired),
+                    "connected_count": len(live_ids),
+                    "connected_peers": live_ids,
+                }
+            )
+        if action in {"phone_link.ring", "phone_link.clipboard_set"}:
+            return web.json_response(
+                {
+                    "ok": False,
+                    "action": action,
+                    "status": "offline",
+                    "dispatched": 0,
+                    "paired_count": len(paired),
+                    "connected_count": len(live_ids),
+                    "error": "no_connected_peers",
+                }
+            )
         if action == "phone_link.pair":
             device_id = str(body.get("device_id") or "").strip()
             if not device_id:

@@ -1,5 +1,6 @@
 //! USB & 2.4 GHz HID Feature Report framing, checksums, and device discovery for `RY5088`.
 
+#[cfg(any(test, feature = "mock-transport"))]
 use std::collections::VecDeque;
 use std::thread;
 use std::time::Duration;
@@ -244,6 +245,7 @@ pub use self::hid::HidTransport;
 
 
 /// Deterministic in-memory mock HID channel for unit tests.
+#[cfg(any(test, feature = "mock-transport"))]
 #[derive(Default)]
 pub struct MockTransport {
     pub sent_packets: Vec<[u8; 64]>,
@@ -251,6 +253,7 @@ pub struct MockTransport {
     pub queued_events: VecDeque<[u8; 64]>,
 }
 
+#[cfg(any(test, feature = "mock-transport"))]
 impl MockTransport {
     pub fn new() -> Self {
         Self::default()
@@ -261,6 +264,7 @@ impl MockTransport {
     }
 }
 
+#[cfg(any(test, feature = "mock-transport"))]
 impl HidChannel for MockTransport {
     fn connection_mode(&self) -> ConnectionMode {
         ConnectionMode::Mock

@@ -157,10 +157,24 @@ def test_tier2_system_plugins(tmp_path: Path, monkeypatch) -> None:
 
     sw = client.post("/api/v1/plugins/profiles/actions/profiles.switch", json={"profile_id": "kids"}, headers=headers)
     assert sw.status_code == 200 and sw.json()["active_profile_id"] == "kids"
+    missing_pin = client.post(
+        "/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}, headers=headers
+    )
+    assert missing_pin.status_code == 400 and missing_pin.json()["detail"] == "pin_not_configured"
     assert (
-        client.post("/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}, headers=headers).status_code
+        client.post(
+            "/api/v1/plugins/profiles/actions/profiles.set_pin", json={"pin": "1234"}, headers=headers
+        ).status_code
         == 200
     )
+    ok_pin = client.post(
+        "/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}, headers=headers
+    )
+    assert ok_pin.status_code == 200 and ok_pin.json()["verified"] is True
+    bad_pin = client.post(
+        "/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "9999"}, headers=headers
+    )
+    assert bad_pin.status_code == 403 and bad_pin.json()["detail"] == "invalid_pin"
     assert (
         client.post("/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "ab"}, headers=headers).status_code
         == 400

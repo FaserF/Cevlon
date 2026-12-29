@@ -10,15 +10,18 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+#[cfg(not(windows))]
+mod unix_supervisor;
+
 const DEFAULT_SERVICE_NAME: &str = "CevlonService";
 const DEFAULT_DATA_DIR: &str = r"C:\ProgramData\FaserF\Cevlon";
 const DEFAULT_EXE_NAME: &str = "Cevlon.exe";
 const LOCK_FILE_NAME: &str = "interactive.lock";
-const POLL_INTERVAL: Duration = Duration::from_millis(400);
+pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(400);
 const RESTART_DELAY: Duration = Duration::from_millis(1500);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-struct ServiceConfig {
+pub(crate) struct ServiceConfig {
     service_name: String,
     exe_path: PathBuf,
     data_dir: PathBuf,
@@ -75,7 +78,7 @@ fn interactive_lock_path(data_dir: &Path) -> PathBuf {
     data_dir.join(LOCK_FILE_NAME)
 }
 
-fn build_headless_args(data_dir: &Path) -> Vec<String> {
+pub(crate) fn build_headless_args(data_dir: &Path) -> Vec<String> {
     vec![
         "--headless".to_string(),
         "--data-dir".to_string(),
@@ -87,7 +90,7 @@ fn parse_lock_pid(content: &str) -> Option<u32> {
     content.lines().next()?.trim().parse::<u32>().ok().filter(|&pid| pid > 0)
 }
 
-fn is_interactive_lock_active(data_dir: &Path, pid_alive: impl Fn(u32) -> bool) -> bool {
+pub(crate) fn is_interactive_lock_active(data_dir: &Path, pid_alive: impl Fn(u32) -> bool) -> bool {
     let lock_path = interactive_lock_path(data_dir);
     let Ok(content) = std::fs::read_to_string(&lock_path) else {
         return false;
@@ -98,7 +101,7 @@ fn is_interactive_lock_active(data_dir: &Path, pid_alive: impl Fn(u32) -> bool) 
     }
 }
 
-fn restart_backoff(consecutive_failures: u32) -> Duration {
+pub(crate) fn restart_backoff(consecutive_failures: u32) -> Duration {
     if consecutive_failures == 0 {
         RESTART_DELAY
     } else {
@@ -372,14 +375,9 @@ fn main() -> anyhow::Result<()> {
     #[cfg(not(windows))]
     {
         if cfg.run_foreground {
-            println!(
-                "cevlon-service foreground stub: exe={} data_dir={}",
-                cfg.exe_path.display(),
-                cfg.data_dir.display()
-            );
-            return Ok(());
+            return unix_supervisor::run_foreground(&cfg);
         }
-        anyhow::bail!("cevlon-service runs as a Windows Service; pass --run-foreground for inspection");
+        anyhow::bail!("cevlon-service runs as a Windows Service; pass --run-foreground for foreground supervision");
     }
 }
 

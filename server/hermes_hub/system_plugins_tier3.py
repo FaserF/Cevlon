@@ -10,6 +10,7 @@ from typing import Any
 
 from aiohttp import web
 
+from .system_plugins_services import get_live_companion_ws_ids
 from .system_plugins_tier2 import load_system_plugin_store, save_system_plugin_store
 
 TIER3_SLUGS: frozenset[str] = frozenset(
@@ -59,12 +60,15 @@ def read_tier3_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "device-mesh":
         peers = _list_field(store, "mesh_peers")
+        live_ids = get_live_companion_ws_ids()
         return {
             "slug": slug,
             "entities": {
                 "sensor.cevlon_mesh_peers": len(peers),
-                "binary_sensor.cevlon_mesh_healthy": True,
+                "binary_sensor.cevlon_mesh_healthy": len(live_ids) > 0,
             },
+            "status": "online" if live_ids else "offline",
+            "connected_peers": live_ids,
             "peers": peers,
         }
     if slug == "shared-sessions":
@@ -91,12 +95,15 @@ def read_tier3_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "companion-adb":
         devices = _list_field(store, "adb_devices")
+        live_ids = get_live_companion_ws_ids()
         return {
             "slug": slug,
             "entities": {
                 "sensor.cevlon_adb_paired_devices": len(devices),
-                "binary_sensor.cevlon_companion_bridge_ready": True,
+                "binary_sensor.cevlon_companion_bridge_ready": len(live_ids) > 0,
             },
+            "status": "online" if live_ids else "offline",
+            "connected_peers": live_ids,
             "devices": devices,
         }
     return None
@@ -287,7 +294,15 @@ def _dispatch_radio_adb(store: dict[str, Any], slug: str, action: str, body: dic
             devices.append({"device_id": did, "name": str(body.get("name") or did), "paired_at": time.time()})
             store["adb_devices"] = devices
             save_system_plugin_store(store)
-            return web.json_response({"ok": True, "devices": devices})
+            live_ids = get_live_companion_ws_ids()
+            return web.json_response(
+                {
+                    "ok": True,
+                    "devices": devices,
+                    "status": "online" if live_ids else "offline",
+                    "connected_peers": live_ids,
+                }
+            )
         if action == "adb.unpair_device":
             did = str(body.get("device_id") or "").strip()
             remaining = [d for d in devices if d.get("device_id") != did]
@@ -303,7 +318,16 @@ def _dispatch_radio_adb(store: dict[str, Any], slug: str, action: str, body: dic
                 return web.json_response({"ok": False, "error": "missing device_id or keycode"}, status=400)
             if all(d.get("device_id") != did for d in devices):
                 return web.json_response({"ok": False, "error": f"device not paired: {did}"}, status=404)
-            return web.json_response({"ok": True, "device_id": did, "keycode": keycode, "queued": True})
+            return web.json_response(
+                {
+                    "ok": False,
+                    "status": "offline",
+                    "device_id": did,
+                    "keycode": keycode,
+                    "queued": False,
+                    "dispatched": 0,
+                }
+            )
     return None
 
 

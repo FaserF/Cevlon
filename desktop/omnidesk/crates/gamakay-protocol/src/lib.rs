@@ -32,5 +32,7 @@ pub use layout_tk75_iso::{
 };
 pub use transport::{
     BOOTLOADER_PID, ChecksumKind, ConnectionMode, DONGLE_VID_PIDS, DeviceIdentity, GAMAKAY_VID,
-    HidChannel, HidInterfaceSummary, HidTransport, MockTransport, ProtocolError, TK75_HE_V2_PID,
+    HidChannel, HidInterfaceSummary, HidTransport, ProtocolError, TK75_HE_V2_PID,
 };
+#[cfg(any(test, feature = "mock-transport"))]
+pub use transport::MockTransport;

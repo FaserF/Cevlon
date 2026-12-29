@@ -276,6 +276,70 @@ def build_unified_plugins_router(state: Any, get_user: Any, get_admin: Any, data
     ) -> dict[str, Any]:
         clean = slug.strip().lower()
         payload = dict(body or {})
+        ext_mgr = getattr(state, "extensions", None)
+        gh_token = str(getattr(state, "github_token", "") or "")
+        if clean == "all" and action == "update-all":
+            results: list[dict[str, Any]] = []
+            if ext_mgr is not None and hasattr(ext_mgr, "check_and_apply_updates"):
+                results = list(await ext_mgr.check_and_apply_updates(github_token=gh_token) or [])
+            updated = [r for r in results if isinstance(r, dict) and r.get("status") == "updated"]
+            if updated:
+                await _broadcast_plugins_updated(state, {"reason": "plugin_update_all", "count": len(updated)})
+            return {"ok": True, "updated": updated, "results": results, "count": len(updated)}
+        if action == "upgrade":
+            if ext_mgr is not None and hasattr(ext_mgr, "extensions") and clean in ext_mgr.extensions:
+                ext = ext_mgr.extensions[clean]
+                if hasattr(ext_mgr, "install_from_repos"):
+                    has_pending = bool(getattr(ext, "pending_update", None))
+                    if not has_pending and hasattr(ext_mgr, "refresh_pending_updates"):
+                        ext_mgr.refresh_pending_updates()
+                        has_pending = bool(getattr(ext, "pending_update", None))
+                    if not has_pending:
+                        return {
+                            "ok": True,
+                            "id": clean,
+                            "slug": clean,
+                            "version": ext.manifest.version,
+                            "status": "up_to_date",
+                        }
+                    try:
+                        upgraded = await ext_mgr.install_from_repos(
+                            clean,
+                            github_token=gh_token,
+                            approve_escalations=bool(payload.get("approve_escalations", False)),
+                        )
+                    except PermissionError as exc:
+                        raise HTTPException(status_code=400, detail=str(exc)) from exc
+                    except Exception as exc:  # noqa: BLE001
+                        raise HTTPException(status_code=502, detail=f"upgrade failed: {exc}") from exc
+                    if upgraded is not None:
+                        await _broadcast_plugins_updated(
+                            state, {"reason": "plugin_upgrade", "slug": upgraded.manifest.id}
+                        )
+                        return {
+                            "ok": True,
+                            "id": upgraded.manifest.id,
+                            "slug": upgraded.manifest.id,
+                            "version": upgraded.manifest.version,
+                            "status": "updated",
+                        }
+                return {
+                    "ok": True,
+                    "id": clean,
+                    "slug": clean,
+                    "version": ext.manifest.version,
+                    "status": "up_to_date",
+                }
+            for item in _hub().list_plugins():
+                if str(item.get("slug") or "").strip().lower() == clean:
+                    return {
+                        "ok": True,
+                        "id": clean,
+                        "slug": clean,
+                        "version": str(item.get("version") or "1.0.0"),
+                        "status": "up_to_date",
+                    }
+            raise HTTPException(status_code=404, detail=f"plugin_not_found: {clean}")
         try:
             from server.hermes_hub.system_plugins_api import CORE_SYSTEM_SLUGS, dispatch_system_plugin_action
 

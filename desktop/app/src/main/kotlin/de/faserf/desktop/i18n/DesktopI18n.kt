@@ -3,6 +3,9 @@ package de.faserf.desktop.i18n
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.w3c.dom.Element
 import java.io.InputStream
 import java.util.Locale
@@ -38,7 +41,14 @@ object DesktopI18n {
         else -> MODE_SYSTEM
     }
 
-    fun resolveLocale(mode: String?, systemLocale: Locale = Locale.getDefault()): Locale =
+    private val _systemLocale = MutableStateFlow(Locale.getDefault())
+    val systemLocale: StateFlow<Locale> = _systemLocale.asStateFlow()
+
+    fun refreshSystemLocale(locale: Locale = Locale.getDefault()) {
+        _systemLocale.value = locale
+    }
+
+    fun resolveLocale(mode: String?, systemLocale: Locale = _systemLocale.value): Locale =
         when (normalizeMode(mode)) {
             MODE_EN -> Locale.ENGLISH
             MODE_DE -> Locale.GERMAN
@@ -101,7 +111,7 @@ object DesktopI18n {
             loadResource(DE_NEXSCORE_PATH)
     }
 
-    fun bundleFor(mode: String?, systemLocale: Locale = Locale.getDefault()): DesktopStringBundle {
+    fun bundleFor(mode: String?, systemLocale: Locale = _systemLocale.value): DesktopStringBundle {
         val locale = resolveLocale(mode, systemLocale)
         val active = if (locale.language == "de") deStrings else enStrings
         return DesktopStringBundle(locale = locale, active = active, fallback = enStrings)
@@ -120,8 +130,12 @@ class DesktopStringBundle(
     }
 }
 
+val LocalDesktopLocale = staticCompositionLocalOf<Locale> {
+    DesktopI18n.systemLocale.value
+}
+
 val LocalDesktopI18n = staticCompositionLocalOf<DesktopStringBundle> {
-    DesktopI18n.bundleFor(DesktopI18n.MODE_SYSTEM)
+    DesktopI18n.bundleFor(DesktopI18n.MODE_SYSTEM, DesktopI18n.systemLocale.value)
 }
 
 @Composable

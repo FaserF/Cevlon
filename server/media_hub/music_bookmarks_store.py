@@ -7,6 +7,7 @@ retains thread-safe JSON file fallback methods for standalone/unit-test use.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import threading
@@ -61,24 +62,35 @@ class MusicBookmarksStore:
         if self._migrated or not self._has_active_db():
             return
         self._migrated = True
-        if self._path is None or not self._path.is_file():
+        path = self._path
+        if path is None:
             return
+
+        def _read_legacy() -> dict[str, Any] | None:
+            if not path.is_file():
+                return None
+            return json.loads(path.read_text(encoding="utf-8"))
+
         try:
-            data = json.loads(self._path.read_text(encoding="utf-8"))
+            data = await asyncio.to_thread(_read_legacy)
         except (OSError, ValueError) as exc:
             _LOGGER.warning("Legacy music_bookmarks.json unreadable: %s", exc)
             return
         if not isinstance(data, dict):
             return
         await self.aimport_state(data)
-        try:
-            migrated_path = self._path.with_suffix(".json.migrated")
+
+        def _mark_migrated() -> None:
+            migrated_path = path.with_suffix(".json.migrated")
             if not migrated_path.exists():
-                self._path.replace(migrated_path)
+                path.replace(migrated_path)
             else:
-                self._path.unlink()
+                path.unlink()
+
+        try:
+            await asyncio.to_thread(_mark_migrated)
         except OSError as exc:
-            _LOGGER.debug("Could not rename migrated legacy JSON %s: %s", self._path, exc)
+            _LOGGER.debug("Could not rename migrated legacy JSON %s: %s", path, exc)
 
     # --- Async DB-first API (falls back to JSON/in-memory when no active DB) ---
 

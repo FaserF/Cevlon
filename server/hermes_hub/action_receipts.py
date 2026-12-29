@@ -153,7 +153,7 @@ async def get_receipts(request: web.Request) -> web.Response:
         limit = min(int(limit_str), 100)
     except ValueError:
         limit = 50
-    receipts = _load_receipts_from_disk()
+    receipts = await asyncio.to_thread(_load_receipts_from_disk)
     return web.json_response({"receipts": receipts[-limit:]})
 
 
@@ -161,7 +161,7 @@ async def get_receipts(request: web.Request) -> web.Response:
 async def rollback_receipt_route(request: web.Request) -> web.Response:
     """Validate signature and trigger rollback for a previously recorded action."""
     receipt_id = request.match_info.get("receipt_id", "")
-    receipts = _load_receipts_from_disk()
+    receipts = await asyncio.to_thread(_load_receipts_from_disk)
     target: dict[str, Any] | None = None
     for r in receipts:
         if r.get("receipt_id") == receipt_id:

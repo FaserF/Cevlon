@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.cast.transport.CastSessionState
 import de.faserf.desktop.i18n.DesktopI18n
 import de.faserf.desktop.i18n.LocalDesktopI18n
+import de.faserf.desktop.i18n.LocalDesktopLocale
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.FaserfNavigationScaffold
 import de.faserf.desktop.shell.LocalFaserfPalette
@@ -89,9 +90,9 @@ fun DesktopShell(
     val phoneLinkState by controller.phoneLink.state.collectAsState()
     val scope = rememberCoroutineScope()
 
-    val bundle = remember(state.preferences.language) { DesktopI18n.bundleFor(state.preferences.language) }
-
-    CompositionLocalProvider(LocalDesktopI18n provides bundle) {
+    val systemLocale by DesktopI18n.systemLocale.collectAsState()
+    val bundle = remember(state.preferences.language, systemLocale) { DesktopI18n.bundleFor(state.preferences.language, systemLocale) }
+    CompositionLocalProvider(LocalDesktopI18n provides bundle, LocalDesktopLocale provides bundle.locale) {
         DesktopSuperAppTheme(tvMode = state.preferences.forceTvMode) {
             val palette = LocalFaserfPalette.current
             val focusManager = LocalFocusManager.current
@@ -489,6 +490,7 @@ fun DesktopShell(
                         )
                     }
                 }
+                DesktopNotificationOverlays(controller = controller, state = state)
             }
         }
     }

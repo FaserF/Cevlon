@@ -133,7 +133,7 @@ export function DiscoverPanel() {
                 <div className="truncate font-semibold text-text">{g.title}</div>
                 <div className="text-text-muted">
                   {g.platform}
-                  {typeof g.price === "number" && g.price > 0 ? ` · ${g.price.toFixed(2)}€` : " · Free / TBD"}
+                  {typeof g.price === "number" && g.price > 0 ? ` · ${g.price.toFixed(2)}€` : " · Free"}
                   {g.discount_percent ? ` (-${g.discount_percent}%)` : ""}
                 </div>
               </div>

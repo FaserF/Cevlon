@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -89,7 +90,7 @@ async def process_sync_commands(request: web.Request) -> web.Response:
     if not isinstance(commands, list):
         return web.json_response({"error": "commands must be a list"}, status=400)
 
-    seen = _load_seen_keys()
+    seen = await asyncio.to_thread(_load_seen_keys)
     seen_set = set(seen)
     acked_ids: list[str] = []
     results: list[dict[str, Any]] = []
@@ -123,5 +124,5 @@ async def process_sync_commands(request: web.Request) -> web.Response:
         else:
             results.append({"id": cmd_id, "status": "failed", "detail": detail})
 
-    _save_seen_keys(seen)
+    await asyncio.to_thread(_save_seen_keys, seen)
     return web.json_response({"ok": True, "acked_ids": acked_ids, "results": results})

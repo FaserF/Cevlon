@@ -41,7 +41,7 @@
       return { provider: MANIFEST.provider, query: '', items: [] };
     }
     if (api && api.storage && typeof api.storage.set === 'function') {
-      try { api.storage.set('last_query', query); } catch (_e) { /* storage optional */ }
+      try { api.storage.set('last_query', query); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[spotify] storage.set failed', _e); }
     }
     if (api && api.spotify && api.spotify.search && typeof api.spotify.search.tracks === 'function') {
       try {
@@ -50,7 +50,7 @@
         if (Array.isArray(list) && list.length) {
           return { provider: MANIFEST.provider, query: query, items: list.map(_normalizeTrack) };
         }
-      } catch (_e) { /* fall through to host delegation */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[spotify] search.tracks failed', _e); }
     }
     return {
       provider: MANIFEST.provider,
@@ -77,7 +77,7 @@
     var api = _hostApi(apiArg);
     var last = '';
     if (api && api.storage && typeof api.storage.get === 'function') {
-      try { last = String(api.storage.get('last_query') || ''); } catch (_e) { last = ''; }
+      try { last = String(api.storage.get('last_query') || ''); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[spotify] storage.get failed', _e); last = ''; }
     }
     return {
       id: 'spotify-home',

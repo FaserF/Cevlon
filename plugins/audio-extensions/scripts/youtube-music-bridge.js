@@ -24,7 +24,7 @@
         if (configured && configured.indexOf('https://') === 0) {
           return configured.replace(/\/+$/, '');
         }
-      } catch (_e) { /* use default */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] settings.get failed', _e); }
     }
     return DEFAULT_INSTANCE;
   }
@@ -41,7 +41,7 @@
     var limit = Math.max(1, Math.min(30, Number((input && input.limit) || 20)));
     if (!query) return { provider: MANIFEST.provider, query: '', items: [] };
     if (api && api.storage && typeof api.storage.set === 'function') {
-      try { api.storage.set('last_query', query); } catch (_e) { /* optional */ }
+      try { api.storage.set('last_query', query); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] storage.set failed', _e); }
     }
     if (api && api.http && typeof api.http.get === 'function') {
       try {
@@ -63,7 +63,7 @@
           }).filter(function (it) { return Boolean(it.id && it.title); });
           return { provider: MANIFEST.provider, query: query, items: mapped };
         }
-      } catch (_e) { /* fall back to host delegation */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] search http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,
@@ -100,7 +100,7 @@
             }
           }
         }
-      } catch (_e) { /* fall back */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[youtube-music] streams http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,

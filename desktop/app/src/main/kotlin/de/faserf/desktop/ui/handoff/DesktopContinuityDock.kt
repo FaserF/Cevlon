@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Cast
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Devices
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
@@ -44,6 +45,7 @@ import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.FaserfContinuityBar
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.state.DesktopAppController
+import de.faserf.desktop.state.toggleNotificationCenter
 import de.faserf.desktop.ui.DesktopColors
 
 /**
@@ -60,6 +62,7 @@ fun DesktopContinuityDock(
     val clipPopoverOpen by handoff.clipboardPopoverOpen.collectAsState()
     val cameraOpen by handoff.continuityCameraOpen.collectAsState()
     val togetherRoom by handoff.togetherRoom.collectAsState()
+    val uiState by controller.state.collectAsState()
     val palette = LocalFaserfPalette.current
 
     val subtitle = when {
@@ -87,6 +90,13 @@ fun DesktopContinuityDock(
                         onClick = { handoff.pullToHere(act.deviceId) },
                         label = { Text("${act.deviceName}: ${act.title.take(18)}", color = palette.text) },
                         colors = AssistChipDefaults.assistChipColors(labelColor = palette.text),
+                    )
+                }
+                IconButton(onClick = { controller.toggleNotificationCenter(!uiState.showNotificationCenter) }) {
+                    Icon(
+                        Icons.Default.Notifications,
+                        contentDescription = tr("desk_ui_notification_center"),
+                        tint = palette.text,
                     )
                 }
                 IconButton(onClick = { handoff.setClipboardPopoverOpen(true) }) {

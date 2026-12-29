@@ -47,7 +47,7 @@
     var offsetKey = 'offset:' + artist.toLowerCase() + ':' + title.toLowerCase();
     var offsetMs = 0;
     if (api && api.storage && typeof api.storage.get === 'function') {
-      try { offsetMs = Number(api.storage.get(offsetKey) || 0); } catch (_e) { offsetMs = 0; }
+      try { offsetMs = Number(api.storage.get(offsetKey) || 0); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[lyrics] storage.get failed', _e); offsetMs = 0; }
     }
     if (api && api.http && typeof api.http.get === 'function') {
       try {
@@ -70,7 +70,7 @@
             };
           }
         }
-      } catch (_e) { /* fall back to host */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[lyrics] http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,

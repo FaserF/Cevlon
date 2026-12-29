@@ -18,7 +18,7 @@
 
   function _clientId(api) {
     if (api && api.settings && typeof api.settings.get === 'function') {
-      try { return String(api.settings.get('client_id') || '').trim(); } catch (_e) { return ''; }
+      try { return String(api.settings.get('client_id') || '').trim(); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[soundcloud] settings.get failed', _e); return ''; }
     }
     return '';
   }
@@ -29,7 +29,7 @@
     var limit = Math.max(1, Math.min(30, Number((input && input.limit) || 20)));
     if (!query) return { provider: MANIFEST.provider, query: '', items: [] };
     if (api && api.storage && typeof api.storage.set === 'function') {
-      try { api.storage.set('last_query', query); } catch (_e) { /* optional */ }
+      try { api.storage.set('last_query', query); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[soundcloud] storage.set failed', _e); }
     }
     var cid = _clientId(api);
     if (cid && api && api.http && typeof api.http.get === 'function') {
@@ -53,7 +53,7 @@
           }).filter(function (it) { return Boolean(it.id && it.title); });
           return { provider: MANIFEST.provider, query: query, items: items };
         }
-      } catch (_e) { /* fall through */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[soundcloud] http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,

@@ -119,6 +119,8 @@ class DesktopAppController(
         tokenProvider = { getSecret("launcher_bearer_token") },
     )
     val autoBackup = DesktopAutoBackupScheduler()
+    val offlineSyncVault = DesktopOfflineSyncVault()
+    val wellbeing = createDesktopWellbeingCoordinator(this)
     val updateManager: de.faserf.desktop.updates.DesktopUpdateManager by lazy {
         de.faserf.desktop.updates.DesktopUpdateManager(
             scope = scope,
@@ -259,11 +261,7 @@ class DesktopAppController(
         if (!initialDeepLink.isNullOrBlank()) handleDeepLink(initialDeepLink)
         refreshActiveServer()
         updateManager.start()
-        autoBackup.start(
-            scope = scope,
-            prefsProvider = { _state.value.preferences },
-            tokenProvider = { getSecret("launcher_bearer_token") },
-        )
+        startWave4Services()
     }
 
     suspend fun reconnectRelay() {
@@ -487,7 +485,6 @@ class DesktopAppController(
         DesktopDeviceMeshFactory.sendRemoteKeyOrText(this, "text") { h, p -> tvRemote.sendText(h, p, text) }
 
     override fun close() {
-        autoBackup.stop()
         DesktopDeviceMeshFactory.closeAll(this, companionServer)
         scope.cancel()
     }

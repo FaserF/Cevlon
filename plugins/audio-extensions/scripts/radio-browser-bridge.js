@@ -42,7 +42,7 @@
     var query = String((input && input.query) || '').trim();
     var limit = Math.max(1, Math.min(30, Number((input && input.limit) || 15)));
     if (api && api.storage && query && typeof api.storage.set === 'function') {
-      try { api.storage.set('last_query', query); } catch (_e) { /* optional */ }
+      try { api.storage.set('last_query', query); } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[radio-browser] storage.set failed', _e); }
     }
     if (api && api.http && typeof api.http.get === 'function') {
       try {
@@ -57,7 +57,7 @@
             return { provider: MANIFEST.provider, query: query, items: items };
           }
         }
-      } catch (_e) { /* fall through */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[radio-browser] http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,
@@ -89,7 +89,7 @@
       try {
         var raw = api.storage.get('favorites');
         if (Array.isArray(raw)) saved = raw;
-      } catch (_e) { saved = []; }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[radio-browser] favorites storage.get failed', _e); saved = []; }
     }
     return { provider: MANIFEST.provider, items: saved };
   }

@@ -59,6 +59,7 @@ internal object DesktopDeviceMeshFactory {
         }
 
     fun closeAll(controller: DesktopAppController, companionServer: DesktopCompanionServer?) {
+        controller.stopWave4Services()
         controller.updateManager.applyStagedUpdateOnExitIfPending()
         controller.updateManager.close()
         controller.discordRpc.close()

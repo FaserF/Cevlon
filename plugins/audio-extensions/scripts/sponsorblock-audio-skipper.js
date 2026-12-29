@@ -29,7 +29,7 @@
       try {
         var saved = api.storage.get('categories');
         if (Array.isArray(saved) && saved.length) return saved;
-      } catch (_e) { /* default */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[sponsorblock] storage.get failed', _e); }
     }
     return Array.prototype.slice.call(DEFAULT_CATEGORIES);
   }
@@ -61,7 +61,7 @@
             return { provider: MANIFEST.provider, video_id: videoId, categories: categories, segments: segs };
           }
         }
-      } catch (_e) { /* fall through */ }
+      } catch (_e) { if (typeof console !== 'undefined' && console && console.debug) console.debug('[sponsorblock] http.get failed', _e); }
     }
     return {
       provider: MANIFEST.provider,

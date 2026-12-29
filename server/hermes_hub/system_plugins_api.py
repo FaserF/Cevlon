@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import time
@@ -13,6 +14,18 @@ from aiohttp import web
 
 from . import __version__
 from .system_plugins_lifecycle import get_lifecycle_manager
+from .system_plugins_search import (
+    query_universal_search,
+    refresh_weather_live,
+    reindex_universal_search,
+)
+from .system_plugins_services import (
+    collect_live_repairs,
+    create_backup_archive,
+    dispatch_companion_ws_frame,
+    get_live_companion_ws_ids,
+    verify_backup_archive,
+)
 from .system_plugins_tier2 import (
     TIER2_SLUGS,
     dispatch_tier2_action,
@@ -140,16 +153,29 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "diagnostics":
         pdir_ok = _plugins_dir().is_dir()
-        ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
+        provider_errors: dict[str, str] = {}
+        try:
+            engine = await get_update_engine()
+            provider_errors = engine.provider_errors()
+        except Exception as exc:  # noqa: BLE001
+            log.debug("Diagnostics skipped update engine provider_errors: %s", exc)
+        repairs, ignored = collect_live_repairs(
+            load_system_plugin_store(),
+            plugins_dir=_plugins_dir(),
+            backups_dir=_data_dir() / "backups",
+            provider_errors=provider_errors,
+        )
+        has_errors = any(r.get("severity") == "error" for r in repairs)
         return {
             "slug": slug,
             "entities": {
-                "binary_sensor.cevlon_system_health": pdir_ok,
-                "sensor.cevlon_repairs_count": 0 if pdir_ok else 1,
+                "binary_sensor.cevlon_system_health": pdir_ok and not has_errors,
+                "sensor.cevlon_repairs_count": len(repairs),
             },
             "version": __version__,
             "uptime_seconds": int(time.monotonic() - _START_TIME),
             "plugins_dir_available": pdir_ok,
+            "repairs": repairs,
             "ignored_repairs": ignored,
             "lifecycle": get_lifecycle_manager().get_lifecycle_status(),
         }
@@ -159,12 +185,14 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "entities": {"sensor.cevlon_search_providers": ["apps", "plugins", "media", "settings", "smart_home"]},
         }
     if slug == "wallpaper-screensaver":
+        store = load_system_plugin_store()
         return {
             "slug": slug,
             "entities": {
-                "sensor.cevlon_active_wallpaper": "builtin:midnight",
-                "binary_sensor.cevlon_screensaver_active": False,
+                "sensor.cevlon_active_wallpaper": str(store.get("active_wallpaper") or "builtin:midnight"),
+                "binary_sensor.cevlon_screensaver_active": bool(store.get("screensaver_active", False)),
             },
+            "connected_peers": get_live_companion_ws_ids(),
         }
     if slug == "themes":
         active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
@@ -223,10 +251,48 @@ async def dispatch_system_plugin_action(slug: str, action: str, body: dict[str, 
         return 404, {"ok": False, "error": f"unknown system plugin: {slug}"}
     if slug == "updates-hub":
         return await _dispatch_update_action_dict(action, body)
+    if slug == "weather" and action == "weather.refresh":
+        store = load_system_plugin_store()
+        cur_weather = dict(store.get("weather") or {})
+        ok, status, updated = await refresh_weather_live(cur_weather, body)
+        if ok:
+            store["weather"] = updated
+            save_system_plugin_store(store)
+        return 200, {"ok": ok, "status": status, "weather": updated}
+    if slug == "phone-link" and action in {"phone_link.ring", "phone_link.clipboard_set"}:
+        store = load_system_plugin_store()
+        paired = [d for d in (store.get("phone_link_paired") or []) if isinstance(d, dict)]
+        frame = {"type": "system_plugin_command", "plugin": slug, "action": action, "payload": body, "ts": time.time()}
+        target = str(body.get("device_id") or "").strip() or None
+        sent, sent_to = await dispatch_companion_ws_frame(frame, target_device_id=target)
+        return 200, {
+            "ok": sent > 0,
+            "action": action,
+            "status": "dispatched" if sent > 0 else "offline",
+            "dispatched": sent,
+            "targets": sent_to,
+            "paired_count": len(paired),
+            "connected_count": len(get_live_companion_ws_ids()),
+        }
     if slug in TIER2_SLUGS:
         return _json_resp_to_tuple(dispatch_tier2_action(slug, action, body))
     if slug in TIER3_SLUGS:
-        return _json_resp_to_tuple(dispatch_tier3_action(slug, action, body))
+        status, data = _json_resp_to_tuple(dispatch_tier3_action(slug, action, body))
+        if slug == "companion-adb" and action in {"adb.pair_device", "adb.send_key"} and status < 400:
+            frame = {"type": "system_plugin_command", "plugin": slug, "action": action, "payload": body, "ts": time.time()}
+            target = str(body.get("device_id") or "").strip() or None
+            sent, sent_to = await dispatch_companion_ws_frame(frame, target_device_id=target)
+            if action == "adb.send_key":
+                return status, {
+                    **data,
+                    "ok": sent > 0,
+                    "queued": sent > 0,
+                    "dispatched": sent,
+                    "targets": sent_to,
+                    "status": "dispatched" if sent > 0 else "offline",
+                }
+            return status, {**data, "dispatched": sent, "targets": sent_to}
+        return status, data
     if slug == "backup":
         if action == "backup.list":
             return 200, {"ok": True, "backups": _list_backups()}
@@ -234,17 +300,32 @@ async def dispatch_system_plugin_action(slug: str, action: str, body: dict[str, 
             bid = _safe_backup_id(str(body.get("backup_id") or ""))
             if not bid:
                 return 400, {"ok": False, "error": "invalid backup_id"}
-            exists = (_data_dir() / "backups" / bid).is_file()
-            return (200 if exists else 404), {"ok": exists, "backup_id": bid}
+            res = await asyncio.to_thread(verify_backup_archive, _data_dir() / "backups" / bid)
+            code = 404 if not res.get("exists") else (200 if res.get("ok") else 400)
+            return code, {**res, "backup_id": bid}
         if action == "backup.create":
             label = _safe_backup_id(str(body.get("label") or "snapshot")) or "snapshot"
-            return 200, {"ok": True, "status": "queued", "label": label}
+            res = await asyncio.to_thread(
+                create_backup_archive, label, load_system_plugin_store(), version=__version__
+            )
+            return 200, res
     if slug == "diagnostics":
         if action in {"diagnostics.check_health", "diagnostics.collect"}:
             return 200, {"ok": True, "state": await _read_state("diagnostics")}
         if action == "repairs.list":
-            ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
-            return 200, {"ok": True, "repairs": [], "ignored": ignored}
+            provider_errors: dict[str, str] = {}
+            try:
+                engine = await get_update_engine()
+                provider_errors = engine.provider_errors()
+            except Exception as exc:  # noqa: BLE001
+                log.debug("repairs.list skipped update engine errors: %s", exc)
+            repairs, ignored = collect_live_repairs(
+                load_system_plugin_store(),
+                plugins_dir=_plugins_dir(),
+                backups_dir=_data_dir() / "backups",
+                provider_errors=provider_errors,
+            )
+            return 200, {"ok": True, "repairs": repairs, "ignored": ignored}
         if action == "repairs.ignore":
             rid = str(body.get("repair_id") or "").strip()
             if not rid:
@@ -258,15 +339,44 @@ async def dispatch_system_plugin_action(slug: str, action: str, body: dict[str, 
             store["repairs_ignored"] = sorted(ignored_set)
             save_system_plugin_store(store)
             return 200, {"ok": True, "ignored": store["repairs_ignored"]}
-    if slug == "universal-search" and action in {"search.query", "search.reindex"}:
-        return 200, {"ok": True, "action": action, "query": str(body.get("query") or ""), "results": []}
+    if slug == "universal-search":
+        if action == "search.reindex":
+            indexed = await asyncio.to_thread(reindex_universal_search, load_system_plugin_store())
+            return 200, {"ok": True, "action": action, "indexed_count": len(indexed)}
+        if action == "search.query":
+            q = str(body.get("query") or "")
+            try:
+                limit = max(1, min(int(body.get("limit") or 25), 200))
+            except (TypeError, ValueError):
+                return 400, {"ok": False, "error": "invalid_limit"}
+            results = await asyncio.to_thread(query_universal_search, load_system_plugin_store(), q, limit=limit)
+            return 200, {"ok": True, "action": action, "query": q, "count": len(results), "results": results}
     if slug == "wallpaper-screensaver" and action in {
         "wallpaper.next",
         "wallpaper.set",
         "screensaver.start",
         "screensaver.stop",
     }:
-        return 200, {"ok": True, "action": action}
+        store = load_system_plugin_store()
+        if action == "wallpaper.set" and body.get("wallpaper_id"):
+            store["active_wallpaper"] = str(body["wallpaper_id"]).strip()
+            save_system_plugin_store(store)
+        elif action == "screensaver.start":
+            store["screensaver_active"] = True
+            save_system_plugin_store(store)
+        elif action == "screensaver.stop":
+            store["screensaver_active"] = False
+            save_system_plugin_store(store)
+        frame = {"type": "system_plugin_command", "plugin": slug, "action": action, "payload": body, "ts": time.time()}
+        sent, sent_to = await dispatch_companion_ws_frame(frame)
+        return 200, {
+            "ok": True,
+            "action": action,
+            "status": "dispatched" if sent > 0 else "offline",
+            "online": sent > 0,
+            "dispatched": sent,
+            "targets": sent_to,
+        }
     if slug == "themes":
         if action == "theme.set":
             tid = str(body.get("theme_id") or "").strip().lower()
@@ -307,7 +417,7 @@ def _make_sync_handler(slug: str) -> Any:
                 return {"ok": True, "backups": _list_backups()}
             if action == "backup.create":
                 label = _safe_backup_id(str(payload.get("label") or "snapshot")) or "snapshot"
-                return {"ok": True, "status": "queued", "label": label}
+                return create_backup_archive(label, load_system_plugin_store(), version=__version__)
         if slug == "diagnostics" and action in {"diagnostics.check_health", "diagnostics.collect"}:
             pdir_ok = _plugins_dir().is_dir()
             return {"ok": True, "plugins_dir_available": pdir_ok, "version": __version__}
