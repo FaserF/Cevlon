@@ -356,7 +356,7 @@ jobs:
     with:
       installer_artifact_name: ${{ needs.windows-desktop.result == 'success' && 'cevlon-windows-x64' || '' }}
       apk_phone_artifact_name: ${{ needs.build-apk.result == 'success' && 'apk-shard-arm64' || '' }}
-      apk_tv_artifact_name: ${{ (needs.build-apk.result == 'success' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))) && 'apk-shard-armv7-tv' || '' }}
+      apk_tv_artifact_name: ""
       run_android: ${{ needs.changes.outputs.run_e2e_android == 'true' }}
       run_desktop: ${{ needs.changes.outputs.run_e2e_desktop == 'true' }}
       run_web: ${{ needs.changes.outputs.run_e2e_web == 'true' }}

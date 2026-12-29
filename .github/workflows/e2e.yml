@@ -104,7 +104,7 @@ jobs:
           fi
 
   build-windows-e2e:
-    if: ${{ inputs.run_desktop != false && inputs.installer_artifact_name == '' }}
+    if: ${{ (github.event_name != 'workflow_call' || inputs.run_desktop != false) && (inputs.installer_artifact_name == '' || inputs.installer_artifact_name == null) }}
     uses: FaserF/repo-template/.github/workflows/reusable-desktop-build.yml@v12
     with:
       run_tests: false
@@ -115,13 +115,9 @@ jobs:
 
   build-android-e2e:
     needs: [select-runner]
-    if: ${{ inputs.run_android != false && inputs.apk_phone_artifact_name == '' }}
+    if: ${{ (github.event_name != 'workflow_call' || inputs.run_android != false) && (inputs.apk_phone_artifact_name == '' || inputs.apk_phone_artifact_name == null) }}
     runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ (github.event_name == 'pull_request' && fromJSON('["arm64"]')) || fromJSON('["arm64","armv7-tv"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -140,30 +136,56 @@ jobs:
           sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "true"
 
-      - name: Build Android Shard (${{ matrix.shard }}) for E2E
+      - name: Build Android Phone APK (arm64) for E2E
         working-directory: smarthome-launcher
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
           mkdir -p out-apks
-          if [ "$SHARD" = "arm64" ]; then
-            sh ./gradlew --parallel --build-cache -PtvOnly=false assembleFullFleetDebug
-            cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/Cevlon-e2e-arm64.apk
-          else
-            sh ./gradlew --parallel --build-cache -PtvOnly=true assembleStandardDebug
-            cp app/build/outputs/apk/standard/debug/*.apk out-apks/Cevlon-e2e-tv-armv7.apk
-          fi
+          sh ./gradlew --parallel --build-cache -PtvOnly=false assembleFullFleetDebug
+          cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/Cevlon-e2e-arm64.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: apk-shard-${{ matrix.shard }}
+          name: apk-shard-arm64
+          path: smarthome-launcher/out-apks/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  build-android-tv-e2e:
+    needs: [select-runner]
+    if: ${{ (github.event_name != 'workflow_call' || inputs.run_android != false) && (github.event_name != 'pull_request' || inputs.tier == 'release') && (inputs.apk_tv_artifact_name == '' || inputs.apk_tv_artifact_name == null) }}
+    runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: smarthome-launcher
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FaserF/repo-template
+          ref: v12
+          path: repo-template
+      - name: Setup Android & Gradle
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
+        with:
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "true"
+      - name: Build Universal TV-Only APK for KVM Android TV E2E
+        working-directory: smarthome-launcher
+        run: |
+          mkdir -p out-apks
+          sh ./gradlew --parallel --build-cache -PtvOnly=true assembleStandardDebug
+          cp app/build/outputs/apk/standard/debug/*.apk out-apks/Cevlon-e2e-tv-universal.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-shard-tv-e2e
           path: smarthome-launcher/out-apks/*.apk
           if-no-files-found: error
           retention-days: 3
 
   desktop-e2e:
     needs: [build-windows-e2e]
-    if: always() && inputs.run_desktop != false && (needs.build-windows-e2e.result == 'success' || needs.build-windows-e2e.result == 'skipped')
+    if: always() && (github.event_name != 'workflow_call' || inputs.run_desktop != false) && (needs.build-windows-e2e.result == 'success' || needs.build-windows-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-desktop-e2e.yml@v12
     with:
       installer_artifact_name: ${{ inputs.installer_artifact_name || 'cevlon-windows-x64' }}
@@ -186,7 +208,7 @@ jobs:
 
   android-phone-e2e:
     needs: [build-android-e2e]
-    if: always() && inputs.run_android != false && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
+    if: always() && (github.event_name != 'workflow_call' || inputs.run_android != false) && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
       apk_artifact_name: ${{ inputs.apk_phone_artifact_name || 'apk-shard-arm64' }}
@@ -205,20 +227,22 @@ jobs:
     secrets: inherit
 
   android-tv-e2e:
-    needs: [build-android-e2e]
-    if: always() && inputs.run_android != false && (github.event_name != 'pull_request' || inputs.tier == 'release') && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
+    needs: [build-android-tv-e2e]
+    if: always() && (github.event_name != 'workflow_call' || inputs.run_android != false) && (github.event_name != 'pull_request' || inputs.tier == 'release') && (needs.build-android-tv-e2e.result == 'success' || needs.build-android-tv-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
-      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-arm64' }}
+      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-tv-e2e' }}
       package_name: de.fabiseitz.launcher
       main_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
+      set_home_launcher: true
+      home_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "tv"
+      emulator_api_level: "34"
       enable_emulator_fallback: true
-      virtual_android_image: "redroid/redroid:15.0.0_64only-latest"
-      runner: "auto"
+      runner: "ubuntu-latest"
       strict: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
       continue_on_unavailable: ${{ !(inputs.strict == true || startsWith(github.ref, 'refs/tags/v')) }}
       template_ref: "v12"
@@ -226,7 +250,7 @@ jobs:
 
   web-hub-e2e:
     needs: [select-runner]
-    if: ${{ inputs.run_web != false }}
+    if: ${{ github.event_name != 'workflow_call' || inputs.run_web != false }}
     name: Web Mini-OS, Cast, Demo-Site & FastAPI Hub E2E
     runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 20
@@ -357,9 +381,9 @@ jobs:
     timeout-minutes: 10
     env:
       STRICT_MODE: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
-      RUN_DESKTOP: ${{ inputs.run_desktop != false }}
-      RUN_ANDROID: ${{ inputs.run_android != false }}
-      RUN_WEB: ${{ inputs.run_web != false }}
+      RUN_DESKTOP: ${{ github.event_name != 'workflow_call' || inputs.run_desktop != false }}
+      RUN_ANDROID: ${{ github.event_name != 'workflow_call' || inputs.run_android != false }}
+      RUN_WEB: ${{ github.event_name != 'workflow_call' || inputs.run_web != false }}
       RES_DESKTOP: ${{ needs.desktop-e2e.result }}
       RES_PHONE: ${{ needs.android-phone-e2e.result }}
       RES_TV: ${{ needs.android-tv-e2e.result }}

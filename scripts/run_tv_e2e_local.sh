@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# On-demand headless Android TV E2E runner (KVM android-tv x86_64 AVD).
+# Never leaves the emulator running unless --keep is explicitly passed.
+# Usage:
+#   bash scripts/run_tv_e2e_local.sh --apk path/to/Cevlon-tv-universal-debug.apk
+#   bash scripts/run_tv_e2e_local.sh --target 127.0.0.1:5555 --apk path/to/app.apk
+set -euo pipefail
+
+APK_PATH=""
+TARGET=""
+PACKAGE_NAME="de.fabiseitz.launcher"
+MAIN_ACTIVITY="de.fabiseitz.launcher/app.flick.tv.MainActivity"
+API_LEVEL="34"
+OUT_DIR=".e2e-out-tv"
+MIN_FREE_GB=6
+KEEP_EMULATOR="false"
+FORCE_DISK="false"
+DPAD_KEYS="22 20 19 4"
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --apk) APK_PATH="$2"; shift 2 ;;
+    --target) TARGET="$2"; shift 2 ;;
+    --package) PACKAGE_NAME="$2"; shift 2 ;;
+    --activity) MAIN_ACTIVITY="$2"; shift 2 ;;
+    --api-level) API_LEVEL="$2"; shift 2 ;;
+    --out-dir) OUT_DIR="$2"; shift 2 ;;
+    --dpad-keys) DPAD_KEYS="$2"; shift 2 ;;
+    --keep) KEEP_EMULATOR="true"; shift ;;
+    --force) FORCE_DISK="true"; shift ;;
+    -h|--help)
+      sed -n '2,6p' "$0"
+      exit 0
+      ;;
+    *) echo "Unknown flag: $1" >&2; exit 2 ;;
+  esac
+done
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+TEMPLATE_DIR="${FASERF_TEMPLATE_DIR:-$REPO_ROOT/../repo-template}"
+BOOT_SCRIPT="$TEMPLATE_DIR/scripts/android_e2e_boot.sh"
+PROV_SCRIPT="$TEMPLATE_DIR/docker/virtual-android/provision-android.sh"
+
+mkdir -p "$OUT_DIR"
+
+if [ ! -f "$BOOT_SCRIPT" ] || [ ! -f "$PROV_SCRIPT" ]; then
+  echo "ERROR: repo-template scripts not found at $TEMPLATE_DIR (set FASERF_TEMPLATE_DIR)." >&2
+  exit 1
+fi
+
+if [ -z "$TARGET" ]; then
+  if [ ! -e /dev/kvm ]; then
+    echo "ERROR: /dev/kvm not available; cannot start headless Android TV emulator." >&2
+    exit 1
+  fi
+  AVAIL_KB="$(df -Pk "$HOME" 2>/dev/null | awk 'NR==2{print $4}' || echo 0)"
+  AVAIL_GB=$(( AVAIL_KB / 1024 / 1024 ))
+  if [ "$AVAIL_GB" -lt "$MIN_FREE_GB" ] && [ "$FORCE_DISK" != "true" ]; then
+    echo "ERROR: Only ${AVAIL_GB} GB free on filesystem hosting \$HOME (< ${MIN_FREE_GB} GB required for android-tv;x86_64 image/AVD). Free space or pass --force." >&2
+    exit 1
+  fi
+fi
+
+cleanup() {
+  if [ -z "$TARGET" ] && [ "$KEEP_EMULATOR" != "true" ] && [ -f /tmp/faserf-emulator.pid ]; then
+    echo "[tv-e2e] Stopping on-demand emulator..."
+    kill "$(cat /tmp/faserf-emulator.pid)" 2>/dev/null || true
+    rm -f /tmp/faserf-emulator.pid
+  fi
+}
+trap cleanup EXIT
+
+export GITHUB_OUTPUT="$OUT_DIR/boot_outputs.txt"
+: > "$GITHUB_OUTPUT"
+INPUT_ADB_TARGET="$TARGET" \
+DEVICE_PROFILE="tv" \
+EMULATOR_API_LEVEL="$API_LEVEL" \
+ENABLE_EMULATOR_FALLBACK="true" \
+CONTINUE_UNAVAILABLE="false" \
+bash "$BOOT_SCRIPT"
+
+AVAILABLE="$(awk -F= '/^available=/{print $2}' "$GITHUB_OUTPUT" | tail -n 1)"
+BACKEND="$(awk -F= '/^backend=/{print $2}' "$GITHUB_OUTPUT" | tail -n 1)"
+ADB_TARGET="$(awk -F= '/^target=/{print $2}' "$GITHUB_OUTPUT" | tail -n 1)"
+
+if [ "$AVAILABLE" != "true" ] || [ -z "$ADB_TARGET" ]; then
+  echo "ERROR: Android TV backend did not become ready." >&2
+  exit 1
+fi
+echo "[tv-e2e] Ready: target=$ADB_TARGET backend=$BACKEND"
+
+PROV_ARGS=(--target "$ADB_TARGET" --package "$PACKAGE_NAME" --home-activity "$MAIN_ACTIVITY")
+if [ -n "$APK_PATH" ]; then
+  PROV_ARGS+=(--apk "$APK_PATH")
+fi
+bash "$PROV_SCRIPT" "${PROV_ARGS[@]}"
+
+adb -s "$ADB_TARGET" logcat -c || true
+adb -s "$ADB_TARGET" shell am start -W -n "$MAIN_ACTIVITY"
+sleep 4
+
+for keycode in $DPAD_KEYS; do
+  adb -s "$ADB_TARGET" shell input keyevent "$keycode" || true
+  sleep 1
+done
+
+if command -v faserf-ctl >/dev/null 2>&1 && [ -d "$REPO_ROOT/e2e/flows/android" ]; then
+  faserf-ctl --target adb --serial "$ADB_TARGET" --package "$PACKAGE_NAME" \
+    run "$REPO_ROOT/e2e/flows/android/01_tv_profile_dpad.yaml" \
+    --out "$OUT_DIR/ctl" --junit "$OUT_DIR/tv-ctl-junit.xml"
+fi
+
+adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.txt" 2>/dev/null || true
+adb -s "$ADB_TARGET" exec-out screencap -p > "$OUT_DIR/tv-e2e-screen.png" || true
+adb -s "$ADB_TARGET" logcat -d -t 500 > "$OUT_DIR/logcat.txt" || true
+
+if grep -Eq "FATAL EXCEPTION|ANR in " "$OUT_DIR/logcat.txt"; then
+  echo "ERROR: Crash or ANR detected in $OUT_DIR/logcat.txt" >&2
+  exit 1
+fi
+
+echo "[tv-e2e] PASSED ($BACKEND @ $ADB_TARGET) — artifacts in $OUT_DIR"
