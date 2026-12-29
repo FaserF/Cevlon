@@ -268,21 +268,17 @@ fun DesktopPlayerOverlay(
                 }
             }
 
-            // Next-Episode Countdown Card
+            // Netflix-style Up-Next Overlay
             playback.nextEpisodeTitle?.let { nextTitle ->
-                Surface(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 24.dp, bottom = 128.dp),
-                    color = DesktopColors.SurfaceElevated,
-                    shape = RoundedCornerShape(12.dp),
-                ) {
-                    Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column {
-                            Text("Up Next in ${playback.nextEpisodeCountdownSec ?: 10}s", color = DesktopColors.Accent, style = MaterialTheme.typography.labelSmall)
-                            Text(nextTitle, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
-                        }
-                        TextButton(onClick = controller::cancelNextEpisodeCountdown) { Text(tr("desk_cancel")) }
-                    }
-                }
+                val left = (playback.nextEpisodeCountdownSec ?: 10).coerceIn(0, 10)
+                DesktopUpNextOverlay(
+                    visible = true,
+                    nextTitle = nextTitle,
+                    countdownSec = left,
+                    countdownProgress = ((10 - left) / 10f).coerceIn(0f, 1f),
+                    onPlayNow = { controller.seekAbsolute(playback.durationSeconds) },
+                    onWatchCredits = controller::cancelNextEpisodeCountdown,
+                )
             }
 
             // Bottom transport & scrubber bar

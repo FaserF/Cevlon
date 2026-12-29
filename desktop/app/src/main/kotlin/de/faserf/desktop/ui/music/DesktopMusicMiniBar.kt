@@ -1,6 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui.music
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,23 +80,30 @@ fun DesktopMusicMiniBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = track.title,
-                    color = DesktopColors.TextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val deckTag = if (st.isCrossfading) " · Crossfading" else ""
-                Text(
-                    text = "${track.artist} · ${formatVideoTimestamp(st.positionSec)}$deckTag",
-                    color = DesktopColors.TextMuted,
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            AnimatedContent(
+                targetState = track,
+                transitionSpec = { (fadeIn() + slideInVertically { it / 3 }) togetherWith (fadeOut() + slideOutVertically { -it / 3 }) },
+                label = "mini_bar_track",
+                modifier = Modifier.weight(1f),
+            ) { t ->
+                Column {
+                    Text(
+                        text = t.title,
+                        color = DesktopColors.TextPrimary,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val deckTag = if (st.isCrossfading) " · Crossfading" else ""
+                    Text(
+                        text = "${t.artist} · ${formatVideoTimestamp(st.positionSec)}$deckTag",
+                        color = DesktopColors.TextMuted,
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 IconButton(onClick = { music.previous() }) {

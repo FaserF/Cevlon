@@ -1,7 +1,10 @@
 package de.faserf.cinema.player
 
 import android.view.Window
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import de.faserf.cinemaproto.settings.ShaderPreset
 
 /** Action callbacks bridging [CinemaPlayerActivity] and its TV/Phone overlay composables. */
@@ -53,16 +56,31 @@ internal fun CinemaPlayerOverlayHost(
     window: Window,
     callbacks: CinemaPlayerCallbacks,
 ) {
-    if (isTvMode) {
-        TvPlayerOsdOverlay(
-            state = state,
-            callbacks = callbacks,
-        )
-    } else {
-        PhonePlayerGestureOverlay(
-            state = state,
-            window = window,
-            callbacks = callbacks,
-        )
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (isTvMode) {
+            TvPlayerOsdOverlay(
+                state = state,
+                callbacks = callbacks,
+            )
+        } else {
+            PhonePlayerGestureOverlay(
+                state = state,
+                window = window,
+                callbacks = callbacks,
+            )
+        }
+        val nextPrompt = state.nextEpisodePrompt
+        if (nextPrompt != null) {
+            val left = nextPrompt.countdownSeconds.coerceIn(0, 10)
+            NetflixUpNextOverlay(
+                visible = true,
+                nextTitle = nextPrompt.episode?.title ?: nextPrompt.continuity?.title ?: "Next Episode",
+                nextSubtitle = nextPrompt.continuity?.subtitle,
+                countdownSec = left,
+                countdownProgress = ((10 - left) / 10f).coerceIn(0f, 1f),
+                onPlayNow = callbacks.onPlayNextEpisodeNow,
+                onWatchCredits = callbacks.onCancelNextEpisode,
+            )
+        }
     }
 }
