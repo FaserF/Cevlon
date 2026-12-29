@@ -25,7 +25,7 @@ class WorkerAgent(BaseAgent):
                 "Execute tasks strictly using dynamically discovered MCP tools or delegated coding sub-agents. "
                 "Provide strictly compacted, factual handoffs to your Department Head."
             ),
-            default_model="fast",
+            default_model="auto/fast",
         )
         self.domain_tag = domain_tag
 

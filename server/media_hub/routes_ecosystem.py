@@ -9,6 +9,7 @@ from urllib.parse import urlencode
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request
+from server.common.log_utils import format_exception_detail
 
 from .auth import AuthPrincipal
 from .jellyfin_auth import jellyfin_auth_headers
@@ -145,7 +146,9 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 raw = resp.json()
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Jellyfin libraries error: {exc}") from exc
+            detail = format_exception_detail(exc)
+            _LOGGER.warning("Jellyfin libraries failed (%s): %s", jf_url, detail)
+            raise HTTPException(status_code=502, detail=f"Jellyfin libraries error: {detail}") from exc
         libs = [
             {
                 "id": str(f.get("ItemId") or ""),
@@ -181,7 +184,9 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
-            raise HTTPException(status_code=502, detail=f"Jellyfin resume error: {exc}") from exc
+            detail = format_exception_detail(exc)
+            _LOGGER.warning("Jellyfin continue-watching failed (%s): %s", jf_url, detail)
+            raise HTTPException(status_code=502, detail=f"Jellyfin resume error: {detail}") from exc
         out = []
         key_qs = urlencode({"api_key": jf_key})
         for it in items:
@@ -224,7 +229,9 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 resp.raise_for_status()
                 raw = (resp.json() or {}).get("Items") or []
         except (httpx.HTTPError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail=f"Jellyfin IPTV channels error: {exc}") from exc
+            detail = format_exception_detail(exc)
+            _LOGGER.warning("Jellyfin IPTV channels failed (%s): %s", jf_url, detail)
+            raise HTTPException(status_code=502, detail=f"Jellyfin IPTV channels error: {detail}") from exc
         channels = []
         key_qs = urlencode({"api_key": jf_key})
         for ch in raw:

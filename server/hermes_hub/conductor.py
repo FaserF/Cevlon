@@ -307,7 +307,7 @@ async def faro_spokesperson(request: web.Request) -> web.Response:
 
     try:
         reply = await upstream.llm(
-            model="fast",
+            model="auto/fast",
             system=f"You are Faro, the official spokesperson for the OmniConductor CLI agent fleet. Real fleet data: {fleet_summary}. Respond concisely, helpfully, and directly in English.",
             user=message,
             max_tokens=250,

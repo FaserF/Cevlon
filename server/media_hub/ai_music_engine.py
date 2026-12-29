@@ -7,6 +7,7 @@ import logging
 import re
 from typing import Any
 
+from server.common.log_utils import format_exception_detail
 from server.shared_omniroute import (
     DEFAULT_CACHE_TTL_S,
     DEFAULT_OMNIROUTE_MODEL,
@@ -162,7 +163,7 @@ async def _call_omniroute_json(cfg: dict[str, Any], system_prompt: str, user_pro
         )
         return parsed if isinstance(parsed, dict) else None
     except Exception as exc:
-        _LOGGER.warning("OmniRoute request failed, using offline fallback: %s", exc)
+        _LOGGER.warning("OmniRoute request failed, using offline fallback: %s", format_exception_detail(exc))
         return None
 
 

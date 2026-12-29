@@ -12,6 +12,7 @@ from server.bootstrap_config import (
     load_server_config_state,
     run_startup_bootstrap_import,
 )
+from server.common.log_utils import configure_root_logging
 from server.config import (
     DEFAULT_HOST,
     DEFAULT_PORT,
@@ -38,7 +39,7 @@ _FEATURE_ENV_MAP: tuple[tuple[str, str], ...] = (
 
 def main() -> int:
     level_name = os.environ.get("LOG_LEVEL", "INFO").upper()
-    logging.basicConfig(level=level_name)
+    configure_root_logging(level_name)
     bootstrap_res = run_startup_bootstrap_import()
     if bootstrap_res.get("imported"):
         log.info("Startup bootstrap config applied (preset=%s)", bootstrap_res.get("preset"))

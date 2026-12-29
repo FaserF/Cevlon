@@ -330,8 +330,9 @@ class PlaybackRealtimeHub:
     def resolve_ws_principal(self, websocket: WebSocket) -> AuthPrincipal | None:
         sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
         auth_hdr = websocket.headers.get("authorization", "")
+        x_auth_tok = websocket.headers.get("x-auth-token", "").strip()
         query_tok = websocket.query_params.get("token", "")
-        cookie_tok = websocket.cookies.get(SESSION_COOKIE_NAME, "")
+        cookie_tok = websocket.cookies.get(SESSION_COOKIE_NAME, "") or websocket.cookies.get("hub_session", "")
         client_host = websocket.client.host if websocket.client else ""
 
         if websocket.headers.get("x-ingress-path") and client_host in ("127.0.0.1", "::1", "172." + "30.32.2"):
@@ -348,6 +349,8 @@ class PlaybackRealtimeHub:
         token = ""
         if auth_hdr.startswith("Bearer "):
             token = auth_hdr[7:].strip()
+        elif x_auth_tok:
+            token = x_auth_tok
         elif query_tok:
             token = query_tok.strip()
         elif cookie_tok:
@@ -383,6 +386,14 @@ def build_playback_ws_router(state: Any) -> APIRouter:
     async def playback_ws(websocket: WebSocket) -> None:
         principal = hub.resolve_ws_principal(websocket)
         if principal is None:
+            client_host = websocket.client.host if websocket.client else "unknown"
+            _LOGGER.debug(
+                "Playback WS rejected (unauthenticated) client=%s has_auth=%s has_cookie=%s has_query=%s",
+                client_host,
+                bool(websocket.headers.get("authorization") or websocket.headers.get("x-auth-token")),
+                bool(websocket.cookies.get(SESSION_COOKIE_NAME) or websocket.cookies.get("hub_session")),
+                bool(websocket.query_params.get("token")),
+            )
             await websocket.close(code=4401)
             return
         await websocket.accept()
