@@ -63,6 +63,9 @@ android {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    lint {
+        targetSdk = 38
+    }
     defaultConfig {
         applicationId = idPackageId
         minSdk = 26
@@ -149,6 +152,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions {
+        targetSdk = 38
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
@@ -235,6 +239,8 @@ dependencies {
     implementation(project(":feature:tv-remote"))
     implementation(libs.androidx.profileinstaller)
     implementation(libs.androidx.biometric)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.androidx.fragment.ktx)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.faserf.updater.core)

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.security
 
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -11,6 +13,30 @@ import androidx.fragment.app.FragmentActivity
  * and backup export/import flows using strong biometrics or device credentials.
  */
 object BiometricGateManager {
+    fun findFragmentActivity(context: Context): FragmentActivity? {
+        var cur: Context? = context
+        while (cur is ContextWrapper) {
+            if (cur is FragmentActivity) return cur
+            cur = cur.baseContext
+        }
+        return cur as? FragmentActivity
+    }
+
+    fun authenticateIfSupported(
+        context: Context,
+        title: String,
+        subtitle: String = context.getString(app.flick.tv.R.string.biometric_default_subtitle),
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit = {},
+    ) {
+        val activity = findFragmentActivity(context)
+        if (activity == null) {
+            onError("Biometric prompt requires a FragmentActivity host")
+            return
+        }
+        authenticate(activity, title, subtitle, onSuccess, onError)
+    }
+
     fun canAuthenticate(activity: FragmentActivity): Boolean {
         val mgr = BiometricManager.from(activity)
         val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL

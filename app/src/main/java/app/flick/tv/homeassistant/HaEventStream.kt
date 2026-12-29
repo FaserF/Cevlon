@@ -102,8 +102,9 @@ internal class HaEventStream(
                 ended.await()
             } catch (cancelled: CancellationException) {
                 if (!scope.isActive) throw cancelled
-            } catch (_: Exception) {
+            } catch (err: Exception) {
                 // Public errors are deliberately independent of tokens, headers and server responses.
+                de.faserf.common.FaserfLogger.d("HaEventStream", "WebSocket loop failed: ${err.javaClass.simpleName}")
             } finally {
                 attempt.close()
                 currentAttempt.compareAndSet(attempt, null)

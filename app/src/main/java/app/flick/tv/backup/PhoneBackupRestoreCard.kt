@@ -243,11 +243,18 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
-                        scope.launch {
-                            val res = adapter.importDocument(doc, selectedSections.ifEmpty { ConfigSection.ALL }, passphrase = passphrase.ifBlank { null })
-                            pendingDoc = null
-                            status = if (res.optBoolean("ok")) "Restored ${res.optJSONArray("appliedSections")?.length() ?: 0} sections" else "Restore failed"
-                        }
+                        app.flick.tv.security.BiometricGateManager.authenticateIfSupported(
+                            context = context,
+                            title = context.getString(R.string.backup_apply_restore),
+                            onSuccess = {
+                                scope.launch {
+                                    val res = adapter.importDocument(doc, selectedSections.ifEmpty { ConfigSection.ALL }, passphrase = passphrase.ifBlank { null })
+                                    pendingDoc = null
+                                    status = if (res.optBoolean("ok")) "Restored ${res.optJSONArray("appliedSections")?.length() ?: 0} sections" else "Restore failed"
+                                }
+                            },
+                            onError = { err -> status = "Authentication required: $err" },
+                        )
                     }) { Text(stringResource(R.string.backup_apply_restore)) }
                     OutlinedButton(onClick = { pendingDoc = null }) { Text(stringResource(R.string.action_cancel)) }
                 }

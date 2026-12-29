@@ -10,6 +10,7 @@ import android.provider.OpenableColumns
 import android.system.Os
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.lifecycleScope
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
@@ -30,6 +31,7 @@ import java.io.File
  */
 class PaperlessShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         val uris = extractUris(intent)
         if (uris.isEmpty()) {

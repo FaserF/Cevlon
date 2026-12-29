@@ -155,7 +155,13 @@ internal class NoticeOverlay(private val context: Context, private val onNavigat
     }
 
     fun dismiss() {
-        root?.let { try { windows.removeViewImmediate(it) } catch (_: IllegalArgumentException) { } }
+        root?.let {
+            try {
+                windows.removeViewImmediate(it)
+            } catch (err: IllegalArgumentException) {
+                de.faserf.common.FaserfLogger.d("NoticeOverlay", "Overlay already detached: ${err.message}")
+            }
+        }
         root = null
         image?.setImageDrawable(null)
         image = null

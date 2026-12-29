@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 composeMultiplatform = "1.13.0"
 composeBom = "2026.12.00"
-faserfRepoTemplate = "12.6.0"
+faserfRepoTemplate = "12.6.3"
 
 # AndroidX
 activityCompose = "1.13.1"
@@ -11,6 +11,7 @@ annotation = "1.9.1"
 biometric = "1.1.0"
 carApp = "1.7.0"
 coreKtx = "1.20.0"
+credentials = "1.5.0"
 documentfile = "1.1.0"
 fragmentKtx = "1.8.6"
 glance = "1.2.0"
@@ -79,6 +80,8 @@ androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-mani
 androidx-compose-ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
 androidx-fragment-ktx = { module = "androidx.fragment:fragment-ktx", version.ref = "fragmentKtx" }
 androidx-glance-appwidget = { module = "androidx.glance:glance-appwidget", version.ref = "glance" }
@@ -152,7 +155,6 @@ faserf-desktop-shell-core = { module = "de.faserf:desktop-shell-core", version.r
 faserf-desktop-updater-core = { module = "de.faserf:desktop-updater-core", version.ref = "faserfRepoTemplate" }
 faserf-desktop-windows-core = { module = "de.faserf:desktop-windows-core", version.ref = "faserfRepoTemplate" }
 faserf-device-mesh-core = { module = "de.faserf:device-mesh-core", version.ref = "faserfRepoTemplate" }
-faserf-ecosystem-core = { module = "de.faserf:ecosystem-core", version.ref = "faserfRepoTemplate" }
 faserf-google-home-core = { module = "de.faserf:google-home-core", version.ref = "faserfRepoTemplate" }
 faserf-hermes-domain-core = { module = "de.faserf:hermes-domain-core", version.ref = "faserfRepoTemplate" }
 faserf-hermes-virtual-apps = { module = "de.faserf:hermes-virtual-apps", version.ref = "faserfRepoTemplate" }
@@ -162,7 +164,6 @@ faserf-issue-reporter-core = { module = "de.faserf:issue-reporter-core", version
 faserf-media-core = { module = "de.faserf:media-core", version.ref = "faserfRepoTemplate" }
 faserf-messaging-hub-core = { module = "de.faserf:messaging-hub-core", version.ref = "faserfRepoTemplate" }
 faserf-mini-os-kernel = { module = "de.faserf:mini-os-kernel", version.ref = "faserfRepoTemplate" }
-faserf-network-core = { module = "de.faserf:network-core", version.ref = "faserfRepoTemplate" }
 faserf-nexscore-core = { module = "de.faserf:nexscore-core", version.ref = "faserfRepoTemplate" }
 faserf-notify-android = { module = "de.faserf:notify-android", version.ref = "faserfRepoTemplate" }
 faserf-notify-core = { module = "de.faserf:notify-core", version.ref = "faserfRepoTemplate" }

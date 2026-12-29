@@ -92,8 +92,9 @@ class AgyFeatureController(
     val avfController: AvfNodeController = AvfNodeController(context.applicationContext),
     private val onPersistModes: ((defaultMode: String, relayFallback: String) -> Unit)? = null,
 ) {
-    private val soulFile = File(context.applicationContext.filesDir, SOUL_FILE_NAME)
-    private val tipsFile = File(context.applicationContext.filesDir, TIPS_FILE_NAME)
+    private val appContext = context.applicationContext
+    private val soulFile = File(appContext.filesDir, SOUL_FILE_NAME)
+    private val tipsFile = File(appContext.filesDir, TIPS_FILE_NAME)
     private val _state = MutableStateFlow(configProvider().let { cfg ->
         AgyUiState(executionMode = AgyExecutionMode.fromId(cfg.agyDefaultMode), relayFallback = AgyRelayFallback.fromId(cfg.agyRelayFallback), soul = loadSoul(), onboarding = loadOnboarding())
     })
@@ -116,6 +117,7 @@ class AgyFeatureController(
     fun startRealtimeListeners() {
         if (listenersStarted) return
         listenersStarted = true
+        de.faserf.antigravity.android.AgyNotificationHelper.bindCallback { sid, entryId, text, optIdx, approve -> _state.value.sessions.firstOrNull { it.id == sid && (entryId.isBlank() || it.nodeEntryId == entryId) }?.let { answerSession(it, text, optIdx?.let(::listOf), approve) } }
         scope.launch {
             wsClient.alerts.collect { alert ->
                 val cfg = configProvider()
@@ -129,8 +131,8 @@ class AgyFeatureController(
         }
         scope.launch { wsClient.remoteSoulJson.collect { mergeRemoteSoul(it) } }
         scope.launch { wsClient.fleetStateChanged.collect { if (anyBackendConfigured()) refreshSnapshot() } }
-        scope.launch { wsClient.fleetDeltas.collect { d -> val cfg = configProvider(); _state.update { s -> val list = AgyFleetActions.upsertSession(s.sessions, d); val hud = if (AgyFleetActions.shouldShowTvHud(d, s.cinemaPlaying, cfg.agyProactiveAlertsEnabled, true)) d else s.tvHudSession; s.copy(sessions = list, fleetCounts = AgyFleetActions.computeFleetCounts(list), tvHudSession = hud) } } }
-        scope.launch { wsClient.resolvedSessionIds.collect { sid -> _state.update { s -> s.copy(pendingAlert = s.pendingAlert?.takeUnless { it.sessionId == sid }, tvHudSession = s.tvHudSession?.takeUnless { it.id == sid }, quickAnswerSession = s.quickAnswerSession?.takeUnless { it.id == sid }) } } }
+        scope.launch { wsClient.fleetDeltas.collect { d -> val cfg = configProvider(); _state.update { s -> val list = AgyFleetActions.upsertSession(s.sessions, d); val hud = if (AgyFleetActions.shouldShowTvHud(d, s.cinemaPlaying, cfg.agyProactiveAlertsEnabled, true)) d else s.tvHudSession; if (cfg.agyProactiveAlertsEnabled && d.triageState.needsAttention && !s.cinemaPlaying) de.faserf.antigravity.android.AgyNotificationHelper.showSessionAttention(appContext, d); s.copy(sessions = list, fleetCounts = AgyFleetActions.computeFleetCounts(list), tvHudSession = hud) } } }
+        scope.launch { wsClient.resolvedSessionIds.collect { sid -> de.faserf.antigravity.android.AgyNotificationHelper.cancelSessionNotification(appContext, sid); _state.update { s -> s.copy(pendingAlert = s.pendingAlert?.takeUnless { it.sessionId == sid }, tvHudSession = s.tvHudSession?.takeUnless { it.id == sid }, quickAnswerSession = s.quickAnswerSession?.takeUnless { it.id == sid }) } } }
     }
     fun setTriageFilter(filter: String) = _state.update { it.copy(triageFilter = filter) }
     fun setSourceFilter(filter: String) = _state.update { it.copy(sourceFilter = filter) }

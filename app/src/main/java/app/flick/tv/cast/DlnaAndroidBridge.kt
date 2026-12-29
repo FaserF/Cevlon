@@ -12,9 +12,11 @@ import de.faserf.common.FaserfLogger
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -35,6 +37,11 @@ class DlnaAndroidBridge(
         val lock = runCatching {
             wifiManager?.createMulticastLock("faserf_dlna_ssdp")?.apply { setReferenceCounted(false) }
         }.getOrNull()
+        val maxLeaseMs = (timeoutMs.toLong().coerceIn(500L, MAX_LOCK_LEASE_MS) + 2_500L).coerceAtMost(MAX_LOCK_LEASE_MS)
+        val leaseJob = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+            delay(maxLeaseMs)
+            runCatching { if (lock?.isHeld == true) lock.release() }
+        }
         try {
             runCatching { lock?.acquire() }
                 .onFailure { FaserfLogger.d(TAG, "MulticastLock acquire skipped: ${it.message}") }
@@ -57,6 +64,7 @@ class DlnaAndroidBridge(
             _targets.value = mapped
             mapped
         } finally {
+            leaseJob.cancel()
             runCatching { if (lock?.isHeld == true) lock.release() }
                 .onFailure { FaserfLogger.d(TAG, "MulticastLock release skipped: ${it.message}") }
         }
@@ -116,5 +124,6 @@ class DlnaAndroidBridge(
 
     companion object {
         private const val TAG = "DlnaAndroidBridge"
+        private const val MAX_LOCK_LEASE_MS = 10_000L
     }
 }

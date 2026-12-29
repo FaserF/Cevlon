@@ -1,6 +1,7 @@
 package app.flick.tv.platform
 
 import app.flick.tv.settings.NavigationSound
+import de.faserf.common.FaserfLogger
 
 internal interface SoftSoundBackend {
     fun load(onComplete: (Boolean) -> Unit)
@@ -45,7 +46,9 @@ internal class NavigationSoundPlayback(
                 catch (_: RuntimeException) { releaseSoft() }
             NavigationSound.System -> {
                 stopSoft()
-                try { playSystem() } catch (_: RuntimeException) { }
+                try { playSystem() } catch (err: RuntimeException) {
+                    FaserfLogger.d("NavigationSound", "System nav sound failed: ${err.message}")
+                }
             }
             NavigationSound.Off -> Unit
         }
@@ -86,6 +89,8 @@ internal class NavigationSoundPlayback(
         ready = false
         pendingPreview = false
         activeStream = 0
-        try { backend?.close() } catch (_: RuntimeException) { }
+        try { backend?.close() } catch (err: RuntimeException) {
+            FaserfLogger.d("NavigationSound", "Soft nav sound close failed: ${err.message}")
+        }
     }
 }

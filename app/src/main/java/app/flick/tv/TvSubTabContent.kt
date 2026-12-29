@@ -156,7 +156,15 @@ internal fun TvSubTabContent(
                 LaunchedEffect(isTabActive) {
                     if (isTabActive) onBindWidgetsFocus { runCatching { widgetsFocusRequester.requestFocus() } }
                 }
-                Box(Modifier.fillMaxSize().focusRequester(widgetsFocusRequester).focusable()) {
+                androidx.compose.foundation.layout.Column(
+                    Modifier.fillMaxSize().focusRequester(widgetsFocusRequester).focusable(),
+                ) {
+                    AgyTvHomeShelfHost(
+                        ecosystem = ecosystem,
+                        ecoCfg = ecoCfg,
+                        de = ecoCfg.appLanguage.startsWith("de", ignoreCase = true),
+                        onOpenAgents = { onSelectTab(LauncherTab.Agents) },
+                    )
                     UniversalWidgetsGrid(
                         cards = smartFeed,
                         isPhone = false,

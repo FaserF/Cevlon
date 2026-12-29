@@ -36,6 +36,10 @@ object AgyNotificationHelper {
     @Volatile
     var onActionCallback: ((sessionId: String, entryId: String, text: String?, optionIndex: Int?, approve: Boolean?) -> Unit)? = null
 
+    fun bindCallback(callback: (sessionId: String, entryId: String, text: String?, optionIndex: Int?, approve: Boolean?) -> Unit) {
+        onActionCallback = callback
+    }
+
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return

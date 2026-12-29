@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.runtime.Composable
@@ -45,6 +46,9 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
+import app.flick.tv.security.CredentialSignInResult
+import app.flick.tv.security.LauncherCredentialManager
+import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.HaAuthManager
 import kotlinx.coroutines.delay
@@ -276,6 +280,35 @@ fun QrSsoLoginDialog(
                 }
             },
             actionsContent = {
+                val isPhone = remember(context, cfg.formFactorOverride) {
+                    runCatching { DeviceModeHelper.isPhoneMode(context, cfg.formFactorOverride) }.getOrDefault(false)
+                }
+                if (isPhone && connectedUser == null) {
+                    Surface(
+                        onClick = {
+                            scope.launch {
+                                statusText = "Waiting for Passkey…"
+                                when (val res = LauncherCredentialManager.signInWithPasskey(context, configStore)) {
+                                    is CredentialSignInResult.Success -> {
+                                        connectedUser = res.displayName
+                                        statusText = "Signed in as ${res.displayName}"
+                                        onAuthenticated(res.displayName)
+                                    }
+                                    CredentialSignInResult.Cancelled -> statusText = "Passkey sign-in cancelled"
+                                    is CredentialSignInResult.Unavailable -> statusText = res.reason
+                                    is CredentialSignInResult.Failure -> statusText = res.reason
+                                }
+                            }
+                        },
+                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
+                        colors = ClickableSurfaceDefaults.colors(containerColor = M3Theme.colorScheme.secondaryContainer, contentColor = M3Theme.colorScheme.onSecondaryContainer, focusedContainerColor = Color.White, focusedContentColor = M3ExpressiveTokens.SurfaceBase),
+                    ) {
+                        Row(Modifier.padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(Icons.Default.Key, null, modifier = Modifier.size(16.dp))
+                            Text(androidx.compose.ui.res.stringResource(app.flick.tv.R.string.auth_sign_in_passkey), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
                 Surface(
                     onClick = { retryKey++ },
                     shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),

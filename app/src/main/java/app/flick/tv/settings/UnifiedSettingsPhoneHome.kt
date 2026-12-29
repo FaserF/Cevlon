@@ -145,6 +145,13 @@ internal fun buildPhoneHomeSection(
                 id = "launcher_general_backup_group",
                 title = "General & Backup",
                 entries = listOf(
+                    SettingsEntry.CustomSlot(
+                        id = "phone_backup_restore_slot",
+                        slotKey = BACKUP_RESTORE_CARD_SLOT,
+                        title = "Backup & Restore",
+                        summary = "Export, import & auto-backup launcher configuration",
+                        visibleOn = phoneOnly,
+                    ),
                     SettingsEntry.SubPage(
                         id = "sub_launcher_general_backup", title = "General, Language & Backup",
                         summary = "Language, layout mode, text scale, reset & backups",

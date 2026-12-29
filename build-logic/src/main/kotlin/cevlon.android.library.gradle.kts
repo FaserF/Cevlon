@@ -20,6 +20,9 @@ extensions.configure<LibraryExtension> {
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
+    lint {
+        targetSdk = 38
+    }
     defaultConfig {
         minSdk = 26
         manifestPlaceholders["appDisplayName"] = appDisplayName
@@ -33,6 +36,7 @@ extensions.configure<LibraryExtension> {
         targetCompatibility = JavaVersion.VERSION_17
     }
     testOptions {
+        targetSdk = 38
         unitTests.isReturnDefaultValues = true
     }
 }

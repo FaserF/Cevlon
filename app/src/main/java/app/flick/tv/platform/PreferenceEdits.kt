@@ -27,8 +27,9 @@ internal fun SharedPreferences.commitOrRestore(failureMessage: String, update: S
                 }
             }
             rollback.commit()
-        } catch (_: Exception) {
+        } catch (err: Exception) {
             // The original write still failed; callers must not publish the candidate state.
+            de.faserf.common.FaserfLogger.d("PreferenceEdits", "Preference rollback failed: ${err.message}")
         }
         throw IOException(failureMessage)
     }

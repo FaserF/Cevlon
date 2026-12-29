@@ -13,7 +13,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Publishes live Glance widget previews into the Android 15–18 system widget picker
- * once per app startup (reflection-safe on compileSdk 37.1).
+ * once per app startup (reflection-safe on compileSdk 37.2).
  */
 class GlanceWidgetPreviewWorker(
     appContext: Context,

@@ -9,6 +9,10 @@ import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 
 enum class UserProfileKind { PERSONAL, WORK, PRIVATE_SPACE }
 
@@ -26,6 +30,13 @@ data class AndroidUserProfileInfo(
  * - Safely reads API 35 `ApplicationInfo.isArchived`
  */
 object PhoneProfileSupport {
+    private val _profilesRevision = MutableStateFlow(0)
+    val profilesRevision: StateFlow<Int> = _profilesRevision.asStateFlow()
+
+    fun notifyProfilesChanged() {
+        _profilesRevision.update { it + 1 }
+    }
+
     fun listProfiles(context: Context): List<AndroidUserProfileInfo> {
         val um = context.getSystemService(Context.USER_SERVICE) as? UserManager ?: return emptyList()
         val myHandle = Process.myUserHandle()

@@ -55,6 +55,10 @@ class AndroidCatalogue(context: Context) {
 
     suspend fun apps(): List<AppEntry> = cache.apps()
 
+    fun invalidateProfiles() {
+        cache.invalidate()
+    }
+
     private fun homePackages() =
         context.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)
             .mapTo(mutableSetOf()) { it.activityInfo.packageName }

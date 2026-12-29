@@ -201,6 +201,25 @@ internal fun AgyMinusOneCardHost(
 }
 
 @Composable
+internal fun AgyTvHomeShelfHost(
+    ecosystem: FaserfEcosystemHost,
+    ecoCfg: FaserfRuntimeConfig,
+    de: Boolean,
+    onOpenAgents: () -> Unit,
+) {
+    if (!ecoCfg.agyPluginEnabled) return
+    val agyState by ecosystem.agyController.state.collectAsStateWithLifecycle()
+    val sessions = agyState.snapshot.sessions
+    if (sessions.isEmpty()) return
+    de.faserf.antigravity.ui.AgyTvHomeShelf(
+        sessions = sessions,
+        de = de,
+        onOpenQuickAnswer = { onOpenAgents() },
+        onSelectSession = { onOpenAgents() },
+    )
+}
+
+@Composable
 internal fun AgyControlCenterOverlay(
     ecosystem: FaserfEcosystemHost,
     ecoCfg: FaserfRuntimeConfig,

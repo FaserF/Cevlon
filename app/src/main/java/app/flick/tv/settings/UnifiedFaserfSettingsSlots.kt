@@ -141,10 +141,14 @@ internal fun UnifiedFaserfCustomSlotContent(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        BACKUP_RESTORE_CARD_SLOT -> {
+            app.flick.tv.backup.PhoneBackupRestoreCard(modifier = Modifier.fillMaxWidth())
+        }
     }
 }
 
 internal const val PLUGINS_UPDATES_HUB_SLOT = "plugins_updates_hub"
+internal const val BACKUP_RESTORE_CARD_SLOT = "phone_backup_restore_card"
 
 internal fun resolvePluginsUpdatesBadgeCount(
     updateItemsCount: Int,

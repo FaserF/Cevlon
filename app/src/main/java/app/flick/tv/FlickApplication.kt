@@ -232,7 +232,38 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             override suspend fun haGetStatus(): Result<String> = runCatching {
                 val entities = ecosystem.haLiveRepo.state.value.entities
                 val lightsOn = entities.count { it.domain == "light" && it.state.equals("on", true) }
-                """{"total":${entities.size},"lights_on":$lightsOn}"""
+                val climateEntities = entities.filter { it.domain == "climate" }
+                val climateSummary = org.json.JSONArray().apply {
+                    climateEntities.take(8).forEach { c ->
+                        put(org.json.JSONObject()
+                            .put("entity_id", c.entityId)
+                            .put("name", c.name)
+                            .put("state", c.state))
+                    }
+                }
+                val activeSensors = entities.count {
+                    it.domain in setOf("sensor", "binary_sensor") &&
+                        it.state.isNotBlank() &&
+                        !it.state.equals("unavailable", true) &&
+                        !it.state.equals("unknown", true)
+                }
+                org.json.JSONObject()
+                    .put("total", entities.size)
+                    .put("lights_on", lightsOn)
+                    .put("climate_count", climateEntities.size)
+                    .put("climate", climateSummary)
+                    .put("active_sensors", activeSensors)
+                    .toString()
+            }
+
+            override suspend fun haSetClimate(entityId: String, temperatureC: Double): Result<String> = runCatching {
+                val ok = ecosystem.haLiveRepo.setClimateTemperature(entityId, temperatureC)
+                check(ok) { "Failed to set climate temperature on $entityId" }
+                org.json.JSONObject()
+                    .put("entity_id", entityId)
+                    .put("temperature_c", temperatureC)
+                    .put("status", "updated")
+                    .toString()
             }
 
             override suspend fun askHermes(prompt: String): Result<String> = runCatching {

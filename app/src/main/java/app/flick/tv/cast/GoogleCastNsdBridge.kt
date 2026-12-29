@@ -59,6 +59,7 @@ class GoogleCastNsdBridge(
 
     @Volatile
     private var multicastLock: WifiManager.MulticastLock? = null
+    private var multicastLeaseJob: Job? = null
 
     @Volatile
     private var activeDiscoveryListener: NsdManager.DiscoveryListener? = null
@@ -332,9 +333,16 @@ class GoogleCastNsdBridge(
         multicastLock = lock
         runCatching { lock?.acquire() }
             .onFailure { FaserfLogger.d(TAG, "MulticastLock acquire skipped: ${it.message}") }
+        multicastLeaseJob?.cancel()
+        multicastLeaseJob = timerScope.launch {
+            delay(MULTICAST_LOCK_LEASE_MS)
+            releaseMulticastLock()
+        }
     }
 
     private fun releaseMulticastLock() {
+        multicastLeaseJob?.cancel()
+        multicastLeaseJob = null
         runCatching { if (multicastLock?.isHeld == true) multicastLock?.release() }
             .onFailure { FaserfLogger.d(TAG, "MulticastLock release skipped: ${it.message}") }
     }
@@ -342,5 +350,6 @@ class GoogleCastNsdBridge(
     companion object {
         private const val TAG = "GoogleCastNsd"
         internal const val DISCOVERY_TIMEOUT_MS = 15_000L
+        internal const val MULTICAST_LOCK_LEASE_MS = DISCOVERY_TIMEOUT_MS + 5_000L
     }
 }

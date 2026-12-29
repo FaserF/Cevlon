@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv
 
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.ActivityInfo
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -11,10 +12,11 @@ import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.core.view.ViewCompat
@@ -28,6 +30,7 @@ import app.flick.tv.profiles.Profile
 import app.flick.tv.themes.ThemeCodec
 import app.flick.tv.themes.ThemeDefinition
 import de.faserf.common.DeviceModeHelper
+import de.faserf.common.FaserfLogger
 import de.faserf.common.FaserfLocaleManager
 import de.faserf.common.UnifiedWallpaperStore
 import de.faserf.common.withAppLocale
@@ -37,7 +40,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     private lateinit var model: LauncherViewModel
     private var photoProfileId: String? = null
     private var choosingProfileWallpaper = false
@@ -59,16 +62,46 @@ class MainActivity : ComponentActivity() {
             model.message(tr(R.string.msg_allow_tv_listings))
         }
     }
-    private val photoPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    private val photoPicker = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        handleProfilePhotoUri(uri)
+    }
+    private val photoDocumentFallback = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        handleProfilePhotoUri(uri)
+    }
+    private fun handleProfilePhotoUri(uri: Uri?) {
         val profile = model.state.value.settings.profiles.firstOrNull { it.id == photoProfileId }
         val wallpaper = choosingProfileWallpaper
         photoProfileId = null
         choosingProfileWallpaper = false
         if (uri != null && profile != null && model.canManage()) {
-            runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-                .onSuccess { if (wallpaper) model.saveProfileWallpaper(profile, uri.toString()) else model.saveProfilePhoto(profile, uri.toString()) }
-                .onFailure { model.message(tr(R.string.msg_photo_provider_fail)) }
+            val savedRef = resolvePersistentImageUri(uri)
+            if (savedRef == null) {
+                model.message(tr(R.string.msg_photo_provider_fail))
+                return
+            }
+            runCatching {
+                if (wallpaper) model.saveProfileWallpaper(profile, savedRef)
+                else model.saveProfilePhoto(profile, savedRef)
+            }.onFailure { model.message(tr(R.string.msg_photo_provider_fail)) }
         }
+    }
+    private fun resolvePersistentImageUri(uri: Uri): String? {
+        val persisted = runCatching {
+            contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            true
+        }.getOrDefault(false)
+        if (persisted) return uri.toString()
+        return runCatching {
+            val dir = java.io.File(filesDir, "picked_media").apply { mkdirs() }
+            val ext = contentResolver.getType(uri)?.substringAfter('/')?.take(8)?.ifBlank { "jpg" } ?: "jpg"
+            val dest = java.io.File(dir, "img_${System.currentTimeMillis()}_${uri.hashCode().toUInt()}.$ext")
+            contentResolver.openInputStream(uri)?.use { input ->
+                dest.outputStream().use { output -> input.copyTo(output) }
+            } ?: return@runCatching null
+            Uri.fromFile(dest).toString()
+        }.onFailure {
+            FaserfLogger.w("MainActivity", "Failed copying non-persistable picker URI", it)
+        }.getOrNull()
     }
     private val folderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null && model.canManage()) {
@@ -76,9 +109,19 @@ class MainActivity : ComponentActivity() {
             model.message("Wallpaper folder saved")
         }
     }
-    private val wallpaperPicker = activityResultRegistry.register("wallpaper.photos", this, ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+    private val wallpaperPicker = activityResultRegistry.register("wallpaper.photos", this, ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
+        handleWallpaperUris(uris)
+    }
+    private val wallpaperDocumentFallback = activityResultRegistry.register("wallpaper.photos.fallback", this, ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        handleWallpaperUris(uris)
+    }
+    private fun handleWallpaperUris(uris: List<Uri>) {
         if (uris.isNotEmpty() && model.canManage()) {
-            val uriStrings = uris.map(Uri::toString)
+            val uriStrings = uris.mapNotNull(::resolvePersistentImageUri)
+            if (uriStrings.isEmpty()) {
+                model.message(tr(R.string.msg_photo_provider_fail))
+                return
+            }
             model.addWallpaperPhotos(uriStrings)
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) {
@@ -140,7 +183,14 @@ class MainActivity : ComponentActivity() {
             chooseProfilePhoto = ::chooseProfilePhoto,
             chooseProfileWallpaper = ::chooseProfileWallpaper,
             launchFolderPicker = { folderPicker.launch(null) },
-            launchWallpaperPicker = { wallpaperPicker.launch(arrayOf("image/*")) },
+            launchWallpaperPicker = {
+                runCatching {
+                    wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                }.onFailure {
+                    runCatching { wallpaperDocumentFallback.launch(arrayOf("image/*")) }
+                        .onFailure { model.message("No photo picker is installed") }
+                }
+            },
             launchNotificationPermission = { notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS) },
             launchThemePicker = { themePicker.launch(arrayOf("application/json", "text/plain")) },
             launchThemeWriter = { theme -> exportingTheme = theme; themeWriter.launch("Flick.theme.json") },
@@ -167,10 +217,10 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun configureWindowMode(isPhoneMode: Boolean) {
-        val isPhone = isPhoneMode
-        requestedOrientation = if (isPhone) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED else ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+        val isTvHardware = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this)
+        Android18PlatformCompat.applyAdaptiveOrientation(this, isTvHardware = isTvHardware)
         Android18PlatformCompat.enableUltraHdrIfSupported(window)
-        LauncherAppFunctionsBridge.setLocusContext(this, if (isPhone) "locus:phone_home" else "locus:tv_home")
+        LauncherAppFunctionsBridge.setLocusContext(this, if (isPhoneMode) "locus:phone_home" else "locus:tv_home")
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (isPhoneMode) {
             if (lastWindowPhoneMode != true) {
@@ -275,11 +325,36 @@ class MainActivity : ComponentActivity() {
     }
 
     private var isActivityStarted = false
+    private var profileReceiverRegistered = false
+    private val profileAvailabilityReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            app.flick.tv.phone.PhoneProfileSupport.notifyProfilesChanged()
+            runCatching { runtime.catalogue.invalidateProfiles() }
+                .onFailure { FaserfLogger.d("MainActivity", "Catalogue profile refresh skipped: ${it.message}") }
+        }
+    }
     private var lastUpdatesRefreshAtMs = 0L
     private var resumeRefreshJob: kotlinx.coroutines.Job? = null
     override fun onStart() {
         super.onStart()
         isActivityStarted = true
+        if (!profileReceiverRegistered) {
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_MANAGED_PROFILE_AVAILABLE)
+                addAction(Intent.ACTION_MANAGED_PROFILE_UNAVAILABLE)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                    addAction(Intent.ACTION_PROFILE_AVAILABLE)
+                    addAction(Intent.ACTION_PROFILE_UNAVAILABLE)
+                }
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(profileAvailabilityReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                @Suppress("DEPRECATION")
+                registerReceiver(profileAvailabilityReceiver, filter)
+            }
+            profileReceiverRegistered = true
+        }
         if (::model.isInitialized) {
             model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             model.setActive(true)
@@ -324,6 +399,11 @@ class MainActivity : ComponentActivity() {
     override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); super.onPause() }
     override fun onStop() {
         isActivityStarted = false
+        if (profileReceiverRegistered) {
+            runCatching { unregisterReceiver(profileAvailabilityReceiver) }
+                .onFailure { FaserfLogger.d("MainActivity", "Profile receiver unregister skipped: ${it.message}") }
+            profileReceiverRegistered = false
+        }
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
         if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
@@ -360,18 +440,27 @@ class MainActivity : ComponentActivity() {
         if (!runtime.notifications.showCamera(camera.name, camera.entityId, activity = this)) model.message("The camera viewer could not open.")
     }
 
+    private fun launchProfilePhotoPicker() {
+        runCatching {
+            photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+        }.onFailure {
+            runCatching { photoDocumentFallback.launch(arrayOf("image/*")) }
+                .onFailure { model.message("No photo picker is installed") }
+        }
+    }
+
     private fun chooseProfilePhoto(profile: Profile) {
         if (!model.canManage()) return
         photoProfileId = profile.id
         choosingProfileWallpaper = false
-        runCatching { photoPicker.launch(arrayOf("image/*")) }.onFailure { model.message("No photo picker is installed") }
+        launchProfilePhotoPicker()
     }
 
     private fun chooseProfileWallpaper(profile: Profile) {
         if (!model.canManage()) return
         photoProfileId = profile.id
         choosingProfileWallpaper = true
-        runCatching { photoPicker.launch(arrayOf("image/*")) }.onFailure { model.message("No photo picker is installed") }
+        launchProfilePhotoPicker()
     }
 }
 
