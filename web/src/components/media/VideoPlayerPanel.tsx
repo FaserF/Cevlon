@@ -9,7 +9,9 @@ import {
   Disc3,
   FastForward,
   Maximize2,
+  Pause,
   PictureInPicture2,
+  Play,
   Plus,
   SkipForward,
   Sparkles,
@@ -32,6 +34,9 @@ import {
   type VideoSettingsConfig,
 } from "../../media/videoTypes";
 import { VideoInfoTabs } from "./VideoInfoTabs";
+import { EpisodeTitleCard, NetflixUpNextOverlay, SkipMarkerPill } from "./NetflixUpNextOverlay";
+import { useSeamlessVideoPlayer } from "../../media/useSeamlessVideoPlayer";
+import type { SkipMarker } from "../../media/seamlessTransitionEngine";
 import {
   useAdaptiveMediaAttach,
   useVideoPlayerShortcuts,
@@ -163,13 +168,36 @@ export function VideoPlayerPanel({
     return selectAdaptiveVideoSource(resolved, nativeHls || Boolean(win.Hls?.isSupported()), Boolean(win.dashjs?.MediaPlayer));
   }, [resolved]);
 
-  useAdaptiveMediaAttach(videoRef, adaptive);
+  useAdaptiveMediaAttach(videoRef, adaptive.url.startsWith("demo://") ? { url: "", kind: "none" } : adaptive);
 
   const seekTo = (sec: number) => {
     const clamped = Math.max(0, sec);
     if (videoRef.current) videoRef.current.currentTime = clamped;
     setCurrentSec(clamped);
   };
+
+  const nextVideo = useMemo(() => queue.find((q) => q.video_id !== video.video_id) ?? null, [queue, video.video_id]);
+  const skipMarkers = useMemo<SkipMarker[]>(() => segments.filter((s) => s.category === "intro" || s.category === "outro").map((s) => ({
+    kind: s.category === "outro" ? "outro" : "intro",
+    label: s.category === "outro" ? "Skip Outro" : "Skip Intro",
+    startSec: s.start_sec,
+    endSec: s.end_sec,
+  })), [segments]);
+  const outroStartSec = useMemo(() => skipMarkers.find((m) => m.kind === "outro")?.startSec ?? null, [skipMarkers]);
+  const seamless = useSeamlessVideoPlayer({
+    itemId: video.video_id,
+    currentSec,
+    durationSec,
+    streamUrl: adaptive.url,
+    creditsStartSec: outroStartSec,
+    markers: skipMarkers,
+    nextItemId: nextVideo?.video_id ?? null,
+    nextBackdropUrl: nextVideo?.thumbnail_url ?? null,
+    preloadThresholdSec: 35,
+    onSeek: seekTo,
+    onSetCurrentSec: setCurrentSec,
+    onAutoAdvance: nextVideo ? () => onPlayQueueItem(nextVideo) : undefined,
+  });
 
   useVideoPlayerShortcuts(videoRef, {
     onSeek: seekTo,
@@ -214,40 +242,71 @@ export function VideoPlayerPanel({
   return (
     <div className={`space-y-3 rounded-2xl border p-3.5 ${glass}`}>
       <div className="relative aspect-video w-full overflow-hidden rounded-xl bg-bg">
-        {loading ? (
-          <div className="flex h-full items-center justify-center text-xs text-text-muted">Resolving video stream...</div>
-        ) : adaptive.url ? (
-          <video
-            ref={videoRef}
-            poster={displayThumb}
-            controls
-            playsInline
-            onLoadedMetadata={() => {
-              const el = videoRef.current;
-              if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && effectiveStartSec > 0) el.currentTime = effectiveStartSec;
-            }}
-            onTimeUpdate={handleTimeUpdate}
-            className="h-full w-full bg-bg object-contain"
-          >
-            {activeSubtitle?.url && (
-              <track
-                kind="subtitles"
-                src={activeSubtitle.url}
-                srcLang={activeSubtitle.language}
-                label={activeSubtitle.label || activeSubtitle.language}
-                default
-              />
-            )}
-          </video>
-        ) : (
-          <div className="relative flex h-full items-center justify-center">
-            {displayThumb && <img src={displayThumb} alt="" className="h-full w-full object-cover opacity-35" />}
-            <div className="absolute rounded-xl bg-black/75 px-3 py-2 text-xs text-text">
-              No direct stream resolved. Try another video or check sidecar status.
+        <video ref={seamless.standbyVideoRef} className="hidden" muted playsInline preload="auto" aria-hidden="true" />
+        <div style={seamless.videoShrinkStyle} className={seamless.upNext.shouldShowUpNext ? "" : "h-full w-full"}>
+          {loading ? (
+            <div className="flex h-full items-center justify-center text-xs text-text-muted">Resolving video stream...</div>
+          ) : seamless.isDemoStream ? (
+            <div className="relative h-full w-full bg-black">
+              {displayThumb && <img src={displayThumb} alt={displayTitle} className="h-full w-full object-cover opacity-85" />}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
+              <div className="absolute bottom-3 left-3 flex items-center gap-2">
+                <button type="button" onClick={() => seamless.setDemoPlaying((v) => !v)} className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-950 shadow" aria-label={seamless.demoPlaying ? "Pause" : "Play"}>
+                  {seamless.demoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                </button>
+                <span className="font-mono text-[11px] text-white/90">{formatDurationSec(currentSec)} / {formatDurationSec(durationSec)}</span>
+              </div>
             </div>
-          </div>
-        )}
+          ) : adaptive.url ? (
+            <video
+              ref={videoRef}
+              poster={displayThumb}
+              controls
+              playsInline
+              onLoadedMetadata={() => {
+                const el = videoRef.current;
+                if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
+                if (el && effectiveStartSec > 0) el.currentTime = effectiveStartSec;
+              }}
+              onTimeUpdate={handleTimeUpdate}
+              className="h-full w-full bg-bg object-contain"
+            >
+              {activeSubtitle?.url && (
+                <track
+                  kind="subtitles"
+                  src={activeSubtitle.url}
+                  srcLang={activeSubtitle.language}
+                  label={activeSubtitle.label || activeSubtitle.language}
+                  default
+                />
+              )}
+            </video>
+          ) : (
+            <div className="relative flex h-full items-center justify-center">
+              {displayThumb && <img src={displayThumb} alt="" className="h-full w-full object-cover opacity-35" />}
+              <div className="absolute rounded-xl bg-black/75 px-3 py-2 text-xs text-text">
+                No direct stream resolved. Try another video or check sidecar status.
+              </div>
+            </div>
+          )}
+        </div>
+        <EpisodeTitleCard visible={seamless.showTitleCard && !seamless.upNext.shouldShowUpNext} badge="Video" title={displayTitle} subtitle={video.channel_name} />
+        <SkipMarkerPill label={toastSeg ? null : (seamless.upNext.activeSkip?.label ?? null)} onSkip={seamless.handleSkip} />
+        <NetflixUpNextOverlay
+          visible={seamless.upNext.shouldShowUpNext}
+          item={nextVideo ? {
+            id: nextVideo.video_id,
+            title: nextVideo.title,
+            subtitle: nextVideo.channel_name,
+            badge: "Up Next",
+            backdropUrl: nextVideo.thumbnail_url,
+            durationLabel: formatDurationSec(nextVideo.duration_ms / 1000),
+          } : null}
+          countdownSec={seamless.upNext.countdownSec}
+          countdownProgress={seamless.upNext.countdownProgress}
+          onPlayNow={() => nextVideo && onPlayQueueItem(nextVideo)}
+          onWatchCredits={seamless.dismissUpNext}
+        />
 
         {undoInfo && (
           <div className="absolute bottom-14 left-3 flex items-center gap-2 rounded-xl border border-ok/40 bg-black/85 px-3 py-1.5 text-xs text-text backdrop-blur-md">

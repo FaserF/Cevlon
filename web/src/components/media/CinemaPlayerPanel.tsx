@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Film, Info, QrCode, SkipForward, Users, X } from "lucide-react";
+import { Film, Info, Pause, Play, QrCode, Users, X } from "lucide-react";
 import { CinemaFileInfoModal, CinemaShowLinkQrModal, ZOOM_PRESETS } from "./CinemaPlayerExtrasModals";
+import { EpisodeTitleCard, NetflixUpNextOverlay, SkipMarkerPill } from "./NetflixUpNextOverlay";
+import { useSeamlessVideoPlayer } from "../../media/useSeamlessVideoPlayer";
+import type { SkipMarker } from "../../media/seamlessTransitionEngine";
 import { getSharedRelayV2Client } from "./CinemaRelayV2Client";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
@@ -24,6 +27,8 @@ export interface CinemaPlayerPanelProps {
   watchParty?: WatchPartyRoom | null;
   onSyncWatchParty?: (patch: { position_ms: number; is_playing: boolean; playback_rate?: number }) => void;
   onHandoff?: (payload: UniversalHandoffPayload) => void;
+  nextItem?: CinemaItem | null;
+  onPlayNext?: (item: CinemaItem) => void;
   onClose: () => void;
 }
 
@@ -40,6 +45,8 @@ export function CinemaPlayerPanel({
   watchParty,
   onSyncWatchParty,
   onHandoff,
+  nextItem = null,
+  onPlayNext,
   onClose,
 }: CinemaPlayerPanelProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -81,23 +88,24 @@ export function CinemaPlayerPanel({
     [item.chapters],
   );
 
-  const skipSegment = useMemo(() => {
+  const skipMarkers = useMemo<SkipMarker[]>(() => {
+    const out: SkipMarker[] = [];
     for (let i = 0; i < chapters.length; i += 1) {
       const ch = chapters[i];
       const next = chapters[i + 1];
       const endSec = next ? next.startSec : durationSec;
       const lower = ch.title.toLowerCase();
-      if (currentSec >= ch.startSec && currentSec < endSec - 1) {
-        if (lower.includes("intro") || lower.includes("opening") || lower.includes("recap")) {
-          return { label: "Skip Intro", targetSec: endSec };
-        }
-        if (lower.includes("credit") || lower.includes("outro")) {
-          return { label: "Skip Credits", targetSec: endSec };
-        }
+      if (lower.includes("intro") || lower.includes("opening") || lower.includes("main title")) {
+        out.push({ kind: "intro", label: "Skip Intro", startSec: ch.startSec, endSec });
+      } else if (lower.includes("recap") || lower.includes("previously")) {
+        out.push({ kind: "recap", label: "Skip Recap", startSec: ch.startSec, endSec });
+      } else if (lower.includes("credit") || lower.includes("outro")) {
+        out.push({ kind: "credits", label: "Skip Credits", startSec: ch.startSec, endSec });
       }
     }
-    return null;
-  }, [chapters, currentSec, durationSec]);
+    return out;
+  }, [chapters, durationSec]);
+  const creditsStartSec = useMemo(() => skipMarkers.find((m) => m.kind === "credits")?.startSec ?? null, [skipMarkers]);
 
   useEffect(() => {
     const defAudio = audioStreams.find((s) => s.IsDefault) ?? audioStreams[0];
@@ -131,8 +139,23 @@ export function CinemaPlayerPanel({
   };
 
   useAdaptiveMediaAttach(videoRef, {
-    url: resolvedUrl,
-    kind: resolvedUrl.includes(".m3u8") ? "hls" : resolvedUrl ? "progressive" : "none",
+    url: resolvedUrl.startsWith("demo://") ? "" : resolvedUrl,
+    kind: resolvedUrl.startsWith("demo://") ? "none" : resolvedUrl.includes(".m3u8") ? "hls" : resolvedUrl ? "progressive" : "none",
+  });
+
+  const seamless = useSeamlessVideoPlayer({
+    itemId: item.id,
+    currentSec,
+    durationSec,
+    streamUrl: resolvedUrl,
+    creditsStartSec,
+    markers: skipMarkers,
+    nextItemId: nextItem?.id ?? null,
+    nextStreamUrl: nextItem?.stream_url ?? nextItem?.hls_url ?? null,
+    nextBackdropUrl: nextItem?.backdrop_url ?? nextItem?.image_url ?? null,
+    onSeek: seekTo,
+    onSetCurrentSec: setCurrentSec,
+    onAutoAdvance: nextItem && onPlayNext ? () => onPlayNext(nextItem) : undefined,
   });
 
   useVideoPlayerShortcuts(videoRef, {
@@ -279,70 +302,104 @@ export function CinemaPlayerPanel({
       )}
 
       <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-[var(--faserf-bg)]">
-        {loading ? (
-          <div className="flex h-full items-center justify-center text-xs text-[var(--faserf-text-muted)]">
-            Loading cinema stream…
-          </div>
-        ) : resolvedUrl ? (
-          <video
-            ref={videoRef}
-            poster={item.backdrop_url || item.image_url}
-            controls
-            playsInline
-            onPlay={() => {
-              emitPlaystate("start", false);
-              getSharedRelayV2Client().broadcastPlayback("play", currentSec * 1000);
-              if (watchParty && onSyncWatchParty) {
-                onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: true });
-              }
-            }}
-            onPause={() => {
-              emitPlaystate("progress", true);
-              getSharedRelayV2Client().broadcastPlayback("pause", currentSec * 1000);
-              if (watchParty && onSyncWatchParty) {
-                onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: false });
-              }
-            }}
-            onSeeked={() => {
-              const el = videoRef.current;
-              if (el) getSharedRelayV2Client().broadcastPlayback("seek", el.currentTime * 1000);
-            }}
-            style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
-            onLoadedMetadata={() => {
-              const el = videoRef.current;
-              const startSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
-              if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && startSec > 0) el.currentTime = startSec;
-            }}
-            onTimeUpdate={handleTimeUpdate}
-            className="h-full w-full object-contain"
-          >
-            {activeSubtitle?.DeliveryUrl && (
-              <track
-                kind="subtitles"
-                src={activeSubtitle.DeliveryUrl}
-                srcLang={activeSubtitle.Language || "en"}
-                label={activeSubtitle.DisplayTitle || activeSubtitle.Title || activeSubtitle.Language || "Subtitles"}
-                default
-              />
-            )}
-          </video>
-        ) : (
-          <div className="flex h-full items-center justify-center text-xs text-[var(--faserf-text-muted)]">
-            No playable stream URL returned by Cinema server.
-          </div>
-        )}
+        <video ref={seamless.standbyVideoRef} className="hidden" muted playsInline preload="auto" aria-hidden="true" />
+        <div style={seamless.videoShrinkStyle} className={seamless.upNext.shouldShowUpNext ? "" : "h-full w-full"}>
+          {loading ? (
+            <div className="flex h-full items-center justify-center text-xs text-[var(--faserf-text-muted)]">
+              Loading cinema stream…
+            </div>
+          ) : seamless.isDemoStream ? (
+            <div className="relative h-full w-full bg-black">
+              {(item.backdrop_url || item.image_url) && (
+                <img src={item.backdrop_url || item.image_url} alt={item.title} className="h-full w-full object-cover opacity-85" />
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30" />
+              <div className="absolute bottom-3 left-3 right-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => seamless.setDemoPlaying((v) => !v)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-slate-950 shadow"
+                  aria-label={seamless.demoPlaying ? "Pause demo stream" : "Play demo stream"}
+                >
+                  {seamless.demoPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 fill-current" />}
+                </button>
+                <span className="font-mono text-[11px] text-white/90">{formatDurationSec(currentSec)} / {formatDurationSec(durationSec)}</span>
+              </div>
+            </div>
+          ) : resolvedUrl ? (
+            <video
+              ref={videoRef}
+              poster={item.backdrop_url || item.image_url}
+              controls
+              playsInline
+              onPlay={() => {
+                emitPlaystate("start", false);
+                getSharedRelayV2Client().broadcastPlayback("play", currentSec * 1000);
+                if (watchParty && onSyncWatchParty) {
+                  onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: true });
+                }
+              }}
+              onPause={() => {
+                emitPlaystate("progress", true);
+                getSharedRelayV2Client().broadcastPlayback("pause", currentSec * 1000);
+                if (watchParty && onSyncWatchParty) {
+                  onSyncWatchParty({ position_ms: Math.round(currentSec * 1000), is_playing: false });
+                }
+              }}
+              onSeeked={() => {
+                const el = videoRef.current;
+                if (el) getSharedRelayV2Client().broadcastPlayback("seek", el.currentTime * 1000);
+              }}
+              style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
+              onLoadedMetadata={() => {
+                const el = videoRef.current;
+                const startSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
+                if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
+                if (el && startSec > 0) el.currentTime = startSec;
+              }}
+              onTimeUpdate={handleTimeUpdate}
+              className="h-full w-full object-contain"
+            >
+              {activeSubtitle?.DeliveryUrl && (
+                <track
+                  kind="subtitles"
+                  src={activeSubtitle.DeliveryUrl}
+                  srcLang={activeSubtitle.Language || "en"}
+                  label={activeSubtitle.DisplayTitle || activeSubtitle.Title || activeSubtitle.Language || "Subtitles"}
+                  default
+                />
+              )}
+            </video>
+          ) : (
+            <div className="flex h-full items-center justify-center text-xs text-[var(--faserf-text-muted)]">
+              No playable stream URL returned by Cinema server.
+            </div>
+          )}
+        </div>
 
-        {skipSegment && (
-          <button
-            type="button"
-            onClick={() => seekTo(skipSegment.targetSec)}
-            className="absolute bottom-14 right-4 inline-flex items-center gap-1.5 rounded-full bg-[var(--faserf-accent)] px-4 py-2 text-xs font-semibold text-on-accent shadow-lg transition hover:brightness-110"
-          >
-            <SkipForward className="h-3.5 w-3.5" aria-hidden="true" />
-            {skipSegment.label}
-          </button>
-        )}
+        <EpisodeTitleCard
+          visible={seamless.showTitleCard && !seamless.upNext.shouldShowUpNext}
+          badge={item.series_name ? `S${item.season_number ?? 1} · E${item.episode_number ?? 1}` : item.type || "Cinema"}
+          title={item.series_name ? `${item.series_name} — ${item.title}` : item.title}
+          subtitle={item.overview}
+        />
+        <SkipMarkerPill label={seamless.upNext.activeSkip?.label ?? null} onSkip={seamless.handleSkip} />
+        <NetflixUpNextOverlay
+          visible={seamless.upNext.shouldShowUpNext}
+          item={nextItem ? {
+            id: nextItem.id,
+            title: nextItem.title,
+            subtitle: nextItem.series_name || undefined,
+            badge: nextItem.season_number ? `S${nextItem.season_number}E${nextItem.episode_number}` : nextItem.type,
+            overview: nextItem.overview,
+            backdropUrl: nextItem.backdrop_url || nextItem.image_url,
+            durationLabel: nextItem.runtime_ticks ? formatDurationSec(ticksToSec(nextItem.runtime_ticks)) : undefined,
+          } : null}
+          countdownSec={seamless.upNext.countdownSec}
+          countdownProgress={seamless.upNext.countdownProgress}
+          onPlayNow={() => nextItem && onPlayNext?.(nextItem)}
+          onWatchCredits={seamless.dismissUpNext}
+        />
       </div>
 
       {/* Trickplay Hover Scrub Timeline with Chapter Markers */}

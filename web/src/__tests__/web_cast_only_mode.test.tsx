@@ -69,8 +69,7 @@ describe("Web Cast-Only Ambient Mode", () => {
       />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-    fireEvent.click(screen.getByRole("button", { name: /Switch to Cast-Only Mode/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Cast-Only Mode/i }));
     expect(onSwitchToCastOnly).toHaveBeenCalledTimes(1);
   });
 

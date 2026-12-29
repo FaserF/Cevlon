@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { motion } from "framer-motion";
 import { Disc3, Home, LayoutGrid, Search, Settings, Share2, Tv } from "lucide-react";
 import {
   LiquidMeshBackdrop,
@@ -45,6 +46,7 @@ import { PwaInstallBanner } from "./components/PwaInstallBanner";
 import { TvPairApprovalModal } from "./components/TvPairApprovalModal";
 import { WebAmbientScreensaver } from "./components/WebAmbientScreensaver";
 import { WebTvShell } from "./components/WebTvShell";
+import { DemoHeaderControls } from "./components/DemoHeaderControls";
 import { useUiMode } from "./lib/uiMode";
 import { useWebCastRuntime } from "./lib/useWebCastRuntime";
 import pkg from "../package.json";
@@ -78,7 +80,7 @@ function AppShellInner() {
   } = useAppRouteState(initialCtx, routeHandlers);
   const [shellMode] = useState(initialCtx.mode);
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
-  const { resolved: uiModeResolved, setUiMode } = useUiMode();
+  const { uiMode, resolved: uiModeResolved, setUiMode } = useUiMode();
   const [health, setHealth] = useState<HubHealth | null>(null);
   const refreshHealth = useCallback(() => {
     fetchHealth().then(setHealth).catch(() => setHealth(null));
@@ -343,31 +345,38 @@ function AppShellInner() {
               </button>
             </div>
           )}
-          <AppRouteContent
-            route={route}
-            mediaTab={mediaTab}
-            setMediaTab={setMediaTab}
-            setRoute={setRoute}
-            initialPluginSlug={pluginSlugParam}
-            initialInstallRepoUrl={installRepoParam}
-            initialSettingsPillar={settingsPillar}
-            initialHubTab={pluginsHubTab}
-            mergedHealth={mergedHealth}
-            featureOverrides={featureOverrides}
-            setFeatureOverrides={setFeatureOverrides}
-            switchcraftEnabled={switchcraftEnabled}
-            nexscoreEnabled={nexscoreEnabled}
-            activePreset={activePreset}
-            hideUnavailableFeatures={hideUnavailableFeatures}
-            handlePresetChange={handlePresetChange}
-            handleHideUnavailableChange={handleHideUnavailableChange}
-            openWizard={openWizard}
-            openHandoffPicker={openHandoffPicker}
-            bootstrapEntities={bootstrap?.smarthome_entities}
-            pendingHermesPrompt={pendingHermesPrompt}
-            onAskHermes={(p) => setPendingHermesPrompt(p)}
-            onClearHermesPrompt={() => setPendingHermesPrompt(null)}
-          />
+          <motion.div
+            key={`${route}:${mediaTab}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <AppRouteContent
+              route={route}
+              mediaTab={mediaTab}
+              setMediaTab={setMediaTab}
+              setRoute={setRoute}
+              initialPluginSlug={pluginSlugParam}
+              initialInstallRepoUrl={installRepoParam}
+              initialSettingsPillar={settingsPillar}
+              initialHubTab={pluginsHubTab}
+              mergedHealth={mergedHealth}
+              featureOverrides={featureOverrides}
+              setFeatureOverrides={setFeatureOverrides}
+              switchcraftEnabled={switchcraftEnabled}
+              nexscoreEnabled={nexscoreEnabled}
+              activePreset={activePreset}
+              hideUnavailableFeatures={hideUnavailableFeatures}
+              handlePresetChange={handlePresetChange}
+              handleHideUnavailableChange={handleHideUnavailableChange}
+              openWizard={openWizard}
+              openHandoffPicker={openHandoffPicker}
+              bootstrapEntities={bootstrap?.smarthome_entities}
+              pendingHermesPrompt={pendingHermesPrompt}
+              onAskHermes={(p) => setPendingHermesPrompt(p)}
+              onClearHermesPrompt={() => setPendingHermesPrompt(null)}
+            />
+          </motion.div>
         </div>
   );
 
@@ -386,8 +395,13 @@ function AppShellInner() {
     );
   }
 
+  const isMobilePreviewOnDesktop = uiMode === "mobile" && typeof window !== "undefined" && window.innerWidth >= 768;
+
   return (
-    <div data-focus-calm={dnd.status?.visual_calm_active ? "true" : undefined}>
+    <div
+      data-focus-calm={dnd.status?.visual_calm_active ? "true" : undefined}
+      className={isMobilePreviewOnDesktop ? "mx-auto min-h-dvh max-w-[430px] border-x border-[var(--faserf-border)] shadow-2xl" : undefined}
+    >
       {activeSubApp ? (
         <SubAppShellChrome
           subApp={activeSubApp}
@@ -410,6 +424,7 @@ function AppShellInner() {
         pageTitle={pageTitle} amoled={mp.appearance.amoledBlack} density={mp.appearance.density} backdrop={shellBackdrop}
         headerActions={
           <div className="flex items-center gap-1.5">
+            <DemoHeaderControls uiModeResolved={uiModeResolved} onChangeUiMode={setUiMode} compact={isMobilePreviewOnDesktop} />
             <StatusPillHub items={statusItems} />
             <button type="button" onClick={() => setPaletteOpen(true)} title="Search" className="inline-flex min-h-[40px] items-center gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
               <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>

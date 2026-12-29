@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Cast, Heart, ListMusic, PlaySquare, Sliders, Tv, Volume2, VolumeX } from "lucide-react";
 import { FloatingMiniPlayer } from "@faserf/addon-ui";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
@@ -17,7 +18,12 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
   const progressRatio = isRadio ? 0 : durationSec > 0 ? positionSec / durationSec : 0;
 
   return (
-    <>
+    <motion.div
+      key={mp.currentTrack.id}
+      initial={{ opacity: 0.85, y: 3 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+    >
     <FloatingMiniPlayer
       dataTestId="media-player-bar"
       variant={variant}
@@ -120,6 +126,6 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
         }).catch(() => undefined);
       }}
     />
-    </>
+    </motion.div>
   );
 }

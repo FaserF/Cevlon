@@ -8,7 +8,9 @@ import { App } from "./App";
 import { cevlonLogger, installWebObservability } from "./lib/logger";
 import { migrateAllLegacyStorageKeys } from "./lib/legacyStorage";
 import { applyMotionModeToDocument, readStoredMotionMode, useMotionMode } from "./lib/useQolMotion";
+import { installDemoRuntimeHandler } from "./lib/demoRuntimeHandler";
 
+installDemoRuntimeHandler();
 migrateAllLegacyStorageKeys();
 installWebObservability();
 applyMotionModeToDocument(readStoredMotionMode());

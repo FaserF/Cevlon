@@ -9,6 +9,7 @@ import { useArtworkPalette } from "./useArtworkPalette";
 import { usePlaybackSocketSync } from "./usePlaybackSocketSync";
 import { WebAudioDspGraph } from "./webAudioGraph";
 import { readMediaStorage, useMediaKeyboardShortcuts, useMediaSessionSync, writeMediaStorage } from "./mediaPlayerHelpers";
+import { useMediaLookahead } from "./useMediaLookahead";
 import { MediaPlaybackTimeProvider } from "./MediaPlaybackTimeContext";
 import type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
 export type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
@@ -51,8 +52,8 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const [meaning, setMeaning] = useState<SongMeaning | null>(null);
   const [trackInfo, setTrackInfo] = useState<Record<string, unknown> | null>(null);
   const [audioLab, setAudioLab] = useState<AudioLabConfig>(() => buildDefaultAudioLabConfig());
-  const [automixMode, setAutomixMode] = useState<AutomixMode>("classic_crossfade");
-  const [crossfadeSec, setCrossfadeSec] = useState(3);
+  const [automixMode, setAutomixMode] = useState<AutomixMode>("album_gapless_aware");
+  const [crossfadeSec, setCrossfadeSec] = useState(0);
   const [liveFft, setLiveFft] = useState<{ bins: Float32Array; sampleRateHz: number } | null>(null);
   const [appearance, setAppearanceState] = useState<MediaAppearancePrefs>(() => ({
     ...DEFAULT_APPEARANCE_PREFS,
@@ -188,6 +189,10 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
         const targetEl = canCrossfade ? standbyEl : curEl;
 
         if (targetEl && streamUrl) {
+          if (streamUrl.startsWith("demo://")) {
+            deckMachineRef.current.loadActive({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 45 });
+            setDurationSec(track.duration_s ?? 45); setPositionSec(startSec); setIsPlaying(true); return;
+          }
           targetEl.crossOrigin = "anonymous";
           targetEl.src = streamUrl;
           if (startSec > 0) targetEl.currentTime = startSec;
@@ -401,6 +406,10 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     [playTrack],
   );
 
+  useMediaLookahead({
+    currentTrack, queue, queueIndex, isPlaying, positionSec, durationSec, getStandbyAudio,
+    onDemoTick: setPositionSec, onDemoEnded: nextTrack,
+  });
   useMediaSessionSync({
     track: currentTrack,
     isPlaying,
@@ -445,25 +454,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     setPositionSec(cur);
   };
 
-  const value = useMemo<MediaPlayerContextValue>(() => ({
-    currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
-    showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
-    artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
-    sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,
-    toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab,
-    setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode,
-    setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
-    switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo,
-  }), [
-    currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs,
-    showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance,
-    artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches,
-    sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume,
-    toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab,
-    setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode,
-    setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches,
-    switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo,
-  ]);
+  const value = useMemo<MediaPlayerContextValue>(() => ({ currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs, showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance, artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches, sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume, toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab, setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode, setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches, switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo }), [currentTrack, queue, queueIndex, isPlaying, isLoading, positionSec, durationSec, volume, muted, shuffle, repeat, likedIds, lyrics, lyricsOffsetMs, showRomanization, showTranslation, duetMode, meaning, trackInfo, signalPath, audioLab, automixMode, crossfadeSec, appearance, artworkPalette, socketPhase, immersiveOpen, drawerOpen, drawerTab, castModalOpen, shortcutsOpen, recentSearches, sleepRemainingSec, pendingVideoSwitch, playTrack, playRadioStation, togglePlayPause, nextTrack, prevTrack, seekTo, setVolume, toggleMute, toggleShuffle, cycleRepeat, toggleLike, enqueueTrack, removeQueueItem, reorderQueue, clearQueue, setAudioLab, setAutomixMode, setCrossfadeSec, setAppearance, setLyricsOffsetMs, setShowRomanization, setShowTranslation, setDuetMode, setImmersiveOpen, openDrawer, setDrawerOpen, setCastModalOpen, setShortcutsOpen, recordSearch, clearRecentSearches, switchToVideoAt, clearPendingVideoSwitch, switchToMusicFromVideo]);
 
   return (
     <MediaPlayerContext.Provider value={value}>

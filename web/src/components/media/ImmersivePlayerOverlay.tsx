@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   BookOpen,
   Cast,
@@ -129,14 +130,25 @@ export function ImmersivePlayerOverlay() {
       onPrevious={mp.prevTrack}
       onNext={mp.nextTrack}
       backdrop={
-        <MeshBackdrop
-          enabled={mp.appearance.meshEnabled || visualMode === "canvas"}
-          amoledBlack={mp.appearance.amoledBlack}
-          accentHex={mp.artworkPalette.dominant}
-          vibrantHex={mp.artworkPalette.vibrant}
-          mutedHex={mp.artworkPalette.muted}
-          intensity={visualMode === "canvas" ? "full" : mp.appearance.animationIntensity}
-        />
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={mp.currentTrack.id}
+            initial={{ opacity: 0.45 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0.45 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0"
+          >
+            <MeshBackdrop
+              enabled={mp.appearance.meshEnabled || visualMode === "canvas"}
+              amoledBlack={mp.appearance.amoledBlack}
+              accentHex={mp.artworkPalette.dominant}
+              vibrantHex={mp.artworkPalette.vibrant}
+              mutedHex={mp.artworkPalette.muted}
+              intensity={visualMode === "canvas" ? "full" : mp.appearance.animationIntensity}
+            />
+          </motion.div>
+        </AnimatePresence>
       }
       headerActions={
         <>

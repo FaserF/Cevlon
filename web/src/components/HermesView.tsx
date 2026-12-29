@@ -262,41 +262,7 @@ export function HermesView({
         <aside className="space-y-1.5 rounded-2xl border border-border bg-surface/60 p-3">
           {threads.map((th) => {
             const active = th.thread_id === activeThread?.thread_id;
-            const [voiceReply, setVoiceReply] = useState<{ text: string; receiptId?: string; action?: string } | null>(null);
-
-  const sendVoiceQuery = async () => {
-    const q = prompt.trim();
-    if (!q || sending) return;
-    setSending(true);
-    setActionError(null);
-    try {
-      const res = await apiJson<{ reply?: string; text?: string; receipt?: { receipt_id?: string; action?: string } }>(
-        "/api/v1/voice/talker",
-        { method: "POST", body: JSON.stringify({ text: q, surface: "web" }) },
-      );
-      setVoiceReply({
-        text: res.reply || res.text || "Done.",
-        receiptId: res.receipt?.receipt_id,
-        action: res.receipt?.action,
-      });
-      setPrompt("");
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : t("common.error"));
-    } finally {
-      setSending(false);
-    }
-  };
-
-  const undoVoiceReceipt = async (receiptId: string) => {
-    try {
-      await apiJson(`/api/v1/receipts/${encodeURIComponent(receiptId)}/rollback`, { method: "POST" });
-      setVoiceReply(null);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : t("common.error"));
-    }
-  };
-
-  return (
+            return (
               <button
                 key={th.thread_id}
                 type="button"

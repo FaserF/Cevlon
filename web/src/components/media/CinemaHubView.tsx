@@ -347,14 +347,22 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
         </button>
       </form>
 
-      {selectedItem && (
-        <CinemaPlayerPanel
-          item={selectedItem}
-          playback={playback}
-          loading={loadingPlayer}
-          serverId={activeServerId}
-          startMs={selectedStartMs}
-          watchParty={activeParty}
+      {selectedItem && (() => {
+        const cwIdx = continueWatching.findIndex((it) => it.id === selectedItem.id);
+        const sameSeriesNext = selectedItem.series_name
+          ? continueWatching.find((it) => it.series_name === selectedItem.series_name && (it.episode_number ?? 0) === (selectedItem.episode_number ?? 0) + 1)
+          : null;
+        const nextItem = sameSeriesNext ?? (cwIdx >= 0 && cwIdx + 1 < continueWatching.length ? continueWatching[cwIdx + 1] : null);
+        return (
+          <CinemaPlayerPanel
+            item={selectedItem}
+            playback={playback}
+            loading={loadingPlayer}
+            serverId={activeServerId}
+            startMs={selectedStartMs}
+            nextItem={nextItem}
+            onPlayNext={(next) => void openCinemaItem(next, 0)}
+            watchParty={activeParty}
           onSyncWatchParty={
             activeParty
               ? (patch) =>
@@ -374,7 +382,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
           onHandoff={onHandoff}
           onClose={() => setSelectedItem(null)}
         />
-      )}
+        );
+      })()}
 
       {/* Search Results */}
       {searchResults.length > 0 && (
