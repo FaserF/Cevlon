@@ -80,7 +80,18 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
-        val engine = DualDeckPlayerEngine(this, mediaSourceFactory, audioAttributes)
+        val usbHaptics = UsbDacAndHapticsBridge(this)
+        val engine = DualDeckPlayerEngine(
+            context = this,
+            mediaSourceFactory = mediaSourceFactory,
+            audioAttributes = audioAttributes,
+            onHapticFrame = { frame ->
+                val ctrl = FaserfPlaybackController.peekInstance() ?: return@DualDeckPlayerEngine
+                if (ctrl.uiState.value.musicHapticsEnabled) {
+                    runCatching { usbHaptics.emitHapticPulse(frame) }
+                }
+            },
+        )
         engine.initFlatIfNeeded()
         dualDeck = engine
 

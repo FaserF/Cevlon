@@ -37,16 +37,20 @@ internal class DualDeckPlayerEngine(
     context: Context,
     mediaSourceFactory: DefaultMediaSourceFactory,
     audioAttributes: AudioAttributes,
+    isTvDevice: Boolean = context.packageManager.hasSystemFeature("android.software.leanback"),
+    onHapticFrame: ((de.faserf.mediacore.engine.HapticPulseFrame) -> Unit)? = null,
 ) {
     private val dspA = CrossfadeFilterAudioProcessor()
     private val dspB = CrossfadeFilterAudioProcessor()
+    private val rhythmA = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame)
+    private val rhythmB = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame)
     private val stateMachine = DualDeckStateMachine()
     private val handler = Handler(Looper.getMainLooper())
     private var crossfadeJob: Runnable? = null
     var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
 
-    val playerA: ExoPlayer = buildPlayer(context, dspA, mediaSourceFactory, audioAttributes)
-    val playerB: ExoPlayer = buildPlayer(context, dspB, mediaSourceFactory, audioAttributes)
+    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, mediaSourceFactory, audioAttributes)
+    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, mediaSourceFactory, audioAttributes)
 
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
@@ -66,6 +70,7 @@ internal class DualDeckPlayerEngine(
     private fun buildPlayer(
         context: Context,
         dsp: CrossfadeFilterAudioProcessor,
+        rhythm: RhythmDspAudioProcessor,
         mediaSourceFactory: DefaultMediaSourceFactory,
         audioAttributes: AudioAttributes,
     ): ExoPlayer {
@@ -75,7 +80,7 @@ internal class DualDeckPlayerEngine(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(ctx)
-                .setAudioProcessors(arrayOf(dsp))
+                .setAudioProcessors(arrayOf(rhythm, dsp))
                 .build()
         }
         return ExoPlayer.Builder(context, renderersFactory)
@@ -83,6 +88,22 @@ internal class DualDeckPlayerEngine(
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()
+    }
+
+    fun applyRhythmDsp(
+        replayGainLinear: Float = 1.0f,
+        adaptiveDrcEnabled: Boolean = false,
+        monoFoldEnabled: Boolean = false,
+        bassBoostDb: Float = 0.0f,
+        hapticsEnabled: Boolean = false,
+    ) {
+        listOf(rhythmA, rhythmB).forEach { r ->
+            r.replayGainLinear = replayGainLinear
+            r.adaptiveDrcEnabled = adaptiveDrcEnabled
+            r.monoFoldEnabled = monoFoldEnabled
+            r.bassBoostDb = bassBoostDb
+            r.hapticsEnabled = hapticsEnabled
+        }
     }
 
     fun applyDsp(

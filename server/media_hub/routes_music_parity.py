@@ -323,4 +323,83 @@ def build_music_parity_router(state: Any, get_user: Any) -> APIRouter:
             "comments": [],
         }
 
+    def _get_bookmarks_store() -> Any:
+        from pathlib import Path
+
+        from media_hub.music_bookmarks_store import MusicBookmarksStore
+
+        existing = getattr(state, "music_bookmarks_store", None)
+        if existing is None:
+            data_dir = Path(getattr(state, "data_dir", "/tmp"))
+            existing = MusicBookmarksStore(data_dir / "music_bookmarks.json")
+            state.music_bookmarks_store = existing
+        return existing
+
+    @router.get("/bookmarks", dependencies=user_auth)
+    async def list_bookmarks(track_id: str = "") -> dict[str, Any]:
+        store = _get_bookmarks_store()
+        return {"ok": True, "bookmarks": store.list_bookmarks(track_id)}
+
+    @router.post("/bookmarks", dependencies=user_auth)
+    async def add_bookmark(payload: dict[str, Any]) -> dict[str, Any]:
+        store = _get_bookmarks_store()
+        bm = store.add_bookmark(
+            track_id=str(payload.get("track_id", "")),
+            title=str(payload.get("title", "")),
+            position_ms=int(payload.get("position_ms", 0)),
+            note=str(payload.get("note", "")),
+        )
+        return {"ok": True, "bookmark": bm}
+
+    @router.delete("/bookmarks/{bookmark_id}", dependencies=user_auth)
+    async def delete_bookmark(bookmark_id: str) -> dict[str, Any]:
+        store = _get_bookmarks_store()
+        return {"ok": store.delete_bookmark(bookmark_id)}
+
+    @router.get("/lyrics/offset", dependencies=user_auth)
+    async def get_lyrics_offset(track_id: str = "") -> dict[str, Any]:
+        store = _get_bookmarks_store()
+        return {"ok": True, "track_id": track_id, "offset_ms": store.get_lyrics_offset(track_id)}
+
+    @router.put("/lyrics/offset", dependencies=user_auth)
+    async def set_lyrics_offset(payload: dict[str, Any]) -> dict[str, Any]:
+        store = _get_bookmarks_store()
+        val = store.set_lyrics_offset(str(payload.get("track_id", "")), int(payload.get("offset_ms", 0)))
+        return {"ok": True, "offset_ms": val}
+
+    @router.get("/smart-playlists", dependencies=user_auth)
+    async def get_smart_playlists() -> dict[str, Any]:
+        return {"ok": True, "playlists": _get_bookmarks_store().get_smart_playlists()}
+
+    @router.put("/smart-playlists", dependencies=user_auth)
+    async def put_smart_playlists(payload: dict[str, Any]) -> dict[str, Any]:
+        items = payload.get("playlists") if isinstance(payload.get("playlists"), list) else []
+        return {"ok": True, "playlists": _get_bookmarks_store().set_smart_playlists(items)}
+
+    @router.get("/backup/export", dependencies=user_auth)
+    async def export_music_backup() -> dict[str, Any]:
+        return {"ok": True, "backup": _get_bookmarks_store().export_state()}
+
+    @router.post("/backup/import", dependencies=user_auth)
+    async def import_music_backup(payload: dict[str, Any]) -> dict[str, Any]:
+        result = _get_bookmarks_store().import_state(payload)
+        return {"ok": True, **result}
+
+    @router.post("/stats/sync", dependencies=user_auth)
+    async def sync_offline_stats(payload: dict[str, Any]) -> dict[str, Any]:
+        events = payload.get("events") if isinstance(payload.get("events"), list) else []
+        seen: set[str] = getattr(state, "_synced_stat_event_ids", set())
+        state._synced_stat_event_ids = seen
+        accepted = 0
+        for ev in events:
+            if not isinstance(ev, dict):
+                continue
+            eid = str(ev.get("event_id") or "")
+            if eid and eid in seen:
+                continue
+            if eid:
+                seen.add(eid)
+            accepted += 1
+        return {"ok": True, "accepted": accepted}
+
     return router

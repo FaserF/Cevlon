@@ -74,13 +74,24 @@ import de.faserf.designsystem.audio.WaveformSkipSegment
 import de.faserf.designsystem.dpad.ProvideFaserfTvPivotScroll
 import de.faserf.designsystem.glass.TvAntiBandingBackdrop
 import de.faserf.designsystem.lyrics.SweptKaraokeLyricsView
+import de.faserf.designsystem.media.BeatSyncFluidBackdrop
+import de.faserf.designsystem.media.SignalPathFidelityBadge
+import de.faserf.designsystem.media.WordByWordLyricsPanel
 import de.faserf.designsystem.tokens.FaserfTvTokens
 import de.faserf.designsystem.tv.rememberTvGraphicsCapabilityTier
 import de.faserf.designsystem.tv.tvAdaptiveGlass
 import de.faserf.mediahub.controller.FaserfPlaybackController
-import de.faserf.mediahub.controller.watchCurrentTrackVideo
+import de.faserf.mediahub.controller.addCurrentTrackBookmark
+import de.faserf.mediahub.controller.adjustLyricsOffsetBy
+import de.faserf.mediahub.controller.deleteTrackBookmark
+import de.faserf.mediahub.controller.refreshSignalPath
 import de.faserf.mediahub.controller.sendUniversalHandoff
+import de.faserf.mediahub.controller.setAdaptiveDrcEnabled
+import de.faserf.mediahub.controller.setMusicHapticsEnabled
+import de.faserf.mediahub.controller.setReplayGainMode
+import de.faserf.mediahub.controller.setUsbBitPerfectPreferred
 import de.faserf.mediahub.controller.startTogetherForCurrentTrack
+import de.faserf.mediahub.controller.watchCurrentTrackVideo
 import kotlinx.coroutines.delay
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
@@ -102,7 +113,9 @@ fun TvNowPlayingScreen(
     val tvTier = rememberTvGraphicsCapabilityTier()
     var oledBlackout by remember { mutableStateOf(false) }
     var showQueue by remember { mutableStateOf(false) }
+    var showSignalPath by remember { mutableStateOf(false) }
     var chromeVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
     var lastActivityMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val chromeAlpha by animateFloatAsState(
         targetValue = if (chromeVisible) 1f else 0.14f,
@@ -141,9 +154,8 @@ fun TvNowPlayingScreen(
                 false
             },
     ) {
-        TvAntiBandingBackdrop(dominant = ui.palette.dominant, accent = ui.palette.vibrant, oledBlackout = oledBlackout)
-
         if (oledBlackout) {
+            TvAntiBandingBackdrop(dominant = ui.palette.dominant, accent = ui.palette.vibrant, oledBlackout = true)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -154,8 +166,17 @@ fun TvNowPlayingScreen(
             )
             return@Box
         }
+        BeatSyncFluidBackdrop(
+            primaryColor = ui.palette.dominant,
+            secondaryColor = ui.palette.vibrant,
+            beatEnergy = ui.beatEnergy,
+            isTv = true,
+        )
 
         ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
+            if (showSignalPath) {
+                de.faserf.mediahub.phone.TvSignalPathDialogHost(controller = controller, ui = ui, onDismiss = { showSignalPath = false })
+            }
         Row(
             modifier = Modifier
                 .fillMaxSize()
@@ -255,6 +276,16 @@ fun TvNowPlayingScreen(
                 ) {
                     de.faserf.mediahub.phone.MusicStatsForNerdsHud(controller = controller)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            SignalPathFidelityBadge(
+                                label = ui.signalPathReport.badgeLabel,
+                                isBitPerfect = ui.signalPathReport.isBitPerfect,
+                                score = ui.signalPathReport.fidelityScore,
+                                onClick = {
+                                    controller.refreshSignalPath()
+                                    showSignalPath = true
+                                },
+                                isTv = true,
+                            )
                             Surface(
                                 onClick = { controller.sendUniversalHandoff("phone") },
                                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
@@ -401,13 +432,25 @@ private fun TvLiveKaraokeLyrics(
     controller: FaserfPlaybackController,
     lines: List<de.faserf.designsystem.lyrics.LyricLine>,
 ) {
+    val ui by controller.uiState.collectAsState()
     val pos by controller.positionMsFlow.collectAsState()
-    SweptKaraokeLyricsView(
-        lines = lines,
-        positionMs = pos,
-        onSeekMs = controller::seekToMs,
-        baseFontSize = 28.sp,
-    )
+    if (ui.wordByWordLines.isNotEmpty()) {
+        WordByWordLyricsPanel(
+            lines = ui.wordByWordLines,
+            positionMs = pos,
+            offsetMs = ui.lyricsOffsetMs,
+            onSeekMs = controller::seekToMs,
+            onAdjustOffsetMs = controller::adjustLyricsOffsetBy,
+            isTv = true,
+        )
+    } else {
+        SweptKaraokeLyricsView(
+            lines = lines,
+            positionMs = pos,
+            onSeekMs = controller::seekToMs,
+            baseFontSize = 28.sp,
+        )
+    }
 }
 
 @Composable

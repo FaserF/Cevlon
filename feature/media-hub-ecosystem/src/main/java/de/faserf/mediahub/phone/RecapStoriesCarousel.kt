@@ -55,8 +55,12 @@ fun RecapStoriesCarousel(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val stories = remember(
+        val localNote = ui.localStatsSummary.takeIf { it.totalPlays7d > 0 }?.let { s ->
+            "7d: ${s.totalPlays7d} plays · ${s.totalMinutes7d} min" + if (s.topArtist.isNotBlank()) " · Top: ${s.topArtist}" else ""
+        }
+        val stories = remember(
         ui.replaySummary,
+        ui.localStatsSummary,
         ui.track?.id,
         ui.likedTrackIds.size,
         ui.libraryTracks.size,
@@ -65,7 +69,12 @@ fun RecapStoriesCarousel(
         ui.queueHistoryCount,
         ui.eqPreset.name,
         ui.codecBadge,
-    ) { RecapStoryAggregator.buildStories(ui) }
+    ) {
+        val base = RecapStoryAggregator.buildStories(ui)
+        if (localNote != null && ui.replaySummary.isBlank() && base.isNotEmpty()) {
+            listOf(base.first().copy(subtitle = localNote)) + base.drop(1)
+        } else base
+    }
 
     var activeIndex by remember { mutableIntStateOf(0) }
     var showStoryDialog by remember { mutableStateOf(false) }

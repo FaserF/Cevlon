@@ -97,4 +97,29 @@ object MusicOfflineCacheProvider {
             cache = null
         }
     }
+
+    /** Frequency-aware LRU eviction keeping pinned offline track keys intact. */
+    fun pruneCacheWithAdaptiveEvictor(
+        context: Context,
+        pinnedKeys: Set<String> = emptySet(),
+        maxBudgetBytes: Long = MAX_CACHE_BYTES,
+    ): Int {
+        val simpleCache = runCatching { getOrCreateCache(context) }.getOrNull() ?: return 0
+        val keys = runCatching { simpleCache.keys.toList() }.getOrDefault(emptyList())
+        val meta = keys.map { key ->
+            val spans = runCatching { simpleCache.getCachedSpans(key) }.getOrDefault(emptySet())
+            val size = spans.sumOf { it.length.coerceAtLeast(0L) }
+            val lastTouch = spans.maxOfOrNull { it.lastTouchTimestamp } ?: 0L
+            de.faserf.mediacore.queue.CacheEntryMeta(
+                key = key,
+                sizeBytes = size,
+                lastAccessEpochMs = lastTouch,
+                playCount = 1,
+                pinned = key in pinnedKeys,
+            )
+        }
+        val toEvict = de.faserf.mediacore.queue.AdaptiveCacheEvictor.selectEvictionCandidates(meta, maxBudgetBytes)
+        toEvict.forEach { key -> runCatching { simpleCache.removeResource(key) } }
+        return toEvict.size
+    }
 }
