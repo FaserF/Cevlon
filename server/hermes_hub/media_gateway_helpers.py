@@ -2,11 +2,81 @@
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import ipaddress
 import os
+import posixpath
+import time
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, unquote, urlencode
+
+ALLOWED_MEDIA_PREFIXES = ("tv/", "movies/", "anime-crunchyroll/", "youtube/")
+
+
+def host_matches_suffix(host: str, suffix: str) -> bool:
+    """Return True if host equals suffix or is a subdomain of suffix."""
+    clean_host = host.strip().lower().rstrip(".")
+    clean_suffix = suffix.strip().lower().lstrip(".").rstrip(".")
+    if not clean_host or not clean_suffix:
+        return False
+    return clean_host == clean_suffix or clean_host.endswith("." + clean_suffix)
+
+
+def validate_signed_media_path(
+    *,
+    token: str | None,
+    exp_raw: str | None,
+    path_raw: str | None,
+    secret: str,
+    now_ts: int | None = None,
+) -> tuple[int, str]:
+    """Validate HMAC-SHA256 signed media path parameters.
+
+    Returns ``(200, rel_path)`` on success or ``(status_code, error_message)`` on failure.
+    """
+    tok = (token or "").strip().lower()
+    exp_str = (exp_raw or "").strip()
+    raw = (path_raw or "").strip()
+    if not tok or not exp_str or not raw:
+        return (400, "Missing parameters (token, exp, path required)")
+
+    try:
+        exp_int = int(exp_str)
+    except ValueError:
+        return (403, "Invalid expiration")
+
+    now = int(time.time()) if now_ts is None else now_ts
+    if exp_int < now:
+        return (403, "Token expired")
+
+    if "\x00" in raw:
+        return (403, "Invalid media path")
+
+    decoded = unquote(raw)
+    if "\x00" in decoded or decoded.startswith("/") or decoded.startswith("\\"):
+        return (403, "Invalid media path")
+
+    segments = decoded.replace("\\", "/").split("/")
+    if any(seg == ".." for seg in segments):
+        return (403, "Invalid media path")
+
+    norm = posixpath.normpath(decoded.replace("\\", "/"))
+    if norm.startswith("../") or norm == ".." or norm.startswith("/"):
+        return (403, "Invalid media path")
+    if norm.lower().endswith(".strm"):
+        return (403, "Invalid media path")
+    if not norm.startswith(ALLOWED_MEDIA_PREFIXES):
+        return (403, "Invalid media path")
+
+    # Verify HMAC against the raw query path (matching _generate_hmac) or normalized form.
+    expected_raw = hmac.new(secret.encode("utf-8"), f"{raw}:{exp_int}".encode(), hashlib.sha256).hexdigest()
+    expected_norm = hmac.new(secret.encode("utf-8"), f"{norm}:{exp_int}".encode(), hashlib.sha256).hexdigest()
+    if not (hmac.compare_digest(expected_raw, tok) or hmac.compare_digest(expected_norm, tok)):
+        return (403, "Invalid signature")
+
+    return (200, norm)
 
 TAILNET_NETWORKS = (
     ipaddress.IPv4Network(((100 << 24) | (64 << 16), 10)),

@@ -21,6 +21,7 @@ from aiohttp import web
 
 from .auth import request_user
 from .media_gateway_helpers import (  # noqa: F401
+    ALLOWED_MEDIA_PREFIXES,
     INCOMPATIBLE_TV_CODECS,
     LAN_NETWORKS,
     TAILNET_NETWORKS,
@@ -29,9 +30,11 @@ from .media_gateway_helpers import (  # noqa: F401
     _is_tailnet_client,
     build_tv_transcode_redirect,
     choose_ha_redirect_url,
+    host_matches_suffix,
     is_tv_client_request,
     normalize_media_rel_path,
     select_next_episode,
+    validate_signed_media_path,
 )
 
 log = logging.getLogger("hub.media_gateway")
@@ -48,6 +51,8 @@ HA_GATEWAY_HTTPS_URL = os.environ.get("HA_GATEWAY_HTTPS_URL", "http://127.0.0.1:
 HA_OFFLOAD_ENABLED = os.environ.get("HA_OFFLOAD_ENABLED", "true").lower() in ("true", "1")
 CF_WORKER_URL = os.environ.get("CF_STREAM_WORKER_URL", "https://hub.example.com")
 CF_WORKER_ENABLED = os.environ.get("CF_WORKER_ENABLED", "true").lower() in ("true", "1")
+TAILNET_HOST_SUFFIX = os.environ.get("TAILNET_HOST_SUFFIX", "").strip().lower().lstrip(".")
+PUBLIC_HOST_SUFFIX = os.environ.get("PUBLIC_HOST_SUFFIX", "").strip().lower().lstrip(".")
 STREAM_SECRET = (
     os.environ.get("STREAM_REDIRECT_SECRET")
     or os.environ.get("HUB_SESSION_SECRET")
@@ -323,16 +328,11 @@ def _resolve_client_ip(request: web.Request) -> str:
     peer = (request.remote or "127.0.0.1").strip().split("%")[0]
     try:
         peer_ip = ipaddress.ip_address(peer)
-        is_trusted_proxy = any(peer_ip in net for net in _trusted_proxy_networks())
+        trusted = any(peer_ip in net for net in _trusted_proxy_networks())
     except ValueError:
-        is_trusted_proxy = False
-    if is_trusted_proxy:
-        fwd = request.headers.get("X-Forwarded-For", "").split(",")[0].strip()
-        real_ip = request.headers.get("X-Real-IP", "").strip()
-        if fwd:
-            return fwd
-        if real_ip:
-            return real_ip
+        trusted = False
+    if trusted:
+        return request.headers.get("X-Forwarded-For", "").split(",")[0].strip() or request.headers.get("X-Real-IP", "").strip() or peer
     return peer
 
 
@@ -416,30 +416,23 @@ async def stream_redirect(request: web.Request) -> web.Response:
         raise web.HTTPNotFound()
 
     item_info = await _get_jellyfin_item_info(item_id)
-    if not item_info or not item_info.path:
+    if not item_info or not item_info.path or item_info.path.lower().endswith(".strm"):
         raise web.HTTPNotFound()
 
     user_agent = request.headers.get("User-Agent", "").lower()
     is_tv_client = is_tv_client_request(user_agent, request.headers.get("X-Emby-Client", ""))
     if is_tv_client and item_info.codec and any(c in item_info.codec for c in INCOMPATIBLE_TV_CODECS):
         redirect_url = build_tv_transcode_redirect(item_id, request.query.items())
-        log.info(
-            "Incompatible codec guard: TV client %s (%s) requested %s item %s -> %s",
-            client_ip,
-            user_agent,
-            item_info.codec,
-            item_id,
-            redirect_url,
-        )
+        log.info("TV codec guard: %s (%s) %s -> %s", client_ip, user_agent, item_info.codec, redirect_url)
         raise web.HTTPFound(location=redirect_url)
 
     rel_path = normalize_media_rel_path(item_info.path)
-    if not rel_path.startswith(("tv/", "movies/", "anime-crunchyroll/", "youtube/")):
+    if not rel_path.startswith(ALLOWED_MEDIA_PREFIXES):
         raise web.HTTPNotFound()
 
     host_header = request.headers.get("Host", "").lower()
     host_only = host_header.split(":", 1)[0].strip().rstrip(".")
-    is_tailnet_host = host_only == "localhost"
+    is_tailnet_host = host_only == "localhost" or host_matches_suffix(host_only, TAILNET_HOST_SUFFIX)
     proto = request.headers.get("X-Forwarded-Proto", request.scheme).lower()
     is_https = (
         proto == "https"
@@ -447,47 +440,58 @@ async def stream_redirect(request: web.Request) -> web.Response:
         or request.headers.get("Front-End-Https", "").lower() == "on"
         or request.headers.get("X-Forwarded-Port", "") in ("443", "14443")
         or is_tailnet_host
-        or host_only == "hub.example.com"
-        or host_only.endswith(".hub.example.com")
+        or host_matches_suffix(host_only, PUBLIC_HOST_SUFFIX)
+        or host_matches_suffix(host_only, "hub.example.com")
     )
 
     if HA_OFFLOAD_ENABLED and (is_lan or is_tailnet_host or is_tailnet_ip):
         if await _can_serve_from_ha(rel_path):
             redirect_url = choose_ha_redirect_url(
-                rel_path,
-                is_https=is_https,
-                is_lan=is_lan,
-                is_tailnet_ip=is_tailnet_ip,
-                is_tailnet_host=is_tailnet_host,
-                lan_url=HA_GATEWAY_LAN_URL,
-                tailnet_url=HA_GATEWAY_TAILNET_URL,
-                https_url=HA_GATEWAY_HTTPS_URL,
+                rel_path, is_https=is_https, is_lan=is_lan, is_tailnet_ip=is_tailnet_ip,
+                is_tailnet_host=is_tailnet_host, lan_url=HA_GATEWAY_LAN_URL,
+                tailnet_url=HA_GATEWAY_TAILNET_URL, https_url=HA_GATEWAY_HTTPS_URL,
             )
-            log.info(
-                "Redirecting client %s (host=%s, https=%s, tv=%s) to HA Gateway (%s): %s",
-                client_ip,
-                host_header,
-                is_https,
-                is_tv_client,
-                redirect_url,
-                rel_path,
-            )
+            log.info("Redirecting %s (%s) to HA Gateway: %s", client_ip, host_header, rel_path)
             raise web.HTTPFound(location=redirect_url)
         if await _is_ha_gateway_healthy():
-            log.info("File %s not in cloud_pool (HA Gateway returned 404) -> origin Jellyfin stream fallback", rel_path)
+            log.info("File %s not in HA cloud_pool -> origin Jellyfin fallback", rel_path)
             raise web.HTTPNotFound()
-        log.info("HA Gateway offline/cannot serve %s -> checking Cloudflare Tier 2", rel_path)
+        log.info("HA Gateway offline/cannot serve %s -> checking Tier 2", rel_path)
 
     if CF_WORKER_ENABLED and CF_WORKER_URL:
         exp = int(time.time()) + 7200
         cf_url = f"{CF_WORKER_URL}/play?token={_generate_hmac(rel_path, exp)}&exp={exp}&path={quote(rel_path)}"
-        log.info("Redirecting client %s to Cloudflare Edge: %s", client_ip, rel_path)
+        log.info("Redirecting %s to Tier 2 stream endpoint: %s", client_ip, rel_path)
         raise web.HTTPFound(location=cf_url)
 
-    log.info(
-        "Offload bypassed for client %s (host=%s, https=%s) -> origin Jellyfin stream fallback",
-        client_ip,
-        host_header,
-        is_https,
-    )
     raise web.HTTPNotFound()
+
+
+def _accel_response(request: web.Request, internal_prefix: str) -> web.Response:
+    status, result = validate_signed_media_path(
+        token=request.query.get("token"),
+        exp_raw=request.query.get("exp"),
+        path_raw=request.query.get("path"),
+        secret=STREAM_SECRET,
+    )
+    if status == 400:
+        raise web.HTTPBadRequest(text=result)
+    if status != 200:
+        raise web.HTTPForbidden(text=result)
+    return web.Response(status=200, headers={"X-Accel-Redirect": f"{internal_prefix}{quote(result, safe='/')}", "Content-Type": ""})
+
+
+@media_gateway_routes.get("/api/media/play_accel", allow_head=False)
+@media_gateway_routes.head("/api/media/play_accel")
+async def play_accel(request: web.Request) -> web.Response:
+    """Verify HMAC token and return nginx X-Accel-Redirect to local rclone backend."""
+    return _accel_response(request, "/_oracle_internal/")
+
+
+@media_gateway_routes.get("/api/media/transcode_accel", allow_head=False)
+@media_gateway_routes.head("/api/media/transcode_accel")
+async def transcode_accel(request: web.Request) -> web.Response:
+    """Verify HMAC token and return nginx X-Accel-Redirect to HA or Oracle transcoder."""
+    backend = request.query.get("backend", "oracle").strip().lower()
+    prefix = "/_ha_transcode_internal/" if backend == "ha" else "/_oracle_transcode_internal/"
+    return _accel_response(request, prefix)
