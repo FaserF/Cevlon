@@ -1,4 +1,4 @@
-# ADR-002: Unified MQTT Control Plane & Zero-Socket Cellular Push-Wake
+# ADR-003: Unified MQTT Control Plane & Zero-Socket Cellular Push-Wake
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

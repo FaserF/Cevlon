@@ -1,4 +1,4 @@
-# ADR-003: Unified Plugins, Updates Hub, and Flexible 5-Group Settings
+# ADR-006: Unified Plugins, Updates Hub, and Flexible 5-Group Settings
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

@@ -1,4 +1,4 @@
-# ADR-003: Nintendo Switch CFW Companion, Standalone TV App & Optional uLaunch
+# ADR-005: Nintendo Switch CFW Companion, Standalone TV App & Optional uLaunch
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

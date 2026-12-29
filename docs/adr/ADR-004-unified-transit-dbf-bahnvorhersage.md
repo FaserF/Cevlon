@@ -1,4 +1,4 @@
-# ADR-002: Unified Transit Architecture (DBF + Bahn-Vorhersage)
+# ADR-004: Unified Transit Architecture (DBF + Bahn-Vorhersage)
 
 - **Status:** Accepted
 - **Date:** 2026-12-29

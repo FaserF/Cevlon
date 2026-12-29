@@ -1,4 +1,4 @@
-# ADR-004: TV-Mode Inline Previews via Plugin SPI
+# ADR-007: TV-Mode Inline Previews via Plugin SPI
 
 - **Status:** Accepted
 - **Date:** 2026-12-29
