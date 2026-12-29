@@ -48,6 +48,11 @@ TEMPLATE_DIR="${FASERF_TEMPLATE_DIR:-$REPO_ROOT/../repo-template}"
 BOOT_SCRIPT="$TEMPLATE_DIR/scripts/android_e2e_boot.sh"
 PROV_SCRIPT="$TEMPLATE_DIR/docker/virtual-android/provision-android.sh"
 
+SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
+if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR/platform-tools" ]; then
+  export PATH="$SDK_DIR/platform-tools:$SDK_DIR/emulator:$SDK_DIR/cmdline-tools/latest/bin:$PATH"
+fi
+
 mkdir -p "$OUT_DIR"
 
 if [ ! -f "$BOOT_SCRIPT" ] || [ ! -f "$PROV_SCRIPT" ]; then
