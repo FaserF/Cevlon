@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.remotecontrol.RemoteInputEvent
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.tvremote.feature.R
 
 @Composable
 internal fun SystemAndVitalsTab(
@@ -43,7 +45,7 @@ internal fun SystemAndVitalsTab(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var toastTitle by remember { mutableStateOf("Smart Home Launcher") }
+    var toastTitle by remember { mutableStateOf(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME) }
     var toastBody by remember { mutableStateOf("") }
     var clipboardDraft by remember(state.remoteClipboard) { mutableStateOf(state.remoteClipboard) }
 
@@ -64,7 +66,7 @@ internal fun SystemAndVitalsTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("System Vitals", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.tvremote_system_vitals), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     PcRemoteButton("Refresh", isTv = isTv, enabled = state.isPaired) { scope.launch { controller.refreshVitals() } }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -79,7 +81,7 @@ internal fun SystemAndVitalsTab(
 
         item {
             PcRemoteCard {
-                Text("Audio & Power Controls", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.tvremote_audio_power_controls), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     item { PcRemoteButton("Mute", isTv = isTv, enabled = state.isPaired) { scope.launch { controller.sendInput(RemoteInputEvent.keyPress("VOLUME_MUTE")) } } }
                     item { PcRemoteButton("Vol -", isTv = isTv, enabled = state.isPaired) { scope.launch { controller.sendInput(RemoteInputEvent.keyPress("VOLUME_DOWN")) } } }
@@ -102,9 +104,9 @@ internal fun SystemAndVitalsTab(
 
         item {
             PcRemoteCard {
-                Text("Send Windows Toast", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                OutlinedTextField(value = toastTitle, onValueChange = { toastTitle = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = toastBody, onValueChange = { toastBody = it }, label = { Text("Message") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.tvremote_send_windows_toast), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                OutlinedTextField(value = toastTitle, onValueChange = { toastTitle = it }, label = { Text(stringResource(R.string.tvremote_title)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = toastBody, onValueChange = { toastBody = it }, label = { Text(stringResource(R.string.tvremote_message)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 PcRemoteButton("Send Toast", isTv = isTv, enabled = state.isPaired && toastBody.isNotBlank()) {
                     val body = toastBody
                     toastBody = ""
@@ -115,8 +117,8 @@ internal fun SystemAndVitalsTab(
 
         item {
             PcRemoteCard {
-                Text("Clipboard Sync", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                OutlinedTextField(value = clipboardDraft, onValueChange = { clipboardDraft = it }, label = { Text("Clipboard text") }, minLines = 2, modifier = Modifier.fillMaxWidth())
+                Text(stringResource(R.string.tvremote_clipboard_sync), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                OutlinedTextField(value = clipboardDraft, onValueChange = { clipboardDraft = it }, label = { Text(stringResource(R.string.tvremote_clipboard_text)) }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PcRemoteButton("Pull PC", isTv = isTv, enabled = state.isPaired) {
                         scope.launch {

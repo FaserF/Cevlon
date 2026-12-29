@@ -30,7 +30,7 @@ describe("PluginsSyncView", () => {
   it("displays synced plugins, upgrades, toggles, and writes tombstone on uninstall", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.includes("/api/v1/launcher/plugins/sync") && (!init?.method || init.method === "GET")) {
+      if (url.includes("/api/v1/plugins/sync") && (!init?.method || init.method === "GET")) {
         return new Response(
           JSON.stringify({
             synced: true,
@@ -50,10 +50,10 @@ describe("PluginsSyncView", () => {
           { status: 200 },
         );
       }
-      if (url.includes("/api/v1/extensions") && (!init?.method || init.method === "GET")) {
-        return new Response(JSON.stringify({ extensions: [] }), { status: 200 });
+      if (url.includes("/api/v1/plugins") && !url.includes("/sync") && !url.includes("/catalog") && (!init?.method || init.method === "GET")) {
+        return new Response(JSON.stringify({ plugins: [] }), { status: 200 });
       }
-      if (url.includes("/approve-update")) {
+      if (url.includes("/actions/upgrade")) {
         return new Response(JSON.stringify({ id: "audio-lossless", version: "1.1.0" }), { status: 200 });
       }
       return new Response(JSON.stringify({ synced: true, tombstones: ["audio-lossless"], plugins: [] }), { status: 200 });
@@ -74,13 +74,13 @@ describe("PluginsSyncView", () => {
     fireEvent.click(screen.getByText("Uninstall"));
     await waitFor(() => expect(screen.getByText("Uninstalled and tombstone queued for Launcher sync.")).toBeTruthy());
     expect(JSON.parse(localStorage.getItem("smarthome_plugin_tombstones") ?? "[]")).toContain("audio-lossless");
-    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/v1/launcher/plugins/sync"), expect.objectContaining({ method: "POST" }));
+    expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("/api/v1/plugins/sync"), expect.objectContaining({ method: "POST" }));
   });
 
   it("supports Mini-OS v2 category filters, Core OS lock, platform graying, and soft-uninstall/reinstall", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.includes("/api/v1/launcher/plugins/sync") && (!init?.method || init.method === "GET")) {
+      if (url.includes("/api/v1/plugins/sync") && (!init?.method || init.method === "GET")) {
         return new Response(
           JSON.stringify({
             synced: true,
@@ -132,8 +132,8 @@ describe("PluginsSyncView", () => {
           { status: 200 },
         );
       }
-      if (url.includes("/api/v1/extensions")) {
-        return new Response(JSON.stringify({ extensions: [] }), { status: 200 });
+      if (url.includes("/api/v1/plugins") && !url.includes("/sync") && !url.includes("/catalog")) {
+        return new Response(JSON.stringify({ plugins: [] }), { status: 200 });
       }
       return new Response(JSON.stringify({ synced: true, tombstones: [], plugins: [], pwa_apps: [] }), { status: 200 });
     });
@@ -223,7 +223,7 @@ describe("PluginsSyncView", () => {
   it("renders v2 opt-in and platform capability badges with companion requirement hint", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = String(input);
-      if (url.includes("/api/v1/launcher/plugins/sync") && (!init?.method || init.method === "GET")) {
+      if (url.includes("/api/v1/plugins/sync") && (!init?.method || init.method === "GET")) {
         return new Response(
           JSON.stringify({
             synced: true,

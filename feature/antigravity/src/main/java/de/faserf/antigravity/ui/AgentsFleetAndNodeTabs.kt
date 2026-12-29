@@ -88,7 +88,7 @@ internal fun AgentsFleetTabContent(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Auto-Route", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
+                        Text(stringResource(R.string.agy_auto_route), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = cs.onSurface)
                         Text(
                             "Automatically pick the healthiest node with quota headroom.",
                             style = MaterialTheme.typography.bodySmall,
@@ -113,7 +113,7 @@ internal fun AgentsFleetTabContent(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("Smart Quota Switch", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer)
+                            Text(stringResource(R.string.agy_smart_quota_switch), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = cs.onPrimaryContainer)
                             Text(
                                 "${bestSwitch.email} (${bestSwitch.tierLabel} · ${bestSwitch.effectivePct?.toInt() ?: 0}%)",
                                 style = MaterialTheme.typography.bodySmall,

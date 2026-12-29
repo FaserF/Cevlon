@@ -120,7 +120,21 @@ class DesktopHandoffBridge(
             .put("room", room)
             .put("active_app", activeApp)
             .put("active_state", activeState)
-        socket.send(msg.toString())
+        runCatching { socket.send(msg.toString()) }
+    }
+
+    suspend fun postLiveActivity(payload: JSONObject): Boolean = withContext(Dispatchers.IO) {
+        runCatching {
+            val wsMsg = JSONObject(payload.toString()).put("type", "live_activity")
+            ws?.send(wsMsg.toString())
+        }
+        val base = cleanBase() ?: return@withContext false
+        val req = Request.Builder()
+            .url("$base/api/v1/handoff/live-activities")
+            .post(payload.toString().toRequestBody(JSON_MT))
+            .applyAuth()
+            .build()
+        execJson(req).optBoolean("ok", false)
     }
 
     fun disconnectWs() {

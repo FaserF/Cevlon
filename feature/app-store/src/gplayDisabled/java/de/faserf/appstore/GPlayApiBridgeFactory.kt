@@ -2,7 +2,7 @@
 package de.faserf.appstore
 
 /**
- * Fallback factory used when built with `-Psmarthomelauncher.enableGplayApi=false`.
+ * Fallback factory used when built with `-Pcevlon.enableGplayApi=false`.
  */
 object GPlayApiBridgeFactory {
     fun create(): GPlayApiBridge = DisabledGPlayApiBridge()

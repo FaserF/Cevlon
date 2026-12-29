@@ -57,14 +57,14 @@ fun ShortsWellbeingAndAlgoTab(
         // 1-Tap Presets
         SectionCard("Presets (100% Opt-in)") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = !p.dailyLimitEnabled && !p.sessionLimitEnabled && !p.quietWindowsEnabled, onClick = { controller.applyPreset(WellbeingPreset.OFF) }, label = { Text("Off") })
-                FilterChip(selected = p.dailyLimitEnabled && p.dailyMaxMinutes == 20, onClick = { controller.applyPreset(WellbeingPreset.MINDFUL) }, label = { Text("Mindful") })
-                FilterChip(selected = p.dailyLimitEnabled && p.dailyMaxMinutes == 10, onClick = { controller.applyPreset(WellbeingPreset.STRICT) }, label = { Text("Strict") })
+                FilterChip(selected = !p.dailyLimitEnabled && !p.sessionLimitEnabled && !p.quietWindowsEnabled, onClick = { controller.applyPreset(WellbeingPreset.OFF) }, label = { Text(stringResource(R.string.shorts_preset_off)) })
+                FilterChip(selected = p.dailyLimitEnabled && p.dailyMaxMinutes == 20, onClick = { controller.applyPreset(WellbeingPreset.MINDFUL) }, label = { Text(stringResource(R.string.shorts_preset_mindful)) })
+                FilterChip(selected = p.dailyLimitEnabled && p.dailyMaxMinutes == 10, onClick = { controller.applyPreset(WellbeingPreset.STRICT) }, label = { Text(stringResource(R.string.shorts_preset_strict)) })
             }
             state.usage.pendingPolicyChange?.let { pending ->
                 val minsLeft = ((pending.effectiveAtMs - System.currentTimeMillis()).coerceAtLeast(0L)) / 60_000L
                 Text("Commitment Lock: loosening scheduled in ${minsLeft}m", color = MaterialTheme.colorScheme.tertiary, fontSize = 12.sp)
-                TextButton(onClick = { controller.cancelPendingPolicyChange() }) { Text("Cancel pending change") }
+                TextButton(onClick = { controller.cancelPendingPolicyChange() }) { Text(stringResource(R.string.shorts_cancel_pending_change)) }
             }
         }
 
@@ -99,8 +99,8 @@ fun ShortsWellbeingAndAlgoTab(
             ToggleRow("PG18 pgvector Hub Sync (opt-in)", state.settings.pgVectorSyncEnabled) { controller.updateSettings { s -> s.copy(pgVectorSyncEnabled = it) } }
             ToggleRow("Semantic Embeddings (Ollama/OmniRoute)", state.settings.semanticEmbeddingsEnabled) { controller.updateSettings { s -> s.copy(semanticEmbeddingsEnabled = it) } }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { controller.seedFromLocalVideoLibrary() }) { Text("Import YT Seed") }
-                TextButton(onClick = { controller.resetVectorProfile() }) { Text("Reset Algo") }
+                OutlinedButton(onClick = { controller.seedFromLocalVideoLibrary() }) { Text(stringResource(R.string.shorts_import_yt_seed)) }
+                TextButton(onClick = { controller.resetVectorProfile() }) { Text(stringResource(R.string.shorts_reset_algo)) }
             }
         }
 
@@ -118,9 +118,9 @@ fun ShortsWellbeingAndAlgoTab(
                     }
                     if (prov != ShortProvider.YOUTUBE) {
                         if (st?.authenticated == true) {
-                            TextButton(onClick = { controller.logoutProvider(prov) }) { Text("Logout") }
+                            TextButton(onClick = { controller.logoutProvider(prov) }) { Text(stringResource(R.string.shorts_logout)) }
                         } else {
-                            Button(onClick = { onRequestProviderLogin(prov) }) { Text("Login") }
+                            Button(onClick = { onRequestProviderLogin(prov) }) { Text(stringResource(R.string.shorts_login)) }
                         }
                     }
                 }

@@ -51,9 +51,25 @@ fun DesktopAudioLabPanel(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        val activeStages = buildList {
+            if (cfg.bands.any { kotlin.math.abs(it.gainDb) > 0.1f }) add("10-Band EQ")
+            if (cfg.vocalSuppress) add("Vocal Suppress")
+            if (cfg.replayGainMode != "off") add("RG:${cfg.replayGainMode}")
+            if (cfg.adaptiveDrcEnabled) add("DRC")
+            if (cfg.surroundDownmix) add("Downmix")
+            if (cfg.sampleRateCapHz > 0) add("${cfg.sampleRateCapHz / 1000}kHz cap")
+            if (cfg.autoMixEnabled) add("AutoMix")
+        }
+        val signalVerdict = if (activeStages.isEmpty()) "Bit-Perfect · Direct Output" else "DSP Processed · ${activeStages.joinToString(" · ")}"
         Text(tr("desk_audio_lab_title"), color = DesktopColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(
+            signalVerdict,
+            color = if (activeStages.isEmpty()) DesktopColors.Accent else DesktopColors.AccentSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+        )
 
-        Text("24 FX Scenes", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_24_fx_scenes"), color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             DesktopDspScenes.ALL.forEach { scene ->
                 ProviderPill(scene.name, cfg.activeSceneId == scene.id) {
@@ -94,6 +110,36 @@ fun DesktopAudioLabPanel(
                 checked = cfg.autoMixEnabled,
                 onCheckedChange = { v -> onApplyMpvProps(music.updateAudioLab { it.copy(autoMixEnabled = v, crossfadeSeconds = if (v) 6 else 4) }) },
             )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Adaptive DRC Normalization", color = DesktopColors.TextPrimary, fontSize = 12.sp)
+            Switch(
+                checked = cfg.adaptiveDrcEnabled,
+                onCheckedChange = { v -> onApplyMpvProps(music.updateAudioLab { it.copy(adaptiveDrcEnabled = v) }) },
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("5.1 / 7.1 Surround Downmix", color = DesktopColors.TextPrimary, fontSize = 12.sp)
+            Switch(
+                checked = cfg.surroundDownmix,
+                onCheckedChange = { v -> onApplyMpvProps(music.updateAudioLab { it.copy(surroundDownmix = v) }) },
+            )
+        }
+        Text("ReplayGain Mode", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("off" to "Off", "track" to "Track", "album" to "Album").forEach { (mode, label) ->
+                ProviderPill(label, cfg.replayGainMode.equals(mode, ignoreCase = true)) {
+                    onApplyMpvProps(music.updateAudioLab { it.copy(replayGainMode = mode) })
+                }
+            }
+        }
+        Text("Sample-Rate Cap", color = DesktopColors.Accent, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(0 to "Off", 48_000 to "48 kHz", 96_000 to "96 kHz", 192_000 to "192 kHz").forEach { (hz, label) ->
+                ProviderPill(label, cfg.sampleRateCapHz == hz) {
+                    onApplyMpvProps(music.updateAudioLab { it.copy(sampleRateCapHz = hz) })
+                }
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(-18, -14, -11).forEach { lufs ->

@@ -2,18 +2,5 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "github>FaserF/repo-template//renovate/default"
-  ],
-  "customManagers": [
-    {
-      "customType": "regex",
-      "description": "Track Virtual Android image tag in GitHub Actions workflows",
-      "managerFilePatterns": [
-        "/^\\.github/workflows/[^/]+\\.ya?ml$/"
-      ],
-      "matchStrings": [
-        "virtual_android_image:\\s*\"(?<depName>[^:\"]+):(?<currentValue>[^\"]+)\""
-      ],
-      "datasourceTemplate": "docker"
-    }
   ]
 }

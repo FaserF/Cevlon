@@ -2,19 +2,16 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 import time
 from typing import Any
 
-import aiohttp
 from aiohttp import web
 
 from .auth import request_user
 from .config import DATA_DIR
 from .live_sync import get_sync_deltas, publish_sync_event
-from .music_client import spotube_ws_command
 from .pg_state import read_namespace_map, register_state_file, write_namespace_map
 
 log = logging.getLogger("hub.media_sync")
@@ -177,26 +174,8 @@ def _apply_queue_command(st: dict[str, Any], action: str, payload: dict[str, Any
     st["current_index"] = idx
 
 
-async def _forward_to_spotube(action: str, payload: dict[str, Any]) -> None:
-    cmd_map = {
-        "play": {"type": "play"},
-        "pause": {"type": "pause"},
-        "toggle": {"type": "togglePlayPause"},
-        "next": {"type": "skipNext"},
-        "previous": {"type": "skipPrevious"},
-    }
-    cmd = cmd_map.get(action)
-    if cmd is None:
-        return
-    try:
-        async with aiohttp.ClientSession() as session:
-            await asyncio.wait_for(spotube_ws_command(session, cmd), timeout=2.5)
-    except Exception as exc:
-        log.debug("Spotube sync forward skipped: %s", exc)
-
-
 async def apply_media_command(user_id: str | None, payload: dict[str, Any]) -> dict[str, Any]:
-    """Mutate centralized media state, optionally control Spotube/HA, and broadcast LiveSync delta."""
+    """Mutate centralized media state and broadcast LiveSync delta."""
     uid = str(user_id or "default")
     st = get_media_state(uid)
     action = str(payload.get("action") or "").strip().lower()
@@ -210,23 +189,8 @@ async def apply_media_command(user_id: str | None, payload: dict[str, Any]) -> d
     all_states[uid] = st
     _write_all_states(all_states)
 
-    if str(st.get("active_target") or "").startswith(("spotube", "all_devices")):
-        await _forward_to_spotube(action, payload)
-
     fresh = get_media_state(uid)
     await publish_sync_event(uid, "media.state", fresh, origin_device_id=origin)
-    from .music_extensions import run_music_hook
-
-    if action in ("play_track", "next", "previous"):
-        asyncio.create_task(run_music_hook(uid, "event:playback.trackChanged", {"track": fresh.get("track"), "state": fresh}, first_answer_only=False))
-    elif action in ("play", "pause", "toggle", "seek"):
-        asyncio.create_task(run_music_hook(uid, "event:playback.stateChanged", {"action": action, "state": fresh}, first_answer_only=False))
-    if action in ("play_track", "next", "previous", "set_queue", "queue_add"):
-        from .music_streamer import preload_upcoming_tracks
-
-        asyncio.create_task(
-            preload_upcoming_tracks(uid, list(fresh.get("queue") or []), int(fresh.get("current_index") or 0))
-        )
     return fresh
 
 
@@ -276,21 +240,4 @@ async def api_get_media_devices(request: web.Request) -> web.Response:
                 "online": bool(p.get("foreground", True)),
                 "audio_sink": True,
             })
-    try:
-        from .music_tv_sync import list_paired_devices
-
-        for dev in list_paired_devices(uid):
-            did = str(dev.get("device_id") or "").strip()
-            if did and f"device:{did}" not in seen_ids:
-                seen_ids.add(f"device:{did}")
-                targets.append({
-                    "id": f"device:{did}",
-                    "device_id": did,
-                    "name": str(dev.get("name") or dev.get("platform") or did[:8]),
-                    "kind": str(dev.get("platform") or "tv"),
-                    "online": True,
-                    "audio_sink": True,
-                })
-    except Exception as exc:
-        log.debug("Paired devices merge skipped: %s", exc)
     return web.json_response({"ok": True, "devices": targets})

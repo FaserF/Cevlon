@@ -67,6 +67,7 @@ import java.awt.Canvas
 import java.awt.event.ComponentAdapter
 import java.awt.event.ComponentEvent
 import java.util.Locale
+import de.faserf.desktop.i18n.tr
 
 private enum class ControlsSheetTab(val label: String) {
     QUALITY("Quality"),
@@ -90,8 +91,8 @@ fun DesktopPlayerControlsSheet(
     GlassCard(modifier = modifier.width(410.dp).heightIn(max = 560.dp)) {
         Column(modifier = Modifier.padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Player Controls", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = onDismiss) { Text("Done") }
+                Text(tr("desk_ui_player_controls"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = onDismiss) { Text(tr("desk_vid_done")) }
             }
 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -103,7 +104,7 @@ fun DesktopPlayerControlsSheet(
 
             when (tab) {
                 ControlsSheetTab.QUALITY -> {
-                    Text("Stream Quality & Bitrate", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_stream_quality"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (!playback.videoId.isNullOrBlank()) {
                             DesktopVideoSettings.QUALITY_OPTIONS.forEach { q ->
@@ -130,7 +131,7 @@ fun DesktopPlayerControlsSheet(
                 }
 
                 ControlsSheetTab.TRACKS -> {
-                    Text("Audio Track", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_audio_track"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ProviderPill("Auto", playback.selectedAudioTrackId == null) { controller.selectAudioTrack(null) }
                         playback.audioTracks.forEach { trk ->
@@ -139,7 +140,7 @@ fun DesktopPlayerControlsSheet(
                             }
                         }
                     }
-                    Text("Primary Subtitle", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_primary_sub"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ProviderPill("Off", playback.selectedSubTrackId == null) { controller.selectSubtitleTrack(null) }
                         playback.subtitleTracks.forEach { sub ->
@@ -148,7 +149,7 @@ fun DesktopPlayerControlsSheet(
                             }
                         }
                     }
-                    Text("Secondary Subtitle (Dual Subs)", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_secondary_sub"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ProviderPill("Off", playback.secondarySubTrackId == null) { controller.selectSecondarySubtitleTrack(null) }
                         playback.subtitleTracks.forEach { sub ->
@@ -172,7 +173,7 @@ fun DesktopPlayerControlsSheet(
                 }
 
                 ControlsSheetTab.VIDEO -> {
-                    Text("GLSL Shader Presets", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_glsl_presets"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         ShaderPreset.entries.forEach { preset ->
                             ProviderPill(preset.label, playback.shaderPreset == preset) {
@@ -181,10 +182,10 @@ fun DesktopPlayerControlsSheet(
                         }
                     }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Deinterlace", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+                        Text(tr("desk_ui_deinterlace"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                         Switch(checked = playback.deinterlace, onCheckedChange = { controller.toggleDeinterlace() })
                     }
-                    Text("Live mpv.conf Editor", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_live_mpv_conf"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     OutlinedTextField(
                         value = mpvConfText,
                         onValueChange = { mpvConfText = it },
@@ -193,14 +194,14 @@ fun DesktopPlayerControlsSheet(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(onClick = { controller.applyLiveMpvConf(mpvConfText) }) {
-                        Text("Apply mpv.conf Live")
+                        Text(tr("desk_ui_apply_mpv_live"))
                     }
                 }
 
                 ControlsSheetTab.TOOLS -> {
                     Text("Chapters (${playback.chapters.size})", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     if (playback.chapters.isEmpty()) {
-                        Text("No chapters reported by stream", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(tr("desk_ui_no_chapters"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                     } else {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             playback.chapters.forEach { ch ->
@@ -211,11 +212,11 @@ fun DesktopPlayerControlsSheet(
                         }
                     }
                     HorizontalDivider(color = DesktopColors.Border)
-                    Text("A-B Loop", color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_ab_loop"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelLarge)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { controller.setAbLoopPoint(isStart = true) }) { Text("Set A") }
-                        OutlinedButton(onClick = { controller.setAbLoopPoint(isStart = false) }) { Text("Set B") }
-                        TextButton(onClick = controller::clearAbLoop) { Text("Clear") }
+                        OutlinedButton(onClick = { controller.setAbLoopPoint(isStart = true) }) { Text(tr("desk_ui_set_a")) }
+                        OutlinedButton(onClick = { controller.setAbLoopPoint(isStart = false) }) { Text(tr("desk_ui_set_b")) }
+                        TextButton(onClick = controller::clearAbLoop) { Text(tr("desk_clear")) }
                     }
                     HorizontalDivider(color = DesktopColors.Border)
                     Text(

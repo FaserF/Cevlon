@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Palette, Server, Trash2 } from "lucide-react";
+import { Palette, Server, Trash2, Tv } from "lucide-react";
+import type { TvPreviewDwellMode } from "../../lib/uiCoreContracts";
 import { clearMediaServerCache, updateMediaSettings } from "../../media/mediaHubApi";
 import { offlineSyncCoordinator } from "../../media/offlineSyncVault";
 import { useOptionalMediaPlayer } from "../../media/MediaPlayerContext";
@@ -32,21 +33,44 @@ export function MediaHubSettingsSection() {
   const [monochromeEnabled, setMonochromeEnabled] = useState(true);
   const [jiosaavnEnabled, setJiosaavnEnabled] = useState(true);
   const [pureMusicMode, setPureMusicMode] = useState(false);
+  const [tvPreviewEnabled, setTvPreviewEnabled] = useState<boolean>(() => {
+    try { return localStorage.getItem("tv_inline_preview_enabled") !== "false"; } catch { return true; }
+  });
+  const [tvPreviewDwellMode, setTvPreviewDwellMode] = useState<TvPreviewDwellMode>(() => {
+    try {
+      const v = localStorage.getItem("tv_inline_preview_dwell");
+      return v === "fast" || v === "relaxed" ? v : "normal";
+    } catch { return "normal"; }
+  });
+  const [tvPreviewMaxHeight, setTvPreviewMaxHeight] = useState<number>(() => {
+    try {
+      const v = Number(localStorage.getItem("tv_inline_preview_max_height"));
+      return v === 480 || v === 1080 ? v : 720;
+    } catch { return 720; }
+  });
   const [notice, setNotice] = useState<string | null>(null);
 
   const saveServerPrefs = async () => {
     try {
+      localStorage.setItem("tv_inline_preview_enabled", String(tvPreviewEnabled));
+      localStorage.setItem("tv_inline_preview_dwell", tvPreviewDwellMode);
+      localStorage.setItem("tv_inline_preview_max_height", String(tvPreviewMaxHeight));
+    } catch { /* ignore storage errors */ }
+    try {
       await updateMediaSettings({
         audio_format: format,
         audio_bitrate: bitrate,
-        crossfade_seconds: crossfadeSec,
+        crossfade_s: crossfadeSec,
         cache_max_mb: cacheMaxMb,
         allow_guest_mode: allowGuest,
         novnc_enabled: novncEnabled,
-        group_dedup: groupDedup,
+        default_deduplication_enabled: groupDedup,
         monochrome_enabled: monochromeEnabled,
         jiosaavn_enabled: jiosaavnEnabled,
         pure_music_mode: pureMusicMode,
+        tv_inline_preview_enabled: tvPreviewEnabled,
+        tv_inline_preview_dwell_mode: tvPreviewDwellMode,
+        tv_inline_preview_max_height: tvPreviewMaxHeight,
       });
       setNotice("Media Hub server settings saved.");
     } catch {
@@ -191,6 +215,48 @@ export function MediaHubSettingsSection() {
             <Trash2 className="h-3.5 w-3.5" /> Clear Server Cache
           </button>
           {notice && <span className="text-[var(--faserf-accent)]">{notice}</span>}
+        </div>
+      </section>
+
+      <section className="space-y-3 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-5 text-xs backdrop-blur-xl">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-[var(--faserf-text)]">
+          <Tv className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" /> TV Inline Preview
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <label className="flex items-center gap-2 text-[var(--faserf-text)]">
+            <input
+              type="checkbox"
+              checked={tvPreviewEnabled}
+              onChange={(e) => setTvPreviewEnabled(e.target.checked)}
+            />
+            Enable muted TV previews
+          </label>
+          <label className="space-y-1">
+            <span className="text-[var(--faserf-text-muted)]">Focus Dwell</span>
+            <select
+              aria-label="TV preview dwell"
+              value={tvPreviewDwellMode}
+              onChange={(e) => setTvPreviewDwellMode(e.target.value as TvPreviewDwellMode)}
+              className="w-full rounded-xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] px-2.5 py-2 text-[var(--faserf-text)]"
+            >
+              <option value="fast">Fast</option>
+              <option value="normal">Normal</option>
+              <option value="relaxed">Relaxed</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="text-[var(--faserf-text-muted)]">Max Resolution</span>
+            <select
+              aria-label="TV preview max height"
+              value={String(tvPreviewMaxHeight)}
+              onChange={(e) => setTvPreviewMaxHeight(Number(e.target.value))}
+              className="w-full rounded-xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)] px-2.5 py-2 text-[var(--faserf-text)]"
+            >
+              <option value="480">480p</option>
+              <option value="720">720p</option>
+              <option value="1080">1080p</option>
+            </select>
+          </label>
         </div>
       </section>
     </div>

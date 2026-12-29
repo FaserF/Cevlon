@@ -120,7 +120,7 @@ class CinemaPlayerActivity : ComponentActivity() {
             scope = lifecycleScope,
             windowProvider = { window },
             isTvMode = isTvMode,
-            useMedia3Engine = useMedia3,
+            initialUseMedia3Engine = useMedia3,
             vaultManager = vaultManager,
             settingsStore = settingsStore,
             offlineStore = offlineStore,
@@ -160,12 +160,17 @@ class CinemaPlayerActivity : ComponentActivity() {
             CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
             ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
             Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                val activeEngine = state.activeEngineLabel
                 AndroidView(
-                    factory = { ctx ->
-                        FrameLayout(ctx).apply {
-                            val activeView = if (controller.useMedia3Engine) controller.media3View else controller.mpvView
-                            activeView?.let(::addView)
+                    factory = { ctx -> FrameLayout(ctx) },
+                    update = { container ->
+                        val desired = if (controller.useMedia3Engine) controller.media3View else controller.mpvView
+                        if (desired != null && (container.childCount != 1 || container.getChildAt(0) !== desired)) {
+                            container.removeAllViews()
+                            (desired.parent as? android.view.ViewGroup)?.removeView(desired)
+                            container.addView(desired)
                         }
+                        container.tag = activeEngine
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -212,7 +217,27 @@ class CinemaPlayerActivity : ComponentActivity() {
                                 it.copy(isOsdVisible = next)
                             }
                         },
-                        onCastCurrent = controller::openCastHandoff,
+                        onCastCurrent = {
+                            if (de.faserf.common.handoff.UniversalHandoffBridgeHost.instance != null) {
+                                controller.openCastHandoff()
+                            } else {
+                                val st = uiState.value
+                                val uri = android.net.Uri.Builder()
+                                    .scheme("faserf-app")
+                                    .authority("media")
+                                    .appendQueryParameter("action", "handoff")
+                                    .appendQueryParameter("title", st.title)
+                                    .appendQueryParameter("positionMs", st.positionMs.toString())
+                                    .build()
+                                runCatching {
+                                    startActivity(
+                                        Intent(Intent.ACTION_VIEW, uri)
+                                            .setPackage(packageName)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT),
+                                    )
+                                }
+                            }
+                        },
                         onStartTogether = controller::startTogetherMode,
                         onChannelStep = controller::stepLiveChannel,
                         onImportCustomShader = { importShaderLauncher.launch(arrayOf("*/*")) },
@@ -249,8 +274,8 @@ class CinemaPlayerActivity : ComponentActivity() {
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (::controller.isInitialized) {
-            if (isInPictureInPictureMode) controller.ambientLighting.enterPictureInPicture()
-            else controller.ambientLighting.exitPictureInPicture()
+            if (isInPictureInPictureMode) controller.ambientLightingOrNull()?.enterPictureInPicture()
+            else controller.ambientLightingOrNull()?.exitPictureInPicture()
         }
         uiState.update { it.copy(isInPip = isInPictureInPictureMode, isOsdVisible = !isInPictureInPictureMode) }
     }
@@ -387,7 +412,7 @@ class CinemaPlayerActivity : ComponentActivity() {
         lifecycleScope.launch {
             controller.reportPlayState(stopped = true)
             CinemaWatchNextSyncWorker.triggerNow(this@CinemaPlayerActivity)
-            if (::controller.isInitialized) controller.playbackOutput.restoreBeforeExit()
+            if (::controller.isInitialized) controller.playbackOutputOrNull()?.restoreBeforeExit()
             finish()
         }
     }

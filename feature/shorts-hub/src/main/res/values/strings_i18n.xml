@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shorts_save">Save</string>
+    <string name="shorts_loading">Loading…</string>
+    <string name="shorts_search">Search</string>
+    <string name="shorts_sign_in">Sign in</string>
+    <string name="shorts_back">Back</string>
+    <string name="shorts_preset_off">Off</string>
+    <string name="shorts_preset_mindful">Mindful</string>
+    <string name="shorts_preset_strict">Strict</string>
+    <string name="shorts_cancel_pending_change">Cancel pending change</string>
+    <string name="shorts_import_yt_seed">Import YT Seed</string>
+    <string name="shorts_reset_algo">Reset Algo</string>
+    <string name="shorts_logout">Logout</string>
+    <string name="shorts_login">Login</string>
+    <string name="shorts_watch_another_batch">Watch another batch</string>
+    <string name="shorts_answer">Answer</string>
+    <string name="shorts_cancel">Cancel</string>
+    <string name="shorts_submit">Submit</string>
+</resources>

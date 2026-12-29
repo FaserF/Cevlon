@@ -1,0 +1,14 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Generic Webhook konfigurieren."
+  default_url:
+    name: "Default Url"
+    description: "Default Url f\u00fcr Generic Webhook konfigurieren."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Allow Private Network f\u00fcr Generic Webhook konfigurieren."
+secrets:
+  signing_secret:
+    name: "Signing Secret"
+    description: "Verschl\u00fcsseltes Signing Secret-Geheimnis f\u00fcr Generic Webhook."

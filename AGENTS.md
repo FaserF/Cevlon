@@ -1,4 +1,4 @@
-# AGENTS.md — `FaserF/smarthome-launcher`
+# AGENTS.md — `FaserF/Cevlon`
 
 > Generic engineering, Git safety, exception hygiene, UTF-8, `<= 500` line limits, Late-2026 toolchain standards,
 > and bot identity (`faserf-hermes-agent[bot]`) live centrally in **[`faserf-agy-suite`](https://faserf.github.io/repo-template/docs/agy-suite/)**
@@ -19,15 +19,15 @@
 - **Knowledge & Preflight:** `/vector-memory` (recall prior solutions), `/prompt-playbooks` (interactive `/grill-me` flows), `/repo-template-preflight` (pre-push checks).
 - **Context Providers:** `@suite`, `@fswarm`, `@fleet`, `@memory`, `@ssh`, `@omniroute` · **Settings UI:** `/suite-settings` · **Quota Fallback:** `/relay`.
 - **MCPHub & `gh` CLI:** Route external MCP tools via MCPHub (`$smart`); use high-level `gh` subcommands (`gh pr`, `gh run`, `gh issue`).
-- **Template SSoT (`v11`):** Reusable workflows `reusable-*.yml@v11`, design tokens `@faserf/tokens@11`, and `faserf-agy-suite` plugin.
+- **Template SSoT (`v12`):** Reusable workflows `reusable-*.yml@v12`, design tokens `@faserf/tokens@^12.5.0`, and `faserf-agy-suite` plugin.
 - Public repo: never commit private domains, Tailscale IPs, user-home paths, or secrets.
 
 ## 2. Android TV & Phone Launcher (Successor to archived `FaserF/Jarvis`)
 
-- Modules: `feature/hermes-jarvis`, `feature/media-hub-ecosystem`, `feature/ha-mqtt-bridge`, `feature/launcher-ux`, `core/faserf-common`.
+- Modules: `feature/hermes-jarvis`, `feature/media-hub-ecosystem`, `feature/ha-mqtt-bridge`, `feature/launcher-ux`.
 - Consume centralized Android AARs from `FaserF/repo-template`; store private/infra docs in `FaserF/wiki-docs`.
 - Offload Gradle builds to `dell` via `/fswarm` or `/delegate`; test APKs via MCPHub ADB on the virtual Android testbed.
-- Verify privacy with `python3 scripts/check-privacy.py` before pushing.
+- Verify privacy with `python3 ../repo-template/scripts/check_private_data.py` (or `.cache/repo-template/scripts/check_private_data.py`) before pushing.
 
 ## 3. Fix & Push Plugin Bugs Upstream
 

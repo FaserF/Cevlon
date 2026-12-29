@@ -1,0 +1,16 @@
+configuration:
+  enabled:
+    name: Bahn-Vorhersage aktivieren
+    description: A-nach-B-Verbindungsplanung und ML-Verspätungs-/Umstiegsprognosen aktivieren.
+  api_base_url:
+    name: Bahn-Vorhersage Server-URL
+    description: Erforderliche Basis-URL deines selbstgehosteten Servers (kein automatischer Public-Fallback).
+  only_regional:
+    name: Nur Nahverkehr
+    description: Standardmäßig nur Regionalverkehr (S-Bahn, RE, RB) suchen.
+  bike_carriage:
+    name: Fahrradmitnahme
+    description: Standardmäßig Verbindungen mit Fahrradmitnahme filtern.
+  min_transfer_minutes:
+    name: Mindest-Umstiegszeit (min)
+    description: Mindest-Umstiegspuffer in Minuten (0 = Server-Standard).

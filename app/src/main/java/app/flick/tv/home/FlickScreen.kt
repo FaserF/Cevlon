@@ -119,6 +119,7 @@ fun FlickScreen(
     pluginQuickBar: (@Composable () -> Unit)? = null,
     nowPlayingEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope = de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
     unifiedMediaActions: app.flick.tv.media.UnifiedMediaActions? = null,
+    jellyfinColdLoading: Boolean = false, seerrColdLoading: Boolean = false,
 ) {
     if (state.recoveryRequired) { RecoveryScreen(actions.openRecoverySettings); return }
     if (state.profileSession.authorizedProfileId == null || state.profileSession.authorizedProfileId != state.settings.activeProfileId) {
@@ -176,6 +177,7 @@ fun FlickScreen(
     var hasActiveHomeFocus by remember { mutableStateOf(false) }
     var focusLostAtMs by remember { mutableLongStateOf(0L) }
     var reorderingChannelId by remember { mutableStateOf<String?>(null) }
+    var firstFilteredJfId by remember { mutableStateOf<String?>(null) }
 
     val effectiveChannels = remember(channels, rowOrder, hiddenRows, state.previewChannels) {
         if (channels.isNotEmpty()) channels
@@ -213,25 +215,13 @@ fun FlickScreen(
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                if (!hasActiveHomeFocus) resumeToken++
-                onUserActivity()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) { if (!hasActiveHomeFocus) resumeToken++; onUserActivity() } }
+        lifecycleOwner.lifecycle.addObserver(observer); onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var prevWindowFocused by remember { mutableStateOf(windowFocused) }
     LaunchedEffect(windowFocused) {
-        if (!windowFocused && prevWindowFocused) {
-            focusLostAtMs = System.currentTimeMillis()
-        } else if (windowFocused && !prevWindowFocused) {
-            val awayMs = System.currentTimeMillis() - focusLostAtMs
-            // Ignore transient overlays (volume OSD, toasts, PiP) and preserve active focus.
-            if (!hasActiveHomeFocus && awayMs >= 2_000L) resumeToken++
-            onUserActivity()
-        }
+        if (!windowFocused && prevWindowFocused) focusLostAtMs = System.currentTimeMillis()
+        else if (windowFocused && !prevWindowFocused) { if (!hasActiveHomeFocus && (System.currentTimeMillis() - focusLostAtMs) >= 500L) resumeToken++; onUserActivity() }
         prevWindowFocused = windowFocused
     }
 
@@ -295,11 +285,9 @@ fun FlickScreen(
             .distinctUntilChanged()
             .collect(onHeroMetaVisible)
     }
-    fun rowStartKey(rowKey: String): String? = resolveRowStartKey(
-        rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels,
-        jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds,
-        hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel,
-    )
+    fun rowStartKey(rowKey: String): String? =
+        if (rowKey == "jellyfin_recs") (firstFilteredJfId?.takeIf { "jfrec:$it" in requesters }?.let { "jfrec:$it" } ?: jellyfinRecs.firstOrNull()?.let { "jfrec:${it.id}" })
+        else resolveRowStartKey(rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels, jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds, hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel)
     fun safeLastFocusedByRow(): Map<String, String> = lastFocusedKeyByRow.filterValues { key ->
         key != "home-assistant"
     }
@@ -325,19 +313,20 @@ fun FlickScreen(
         state.homeText.visibleFor(profile.id, child, state.profileSession.generation)?.text
     } else null
     val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
+    var lastVerticalNavMs by remember { mutableLongStateOf(0L) }
+    var verticalFocusJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastVerticalNavMs < 110L) return true
+        lastVerticalNavMs = now
+        verticalFocusJob?.cancel()
         val rowScroll = rowScrollStates[target.rowKey]
         val startKey = rowStartKey(target.rowKey)
-        val candidateKey = target.focusKey.takeIf { it in requesters } ?: startKey
-        val immediateOk = candidateKey?.let { key ->
-            runCatching { requesters[key]?.requestFocus() }.getOrDefault(false)
-        } == true
+        val req = requesters[target.focusKey.takeIf { it in requesters } ?: startKey]
+        val immediateOk = req?.let { r -> runCatching { val res: Any? = r.requestFocus(); (res as? Boolean) ?: true }.getOrDefault(false) } == true
         if (immediateOk) return true
-        // Fallback: scroll vertical list (and horizontal row back to start if unmounted) then focus.
-        shortcutScope.launch {
-            if (rowScroll != null && target.focusKey == startKey) {
-                runCatching { rowScroll.animateScrollToItem(0) }
-            }
+        verticalFocusJob = shortcutScope.launch {
+            if (rowScroll != null && target.focusKey == startKey) runCatching { rowScroll.animateScrollToItem(0) }
             scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey)
         }
         return true
@@ -444,6 +433,7 @@ fun FlickScreen(
             pluginShelves = pluginShelves, onOpenPluginLink = onOpenPluginLink, pluginQuickBar = pluginQuickBar,
             rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
             nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,
+            jellyfinColdLoading = jellyfinColdLoading, seerrColdLoading = seerrColdLoading, onFirstFilteredJellyfinId = { firstFilteredJfId = it },
         )
         LazyColumn(
             state = homeListState,

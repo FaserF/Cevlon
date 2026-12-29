@@ -214,7 +214,7 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                         OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = musicCtl::switchCurrentToVideo) {
                             Icon(Icons.Default.Movie, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Watch Video")
+                            Text(tr("desk_ui_watch_video"))
                         }
                     }
                 }
@@ -222,32 +222,32 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                     OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = {
                         musicCtl.setStatsModalOpen(true)
                         scope.launch {
-                            musicCtl.refreshStats(state.preferences.mediaHubBaseUrl, "30d", controller.getSecret("launcher_bearer_token"))
+                            musicCtl.refreshStats(state.preferences.resolvedMediaHubBaseUrl, "30d", controller.getSecret("launcher_bearer_token"))
                         }
                     }) {
                         Icon(Icons.Default.BarChart, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Stats")
+                        Text(tr("desk_ui_stats"))
                     }
                 }
                 FaserfTooltipBox(text = "Toggle 10-band EQ & Audio Lab DSP") {
                     OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { musicCtl.setAudioLabOpen(!musicState.audioLabOpen) }) {
                         Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Audio Lab")
+                        Text(tr("desk_ui_audio_lab"))
                     }
                 }
                 FaserfTooltipBox(text = "Start a shareable Music Jam session via expiring link") {
                     Button(modifier = Modifier.faserfPointerHand(), onClick = controller.sharedSessionHost::openCreateDialog) {
                         Icon(Icons.Rounded.Groups, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Start Session")
+                        Text(tr("desk_ui_start_session"))
                     }
                 }
                 if (musicState.pendingOutbox.isNotEmpty()) {
                     OutlinedButton(onClick = {
                         scope.launch {
-                            musicCtl.flushOutbox(state.preferences.mediaHubBaseUrl, controller.getSecret("launcher_bearer_token"))
+                            musicCtl.flushOutbox(state.preferences.resolvedMediaHubBaseUrl, controller.getSecret("launcher_bearer_token"))
                         }
                     }) {
                         Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -268,7 +268,7 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
                                 kind = de.faserf.cast.handoff.HandoffContentKind.MUSIC_AUDIO,
                                 title = active?.title ?: musicState.currentTrack?.title ?: "Desktop Queue",
                                 subtitle = active?.artist ?: musicState.currentTrack?.artist.orEmpty(),
-                                streamUrl = active?.let { controller.musicApi.resolveStreamUrl(state.preferences.mediaHubBaseUrl, it) }
+                                streamUrl = active?.let { controller.musicApi.resolveStreamUrl(state.preferences.resolvedMediaHubBaseUrl, it) }
                                     ?: musicState.currentTrack?.streamUrl.orEmpty(),
                                 trackIds = queue.map { it.id },
                                 positionMs = positionMs,
@@ -308,13 +308,13 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
             Column(modifier = Modifier.weight(0.58f).fillMaxSize()) {
                 when (activeTab) {
                     MusicMainTab.DISCOVER -> MusicDiscoverPanel(state, musicState, controller, musicCtl)
-                    MusicMainTab.SAMPLES -> MusicSamplesPanel(state.preferences.mediaHubBaseUrl, musicCtl)
+                    MusicMainTab.SAMPLES -> MusicSamplesPanel(state.preferences.resolvedMediaHubBaseUrl, musicCtl)
                     MusicMainTab.LIBRARY -> MusicLibraryPanel(state, musicState, controller, musicCtl)
                     MusicMainTab.RADIO -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MusicRadioTunerPanel(state.preferences.mediaHubBaseUrl, musicCtl)
+                        MusicRadioTunerPanel(state.preferences.resolvedMediaHubBaseUrl, musicCtl)
                         MusicRadioPanel(musicState, musicCtl)
                     }
-                    MusicMainTab.PODCASTS -> MusicPodcastsPanel(state.preferences.mediaHubBaseUrl, musicCtl)
+                    MusicMainTab.PODCASTS -> MusicPodcastsPanel(state.preferences.resolvedMediaHubBaseUrl, musicCtl)
                     MusicMainTab.TOGETHER -> MusicTogetherPanel(state, musicState, musicCtl)
                     MusicMainTab.VAULT -> MusicVaultPanel(state, controller)
                 }
@@ -349,7 +349,7 @@ fun MusicView(state: DesktopUiState, controller: DesktopAppController) {
             stats = musicState.statsSummary,
             onChangeRange = { range ->
                 scope.launch {
-                    musicCtl.refreshStats(state.preferences.mediaHubBaseUrl, range, controller.getSecret("launcher_bearer_token"))
+                    musicCtl.refreshStats(state.preferences.resolvedMediaHubBaseUrl, range, controller.getSecret("launcher_bearer_token"))
                 }
             },
             onDismiss = { musicCtl.setStatsModalOpen(false) },

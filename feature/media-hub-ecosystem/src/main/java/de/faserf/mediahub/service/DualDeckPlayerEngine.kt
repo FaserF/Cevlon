@@ -14,6 +14,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import de.faserf.mediacore.engine.AudioFocusAction
+import de.faserf.mediacore.engine.AudioFocusChangeKind
+import de.faserf.mediacore.engine.AudioFocusResumePolicy
 import de.faserf.mediacore.engine.BiquadFilterMath
 import de.faserf.mediacore.engine.CrossfadeFilterAudioProcessor
 import de.faserf.mediacore.engine.DeckSlot
@@ -22,6 +25,7 @@ import de.faserf.mediacore.engine.DualDeckStateMachine
 import de.faserf.mediacore.engine.EqPreset
 import de.faserf.mediacore.engine.FftSpectralSnapshot
 import de.faserf.mediacore.engine.LufsTarget
+import de.faserf.mediacore.engine.SmartTransitionPlanner
 import de.faserf.mediacore.engine.TransitionEngine
 import de.faserf.mediacore.engine.TransitionStyle
 import de.faserf.mediahub.controller.SpectralAndBeatAnalyzer
@@ -37,15 +41,22 @@ internal class DualDeckPlayerEngine(
     context: Context,
     mediaSourceFactory: DefaultMediaSourceFactory,
     audioAttributes: AudioAttributes,
+    isTvDevice: Boolean = context.packageManager.hasSystemFeature("android.software.leanback"),
+    onHapticFrame: ((de.faserf.mediacore.engine.HapticPulseFrame) -> Unit)? = null,
+    onBeatEnergy: ((Float) -> Unit)? = null,
 ) {
     private val dspA = CrossfadeFilterAudioProcessor()
     private val dspB = CrossfadeFilterAudioProcessor()
+    private val rhythmA = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
+    private val rhythmB = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
     private val stateMachine = DualDeckStateMachine()
+    private val focusPolicy = AudioFocusResumePolicy()
     private val handler = Handler(Looper.getMainLooper())
     private var crossfadeJob: Runnable? = null
+    var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
 
-    val playerA: ExoPlayer = buildPlayer(context, dspA, mediaSourceFactory, audioAttributes)
-    val playerB: ExoPlayer = buildPlayer(context, dspB, mediaSourceFactory, audioAttributes)
+    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, mediaSourceFactory, audioAttributes)
+    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, mediaSourceFactory, audioAttributes)
 
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
@@ -62,9 +73,16 @@ internal class DualDeckPlayerEngine(
     private val standbyDsp: CrossfadeFilterAudioProcessor
         get() = if (currentActiveSlot == DeckSlot.A) dspB else dspA
 
+    private val activeRhythm: RhythmDspAudioProcessor
+        get() = if (currentActiveSlot == DeckSlot.A) rhythmA else rhythmB
+
+    private val standbyRhythm: RhythmDspAudioProcessor
+        get() = if (currentActiveSlot == DeckSlot.A) rhythmB else rhythmA
+
     private fun buildPlayer(
         context: Context,
         dsp: CrossfadeFilterAudioProcessor,
+        rhythm: RhythmDspAudioProcessor,
         mediaSourceFactory: DefaultMediaSourceFactory,
         audioAttributes: AudioAttributes,
     ): ExoPlayer {
@@ -74,7 +92,7 @@ internal class DualDeckPlayerEngine(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(ctx)
-                .setAudioProcessors(arrayOf(dsp))
+                .setAudioProcessors(arrayOf(rhythm, dsp))
                 .build()
         }
         return ExoPlayer.Builder(context, renderersFactory)
@@ -83,6 +101,42 @@ internal class DualDeckPlayerEngine(
             .setHandleAudioBecomingNoisy(true)
             .build()
     }
+
+    fun applyRhythmDsp(
+        replayGainLinear: Float = 1.0f,
+        adaptiveDrcEnabled: Boolean = false,
+        monoFoldEnabled: Boolean = false,
+        bassBoostDb: Float = 0.0f,
+        hapticsEnabled: Boolean = false,
+        surroundDownmixEnabled: Boolean = true,
+        sampleRateCapHz: Int = 0,
+    ) {
+        listOf(rhythmA, rhythmB).forEach { r ->
+            r.replayGainLinear = replayGainLinear
+            r.adaptiveDrcEnabled = adaptiveDrcEnabled
+            r.monoFoldEnabled = monoFoldEnabled
+            r.bassBoostDb = bassBoostDb
+            r.hapticsEnabled = hapticsEnabled
+            r.surroundDownmixEnabled = surroundDownmixEnabled
+            r.sampleRateCapHz = sampleRateCapHz.coerceAtLeast(0)
+        }
+    }
+
+    fun handleAudioFocusChange(kind: AudioFocusChangeKind) {
+        when (focusPolicy.onFocusChange(kind, activePlayer.isPlaying)) {
+            AudioFocusAction.PAUSE_AND_REMEMBER -> activePlayer.pause()
+            AudioFocusAction.DUCK -> activePlayer.volume = (masterVolume * 0.28f).coerceIn(0.05f, 1f)
+            AudioFocusAction.RESTORE_VOLUME -> if (crossfadeJob == null) activePlayer.volume = masterVolume
+            AudioFocusAction.RESUME_PLAYBACK -> {
+                if (crossfadeJob == null) activePlayer.volume = masterVolume
+                activePlayer.play()
+            }
+            AudioFocusAction.STOP_PERMANENT -> activePlayer.pause()
+            AudioFocusAction.NONE -> Unit
+        }
+    }
+
+    fun onUserPaused() = focusPolicy.onUserPaused()
 
     fun applyDsp(
         preset: EqPreset,
@@ -147,6 +201,9 @@ internal class DualDeckPlayerEngine(
             dsp.dynamicLowPassHz = 20_000.0
             dsp.dynamicHighPassHz = 20.0
         }
+        listOf(rhythmA, rhythmB).forEach { r ->
+            r.deckLowCutDb = 0.0f
+        }
     }
 
     fun setMasterVolume(volume: Float) {
@@ -169,6 +226,10 @@ internal class DualDeckPlayerEngine(
     fun startCrossfade(
         durationMs: Long,
         style: TransitionStyle,
+        outgoingBpm: Double? = null,
+        outgoingKey: String? = null,
+        incomingBpm: Double? = null,
+        incomingKey: String? = null,
         onComplete: () -> Unit = {},
     ) {
         cancelCrossfade()
@@ -176,9 +237,18 @@ internal class DualDeckPlayerEngine(
         val incoming = standbyPlayer
         val outDsp = activeDsp
         val inDsp = standbyDsp
+        val outRhythm = activeRhythm
+        val inRhythm = standbyRhythm
         if (incoming.mediaItemCount == 0) return
 
-        val safeDur = durationMs.coerceIn(250L, 12_000L)
+        val plan = SmartTransitionPlanner.plan(
+            outgoingBpm = outgoingBpm,
+            outgoingKey = outgoingKey,
+            incomingBpm = incomingBpm,
+            incomingKey = incomingKey,
+            baseCrossfadeSec = (durationMs / 1000L).toInt().coerceIn(2, 16),
+        )
+        val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
         incoming.volume = 0f
         incoming.playWhenReady = true
@@ -192,6 +262,11 @@ internal class DualDeckPlayerEngine(
                 incoming.volume = (frame.gainIn * masterVolume).coerceIn(0f, 1f)
                 outDsp.dynamicLowPassHz = frame.lowPassOutHz.toDouble()
                 inDsp.dynamicHighPassHz = frame.highPassInHz.toDouble()
+                if (style == TransitionStyle.SMART) {
+                    val swapped = progress >= plan.bassSwapAtFraction
+                    outRhythm.deckLowCutDb = if (swapped) plan.lowCutOutgoingDb else 0f
+                    inRhythm.deckLowCutDb = if (swapped) plan.lowBoostIncomingDb else plan.lowCutOutgoingDb
+                }
                 if (progress >= 1f) {
                     outgoing.pause()
                     outgoing.volume = 0f
@@ -200,6 +275,7 @@ internal class DualDeckPlayerEngine(
                     stateMachine.commitDeckSwap()
                     currentActiveSlot = if (currentActiveSlot == DeckSlot.A) DeckSlot.B else DeckSlot.A
                     crossfadeJob = null
+                    onActivePlayerChanged?.invoke(activePlayer)
                     onComplete()
                 } else {
                     handler.postDelayed(this, 40L)

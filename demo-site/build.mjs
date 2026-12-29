@@ -85,7 +85,9 @@ function main() {
 
   const dataSrc = path.join(__dirname, "demo-data.json");
   if (fs.existsSync(dataSrc)) fs.copyFileSync(dataSrc, path.join(DIST_DIR, "demo-data.json"));
-  const logoSrc = path.join(ROOT, "docs", "assets", "logo.png");
+  const primaryLogo = path.join(ROOT, "assets", "logo.png");
+  const fallbackLogo = path.join(ROOT, "docs", "assets", "logo.png");
+  const logoSrc = fs.existsSync(primaryLogo) ? primaryLogo : fallbackLogo;
   if (fs.existsSync(logoSrc)) {
     const dest = path.join(DIST_DIR, "assets", "logo.png");
     fs.mkdirSync(path.dirname(dest), { recursive: true });

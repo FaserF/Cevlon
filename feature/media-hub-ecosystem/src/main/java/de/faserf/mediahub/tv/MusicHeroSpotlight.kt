@@ -166,7 +166,7 @@ internal fun MusicHeroSpotlight(
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            Column(Modifier.width(168.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.width(196.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 HeroCtaButton("Play Mix", Icons.Default.PlayArrow, accent, M3ExpressiveTokens.SurfaceBase) {
                     if (item != null) onPlayMix(item) else onGenerateMoodMix()
                 }

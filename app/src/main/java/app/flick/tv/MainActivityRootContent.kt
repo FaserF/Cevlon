@@ -229,7 +229,7 @@ internal fun MainActivityRootContent(
             LocalFaserfGlassTier provides activeGlassTier,
             de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
             de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier provides resolvedTvTier,
-            LocalFaserfSpatialDepthMode provides SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode),
+            LocalFaserfSpatialDepthMode provides SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode), de.faserf.designsystem.motion.LocalFaserfMotionMode provides de.faserf.tokens.FaserfMotionMode.fromWire(ecoCfg.motionMode),
             LocalMorphOriginRegistry provides morphOrigins,
         ) {
             FaserfSkeletonClockProvider {

@@ -122,13 +122,66 @@ License texts: `desktop/omnidesk/LICENSE` and `desktop/app/licenses/windows/omni
 
 SmartHome Launcher is licensed under the **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
 
-## Cevlon TV uLaunch
+## Cevlon TV uLaunch & Nintendo Switch CFW
 
 ### XorTroll/uLaunch (GPL-2.0)
 
 - **License:** GPL-2.0
 - **Attribution:** XorTroll/uLaunch
 - **Source:** [https://github.com/XorTroll/uLaunch](https://github.com/XorTroll/uLaunch)
-- **Commit SHA:** 6e0e1de633eec601fb527aadb602abe3bc817541
+- **Release / Commit SHA:** `1.2.7` / `6e0e1de633eec601fb527aadb602abe3bc817541`
 
-The Cevlon TV theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+The optional Cevlon TV Home Menu replacement (`exefs.nsp.disabled`) and v3 theme pack are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+
+### ppkantorski/libtesla / WerWolv/libtesla (GPL-2.0)
+
+- **License:** GPL-2.0
+- **Attribution:** ppkantorski/libtesla (fork of WerWolv/libtesla)
+- **Source:** [https://github.com/ppkantorski/libtesla](https://github.com/ppkantorski/libtesla)
+- **Commit SHA:** `ad172e5e87a293725998114f67e2b0e951594fd9`
+
+Ultrahand / Tesla overlay framework used by `cevlon-hud.ovl`.
+
+### rlaphoenix/hacBrewPack (GPL-2.0)
+
+- **License:** GPL-2.0
+- **Attribution:** rlaphoenix/hacBrewPack
+- **Source:** [https://github.com/rlaphoenix/hacBrewPack](https://github.com/rlaphoenix/hacBrewPack)
+- **Commit SHA:** `745b16ecfc9ce055743067d200572204cb2aac6c`
+
+Nintendo Switch NCA/NSP packer used in release builds to sign the optional installable `cevlon-tv` forwarder `.nsp` when `SWITCH_PROD_KEYS` is configured.
+
+### switchbrew/nx-hbloader (ISC)
+
+- **License:** ISC License
+- **Attribution:** switchbrew/nx-hbloader
+- **Source:** [https://github.com/switchbrew/nx-hbloader](https://github.com/switchbrew/nx-hbloader)
+- **Commit SHA:** `82b95122c5ae8dc059bf23893ba7623c72c86773`
+
+Homebrew NRO host loader compiled with `DEFAULT_NRO` pointing to `sdmc:/switch/cevlon-tv/cevlon-tv.nro` for the optional Home Menu forwarder `.nsp`.
+
+### ErSeraph/switch-assistant (MIT)
+
+- **License:** MIT License (Copyright (c) 2026 ErSeraph)
+- **Attribution:** ErSeraph/switch-assistant
+- **Source:** [https://github.com/ErSeraph/switch-assistant](https://github.com/ErSeraph/switch-assistant)
+
+Architectural inspiration for the Nintendo Switch Atmosphere MQTT background sysmodule (`cevlon-mqtt`) and in-game Home Assistant popup notification overlay (`cevlon-hud.ovl`), centralized in `FaserF/repo-template/switch-ulaunch/`.
+
+### Nintendo Switch Toolchain & Media Stack
+
+- **devkitPro (`devkitA64` / `libnx`)**, **SDL2 / SDL2_image / SDL2_ttf**, and **libmpv / FFmpeg** — used inside the `devkitpro/devkita64` release build container for native `.nro` / sysmodule / overlay compilation.
+
+## Public Transit Integrations & Credits
+
+- **DBF / DB-Infoscreen (`db-fakedisplay`)** by **Daniel Friesel (derf)** —
+  [finalrewind.org/projects/db-fakedisplay](https://finalrewind.org/projects/db-fakedisplay/) ·
+  [dbf.finalrewind.org](https://dbf.finalrewind.org).
+  Provides departure-board JSON schemas, IRIS/EFA/HAFAS adapters, and station geolocation endpoints used by the self-hosted `dbf-transit` plugin.
+- **Bahn-Vorhersage** —
+  [bahnvorhersage.de](https://bahnvorhersage.de) ·
+  [gitlab.com/bahnvorhersage](https://gitlab.com/bahnvorhersage).
+  Provides the open-source routing/ML architecture, delay probability distributions, and transfer reliability scores used by the self-hosted `bahnvorhersage` plugin.
+- **ha-db_infoscreen** — [faserf.github.io/ha-db_infoscreen](https://faserf.github.io/ha-db_infoscreen/).
+  Home Assistant transit integration patterns and EFA/IRIS station handling.
+- **Google Maps** — Transit and walking directions deep-links are opened externally in Google Maps when explicitly tapped by the user.

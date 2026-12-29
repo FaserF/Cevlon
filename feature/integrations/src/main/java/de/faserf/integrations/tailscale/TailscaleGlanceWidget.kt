@@ -42,6 +42,8 @@ import kotlinx.coroutines.delay
 
 /** Modern M3 Glance AppWidget with vector shield icon, cached peer count, and one-tap VPN toggle. */
 class TailscaleGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val connected = TailscaleMonitor(context).checkVpnNow()
         val cfg = EcosystemConfigStore.get(context).current

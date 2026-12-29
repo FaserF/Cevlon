@@ -101,4 +101,55 @@ class ShortsHubControllerTest {
         ctrl.markLessLikeThis(sample)
         assertFalse(ctrl.uiState.value.feed.any { it.itemKey == sample.itemKey })
     }
+
+    @Test
+    fun `pauseActivePlayback invokes registered pause callback and clears cleanly`() {
+        val ctrl = createController()
+        var pauseCalls = 0
+        ctrl.registerActivePauseCallback { pauseCalls += 1 }
+        ctrl.pauseActivePlayback()
+        assertEquals(1, pauseCalls)
+
+        ctrl.registerActivePauseCallback(null)
+        ctrl.pauseActivePlayback()
+        assertEquals(1, pauseCalls)
+    }
+
+    @Test
+    fun `deep link pinned item stays at index 0 across rerankFeed`() {
+        val ctrl = createController()
+        val deepItem = ShortItem(
+            id = "deep1",
+            provider = ShortProvider.YOUTUBE,
+            externalId = "dQw4w9WgXcQ",
+            canonicalUrl = "https://www.youtube.com/shorts/dQw4w9WgXcQ",
+            title = "Deep linked short",
+            durationSec = 25,
+        )
+        val other = ShortItem(
+            id = "other1",
+            provider = ShortProvider.YOUTUBE,
+            externalId = "abcdefghijk",
+            canonicalUrl = "https://www.youtube.com/shorts/abcdefghijk",
+            title = "Other short",
+            hashtags = listOf("rust"),
+            durationSec = 30,
+        )
+        ctrl.boostTopic("rust")
+        val rawPoolField = ShortsHubController::class.java.getDeclaredField("rawPool").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        val rawPool = rawPoolField.get(ctrl) as MutableMap<String, ShortItem>
+        rawPool[other.itemKey] = other
+        rawPool[deepItem.itemKey] = deepItem
+
+        val pinnedField = ShortsHubController::class.java.getDeclaredField("pinnedDeepLinkKey").apply { isAccessible = true }
+        pinnedField.set(ctrl, deepItem.itemKey)
+
+        ctrl.rerankFeed()
+        assertEquals(deepItem.itemKey, ctrl.uiState.value.feed.firstOrNull()?.itemKey)
+
+        pinnedField.set(ctrl, null)
+        ctrl.rerankFeed()
+        assertEquals(other.itemKey, ctrl.uiState.value.feed.firstOrNull()?.itemKey)
+    }
 }

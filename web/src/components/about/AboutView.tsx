@@ -131,7 +131,7 @@ export function AboutView({ onNavigate }: { onNavigate?: (route: AppRouteId) => 
       : statsData.commit_id && statsData.commit_id !== "unknown"
         ? statsData.commit_id
         : "";
-  const docsUrl = `https://faserf.github.io/${repoSlug.split("/")[1] || "smarthome-launcher"}/`;
+  const docsUrl = `https://faserf.github.io/${repoSlug.split("/")[1] || "Cevlon"}/`;
   const origin = typeof window !== "undefined" ? window.location.origin : "";
 
   const platforms = [

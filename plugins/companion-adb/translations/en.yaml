@@ -1,0 +1,4 @@
+configuration:
+  enabled:
+    name: "Enable Companion ADB Bridge"
+    description: "Enable paired device tracking and remote key dispatch."

@@ -3,7 +3,7 @@ package de.faserf.appstore
 
 /**
  * Abstracted bridge over optional `com.auroraoss:gplayapi` dependency so builds remain
- * resilient when compiled with `-Psmarthomelauncher.enableGplayApi=false`.
+ * resilient when compiled with `-Pcevlon.enableGplayApi=false`.
  */
 interface GPlayApiBridge {
     val compiledIn: Boolean

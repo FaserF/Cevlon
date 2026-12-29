@@ -35,7 +35,19 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
+import app.flick.tv.home.LocalTvInlinePreviewCoordinator
+import app.flick.tv.home.TvPreviewPlayerBinding
+import app.flick.tv.home.rememberTvInlinePreviewCoordinator
+import app.flick.tv.home.resolveTvInlinePreview
+import de.faserf.tvui.preview.TvActivePreviewState
+import de.faserf.tvui.preview.TvInlinePreviewCoordinator
+import de.faserf.tvui.preview.TvInlinePreviewExpandableCover
+import de.faserf.tvui.preview.TvPreviewSurfaceKind
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,6 +87,11 @@ fun PluginShelvesSection(
 ) {
     val nonEmpty = shelves.filter { it.items.isNotEmpty() }
     if (nonEmpty.isEmpty()) return
+    val previewCoordinator = if (isTv) {
+        LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
+    } else null
+    val previewState = previewCoordinator?.state?.collectAsState()?.value ?: TvActivePreviewState()
+    val context = LocalContext.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         nonEmpty.forEach { shelf ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -94,7 +111,14 @@ fun PluginShelvesSection(
                             item = item,
                             isTv = isTv,
                             isSquareIcon = shelf.id == "app_store_featured",
-                            onClick = { item.deepLink?.takeIf { it.isNotBlank() }?.let(onOpenDeepLink) },
+                            previewCoordinator = previewCoordinator,
+                            previewState = previewState,
+                            onClick = {
+                                val base = item.deepLink?.takeIf { it.isNotBlank() } ?: return@PluginShelfCard
+                                val nextLink = previewCoordinator?.buildContinueDeepLink(base, item.id) ?: base
+                                previewCoordinator?.onOverlayOrBackground()
+                                onOpenDeepLink(nextLink)
+                            },
                         )
                     }
                 }
@@ -104,16 +128,47 @@ fun PluginShelvesSection(
 }
 
 @Composable
-private fun PluginShelfCard(item: PluginShelfItem, isTv: Boolean, isSquareIcon: Boolean = false, onClick: () -> Unit) {
+private fun PluginShelfCard(
+    item: PluginShelfItem,
+    isTv: Boolean,
+    isSquareIcon: Boolean = false,
+    previewCoordinator: TvInlinePreviewCoordinator? = null,
+    previewState: TvActivePreviewState = TvActivePreviewState(),
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
     val hasImage = !item.imageUrl.isNullOrBlank()
     val cardW = if (isTv) 188.dp else if (hasImage) 156.dp else 168.dp
     val imgH = if (isTv) 104.dp else 84.dp
+    var focused by remember { mutableStateOf(false) }
+    val ecoCfg = remember(context) {
+        (context.applicationContext as? FlickApplication)?.ecosystem?.configStore?.current
+    }
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(24.dp),
         color = Color(0xBA0F172A),
         border = BorderStroke(1.dp, Color(0x24FFFFFF)),
-        modifier = Modifier.width(cardW),
+        modifier = Modifier.width(cardW).onFocusChanged { fs ->
+            val f = fs.isFocused || fs.hasFocus
+            focused = f
+            if (isTv && previewCoordinator != null && hasImage && !isSquareIcon) {
+                val link = item.deepLink.orEmpty()
+                val supportsPreview = link.contains("cinema") || link.contains("video")
+                if (f && supportsPreview && ecoCfg?.tvInlinePreviewEnabled == true) {
+                    previewCoordinator.onItemFocused(item.id, TvPreviewSurfaceKind.SHELF_COVER) {
+                        resolveTvInlinePreview(
+                            context = context,
+                            itemId = item.id,
+                            sourcePlugin = if (link.contains("cinema")) "jellyfin" else "video-hub",
+                            maxHeight = ecoCfg.tvInlinePreviewMaxHeight,
+                        )
+                    }
+                } else if (!f) {
+                    previewCoordinator.onItemBlurred(item.id)
+                }
+            }
+        },
     ) {
         Column {
             if (hasImage) {
@@ -137,6 +192,25 @@ private fun PluginShelfCard(item: PluginShelfItem, isTv: Boolean, isSquareIcon: 
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }
+                    } else if (isTv && previewCoordinator != null) {
+                        TvInlinePreviewExpandableCover(
+                            focused = focused,
+                            previewState = previewState,
+                            itemId = item.id,
+                            modifier = Modifier.fillMaxSize(),
+                            onProgress = { pos, dur, playing, buf -> previewCoordinator.onPlaybackPosition(item.id, pos, dur, playing, buf) },
+                            artworkSlot = {
+                                AsyncImage(
+                                    model = item.imageUrl,
+                                    contentDescription = item.title,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            },
+                            videoPlayerSlot = { st, onProg ->
+                                TvPreviewPlayerBinding(st, ecoCfg?.tvInlinePreviewMaxHeight ?: 720, onProg, Modifier.fillMaxSize())
+                            },
+                        )
                     } else {
                         AsyncImage(
                             model = item.imageUrl,

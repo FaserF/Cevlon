@@ -51,7 +51,7 @@ Built with **React 19**, **TypeScript**, **Vite**, **Tailwind CSS v4**, and `@fa
 | **Hermes AI** | `HermesView.tsx` | Multi-thread AI chat & specialist workspaces |
 | **Comms** | `CommsView.tsx` | Notifications, unified messages & WebRTC call controls |
 | **Antigravity** | `AntigravityView.tsx` | Agent monitoring & showcase card |
-| **Plugins & Sync** | `PluginsSyncView.tsx` | All 69 modular plugins (`v2.1`, incl. core system & opt-in badges), audio extensions & fleet sync management |
+| **Plugins & Sync** | `PluginsSyncView.tsx` | All 78 modular plugins (`v2.1`, incl. core system & opt-in badges), audio extensions & fleet sync management |
 | **Generic PWA Apps** | `PwaAppsPanel.tsx` | Install, pin, and launch arbitrary web apps as first-class tiles across all 4 platforms |
 | **Morphe (Opt-In)** | `MorpheAppsPanel.tsx` | Video patcher status, catalog, build runs & Android relay handoff (`MORPHE_ENABLED`) |
 | **SwitchCraft (Opt-In)** | `switchcraft/SwitchCraftView.tsx` | Windows installer analyzer, silent switches, Intune/Exchange, WinGet & Windows relay (`SWITCHCRAFT_ENABLED`) |

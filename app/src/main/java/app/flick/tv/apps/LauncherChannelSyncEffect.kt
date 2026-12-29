@@ -25,29 +25,32 @@ internal fun SyncLauncherPreviewChannels(
     videoRecommended: List<VideoHubItem>,
     recentMusicTracks: List<PlaybackTrack>,
 ) {
-    LaunchedEffect(jellyfinRecs.map { it.id }, jellyfinClientPkg) {
-        if (jellyfinRecs.isNotEmpty()) LauncherChannelPublisher.syncJellyfinRecommendations(context, jellyfinRecs, jellyfinClientPkg)
+    val jfSig = androidx.compose.runtime.remember(jellyfinRecs, jellyfinClientPkg) { "$jellyfinClientPkg|" + jellyfinRecs.joinToString(",") { it.id } }
+    val feedSig = androidx.compose.runtime.remember(smartFeed) { smartFeed.joinToString(",") { "${it.id}:${it.title}" } }
+    val cwSig = androidx.compose.runtime.remember(continueItems) { continueItems.joinToString(",") { "${it.id}:${it.progress}" } }
+    val seerrSig = androidx.compose.runtime.remember(seerrTrending) { seerrTrending.joinToString(",") { "${it.mediaType}:${it.id}" } }
+    val subSig = androidx.compose.runtime.remember(videoSubscriptions) { videoSubscriptions.joinToString(",") { it.id } }
+    val recSig = androidx.compose.runtime.remember(videoRecommended) { videoRecommended.joinToString(",") { it.id } }
+    val musicSig = androidx.compose.runtime.remember(recentMusicTracks) { recentMusicTracks.joinToString(",") { "${it.source}:${it.id}" } }
+    LaunchedEffect(jfSig) {
+        if (jellyfinRecs.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncJellyfinRecommendations(context, jellyfinRecs, jellyfinClientPkg) }
     }
-    LaunchedEffect(smartFeed.map { "${it.id}:${it.title}" }) {
-        if (smartFeed.isNotEmpty()) LauncherChannelPublisher.sync(context, smartFeed)
+    LaunchedEffect(feedSig) {
+        if (smartFeed.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.sync(context, smartFeed) }
     }
-    LaunchedEffect(continueItems.map { "${it.id}:${it.progress}" }) {
-        if (continueItems.isNotEmpty()) LauncherChannelPublisher.syncContinueWatching(context, continueItems)
+    LaunchedEffect(cwSig) {
+        if (continueItems.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncContinueWatching(context, continueItems) }
     }
-    LaunchedEffect(seerrTrending.map { "${it.mediaType}:${it.id}" }) {
-        if (seerrTrending.isNotEmpty()) LauncherChannelPublisher.syncSeerrTrending(context, seerrTrending)
+    LaunchedEffect(seerrSig) {
+        if (seerrTrending.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncSeerrTrending(context, seerrTrending) }
     }
-    LaunchedEffect(videoSubscriptions.map { it.id }) {
-        if (videoSubscriptions.isNotEmpty()) {
-            LauncherChannelPublisher.syncVideoFeed(context, LauncherChannelPublisher.ID_VIDEO_SUBS, "Subscriptions · Video", videoSubscriptions)
-        }
+    LaunchedEffect(subSig) {
+        if (videoSubscriptions.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncVideoFeed(context, LauncherChannelPublisher.ID_VIDEO_SUBS, "Subscriptions · Video", videoSubscriptions) }
     }
-    LaunchedEffect(videoRecommended.map { it.id }) {
-        if (videoRecommended.isNotEmpty()) {
-            LauncherChannelPublisher.syncVideoFeed(context, LauncherChannelPublisher.ID_VIDEO_RECS, "Recommended · Video", videoRecommended)
-        }
+    LaunchedEffect(recSig) {
+        if (videoRecommended.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncVideoFeed(context, LauncherChannelPublisher.ID_VIDEO_RECS, "Recommended · Video", videoRecommended) }
     }
-    LaunchedEffect(recentMusicTracks.map { "${it.source}:${it.id}" }) {
-        if (recentMusicTracks.isNotEmpty()) LauncherChannelPublisher.syncMusic(context, recentMusicTracks)
+    LaunchedEffect(musicSig) {
+        if (recentMusicTracks.isNotEmpty()) { kotlinx.coroutines.delay(600L); LauncherChannelPublisher.syncMusic(context, recentMusicTracks) }
     }
 }

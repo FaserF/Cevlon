@@ -12,14 +12,16 @@ from urllib.parse import quote
 
 import httpx
 from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import RedirectResponse
 
 from .auth import AuthPrincipal
 from .routes_video_sync import (
     read_user_subscription_channel_ids,
     read_youtube_oauth_session,
 )
+from .video_proxy import build_preview_metadata
 from .video_proxy_helpers import extract_video_id, normalize_piped_item
-from .video_ytdlp_resolver import fetch_feed_ytdlp, search_ytdlp
+from .video_ytdlp_resolver import fetch_feed_ytdlp, resolve_video_ytdlp, search_ytdlp
 from .youtube_jellyfin_adapter import resolve_youtube_backend, try_plugin_search
 
 _LOGGER = logging.getLogger("media_hub.video_feed_routes")
@@ -42,16 +44,41 @@ def attach_video_feed_routes(
 
     @router.get("/preview", dependencies=user_auth)
     @router.get("/preview/{video_id}", dependencies=user_auth)
-    async def video_preview(id: str = Query(""), video_id: str = "") -> dict[str, Any]:
+    async def video_preview(
+        id: str = Query(""),
+        video_id: str = "",
+        format: str = Query(""),
+    ) -> Any:
         vid = extract_video_id(video_id or id)
         if not vid:
             raise HTTPException(status_code=400, detail="Invalid video identifier")
         frames = [f"https://i.ytimg.com/vi/{vid}/{name}" for name in ("hq1.jpg", "hq2.jpg", "hq3.jpg", "hqdefault.jpg")]
+        opts = getattr(state, "options", None) or {}
+        resolved = await resolve_video_ytdlp(
+            vid,
+            audio_only=False,
+            max_height=720,
+            pot_base_url=str(opts.get("bgutil_pot_base_url") or ""),
+        )
+        meta = build_preview_metadata(
+            vid,
+            title=str((resolved or {}).get("title") or ""),
+            channel_name=str((resolved or {}).get("channel_name") or ""),
+            duration_ms=int((resolved or {}).get("duration_ms") or 0),
+            stream_url=str((resolved or {}).get("url") or ""),
+            formats=(resolved or {}).get("formats"),
+        )
+        preview_stream_url = str(meta.get("preview_stream_url") or "")
+        if format.strip().lower() != "json":
+            if preview_stream_url:
+                return RedirectResponse(url=preview_stream_url, status_code=302)
+            raise HTTPException(status_code=404, detail="No playable preview stream available")
         return {
             "ok": True,
             "video_id": vid,
             "videoId": vid,
-            "kind": "storyboard",
+            "kind": "stream" if preview_stream_url else "storyboard",
+            "preview_stream_url": preview_stream_url,
             "thumbnail_url": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
             "frames": frames,
             "fallbackFrameUrls": frames,

@@ -41,6 +41,7 @@ import de.faserf.desktop.shell.FaserfScrollableLazyColumn
 import de.faserf.desktop.shell.LocalFaserfPalette
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import de.faserf.desktop.i18n.tr
 
 @Composable
 internal fun DesktopTemplatesAndAiTab(
@@ -60,12 +61,12 @@ internal fun DesktopTemplatesAndAiTab(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = palette.accent)
-                        Text("Hermes AI Routine Generator", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = palette.text)
+                        Text(tr("desk_ui_hermes_routine_gen"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = palette.text)
                     }
                     OutlinedTextField(
                         value = prompt,
                         onValueChange = { prompt = it },
-                        placeholder = { Text("e.g. Start cinema evening with Ambilight, cinema EQ, and dim living room lights") },
+                        placeholder = { Text(tr("desk_ui_routine_prompt_hint")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -98,7 +99,7 @@ internal fun DesktopTemplatesAndAiTab(
                         Text(preset.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = palette.text)
                         Text(DesktopRoutineFormatter.formatRuleSummary(preset), style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
                     }
-                    OutlinedButton(onClick = { onAddRule(preset.copy(enabled = true), "template") }) { Text("Use Template") }
+                    OutlinedButton(onClick = { onAddRule(preset.copy(enabled = true), "template") }) { Text(tr("desk_ui_use_template")) }
                 }
             }
         }
@@ -123,16 +124,16 @@ internal fun DesktopHealthAndLogsTab(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Fleet Sync Health", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = palette.text)
+                    Text(tr("desk_ui_fleet_sync_health"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = palette.text)
                     Text("${syncState.statusText} · $ruleCount rules loaded", style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
                 }
-                OutlinedButton(onClick = onPull) { Text("Pull") }
-                Button(onClick = onPush) { Text("Push Sync") }
+                OutlinedButton(onClick = onPull) { Text(tr("desk_ho_pull")) }
+                Button(onClick = onPush) { Text(tr("desk_ui_push_sync")) }
             }
         }
-        Text("Execution Log", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = palette.text)
+        Text(tr("desk_ui_execution_log"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = palette.text)
         if (logs.isEmpty()) {
-            Text("No test runs yet. Click Test Run on any routine to verify against the hub API.", style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
+            Text(tr("desk_ui_no_test_runs"), style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
         } else {
             FaserfScrollableLazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(logs, key = { it.id }) { log ->
@@ -207,13 +208,13 @@ internal fun NewDesktopRoutineDialog(
     var preset by remember { mutableStateOf("cinema") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Routine", fontWeight = FontWeight.SemiBold) },
+        title = { Text(tr("desk_ui_new_routine"), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Routine Name") },
+                    label = { Text(tr("desk_ui_routine_name")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -240,8 +241,8 @@ internal fun NewDesktopRoutineDialog(
                         ),
                     )
                 },
-            ) { Text("Create") }
+            ) { Text(tr("desk_pl_create")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("desk_cancel")) } },
     )
 }

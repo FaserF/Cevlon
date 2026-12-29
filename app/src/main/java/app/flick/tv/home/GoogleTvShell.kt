@@ -253,7 +253,7 @@ fun GoogleTvTopTabs(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
-                .padding(horizontal = 36.dp, vertical = 10.dp)
+                .padding(horizontal = 24.dp, vertical = 10.dp)
                 .onFocusChanged { headerHasFocus = it.hasFocus }
                 .onPreviewKeyEvent { event ->
                     if (
@@ -268,7 +268,7 @@ fun GoogleTvTopTabs(
                     } else false
                 }
                 .focusRestorer { displayedActiveRequester },
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Far-left Search button (Google TV placement next to Start / Media).
@@ -294,7 +294,7 @@ fun GoogleTvTopTabs(
                             m.horizontalFadingEdges(stripState, startFade = 10.dp, endFade = 10.dp)
                         } else m
                     },
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 itemsIndexed(
@@ -356,7 +356,7 @@ fun GoogleTvTopTabs(
                             scale = ClickableSurfaceDefaults.scale(focusedScale = 1.0f),
                         ) {
                             Row(
-                                modifier = Modifier.height(36.dp).padding(horizontal = 11.dp),
+                                modifier = Modifier.height(36.dp).padding(horizontal = 9.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
                             ) {
@@ -449,7 +449,7 @@ fun GoogleTvTopTabs(
                 }
                 MinimalIconButton(icon = Icons.Default.Settings, desc = "Settings", onClick = onOpenSettings)
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(4.dp))
             HomeClockHeader(clock24 = clock24, showWeather = showWeather, weather = weather, horizontalAlignment = Alignment.End)
         }
         // Contextual inline Media sub-bar when inside the grouped Media Hub.

@@ -110,8 +110,8 @@ showcase_tabs:
         - 9 built-in ecosystem connectors + OS Share Sheet target
         - 8 Quick Settings Tiles & 6 Glance Home Widgets
         - Real unconfigured ADB capture with zero private data
-      light_image: docs/assets/screenshots/phone-integrations.png
-      dark_image: docs/assets/screenshots/phone-integrations.png
+      light_image: docs/assets/screenshots/phone-integrations.webp
+      dark_image: docs/assets/screenshots/phone-integrations.webp
       image_alt: Cevlon Android Phone Integrations Hub
     - id: tv-ha
       label: Home Assistant
@@ -134,10 +134,10 @@ showcase_tabs:
       subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
       bullets:
         - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 69 modular plugins & AI Studio
+        - Unified Store with 78 modular plugins & AI Studio
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
-      light_image: docs/assets/screenshots/phone-hermes-apps.png
-      dark_image: docs/assets/screenshots/phone-hermes-apps.png
+      light_image: docs/assets/screenshots/phone-hermes-apps.webp
+      dark_image: docs/assets/screenshots/phone-hermes-apps.webp
       image_alt: Cevlon Hermes Virtual Apps grid on Android Phone
     - id: phone-remote
       label: TV Remote & ADB
@@ -149,8 +149,8 @@ showcase_tabs:
         - D-Pad, Touchpad, Pointer, Gamepad & Keyboard
         - Screen/Audio Cast, file browser & guarded ADB shell
         - Undoable debloat protection for critical TV packages
-      light_image: docs/assets/screenshots/phone-tv-remote.png
-      dark_image: docs/assets/screenshots/phone-tv-remote.png
+      light_image: docs/assets/screenshots/phone-tv-remote.webp
+      dark_image: docs/assets/screenshots/phone-tv-remote.webp
       image_alt: Cevlon TV Remote screen on Android Phone
     - id: web-media
       label: Web Hub
@@ -196,8 +196,8 @@ bento:
       body: Isolated :player process with 13 GLSL shaders (Anime4K, ArtCNN, NVScaler), HDR10/HLG/Dolby Vision, AFR, Jellyfin/Emby, Live TV EPG, Seerr, Spotify/YT Music/SoundCloud/Radio & SponsorBlock.
       icon: video
       col_span: 6
-      light_image: docs/assets/screenshots/phone-store-plugins.png
-      dark_image: docs/assets/screenshots/phone-store-plugins.png
+      light_image: docs/assets/screenshots/phone-store-plugins.webp
+      dark_image: docs/assets/screenshots/phone-store-plugins.webp
       image_alt: Cevlon Store and official built-in plugins
     - eyebrow: Video & Messaging
       title: 4-Tier Video Bridge, Shorts & Messages

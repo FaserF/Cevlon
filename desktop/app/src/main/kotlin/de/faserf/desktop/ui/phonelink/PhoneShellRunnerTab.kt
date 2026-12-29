@@ -48,6 +48,7 @@ import de.faserf.desktop.ui.copyTextToDesktopClipboard
 import de.faserf.desktop.ui.desktopContextMenuItems
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import de.faserf.desktop.i18n.tr
 
 private val ShellPresets = listOf(
     "Model" to "getprop ro.product.model",
@@ -85,7 +86,7 @@ fun PhoneMediaControlsTab(
     ) {
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Volume & Brightness", fontWeight = FontWeight.SemiBold, color = palette.text)
+                Text(tr("desk_ui_volume_brightness"), fontWeight = FontWeight.SemiBold, color = palette.text)
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TooltipIconButton(Icons.Default.VolumeDown, "Volume Down", { sendMedia("volume_down", "VOLUME_DOWN") })
                     Slider(
@@ -105,7 +106,7 @@ fun PhoneMediaControlsTab(
                     TooltipIconButton(Icons.Default.VolumeOff, "Mute / Unmute", { sendMedia("mute", "VOLUME_MUTE") })
                 }
                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Brightness", style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
+                    Text(tr("desk_ui_brightness"), style = MaterialTheme.typography.bodySmall, color = palette.textMuted)
                     Slider(
                         value = brightnessPct,
                         onValueChange = { brightnessPct = it },
@@ -125,7 +126,7 @@ fun PhoneMediaControlsTab(
 
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Media Transport", fontWeight = FontWeight.SemiBold, color = palette.text)
+                Text(tr("desk_ui_media_transport"), fontWeight = FontWeight.SemiBold, color = palette.text)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TooltipIconButton(Icons.Default.SkipPrevious, "Previous Track", { sendMedia("previous", "MEDIA_PREVIOUS") })
                     TooltipIconButton(Icons.Default.PlayArrow, "Play / Pause", { sendMedia("play_pause", "MEDIA_PLAY_PAUSE") })
@@ -133,15 +134,15 @@ fun PhoneMediaControlsTab(
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
                         onClick = { scope.launch { client.sendRpc("set_ringer", JSONObject().put("mode", "normal")); feedback = "Ringer: Normal" } },
-                    ) { Text("Ring") }
+                    ) { Text(tr("desk_pl_ring")) }
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
                         onClick = { scope.launch { client.sendRpc("set_ringer", JSONObject().put("mode", "vibrate")); feedback = "Ringer: Vibrate" } },
-                    ) { Text("Vibrate") }
+                    ) { Text(tr("desk_pl_vibrate")) }
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
                         onClick = { scope.launch { client.sendRpc("set_ringer", JSONObject().put("mode", "silent")); feedback = "Ringer: Silent" } },
-                    ) { Text("Silent") }
+                    ) { Text(tr("desk_pl_silent")) }
                 }
             }
         }
@@ -194,7 +195,7 @@ fun PhoneShellRunnerTab(client: DesktopPhoneLinkClient) {
             OutlinedTextField(
                 value = command,
                 onValueChange = { command = it },
-                label = { Text("Companion / ADB Shell Command") },
+                label = { Text(tr("desk_ui_companion_adb_cmd")) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )

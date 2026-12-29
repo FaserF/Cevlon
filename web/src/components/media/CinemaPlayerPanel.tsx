@@ -13,26 +13,18 @@ import {
 } from "../../media/cinemaApi";
 import { formatDurationSec } from "../../media/videoTypes";
 import { CINEMA_QUALITY_OPTIONS, CinemaTrackControls } from "./CinemaTrackControls";
+import { useAdaptiveMediaAttach, useVideoPlayerShortcuts } from "./useVideoPlayerMedia";
 
 export interface CinemaPlayerPanelProps {
   item: CinemaItem;
   playback: CinemaPlaybackInfo | null;
   loading: boolean;
   serverId?: string;
+  startMs?: number;
   watchParty?: WatchPartyRoom | null;
   onSyncWatchParty?: (patch: { position_ms: number; is_playing: boolean; playback_rate?: number }) => void;
   onHandoff?: (payload: UniversalHandoffPayload) => void;
   onClose: () => void;
-}
-
-interface RuntimeHls {
-  loadSource(url: string): void;
-  attachMedia(el: HTMLMediaElement): void;
-  destroy(): void;
-}
-interface RuntimeHlsCtor {
-  isSupported(): boolean;
-  new (): RuntimeHls;
 }
 
 function ticksToSec(ticks?: number): number {
@@ -44,6 +36,7 @@ export function CinemaPlayerPanel({
   playback,
   loading,
   serverId = "",
+  startMs = 0,
   watchParty,
   onSyncWatchParty,
   onHandoff,
@@ -51,7 +44,8 @@ export function CinemaPlayerPanel({
 }: CinemaPlayerPanelProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const lastReportRef = useRef(0);
-  const [currentSec, setCurrentSec] = useState(ticksToSec(item.position_ticks));
+  const initialStartSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
+  const [currentSec, setCurrentSec] = useState(initialStartSec);
   const [durationSec, setDurationSec] = useState(ticksToSec(item.runtime_ticks));
   const [quality, setQuality] = useState<string>("direct");
   const [audioIdx, setAudioIdx] = useState<string>("");
@@ -126,51 +120,6 @@ export function CinemaPlayerPanel({
     return `${base}${base.includes("?") ? "&" : "?"}${suffix}`;
   }, [playback, item, quality, audioIdx]);
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !resolvedUrl) return;
-    const isHls = resolvedUrl.includes(".m3u8");
-    const nativeHls = Boolean(el.canPlayType("application/vnd.apple.mpegurl"));
-    const HlsCtor = (window as unknown as { Hls?: RuntimeHlsCtor }).Hls;
-    if (isHls && !nativeHls && HlsCtor?.isSupported()) {
-      const hls = new HlsCtor();
-      hls.loadSource(resolvedUrl);
-      hls.attachMedia(el);
-      return () => hls.destroy();
-    }
-    el.src = resolvedUrl;
-    return undefined;
-  }, [resolvedUrl]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const el = videoRef.current;
-      if (!el) return;
-      if (e.key === " ") {
-        e.preventDefault();
-        if (el.paused) void el.play().catch(() => undefined);
-        else el.pause();
-      } else if (e.key === "f" || e.key === "F") {
-        void el.requestFullscreen?.().catch(() => undefined);
-      } else if (e.key === "m" || e.key === "M") {
-        el.muted = !el.muted;
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        seekTo(el.currentTime - 10);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        seekTo(el.currentTime + 10);
-      } else if ((e.key === "c" || e.key === "C") && subtitleStreams.length > 0) {
-        const ids = ["off", ...subtitleStreams.map((s, i) => String(s.Index ?? s.index ?? i))];
-        setSubIdx((prev) => ids[(ids.indexOf(prev) + 1) % ids.length]);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [subtitleStreams, watchParty, onSyncWatchParty]);
-
   const seekTo = (sec: number) => {
     const clamped = Math.max(0, sec);
     const el = videoRef.current;
@@ -180,6 +129,22 @@ export function CinemaPlayerPanel({
       onSyncWatchParty({ position_ms: Math.round(clamped * 1000), is_playing: Boolean(el && !el.paused) });
     }
   };
+
+  useAdaptiveMediaAttach(videoRef, {
+    url: resolvedUrl,
+    kind: resolvedUrl.includes(".m3u8") ? "hls" : resolvedUrl ? "progressive" : "none",
+  });
+
+  useVideoPlayerShortcuts(videoRef, {
+    onSeek: seekTo,
+    onCycleCaptions:
+      subtitleStreams.length > 0
+        ? () => {
+            const ids = ["off", ...subtitleStreams.map((s, i) => String(s.Index ?? s.index ?? i))];
+            setSubIdx((prev) => ids[(ids.indexOf(prev) + 1) % ids.length]);
+          }
+        : undefined,
+  });
 
   const emitPlaystate = (action: "start" | "progress" | "stop", paused = false) => {
     void reportCinemaPlaystate(
@@ -345,9 +310,9 @@ export function CinemaPlayerPanel({
             style={{ transform: zoomPercent === 100 ? undefined : `scale(${zoomPercent / 100})` }}
             onLoadedMetadata={() => {
               const el = videoRef.current;
-              const startSec = ticksToSec(item.position_ticks);
+              const startSec = startMs > 0 ? Math.floor(startMs / 1000) : ticksToSec(item.position_ticks);
               if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && startSec > 2) el.currentTime = startSec;
+              if (el && startSec > 0) el.currentTime = startSec;
             }}
             onTimeUpdate={handleTimeUpdate}
             className="h-full w-full object-contain"

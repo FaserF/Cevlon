@@ -14,12 +14,25 @@ private const val WEATHER_CACHE_PREFS = "faserf_weather_cache_v1"
 private const val KEY_JSON = "last_reading_json"
 private const val KEY_AT_MS = "last_reading_at_ms"
 
+internal fun computeInitialWeatherDelayMs(
+    lastUpdatedAtMs: Long,
+    nowMs: Long = System.currentTimeMillis(),
+    intervalMs: Long = RefreshIntervalMillis,
+): Long {
+    if (lastUpdatedAtMs <= 0L) return 0L
+    val ageMs = nowMs - lastUpdatedAtMs
+    return if (ageMs in 0L until intervalMs) (intervalMs - ageMs) else 0L
+}
+
 /** Retries temporary failures with backoff while retaining the last successful reading and reporting errors. */
 internal suspend fun refreshWeather(
     load: suspend () -> WeatherReading,
     onReading: (WeatherReading) -> Unit,
     onError: (String?) -> Unit = {},
+    initialLastUpdatedAtMs: Long = 0L,
 ) {
+    val initialWaitMs = computeInitialWeatherDelayMs(initialLastUpdatedAtMs)
+    if (initialWaitMs > 0L) delay(initialWaitMs)
     var retryMillis = FirstRetryMillis
     while (true) {
         app.flick.tv.platform.TvIdlePowerController.awaitActive()
@@ -58,6 +71,8 @@ internal object WeatherReadingCache {
             .putString(KEY_JSON, obj.toString())
             .putLong(KEY_AT_MS, savedAtMs)
             .apply()
+        app.flick.tv.home.WidgetStructuredPersistence.saveWeather(context, "default", reading, savedAtMs)
+        app.flick.tv.widgets.glance.requestGlanceWeatherUpdate(context)
     }
 
     fun load(context: Context): Pair<WeatherReading, Long>? = runCatching {

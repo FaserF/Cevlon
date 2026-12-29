@@ -27,7 +27,7 @@
         <service
             android:name="de.faserf.hamqtt.LauncherNotificationListenerService"
             android:exported="true"
-            android:label="Launcher Media &amp; Notification Sync"
+            android:label="Cevlon Media &amp; Notification Sync"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
@@ -57,13 +57,6 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
-
-        <activity
-            android:name="de.faserf.hamqtt.companion.TvCastReceiverActivity"
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen" />
 
         <receiver
             android:name="de.faserf.hamqtt.MqttBootReceiver"
@@ -113,7 +106,7 @@
         <service
             android:name="de.faserf.hamqtt.controls.SmartHomeControlsProviderService"
             android:exported="true"
-            android:label="SmartHome &amp; Routines"
+            android:label="Cevlon Smart Home &amp; Routines"
             android:permission="android.permission.BIND_CONTROLS">
             <intent-filter>
                 <action android:name="android.service.controls.ControlsProviderService" />

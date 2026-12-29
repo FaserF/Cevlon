@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Radio & Lyrics"
+    description: "Enable radio favorites and synchronized lyrics preferences."
+  lyrics_provider:
+    name: "Lyrics Provider"
+    description: "Default provider identifier for synchronized lyrics (lrclib, builtin, none)."

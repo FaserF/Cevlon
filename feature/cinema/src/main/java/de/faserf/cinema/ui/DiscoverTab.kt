@@ -58,6 +58,8 @@ import de.faserf.cinemaproto.api.MediaItem
 import de.faserf.cinemaproto.api.MediaSortBy
 import de.faserf.cinemaproto.api.MediaSortOrder
 import de.faserf.common.FaserfLogger
+import de.faserf.recommendation.RecommendationCandidate
+import de.faserf.recommendation.StreamHubRecommendationClient
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -76,16 +78,19 @@ fun DiscoverTab(
     onConnectServer: (() -> Unit)? = null,
     onOpenDownloads: (() -> Unit)? = null,
     hideContinueWatching: Boolean = false,
+    headerContent: (@Composable () -> Unit)? = null,
 ) {
     val vault by coordinator.vaultManager.vault.collectAsState()
     var continueWatching by remember { mutableStateOf<List<DeduplicatedItem<MediaItem>>>(emptyList()) }
     var nextUp by remember { mutableStateOf<List<DeduplicatedItem<MediaItem>>>(emptyList()) }
     var recommendations by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var streamHubPicks by remember { mutableStateOf<List<RecommendationCandidate>>(emptyList()) }
+    var selectedPresetId by remember { mutableStateOf("all") }
     var suggestarrFeed by remember { mutableStateOf<List<SuggestarrFeedItem>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
     var multiCopyDialog by remember { mutableStateOf<DeduplicatedItem<MediaItem>?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size) {
+    LaunchedEffect(vault.activeServerId, vault.activeServer?.primaryBaseUrl, vault.activeServer?.token, vault.activeServer?.userId, vault.servers.size) {
         if (vault.servers.isEmpty()) {
             isLoading = false
             return@LaunchedEffect
@@ -115,9 +120,31 @@ fun DiscoverTab(
                             .getOrDefault(emptyList())
                     }.orEmpty()
                 }
+                val shDef = async {
+                    val srv = vault.activeServer
+                    val uid = srv?.userId?.takeIf { it.isNotBlank() }
+                    val tok = srv?.token?.takeIf { it.isNotBlank() }
+                    val base = srv?.primaryBaseUrl?.takeIf { it.isNotBlank() }
+                    if (base != null && uid != null && tok != null) {
+                        withTimeoutOrNull(3_000L) {
+                            runCatching {
+                                StreamHubRecommendationClient().fetchEveningFeed(
+                                    baseUrl = base,
+                                    userId = uid,
+                                    presetId = "all",
+                                    count = 24,
+                                    apiToken = tok,
+                                ).getOrNull()?.items.orEmpty()
+                            }.getOrDefault(emptyList())
+                        }.orEmpty()
+                    } else {
+                        emptyList()
+                    }
+                }
                 continueWatching = cwDef?.await().orEmpty()
                 nextUp = nextDef.await()
                 recommendations = recDef.await()
+                streamHubPicks = shDef.await()
                 suggestarrFeed = sugDef.await()
             }
         } catch (ex: CancellationException) {
@@ -149,6 +176,11 @@ fun DiscoverTab(
         contentPadding = PaddingValues(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        if (headerContent != null) {
+            item(key = "discover_external_header") {
+                headerContent()
+            }
+        }
         if (!hideContinueWatching) {
             hero?.let { spotlight ->
                 item {
@@ -185,6 +217,34 @@ fun DiscoverTab(
                         CinemaPosterCard(item = entry.primary, onClick = { onOpenItem(entry.primary) })
                     }
                 }
+            }
+        }
+
+        if (streamHubPicks.isNotEmpty()) {
+            item(key = "streamhub_evening_picks") {
+                val activeServerId = vault.activeServer?.id.orEmpty()
+                val activeServerKind = vault.activeServer?.kind ?: de.faserf.cinemaproto.vault.MediaServerKind.JELLYFIN
+                DiscoverStreamHubSection(
+                    candidates = streamHubPicks,
+                    selectedPresetId = selectedPresetId,
+                    onSelectPreset = { selectedPresetId = it },
+                    onOpenCandidate = { cand ->
+                        if (cand.isLocalLibrary && cand.id.isNotBlank()) {
+                            onOpenItem(
+                                MediaItem(
+                                    id = cand.id,
+                                    serverId = activeServerId,
+                                    serverKind = activeServerKind,
+                                    name = cand.title,
+                                    type = if (cand.mediaType.equals("movie", true)) "Movie" else "Series",
+                                    productionYear = cand.year,
+                                    communityRating = cand.rating,
+                                    overview = cand.reason.ifBlank { null },
+                                ),
+                            )
+                        }
+                    },
+                )
             }
         }
 

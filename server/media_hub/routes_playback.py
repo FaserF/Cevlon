@@ -13,6 +13,7 @@ from pydantic import BaseModel
 
 from .audio_pipeline import MIME_TYPES
 from .auth import AuthPrincipal
+from .cinema_watch_party import configured_cinema_servers
 from .download_pipeline import (
     build_ffmpeg_remux_args,
     build_tag_pipeline_metadata,
@@ -28,6 +29,7 @@ from .music_spotify_bridge import (
     resolve_music_fallback_async as _resolve_music_fallback_async,
 )
 from .source_waterfall import SourceCandidate, resolve_waterfall_async
+from .stream_helpers import assert_safe_public_url as _assert_safe_public_url
 from .stream_helpers import cache_stream_headers as _cache_stream_headers
 from .stream_helpers import get_cached_stream_headers as _get_cached_stream_headers
 from .stream_helpers import is_hls_url as _is_hls_url
@@ -221,12 +223,15 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
             _cache_stream_headers(url, res.get("headers"))
         return {"url": url, "result": res if isinstance(res, dict) else {}}
 
-    @router.get("/api/v1/stream/proxy", dependencies=user_auth)
-    async def proxy_audio_stream(url: str, request: Request) -> StreamingResponse:
-        """Proxy upstream audio stream with HLS ffmpeg transcode and HTTP Range pass-through."""
-        return await _proxy_resolved_url(url, request)
+    def _trusted_origins() -> tuple[str, ...]:
+        return tuple(str(s.get("url") or "").strip().rstrip("/") for s in configured_cinema_servers(state) if s.get("url"))
 
-    @router.get("/api/v1/playback/stream", dependencies=user_auth)
+    @router.api_route("/api/v1/stream/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
+    async def proxy_audio_stream(url: str, request: Request) -> Any:
+        """Proxy upstream audio stream with HLS ffmpeg transcode and HTTP Range pass-through."""
+        return await _proxy_resolved_url(url, request, trusted_origins=_trusted_origins())
+
+    @router.api_route("/api/v1/playback/stream", methods=["GET", "HEAD"], dependencies=user_auth)
     async def playback_stream(
         request: Request,
         track_id: str = "",
@@ -241,13 +246,14 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         redirect: bool = False,
     ) -> Any:
         """Resolve an authenticated track stream with Range pass-through, bitrate selection & SSRF guard."""
+        trusted = _trusted_origins()
         if url.strip():
-            if not _is_safe_public_url(url):
+            if not await _assert_safe_public_url(url, trusted_origins=trusted):
                 raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
             return (
                 RedirectResponse(url=url.strip(), status_code=302)
                 if redirect
-                else await _proxy_resolved_url(url.strip(), request)
+                else await _proxy_resolved_url(url.strip(), request, trusted_origins=trusted)
             )
         tid = (track_id or id).strip()
         if not tid:
@@ -259,10 +265,10 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         if not stream_url:
             raise HTTPException(status_code=404, detail=f"Unable to resolve stream for track '{tid}'")
         if redirect:
-            if not _is_safe_public_url(stream_url):
+            if not await _assert_safe_public_url(stream_url, trusted_origins=trusted):
                 raise HTTPException(status_code=400, detail="Resolved stream URL is unsafe")
             return RedirectResponse(url=stream_url, status_code=302)
-        return await _proxy_resolved_url(stream_url, request)
+        return await _proxy_resolved_url(stream_url, request, trusted_origins=trusted)
 
     @router.post("/api/v1/resolve/download", dependencies=user_auth)
     async def resolve_download_for_client(req: DownloadTrackRequest) -> dict[str, Any]:
@@ -394,7 +400,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         )
         return {"ok": True, "queue_length": len(user_st.queue)}
 
-    @router.get("/api/v1/audio/stream", dependencies=user_auth)
+    @router.api_route("/api/v1/audio/stream", methods=["GET", "HEAD"], dependencies=user_auth)
     async def stream_audio(
         request: Request,
         fmt: str | None = None,
@@ -405,9 +411,10 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         bitrate: str = "",
         quality: str = "",
         quality_kbps: int = 0,
-    ) -> StreamingResponse:
+    ) -> Any:
+        trusted = _trusted_origins()
         if url.strip():
-            return await _proxy_resolved_url(url.strip(), request)
+            return await _proxy_resolved_url(url.strip(), request, trusted_origins=trusted)
         tid = (track_id or id).strip()
         if tid:
             info = await _resolve_track_stream_url(
@@ -416,7 +423,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
             stream_url = str(info.get("url") or "")
             if not stream_url:
                 raise HTTPException(status_code=404, detail=f"Unable to resolve stream for track '{tid}'")
-            return await _proxy_resolved_url(stream_url, request)
+            return await _proxy_resolved_url(stream_url, request, trusted_origins=trusted)
         chosen = fmt if fmt in MIME_TYPES else state.audio.default_format
         return StreamingResponse(
             state.audio.stream_pulse_audio(chosen),

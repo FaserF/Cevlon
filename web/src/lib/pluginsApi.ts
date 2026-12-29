@@ -1,6 +1,8 @@
 import { apiJson } from "./api";
 import {
   ALL_PLATFORMS,
+  parsePluginPlacement,
+  parsePluginSchemaMap,
   type PluginAvailability,
   type PluginCatalogMeta,
   type PluginCategory,
@@ -9,6 +11,7 @@ import {
   type PluginPlatformCapability,
   type PluginPlatformId,
   type PluginSchemaField,
+  type PluginSettingsPlacementMeta,
   type PluginStoreFilter,
 } from "./pluginsTypes";
 import {
@@ -55,6 +58,8 @@ export {
   type PluginStoreFilter,
 } from "./pluginsTypes";
 
+export type { PluginSettingsPlacementMeta } from "./pluginsTypes";
+
 export interface SyncedPluginItem {
   id: string;
   name: string;
@@ -80,6 +85,9 @@ export interface SyncedPluginItem {
   catalog_meta?: PluginCatalogMeta;
   pending_update?: { version: string } | null;
   settings?: Record<string, unknown>;
+  settings_schema?: Record<string, string>;
+  settings_group?: string;
+  settings_placement?: PluginSettingsPlacementMeta | string;
   schema?: PluginSchemaField[];
   tombstone?: boolean;
 }
@@ -204,6 +212,8 @@ function normalizePlugin(raw: Record<string, unknown>): SyncedPluginItem {
   const coreProtected = Boolean(raw.core_protected ?? id === "app-store");
   const removable = raw.removable !== undefined ? Boolean(raw.removable) : !coreProtected;
   const avail = raw.availability === "opt_in" || raw.availability === "default_on" ? raw.availability : undefined;
+  const settingsPlacement = parsePluginPlacement(raw.settings_placement);
+  const placementGroup = typeof settingsPlacement === "string" ? settingsPlacement : settingsPlacement?.target_group;
   return {
     id,
     name: String(raw.name ?? (id || "Plugin")),
@@ -236,6 +246,9 @@ function normalizePlugin(raw: Record<string, unknown>): SyncedPluginItem {
     repo_url: typeof raw.repo_url === "string" ? raw.repo_url : undefined,
     pending_update: pending?.version ? { version: String(pending.version) } : null,
     settings: (raw.settings as Record<string, unknown>) ?? (raw.options as Record<string, unknown>) ?? {},
+    settings_schema: parsePluginSchemaMap(raw),
+    settings_group: typeof raw.settings_group === "string" ? raw.settings_group : placementGroup,
+    settings_placement: settingsPlacement,
     schema: Array.isArray(raw.schema) ? (raw.schema as PluginSchemaField[]) : [],
   };
 }
@@ -278,7 +291,7 @@ export async function fetchPluginSyncState(): Promise<PluginSyncState> {
   const byId = new Map<string, SyncedPluginItem>();
 
   try {
-    const syncRes = await apiJson<SyncResponseShape>("/api/v1/launcher/plugins/sync");
+    const syncRes = await apiJson<SyncResponseShape>("/api/v1/plugins/sync");
     synced = Boolean(syncRes.synced ?? true);
     lastSyncedAt =
       syncRes.last_synced_at ??
@@ -298,12 +311,12 @@ export async function fetchPluginSyncState(): Promise<PluginSyncState> {
     }
     pwaApps = extractPwaApps(syncRes);
   } catch {
-    // Backend sync endpoint unavailable; merge from extensions API below
+    // Backend sync endpoint unavailable; merge from unified plugins list below
   }
 
   try {
-    const extRes = await apiJson<{ extensions?: Array<Record<string, unknown>> }>("/api/v1/extensions");
-    for (const e of extRes.extensions ?? []) {
+    const listRes = await apiJson<{ plugins?: Array<Record<string, unknown>> }>("/api/v1/plugins");
+    for (const e of listRes.plugins ?? []) {
       const item = normalizePlugin(e);
       if (item.id && !tombstones.includes(item.id)) byId.set(item.id, item);
     }
@@ -342,7 +355,7 @@ export async function pushPluginSync(
     };
   }
   const outgoingPwaApps = pwaApps ?? loadPwaApps();
-  const res = await apiJson<SyncResponseShape>("/api/v1/launcher/plugins/sync", {
+  const res = await apiJson<SyncResponseShape>("/api/v1/plugins/sync", {
     method: "POST",
     body: JSON.stringify({
       custom_repos: [],
@@ -396,22 +409,22 @@ export async function reinstallPlugin(id: string, plugins: SyncedPluginItem[]): 
 
 export async function toggleExtensionState(extId: string, enabled: boolean): Promise<boolean> {
   const res = await apiJson<{ enabled?: boolean }>(
-    `/api/v1/extensions/${encodeURIComponent(extId)}/toggle?enabled=${enabled ? "true" : "false"}`,
-    { method: "POST" },
+    `/api/v1/plugins/${encodeURIComponent(extId)}/toggle`,
+    { method: "POST", body: JSON.stringify({ enabled }) },
   );
   return Boolean(res.enabled ?? enabled);
 }
 
 export async function installExtensionFromUrl(url: string): Promise<{ installed: string; version: string }> {
-  return apiJson<{ installed: string; version: string }>("/api/v1/extensions/install", {
+  return apiJson<{ installed: string; version: string }>("/api/v1/plugins/install", {
     method: "POST",
-    body: JSON.stringify({ url: url.trim(), approve_escalations: true }),
+    body: JSON.stringify({ url: url.trim(), source_url: url.trim(), approve_escalations: true }),
   });
 }
 
 export async function uninstallExtensionWithTombstone(extId: string): Promise<string[]> {
   try {
-    await apiJson(`/api/v1/extensions/${encodeURIComponent(extId)}`, { method: "DELETE" });
+    await apiJson(`/api/v1/plugins/${encodeURIComponent(extId)}?soft=false`, { method: "DELETE" });
   } catch {
     // Still record tombstone for Launcher fleet propagation
   }
@@ -426,53 +439,35 @@ export async function uninstallExtensionWithTombstone(extId: string): Promise<st
 }
 
 export async function checkExtensionUpdates(): Promise<number> {
-  const res = await apiJson<{ updates_available?: number }>("/api/v1/extensions/check-updates", { method: "POST" });
-  return Number(res.updates_available ?? 0);
+  const res = await apiJson<{ updates_available?: number; items?: Array<{ has_update?: boolean }> }>(
+    "/api/v1/updates/check",
+    { method: "POST", body: JSON.stringify({ force: true }) },
+  );
+  if (typeof res.updates_available === "number") return res.updates_available;
+  return Array.isArray(res.items) ? res.items.filter((i) => i.has_update).length : 0;
 }
 
 export async function upgradeExtension(extId: string): Promise<{ id: string; version: string }> {
   return apiJson<{ id: string; version: string }>(
-    `/api/v1/extensions/${encodeURIComponent(extId)}/approve-update`,
-    { method: "POST" },
+    `/api/v1/plugins/${encodeURIComponent(extId)}/actions/upgrade`,
+    { method: "POST", body: JSON.stringify({}) },
   );
 }
 
 export async function updateAllExtensions(): Promise<number> {
-  const res = await apiJson<{ updated?: unknown[] }>("/api/v1/extensions/update-all", { method: "POST" });
+  const res = await apiJson<{ updated?: unknown[] }>(
+    "/api/v1/plugins/all/actions/update-all",
+    { method: "POST", body: JSON.stringify({}) },
+  );
   return Array.isArray(res.updated) ? res.updated.length : 0;
 }
 
-export async function saveExtensionOptions(extId: string, settings: Record<string, unknown>): Promise<Record<string, unknown>> {
-  const res = await apiJson<{ settings?: Record<string, unknown> }>(
-    `/api/v1/extensions/${encodeURIComponent(extId)}/settings`,
-    { method: "POST", body: JSON.stringify({ settings }) },
-  );
-  return res.settings ?? settings;
-}
-
-export async function fetchPluginCatalog(): Promise<Record<string, PluginCatalogMeta>> {
-  try {
-    const res = await apiJson<{ plugins?: Array<Record<string, unknown>> }>("/api/v1/launcher/plugins/catalog");
-    const map: Record<string, PluginCatalogMeta> = {};
-    for (const item of res.plugins ?? []) {
-      const slug = String(item.slug ?? "").trim();
-      if (!slug) continue;
-      map[slug] = {
-        updated_at: typeof item.updated_at === "string" ? item.updated_at : undefined,
-        created_at: typeof item.created_at === "string" ? item.created_at : undefined,
-        commit_count: typeof item.commit_count === "number" ? item.commit_count : undefined,
-        changelog: Array.isArray(item.changelog) ? (item.changelog as PluginChangelogEntry[]) : undefined,
-        docs_markdown: typeof item.docs_markdown === "string" ? item.docs_markdown : undefined,
-        store_url: typeof item.store_url === "string" ? item.store_url : undefined,
-        docs_url: typeof item.docs_url === "string" ? item.docs_url : undefined,
-        source_url: typeof item.source_url === "string" ? item.source_url : undefined,
-        issues_url: typeof item.issues_url === "string" ? item.issues_url : undefined,
-        my_url: typeof item.my_url === "string" ? item.my_url : undefined,
-        app_link: typeof item.app_link === "string" ? item.app_link : undefined,
-      };
-    }
-    return map;
-  } catch {
-    return {};
-  }
-}
+export {
+  addPluginRepo,
+  fetchPluginCatalog,
+  fetchPluginSettings,
+  fetchPluginState,
+  removePluginRepo,
+  runPluginAction,
+  saveExtensionOptions,
+} from "./pluginOpsApi";

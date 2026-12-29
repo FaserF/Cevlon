@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopPreferences
+import de.faserf.desktop.i18n.tr
 
 private data class DesktopPresetOption(val id: String, val label: String, val description: String)
 
@@ -97,16 +98,16 @@ fun DesktopSetupWizardDialog(
                 OutlinedTextField(
                     value = serverUrl,
                     onValueChange = { serverUrl = it },
-                    label = { Text("Hub / Media Server URL (optional)") },
-                    placeholder = { Text("https://YOUR_HUB_HOST:8198") },
+                    label = { Text(tr("desk_ui_wizard_hub_url")) },
+                    placeholder = { Text("https://YOUR_HUB_HOST:8198") }, // i18n-ignore
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
                 )
                 OutlinedTextField(
                     value = haUrl,
                     onValueChange = { haUrl = it },
-                    label = { Text("Home Assistant URL (optional)") },
-                    placeholder = { Text("https://YOUR_HA_HOST:8123") },
+                    label = { Text(tr("desk_ui_wizard_ha_url")) },
+                    placeholder = { Text("https://YOUR_HA_HOST:8123") }, // i18n-ignore
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -115,7 +116,7 @@ fun DesktopSetupWizardDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Hide unavailable sidebar features", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_wizard_hide_unavailable"), style = MaterialTheme.typography.bodySmall)
                     Switch(checked = hideUnavailable, onCheckedChange = { hideUnavailable = it })
                 }
             }
@@ -140,7 +141,7 @@ fun DesktopSetupWizardDialog(
                     onDismiss()
                 },
             ) {
-                Text("Save & Start")
+                Text(tr("desk_ui_save_and_start"))
             }
         },
         dismissButton = {
@@ -151,7 +152,7 @@ fun DesktopSetupWizardDialog(
                     onDismiss()
                 },
             ) {
-                Text("Skip for now")
+                Text(tr("desk_ui_skip_for_now"))
             }
         },
     )

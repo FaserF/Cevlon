@@ -124,18 +124,15 @@ fun PhoneUniversalSearchDrawer(
     val capabilities by PhoneAppCategorizer.capabilities.collectAsState()
     val aiOverrides by PhoneAppAiCategorizer.overrides.collectAsState()
 
-    val personalApps = remember(apps) {
-        VirtualAppCatalogueBuilder.sortCatalogueAlpha(
-            DuplicateMediaAppLabeler.disambiguateOriginalMediaApps(apps.filter { !it.isWorkProfile && !it.isPrivateSpace }),
-        )
-    }
-    val workApps = remember(apps) {
-        VirtualAppCatalogueBuilder.sortCatalogueAlpha(apps.filter { it.isWorkProfile })
-    }
-    val privateApps = remember(apps) { apps.filter { it.isPrivateSpace } }
     val workProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.WORK } }
     val privateProfile = remember(profiles) { profiles.firstOrNull { it.kind == UserProfileKind.PRIVATE_SPACE } }
-    val hasWorkTab = workProfile != null || workApps.isNotEmpty()
+    val partitions = remember(apps, workProfile, config.workProfileMode) {
+        partitionDrawerApps(apps, workProfile != null, config.workProfileMode)
+    }
+    val personalApps = partitions.primaryApps
+    val workApps = partitions.workApps
+    val privateApps = partitions.privateApps
+    val hasWorkTab = partitions.hasWorkTab
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { if (hasWorkTab) 2 else 1 })
     val onWorkPage = hasWorkTab && pagerState.currentPage == 1
 
@@ -308,6 +305,43 @@ fun PhoneUniversalSearchDrawer(
         }
     }
 
+    val searchBarAtTop = config.drawerSearchPosition == PhoneSearchBarPosition.TOP
+    val searchBarSlot: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .graphicsLayer {
+                    val frac = motion.currentFraction().coerceIn(0f, 1f)
+                    if (!reducedMotion) {
+                        val inv = 1f - frac
+                        translationY = inv * 18f
+                        scaleX = 0.97f + 0.03f * frac
+                        scaleY = 0.97f + 0.03f * frac
+                        alpha = 0.55f + 0.45f * frac
+                    }
+                },
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            PhoneDrawerUniversalSearchBar(
+                query = searchQuery, focusRequester = focusRequester,
+                onQueryChange = { next -> if (next.isEmpty() && searchQuery.isNotEmpty()) activeChipScope = de.faserf.search.SearchScope.ALL; onSearchChange(next) },
+                onSubmit = {
+                    app.flick.tv.phone.search.handleUniversalSearchSubmit(
+                        context = context, searchQuery = searchQuery, universalState = universalState,
+                        topApp = universalState.sections.firstOrNull { it.scope == de.faserf.search.SearchScope.APPS }?.items?.firstOrNull()?.payload as? AppEntry,
+                        personalizer = personalizer, onRecentsUpdated = usSession.onRecentsUpdated,
+                        onHideKeyboard = { keyboard?.hide() }, onLaunchApp = { onLaunchApp(it, null) },
+                        searchPool = searchPool, excludedPackages = excludedPkgs, searchIndex = searchIndex,
+                    )
+                },
+                onVoiceClick = startDrawerVoiceSearch,
+                onClose = { activeChipScope = de.faserf.search.SearchScope.ALL; keyboard?.hide(); focusManager.clearFocus(); onClose() },
+                isLiveSearching = universalState.isLoadingLive, reducedMotion = reducedMotion,
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -332,6 +366,7 @@ fun PhoneUniversalSearchDrawer(
                 motion = motion,
                 onDismissKeyboard = { keyboard?.hide(); focusManager.clearFocus() },
             )
+            if (searchBarAtTop) searchBarSlot()
 
             if (!isSearchMode && hasWorkTab) {
                 PhoneDrawerProfileSegmentBar(
@@ -447,39 +482,7 @@ fun PhoneUniversalSearchDrawer(
                 onHideKeyboard = { keyboard?.hide() },
                 assistCoord = assistCoord,
             )
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .graphicsLayer {
-                        val frac = motion.currentFraction().coerceIn(0f, 1f)
-                        if (!reducedMotion) {
-                            val inv = 1f - frac
-                            translationY = inv * 18f
-                            scaleX = 0.97f + 0.03f * frac
-                            scaleY = 0.97f + 0.03f * frac
-                            alpha = 0.55f + 0.45f * frac
-                        }
-                    },
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                PhoneDrawerUniversalSearchBar(
-                    query = searchQuery, focusRequester = focusRequester,
-                    onQueryChange = { next -> if (next.isEmpty() && searchQuery.isNotEmpty()) activeChipScope = de.faserf.search.SearchScope.ALL; onSearchChange(next) },
-                    onSubmit = {
-                        app.flick.tv.phone.search.handleUniversalSearchSubmit(
-                            context = context, searchQuery = searchQuery, universalState = universalState,
-                            topApp = universalState.sections.firstOrNull { it.scope == de.faserf.search.SearchScope.APPS }?.items?.firstOrNull()?.payload as? AppEntry,
-                            personalizer = personalizer, onRecentsUpdated = usSession.onRecentsUpdated,
-                            onHideKeyboard = { keyboard?.hide() }, onLaunchApp = { onLaunchApp(it, null) },
-                            searchPool = searchPool, excludedPackages = excludedPkgs, searchIndex = searchIndex,
-                        )
-                    },
-                    onVoiceClick = startDrawerVoiceSearch,
-                    onClose = { activeChipScope = de.faserf.search.SearchScope.ALL; keyboard?.hide(); focusManager.clearFocus(); onClose() },
-                    isLiveSearching = universalState.isLoadingLive, reducedMotion = reducedMotion,
-                )
-            }
+            if (!searchBarAtTop) searchBarSlot()
         }
 
         app.flick.tv.phone.search.PhoneDrawerVaultHost(openVaultKind = openVaultKind, allApps = personalApps + workApps, config = config, prefsStore = prefsStore, onLaunchApp = onLaunchApp, onDismiss = { openVaultKind = null })

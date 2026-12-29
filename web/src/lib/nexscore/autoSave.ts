@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import { downloadTextFile as triggerTextDownload } from "../webUtils";
 import type { NexScoreActiveSave, NexScoreGroup, NexScorePlayer, NexScoreSession } from "./types";
 
 const AUTOSAVE_KEY = "shl.nexscore.autosaves.v1";
@@ -137,12 +138,5 @@ export function parseBackupJson(raw: string): NexScoreBackupEnvelope | null {
 }
 
 export function downloadTextFile(content: string, filename: string, mime = "application/json"): void {
-  if (typeof Blob === "undefined" || typeof URL === "undefined" || typeof document === "undefined") return;
-  const blob = new Blob([content], { type: mime });
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = filename;
-  a.click();
-  window.setTimeout(() => URL.revokeObjectURL(href), 1000);
+  triggerTextDownload(filename, content, mime);
 }

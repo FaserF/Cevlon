@@ -24,14 +24,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import de.faserf.tvshell.AdaptiveUiMode
+import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOobeState
 import de.faserf.tvshell.TvOobeStep
+import de.faserf.tvshell.TvOperatingMode
+import de.faserf.tvui.TvAmbientScreensaver
 import de.faserf.tvui.TvBackdropHost
 import de.faserf.tvui.TvClassicMinimalHeader
 import de.faserf.tvui.TvDesignTheme
 import de.faserf.tvui.TvGoogleTopHeader
 import de.faserf.tvui.TvLayout
 import de.faserf.tvui.TvTopTabItem
+import de.faserf.tvui.TvZeroTouchSetupScreen
 
 /**
  * Single-source 1:1 Cevlon TV OS shell compiled identically for Android TV,
@@ -60,11 +64,25 @@ fun CevlonTvShell(
     onSwitchToDesktop: () -> Unit = {},
     onFinishOobe: () -> Unit = {},
     onUserActivity: () -> Unit = {},
+    onOpenCecSettings: () -> Unit = onOpenDesktopSettings,
+    onOpenAboutInfo: () -> Unit = onOpenDesktopSettings,
+    onOpenCompanionApi: () -> Unit = onOpenDesktopSettings,
+    onNotificationClick: (TvNotificationModel) -> Unit = {},
+    onSelectOperatingMode: (TvOperatingMode) -> Unit = {},
+    onUpdateCastReceivers: (CastReceiverConfig) -> Unit = {},
+    onRefreshQr: () -> Unit = {},
+    onLocalRemoteInteraction: () -> Unit = {},
+    isTv: Boolean = false,
+    previewCoordinator: de.faserf.tvui.preview.TvInlinePreviewCoordinator? = null,
+    onPreviewActivate: ((itemId: String?, startSeconds: Double) -> Unit)? = null,
+    previewVideoSlot: (@Composable (de.faserf.tvui.preview.TvActivePreviewState, (Long, Long, Boolean, Boolean) -> Unit) -> Unit)? = null,
     hermesSlot: (@Composable () -> Unit)? = null,
     subTabOverrideSlot: (@Composable (TvLauncherTab) -> Unit)? = null,
 ) {
     var drawer by remember(forceOobe) { mutableStateOf(TvDrawerState(showOobe = forceOobe)) }
     var focusedBackdrop by remember { mutableStateOf<String?>(null) }
+    var oobeSelectedMode by remember { mutableStateOf(state.settings.operatingMode) }
+    var hadLocalRemote by remember { mutableStateOf(state.qrSetup.hadLocalRemoteInteraction) }
 
     val activeBackdrop = focusedBackdrop
         ?.takeIf { it.isNotBlank() }
@@ -74,6 +92,58 @@ fun CevlonTvShell(
     val exclusiveApps = remember(state.allApps) { state.allApps.filter { it.isExclusiveLinux } }
 
     TvDesignTheme {
+        // Screen 1 Zero-Touch QR Setup fullscreen takeover
+        if (drawer.showOobe && drawer.oobeStep == TvOobeStep.PAIRING_REMOTE && state.qrSetup.qrUrl.isNotBlank()) {
+            TvZeroTouchSetupScreen(
+                state = state.qrSetup.copy(
+                    hadLocalRemoteInteraction = hadLocalRemote,
+                    selectedModeWire = oobeSelectedMode.wire,
+                    language = state.settings.language,
+                ),
+                onSelectMode = { wire ->
+                    hadLocalRemote = true
+                    onLocalRemoteInteraction()
+                    oobeSelectedMode = TvOperatingMode.fromWire(wire)
+                    onSelectOperatingMode(oobeSelectedMode)
+                },
+                onContinueWithRemote = {
+                    hadLocalRemote = true
+                    onLocalRemoteInteraction()
+                    oobeSelectedMode = TvOperatingMode.FULL_TV
+                    drawer = drawer.copy(oobeStep = TvOobeStep.LANGUAGE)
+                },
+                onRefreshQr = onRefreshQr,
+                onSkip = {
+                    drawer = drawer.copy(showOobe = false)
+                    onFinishOobe()
+                },
+            )
+            return@TvDesignTheme
+        }
+
+        // Permanent Chromecast-style Ambient Screensaver in Cast-Only mode when idle
+        val showCastOnlyAmbient = state.settings.operatingMode == TvOperatingMode.CAST_ONLY &&
+            !state.isPlaybackActive &&
+            !drawer.showOobe &&
+            !drawer.showSettings
+        if (showCastOnlyAmbient) {
+            TvAmbientScreensaver(
+                state = state.ambient.copy(
+                    backdropUrl = state.ambient.backdropUrl ?: activeBackdrop,
+                    clock24 = state.settings.clock24,
+                    language = state.settings.language,
+                    weatherTempC = state.ambient.weatherTempC ?: state.settings.weatherTempC,
+                    weatherLabel = state.ambient.weatherLabel.ifBlank { state.settings.weatherLabel },
+                    activeReceivers = state.settings.castReceivers.activeProtocolLabels(),
+                ),
+                onRequestExitCastOnly = {
+                    onUserActivity()
+                    drawer = drawer.copy(showSettings = true, settingsSection = "cast")
+                },
+            )
+            return@TvDesignTheme
+        }
+
         Box(modifier = Modifier.fillMaxSize()) {
             TvBackdropHost(
                 imageModel = activeBackdrop,
@@ -92,6 +162,10 @@ fun CevlonTvShell(
                     onOpenAllApps = { onUserActivity(); drawer = drawer.copy(showAllApps = true, showSettings = false, showNotifications = false) },
                     onMediaClick = { onUserActivity(); onMediaClick(it) },
                     onHaToggle = { onUserActivity(); onHaToggle(it) },
+                    isTv = isTv,
+                    previewCoordinator = previewCoordinator,
+                    onPreviewActivate = onPreviewActivate,
+                    previewVideoSlot = previewVideoSlot,
                 )
             } else {
                 CevlonTvSubTabContent(
@@ -146,7 +220,7 @@ fun CevlonTvShell(
                 )
             }
 
-            // Right-side sliding TV drawers matching docs/screenshots/settings.png
+            // Right-side sliding TV drawers matching docs/screenshots/settings.webp
             val anyDrawerOpen = drawer.showSettings || drawer.showNotifications || drawer.showAllApps || drawer.showOobe
             AnimatedVisibility(
                 visible = anyDrawerOpen,
@@ -165,10 +239,18 @@ fun CevlonTvShell(
                     drawer.showOobe -> CevlonTvOobeDrawer(
                         step = drawer.oobeStep,
                         companionPort = state.settings.companionPort,
+                        selectedOperatingMode = oobeSelectedMode,
+                        hadLocalRemoteInteraction = hadLocalRemote,
+                        language = state.settings.language,
+                        onSelectOperatingMode = { mode ->
+                            oobeSelectedMode = mode
+                            onSelectOperatingMode(mode)
+                        },
                         onNext = {
                             onUserActivity()
                             val next = TvOobeState(currentStep = drawer.oobeStep).next().currentStep
-                            if (drawer.oobeStep == TvOobeStep.DONE || next == drawer.oobeStep) {
+                            if (drawer.oobeStep == TvOobeStep.DONE || drawer.oobeStep == TvOobeStep.MODE_CHOICE || next == drawer.oobeStep) {
+                                onSelectOperatingMode(oobeSelectedMode)
                                 drawer = drawer.copy(showOobe = false)
                                 onFinishOobe()
                             } else {
@@ -194,11 +276,17 @@ fun CevlonTvShell(
                         onTriggerUpdateCheck = onTriggerUpdateCheck,
                         onSwitchToDesktop = onSwitchToDesktop,
                         onBack = { drawer = drawer.copy(showSettings = false, settingsSection = "root") },
+                        onOpenCecSettings = onOpenCecSettings,
+                        onOpenAboutInfo = onOpenAboutInfo,
+                        onOpenCompanionApi = onOpenCompanionApi,
+                        onSelectOperatingMode = onSelectOperatingMode,
+                        onUpdateCastReceivers = onUpdateCastReceivers,
                     )
                     drawer.showNotifications -> CevlonTvNotificationsDrawer(
                         notifications = state.notifications,
                         onClearAll = onClearNotifications,
                         onBack = { drawer = drawer.copy(showNotifications = false) },
+                        onNotificationClick = onNotificationClick,
                     )
                     drawer.showAllApps -> CevlonTvAllAppsDrawer(
                         apps = state.allApps,

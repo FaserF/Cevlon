@@ -39,6 +39,8 @@ import de.faserf.privatedns.PrivateDnsMode
 
 /** One-tap M3 Glance AppWidget cycling Android Private DNS (Off -> Auto -> DoT providers). */
 class PrivateDnsGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val state = PrivateDnsController.create(context).currentState()
         val accent = when (state.mode) {

@@ -155,16 +155,25 @@ class DesktopVideoController(
                 val json = getJson(url)
                 parseResolve(json, item)
             }.onSuccess { res ->
-                val targetUrl = when {
+                val rawTarget = when {
                     audioOnly && res.audioStreamUrl.isNotBlank() -> res.audioStreamUrl
                     res.streamUrl.isNotBlank() -> res.streamUrl
                     res.watchUrl.isNotBlank() -> res.watchUrl
                     else -> "https://www.youtube.com/watch?v=${item.videoId}"
                 }
-                val adaptiveAudio = if (!audioOnly && res.audioStreamUrl.isNotBlank() && res.audioStreamUrl != targetUrl) {
+                val targetUrl = if (rawTarget.startsWith("/")) "$base$rawTarget" else rawTarget
+                val rawAudio = if (!audioOnly && res.audioStreamUrl.isNotBlank() && res.audioStreamUrl != rawTarget) {
                     res.audioStreamUrl
                 } else {
                     null
+                }
+                val adaptiveAudio = rawAudio?.let { if (it.startsWith("/")) "$base$it" else it }
+                val mergedHeaders = buildMap {
+                    putAll(res.headers)
+                    val tok = tokenProvider().trim()
+                    if (tok.isNotEmpty() && targetUrl.startsWith(base, ignoreCase = true) && keys.none { it.equals("Authorization", ignoreCase = true) }) {
+                        put("Authorization", "Bearer $tok")
+                    }
                 }
                 val title = if (settings.deArrowEnabled && res.deArrowTitle.isNotBlank()) res.deArrowTitle else res.title.ifBlank { item.title }
                 val lang = if (settings.forceOriginalAudio) res.audioLanguage.ifBlank { "orig" } else res.audioLanguage.ifBlank { null }
@@ -173,7 +182,7 @@ class DesktopVideoController(
                     title,
                     targetUrl,
                     startSeconds,
-                    res.headers,
+                    mergedHeaders,
                     settings.playbackSpeed,
                     settings.preservePitch,
                     lang,

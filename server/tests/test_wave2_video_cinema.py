@@ -12,7 +12,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from server.gateway import resolve_upstream
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.media_hub.auth import AuthPrincipal
 from server.media_hub.routes_cinema import build_cinema_router
 from server.media_hub.routes_ecosystem import build_ecosystem_router
@@ -194,9 +195,10 @@ def test_video_proxy_ssrf_guard_and_ytdlp_feed_no_bogus_ytsearch(tmp_path: Path)
 
 
 def test_cinema_proxy_routes_and_gateway_routing(tmp_path: Path) -> None:
-    assert resolve_upstream("/api/media/livetv/channels", "http://m:8199", "http://h:8091")[0] == "media_hub"
-    assert resolve_upstream("/api/v1/cinema/browse", "http://m:8199", "http://h:8091")[0] == "media_hub"
-    assert resolve_upstream("/api/v1/launcher/routines/sync", "http://m:8199", "http://h:8091")[0] == "hermes_hub"
+    paths = {p for _, p in list_flat_routes(unified_app)}
+    assert "/api/media/livetv/channels" in paths
+    assert any(p.startswith("/api/v1/cinema/") for p in paths)
+    assert "/api/v1/launcher/routines/sync" in paths
 
     principal = AuthPrincipal(user_id="alice", role="owner")
     unconf_state = _build_state(tmp_path)

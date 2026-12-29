@@ -56,7 +56,12 @@ fun PluginStoreView(controller: DesktopAppController) {
     val state by controller.state.collectAsState()
     val scope = rememberCoroutineScope()
     var repoUrl by remember { mutableStateOf("") }
-    var aiEndpoint by remember { mutableStateOf("http://localhost:20128/v1") }
+    val defaultAiEndpoint = state.preferences.launcherAccountBaseUrl
+        .ifBlank { state.preferences.mediaHubBaseUrl }
+        .trim()
+        .trimEnd('/')
+        .let { if (it.isNotBlank()) "$it/v1" else "" }
+    var aiEndpoint by remember(defaultAiEndpoint) { mutableStateOf(defaultAiEndpoint) }
     var aiKey by remember { mutableStateOf("") }
     var aiModel by remember { mutableStateOf("auto/coding") }
     var aiPrompt by remember { mutableStateOf("") }
@@ -89,7 +94,7 @@ fun PluginStoreView(controller: DesktopAppController) {
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand(),
                         onClick = { openExternalBrowserUrl("https://faserf.github.io/Cevlon/store/") },
-                    ) { Text("Web Store") }
+                    ) { Text(tr("desk_ui_web_store")) }
                     de.faserf.desktop.ui.handoff.HandoffActionButton(
                         onClick = {
                             controller.openHandoff(
@@ -348,7 +353,7 @@ fun PluginStoreView(controller: DesktopAppController) {
                     OutlinedTextField(value = aiPrompt, onValueChange = { aiPrompt = it }, label = { Text(tr("desk_plugin_ai_prompt")) }, modifier = Modifier.fillMaxWidth(), maxLines = 4)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = {
-                            if (aiPrompt.isNotBlank()) scope.launch { host.generateWithAi(aiEndpoint, aiKey, aiModel, aiPrompt) }
+                            if (aiPrompt.isNotBlank() && aiEndpoint.isNotBlank()) scope.launch { host.generateWithAi(aiEndpoint, aiKey, aiModel, aiPrompt) }
                         }) { Text(tr("desk_plugin_generate")) }
                         if (store.generatedBundle != null) {
                             Button(onClick = { host.installGeneratedBundle() }) { Text(tr("desk_plugin_install_local")) }

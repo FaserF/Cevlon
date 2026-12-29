@@ -54,6 +54,8 @@ class VideoHubController(
         it.copy(isAuthModalVisible = visible, syncStatusMessage = null, importStatusMessage = null, accounts = gateway.listAuthAccounts())
     }
     fun refreshNowPlaying() = _uiState.update { it.copy(nowPlayingSnapshot = gateway.readSessionSnapshot()?.toUiSnapshot()) }
+    suspend fun resolvePlaybackBundle(videoId: String, settings: VideoSettingsConfig): VideoPlaybackBundle? =
+        gateway.resolvePlayback(videoId, settings)
     fun closeChannel() = _uiState.update { it.copy(activeChannelId = null, activeChannelName = "", channelVideos = emptyList(), isLoadingChannel = false) }
 
     fun toggleIncognito() {

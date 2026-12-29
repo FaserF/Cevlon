@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.updates.DesktopUpdatePhase
+import de.faserf.desktop.i18n.tr
 
 /** OS-style dismissible update banner & post-update What's New dialog for DesktopShell. */
 @Composable
@@ -71,14 +72,20 @@ internal fun DesktopUpdateBannerAndModal(
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (upd.phase == DesktopUpdatePhase.COUNTDOWN_INSTALL) {
-                            OutlinedButton(onClick = { controller.updateManager.cancelActiveOperation() }) { Text("Cancel") }
+                            OutlinedButton(onClick = { controller.updateManager.cancelActiveOperation() }) { Text(tr("desk_cancel")) }
                         } else {
                             Button(onClick = { controller.updateManager.downloadAndInstall(installAfterDownload = true) }) {
                                 Text(if (upd.phase == DesktopUpdatePhase.READY) "Install" else "Update")
                             }
-                            OutlinedButton(onClick = { controller.navigate(DesktopRoute.SETTINGS) }) { Text("Changelog") }
-                            TextButton(onClick = { controller.updateManager.snoozeFor24Hours() }) { Text("Snooze") }
-                            TextButton(onClick = { controller.updateManager.skipAvailableVersion() }) { Text("Skip") }
+                            OutlinedButton(onClick = {
+                                DesktopSettingsNavigationState.openPillar(
+                                    DesktopSettingsGroupId.PLUGINS_UPDATES,
+                                    hubTab = de.faserf.pluginhub.PluginHubTab.UPDATES,
+                                )
+                                controller.navigate(DesktopRoute.SETTINGS)
+                            }) { Text(tr("desk_ui_changelog")) }
+                            TextButton(onClick = { controller.updateManager.snoozeFor24Hours() }) { Text(tr("desk_ui_snooze")) }
+                            TextButton(onClick = { controller.updateManager.skipAvailableVersion() }) { Text(tr("desk_ns_skip_card")) }
                         }
                     }
                 }
@@ -106,7 +113,7 @@ internal fun DesktopUpdateBannerAndModal(
                 }
             },
             confirmButton = {
-                Button(onClick = { controller.updateManager.dismissWhatsNew() }) { Text("Done") }
+                Button(onClick = { controller.updateManager.dismissWhatsNew() }) { Text(tr("desk_vid_done")) }
             },
         )
     }

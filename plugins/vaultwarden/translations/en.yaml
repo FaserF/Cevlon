@@ -1,0 +1,14 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Configure Enabled for Vaultwarden."
+  base_url:
+    name: "Base Url"
+    description: "Configure Base Url for Vaultwarden."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Configure Allow Private Network for Vaultwarden."
+secrets:
+  admin_token:
+    name: "Admin Token"
+    description: "Encrypted Admin Token secret for Vaultwarden."

@@ -4,6 +4,7 @@ import { Download, HardDrive, Layers, Monitor, RefreshCw, Trash2 } from "lucide-
 import { useI18n } from "../../i18n";
 import {
   deleteArtifact,
+  downloadSwitchCraftFile,
   fetchIntuneNews,
   fetchSwitchCraftDashboard,
   type SwitchCraftDashboardData,
@@ -110,7 +111,13 @@ export function DashboardTab({ disabled = false }: DashboardTabProps) {
               <div key={art.artifact_id} className="flex items-center justify-between rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs">
                 <span className="truncate font-mono text-text">{art.filename}</span>
                 <div className="flex items-center gap-2">
-                  <a href={art.download_url} className="text-accent-text hover:underline">{t("common.download")}</a>
+                  <button
+                    type="button"
+                    onClick={() => void downloadSwitchCraftFile(art.download_url, art.filename).catch(() => setError(t("common.error")))}
+                    className="text-accent-text hover:underline"
+                  >
+                    {t("common.download")}
+                  </button>
                   <button
                     type="button"
                     onClick={() => void handleDeleteArtifact(art.artifact_id)}

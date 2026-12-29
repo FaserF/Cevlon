@@ -74,7 +74,7 @@ fun TvRemoteView(state: DesktopUiState, controller: DesktopAppController) {
             for (tab in TvRemoteTab.entries) {
                 ProviderPill(label = tab.label, selected = activeTab == tab, onClick = { activeTab = tab })
             }
-            val hubBase = state.preferences.mediaHubBaseUrl.trim().trimEnd('/')
+            val hubBase = state.preferences.resolvedMediaHubBaseUrl.trim().trimEnd('/')
             if (hubBase.isNotBlank()) {
                 ProviderPill(
                     label = "TV Studio ↗",

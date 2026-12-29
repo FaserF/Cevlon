@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.cinema.ui
 
+import de.faserf.cinemaproto.requests.SeerrItem
+import de.faserf.cinemaproto.requests.SeerrMediaStatus
+import de.faserf.cinemaproto.requests.SeerrMediaType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -176,6 +179,65 @@ class SeerrAdminAndIssuesClient(
     }
 
     suspend fun resolveIssue(issueId: Int): Result<Unit> = postEmpty("/api/v1/issue/$issueId/resolved")
+
+    suspend fun fetchUpcoming(page: Int = 1): Result<List<SeerrItem>> = withContext(Dispatchers.IO) {
+        if (!isConfigured()) return@withContext Result.failure(IllegalStateException("Seerr not configured"))
+        runCatching {
+            fun loadList(path: String, mediaType: SeerrMediaType): List<SeerrItem> {
+                val req = Request.Builder()
+                    .url("${baseUrl()}$path")
+                    .header("X-Api-Key", apiKeyProvider().trim())
+                    .get()
+                    .build()
+                return client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use emptyList()
+                    val arr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("results") ?: return@use emptyList()
+                    buildList {
+                        for (i in 0 until arr.length()) {
+                            val o = arr.optJSONObject(i) ?: continue
+                            val id = o.optInt("id", 0)
+                            val title = o.optString("title").ifBlank { o.optString("name") }.trim()
+                            if (id <= 0 || title.isEmpty()) continue
+                            val poster = o.optString("posterPath").takeIf { it.isNotBlank() && it != "null" }
+                                ?.let { "https://image.tmdb.org/t/p/w500$it" }
+                            val backdrop = o.optString("backdropPath").takeIf { it.isNotBlank() && it != "null" }
+                                ?.let { "https://image.tmdb.org/t/p/w1280$it" }
+                            val date = o.optString("releaseDate").ifBlank { o.optString("firstAirDate") }
+                            val year = Regex("""\d{4}""").find(date)?.value?.toIntOrNull()
+                            val statusCode = o.optJSONObject("mediaInfo")?.optInt("status", 1) ?: 1
+                            add(
+                                SeerrItem(
+                                    id = id,
+                                    mediaType = mediaType,
+                                    title = title,
+                                    overview = o.optString("overview").takeIf { it.isNotBlank() && it != "null" },
+                                    releaseDate = date.takeIf { it.isNotBlank() },
+                                    year = year,
+                                    voteAverage = o.optDouble("voteAverage", 0.0).takeIf { it > 0.0 },
+                                    posterUrl = poster,
+                                    backdropUrl = backdrop,
+                                    status = SeerrMediaStatus.fromCode(statusCode),
+                                    status4k = SeerrMediaStatus.UNKNOWN,
+                                    tmdbId = id,
+                                    tvdbId = null,
+                                    imdbId = null,
+                                ),
+                            )
+                        }
+                    }
+                }
+            }
+            val movies = loadList("/api/v1/discover/movies/upcoming?page=$page", SeerrMediaType.MOVIE)
+            val tv = loadList("/api/v1/discover/tv/upcoming?page=$page", SeerrMediaType.TV)
+            buildList {
+                val max = maxOf(movies.size, tv.size)
+                for (i in 0 until max) {
+                    if (i < movies.size) add(movies[i])
+                    if (i < tv.size) add(tv[i])
+                }
+            }
+        }
+    }
 
     private suspend fun postEmpty(path: String): Result<Unit> = withContext(Dispatchers.IO) {
         if (!isConfigured()) return@withContext Result.failure(IllegalStateException("Seerr not configured"))

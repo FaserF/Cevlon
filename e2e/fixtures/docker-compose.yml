@@ -1,4 +1,4 @@
-# Docker Compose E2E fixture stack for SmartHome Launcher
+# Docker Compose E2E fixture stack for Cevlon
 # Usage: docker compose -f e2e/fixtures/docker-compose.yml up -d
 
 services:
@@ -58,7 +58,7 @@ services:
       HA_URL: "http://ha-oidc:8123"
       OIDC_ENABLED: "true"
       OIDC_ISSUER_URL: "http://ha-oidc:8123/oidc"
-      OIDC_CLIENT_ID: "smarthome-launcher-e2e"
+      OIDC_CLIENT_ID: "cevlon-e2e"
       OIDC_CLIENT_SECRET: "e2e-client-secret"
       OIDC_PROVIDER_NAME: "Home Assistant Dev OIDC"
     depends_on:

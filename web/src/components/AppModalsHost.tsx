@@ -9,6 +9,7 @@ import { MediaCastModal } from "./media/MediaCastModal";
 import { ShortcutsModal } from "./media/ShortcutsModal";
 import { GlobalShortcutsModal } from "./pwa/GlobalShortcutsModal";
 import { SetupWizardModal } from "./SetupWizardModal";
+import { UpdateNotificationBanner } from "./UpdateNotificationBanner";
 import type { AppRouteId, MediaSuiteTab } from "../lib/routeResolver";
 import type { ThemeMode } from "../lib/theme";
 import type { PresetId, SetupConfig } from "../lib/api";
@@ -99,6 +100,11 @@ export function AppModalsHost(p: AppModalsHostProps) {
         initialConfig={p.setupStatus ?? { preset: p.activePreset }}
         onClose={p.closeWizard}
         onCompleted={p.handleSetupCompleted}
+      />
+      <UpdateNotificationBanner
+        currentVersion={p.currentVersion}
+        isMediaPlaying={p.isPlaying}
+        onOpenUpdates={() => p.setRoute("settings")}
       />
     </>
   );

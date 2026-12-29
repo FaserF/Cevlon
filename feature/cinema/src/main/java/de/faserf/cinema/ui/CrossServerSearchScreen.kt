@@ -213,7 +213,7 @@ fun CrossServerSearchScreen(
 
             SearchMode.AI_RECOMMEND -> {
                 if (aiRecs.isEmpty()) {
-                    Text("Enter a prompt to get StreamHub AI recommendations.", color = CinemaColors.TextMuted, fontSize = 13.sp)
+                    Text(stringResource(R.string.cinema_ai_prompt_hint), color = CinemaColors.TextMuted, fontSize = 13.sp)
                 } else {
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
                         items(aiRecs, key = { it.itemId ?: "${it.title}_${it.year}" }) { rec ->
@@ -241,7 +241,7 @@ fun CrossServerSearchScreen(
                 val turn = interviewTurn
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (turn == null) {
-                        Text("Start an interactive StreamHub AI mood interview to discover your next watch.", color = CinemaColors.TextMuted, fontSize = 13.sp)
+                        Text(stringResource(R.string.cinema_ai_mood_interview_desc), color = CinemaColors.TextMuted, fontSize = 13.sp)
                         Button(onClick = {
                             val plugins = coordinator.vaultManager.activeClient()?.faserfPlugins ?: return@Button
                             scope.launch {
@@ -249,7 +249,7 @@ fun CrossServerSearchScreen(
                                 interviewTurn = CinemaPluginsBridge.submitAiInterview(plugins)
                                 isSearching = false
                             }
-                        }) { Text("Start AI Interview") }
+                        }) { Text(stringResource(R.string.cinema_start_ai_interview)) }
                     } else {
                         turn.question?.let { q ->
                             Text(q, color = CinemaColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -272,7 +272,7 @@ fun CrossServerSearchScreen(
                             OutlinedTextField(
                                 value = interviewAnswer,
                                 onValueChange = { interviewAnswer = it },
-                                label = { Text("Custom answer / mood") },
+                                label = { Text(stringResource(R.string.cinema_custom_answer_mood)) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                             )
@@ -285,7 +285,7 @@ fun CrossServerSearchScreen(
                                     interviewTurn = CinemaPluginsBridge.submitAiInterview(plugins, sessionId = turn.sessionId, answer = ans)
                                     isSearching = false
                                 }
-                            }) { Text("Send") }
+                            }) { Text(stringResource(R.string.cinema_send)) }
                         }
                         if (turn.recommendations.isNotEmpty()) {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -315,8 +315,8 @@ fun CrossServerSearchScreen(
             Surface(shape = RoundedCornerShape(12.dp), color = CinemaColors.SurfaceElevated, modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("AI Explanation", color = CinemaColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                        TextButton(onClick = { explanation = null }) { Text("Dismiss", fontSize = 11.sp) }
+                        Text(stringResource(R.string.cinema_ai_explanation), color = CinemaColors.Accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        TextButton(onClick = { explanation = null }) { Text(stringResource(R.string.cinema_dismiss), fontSize = 11.sp) }
                     }
                     Text(exp.summary, color = CinemaColors.TextPrimary, fontSize = 12.sp)
                     exp.highlights.take(3).forEach { h ->
@@ -345,7 +345,7 @@ private fun AiRecommendationCard(
                 rec.reason?.let { Text(it, color = CinemaColors.TextMuted, fontSize = 12.sp, maxLines = 2) }
             }
             if (rec.itemId != null) {
-                TextButton(onClick = onExplain) { Text("Why?", color = CinemaColors.Accent, fontSize = 11.sp) }
+                TextButton(onClick = onExplain) { Text(stringResource(R.string.cinema_why), color = CinemaColors.Accent, fontSize = 11.sp) }
             }
         }
     }

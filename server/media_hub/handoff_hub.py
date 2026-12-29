@@ -478,20 +478,19 @@ class HandoffHub:
             )
         if proto == HandoffProtocol.DLNA_UPNP:
             act = req.action.lower()
-            if act == "play":
-                return await self.dlna.resume(req.target_id)
-            if act == "pause":
-                return await self.dlna.pause(req.target_id)
-            if act == "stop":
-                return await self.dlna.stop(req.target_id)
+            dlna_simple = {"play": self.dlna.resume, "pause": self.dlna.pause, "stop": self.dlna.stop, "status": self.dlna.get_position_info}
+            if act in dlna_simple:
+                return await dlna_simple[act](req.target_id)
             if act == "seek" and req.position_ms is not None:
                 return await self.dlna.seek(req.target_id, req.position_ms)
             if act == "volume" and req.volume is not None:
                 return await self.dlna.set_volume(req.target_id, req.volume)
-            if act == "status":
-                return await self.dlna.get_position_info(req.target_id)
         if proto == HandoffProtocol.MATTER_CASTING:
-            return await self.matter.media_playback_command(
-                req.target_id, req.action, position_ms=req.position_ms or 0
-            )
+            return await self.matter.media_playback_command(req.target_id, req.action, position_ms=req.position_ms or 0)
+        if proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.HOME_ASSISTANT, HandoffProtocol.SERVER_RELAY):
+            pb_hub = getattr(self.state, "playback_hub", None)
+            if pb_hub is not None and hasattr(pb_hub, "broadcast_event"):
+                payload = {**req.model_dump(exclude_none=True), "target_device": req.target_id, "protocol": proto.value}
+                sent = await pb_hub.broadcast_event("remote_control", payload)
+                return {"ok": sent > 0, "ws_broadcast_clients": sent, "target_id": req.target_id, "action": req.action}
         return {"ok": False, "error": f"Control unsupported for {proto.value}:{req.action}"}

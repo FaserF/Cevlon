@@ -88,7 +88,7 @@ internal object AndroidControlSpecs {
         ControlActionSpec("media.previous", "Skip to previous track"),
         ControlActionSpec("media.status", "Return current Media Hub playback state"),
         ControlActionSpec("jellyfin.connect", "Configure Jellyfin URL/API key and sync Cinema vault", listOf("url", "apiKey")),
-        ControlActionSpec("jellyfin.play", "Open Cinema item playback", listOf("itemId", "serverId")),
+        ControlActionSpec("jellyfin.play", "Open Media item playback", listOf("itemId", "serverId")),
         ControlActionSpec("ha.sso.start", "Launch HA OIDC SSO login flow"),
         ControlActionSpec("accounts.sync", "Trigger central account sync via Media Hub / Cinema vault"),
         ControlActionSpec("auth.logout", "Clear stored Media Hub session token"),

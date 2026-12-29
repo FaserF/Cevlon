@@ -1,61 +1,35 @@
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
+    id("cevlon.android.compose")
 }
-
-composeCompiler {
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
-}
-
 android {
     namespace = "de.faserf.pluginstore"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        minSdk = 26
-    }
-    buildFeatures {
-        compose = true
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    api("de.faserf:faserf-common:12.5.0")
-    api("de.faserf:plugin-core:12.3.0")
-    api("de.faserf:mini-os-kernel:12.3.0")
-    api("de.faserf:pwa-engine-core:11.2.0")
-    implementation("de.faserf:media-core:11.2.0")
-    implementation("de.faserf:cinema-protocol-core:12.0.4")
-    implementation("de.faserf:compose-designsystem:11.2.0")
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.tv:tv-material:1.0.1")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.activity:activity-compose:1.13.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.json:json:20240303")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
-    testImplementation("org.json:json:20240303")
+    api(libs.faserf.common)
+    api(libs.faserf.plugin.core)
+    api(libs.faserf.plugin.hub.ui)
+    api(libs.faserf.mini.os.kernel)
+    api(libs.faserf.pwa.engine.core)
+    implementation(libs.faserf.media.core)
+    implementation(libs.faserf.updater.core)
+    implementation(libs.faserf.cinema.protocol.core)
+    implementation(libs.faserf.compose.designsystem)
+    implementation(libs.okhttp)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.org.json)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.org.json)
 }

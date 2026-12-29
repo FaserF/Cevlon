@@ -33,6 +33,8 @@ class DesktopCompanionServer(
     private val launcherVersion: String = "8.6.0",
     private val allowLanBind: Boolean = false,
     private val onProvisionHa: (JSONObject) -> Unit = {},
+    private val onProvisionLocalPair: (JSONObject) -> Unit = {},
+    private val onWsCastFrame: ((ByteArray) -> Unit)? = null,
     private val onDeprovisionHa: () -> Unit = {},
     private val onRemoteKey: (String) -> Boolean = { true },
     private val onUpdatesQuery: () -> JSONArray = { JSONArray() },
@@ -97,6 +99,8 @@ class DesktopCompanionServer(
     @Volatile var boundPort: Int = port
         private set
 
+    fun currentPin(): String = activePin
+
     fun rotatePin(): String {
         val code = (100000 + random.nextInt(900000)).toString()
         activePin = code
@@ -138,6 +142,7 @@ class DesktopCompanionServer(
             approvalTokenVerifier = approvalTokenVerifier,
             bridgeProvider = remoteBridgeProvider,
             framePushProvider = framePushProvider,
+            onWsCastFrame = onWsCastFrame,
         )
         try {
             router.start()
@@ -259,6 +264,7 @@ class DesktopCompanionServer(
             sendJson(ex, 200, info)
             return
         }
+        if (handleLocalPairRequest(ex, method, path, deviceName, activePin, onProvisionLocalPair, { rotatePin() })) return
         if (method == "POST" && path == "/api/v1/pair") {
             val now = System.currentTimeMillis()
             val lockUntil = pinLockoutUntilMs.get()

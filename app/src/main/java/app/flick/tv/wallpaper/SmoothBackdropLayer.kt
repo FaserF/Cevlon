@@ -89,12 +89,15 @@ fun SmoothBackdropLayer(
     prefetchModels: List<Any> = emptyList(),
 ) {
     val context = LocalContext.current
-    var settledBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
+    val activeDuration = if (driftEnabled) durationMs else durationMs.coerceAtMost(200)
+    val bakeKey = if (tvScrimMode > 0) (tvScrimMode * 1000) + (dimAmount.coerceIn(0f, 0.7f) * 100).toInt() + (if (cornerSpotlight) 10000 else 0) else 0
+    val holderKey = remember(model, targetSize, bakeKey) {
+        if (model == null || (model is String && model.isBlank())) "" else ActiveHomeBackdropHolder.keyFor(model, targetSize.width, targetSize.height, bakeKey)
+    }
+    var settledBitmap by remember { mutableStateOf<ImageBitmap?>(ActiveHomeBackdropHolder.peek(holderKey)) }
     var incomingBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var incomingDir by remember { mutableIntStateOf(1) }
     val progress = remember { Animatable(1f) }
-    val activeDuration = if (driftEnabled) durationMs else durationMs.coerceAtMost(200)
-    val bakeKey = if (tvScrimMode > 0) (tvScrimMode * 1000) + (dimAmount.coerceIn(0f, 0.7f) * 100).toInt() + (if (cornerSpotlight) 10000 else 0) else 0
 
     LaunchedEffect(prefetchModels, targetSize) {
         if (prefetchModels.isEmpty()) return@LaunchedEffect
@@ -116,10 +119,19 @@ fun SmoothBackdropLayer(
             progress.snapTo(1f)
             return@LaunchedEffect
         }
+        ActiveHomeBackdropHolder.peek(holderKey)?.let { cached ->
+            if (settledBitmap == null) {
+                settledBitmap = cached
+                incomingBitmap = null
+                progress.snapTo(1f)
+                return@LaunchedEffect
+            }
+        }
         val req = buildBackdropRequest(context, model, targetSize)
         val decoded = decodeWithRetry(context, req, tvScrimMode, dimAmount, cornerSpotlight, fallbackColor) ?: return@LaunchedEffect
         if (settledBitmap == null) {
             settledBitmap = decoded
+            ActiveHomeBackdropHolder.store(holderKey, decoded)
             incomingBitmap = null
             progress.snapTo(1f)
             return@LaunchedEffect
@@ -136,6 +148,7 @@ fun SmoothBackdropLayer(
             )
         }
         settledBitmap = decoded
+        ActiveHomeBackdropHolder.store(holderKey, decoded)
         incomingBitmap = null
     }
 

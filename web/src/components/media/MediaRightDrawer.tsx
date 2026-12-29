@@ -3,6 +3,7 @@ import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
+import { CodecBadge } from "./CodecBadge";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
 import { QueueHistoryDrawerSection } from "./QueueHistoryDrawerSection";
 
@@ -97,7 +98,15 @@ export function MediaRightDrawer() {
         {mp.drawerTab === "info" && (
           <div className="space-y-3 p-3 text-xs">
             <div className="rounded-xl bg-surface-2/70 p-3">
-              <div className="font-semibold text-ok">Signal Path (Stats for Nerds)</div>
+              <div className="flex items-center justify-between gap-2">
+                <div className="font-semibold text-ok">Signal Path (Stats for Nerds)</div>
+                <CodecBadge
+                  codec={mp.signalPath.codec}
+                  bitrateKbps={mp.signalPath.bitrateKbps || undefined}
+                  lossless={mp.signalPath.verdict === "lossless_verified" || mp.signalPath.verdict === "high_res_verified"}
+                  provider={mp.currentTrack?.provider}
+                />
+              </div>
               <div className="mt-1 space-y-1 text-text-muted">
                 <div>Codec: {mp.signalPath.codec.toUpperCase()}</div>
                 <div>Sample Rate: {mp.signalPath.sampleRateHz} Hz</div>

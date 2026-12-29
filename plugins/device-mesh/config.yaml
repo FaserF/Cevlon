@@ -1,0 +1,51 @@
+slug: device-mesh
+name: Device Mesh & Presence
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices (powers focus-dnd Continuity Bus)."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/device-mesh"
+kind: system_feature
+category: system
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:device-mesh"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+system_component:
+  initialization_order: 70
+  required_for_startup: false
+  system_dependencies:
+    - diagnostics
+entities:
+  - "sensor.cevlon_mesh_peers: Number of registered device mesh peers"
+  - "binary_sensor.cevlon_mesh_healthy: Whether the mesh registry is healthy and reachable"
+actions:
+  mesh.list_peers: "List all registered device mesh peers"
+  mesh.register_peer: "Register a peer device (fields: peer_id: str, name?: str, platform?: str)"
+  mesh.heartbeat: "Record a heartbeat for a peer (fields: peer_id: str)"
+  mesh.remove_peer: "Remove a peer from the mesh (fields: peer_id: str)"
+events:
+  - cevlon.mesh_peer_changed
+options:
+  enabled: true
+  heartbeat_timeout_seconds: 180
+schema:
+  enabled: bool
+  heartbeat_timeout_seconds: int
+secrets: []

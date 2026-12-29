@@ -36,6 +36,16 @@ internal data class DspCommandRequest(
     val linearGain: Double,
 )
 
+internal data class RhythmDspCommandRequest(
+    val replayGainLinear: Float,
+    val adaptiveDrcEnabled: Boolean,
+    val monoFoldEnabled: Boolean,
+    val bassBoostDb: Float,
+    val hapticsEnabled: Boolean,
+    val surroundDownmixEnabled: Boolean,
+    val sampleRateCapHz: Int,
+)
+
 /**
  * Enhanced Media3 `MediaLibrarySession.Callback` powering Android Auto (`<uses name="media"/>`):
  * - Browse root including Radio & Local Audio folders
@@ -46,6 +56,7 @@ internal data class DspCommandRequest(
 internal class FaserfLibraryCallback(
     private val controllerProvider: () -> FaserfPlaybackController,
     private val onApplyDsp: (DspCommandRequest) -> Unit,
+    private val onApplyRhythmDsp: (RhythmDspCommandRequest) -> Unit = {},
     private val onRegisterHeaders: (url: String, headersJson: String) -> Unit,
     private val onSetVolume: (Float) -> Unit,
     private val onPreloadNext: (item: MediaItem, speed: Float, pitch: Float) -> Unit = { _, _, _ -> },
@@ -110,6 +121,7 @@ internal class FaserfLibraryCallback(
             MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS
                 .buildUpon()
                 .add(SessionCommand(FaserfMediaLibraryService.CMD_SET_DSP, Bundle.EMPTY))
+                .add(SessionCommand(FaserfMediaLibraryService.CMD_SET_RHYTHM_DSP, Bundle.EMPTY))
                 .add(SessionCommand(FaserfMediaLibraryService.CMD_SET_HEADERS, Bundle.EMPTY))
                 .add(SessionCommand(FaserfMediaLibraryService.CMD_SET_VOLUME, Bundle.EMPTY))
                 .add(SessionCommand(FaserfMediaLibraryService.CMD_PRELOAD_NEXT, Bundle.EMPTY))
@@ -141,6 +153,17 @@ internal class FaserfLibraryCallback(
                     karaokeMode = args.getString(FaserfMediaLibraryService.EXTRA_KARAOKE_MODE).orEmpty(),
                     skipSilence = args.getBoolean(FaserfMediaLibraryService.EXTRA_SKIP_SILENCE, false),
                     linearGain = args.getDouble(FaserfMediaLibraryService.EXTRA_LINEAR_GAIN, 1.0),
+                ),
+            )
+            FaserfMediaLibraryService.CMD_SET_RHYTHM_DSP -> onApplyRhythmDsp(
+                RhythmDspCommandRequest(
+                    replayGainLinear = args.getFloat(FaserfMediaLibraryService.EXTRA_REPLAY_GAIN_LINEAR, 1.0f),
+                    adaptiveDrcEnabled = args.getBoolean(FaserfMediaLibraryService.EXTRA_ADAPTIVE_DRC, false),
+                    monoFoldEnabled = args.getBoolean(FaserfMediaLibraryService.EXTRA_MONO_FOLD, false),
+                    bassBoostDb = args.getFloat(FaserfMediaLibraryService.EXTRA_BASS_BOOST_DB, 0.0f),
+                    hapticsEnabled = args.getBoolean(FaserfMediaLibraryService.EXTRA_HAPTICS_ENABLED, false),
+                    surroundDownmixEnabled = args.getBoolean(FaserfMediaLibraryService.EXTRA_SURROUND_DOWNMIX, true),
+                    sampleRateCapHz = args.getInt(FaserfMediaLibraryService.EXTRA_SAMPLE_RATE_CAP_HZ, 0),
                 ),
             )
             FaserfMediaLibraryService.CMD_SET_HEADERS -> {
@@ -314,7 +337,11 @@ internal class FaserfLibraryCallback(
 
     private fun resolveIncomingItem(ctrl: FaserfPlaybackController, item: MediaItem): MediaItem {
         val existingUri = item.localConfiguration?.uri
-        if (existingUri != null && existingUri.toString().isNotBlank()) return item
+        val hdrJson = item.requestMetadata.extras?.getString(FaserfMediaLibraryService.EXTRA_HEADERS_JSON)
+        if (existingUri != null && existingUri.toString().isNotBlank()) {
+            if (!hdrJson.isNullOrBlank()) onRegisterHeaders(existingUri.toString(), hdrJson)
+            return item
+        }
         val id = item.mediaId.trim()
         if (id.isBlank()) return item
         aggregateAllTracks(ctrl).firstOrNull { it.id == id }?.let { return toMediaItem(ctrl, it) }

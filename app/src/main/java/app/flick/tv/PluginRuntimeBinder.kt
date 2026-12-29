@@ -15,6 +15,7 @@ import de.faserf.messaginghub.MessagingHubOptions
 import de.faserf.messaginghub.MessagingHubPlugin
 import de.faserf.messaginghub.MessagingRelayDriver
 import de.faserf.messaginghub.OsMessagingDriver
+import de.faserf.plugin.InlinePreviewRegistry
 import de.faserf.plugin.PluginManifest
 import de.faserf.plugin.PluginSearchHit
 import de.faserf.plugin.PluginShelf
@@ -46,11 +47,27 @@ internal class PluginRuntimeBinder(
     private val bound = AtomicBoolean(false)
     private val _shelves = MutableStateFlow<List<PluginShelf>>(emptyList())
     val shelves: StateFlow<List<PluginShelf>> = _shelves.asStateFlow()
+    val inlinePreviewRegistry: InlinePreviewRegistry = InlinePreviewRegistry()
 
     @Volatile
     var isKidsProfileProvider: () -> Boolean = { false }
 
     init {
+        inlinePreviewRegistry.register(app.flick.tv.home.JellyfinInlinePreviewProvider { ecosystem.cinemaVaultManager })
+        inlinePreviewRegistry.register(
+            app.flick.tv.home.VideoHubInlinePreviewProvider(
+                configProvider = { ecosystem.configStore.current },
+                videoHubControllerProvider = { ecosystem.videoHubController },
+            ),
+        )
+        de.faserf.hamqtt.FleetUpdateOrchestrator.globalPluginRegistryProvider = { ecosystem.pluginStoreController.registry }
+        de.faserf.hamqtt.FleetUpdateOrchestrator.globalPluginConfigStoreProvider = { ecosystem.pluginStoreController.configStore }
+        de.faserf.hamqtt.FleetUpdateOrchestrator.globalPluginLatestLookup = { slug, ctx ->
+            PluginUpdateBridge.lookupLatest(ecosystem, slug, ctx)
+        }
+        de.faserf.hamqtt.FleetUpdateOrchestrator.globalPluginInstallCallback = { item, backup, version ->
+            PluginUpdateBridge.installUpdate(ecosystem, item, backup, version)
+        }
         de.faserf.hamqtt.FleetUpdateOrchestrator.auroraDetailsResolver = { pkg ->
             runCatching {
                 val details = appStorePlugin.powerUser.details(pkg) ?: return@runCatching null

@@ -9,15 +9,18 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import app.flick.tv.BuildConfig
+import app.flick.tv.R
 import de.faserf.automation.AutomationPermissionId
 import de.faserf.automation.PermissionsHealthInspector
 import de.faserf.automation.PermissionsHealthSnapshot
 import de.faserf.hamqtt.AutomationDeviceAdminReceiver
+import de.faserf.hamqtt.AutomationRuntimeBridge
 import de.faserf.hamqtt.LauncherAccessibilityService
 import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.hamqtt.PrivilegeCommandExecutor
@@ -33,18 +36,100 @@ internal fun launcherNotificationListenerComponent(context: Context): String =
 internal fun launcherDeviceAdminComponent(context: Context): String =
     "${context.packageName}/${AutomationDeviceAdminReceiver::class.java.name}"
 
-internal fun inspectLauncherPermissions(context: Context, isTv: Boolean): PermissionsHealthSnapshot =
-    PermissionsHealthInspector.inspect(
+internal fun inspectLauncherPermissions(context: Context, isTv: Boolean): PermissionsHealthSnapshot {
+    val shizukuStatus = PrivilegeCommandExecutor.inspectShizukuStatus(context)
+    val base = PermissionsHealthInspector.inspect(
         context = context,
         isFullFleet = BuildConfig.FULL_FLEET,
         accessibilityComponentName = launcherAccessibilityComponent(context),
         notificationListenerComponentName = launcherNotificationListenerComponent(context),
         deviceAdminComponentName = launcherDeviceAdminComponent(context),
-        shizukuAvailable = PrivilegeCommandExecutor.isShizukuAvailable(context),
+        shizukuAvailable = shizukuStatus == ShizukuBridgeStatus.GRANTED,
         rootAvailable = PrivilegeCommandExecutor.isRootAvailable(),
         isTv = isTv,
         apiLevel = Build.VERSION.SDK_INT,
     )
+    val shizukuDetail = when (shizukuStatus) {
+        ShizukuBridgeStatus.GRANTED -> "Ready"
+        ShizukuBridgeStatus.NEEDS_PERMISSION -> "Authorize Shizuku"
+        ShizukuBridgeStatus.INSTALLED_NOT_RUNNING -> "Start Shizuku service"
+        ShizukuBridgeStatus.NOT_INSTALLED -> "Install Shizuku"
+    }
+    return base.copy(
+        items = base.items.map { item ->
+            if (item.id == AutomationPermissionId.SHIZUKU_BRIDGE) item.copy(detail = shizukuDetail) else item
+        },
+    )
+}
+
+@Composable
+internal fun ShizukuBinderRefreshEffect(onChanged: () -> Unit) {
+    DisposableEffect(Unit) {
+        val unregister = PrivilegeCommandExecutor.registerBinderListeners(onChanged)
+        onDispose { unregister() }
+    }
+}
+
+@Composable
+internal fun rememberAutoGrantLauncher(
+    isTv: Boolean,
+    onBusyChange: (Boolean) -> Unit,
+    onStatusMessage: (String) -> Unit,
+    onSnapshotUpdated: (PermissionsHealthSnapshot) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val scope = rememberCoroutineScope()
+    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
+    val isDe = remember(configuration) { (configuration.locales[0]?.language ?: "").equals("de", ignoreCase = true) }
+
+    suspend fun runGrant() {
+        val res = AutomationRuntimeBridge.autoGrantAllPermissions(
+            isFullFleet = BuildConfig.FULL_FLEET,
+            context = context,
+        )
+        val ok = res.values.count { it }
+        val msg = if (ok == 0 && res.isNotEmpty()) {
+            if (isDe) {
+                "Auto-Grant 0/${res.size}: Shizuku, Loopback-ADB oder Root nicht aktiv."
+            } else {
+                "Auto-Grant 0/${res.size}: Shizuku, Loopback ADB, or Root not active."
+            }
+        } else {
+            resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
+        }
+        onStatusMessage(msg)
+        onSnapshotUpdated(inspectLauncherPermissions(context, isTv))
+        onBusyChange(false)
+    }
+
+    return remember(context, resources, scope, isTv, isDe, onBusyChange, onStatusMessage, onSnapshotUpdated) {
+        {
+            onBusyChange(true)
+            when (PrivilegeCommandExecutor.inspectShizukuStatus(context)) {
+                ShizukuBridgeStatus.NEEDS_PERMISSION -> {
+                    val triggered = PrivilegeCommandExecutor.requestShizukuPermission { granted ->
+                        scope.launch {
+                            if (granted) {
+                                runGrant()
+                            } else {
+                                onStatusMessage(
+                                    if (isDe) "Shizuku-Berechtigung abgelehnt." else "Shizuku permission denied.",
+                                )
+                                onSnapshotUpdated(inspectLauncherPermissions(context, isTv))
+                                onBusyChange(false)
+                            }
+                        }
+                    }
+                    if (!triggered) {
+                        scope.launch { runGrant() }
+                    }
+                }
+                else -> scope.launch { runGrant() }
+            }
+        }
+    }
+}
 
 /**
  * Shared Compose permission launcher routing RoleManager prompts, Device Admin activation,
@@ -171,7 +256,7 @@ internal fun rememberLauncherPermissionRequester(
                 }
                 id == AutomationPermissionId.WRITE_SECURE_SETTINGS -> {
                     scope.launch {
-                        val res = PrivilegeCommandExecutor.execute(
+                        val res = AutomationRuntimeBridge.executePrivilegedCommand(
                             context = context,
                             command = "pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS",
                         )

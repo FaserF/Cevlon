@@ -22,8 +22,12 @@ import androidx.compose.ui.unit.dp
 import de.faserf.desktop.shell.FaserfDesktopPalette
 import de.faserf.desktop.shell.FaserfDesktopTheme
 import de.faserf.desktop.shell.FaserfGlassCard
+import de.faserf.desktop.shell.LocalFaserfDesktopMotionMode
 import de.faserf.desktop.shell.LocalFaserfDesktopReducedMotion
 import de.faserf.desktop.shell.LocalFaserfDesktopSpatialDepthMode
+import de.faserf.desktop.shell.desktopHoverLift
+import de.faserf.desktop.shell.desktopPressScale
+import de.faserf.tokens.FaserfMotionMode
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.shell.WindowsThemeAndA11ySync
 import de.faserf.desktop.shell.faserfPointerHand
@@ -178,11 +182,13 @@ fun DesktopSuperAppTheme(
         }
     }
     val depthMode = SpatialDepthMode.fromWire(styleState.spatialDepthMode)
+    val motionMode = remember { FaserfMotionMode.FULL }
     FaserfDesktopTheme(palette = palette, tvMode = tvMode) {
         CompositionLocalProvider(
             LocalDesktopEcosystemLook provides look,
             LocalFaserfDesktopReducedMotion provides a11yState.reducedMotionEnabled,
             LocalFaserfDesktopSpatialDepthMode provides depthMode,
+            LocalFaserfDesktopMotionMode provides motionMode,
             content = content,
         )
     }
@@ -196,7 +202,7 @@ fun GlassCard(
     content: @Composable () -> Unit,
 ) {
     FaserfGlassCard(
-        modifier = if (onClick != null) modifier.faserfPointerHand() else modifier,
+        modifier = if (onClick != null) modifier.desktopHoverLift().desktopPressScale().faserfPointerHand() else modifier,
         onClick = onClick,
         contentPadding = PaddingValues(0.dp),
     ) {

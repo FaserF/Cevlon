@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,6 +39,14 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.shell.DesktopAnimatedClearButton
+import de.faserf.desktop.shell.DesktopEdgeBumpDirection
+import de.faserf.desktop.shell.desktopEdgeBump
+import de.faserf.desktop.shell.desktopEmptyBackspaceDetector
+import de.faserf.desktop.shell.desktopRejectShake
+import de.faserf.desktop.shell.rememberDesktopEdgeBumpState
+import de.faserf.desktop.shell.rememberDesktopRejectShakeState
+import de.faserf.desktop.shell.rememberEffectiveDesktopMotionMode
 import de.faserf.desktop.search.DesktopUniversalSearchFactory
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
@@ -79,6 +89,9 @@ fun DesktopGlobalSearchDialog(
     var activeScope by remember { mutableStateOf(SearchScope.ALL) }
     var searchState by remember { mutableStateOf(UniversalSearchState()) }
     var activeIndex by remember { mutableIntStateOf(0) }
+    val motionMode = rememberEffectiveDesktopMotionMode()
+    val shakeState = rememberDesktopRejectShakeState()
+    val edgeBumpState = rememberDesktopEdgeBumpState()
 
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     LaunchedEffect(query, activeScope, state.cinemaItems.size, state.musicTracks.size) {
@@ -118,34 +131,59 @@ fun DesktopGlobalSearchDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Universal Search (Ctrl+K)", fontWeight = FontWeight.SemiBold) },
+        title = { Text(tr("desk_ui_universal_search_title"), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 480.dp)
+                    .animateContentSize(spring(dampingRatio = 0.78f, stiffness = 420f))
+                    .desktopEdgeBump(edgeBumpState, motionMode),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Search apps, media, music, /scrum, /hermes, /set…") },
+                    label = { Text(tr("desk_ui_universal_search_hint")) },
                     singleLine = true,
+                    trailingIcon = {
+                        DesktopAnimatedClearButton(
+                            visible = query.isNotEmpty(),
+                            onClick = { query = "" },
+                            mode = motionMode,
+                        )
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .focusRequester(focusRequester)
+                        .desktopRejectShake(shakeState, motionMode)
+                        .desktopEmptyBackspaceDetector(
+                            isEmpty = { query.isEmpty() },
+                            onEmptyBackspace = { shakeState.trigger(motionMode) },
+                        )
                         .onPreviewKeyEvent { ev ->
                             if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                             when (ev.key) {
                                 Key.Escape -> { onDismiss(); true }
                                 Key.DirectionDown -> {
-                                    if (flatItems.isNotEmpty()) activeIndex = (activeIndex + 1).coerceAtMost(flatItems.lastIndex)
+                                    if (flatItems.isEmpty() || activeIndex >= flatItems.lastIndex) {
+                                        edgeBumpState.bump(DesktopEdgeBumpDirection.DOWN, motionMode)
+                                    } else {
+                                        activeIndex = (activeIndex + 1).coerceAtMost(flatItems.lastIndex)
+                                    }
                                     true
                                 }
                                 Key.DirectionUp -> {
-                                    if (flatItems.isNotEmpty()) activeIndex = (activeIndex - 1).coerceAtLeast(0)
+                                    if (flatItems.isEmpty() || activeIndex <= 0) {
+                                        edgeBumpState.bump(DesktopEdgeBumpDirection.UP, motionMode)
+                                    } else {
+                                        activeIndex = (activeIndex - 1).coerceAtLeast(0)
+                                    }
                                     true
                                 }
                                 Key.Enter -> {
-                                    selectItem(flatItems.getOrNull(activeIndex))
+                                    val target = flatItems.getOrNull(activeIndex)
+                                    if (target == null) shakeState.trigger(motionMode) else selectItem(target)
                                     true
                                 }
                                 else -> false
@@ -202,7 +240,7 @@ fun DesktopGlobalSearchDialog(
                                             style = MaterialTheme.typography.labelSmall,
                                         )
                                     }
-                                    TextButton(onClick = { selectItem(item) }) { Text("Open") }
+                                    TextButton(onClick = { selectItem(item) }) { Text(tr("desk_ui_open")) }
                                 }
                             }
                         }

@@ -13,7 +13,11 @@ sealed interface EcosystemOverlay {
         val initialProvider: String? = null,
         val initialTab: String? = null,
     ) : EcosystemOverlay
-    data class Video(val initialVideoId: String? = null, val finishOnEnded: Boolean = false) : EcosystemOverlay
+    data class Video(
+        val initialVideoId: String? = null,
+        val finishOnEnded: Boolean = false,
+        val startMs: Long = 0L,
+    ) : EcosystemOverlay
     data object MediaHub : EcosystemOverlay
     data class LauncherSettings(
         val initialSectionId: String? = null,
@@ -32,6 +36,12 @@ sealed interface EcosystemOverlay {
     data object IntegrationsHub : EcosystemOverlay
     data object Tailscale : EcosystemOverlay
     data object DbfDepartures : EcosystemOverlay
+    data class Transit(
+        val initialTab: String? = null,
+        val initialStation: String? = null,
+        val initialFrom: String? = null,
+        val initialTo: String? = null,
+    ) : EcosystemOverlay
     data object NotificationBlocker : EcosystemOverlay
     data class AiNotificationHub(val initialClusterKey: String? = null) : EcosystemOverlay
     data object RoutineStudio : EcosystemOverlay
@@ -54,24 +64,30 @@ sealed interface EcosystemOverlay {
     data class SwitchCraft(val initialQuery: String? = null, val initialRoute: String? = null) : EcosystemOverlay
     data class VirtualApp(val appId: String) : EcosystemOverlay
 
+    /**
+     * Only show the Launcher's floating media mini-player on lightweight launcher utility/settings
+     * panels — never inside Media, Music, Video, or standalone virtual apps.
+     */
     val showsFloatingMiniPlayer: Boolean
         get() = when (this) {
-            None,
-            Music,
-            is Media,
-            is Cinema,
-            is Video,
-            is Shorts,
-            is AppUpdated,
-            UpdateAvailable,
-            SetupWizard,
-            QrSsoLogin,
-            Updates,
-            LauncherThreeWay,
-            TvRemote,
-            is PcRemote,
-            IssueReporter,
-            -> false
-            else -> true
+            is LauncherSettings,
+            WallpaperAndStyle,
+            is HomeChannelsManager,
+            IntegrationsHub,
+            PrivateDns,
+            Tailscale,
+            NotificationBlocker,
+            is AiNotificationHub,
+            PwaManager,
+            HaAppBuilder,
+            -> true
+            else -> false
         }
+
+    /**
+     * Suppress the Launcher's hoisted floating quick-remote overlay inside full media/music/app
+     * overlays where the app itself owns playback & controls.
+     */
+    val allowsFloatingRemote: Boolean
+        get() = this == None || showsFloatingMiniPlayer
 }

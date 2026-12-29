@@ -137,6 +137,23 @@ export interface HandoffTargetRoute {
   latency_ms?: number;
 }
 
+export interface RemoteControlCommand {
+  target_device?: string;
+  protocol?: string;
+  action: string;
+  position_ms?: number;
+  volume?: number;
+  volume_delta?: number;
+  target_app?: string;
+  track_id?: string;
+  queue_item?: Record<string, unknown>;
+  from_index?: number;
+  to_index?: number;
+  shuffle?: boolean;
+  repeat_mode?: string;
+  extra?: Record<string, unknown>;
+}
+
 export interface HandoffTargetInfo {
   id: string;
   name: string;
@@ -379,7 +396,7 @@ export function deduplicateAndRankTargets(
 }
 
 export function getOrCreateWebDeviceId(): string {
-  const key = "smarthome_launcher_web_device_id";
+  const key = "cevlon_web_device_id";
   try {
     const existing = window.localStorage.getItem(key);
     if (existing) return existing;

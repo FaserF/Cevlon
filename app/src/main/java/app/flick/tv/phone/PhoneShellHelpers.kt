@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -103,17 +104,23 @@ fun rememberPhoneWidgetBinder(
 fun Modifier.oneHandPullDownTrigger(
     enabled: Boolean,
     sensitivity: PhoneGestureSensitivity = PhoneGestureSensitivity.BALANCED,
+    allowedBoundsInRoot: Rect? = null,
     onPullDown: () -> Unit,
 ): Modifier {
     if (!enabled) return this
-    return pointerInput(sensitivity) {
+    return pointerInput(sensitivity, allowedBoundsInRoot) {
         val spec = PhoneGestureArbitrator.specFor(sensitivity)
         val thresholdPx = spec.oneHandPullDownDp * density
         var totalDx = 0f
         var totalDy = 0f
         var fired = false
         detectVerticalDragGestures(
-            onDragStart = { totalDx = 0f; totalDy = 0f; fired = false },
+            onDragStart = { startOffset ->
+                totalDx = 0f; totalDy = 0f; fired = false
+                if (allowedBoundsInRoot != null && (allowedBoundsInRoot.isEmpty || startOffset.y < 0f || startOffset.y > size.height)) {
+                    fired = true
+                }
+            },
             onDragCancel = { totalDx = 0f; totalDy = 0f; fired = false },
             onDragEnd = { totalDx = 0f; totalDy = 0f; fired = false },
             onVerticalDrag = { change, dragAmount ->

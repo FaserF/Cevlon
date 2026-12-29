@@ -40,8 +40,16 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import de.faserf.designsystem.motion.AnimatedClearButton
+import de.faserf.designsystem.motion.EmptyBackspaceImeInterceptor
+import de.faserf.designsystem.motion.emptyBackspaceKeyDetector
+import de.faserf.designsystem.motion.rejectShake
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.designsystem.motion.rememberRejectShakeState
+import de.faserf.settingsui.sound.SoundCue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -88,7 +96,17 @@ fun TvEditableTextField(
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
+    val context = LocalContext.current
+    val soundSurface = LocalLauncherSoundSurface.current
+    val motionMode = rememberEffectiveMotionMode()
+    val shakeState = rememberRejectShakeState()
     val editorFocus = remember { FocusRequester() }
+    val triggerReject: () -> Unit = {
+        shakeState.trigger(motionMode)
+        if (soundSurface.allowsLauncherSound) {
+            LauncherSoundscapeHost.play(context, SoundCue.REJECT_THUD, soundSurface)
+        }
+    }
     var isEditing by remember { mutableStateOf(false) }
     var isBrowseFocused by remember { mutableStateOf(false) }
     var shouldRestoreBrowseFocus by remember { mutableStateOf(false) }
@@ -214,11 +232,12 @@ fun TvEditableTextField(
             modifier = modifier
                 .fillMaxWidth()
                 .heightIn(min = 50.dp)
+                .rejectShake(shakeState, motionMode)
                 .clip(shape)
                 .background(containerColor)
                 .border(2.dp, borderColor, shape)
-                .padding(horizontal = 18.dp, vertical = 13.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingIcon != null) {
@@ -228,71 +247,96 @@ fun TvEditableTextField(
                 if (value.isEmpty()) {
                     Text(placeholder, color = Color(0x99CBD5E1), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                BasicTextField(
-                    value = value,
-                    onValueChange = onValueChange,
-                    singleLine = singleLine,
-                    visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (secret) KeyboardType.Password else keyboardType,
-                        imeAction = imeAction,
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onSearch = {
-                            setEditing(false, restoreFocus = onMoveDown == null)
-                            onSubmit?.invoke()
-                        },
-                        onDone = {
-                            setEditing(false, restoreFocus = true)
-                            onSubmit?.invoke()
-                        },
-                    ),
-                    textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
-                    cursorBrush = SolidColor(accentColor),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(editorFocus)
-                        .focusable()
-                        .onFocusChanged { fs ->
-                            if (!fs.isFocused && isEditing) setEditing(false)
-                        }
-                        .onPreInterceptKeyBeforeSoftKeyboard { ev ->
-                            if (ev.type != KeyEventType.KeyDown) return@onPreInterceptKeyBeforeSoftKeyboard false
-                            when (TvTextFieldKeyPolicy.resolveKeyDown(isEditing = true, keyCode = ev.nativeKeyEvent.keyCode, singleLine = singleLine)) {
-                                TvTextFieldKeyPolicy.KeyAction.EXIT_EDIT -> {
-                                    setEditing(false, restoreFocus = true)
-                                    true
-                                }
-                                else -> false
-                            }
-                        }
-                        .onPreviewKeyEvent { ev ->
-                            if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                            when (TvTextFieldKeyPolicy.resolveKeyDown(isEditing = true, keyCode = ev.nativeKeyEvent.keyCode, singleLine = singleLine)) {
-                                TvTextFieldKeyPolicy.KeyAction.EXIT_EDIT -> {
-                                    setEditing(false, restoreFocus = true)
-                                    true
-                                }
-                                TvTextFieldKeyPolicy.KeyAction.SUBMIT_AND_EXIT -> {
+                EmptyBackspaceImeInterceptor(
+                    isEmpty = { value.isEmpty() },
+                    onEmptyBackspace = triggerReject,
+                ) {
+                    BasicTextField(
+                        value = value,
+                        onValueChange = onValueChange,
+                        singleLine = singleLine,
+                        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = if (secret) KeyboardType.Password else keyboardType,
+                            imeAction = imeAction,
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                if (value.isBlank()) triggerReject()
+                                else {
                                     setEditing(false, restoreFocus = onMoveDown == null)
                                     onSubmit?.invoke()
-                                    true
                                 }
-                                TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_DOWN -> {
-                                    setEditing(false)
-                                    if (onMoveDown != null) onMoveDown() else focusManager.moveFocus(FocusDirection.Down)
-                                    true
+                            },
+                            onDone = {
+                                if (value.isBlank()) triggerReject()
+                                else {
+                                    setEditing(false, restoreFocus = true)
+                                    onSubmit?.invoke()
                                 }
-                                TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_UP -> {
-                                    setEditing(false)
-                                    if (onMoveUp != null) onMoveUp() else focusManager.moveFocus(FocusDirection.Up)
-                                    true
-                                }
-                                else -> false
+                            },
+                        ),
+                        textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                        cursorBrush = SolidColor(accentColor),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(editorFocus)
+                            .focusable()
+                            .emptyBackspaceKeyDetector(
+                                isEmpty = { value.isEmpty() },
+                                onEmptyBackspace = triggerReject,
+                            )
+                            .onFocusChanged { fs ->
+                                if (!fs.isFocused && isEditing) setEditing(false)
                             }
-                        },
-                )
+                            .onPreInterceptKeyBeforeSoftKeyboard { ev ->
+                                if (ev.type != KeyEventType.KeyDown) return@onPreInterceptKeyBeforeSoftKeyboard false
+                                when (TvTextFieldKeyPolicy.resolveKeyDown(isEditing = true, keyCode = ev.nativeKeyEvent.keyCode, singleLine = singleLine)) {
+                                    TvTextFieldKeyPolicy.KeyAction.EXIT_EDIT -> {
+                                        setEditing(false, restoreFocus = true)
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            }
+                            .onPreviewKeyEvent { ev ->
+                                if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when (TvTextFieldKeyPolicy.resolveKeyDown(isEditing = true, keyCode = ev.nativeKeyEvent.keyCode, singleLine = singleLine)) {
+                                    TvTextFieldKeyPolicy.KeyAction.EXIT_EDIT -> {
+                                        setEditing(false, restoreFocus = true)
+                                        true
+                                    }
+                                    TvTextFieldKeyPolicy.KeyAction.SUBMIT_AND_EXIT -> {
+                                        if (value.isBlank()) {
+                                            triggerReject()
+                                        } else {
+                                            setEditing(false, restoreFocus = onMoveDown == null)
+                                            onSubmit?.invoke()
+                                        }
+                                        true
+                                    }
+                                    TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_DOWN -> {
+                                        setEditing(false)
+                                        if (onMoveDown != null) onMoveDown() else focusManager.moveFocus(FocusDirection.Down)
+                                        true
+                                    }
+                                    TvTextFieldKeyPolicy.KeyAction.EXIT_AND_MOVE_UP -> {
+                                        setEditing(false)
+                                        if (onMoveUp != null) onMoveUp() else focusManager.moveFocus(FocusDirection.Up)
+                                        true
+                                    }
+                                    else -> false
+                                }
+                            },
+                    )
+                }
             }
+            AnimatedClearButton(
+                visible = value.isNotEmpty(),
+                onClick = { onValueChange("") },
+                tint = Color.White.copy(alpha = 0.78f),
+                mode = motionMode,
+            )
         }
     }
 }

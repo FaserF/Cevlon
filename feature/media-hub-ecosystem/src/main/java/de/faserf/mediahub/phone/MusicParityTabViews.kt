@@ -47,6 +47,8 @@ import de.faserf.mediahub.controller.setLyricsOptions
 import de.faserf.mediahub.controller.startTunedRadio
 import de.faserf.mediahub.controller.translateCurrentLyrics
 import de.faserf.mediahub.controller.triggerAiDjAndAsk
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 
 /** Vertical swipeable Music Samples preview feed. */
 @Composable
@@ -56,8 +58,8 @@ fun MusicSamplesTabView(controller: FaserfPlaybackController, modifier: Modifier
 
     if (ui.samplesFeed.isEmpty()) {
         Column(modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("No samples loaded yet", color = Color.White, fontWeight = FontWeight.SemiBold)
-            Button(onClick = { controller.loadMusicSamples() }, modifier = Modifier.padding(top = 8.dp)) { Text("Load Samples") }
+            Text(stringResource(R.string.mediahub_no_samples_loaded), color = Color.White, fontWeight = FontWeight.SemiBold)
+            Button(onClick = { controller.loadMusicSamples() }, modifier = Modifier.padding(top = 8.dp)) { Text(stringResource(R.string.mediahub_load_samples)) }
         }
         return
     }
@@ -75,8 +77,8 @@ fun MusicSamplesTabView(controller: FaserfPlaybackController, modifier: Modifier
                 Text(sample.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(sample.artist, color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { controller.playTrack(sample, ui.samplesFeed) }) { Text("Play Full Song") }
-                    OutlinedButton(onClick = { controller.addToQueue(sample) }) { Text("Add to Queue") }
+                    Button(onClick = { controller.playTrack(sample, ui.samplesFeed) }) { Text(stringResource(R.string.mediahub_play_full_song)) }
+                    OutlinedButton(onClick = { controller.addToQueue(sample) }) { Text(stringResource(R.string.mediahub_add_to_queue)) }
                 }
             }
         }
@@ -99,11 +101,11 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Dynamic Radio Tuner", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_dynamic_radio_tuner), color = Color.White, fontWeight = FontWeight.SemiBold)
                 OutlinedTextField(
                     value = seedsText,
                     onValueChange = { seedsText = it },
-                    label = { Text("Seed artists (comma-separated)") },
+                    label = { Text(stringResource(R.string.mediahub_seed_artists_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -120,7 +122,7 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                 Button(onClick = {
                     val seeds = seedsText.split(",").map(String::trim).filter(String::isNotEmpty)
                     controller.startTunedRadio(seeds, variety, mood)
-                }) { Text("Start Tuned Radio") }
+                }) { Text(stringResource(R.string.mediahub_start_tuned_radio)) }
             }
         }
         item {
@@ -129,17 +131,17 @@ fun MusicRadioAndPodcastsTabView(controller: FaserfPlaybackController, modifier:
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text("Podcasts (RSS / Atom)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_podcasts_rss_atom), color = Color.White, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = podUrl,
                         onValueChange = { podUrl = it },
-                        label = { Text("https://.../feed.xml") },
+                        label = { Text("https://.../feed.xml") }, // i18n-ignore
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     Button(enabled = podUrl.startsWith("https://"), onClick = { controller.loadPodcastFeed(podUrl.trim()) }) {
-                        Text("Load")
+                        Text(stringResource(R.string.mediahub_load))
                     }
                 }
                 ui.podcastEpisodes.forEach { ep ->
@@ -181,23 +183,23 @@ fun MusicStudioAndReplayTabView(controller: FaserfPlaybackController, modifier: 
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text("AI DJ & Ask Music", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.mediahub_ai_dj_ask_music), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                 Text(ui.replaySummary.ifBlank { "Play tracks to unlock your personalized Replay summary." }, color = Color.White, fontSize = 13.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { controller.triggerAiDjAndAsk("") }) { Text("AI DJ Intro") }
-                    OutlinedButton(onClick = { controller.loadReplayAndMixes() }) { Text("Refresh") }
+                    Button(onClick = { controller.triggerAiDjAndAsk("") }) { Text(stringResource(R.string.mediahub_ai_dj_intro)) }
+                    OutlinedButton(onClick = { controller.loadReplayAndMixes() }) { Text(stringResource(R.string.media_refresh)) }
                 }
                 if (ui.aiDjCommentary.isNotBlank()) Text(ui.aiDjCommentary, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = askPrompt,
                         onValueChange = { askPrompt = it },
-                        label = { Text("Ask Music AI") },
+                        label = { Text(stringResource(R.string.mediahub_ask_music_ai)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
                     Button(enabled = askPrompt.isNotBlank(), onClick = { controller.triggerAiDjAndAsk(askPrompt); askPrompt = "" }) {
-                        Text("Ask")
+                        Text(stringResource(R.string.mediahub_ask))
                     }
                 }
                 if (ui.askMusicAnswer.isNotBlank()) Text(ui.askMusicAnswer, color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
@@ -210,7 +212,7 @@ fun MusicStudioAndReplayTabView(controller: FaserfPlaybackController, modifier: 
                     modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.6f)).padding(10.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text("Extension Debug Console", color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.mediahub_extension_debug_console), color = MaterialTheme.colorScheme.primary, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     ui.extensionConsoleLogs.takeLast(12).forEach { line ->
                         Text(line, color = Color.White.copy(alpha = 0.78f), fontSize = 10.sp)
                     }

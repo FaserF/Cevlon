@@ -1,4 +1,5 @@
 import type { ReceiverSessionPayload } from "../lib/handoffTypes";
+import { sanitizeHttpUrl as coreSanitizeHttpUrl } from "../lib/urlSafety";
 
 export const HANDOFF_CAST_NAMESPACE = "urn:x-cast:de.faserf.launcher.handoff";
 
@@ -26,19 +27,7 @@ export interface ParsedReceiverView {
 }
 
 export function sanitizeHttpUrl(raw?: string | null): string | null {
-  if (!raw || typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
-      return parsed.toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
+  return coreSanitizeHttpUrl(raw, { preserveRelative: true });
 }
 
 export function sanitizeArtworkUrl(raw?: string | null): string | null {

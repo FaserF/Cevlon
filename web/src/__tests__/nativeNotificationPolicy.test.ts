@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { WebPushManager } from "../lib/faserf-notifications/webPush";
+import { WebPushManager } from "@faserf/notifications";
 
 describe("WebPushManager native-first policy", () => {
   const originalNavigator = globalThis.navigator;

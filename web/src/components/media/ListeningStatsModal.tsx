@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { BarChart3, Clock, X } from "lucide-react";
 import { fetchListeningStats, type ListeningStatsSummary, type StatsRangeKey } from "../../media/mediaProApi";
+import { formatHoursMinutes } from "../../lib/webUtils";
 
 const RANGES: Array<{ key: StatsRangeKey; label: string }> = [
   { key: "today", label: "Today" },
@@ -10,13 +11,6 @@ const RANGES: Array<{ key: StatsRangeKey; label: string }> = [
   { key: "year", label: "Year" },
   { key: "all_time", label: "All time" },
 ];
-
-function formatDuration(totalSec: number): string {
-  const mins = Math.floor(totalSec / 60);
-  const hrs = Math.floor(mins / 60);
-  if (hrs > 0) return `${hrs}h ${mins % 60}m`;
-  return `${mins}m`;
-}
 
 export function ListeningStatsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const titleId = useId();
@@ -89,7 +83,7 @@ export function ListeningStatsModal({ open, onClose }: { open: boolean; onClose:
             <div className="flex items-center gap-1 text-xs text-[var(--faserf-text-muted)]">
               <Clock className="h-3.5 w-3.5" /> Listening time
             </div>
-            <div className="mt-1 text-2xl font-bold">{formatDuration(stats?.total_seconds ?? 0)}</div>
+            <div className="mt-1 text-2xl font-bold">{formatHoursMinutes(stats?.total_seconds ?? 0)}</div>
           </div>
         </div>
 

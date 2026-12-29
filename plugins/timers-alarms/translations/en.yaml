@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Timers & Alarms"
+    description: "Enable shared timers and household alarms."
+  default_snooze_minutes:
+    name: "Default Snooze (min)"
+    description: "Minutes added when snoozing an alarm."

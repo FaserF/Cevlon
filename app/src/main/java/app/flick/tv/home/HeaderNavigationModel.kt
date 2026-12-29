@@ -5,14 +5,13 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.ui.graphics.vector.ImageVector
 
-/** Media sub-tabs grouped cleanly under the single "Media" top-bar hub when smart grouping is enabled. */
+/** Media sub-tabs grouped cleanly under the single "Media" top-bar hub (Music has its own top slot). */
 internal val MEDIA_GROUP_TABS: Set<LauncherTab> = setOf(
     LauncherTab.Movies,
     LauncherTab.Series,
     LauncherTab.Collections,
     LauncherTab.Seerr,
     LauncherTab.LiveTv,
-    LauncherTab.Music,
 )
 
 /** Secondary app/assistant tabs placed cleanly under the single "Apps" top-bar hub. */

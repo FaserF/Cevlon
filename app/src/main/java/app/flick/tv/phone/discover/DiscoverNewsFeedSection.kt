@@ -1,61 +1,73 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone.discover
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ThumbDown
-import androidx.compose.material.icons.rounded.ThumbDownOffAlt
 import androidx.compose.material.icons.rounded.ThumbUp
-import androidx.compose.material.icons.rounded.ThumbUpOffAlt
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import de.faserf.common.news.DirectPublisherRssCatalog
 import de.faserf.common.news.GoogleNewsRssEngine
 import de.faserf.common.news.NewsArticle
 import de.faserf.common.news.NewsTopic
+import de.faserf.widgetui.FaserfWidgetSurface
+import de.faserf.widgetui.WidgetStyleResolver
 
 internal const val NEWS_FILTER_FOR_YOU = "FOR_YOU"
 internal const val NEWS_FILTER_ALL = "ALL"
 internal const val NEWS_FILTER_SAVED = "SAVED"
 
 /**
- * Multi-source Google News & Custom RSS section with personalized `For You` feed,
- * horizontal topic chips, inline `Interests` quick-tuner, Editorial Hero story card,
- * compact list cards, like, bookmark, share, and mute actions.
+ * Editorial magazine news feed powered by Direct Publisher RSS feeds:
+ * - Full-bleed 16:9 Hero Story Card with scrim, favicon, read time & personalization rationale
+ * - Crisp 88dp thumbnail Magazine Cards (tasteful topic gradient only when image missing)
+ * - Decluttered footer: source + age + Bookmark, Share, and `⋮` overflow (More/Less/Mute)
  */
 @Composable
 internal fun DiscoverNewsFeedSection(
@@ -97,7 +109,7 @@ internal fun DiscoverNewsFeedSection(
         ) {
             Icon(Icons.Rounded.Newspaper, null, tint = cs.primary, modifier = Modifier.size(18.dp))
             Text(
-                text = if (german) "Google News & Feeds" else "Google News & Feeds",
+                text = if (german) "Deine Stories & Feeds" else "Your Stories & Feeds",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = cs.onSurface,
@@ -116,92 +128,55 @@ internal fun DiscoverNewsFeedSection(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            FilterChip(
-                selected = selectedFilter == NEWS_FILTER_FOR_YOU,
-                onClick = { onSelectFilter(NEWS_FILTER_FOR_YOU) },
-                label = { Text(if (german) "Für dich" else "For You") },
-            )
-            FilterChip(
-                selected = selectedFilter == NEWS_FILTER_ALL,
-                onClick = { onSelectFilter(NEWS_FILTER_ALL) },
-                label = { Text(if (german) "Alle" else "All") },
-            )
+            FilterChip(selected = selectedFilter == NEWS_FILTER_FOR_YOU, onClick = { onSelectFilter(NEWS_FILTER_FOR_YOU) }, label = { Text(if (german) "Für dich" else "For You") })
+            FilterChip(selected = selectedFilter == NEWS_FILTER_ALL, onClick = { onSelectFilter(NEWS_FILTER_ALL) }, label = { Text(if (german) "Alle" else "All") })
             topics.forEach { t ->
-                FilterChip(
-                    selected = selectedFilter == t.id,
-                    onClick = { onSelectFilter(t.id) },
-                    label = { Text(t.displayLabel(german)) },
-                )
-            }
-            customQueries.forEach { q ->
-                val fid = "QUERY:${q.lowercase()}"
-                FilterChip(
-                    selected = selectedFilter.equals(fid, true),
-                    onClick = { onSelectFilter(fid) },
-                    label = { Text(q, maxLines = 1) },
-                )
+                FilterChip(selected = selectedFilter.equals(t.id, true), onClick = { onSelectFilter(t.id) }, label = { Text(t.displayLabel(german)) })
             }
             if (bookmarkedArticles.isNotEmpty()) {
-                FilterChip(
-                    selected = selectedFilter == NEWS_FILTER_SAVED,
-                    onClick = { onSelectFilter(NEWS_FILTER_SAVED) },
-                    label = { Text(if (german) "Gespeichert (${bookmarkedArticles.size})" else "Saved (${bookmarkedArticles.size})") },
-                )
+                FilterChip(selected = selectedFilter == NEWS_FILTER_SAVED, onClick = { onSelectFilter(NEWS_FILTER_SAVED) }, label = { Text("${if (german) "Merkliste" else "Saved"} (${bookmarkedArticles.size})") })
             }
             if (onOpenInterests != null) {
-                AssistChip(
-                    onClick = onOpenInterests,
-                    leadingIcon = { Icon(Icons.Rounded.Tune, null, modifier = Modifier.size(16.dp)) },
-                    label = { Text(if (german) "Interessen" else "Interests") },
-                )
+                AssistChip(onClick = onOpenInterests, leadingIcon = { Icon(Icons.Rounded.Tune, null, modifier = Modifier.size(16.dp)) }, label = { Text(if (german) "Interessen" else "Interests") })
             }
         }
 
         if (filtered.isEmpty()) {
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = cs.surfaceContainerHigh.copy(alpha = 0.72f),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
+            FaserfWidgetSurface(modifier = Modifier.fillMaxWidth()) { _, _ ->
                 Text(
-                    text = if (isLoading) {
-                        if (german) "Nachrichten werden geladen…" else "Loading news…"
-                    } else if (german) "Keine Artikel für diesen Filter verfügbar." else "No stories available for this filter.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = if (isLoading) (if (german) "Lade direkte Feeds…" else "Loading direct feeds…")
+                    else (if (german) "Noch keine Stories in dieser Auswahl." else "No stories in this filter yet."),
                     color = cs.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
             return@Column
         }
 
         val hero = filtered.first()
-        NewsHeroCard(
+        EditorialHeroStoryCard(
             article = hero,
             isBookmarked = hero.url in bookmarkedUrls,
             isLiked = hero.url in likedUrls,
-            isDisliked = hero.url in dislikedUrls,
             german = german,
             onOpen = { onOpenArticle(hero) },
-            onToggleLike = onToggleLike?.let { cb -> { cb(hero) } },
-            onToggleDislike = onToggleDislike?.let { cb -> { cb(hero) } },
             onToggleBookmark = { onToggleBookmark(hero) },
             onShare = { onShareArticle(hero) },
+            onToggleLike = onToggleLike?.let { cb -> { cb(hero) } },
+            onToggleDislike = onToggleDislike?.let { cb -> { cb(hero) } },
             onMute = { onMuteSource(hero.sourceName) },
         )
 
-        filtered.drop(1).take(if (compact) 6 else 10).forEach { art ->
-            NewsCompactCard(
+        filtered.drop(1).take(if (compact) 6 else 12).forEach { art ->
+            MagazineStoryCard(
                 article = art,
                 isBookmarked = art.url in bookmarkedUrls,
-                isLiked = art.url in likedUrls,
-                isDisliked = art.url in dislikedUrls,
                 german = german,
                 onOpen = { onOpenArticle(art) },
-                onToggleLike = onToggleLike?.let { cb -> { cb(art) } },
-                onToggleDislike = onToggleDislike?.let { cb -> { cb(art) } },
                 onToggleBookmark = { onToggleBookmark(art) },
                 onShare = { onShareArticle(art) },
+                onToggleLike = onToggleLike?.let { cb -> { cb(art) } },
+                onToggleDislike = onToggleDislike?.let { cb -> { cb(art) } },
                 onMute = { onMuteSource(art.sourceName) },
             )
         }
@@ -209,167 +184,232 @@ internal fun DiscoverNewsFeedSection(
 }
 
 @Composable
-private fun NewsHeroCard(
+private fun EditorialHeroStoryCard(
     article: NewsArticle,
     isBookmarked: Boolean,
     isLiked: Boolean,
-    isDisliked: Boolean,
     german: Boolean,
     onOpen: () -> Unit,
-    onToggleLike: (() -> Unit)?,
-    onToggleDislike: (() -> Unit)?,
     onToggleBookmark: () -> Unit,
     onShare: () -> Unit,
+    onToggleLike: (() -> Unit)?,
+    onToggleDislike: (() -> Unit)?,
     onMute: () -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
-    val relTime = remember(article.publishedAtMs, german) { GoogleNewsRssEngine.formatRelativeTime(article.publishedAtMs, german) }
-    Surface(
-        onClick = onOpen,
-        shape = RoundedCornerShape(24.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.92f),
-        border = BorderStroke(1.dp, if (article.isBreaking) cs.error.copy(alpha = 0.4f) else cs.outlineVariant.copy(alpha = 0.28f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
+    val cs = MaterialTheme.colorScheme
+    val topicAccent = remember(article.topicId) {
+        WidgetStyleResolver.parseHexColor(DirectPublisherRssCatalog.topicAccentHex(article.topicId), Color(0xFF38BDF8))
+    }
+
+    FaserfWidgetSurface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        healthAccent = topicAccent,
+        isHero = true,
+    ) { _, accent ->
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(18.dp))
+                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.42f), Color(0xFF0F172A)))),
+        ) {
             if (article.imageUrl.isNotBlank()) {
-                val req = remember(article.imageUrl) { ImageRequest.Builder(ctx).data(article.imageUrl).size(768, 384).crossfade(true).build() }
                 AsyncImage(
-                    model = req,
+                    model = ImageRequest.Builder(ctx).data(article.imageUrl).crossfade(true).build(),
                     contentDescription = article.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxWidth().height(168.dp).background(cs.surfaceContainerLowest),
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else {
+                Icon(Icons.Rounded.Newspaper, null, tint = Color.White.copy(alpha = 0.25f), modifier = Modifier.size(48.dp).align(Alignment.Center))
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0xAA0B1020), Color(0xE60B1020)))),
+            )
+            val badgeText = when {
+                article.isBreaking -> if (german) "EILMELDUNG" else "BREAKING"
+                article.reasonLabel.isNotBlank() -> article.reasonLabel
+                else -> NewsTopic.fromId(article.topicId)?.displayLabel(german).orEmpty()
+            }
+            if (badgeText.isNotBlank()) {
+                Text(
+                    text = badgeText,
+                    color = Color.White,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(10.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (article.isBreaking) Color(0xFFDC2626) else accent.copy(alpha = 0.85f))
+                        .padding(horizontal = 9.dp, vertical = 3.dp),
                 )
             }
-            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (article.isBreaking) {
-                        Surface(shape = RoundedCornerShape(999.dp), color = cs.errorContainer) {
-                            Text(
-                                text = if (german) "EILMELDUNG" else "BREAKING",
-                                color = cs.onErrorContainer,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                    Text(
-                        text = listOf(article.sourceName, relTime).filter(String::isNotBlank).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cs.primary,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Text(article.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (article.summary.isNotBlank()) {
-                    Text(article.summary, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                NewsActionRow(isBookmarked, isLiked, isDisliked, german, onToggleLike, onToggleDislike, onToggleBookmark, onShare, onMute)
-            }
+            Text(
+                text = article.title,
+                color = Color.White,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+            )
         }
+        if (article.summary.isNotBlank()) {
+            Text(article.summary, color = cs.onSurfaceVariant, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        StoryMetaFooter(
+            article = article,
+            isBookmarked = isBookmarked,
+            isLiked = isLiked,
+            german = german,
+            onToggleBookmark = onToggleBookmark,
+            onShare = onShare,
+            onToggleLike = onToggleLike,
+            onToggleDislike = onToggleDislike,
+            onMute = onMute,
+        )
     }
 }
 
 @Composable
-private fun NewsCompactCard(
+private fun MagazineStoryCard(
+    article: NewsArticle,
+    isBookmarked: Boolean,
+    german: Boolean,
+    onOpen: () -> Unit,
+    onToggleBookmark: () -> Unit,
+    onShare: () -> Unit,
+    onToggleLike: (() -> Unit)?,
+    onToggleDislike: (() -> Unit)?,
+    onMute: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val cs = MaterialTheme.colorScheme
+    val topicAccent = remember(article.topicId) {
+        WidgetStyleResolver.parseHexColor(DirectPublisherRssCatalog.topicAccentHex(article.topicId), Color(0xFF38BDF8))
+    }
+
+    FaserfWidgetSurface(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
+        healthAccent = topicAccent,
+    ) { _, accent ->
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (article.isBreaking || article.reasonLabel.isNotBlank()) {
+                    Text(
+                        text = if (article.isBreaking) (if (german) "EILMELDUNG" else "BREAKING") else article.reasonLabel,
+                        color = if (article.isBreaking) Color(0xFFFCA5A5) else accent,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                    )
+                }
+                Text(article.title, color = cs.onSurface, fontSize = 14.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            Box(
+                modifier = Modifier
+                    .size(86.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.28f), cs.surfaceContainerHighest.copy(alpha = 0.7f)))),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (article.imageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = ImageRequest.Builder(ctx).data(article.imageUrl).crossfade(true).build(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else {
+                    Icon(Icons.Rounded.Newspaper, null, tint = accent.copy(alpha = 0.75f), modifier = Modifier.size(28.dp))
+                }
+            }
+        }
+        StoryMetaFooter(
+            article = article,
+            isBookmarked = isBookmarked,
+            isLiked = false,
+            german = german,
+            onToggleBookmark = onToggleBookmark,
+            onShare = onShare,
+            onToggleLike = onToggleLike,
+            onToggleDislike = onToggleDislike,
+            onMute = onMute,
+        )
+    }
+}
+
+@Composable
+private fun StoryMetaFooter(
     article: NewsArticle,
     isBookmarked: Boolean,
     isLiked: Boolean,
-    isDisliked: Boolean,
     german: Boolean,
-    onOpen: () -> Unit,
-    onToggleLike: (() -> Unit)?,
-    onToggleDislike: (() -> Unit)?,
     onToggleBookmark: () -> Unit,
     onShare: () -> Unit,
+    onToggleLike: (() -> Unit)?,
+    onToggleDislike: (() -> Unit)?,
     onMute: () -> Unit,
 ) {
-    val cs = MaterialTheme.colorScheme
     val ctx = LocalContext.current
-    val relTime = remember(article.publishedAtMs, german) { GoogleNewsRssEngine.formatRelativeTime(article.publishedAtMs, german) }
-    Surface(
-        onClick = onOpen,
-        shape = RoundedCornerShape(20.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.88f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.22f)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = listOf(article.sourceName, relTime).filter(String::isNotBlank).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = cs.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(article.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = cs.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                }
-                if (article.imageUrl.isNotBlank()) {
-                    val req = remember(article.imageUrl) { ImageRequest.Builder(ctx).data(article.imageUrl).size(240, 240).crossfade(true).build() }
-                    Box(modifier = Modifier.size(72.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceContainerLowest)) {
-                        AsyncImage(model = req, contentDescription = article.title, contentScale = ContentScale.Crop, modifier = Modifier.size(72.dp))
-                    }
-                }
-            }
-            NewsActionRow(isBookmarked, isLiked, isDisliked, german, onToggleLike, onToggleDislike, onToggleBookmark, onShare, onMute)
-        }
-    }
-}
-
-@Composable
-private fun NewsActionRow(
-    isBookmarked: Boolean,
-    isLiked: Boolean,
-    isDisliked: Boolean,
-    german: Boolean,
-    onToggleLike: (() -> Unit)?,
-    onToggleDislike: (() -> Unit)?,
-    onToggleBookmark: () -> Unit,
-    onShare: () -> Unit,
-    onMute: () -> Unit,
-) {
     val cs = MaterialTheme.colorScheme
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        if (onToggleLike != null) {
-            IconButton(onClick = onToggleLike, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    if (isLiked) Icons.Rounded.ThumbUp else Icons.Rounded.ThumbUpOffAlt,
-                    contentDescription = if (german) "Mehr davon" else "More like this",
-                    tint = if (isLiked) cs.primary else cs.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        if (onToggleDislike != null) {
-            IconButton(onClick = onToggleDislike, modifier = Modifier.size(48.dp)) {
-                Icon(
-                    if (isDisliked) Icons.Rounded.ThumbDown else Icons.Rounded.ThumbDownOffAlt,
-                    contentDescription = if (german) "Weniger davon" else "Less like this",
-                    tint = if (isDisliked) cs.error else cs.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
-        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(48.dp)) {
-            Icon(
-                if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                contentDescription = if (german) "Merken" else "Bookmark",
-                tint = if (isBookmarked) cs.primary else cs.onSurfaceVariant,
-                modifier = Modifier.size(18.dp),
+    var menuOpen by remember { mutableStateOf(false) }
+    val rel = remember(article.publishedAtMs, german) { GoogleNewsRssEngine.formatRelativeTime(article.publishedAtMs, german) }
+    val favUrl = article.faviconUrl.ifBlank { DirectPublisherRssCatalog.faviconUrlFor(article.url) }
+    val readLabel = if (article.readMinutes > 0) " · ${article.readMinutes} min" else ""
+
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (favUrl.isNotBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(ctx).data(favUrl).crossfade(true).build(),
+                contentDescription = null,
+                modifier = Modifier.size(16.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.14f)),
             )
         }
-        IconButton(onClick = onShare, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.Share, contentDescription = if (german) "Teilen" else "Share", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        Text(
+            text = "${article.sourceName}${if (rel.isNotBlank()) " · $rel" else ""}$readLabel",
+            color = cs.onSurfaceVariant,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = onToggleBookmark, modifier = Modifier.size(32.dp)) {
+            Icon(if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, null, tint = if (isBookmarked) cs.primary else cs.onSurfaceVariant, modifier = Modifier.size(17.dp))
         }
-        IconButton(onClick = onMute, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.VisibilityOff, contentDescription = if (german) "Quelle ausblenden" else "Hide source", tint = cs.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        IconButton(onClick = onShare, modifier = Modifier.size(32.dp)) {
+            Icon(Icons.Rounded.Share, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        }
+        Box {
+            IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Rounded.MoreVert, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(17.dp))
+            }
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                if (onToggleLike != null) {
+                    DropdownMenuItem(
+                        text = { Text(if (german) "Mehr davon" else "More like this") },
+                        leadingIcon = { Icon(Icons.Rounded.ThumbUp, null, tint = if (isLiked) cs.primary else cs.onSurfaceVariant) },
+                        onClick = { menuOpen = false; onToggleLike() },
+                    )
+                }
+                if (onToggleDislike != null) {
+                    DropdownMenuItem(
+                        text = { Text(if (german) "Weniger davon" else "Less like this") },
+                        leadingIcon = { Icon(Icons.Rounded.ThumbDown, null) },
+                        onClick = { menuOpen = false; onToggleDislike() },
+                    )
+                }
+                DropdownMenuItem(
+                    text = { Text(if (german) "${article.sourceName} ausblenden" else "Mute ${article.sourceName}") },
+                    leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) },
+                    onClick = { menuOpen = false; onMute() },
+                )
+            }
         }
     }
 }

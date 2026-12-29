@@ -71,8 +71,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private var active = true
 
     init {
+        val eagerContinueAccess = application.checkSelfPermission("com.android.providers.tv.permission.READ_EPG_DATA") == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (eagerContinueAccess) mutable.update { it.copy(continueAccess = true) }
         viewModelScope.launch {
             val initialPinned = HomePolicy.homeAppPackages(store.state.value, emptyList()).toSet()
+            TvAndPhoneDiskArtworkCache.setPinnedPackages(initialPinned)
             val cachedMeta = catalogue.readCachedMetadata(initialPinned)
             if (cachedMeta.isNotEmpty() && allApps.isEmpty()) {
                 allApps = VirtualAppCatalogueBuilder.sortCatalogueAlpha(cachedMeta + ecosystem.virtualEntries(cachedMeta))
@@ -167,6 +170,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                             )
                         }
                     }
+                    val lastWeatherMs = state.value.weatherUpdatedAtMs.takeIf { it > 0L }
+                        ?: app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())?.second
+                        ?: 0L
                     if (loc != null) refreshWeather(
                         load = { weather.conditions(loc) },
                         onReading = { r ->
@@ -177,6 +183,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         onError = { err ->
                             mutable.update { it.copy(weatherError = err) }
                         },
+                        initialLastUpdatedAtMs = lastWeatherMs,
                     )
                 }
             }
@@ -186,17 +193,27 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private fun refreshContinue() {
         continueRead?.cancel()
         val settings = store.state.value
-        if (!active || !state.value.continueAccess || !settings.showContinue || !delegates.adult()) {
-            allContinue = emptyList(); updateCatalogue(); return
+        if (!state.value.continueAccess || !settings.showContinue || !delegates.adult()) {
+            allContinue = emptyList()
+            allChannels = emptyList()
+            mutable.update { if (it.continueLoading) it.copy(continueLoading = false) else it }
+            updateCatalogue()
+            return
         }
+        if (!active) return
         val profileId = settings.activeProfileId
+        if (allContinue.isEmpty()) mutable.update { it.copy(continueLoading = true) }
         continueRead = delegates.task {
-            val items = catalogue.continueItems()
-            val channels = catalogue.previewChannels()
-            if (store.state.value.activeProfileId == profileId && delegates.adult()) {
-                if (allContinue != items || allChannels != channels) {
-                    allContinue = items; allChannels = channels; updateCatalogue()
+            try {
+                val items = catalogue.continueItems()
+                val channels = catalogue.previewChannels()
+                if (store.state.value.activeProfileId == profileId && delegates.adult()) {
+                    if (allContinue != items || allChannels != channels) {
+                        allContinue = items; allChannels = channels; updateCatalogue()
+                    }
                 }
+            } finally {
+                mutable.update { if (it.continueLoading) it.copy(continueLoading = false) else it }
             }
         }
     }

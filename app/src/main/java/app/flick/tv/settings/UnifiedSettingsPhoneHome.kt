@@ -172,7 +172,7 @@ private fun buildLauncherGlanceAndLiveGroups(
     return listOf(
         SettingsCardGroup(
             id = "phone_smartspace_style_group",
-            title = "SmartSpace Pro & Discover+",
+            title = "SmartSpace & Cevlon Hub",
             entries = listOf(
                 SettingsEntry.SingleChoice(
                     id = "smartspace_surface_style", title = "At a Glance Surface Style",
@@ -187,26 +187,44 @@ private fun buildLauncherGlanceAndLiveGroups(
                     onSelect = { id -> app.flick.tv.phone.SmartSpaceAlignment.entries.firstOrNull { it.name == id }?.let { al -> dsStore.updateSmartSpace { it.copy(alignment = al) } } },
                 ),
                 SettingsEntry.SingleChoice(
-                    id = "discover_preset", title = "Discover+ Preset",
+                    id = "discover_preset", title = "Cevlon Hub Preset",
                     selectedId = discCfg.preset.name, visibleOn = phoneOnly,
                     options = app.flick.tv.phone.DiscoverPreset.entries.map { SettingsChoiceOption(it.name, it.label(false)) },
                     onSelect = { id -> app.flick.tv.phone.DiscoverPreset.entries.firstOrNull { it.name == id }?.let { p -> dsStore.applyPreset(p) } },
                 ),
                 SettingsEntry.SingleChoice(
-                    id = "discover_density", title = "Discover+ Density",
+                    id = "discover_density", title = "Cevlon Hub Density",
                     selectedId = discCfg.density.name, visibleOn = phoneOnly,
                     options = app.flick.tv.phone.DiscoverDensity.entries.map { SettingsChoiceOption(it.name, it.label(false)) },
                     onSelect = { id -> app.flick.tv.phone.DiscoverDensity.entries.firstOrNull { it.name == id }?.let { d -> dsStore.updateDiscover { it.copy(density = d) } } },
                 ),
                 SettingsEntry.Toggle(
+                    id = "phone_show_top_smartspace", title = "Fixed Top At a Glance Header",
+                    summary = "Off by default (Android 17/18 style) — use resizable At a Glance widget instead",
+                    checked = cfg.showTopSmartSpace, visibleOn = phoneOnly,
+                    onCheckedChange = { v -> store.update { it.copy(showTopSmartSpace = v) } },
+                ),
+                SettingsEntry.Toggle(
+                    id = "phone_drawer_thumb_oriented", title = "Thumb-First App Drawer",
+                    summary = "Place suggestions & filters in the lower thumb zone above search",
+                    checked = cfg.drawerThumbOriented, visibleOn = phoneOnly,
+                    onCheckedChange = { v -> store.update { it.copy(drawerThumbOriented = v) } },
+                ),
+                SettingsEntry.Toggle(
+                    id = "phone_drawer_bottom_up", title = "Bottom-Up Drawer Grid",
+                    summary = "Anchor app icons starting from the bottom edge",
+                    checked = cfg.drawerBottomUpGrid, visibleOn = phoneOnly,
+                    onCheckedChange = { v -> store.update { it.copy(drawerBottomUpGrid = v) } },
+                ),
+                SettingsEntry.Toggle(
                     id = "home_aag_compact", title = "Calm At a Glance (Home)",
-                    summary = "Show clean 2-line header on Home; extra telemetry lives in tap sheet & Discover+",
+                    summary = "Show clean 2-line header on Home; extra telemetry lives in tap sheet & Cevlon Hub",
                     checked = cfg.homeAtAGlanceCompact, visibleOn = phoneOnly,
                     onCheckedChange = { v -> store.update { it.copy(homeAtAGlanceCompact = v) } },
                 ),
                 SettingsEntry.Toggle(
                     id = "phone_themed_drawer_icons", title = "Themed Icons in App Drawer",
-                    summary = "Off by default for fast full-color scanning in Drawer",
+                    summary = "Uniform monochrome style matching Home, Dock & Folders",
                     checked = cfg.themedDrawerIcons, visibleOn = phoneOnly,
                     onCheckedChange = { v -> store.update { it.copy(themedDrawerIcons = v) } },
                 ),

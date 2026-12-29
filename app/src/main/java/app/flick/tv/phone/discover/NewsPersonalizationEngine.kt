@@ -47,6 +47,7 @@ object NewsPersonalizationEngine {
         nowMs: Long = System.currentTimeMillis(),
     ): List<NewsArticle> {
         if (articles.size <= 1) return articles
+        val hour = java.util.Calendar.getInstance().apply { timeInMillis = nowMs }.get(java.util.Calendar.HOUR_OF_DAY)
         val baseScores = articles.map { art ->
             val ageHours = if (art.publishedAtMs > 0L) {
                 ((nowMs - art.publishedAtMs) / 3_600_000f).coerceIn(0f, 48f)
@@ -65,7 +66,18 @@ object NewsPersonalizationEngine {
                 .toFloat()
                 .coerceIn(-10f, 15f)
             val kwBoost = if (isSuppressedSource) rawKw.coerceAtMost(0f) else rawKw
-            art to (freshness + breaking + topicBoost + sourceBoost + kwBoost)
+            val rhythmBoost = timeOfDayTopicBoost(art.topicId, hour)
+            val reason = when {
+                art.isBreaking -> "Breaking"
+                topicBoost >= 3f -> "Because you follow ${art.topicId.lowercase().replaceFirstChar(Char::uppercase)}"
+                sourceBoost >= 3f -> "From ${art.sourceName}"
+                rhythmBoost >= 3f && hour in 5..11 -> "Morning briefing"
+                rhythmBoost >= 3f && hour !in 5..17 -> "Evening read"
+                freshness >= 20f -> "Top story"
+                else -> ""
+            }
+            art.copy(reasonLabel = if (art.reasonLabel.isNotBlank()) art.reasonLabel else reason) to
+                (freshness + breaking + topicBoost + sourceBoost + kwBoost + rhythmBoost)
         }.toMutableList()
 
         val result = ArrayList<NewsArticle>(baseScores.size)
@@ -89,6 +101,13 @@ object NewsPersonalizationEngine {
             pickedSources[srcKey] = (pickedSources[srcKey] ?: 0) + 1
         }
         return result
+    }
+
+    private fun timeOfDayTopicBoost(topicId: String, hour: Int): Float = when (topicId.uppercase()) {
+        "WORLD", "LOCAL", "BUSINESS" -> if (hour in 5..11) 3.5f else 0f
+        "TECHNOLOGY", "SCIENCE" -> if (hour in 11..18) 3.5f else 1.5f
+        "ENTERTAINMENT", "SPORTS", "HEALTH" -> if (hour !in 5..17) 3.5f else 0f
+        else -> 0f
     }
 }
 

@@ -19,10 +19,21 @@ import {
   updateMeshNotificationState,
   type WebPushEnableStatus,
 } from "../lib/notificationsMesh";
-import { WebPushManager as NativePushBridge } from "../lib/faserf-notifications/webPush";
 import { hasSessionAuth } from "../lib/sessionAuth";
+import { DND_UPDATED_EVENT, fetchDndStatus, type DndStatus } from "../lib/dndApi";
 
 const OVERLAY_TIERS = new Set(["nagging", "critical_overlay"]);
+
+function bypassesActiveFocus(env: NotificationEnvelope, dnd: DndStatus): boolean {
+  if (env.escalation?.tier === "critical_overlay") return true;
+  if (env.triage_tier === "critical") return true;
+  const prio = (env as { priority?: unknown }).priority;
+  if (typeof prio === "number" && prio >= (dnd.config.bypass_min_priority ?? 5)) return true;
+  const cats = new Set((dnd.config.bypass_categories ?? []).map((c) => c.toLowerCase()));
+  const topic = String(env.topic ?? "").toLowerCase();
+  const source = String(env.source ?? "").toLowerCase();
+  return cats.has(topic) || cats.has(source);
+}
 
 export type NotificationSourceChipId =
   | "all"
@@ -93,7 +104,19 @@ export function NotificationCenterHost() {
       : "idle";
   });
   const [pushBusy, setPushBusy] = useState(false);
+  const [dndStatus, setDndStatus] = useState<DndStatus | null>(null);
   const shownNativeIds = useRef<Set<string>>(new Set());
+
+  const loadDnd = useCallback(async () => {
+    try {
+      if (!(await hasSessionAuth())) return;
+      const next = await fetchDndStatus();
+      setDndStatus(next);
+    } catch {
+      // Fail open when DND endpoint is unavailable
+      setDndStatus(null);
+    }
+  }, []);
 
   const loadMesh = useCallback(async () => {
     try {
@@ -107,6 +130,9 @@ export function NotificationCenterHost() {
 
   useEffect(() => {
     void loadMesh();
+    void loadDnd();
+    const onDndUpdated = () => void loadDnd();
+    window.addEventListener(DND_UPDATED_EVENT, onDndUpdated);
     const stopListen = WebPushManager.listenServiceWorkerMessages((payload) => {
       if (payload.type !== "hermes.notification_click") return;
       const nid = payload.notificationId;
@@ -123,8 +149,11 @@ export function NotificationCenterHost() {
       }
       void loadMesh();
     });
-    return () => stopListen();
-  }, [loadMesh]);
+    return () => {
+      stopListen();
+      window.removeEventListener(DND_UPDATED_EVENT, onDndUpdated);
+    };
+  }, [loadDnd, loadMesh]);
 
   const activeCount = useMemo(
     () => items.filter((n) => (n.sync_state ?? "active") === "active").length,
@@ -137,7 +166,7 @@ export function NotificationCenterHost() {
   );
 
   useEffect(() => {
-    void NativePushBridge.syncAppBadge(activeCount);
+    void WebPushManager.syncAppBadge(activeCount);
   }, [activeCount]);
 
   const nativePermissionGranted =
@@ -146,15 +175,16 @@ export function NotificationCenterHost() {
   const overlayCandidate = useMemo(() => {
     const candidate = pickActiveOverlay(items);
     if (!candidate || dismissedOverlayIds[candidate.id]) return null;
+    if (dndStatus?.active && !bypassesActiveFocus(candidate, dndStatus)) return null;
     return candidate;
-  }, [dismissedOverlayIds, items]);
+  }, [dismissedOverlayIds, dndStatus, items]);
 
   useEffect(() => {
     if (!overlayCandidate || !nativePermissionGranted) return;
     if (shownNativeIds.current.has(overlayCandidate.id)) return;
     shownNativeIds.current.add(overlayCandidate.id);
     const actions = (overlayCandidate.actions ?? []).slice(0, 3).map((a) => ({ action: a.id, title: a.label }));
-    void NativePushBridge.showNativeNotification({
+    void WebPushManager.showNativeNotification({
       title: overlayCandidate.title ?? overlayCandidate.topic ?? "Notification",
       body: overlayCandidate.message ?? "",
       tag: overlayCandidate.id,
@@ -166,7 +196,7 @@ export function NotificationCenterHost() {
 
   const overlayEnvelope = useMemo(() => {
     if (!overlayCandidate) return null;
-    if (nativePermissionGranted && NativePushBridge.shouldSuppressInAppOverlay(Notification.permission)) {
+    if (nativePermissionGranted && WebPushManager.shouldSuppressInAppOverlay(Notification.permission)) {
       return null;
     }
     return overlayCandidate;

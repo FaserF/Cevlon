@@ -5,8 +5,8 @@
     <string name="vapp_settings_long">Launcher Settings</string>
     <string name="vapp_remote_short">Remote</string>
     <string name="vapp_remote_long">Remote Control</string>
-    <string name="vapp_mediahub_short">Media Hub</string>
-    <string name="vapp_mediahub_long">Media Hub</string>
+    <string name="vapp_mediahub_short">Media</string>
+    <string name="vapp_mediahub_long">Media</string>
     <string name="vapp_hermes_short">Hermes</string>
     <string name="vapp_hermes_long">Hermes AI Hub</string>
     <string name="widgets_title">Smart Widgets</string>
@@ -36,7 +36,7 @@
     <string name="widget_media_badge">NOW PLAYING</string>
     <string name="widget_media_idle_title">Ready to play</string>
     <string name="widget_media_idle_subtitle">Resume your music, podcasts, or IPTV anytime.</string>
-    <string name="widget_media_open_hub">Media Hub</string>
+    <string name="widget_media_open_hub">Media</string>
     <string name="widget_media_play_pause">Play / Pause</string>
     <string name="widget_media_next">Next</string>
     <string name="widget_actions_badge">QUICK ACTIONS</string>
@@ -65,8 +65,8 @@
     <string name="cast_pairing_body">%1$s wants to cast to this device.\n\nConfirmation code: %2$s</string>
     <string name="cast_pairing_approve">Approve</string>
     <string name="cast_pairing_reject">Reject</string>
-    <string name="vapp_cinema_short">Cinema</string>
-    <string name="vapp_cinema_long">Cinema</string>
+    <string name="vapp_cinema_short">Media</string>
+    <string name="vapp_cinema_long">Media</string>
     <string name="vapp_music_short">Music</string>
     <string name="vapp_music_long">Music</string>
     <string name="vapp_video_short">Video</string>
@@ -79,13 +79,13 @@
     <string name="settings_language_en_sub">Always use English</string>
     <string name="settings_language_de">Deutsch</string>
     <string name="settings_language_de_sub">Always use German (Du)</string>
-    <string name="media_play_cinema">Play in Cinema</string>
+    <string name="media_play_cinema">Play in Media</string>
     <string name="msg_allow_tv_listings">Allow TV listings in Android app permissions to use Continue watching</string>
     <string name="msg_photo_provider_fail">This photo provider cannot keep the image available. Choose another source.</string>
-    <string name="msg_cinema_json_copied">Cinema settings JSON copied to clipboard</string>
+    <string name="msg_cinema_json_copied">Media playback settings JSON copied to clipboard</string>
     <string name="msg_clipboard_empty">Clipboard is empty</string>
-    <string name="msg_cinema_json_imported">Imported Cinema settings</string>
-    <string name="msg_cinema_json_invalid">Invalid Cinema settings JSON</string>
+    <string name="msg_cinema_json_imported">Imported Media playback settings</string>
+    <string name="msg_cinema_json_invalid">Invalid Media playback settings JSON</string>
     <string name="ui_all_apps">All apps</string>
     <string name="ui_all_caught_up">All caught up</string>
     <string name="ui_tv_screen_off_help">Android normally detects screen-off itself. Choose a Home Assistant TV only if the box stays awake when the screen turns off. With Ask on startup, TV standby ends the current profile session.</string>
@@ -102,12 +102,12 @@
     <string name="ui_connect_ha_before_tv">Connect Home Assistant before changing the optional TV source. Android screen-off detection still works.</string>
     <string name="ui_connect_lights_scenes">Connect your lights, switches and scenes.</string>
     <string name="ui_min_two_chars">Enter at least two characters.</string>
-    <string name="ui_setup_locked_hint">Flick kept the damaged setup private and locked its controls. Open Android app settings to clear its storage, then set it up again. Android will ask you to confirm.</string>
+    <string name="ui_setup_locked_hint">Cevlon kept the damaged setup private and locked its controls. Open Android app settings to clear its storage, then set it up again. Android will ask you to confirm.</string>
     <string name="ui_wallpaper_collection_hint">For a collection, choose photos or a folder on the Wallpapers screen. No web server is needed.</string>
     <string name="ui_ha_alerts_badge">HOME ASSISTANT ALERTS</string>
     <string name="ui_ha_sso_badge">HOME ASSISTANT SSO</string>
     <string name="ui_hold_profile_settings">Hold the profile button in an adult profile to open Settings, even when its button is hidden. The remote’s Settings key also works.</string>
-    <string name="ui_included_offline">Included with Flick. Available offline.</string>
+    <string name="ui_included_offline">Included with Cevlon. Available offline.</string>
     <string name="ui_kiosk_dashboard">Kiosk Dashboard</string>
     <string name="ui_tile_long_press_hint">Long-press OK on any tile to pin to top or hide. Use QR Sign-In to pair.</string>
     <string name="ui_new_code">New Code</string>
@@ -125,7 +125,7 @@
     <string name="ui_please_wait">Please wait…</string>
     <string name="ui_preparing_link">Preparing link…</string>
     <string name="ui_reject">Reject</string>
-    <string name="ui_remove_photos_hint">Remove the selected photos and folder from Flick. The original files stay where they are.</string>
+    <string name="ui_remove_photos_hint">Remove the selected photos and folder from Cevlon. The original files stay where they are.</string>
     <string name="ui_save_profile_first">Save this profile before choosing allowed apps.</string>
     <string name="ui_backup_hint">Save your profiles, photos and launcher preferences. Passwords, PINs and Home Assistant connections stay on this TV.</string>
     <string name="ui_qr_home_text_hint">Scan with your phone, choose this TV, then Configure → Home screen text.</string>
@@ -215,7 +215,7 @@
     <string name="phone_discover_subtitle">Open personalized stories &amp; news feed</string>
     <string name="phone_climate_target">Target</string>
     <string name="vapp_store_long">Store &amp; Plugins</string>
-    <string name="vapp_streaming_hub_long">Streaming Hub</string>
+    <string name="vapp_streaming_hub_long">Media</string>
     <string name="vapp_messaging_hub_long">Messages</string>
     <string name="vapp_google_home_long">Google Home &amp; Gemini</string>
     <string name="overlay_back">Back</string>
@@ -327,7 +327,7 @@
     <string name="style_preview_weather">21° · Clear</string>
     <string name="style_preview_for_you">For you</string>
     <string name="style_preview_apps">Apps</string>
-    <string name="media_live_wallpaper_label">Smart Home Media Wallpaper</string>
+    <string name="media_live_wallpaper_label">Cevlon Media Wallpaper</string>
     <string name="media_live_wallpaper_description">Adapts dynamically to active music, Jellyfin, YouTube, and Home Assistant playback with native Material You colors.</string>
     <!-- Notification Blocker -->
     <string name="notif_blocker_title">Notification Blocker</string>

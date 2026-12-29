@@ -54,6 +54,8 @@ import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.TvChannelKind
 import de.faserf.common.TvHomeChannelConfig
 import de.faserf.common.TvHomeChannelsCodec
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 private val CATEGORY_PRESETS = listOf("Streaming", "Gaming", "Smart Home", "Music", "Tools")
 
@@ -131,8 +133,8 @@ fun HomeChannelsManagerOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Tv, null, tint = M3ExpressiveTokens.AccentPrimary, modifier = Modifier.size(22.dp))
                     Column {
-                        Text("Home Channels & Categories", color = M3Theme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-                        Text("Reorder, hide, resize or add custom categories — Projectivy style", color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 11.sp)
+                        Text(stringResource(R.string.channels_manager_title), color = M3Theme.colorScheme.onSurface, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(R.string.channels_manager_subtitle), color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 11.sp)
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +182,7 @@ fun HomeChannelsManagerOverlay(
                                 .padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Text("Choose a preset:", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
+                            Text(stringResource(R.string.channels_manager_choose_preset), color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 CATEGORY_PRESETS.take(3).forEach { name ->
                                     EditorPillButton(name) {
@@ -253,7 +255,7 @@ fun HomeChannelsManagerOverlay(
                                         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(ch.customTitle.ifBlank { ch.id }, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                if (shadowed) Text("Unified via built-in row", color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 9.sp)
+                                                if (shadowed) Text(stringResource(R.string.channels_manager_unified_builtin), color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 9.sp)
                                             }
                                             Icon(
                                                 imageVector = if (ch.visible) Icons.Rounded.Visibility else Icons.Rounded.VisibilityOff,

@@ -16,7 +16,7 @@ caching should run **outside Home Assistant Core** for predictable CPU/RAM usage
   (Docker Compose on a dedicated server/VM, exposed on port `8090`/`8198`).
 - **Stream / rclone / FFmpeg Offload:** `FaserF/hassio-addons/nginx`
   (`stream_gateway` enabled on port `8097`) or a dedicated reverse proxy.
-- **Home Assistant:** `FaserF/ha-smarthome-launcher` integration only (entities,
+- **Home Assistant:** `FaserF/ha-Cevlon` integration only (entities,
   Lovelace cards, sidebar panel pointing at your Hub URL). The legacy
   `hassio-addons/media-hub` add-on is retired.
 

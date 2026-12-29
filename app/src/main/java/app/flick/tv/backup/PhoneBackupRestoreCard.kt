@@ -48,6 +48,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * Unified Phone & Mobile Backup/Restore card supporting JSON & ZIP export/import,
@@ -133,14 +135,14 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text("Config Backup & Restore (v2)", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(stringResource(R.string.backup_card_title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("24h Server Auto-Backup (1 latest)", color = Color.White, fontSize = 13.sp)
+                Text(stringResource(R.string.backup_auto_24h), color = Color.White, fontSize = 13.sp)
                 val tsText = if (lastAt > 0L) DateFormat.getDateTimeInstance().format(Date(lastAt)) else "Never"
                 Text("$tsText · ${lastSha.take(8).ifBlank { "—" }}", color = Color(0xB3FFFFFF), fontSize = 11.sp)
             }
@@ -156,7 +158,7 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
         OutlinedTextField(
             value = passphrase,
             onValueChange = { passphrase = it },
-            label = { Text("Optional AES-256 Passphrase (secrets)") },
+            label = { Text(stringResource(R.string.backup_passphrase_label)) },
             visualTransformation = PasswordVisualTransformation(),
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
@@ -164,13 +166,13 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
 
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { exportJsonLauncher.launch("launcher-config-${ecoState.deviceId.ifBlank { "phone" }}.json") }) {
-                Text("Export JSON")
+                Text(stringResource(R.string.backup_export_json))
             }
             OutlinedButton(onClick = { exportZipLauncher.launch("launcher-config-${ecoState.deviceId.ifBlank { "phone" }}.zip") }) {
-                Text("Export ZIP")
+                Text(stringResource(R.string.backup_export_zip))
             }
             OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "application/zip", "*/*")) }) {
-                Text("Import File")
+                Text(stringResource(R.string.backup_import_file))
             }
             OutlinedButton(onClick = {
                 scope.launch(Dispatchers.IO) {
@@ -185,7 +187,7 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                         }
                     }
                 }
-            }) { Text("Back Up Now") }
+            }) { Text(stringResource(R.string.backup_now)) }
             OutlinedButton(onClick = {
                 scope.launch(Dispatchers.IO) {
                     val res = RemoteBackupClient().downloadLatest(
@@ -206,7 +208,7 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                         withContext(Dispatchers.Main) { status = "Download failed: ${err.message}" }
                     }
                 }
-            }) { Text("Restore Latest") }
+            }) { Text(stringResource(R.string.backup_restore_latest)) }
         }
 
         pendingDoc?.let { doc ->
@@ -246,8 +248,8 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                             pendingDoc = null
                             status = if (res.optBoolean("ok")) "Restored ${res.optJSONArray("appliedSections")?.length() ?: 0} sections" else "Restore failed"
                         }
-                    }) { Text("Apply Restore") }
-                    OutlinedButton(onClick = { pendingDoc = null }) { Text("Cancel") }
+                    }) { Text(stringResource(R.string.backup_apply_restore)) }
+                    OutlinedButton(onClick = { pendingDoc = null }) { Text(stringResource(R.string.action_cancel)) }
                 }
             }
         }

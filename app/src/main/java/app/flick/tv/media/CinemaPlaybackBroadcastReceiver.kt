@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.core.content.ContextCompat
+import de.faserf.designsystem.media.MediaControlKind
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,13 +32,20 @@ data class CinemaPlaybackSnapshot(
         NowPlayingEnvelope(
             source = NowPlayingSource.CINEMA,
             title = title,
-            subtitle = listOf(subtitle, "Cinema").filter { it.isNotBlank() }.joinToString(" · "),
+            subtitle = listOf(subtitle, "Media").filter { it.isNotBlank() }.joinToString(" · "),
             artworkUrl = artworkUrl,
             isPlaying = isPlaying,
             positionMs = positionMs,
             durationMs = durationMs,
             mediaId = mediaId,
             canSwitchAudioVideo = false,
+            isRetained = !isPlaying,
+            canDismiss = true,
+            controlKind = MediaControlKind.MOVIE_SERIES,
+            appLabel = "Media",
+            canSeek = true,
+            canHandoff = true,
+            sessionFingerprint = "cinema:$mediaId:$title",
         )
     }
 }

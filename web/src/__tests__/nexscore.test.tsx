@@ -69,8 +69,8 @@ describe("NexScoreView & engines", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enable NexScore" }));
     await waitFor(() => expect(onEnable).toHaveBeenCalledTimes(1));
     expect(fetchMock).toHaveBeenCalledWith(
-      expect.stringContaining("/api/v1/extensions/nexscore/toggle?enabled=true"),
-      expect.objectContaining({ method: "POST" }),
+      expect.stringContaining("/api/v1/plugins/nexscore/toggle"),
+      expect.objectContaining({ method: "POST", body: JSON.stringify({ enabled: true }) }),
     );
   });
 

@@ -1,0 +1,13 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Docker Host konfigurieren."
+  socket_path:
+    name: "Socket Path"
+    description: "Socket Path f\u00fcr Docker Host konfigurieren."
+  docker_url:
+    name: "Docker Url"
+    description: "Docker Url f\u00fcr Docker Host konfigurieren."
+  allow_private_network:
+    name: "Allow Private Network"
+    description: "Allow Private Network f\u00fcr Docker Host konfigurieren."

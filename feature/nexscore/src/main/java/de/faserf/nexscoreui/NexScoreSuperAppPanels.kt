@@ -59,8 +59,8 @@ internal fun DiscoverGamesPanel(isTv: Boolean) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item {
-            Text("Discover & Wishlist", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
-            Text("Open-source Android games (F-Droid / GitHub) — GameSeerr replaced natively.", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+            Text(stringResource(R.string.nexscore_discover_wishlist), color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_oss_games_subtitle), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
         }
         items(CURATED_OPEN_SOURCE_GAMES, key = { it.pkg }) { item ->
             val installed = remember(item.pkg) {
@@ -86,7 +86,7 @@ internal fun DiscoverGamesPanel(isTv: Boolean) {
                 OutlinedTextField(
                     value = wishInput,
                     onValueChange = { wishInput = it },
-                    label = { Text("Add to wishlist") },
+                    label = { Text(stringResource(R.string.nexscore_add_to_wishlist)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     colors = nexScoreTextFieldColors(),
@@ -134,10 +134,10 @@ internal fun InstalledGamesLibraryPanel(isTv: Boolean) {
     ) {
         item {
             Text("Installed Games (${games.size})", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
-            Text("Launches track foreground time for Ecosystem Career XP (capped at 180 min/day).", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+            Text(stringResource(R.string.nexscore_foreground_xp_note), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
         }
         if (games.isEmpty()) {
-            item { Text("No installed CATEGORY_GAME apps detected on this device.", color = NexScorePalette.TextSecondary) }
+            item { Text(stringResource(R.string.nexscore_no_category_game_apps), color = NexScorePalette.TextSecondary) }
         }
         items(games, key = { it.first }) { (pkg, label) ->
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Accent) {
@@ -174,7 +174,7 @@ internal fun SkyjoScoreboardBody(playerIds: List<String>, playerName: (String) -
                             value = inputs[pid] ?: "0",
                             onValueChange = { inputs[pid] = it.filter { c -> c.isDigit() || c == '-' }.take(4) },
                             singleLine = true,
-                            label = { Text("Pts") },
+                            label = { Text(stringResource(R.string.nexscore_pts_short)) },
                             colors = nexScoreTextFieldColors(),
                         )
                         NexScoreFocusButton(if (enderId == pid) "Ender ✓" else "Ender", { enderId = if (enderId == pid) null else pid }, outlined = enderId != pid)
@@ -209,7 +209,7 @@ internal fun DoppelkopfScoreboardBody(playerIds: List<String>, playerName: (Stri
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-            Text("Doppelkopf · Zero-sum Re vs. Kontra", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_doppelkopf_header), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold)
             safeIds.forEach { pid ->
                 val isRe = pid in reIds
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -265,7 +265,7 @@ internal fun MultiplayerRoomPanel(controller: NexScoreController, state: NexScor
             )
         }
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
-            Text("5-Digit Hub Room Sync", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_room_sync_title), color = NexScorePalette.TextPrimary, fontSize = if (isTv) 20.sp else 16.sp, fontWeight = FontWeight.Bold)
             Text("Status: ${state.room.status.name}  |  Code: ${state.room.roomCode.ifBlank { "—" }}", color = NexScorePalette.Emerald, fontWeight = FontWeight.SemiBold)
             if (state.room.peers.isNotEmpty()) {
                 Text("Peers: ${state.room.peers.joinToString(", ")}", color = NexScorePalette.TextPrimary, fontSize = 12.sp)
@@ -277,7 +277,7 @@ internal fun MultiplayerRoomPanel(controller: NexScoreController, state: NexScor
         OutlinedTextField(
             value = wsInput,
             onValueChange = { wsInput = it },
-            label = { Text("Hub Base or WS URL (https://... or wss://...)") },
+            label = { Text(stringResource(R.string.nexscore_hub_url_hint)) },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
             colors = nexScoreTextFieldColors(),

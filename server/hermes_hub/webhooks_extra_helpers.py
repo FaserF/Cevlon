@@ -16,27 +16,9 @@ _ACTIVE_PR_REVIEWS: set[str] = set()
 
 
 def register_paperless_open_loop(data: dict, base_text: str = "") -> str:
-    """Register a Paperless-ngx document in the Cognitive Open-Loop Ledger and append loop info."""
-    title = str(data.get("title") or data.get("original_filename") or "Neues Dokument")
-    correspondent = str(data.get("correspondent") or "")
-    tags = str(data.get("tags") or "")
-    doc_id = data.get("document_id")
-    try:
-        from personal.hermes.scripts.world_state_engine import register_open_loop
-
-        lp = register_open_loop(
-            category="finance_invoice",
-            title=f"Paperless: {title[:90]}",
-            summary=f"Neues Dokument in Paperless-ngx ({correspondent or 'Unbekannt'}, Tags: {tags or '-'}). Prüfen auf Rechnung/Frist.",
-            autonomy_tier="tier_c",
-            payload={"document_id": doc_id, "title": title, "correspondent": correspondent, "tags": tags},
-        )
-        lid = lp["loop_id"]
-        if base_text:
-            return f"{base_text}\n🧠 Open-Loop: <code>{lid}</code> (<code>/loops</code>)"
-        return lid
-    except Exception:
-        return base_text
+    """No-op hook after retiring the external personal world-state module."""
+    _ = data
+    return base_text
 
 
 def format_gitguardian_alert(data: dict[str, Any]) -> tuple[str, Any, Any]:

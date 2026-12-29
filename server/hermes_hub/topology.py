@@ -201,12 +201,6 @@ def build_graph(raw: dict[str, Any]) -> dict[str, Any]:
         add_edge("gw-tailnet", node_id, "Tailnet Mesh", "vpn", False)
 
     gpu_telemetry: dict[str, Any] = {}
-    try:
-        from personal.colab.colab_dispatcher import get_gpu_pool_telemetry
-
-        gpu_telemetry = get_gpu_pool_telemetry()
-    except Exception as exc:
-        log.debug("GPU telemetry unavailable for topology graph: %s", exc)
 
     for runner in raw["runners"]:
         rid = runner["id"]

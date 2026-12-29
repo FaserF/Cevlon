@@ -40,6 +40,7 @@ import de.faserf.desktop.state.DesktopPreferences
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import de.faserf.desktop.i18n.tr
 
 /**
  * Unified 3-tab Desktop Antigravity virtual app (`Sessions`, `Fleet`, `Node`)
@@ -161,12 +162,12 @@ fun DesktopAgentsPanel(
     Column(modifier = modifier.fillMaxSize().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column {
-                Text("Antigravity", color = Color(0xFFEEF2F9), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Antigravity", color = Color(0xFFEEF2F9), fontSize = 20.sp, fontWeight = FontWeight.Bold) // i18n-ignore
                 Text("${snapshot.runningCount + paseoWorkers.size} active · ${snapshot.instances.size} node(s) · ${backendSource.uppercase()}", color = Color(0xFF94A3B8), fontSize = 12.sp)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 de.faserf.desktop.ui.handoff.HandoffActionButton(onClick = onHandoff)
-                Button(onClick = { scope.launch { refreshAll(); status = "Refreshed" } }) { Text("Refresh") }
+                Button(onClick = { scope.launch { refreshAll(); status = "Refreshed" } }) { Text(tr("desk_win_perm_refresh")) }
             }
         }
 

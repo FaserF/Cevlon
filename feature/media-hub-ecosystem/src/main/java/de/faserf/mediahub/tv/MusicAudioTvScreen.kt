@@ -41,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -78,6 +79,7 @@ import de.faserf.mediahub.controller.refreshHomeAndLibrary
 import de.faserf.mediahub.controller.refreshLocalAudio
 import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.refreshServerMusic
+import de.faserf.mediahub.controller.restoreLastQueueIfIdle
 import de.faserf.mediahub.controller.refreshTogetherRooms
 import de.faserf.mediahub.controller.startTunedRadio
 import de.faserf.mediahub.controller.searchCatalog
@@ -122,11 +124,13 @@ fun MusicAudioTvScreen(
 ) {
     val ui by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
-    val cfg = configStore?.current ?: remember { FaserfRuntimeConfig() }
+    val cfgState by (configStore?.state ?: remember { kotlinx.coroutines.flow.MutableStateFlow(FaserfRuntimeConfig()) }).collectAsStateWithLifecycle()
+    val cfg = cfgState
 
     var activeTab by remember { mutableStateOf(MusicTvHubTab.HOME) }
     var showFullNowPlaying by remember { mutableStateOf(false) }
     var showCastPicker by remember { mutableStateOf(false) }
+    var showToolsSheet by remember { mutableStateOf(false) }
     var activeCollection by remember { mutableStateOf<MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     val entryFocus = remember { FocusRequester() }
@@ -167,26 +171,28 @@ fun MusicAudioTvScreen(
         heroStatus = "Searching: ${item.title}"
     }
 
-    fun playRecItem(item: MusicRecItem) {
-        if (item.streamUrl.isNotBlank()) {
-            val track = PlaybackTrack(
-                id = item.id,
-                uri = item.streamUrl,
-                title = item.title,
-                artist = item.artist,
-                album = item.album,
-                artworkUrl = item.artworkUrl,
-                durationMs = 0L,
-                source = item.source,
-            )
-            controller.playTrack(track, listOf(track))
-            showFullNowPlaying = true
-        } else {
-            searchNativeItem(item)
-        }
+    fun playRecItem(item: MusicRecItem, shelfItems: List<MusicRecItem> = emptyList()) {
+        fun MusicRecItem.toTrack(): PlaybackTrack = PlaybackTrack(
+            id = id,
+            uri = streamUrl,
+            title = title,
+            artist = artist,
+            album = album,
+            artworkUrl = artworkUrl,
+            durationMs = 0L,
+            source = source.ifBlank { "ai" },
+        )
+        val track = item.toTrack()
+        val queue = shelfItems.takeIf { it.isNotEmpty() }?.map { it.toTrack() } ?: listOf(track)
+        controller.playTrack(track, queue)
+        showFullNowPlaying = true
     }
 
+    LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
+        controller.restoreLastQueueIfIdle()
+    }
     LaunchedEffect(Unit) {
+        runCatching { entryFocus.requestFocus() }
         launch {
             val rec = SmartMusicRecommendationEngine.fetchRecommendations(cfg, mood = initialAiMood)
             discovery = rec
@@ -344,6 +350,7 @@ fun MusicAudioTvScreen(
                 onClick = { activeTab = MusicTvHubTab.SEARCH },
             ),
             actions = {
+                ActionChip(label = "Tools", selected = showToolsSheet) { showToolsSheet = true }
                 ActionChip(
                     label = if (visualLook == FaserfMediaVisualLook.IMMERSIVE) "Immersive" else "Dark",
                     selected = visualLook == FaserfMediaVisualLook.IMMERSIVE,
@@ -368,7 +375,7 @@ fun MusicAudioTvScreen(
                 }
             } else null,
         ) {
-            Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp)) {
+            Box(modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp).focusRequester(entryFocus)) {
                 when (activeTab) {
                     MusicTvHubTab.HOME, MusicTvHubTab.LIBRARY -> ShelvesAndLibrarySection(
                         ui = ui,
@@ -382,7 +389,7 @@ fun MusicAudioTvScreen(
                         isGeneratingMood = isGeneratingMood,
                         onSelectMood = ::triggerMoodMix,
                         onRecFocused = { focusedRec = it },
-                        onPlayRec = ::playRecItem,
+                        onPlayRec = { playRecItem(it) },
                         heroContent = {
                             MusicHeroSpotlight(
                                 item = focusedRec ?: discovery?.hero,
@@ -390,14 +397,20 @@ fun MusicAudioTvScreen(
                                 sourceLabel = discovery?.source.orEmpty(),
                                 statusNote = heroStatus,
                                 isGenerating = isGeneratingMood,
-                                onPlayMix = ::playRecItem,
+                                onPlayMix = { playRecItem(it) },
                                 onSearchNative = ::searchNativeItem,
                                 onGenerateMoodMix = { triggerMoodMix(activeMood) },
                             )
                         },
                     )
-                    MusicTvHubTab.SAMPLES -> de.faserf.mediahub.phone.MusicSamplesTabView(controller = controller)
-                    MusicTvHubTab.RADIO -> de.faserf.mediahub.phone.MusicRadioAndPodcastsTabView(controller = controller)
+                    MusicTvHubTab.SAMPLES -> LocalTvSection(ui, controller) { t, q ->
+                        controller.playTrack(t, q)
+                        showFullNowPlaying = true
+                    }
+                    MusicTvHubTab.RADIO -> RadioTvSection(ui, controller) { t, q ->
+                        controller.playTrack(t, q)
+                        showFullNowPlaying = true
+                    }
                     MusicTvHubTab.SEARCH -> SearchSection(ui, controller) { t, q ->
                         controller.playTrack(t, q)
                         showFullNowPlaying = true
@@ -436,6 +449,9 @@ fun MusicAudioTvScreen(
                 )
             }
         }
+        if (showToolsSheet) {
+            de.faserf.mediahub.phone.MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = { showFullNowPlaying = true }, onDismiss = { showToolsSheet = false })
+        }
     }
 }
 
@@ -472,6 +488,7 @@ private fun TvFloatingMiniPlayerPill(
             Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
         IconButton(onClick = onTogglePlay, modifier = Modifier.size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)) {
             Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = Color.White)
         }

@@ -102,46 +102,12 @@ fun main(args: Array<String>) {
     cli.uiModeOverride?.let { controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.fromWire(it)) }
     val bootstrapCfg = de.faserf.desktop.linux.TvOsBootstrapConfig.load(cli.bootstrapPath)
     if (bootstrapCfg != null) controller.applyBootstrapConfig(bootstrapCfg)
+    if (cli.castOnly) controller.updatePreferences { it.copy(castOnlyMode = true) }
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC & APT OTA).
+    // Linux TV OS & Desktop branch (uses Compose Skiko window, BlueZ/nmcli/PipeWire, evdev, CEC, Companion & external Cast).
     if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
-        val linuxRuntime = de.faserf.desktop.linux.LinuxTvRuntime(
-            onRemoteAction = { action -> controller.dispatchTvRemoteAction(action) },
-            kioskBrowser = cli.kioskBrowser,
-            idleSleepMinutes = bootstrapCfg?.idleSleepMinutes ?: controller.state.value.preferences.idleSleepMinutes,
-            isPlaybackActive = { controller.state.value.playback != null },
-        )
-        controller.linuxTvRuntime = linuxRuntime
-        val linuxWindow = LinuxAppWindow(
-            initialTitle = DesktopProjectIdentity.displayName,
-            startFullscreen = cli.fullscreen || cli.tvOs,
-        )
-        val closedOnce = java.util.concurrent.atomic.AtomicBoolean(false)
-        fun closeLinux() {
-            if (!closedOnce.compareAndSet(false, true)) return
-            runCatching { linuxRuntime.close() }
-            runCatching { controller.close() }
-            runCatching { appScope.cancel() }
-        }
-        linuxWindow.setOnClose(::closeLinux)
-        try {
-            linuxWindow.run {
-                LaunchedEffect(cli.link) {
-                    linuxRuntime.start()
-                    linuxRuntime.powerManager.start(appScope)
-                    controller.start(initialDeepLink = cli.link)
-                }
-                DisposableEffect(Unit) { onDispose { closeLinux() } }
-                DesktopShell(
-                    controller = controller,
-                    onToggleFullscreen = { linuxWindow.toggleFullscreen() },
-                    forceOobe = cli.forceOobe,
-                )
-            }
-        } finally {
-            closeLinux()
-        }
+        de.faserf.desktop.linux.runLinuxTvSession(cli, controller, bootstrapCfg, appScope)
         return
     }
 
@@ -197,6 +163,32 @@ fun main(args: Array<String>) {
             appScope.launch { controller.phoneLink.pullClipboard() }
         },
     )
+    val prefs0 = controller.state.value.preferences
+    val launchPlan = de.faserf.desktop.windows.WindowsLaunchPlan.resolve(
+        cliTvOs = cli.tvOs,
+        cliCastOnly = cli.castOnly,
+        cliFullscreen = cli.fullscreen,
+        cliUiModeOverride = cli.uiModeOverride,
+        prefStartupMode = prefs0.startupMode,
+        prefStartFullscreen = prefs0.startFullscreen,
+        prefMonitorTarget = prefs0.fullscreenMonitorTarget,
+        rememberedX = prefs0.rememberedMonitorX,
+        rememberedY = prefs0.rememberedMonitorY,
+    )
+    if (launchPlan.enterCastOnly) {
+        controller.isTvOsSession = true
+        controller.updatePreferences { it.copy(castOnlyMode = true) }
+        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
+    } else if (launchPlan.enterTvMode) {
+        controller.setUiMode(de.faserf.tvshell.AdaptiveUiMode.TV)
+    }
+    val windowsCastRuntime = de.faserf.desktop.windows.WindowsCastAndBigPictureRuntime(
+        controller = controller,
+        onWakeWindow = { appWindow.show() },
+        onEnterFullscreen = { target, remembered -> appWindow.setFullscreen(true, target, remembered) },
+        onExitFullscreenIfAuto = { appWindow.setFullscreen(false) },
+    )
+    de.faserf.desktop.ui.tv.LinuxTvHostWiring.onCaptureMonitorOrigin = { appWindow.captureCurrentWindowOrigin() }
     val remoteAgent = DesktopRemoteAgentController(
         dataDir = DesktopCache.dataDirectory(),
         initialPreset = controller.state.value.preferences.activePreset,
@@ -208,10 +200,6 @@ fun main(args: Array<String>) {
             )
         },
     ).also { DesktopRemoteAgentController.activeInstance = it }
-    val spotifyConnect = de.faserf.desktop.audio.DesktopSpotifyConnectReceiver(
-        dataDir = DesktopCache.dataDirectory().toFile(),
-        deviceNameProvider = { "${DesktopProjectIdentity.displayName} PC" },
-    )
     val controlServer = if (!controlApiEnabled) null else {
         val target = DesktopControlTarget(controller)
         val dispatcher = ControlDispatcher(target)
@@ -245,6 +233,9 @@ fun main(args: Array<String>) {
             controller.openHandoff()
             appWindow.show()
         },
+        onToggleFocusDnd = { controller.dnd.toggleOverride() },
+        focusDndLabelProvider = { controller.dnd.trayLabel() },
+        isFocusDndActive = { controller.dnd.isDndActive() },
         onQuickPasteClipboard = { idx ->
             controller.clipboardSync.history.value.getOrNull(idx)?.let {
                 controller.clipboardSync.pasteFromHistory(it)
@@ -265,6 +256,9 @@ fun main(args: Array<String>) {
             controller.updateManager.checkNow(userInitiated = true)
             appWindow.show()
         },
+        onEnterCastOnly = { windowsCastRuntime.enterCastOnlyMode(autoFullscreen = true) },
+        onEnterTvMode = { windowsCastRuntime.enterTvBigPicture(autoFullscreen = true) },
+        onExitToDesktop = { windowsCastRuntime.exitToDesktop() },
     )
 
     var exitCode = 0
@@ -273,7 +267,7 @@ fun main(args: Array<String>) {
         if (!closedOnce.compareAndSet(false, true)) return
         runCatching { nativeCoordinator.close() }
         runCatching { singleInstanceIpc.close() }
-        runCatching { spotifyConnect.stop() }
+        runCatching { windowsCastRuntime.close() }
         runCatching { controlServer?.close() }
         runCatching { remoteAgent.close() }
         runCatching { tray.close() }
@@ -293,7 +287,15 @@ fun main(args: Array<String>) {
     }
 
     try {
-        appWindow.run(widthDp = 1280, heightDp = 780, startHidden = cli.minimized) {
+        val targetMode = de.faserf.desktop.shell.MonitorTargetMode.fromWire(launchPlan.monitorTarget.wire)
+        appWindow.run(
+            widthDp = 1280,
+            heightDp = 780,
+            startHidden = cli.minimized,
+            startFullscreen = launchPlan.startFullscreen,
+            monitorTarget = targetMode,
+            rememberedPoint = launchPlan.rememberedOrigin,
+        ) {
             val styleState by DesktopWallpaperStyleStore.state.collectAsState()
             val isDark = styleState.style.themeMode != MaterialYouThemeMode.LIGHT
             appWindow.SyncDarkTitleBar(isDark)
@@ -322,7 +324,13 @@ fun main(args: Array<String>) {
                     controller.start(initialDeepLink = initialLink)
                 }
                 controller.phoneLink.startDiscovery()
-                spotifyConnect.start()
+                windowsCastRuntime.start(
+                    scope = appScope,
+                    startQrIfNeeded = cli.forceOobe || (launchPlan.enterCastOnly && !controller.state.value.preferences.setupCompleted),
+                )
+                if (launchPlan.enterTvMode && !cli.minimized) {
+                    windowsCastRuntime.syncDisplayAwake(true)
+                }
                 launch {
                     controller.clipboardSync.history.collect { entries ->
                         tray.updateClipboardHistoryItems(entries.map { it.text })

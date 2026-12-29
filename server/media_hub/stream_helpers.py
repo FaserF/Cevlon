@@ -83,13 +83,38 @@ def _check_resolved_host(host: str) -> bool:
     return True
 
 
-def is_safe_public_url(raw_url: str, *, resolve_dns: bool = False) -> bool:
+def _is_trusted_origin(raw_url: str, trusted_origins: tuple[str, ...] | list[str] | set[str] | None) -> bool:
+    if not trusted_origins:
+        return False
+    parsed = urlparse(raw_url.strip())
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        return False
+    target_origin = (parsed.scheme.lower(), (parsed.hostname or "").lower().rstrip("."), parsed.port)
+    for raw_orig in trusted_origins:
+        op = urlparse(str(raw_orig or "").strip())
+        if not op.scheme or not op.hostname:
+            continue
+        orig_port = op.port
+        if op.scheme.lower() == target_origin[0] and op.hostname.lower().rstrip(".") == target_origin[1]:
+            if orig_port is None or target_origin[2] == orig_port:
+                return True
+    return False
+
+
+def is_safe_public_url(
+    raw_url: str,
+    *,
+    resolve_dns: bool = False,
+    trusted_origins: tuple[str, ...] | list[str] | set[str] | None = None,
+) -> bool:
     parsed = urlparse(raw_url.strip())
     host = (parsed.hostname or "").lower().rstrip(".")
     if parsed.scheme not in ("http", "https") or not host:
         return False
     if parsed.username or parsed.password:
         return False
+    if _is_trusted_origin(raw_url, trusted_origins):
+        return True
     if host in ("localhost", "localhost.localdomain") or host.endswith((".local", ".internal")):
         return False
     try:
@@ -101,8 +126,12 @@ def is_safe_public_url(raw_url: str, *, resolve_dns: bool = False) -> bool:
         return True
 
 
-async def assert_safe_public_url(raw_url: str) -> bool:
-    return await asyncio.to_thread(is_safe_public_url, raw_url, resolve_dns=True)
+async def assert_safe_public_url(
+    raw_url: str,
+    *,
+    trusted_origins: tuple[str, ...] | list[str] | set[str] | None = None,
+) -> bool:
+    return await asyncio.to_thread(is_safe_public_url, raw_url, resolve_dns=True, trusted_origins=trusted_origins)
 
 
 def parse_bitrate_choice(bitrate: str = "", quality: str = "", quality_kbps: int = 0) -> tuple[bool, str]:
@@ -187,23 +216,32 @@ async def transcode_hls_stream(url: str, headers: dict[str, str]) -> StreamingRe
     )
 
 
-async def proxy_upstream_stream(url: str, request: Request) -> StreamingResponse:
-    """Range-aware upstream audio proxy with DNS-resolving SSRF guard, safe redirects, and byte cap."""
-    if not await assert_safe_public_url(url):
+async def proxy_upstream_stream(
+    url: str,
+    request: Request,
+    *,
+    trusted_origins: tuple[str, ...] | list[str] | set[str] | None = None,
+) -> Any:
+    """Range-aware upstream audio proxy with DNS-resolving SSRF guard, trusted origins, HEAD support & redirects."""
+    from fastapi.responses import Response
+
+    if not await assert_safe_public_url(url, trusted_origins=trusted_origins):
         raise HTTPException(status_code=400, detail="Forbidden or invalid stream URL")
     fwd_headers: dict[str, str] = {"User-Agent": "Cevlon-MediaHub/1.0"}
     fwd_headers.update(get_cached_stream_headers(url))
-    if is_hls_url(url):
+    if is_hls_url(url) and request.method != "HEAD":
         return await transcode_hls_stream(url, fwd_headers)
     range_hdr = request.headers.get("range")
     if range_hdr:
         fwd_headers["Range"] = range_hdr
-    client = httpx.AsyncClient(timeout=30.0, follow_redirects=False)
+    method = "HEAD" if request.method == "HEAD" else "GET"
+    timeout = httpx.Timeout(connect=15.0, read=300.0, write=15.0, pool=15.0)
+    client = httpx.AsyncClient(timeout=timeout, follow_redirects=False)
     current_url = url
     upstream: httpx.Response | None = None
     try:
         for _ in range(_MAX_REDIRECTS + 1):
-            req = client.build_request("GET", current_url, headers=fwd_headers)
+            req = client.build_request(method, current_url, headers=fwd_headers)
             upstream = await client.send(req, stream=True)
             if upstream.status_code in (301, 302, 303, 307, 308):
                 loc = upstream.headers.get("location", "").strip()
@@ -213,7 +251,7 @@ async def proxy_upstream_stream(url: str, request: Request) -> StreamingResponse
                     await client.aclose()
                     raise HTTPException(status_code=502, detail="Upstream redirect missing Location header")
                 next_url = urljoin(current_url, loc)
-                if not await assert_safe_public_url(next_url):
+                if not await assert_safe_public_url(next_url, trusted_origins=trusted_origins):
                     await client.aclose()
                     raise HTTPException(status_code=403, detail="Blocked unsafe upstream redirect")
                 current_url = next_url
@@ -228,7 +266,7 @@ async def proxy_upstream_stream(url: str, request: Request) -> StreamingResponse
         await client.aclose()
         raise HTTPException(status_code=502, detail=f"Upstream stream error: {exc}") from exc
     ctype = upstream.headers.get("content-type", "")
-    if "mpegurl" in ctype.lower():
+    if "mpegurl" in ctype.lower() and method != "HEAD":
         await upstream.aclose()
         await client.aclose()
         return await transcode_hls_stream(current_url, fwd_headers)
@@ -238,6 +276,11 @@ async def proxy_upstream_stream(url: str, request: Request) -> StreamingResponse
         if val:
             resp_headers[h] = val
     resp_headers.setdefault("accept-ranges", "bytes")
+    if method == "HEAD":
+        status = upstream.status_code
+        await upstream.aclose()
+        await client.aclose()
+        return Response(status_code=status, headers=resp_headers, media_type=ctype or "audio/mpeg")
 
     async def _iter_bytes():
         total = 0

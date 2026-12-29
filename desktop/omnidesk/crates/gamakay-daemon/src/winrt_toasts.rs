@@ -43,7 +43,7 @@ pub struct ToastActivationEvent {
 }
 
 fn default_aumid() -> String {
-    "FaserF.SmartHomeLauncher".to_string()
+    "FaserF.Cevlon".to_string()
 }
 
 #[cfg(target_os = "windows")]

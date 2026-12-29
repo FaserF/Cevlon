@@ -364,25 +364,16 @@ async def telegram_callback_endpoint(request: web.Request) -> web.Response:
     if not cb_data:
         return web.json_response({"error": "Missing callback_data"}, status=400)
 
-    # 1. Mail supervisor actions
+    # 1. Mail supervisor actions (external personal package retired)
     if cb_data.startswith("ag:mail:"):
-        from personal.hermes.scripts import mail_supervisor
+        return web.json_response({"ok": False, "error": "mail_supervisor_unavailable"}, status=501)
 
-        ok, msg = mail_supervisor.dispatch_telegram_mail_callback(cb_data)
-        return web.json_response({"ok": ok, "message": msg})
-
-    # 2. Open-loop engine actions
+    # 2. Open-loop engine actions (external personal package retired)
     if cb_data.startswith("ag:loop:"):
         parts = cb_data.split(":", 3)
         if len(parts) >= 4:
             verb, loop_id = parts[2], parts[3]
-            from personal.hermes.scripts import world_state_engine
-
-            if verb == "exec":
-                world_state_engine.resolve_open_loop(loop_id, status="resolved")
-                return web.json_response({"ok": True, "message": f"Loop {loop_id} executed"})
-            if verb == "done":
-                world_state_engine.resolve_open_loop(loop_id, status="resolved")
-                return web.json_response({"ok": True, "message": f"Loop {loop_id} dismissed"})
+            if verb in ("exec", "done"):
+                return web.json_response({"ok": False, "error": "world_state_engine_unavailable", "loop_id": loop_id}, status=501)
 
     return web.json_response({"ok": True, "callback_data": cb_data})

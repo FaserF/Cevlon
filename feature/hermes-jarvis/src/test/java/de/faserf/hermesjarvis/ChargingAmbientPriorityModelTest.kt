@@ -29,4 +29,29 @@ class ChargingAmbientPriorityModelTest {
         assertTrue(display.priorityItems[1].label.contains("1 Freigabe"))
         assertTrue(display.priorityItems.any { it.label == "Wecker 06:45" })
     }
+
+    @Test
+    fun standbyNightModeFiltersNoisyPillsAndSurfacesFocusBadge() {
+        val display = ChargingAmbientPriorityBuilder.build(
+            ChargingAmbientInput(
+                batteryPct = 80,
+                isCharging = true,
+                nextAlarmLabel = "07:00",
+                hermesActiveTasks = 3,
+                breakingNewsHeadline = "Noisy news",
+                mediaTitle = "Late Podcast",
+                focusActive = true,
+                focusModeLabel = "Sleep",
+                focusUntilLabel = "07:00",
+                standbyNightMode = true,
+                german = false,
+            ),
+        )
+        assertTrue(display.standbyNightMode)
+        assertEquals("🌙 Sleep · until 07:00", display.focusLine)
+        assertEquals(null, display.mediaLine)
+        assertTrue(display.priorityItems.any { it.id == "focus_status" })
+        assertTrue(display.priorityItems.any { it.id == "next_alarm" })
+        assertFalse(display.priorityItems.any { it.id == "hermes_tasks" })
+    }
 }

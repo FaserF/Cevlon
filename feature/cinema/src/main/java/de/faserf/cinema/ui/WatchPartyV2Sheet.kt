@@ -35,6 +35,8 @@ import de.faserf.cinemaproto.sync.RelayProtocolV2
 import de.faserf.cinemaproto.sync.WatchPartyRelayConfig
 import de.faserf.cinemaproto.sync.WatchPartyRelayV2Client
 import de.faserf.designsystem.tokens.FaserfDarkColors
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 /** Pure helper validating & preparing Open Watch Party v2 session inputs (JVM-testable). */
 object WatchPartyV2Helper {
@@ -87,7 +89,7 @@ fun WatchPartyV2Sheet(
         containerColor = CinemaColors.SurfaceElevated,
         title = {
             Column {
-                Text("Watch Party v2", color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.cinema_watch_party_v2), color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold)
                 Text("relay_protocol v2 · max ${WatchPartyV2Helper.MAX_PEERS} peers · persists on close", color = CinemaColors.TextMuted, fontSize = 11.sp)
             }
         },
@@ -100,25 +102,25 @@ fun WatchPartyV2Sheet(
                     FilterChip(
                         selected = relayUrl == selfHostedDefault,
                         onClick = { relayUrl = selfHostedDefault },
-                        label = { Text("Self-Hosted") },
+                        label = { Text(stringResource(R.string.cinema_self_hosted)) },
                     )
                     FilterChip(
                         selected = relayUrl == WatchPartySessionCoordinator.PUBLIC_RELAY_URL,
                         onClick = { relayUrl = WatchPartySessionCoordinator.PUBLIC_RELAY_URL },
-                        label = { Text("OpenWatchParty") },
+                        label = { Text("OpenWatchParty") }, // i18n-ignore
                     )
                 }
                 OutlinedTextField(
                     value = relayUrl,
                     onValueChange = { relayUrl = it },
-                    label = { Text("Relay WebSocket URL (/v2/relay)") },
+                    label = { Text(stringResource(R.string.cinema_relay_ws_url)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = roomCode,
                     onValueChange = { roomCode = WatchPartyV2Helper.normalizeCode(it) },
-                    label = { Text("6-char Room Code") },
+                    label = { Text(stringResource(R.string.cinema_room_code_6char)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -129,14 +131,14 @@ fun WatchPartyV2Sheet(
                             roomCode = WatchPartySessionCoordinator.createRoom(relayUrl, displayName, roomCode)
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Create") }
+                    ) { Text(stringResource(R.string.cinema_create)) }
                     OutlinedButton(
                         enabled = relayUrl.isNotBlank() && WatchPartyV2Helper.isValidCode(roomCode),
                         onClick = {
                             WatchPartySessionCoordinator.joinRoom(relayUrl, displayName, roomCode)
                         },
                         modifier = Modifier.weight(1f),
-                    ) { Text("Join") }
+                    ) { Text(stringResource(R.string.cinema_join)) }
                 }
 
                 roomState?.let { rs ->
@@ -169,7 +171,7 @@ fun WatchPartyV2Sheet(
                                     )
                                     if (rs.isHost(peerId) && peer.peerId != peerId) {
                                         TextButton(onClick = { WatchPartySessionCoordinator.transferHost(peer.peerId) }) {
-                                            Text("Transfer Host", fontSize = 11.sp)
+                                            Text(stringResource(R.string.cinema_transfer_host), fontSize = 11.sp)
                                         }
                                     }
                                 }
@@ -180,7 +182,7 @@ fun WatchPartyV2Sheet(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Text("Lock room admission", color = CinemaColors.TextMuted, fontSize = 12.sp)
+                                    Text(stringResource(R.string.cinema_lock_room_admission), color = CinemaColors.TextMuted, fontSize = 12.sp)
                                     Switch(checked = rs.isLocked, onCheckedChange = { WatchPartySessionCoordinator.setRoomLocked(it) })
                                 }
                             }
@@ -188,14 +190,14 @@ fun WatchPartyV2Sheet(
                                 OutlinedTextField(
                                     value = chatDraft,
                                     onValueChange = { chatDraft = it },
-                                    label = { Text("Chat") },
+                                    label = { Text(stringResource(R.string.cinema_chat)) },
                                     singleLine = true,
                                     modifier = Modifier.weight(1f),
                                 )
                                 TextButton(
                                     enabled = chatDraft.isNotBlank(),
                                     onClick = { if (WatchPartySessionCoordinator.sendChat(displayName, chatDraft)) chatDraft = "" },
-                                ) { Text("Send") }
+                                ) { Text(stringResource(R.string.cinema_send)) }
                             }
                         }
                     }
@@ -214,13 +216,13 @@ fun WatchPartyV2Sheet(
             if (roomState != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (roomState?.isHost(peerId) == true) {
-                        TextButton(onClick = { WatchPartySessionCoordinator.endSession() }) { Text("End") }
+                        TextButton(onClick = { WatchPartySessionCoordinator.endSession() }) { Text(stringResource(R.string.cinema_end)) }
                     }
-                    TextButton(onClick = { WatchPartySessionCoordinator.leaveRoom() }) { Text("Leave") }
+                    TextButton(onClick = { WatchPartySessionCoordinator.leaveRoom() }) { Text(stringResource(R.string.cinema_leave)) }
                 }
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 

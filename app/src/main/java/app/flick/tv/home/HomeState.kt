@@ -49,6 +49,7 @@ data class HomeState(
     val haDiscoveryLoaded: Boolean = false,
     val recoveryRequired: Boolean = false,
     val loading: Boolean = true,
+    val continueLoading: Boolean = false,
     val continueAccess: Boolean = false,
     val message: String? = null,
     val profileError: String? = null,

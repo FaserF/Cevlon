@@ -76,7 +76,7 @@ fun LauncherThreeWayPrompt(
     val systemSubtitle = if (isPhoneMode) "System, display & network" else "TV system, display & network"
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.87f)), contentAlignment = Alignment.Center) {
         de.faserf.designsystem.components.AdaptiveChoiceSheet(
-            title = "Smart Home Launcher",
+            title = de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME,
             subtitle = stringResource(R.string.ux_choose_destination),
             options = listOf(
                 de.faserf.designsystem.components.AdaptiveChoiceOption(

@@ -18,9 +18,13 @@ class DbfConnector(
     override val displayName: String = "DBF Departures"
     override val connectionMode: ConnectionMode = ConnectionMode.DIRECT
 
-    override fun isConfigured(): Boolean = favoriteStationsProvider().any { it.isNotBlank() }
+    override fun isConfigured(): Boolean =
+        client.isConfigured() && favoriteStationsProvider().any { it.isNotBlank() }
 
     override suspend fun healthCheck(): IntegrationHealth {
+        if (!client.isConfigured()) {
+            return IntegrationHealth(HealthStatus.UNCONFIGURED, connectionMode, detail = "Configure self-hosted DBF server URL")
+        }
         val station = favoriteStationsProvider().firstOrNull { it.isNotBlank() }
             ?: return IntegrationHealth(HealthStatus.UNCONFIGURED, connectionMode, detail = "No station set")
         val start = System.currentTimeMillis()

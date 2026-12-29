@@ -101,9 +101,9 @@ internal fun FaserfOverlayHost(
     val tvPipMode = remember(context) { TvPipController.detectMode(context) }
 
     val dismissOverlay: () -> Unit = {
-        val standalone = ecosystem.launchedStandalone
+        val standalone = ecosystem.launchedStandalone || activity is VirtualAppHostActivity
         ecosystem.closeOverlay()
-        if (standalone) activity.finish()
+        if (standalone && ecosystem.overlay.value == EcosystemOverlay.None) activity.finish()
     }
     val openDocsUrl: (String) -> Unit = { url ->
         if (url.startsWith("faserf-app://", ignoreCase = true)) {
@@ -134,7 +134,7 @@ internal fun FaserfOverlayHost(
             onOpenStore = { ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins()) },
             onOpenHermes = { ecosystem.openOverlay(EcosystemOverlay.HermesAgent) },
             onOpenQrLogin = { ecosystem.openOverlay(EcosystemOverlay.QrSsoLogin) },
-            onOpenUpdates = { ecosystem.openOverlay(EcosystemOverlay.Updates) },
+            onOpenUpdates = { ecosystem.openOverlay(EcosystemOverlay.Updates, pushToBackStack = true) },
             onOpenScreensaverSettings = { openAndroid(Intent(Settings.ACTION_DREAM_SETTINGS)) },
             onResetDefaultLayout = onResetDefaultLayout, onTriggerBackup = onTriggerBackup, onTriggerRestore = onTriggerRestore,
             onAmbilightCalibrate = { ecosystem.triggerAmbilightCalibrate() }, onAmbilightRestore = { ecosystem.triggerAmbilightRestore() },
@@ -142,8 +142,8 @@ internal fun FaserfOverlayHost(
             initialSectionId = initialSectionId,
             initialEntryId = initialEntryId,
             soundscapeEngine = app.flick.tv.ui.components.LauncherSoundscapeHost.engine(context),
-            onOpenWallpaperAndStyle = { ecosystem.openOverlay(EcosystemOverlay.WallpaperAndStyle) },
-            onOpenPwaManager = { ecosystem.openOverlay(EcosystemOverlay.PwaManager) },
+            onOpenWallpaperAndStyle = { ecosystem.openOverlay(EcosystemOverlay.WallpaperAndStyle, pushToBackStack = true) },
+            onOpenPwaManager = { ecosystem.openOverlay(EcosystemOverlay.PwaManager, pushToBackStack = true) },
         )
     }
 
@@ -152,7 +152,7 @@ internal fun FaserfOverlayHost(
     androidx.compose.runtime.CompositionLocalProvider(
         LocalFaserfTvGraphicsTier provides tvTier,
         de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
-        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) 84.dp else 0.dp,
+        de.faserf.designsystem.components.LocalBottomBarInsetDp provides if (showFloatingMiniPlayer) (if (isTv) 116.dp else 84.dp) else 0.dp,
     ) {
     ProvideFaserfTvPivotScroll(anchorFraction = 0.35f) {
     FaserfOverlayContainer(
@@ -281,7 +281,7 @@ internal fun FaserfOverlayHost(
                             },
                             onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "section_video_bridge")) },
                             onPlayAudioOnly = { vid, title, url -> EcosystemGlueHelpers.handoffVideoToAudioPlayer(ecosystem, vid, title, url) },
-                            initialVideoId = target.initialVideoId,
+                            initialVideoId = target.initialVideoId, initialStartMs = target.startMs,
                             finishOnEnded = target.finishOnEnded,
                             onVideoEnded = if (target.finishOnEnded) dismissOverlay else null,
                         )
@@ -460,7 +460,12 @@ internal fun FaserfOverlayHost(
                     initialQuery = target.initialQuery, initialRoute = target.initialRoute,
                     onBack = dismissOverlay, onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
                 )
-                EcosystemOverlay.None -> Unit
+                EcosystemOverlay.None -> if (isTv && ecoCfg.setupCompleted && ecoCfg.castOnly.castOnlyMode) {
+                    app.flick.tv.cast.TvCastOnlyHostOverlay(
+                        config = ecoCfg, isMediaPlaying = false, backdropUrl = currentWallpaperUri,
+                        onRequestSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "sub_spotify_connect")) },
+                    )
+                }
                 else -> FaserfUtilityOverlayRoute(
                     context = context, target = target, ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv,
                     updateController = updateController, updateState = updateState, scope = scope,

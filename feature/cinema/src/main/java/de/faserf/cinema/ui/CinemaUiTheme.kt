@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import de.faserf.cinemaproto.api.MediaBadges
 import de.faserf.cinemaproto.api.MediaItem
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.designsystem.glass.GlassSurface
 import de.faserf.designsystem.tokens.FaserfDarkColors
 import de.faserf.designsystem.tokens.FaserfEcoAccents
@@ -81,6 +82,12 @@ fun CinemaPosterCard(
     Column(
         modifier = modifier
             .width(152.dp)
+            .faserfFocus(
+                shape = RoundedCornerShape(14.dp),
+                accent = CinemaColors.Accent,
+                borderWidth = CinemaColors.FocusBorderDp.dp,
+                focusedScale = CinemaColors.FocusScale,
+            )
             .tvAdaptiveGlass(tier = tvTier, shape = RoundedCornerShape(14.dp), baseFill = CinemaColors.SurfaceGlass)
             .clickable(onClick = onClick),
     ) {
@@ -194,7 +201,7 @@ fun CinemaShareLinkDialog(
                 Surface(shape = RoundedCornerShape(10.dp), color = CinemaColors.Bg) {
                     Text(deepLinkUri, color = CinemaColors.Accent, fontSize = 12.sp, modifier = Modifier.padding(12.dp))
                 }
-                Text(stringResource(R.string.cinema_qr_resume_hint), color = CinemaColors.TextMuted, fontSize = 11.sp)
+                Text(stringResource(R.string.cinema_qr_resume_hint, de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME), color = CinemaColors.TextMuted, fontSize = 11.sp)
             }
         },
         confirmButton = {

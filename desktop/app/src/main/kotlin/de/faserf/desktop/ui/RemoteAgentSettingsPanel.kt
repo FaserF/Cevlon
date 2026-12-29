@@ -3,18 +3,7 @@ package de.faserf.desktop.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,19 +11,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -54,6 +31,7 @@ import de.faserf.desktop.shell.FaserfScrollableLazyColumn
 import de.faserf.desktop.shell.FaserfTooltipBox
 import de.faserf.desktop.shell.LocalFaserfPalette
 import de.faserf.desktop.shell.faserfPointerHand
+import de.faserf.desktop.i18n.tr
 
 /** Live runtime status for the Desktop Remote Agent / MCP host. */
 enum class RemoteAgentStatus {
@@ -170,7 +148,7 @@ fun RemoteAgentSettingsPanel(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Icon(Icons.Default.Security, contentDescription = null, tint = badgeColor, modifier = Modifier.size(20.dp))
-                    Text("Remote Control & MCP Agent", fontWeight = FontWeight.SemiBold, color = palette.text)
+                    Text(tr("desk_ui_remote_agent_title"), fontWeight = FontWeight.SemiBold, color = palette.text)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     RemoteStatusBadge(label = state.statusLabel, color = badgeColor)
@@ -203,7 +181,7 @@ fun RemoteAgentSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Enable Remote Agent / MCP", color = palette.text, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("desk_ui_enable_remote_agent"), color = palette.text, style = MaterialTheme.typography.bodyMedium)
                     Text("Expose authorized tools on :${state.mcpPort}/mcp", color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
@@ -219,8 +197,8 @@ fun RemoteAgentSettingsPanel(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("Emergency Kill-Switch", color = if (state.killSwitchActive) palette.error else palette.text, style = MaterialTheme.typography.bodyMedium)
-                    Text("Immediately blocks all remote & MCP requests", color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_kill_switch"), color = if (state.killSwitchActive) palette.error else palette.text, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("desk_ui_kill_switch_desc"), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
                 }
                 Switch(
                     checked = state.killSwitchActive,
@@ -234,7 +212,7 @@ fun RemoteAgentSettingsPanel(
                 OutlinedTextField(
                     value = portInput,
                     onValueChange = { portInput = it.filter(Char::isDigit).take(5) },
-                    label = { Text("MCP Port") },
+                    label = { Text(tr("desk_ui_mcp_port")) },
                     singleLine = true,
                     modifier = Modifier.width(120.dp),
                 )
@@ -246,14 +224,14 @@ fun RemoteAgentSettingsPanel(
                         callbacks.onUpdateMcpPort(parsed)
                         feedback = "Updated MCP port to $parsed"
                     },
-                ) { Text("Apply Port") }
+                ) { Text(tr("desk_ui_apply_port")) }
                 OutlinedButton(
                     modifier = Modifier.faserfPointerHand().testTag("remote_agent/rotate_token"),
                     onClick = {
                         callbacks.onRotateToken()
                         feedback = "Token rotated"
                     },
-                ) { Text("Rotate Token") }
+                ) { Text(tr("desk_ui_rotate_token")) }
                 FaserfTooltipBox(text = "Copies bearer token to clipboard without logging it") {
                     OutlinedButton(
                         modifier = Modifier.faserfPointerHand().testTag("remote_agent/copy_token"),
@@ -277,7 +255,7 @@ fun RemoteAgentSettingsPanel(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("3-Tier Approval Policy", fontWeight = FontWeight.SemiBold, color = palette.text, style = MaterialTheme.typography.titleSmall)
+                    Text(tr("desk_ui_3tier_policy"), fontWeight = FontWeight.SemiBold, color = palette.text, style = MaterialTheme.typography.titleSmall)
                     TierPolicyRow(
                         label = "Tier 0 · Read",
                         description = "Screenshots, status, listings",
@@ -312,7 +290,7 @@ fun RemoteAgentSettingsPanel(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Audit Log (${state.auditLog.size})", fontWeight = FontWeight.SemiBold, color = palette.text, style = MaterialTheme.typography.titleSmall)
                 if (state.auditLog.isEmpty()) {
-                    Text("No remote or MCP requests recorded yet.", color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                    Text(tr("desk_ui_no_remote_requests"), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
                 } else {
                     Surface(
                         shape = RoundedCornerShape(10.dp),
@@ -442,12 +420,12 @@ private fun InlinePendingApprovalCard(
             }
             Text("${request.action}: ${request.detail}", style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace), color = palette.text)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(modifier = Modifier.faserfPointerHand(), onClick = onApprove) { Text("Approve Once") }
+                Button(modifier = Modifier.faserfPointerHand(), onClick = onApprove) { Text(tr("desk_ui_approve_once")) }
                 OutlinedButton(
                     modifier = Modifier.faserfPointerHand(),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.error),
                     onClick = onDeny,
-                ) { Text("Deny") }
+                ) { Text(tr("desk_ui_deny")) }
             }
         }
     }
@@ -494,7 +472,7 @@ fun RemoteApprovalDialog(
                 Text(request.detail, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
             }
         },
-        confirmButton = { Button(modifier = Modifier.faserfPointerHand(), onClick = onApprove) { Text("Approve Once") } },
-        dismissButton = { TextButton(modifier = Modifier.faserfPointerHand(), onClick = onDeny) { Text("Deny") } },
+        confirmButton = { Button(modifier = Modifier.faserfPointerHand(), onClick = onApprove) { Text(tr("desk_ui_approve_once")) } },
+        dismissButton = { TextButton(modifier = Modifier.faserfPointerHand(), onClick = onDeny) { Text(tr("desk_ui_deny")) } },
     )
 }

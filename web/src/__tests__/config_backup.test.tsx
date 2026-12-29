@@ -4,7 +4,7 @@ import {
   createLauncherConfigDocument,
   decryptSecretsWebCrypto,
   filterConfigSections,
-} from "../lib/faserfConfigBackupBridge";
+} from "@faserf/ui-core";
 import { applyWebPwaConfigDocument } from "../lib/configBackupBridge";
 
 describe("web config backup v2", () => {

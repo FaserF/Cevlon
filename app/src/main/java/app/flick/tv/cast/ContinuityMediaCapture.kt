@@ -43,7 +43,7 @@ class ContinuityMediaCapture(
             else -> MODE_CAMERA
         }
         val cfg = configStore.current
-        val base = cfg.hermesHubUrl.ifBlank { cfg.mediaHubUrl }.trimEnd('/')
+        val base = cfg.resolvedPrimaryHubUrl
         if (base.isBlank()) {
             val local = ContinuitySessionState(
                 active = true,
@@ -99,7 +99,7 @@ class ContinuityMediaCapture(
         mode: String = "audio",
     ): Result<String> = withContext(Dispatchers.IO) {
         val cfg = configStore.current
-        val base = cfg.hermesHubUrl.ifBlank { cfg.mediaHubUrl }.trimEnd('/')
+        val base = cfg.resolvedPrimaryHubUrl
         if (base.isBlank()) return@withContext Result.failure(IllegalStateException("Hub URL missing"))
         val token = cfg.hermesToken.ifBlank { cfg.mediaHubToken }
         val body = JSONObject()

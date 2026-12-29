@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiJson } from "../lib/api";
-import type {
-  CinemaNewsletterPrefs,
-  EveningFeedResponse,
-  WeeklyDigestResponse,
-} from "../lib/faserfCoreBridge";
+import { safeQuery as qs } from "../lib/webUtils";
+import {
+  normalizeEveningPresetId,
+  type CinemaNewsletterPrefs,
+  type EveningFeedResponse,
+  type WeeklyDigestResponse,
+} from "./cinemaRecommendationsTypes";
 
 export type {
   CatchUpEpisodeItem,
@@ -13,16 +15,7 @@ export type {
   EveningPreset,
   EveningRecommendationItem,
   WeeklyDigestResponse,
-} from "../lib/faserfCoreBridge";
-
-function qs(params: Record<string, string | number | boolean | undefined>): string {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== "") sp.set(k, String(v));
-  }
-  const s = sp.toString();
-  return s ? `?${s}` : "";
-}
+} from "./cinemaRecommendationsTypes";
 
 export interface CinemaServer {
   id: string;
@@ -311,7 +304,7 @@ export const fetchCinemaEveningFeed = (
 ) =>
   apiJson<EveningFeedResponse>(
     `/api/v1/cinema/evening-feed${qs({
-      preset: opts.preset ?? "all",
+      preset: normalizeEveningPresetId(opts.preset ?? "all"),
       limit: opts.limit ?? 24,
       force_refresh: opts.forceRefresh ? true : undefined,
       server_id: opts.serverId,

@@ -174,6 +174,7 @@ internal fun PhoneDrawerGridPage(
     val cols = config.drawerColumns.coerceIn(3, 6)
     val showSuggestions = !isSearchMode && !isWorkPage
     val showCategoryChips = !isSearchMode && config.drawerCategoryChips && availableCategories.size > 1
+    val thumbFooter = config.drawerThumbOriented && !isSearchMode && !config.drawerBottomUpGrid && (showSuggestions || showCategoryChips)
     val showAlphabetHeaders = config.drawerAlphabetHeaders &&
         !isSearchMode &&
         selectedCategory == PhoneAppCategory.ALL &&
@@ -182,8 +183,8 @@ internal fun PhoneDrawerGridPage(
     val sections = remember(apps, showAlphabetHeaders) {
         if (showAlphabetHeaders) groupAppsByLetter(apps) else emptyList()
     }
-    val letterIndex = remember(apps, sections, showSuggestions, showCategoryChips, showAlphabetHeaders) {
-        buildDrawerAlphabetIndex(apps, sections, showSuggestions, showCategoryChips, showAlphabetHeaders)
+    val letterIndex = remember(apps, sections, showSuggestions, showCategoryChips, showAlphabetHeaders, thumbFooter) {
+        buildDrawerAlphabetIndex(apps, sections, showSuggestions && !thumbFooter, showCategoryChips && !thumbFooter, showAlphabetHeaders)
     }
     val letters = remember(letterIndex) { letterIndex.keys.toList() }
 
@@ -199,18 +200,18 @@ internal fun PhoneDrawerGridPage(
         }
     }
 
-    val itemAnimMod: Modifier = if (reducedMotion) Modifier else Modifier
-
-    Box(modifier = modifier.fillMaxSize()) {
+    Column(modifier = modifier.fillMaxSize()) {
+    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(cols),
+            reverseLayout = config.drawerBottomUpGrid,
             contentPadding = PaddingValues(start = 12.dp, end = if (letters.size > 3 && !isSearchMode) 24.dp else 12.dp, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(config.iconSpacing.drawerVerticalDp.dp),
             horizontalArrangement = Arrangement.spacedBy(config.iconSpacing.drawerHorizontalDp.dp),
             modifier = Modifier.fillMaxSize().nestedScroll(hideKeyboardScroll),
         ) {
-            if (showSuggestions) {
+            if (showSuggestions && !thumbFooter) {
                 item(key = "dr_suggestions", span = { GridItemSpan(cols) }) {
                     DrawerSuggestedSection(
                         suggestedApps = suggestedApps,
@@ -225,7 +226,7 @@ internal fun PhoneDrawerGridPage(
                 }
             }
 
-            if (showCategoryChips) {
+            if (showCategoryChips && !thumbFooter) {
                 item(key = "dr_category_chips", span = { GridItemSpan(cols) }) {
                     PhoneDrawerCategoryStrip(
                         categories = availableCategories,
@@ -281,7 +282,7 @@ internal fun PhoneDrawerGridPage(
                             onLongClick = { rect -> onLongPressApp(entry, rect) },
                             onDragAppToHome = onDragAppToHome,
                             unavailable = unavail != null,
-                            modifier = itemAnimMod,
+                            modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                         )
                     }
                 }
@@ -306,7 +307,7 @@ internal fun PhoneDrawerGridPage(
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                         onDragAppToHome = onDragAppToHome,
                         unavailable = unavail != null,
-                        modifier = itemAnimMod,
+                        modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                     )
                 }
             }
@@ -320,7 +321,7 @@ internal fun PhoneDrawerGridPage(
                     )
                 }
                 item(key = "private_space_apps", span = { GridItemSpan(cols) }) {
-                    AnimatedVisibility(
+                    androidx.compose.animation.AnimatedVisibility(
                         visible = privateUnlocked && privateApps.isNotEmpty(),
                         enter = if (reducedMotion) fadeIn(snap()) else expandVertically(FaserfMotion.spatialSnappy()) + fadeIn(FaserfMotion.fastTween()),
                         exit = if (reducedMotion) fadeOut(snap()) else shrinkVertically(FaserfMotion.fastTween()) + fadeOut(FaserfMotion.fastTween()),
@@ -387,6 +388,17 @@ internal fun PhoneDrawerGridPage(
             )
         }
     }
+    if (thumbFooter) {
+        Column(modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (showCategoryChips) {
+                PhoneDrawerCategoryStrip(availableCategories, selectedCategory, onSelectCategory, reducedMotion = reducedMotion)
+            }
+            if (showSuggestions) {
+                DrawerSuggestedSection(suggestedApps, allProfileApps, badges, config, reducedMotion, { e, r -> onHideKeyboard(); onLaunchApp(e, r) }, onLongPressApp, onDragAppToHome)
+            }
+        }
+    }
+    }
 }
 
 @Composable
@@ -442,40 +454,27 @@ private fun DrawerSuggestedSection(
         PixelAppSuggestionsRow(
             uiSurface = "drawer",
             maxCount = config.drawerColumns.coerceIn(3, 6),
-            onLaunchPackage = { pkg ->
-                allProfileApps.firstOrNull { it.packageName == pkg }?.let { onLaunchApp(it, null) }
-            },
+            onLaunchPackage = { pkg -> allProfileApps.firstOrNull { it.packageName == pkg }?.let { onLaunchApp(it, null) } },
         )
     }
 }
 
 @Composable
 private fun DrawerAppTile(
-    entry: AppEntry,
-    config: PhoneLauncherConfig,
-    badgeCount: Int,
-    onClick: (Rect?) -> Unit,
-    onLongClick: (Rect?) -> Unit,
-    onDragAppToHome: ((AppEntry) -> Unit)?,
+    entry: AppEntry, config: PhoneLauncherConfig, badgeCount: Int,
+    onClick: (Rect?) -> Unit, onLongClick: (Rect?) -> Unit, onDragAppToHome: ((AppEntry) -> Unit)?,
     modifier: Modifier = Modifier,
     iconSize: Dp = (when (config.drawerColumns.coerceIn(3, 6)) { 3 -> 64f; 4 -> 58f; 5 -> 50f; else -> 44f } * config.iconScale).dp,
-    isAiSuggestion: Boolean = false,
-    unavailable: Boolean = false,
+    isAiSuggestion: Boolean = false, unavailable: Boolean = false,
 ) {
     val view = LocalView.current
     val currentEntry by rememberUpdatedState(entry)
     val currentOnDragToHome by rememberUpdatedState(onDragAppToHome)
-    val dragEnabled = onDragAppToHome != null
-    val tracker = if (dragEnabled) {
+    val tracker = if (onDragAppToHome != null) {
         remember(entry.packageName, entry.userSerial) {
-            DrawerDragToHomeTracker {
-                PhoneHaptics.confirm(view)
-                currentOnDragToHome?.invoke(currentEntry)
-            }
+            DrawerDragToHomeTracker { PhoneHaptics.confirm(view); currentOnDragToHome?.invoke(currentEntry) }
         }
-    } else {
-        null
-    }
+    } else null
     Box(modifier = modifier) {
         PhoneAdaptiveIconTile(
             entry = entry, config = config, showLabel = config.showDrawerLabels,

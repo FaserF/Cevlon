@@ -24,6 +24,9 @@ object VirtualAppCatalogueBuilder {
     ): List<AppEntry> {
         val base = VirtualAppRegistry.allApps
             .filter { app ->
+                if (app.id == VirtualAppRegistry.CORE_INTEGRATIONS || app.id == VirtualAppRegistry.CORE_UPDATES) {
+                    return@filter false
+                }
                 if (!app.supportsFormFactor(isTv)) return@filter false
                 if (!isPluginActive(app.pluginSlug)) return@filter false
                 if (app.id == VirtualAppRegistry.CORE_AGENTS && !cfg.agyPluginEnabled) return@filter false
@@ -138,7 +141,11 @@ object VirtualAppCatalogueBuilder {
             if (primary != 0) return@sortedWith primary
             val lower = a.name.lowercase(locale).compareTo(b.name.lowercase(locale))
             if (lower != 0) return@sortedWith lower
-            a.packageName.compareTo(b.packageName)
+            val pkgCmp = a.packageName.compareTo(b.packageName)
+            if (pkgCmp != 0) return@sortedWith pkgCmp
+            val workCmp = a.isWorkProfile.compareTo(b.isWorkProfile)
+            if (workCmp != 0) return@sortedWith workCmp
+            a.userSerial.compareTo(b.userSerial)
         }
     }
 }

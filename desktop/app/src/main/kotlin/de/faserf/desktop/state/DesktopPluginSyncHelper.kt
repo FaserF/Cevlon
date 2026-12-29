@@ -9,7 +9,14 @@ import de.faserf.plugin.sync.PluginSyncLedger
 import de.faserf.plugin.sync.PluginSyncRecord
 import de.faserf.plugin.sync.SyncActionType
 import de.faserf.plugin.sync.SyncDecision
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
+import java.io.IOException
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -18,7 +25,7 @@ import javax.crypto.spec.GCMParameterSpec
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * AES-256-GCM E2EE cipher for plugin secret blobs exchanged via `/api/v1/launcher/plugins/sync`.
+ * AES-256-GCM E2EE cipher for plugin secret blobs exchanged via `/api/v1/plugins/sync`.
  */
 object DesktopPluginSecretsCipher {
     private const val GCM_IV_BYTES = 12
@@ -63,6 +70,7 @@ object DesktopPluginSecretsCipher {
  */
 class DesktopPluginSyncHelper(
     private val engine: PluginFleetSyncEngine = PluginFleetSyncEngine(),
+    private val http: OkHttpClient = OkHttpClient(),
 ) {
     fun buildLocalLedger(
         manifests: List<PluginManifest>,
@@ -115,7 +123,7 @@ class DesktopPluginSyncHelper(
         bearerToken: String,
         local: PluginSyncLedger,
     ): Result<Pair<List<SyncDecision>, PluginSyncLedger>> = runCatching {
-        val remote = engine.fetchRemoteLedger(baseUrl, bearerToken).getOrElse { PluginSyncLedger() }
+        val remote = fetchRemoteLedgerUnified(baseUrl, bearerToken).getOrElse { PluginSyncLedger() }
         val decisions = engine.reconcile(local, remote)
         val mergedRecords = LinkedHashMap<String, PluginSyncRecord>(local.records)
         for (d in decisions) {
@@ -129,7 +137,53 @@ class DesktopPluginSyncHelper(
             }
         }
         val merged = PluginSyncLedger(updatedAtEpochMs = System.currentTimeMillis(), records = mergedRecords)
-        val pushed = engine.pushLedger(baseUrl, bearerToken, merged).getOrDefault(merged)
+        val pushed = pushLedgerUnified(baseUrl, bearerToken, merged).getOrDefault(merged)
         decisions to pushed
+    }
+
+    private suspend fun fetchRemoteLedgerUnified(baseUrl: String, bearerToken: String): Result<PluginSyncLedger> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                require(bearerToken.isNotBlank()) { "Bearer token must not be blank" }
+                val url = "${baseUrl.trimEnd('/')}$SYNC_PATH"
+                val req = Request.Builder()
+                    .url(url)
+                    .header("Accept", "application/json")
+                    .header("Authorization", "Bearer ${bearerToken.trim()}")
+                    .get()
+                    .build()
+                http.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) throw IOException("Sync GET HTTP ${resp.code}")
+                    PluginSyncLedger.fromJson(JSONObject(resp.body?.string().orEmpty()))
+                }
+            }
+        }
+
+    private suspend fun pushLedgerUnified(
+        baseUrl: String,
+        bearerToken: String,
+        ledger: PluginSyncLedger,
+    ): Result<PluginSyncLedger> = withContext(Dispatchers.IO) {
+        runCatching {
+            require(bearerToken.isNotBlank()) { "Bearer token must not be blank" }
+            val url = "${baseUrl.trimEnd('/')}$SYNC_PATH"
+            val body = ledger.toJson().toString().toRequestBody(JSON_MEDIA_TYPE)
+            val req = Request.Builder()
+                .url(url)
+                .header("Accept", "application/json")
+                .header("Authorization", "Bearer ${bearerToken.trim()}")
+                .post(body)
+                .build()
+            http.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) throw IOException("Sync POST HTTP ${resp.code}")
+                val text = resp.body?.string().orEmpty()
+                if (text.isBlank()) ledger else PluginSyncLedger.fromJson(JSONObject(text))
+            }
+        }
+    }
+
+    companion object {
+        const val SYNC_PATH = "/api/v1/plugins/sync"
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
     }
 }

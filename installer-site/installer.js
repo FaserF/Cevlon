@@ -1,247 +1,316 @@
 /* Installer PWA - Main JavaScript */
+const REPO_URL = 'https://github.com/FaserF/Cevlon';
+const INSTALLER_BASE_URL = 'https://faserf.github.io/cevlon/installer';
+const THEME_CYCLE = ['auto', 'dark', 'light'];
+
+const I18N = {
+  en: {
+    pageTitle: 'Cevlon Installer',
+    subtitle: 'Install Cevlon on your device',
+    selectMode: 'Select Install Mode',
+    targets: 'Installation Targets',
+    copyCommand: 'Copy Command',
+    copyInstructions: 'Copy Instructions',
+    download: 'Download',
+    themeLabel: 'Theme',
+    copiedPrefix: 'Copied: ',
+    copyFailed: 'Copy failed — please copy manually',
+    navOverview: 'Overview',
+    navDemo: 'Demo',
+    navInstaller: 'Installer',
+    navDocs: 'Docs',
+    dockHome: 'Home',
+    modeDesktop: 'Desktop Linux',
+    modeTv: 'TV OS (Couch Mode)',
+    modeMobile: 'Mobile',
+    modeWeb: 'Web',
+  },
+  de: {
+    pageTitle: 'Cevlon Installer',
+    subtitle: 'Cevlon auf deinem Gerät installieren',
+    selectMode: 'Installationsmodus wählen',
+    targets: 'Installationsziele',
+    copyCommand: 'Befehl kopieren',
+    copyInstructions: 'Anleitung kopieren',
+    download: 'Herunterladen',
+    themeLabel: 'Design',
+    copiedPrefix: 'Kopiert: ',
+    copyFailed: 'Kopieren fehlgeschlagen — bitte manuell kopieren',
+    navOverview: 'Übersicht',
+    navDemo: 'Demo',
+    navInstaller: 'Installer',
+    navDocs: 'Doku',
+    dockHome: 'Start',
+    modeDesktop: 'Desktop-Linux',
+    modeTv: 'TV-OS (Couch-Modus)',
+    modeMobile: 'Mobil',
+    modeWeb: 'Web',
+  },
+};
+
+let currentLang = 'en';
+
 document.addEventListener('DOMContentLoaded', () => {
   const installContainer = document.querySelector('.install-container');
   if (!installContainer) return;
 
-  // Set initial UI mode from stored preference or 'auto'
-  let currentMode = 'auto';
   const storedMode = localStorage.getItem('uiMode');
-  if (storedMode) {
-    currentMode = storedMode;
-    installContainer.dataset.uiMode = currentMode;
-  }
+  const initialMode = storedMode || 'auto';
+  setUiMode(initialMode);
 
-  // Apply UI mode (TV mode gets special styling)
-  applyUiMode(currentMode);
-
-  // Mode toggle buttons
-  const modeButtons = document.querySelectorAll('.mode-btn');
-  modeButtons.forEach(btn => {
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const mode = btn.dataset.mode;
+      const mode = btn.dataset.mode || 'auto';
       setUiMode(mode);
       localStorage.setItem('uiMode', mode);
     });
   });
 
-  // Copy command functionality
-  const copyButtons = document.querySelectorAll('.copy-command');
-  copyButtons.forEach(btn => {
+  document.querySelectorAll('.copy-command').forEach((btn) => {
     btn.addEventListener('click', async () => {
-      const command = btn.dataset.command;
-      await copyToClipboard(getCommandForTarget(command));
-      showToast(`Command copied: ${getCommandForTarget(command).substring(0, 50)}...`);
-    });
-  });
-
-  // Download button functionality
-  const downloadButtons = document.querySelectorAll('.download-btn');
-  downloadButtons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const target = btn.dataset.download;
-      triggerDownload(target);
-    });
-  });
-
-  // Focus helper for TV/D-pad navigation
-  setupDpadFocus();
-
-  // Initialize target cards
-  initTargetCards();
-});
-
-/**
- * Set the UI mode and apply corresponding styles
- */
-function setUiMode(mode) {
-  const installContainer = document.querySelector('.install-container');
-  if (!installContainer) return;
-
-  // Remove all mode classes
-  ['mobile', 'desktop', 'tv', 'web'].forEach(m => {
-    installContainer.dataset.uiMode = m === 'auto' ? '' : m;
-  });
-
-  // Set the new mode
-  installContainer.dataset.uiMode = mode;
-  
-  // Apply mode-specific styling
-  applyUiMode(mode);
-}
-
-/**
- * Apply UI mode styles
- */
-function applyUiMode(mode) {
-  const installContainer = document.querySelector('.install-container');
-  if (!installContainer) return;
-
-  // Remove all mode classes
-  ['mobile', 'desktop', 'tv', 'web'].forEach(m => {
-    installContainer.dataset.uiMode = m === 'auto' ? '' : m;
-  });
-
-  // Apply the selected mode
-  if (mode === 'tv') {
-    // TV mode: larger focus rings, 10-ft scaling, high contrast
-    installContainer.dataset.uiMode = 'tv';
-    // Ensure minimum tap target size for TV
-    document.documentElement.style.setProperty('--faserf-tap-min', '48px');
-  } else if (mode === 'desktop') {
-    installContainer.dataset.uiMode = 'desktop';
-    document.documentElement.style.setProperty('--faserf-tap-min', '44px');
-  } else if (mode === 'mobile') {
-    installContainer.dataset.uiMode = 'mobile';
-    document.documentElement.style.setProperty('--faserf-tap-min', '44px');
-  } else {
-    // auto mode
-    installContainer.dataset.uiMode = 'auto';
-    document.documentElement.style.setProperty('--faserf-tap-min', '44px');
-  }
-}
-
-/**
- * Setup D-pad/Arrow key focus helper for 10-ft TV Couch Mode
- */
-function setupDpadFocus() {
-  if (document.body.dataset.uiMode !== 'tv' && document.body.dataset.uiMode !== 'auto') return;
-
-  const focusableElements = document.querySelectorAll(
-    'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-  );
-
-  let currentIndex = 0;
-
-  // Handle Arrow key navigation
-  document.addEventListener('keydown', (e) => {
-    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-
-    e.preventDefault();
-    
-    // Cycle through focusable elements
-    focusableElements[currentIndex].blur();
-    
-    switch(e.key) {
-      case 'ArrowUp':
-        currentIndex = Math.max(0, currentIndex - 1);
-        break;
-      case 'ArrowDown':
-        currentIndex = Math.min(focusableElements.length - 1, currentIndex + 1);
-        break;
-      case 'ArrowLeft':
-        currentIndex = Math.max(0, currentIndex - 1);
-        break;
-      case 'ArrowRight':
-        currentIndex = Math.min(focusableElements.length - 1, currentIndex + 1);
-        break;
-    }
-    
-    focusableElements[currentIndex].focus();
-  });
-}
-
-/**
- * Initialize target cards with proper event listeners
- */
-function initTargetCards() {
-  const targetCards = document.querySelectorAll('.target-card');
-  
-  targetCards.forEach(card => {
-    card.addEventListener('click', (e) => {
-      // Don't trigger if clicking on buttons inside
-      if (e.target.tagName === 'BUTTON' || e.target.classList.contains('copy-command') || e.target.classList.contains('download-btn')) {
+      const target = btn.dataset.command;
+      const command = getCommandForTarget(target);
+      if (!command) {
+        triggerDownload(target);
         return;
+      }
+      const ok = await copyToClipboard(command);
+      const t = I18N[currentLang] || I18N.en;
+      if (ok) {
+        const preview = command.length > 64 ? `${command.slice(0, 64)}...` : command;
+        showToast(`${t.copiedPrefix}${preview}`);
+      } else {
+        showToast(t.copyFailed);
       }
     });
   });
+
+  document.querySelectorAll('.download-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      triggerDownload(btn.dataset.download);
+    });
+  });
+
+  initThemeToggle();
+  initLanguageSwitcher();
+  setupDpadFocus();
+  registerServiceWorker();
+});
+
+function setUiMode(mode) {
+  const normalized = ['desktop', 'tv', 'mobile', 'web', 'auto'].includes(mode) ? mode : 'auto';
+  const installContainer = document.querySelector('.install-container');
+  if (!installContainer) return;
+
+  document.documentElement.dataset.uiMode = normalized;
+  installContainer.dataset.uiMode = normalized;
+  document.documentElement.style.setProperty('--faserf-tap-min', normalized === 'tv' ? '48px' : '44px');
+
+  document.querySelectorAll('.mode-btn').forEach((btn) => {
+    btn.setAttribute('aria-pressed', btn.dataset.mode === normalized ? 'true' : 'false');
+  });
 }
 
-/**
- * Copy text to clipboard
- */
+function initThemeToggle() {
+  const toggleBtn = document.getElementById('faserf-theme-toggle');
+  const applyTheme = (theme) => {
+    const valid = THEME_CYCLE.includes(theme) ? theme : 'auto';
+    document.documentElement.dataset.faserfTheme = valid;
+    if (toggleBtn) {
+      const label = (I18N[currentLang] || I18N.en).themeLabel;
+      const nice = valid.charAt(0).toUpperCase() + valid.slice(1);
+      toggleBtn.textContent = `${label}: ${nice}`;
+      toggleBtn.setAttribute('aria-label', `${label}: ${nice}`);
+    }
+  };
+
+  applyTheme(localStorage.getItem('faserfTheme') || 'auto');
+
+  if (!toggleBtn) return;
+  toggleBtn.addEventListener('click', () => {
+    const cur = document.documentElement.dataset.faserfTheme || 'auto';
+    const next = THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length];
+    localStorage.setItem('faserfTheme', next);
+    applyTheme(next);
+  });
+}
+
+function initLanguageSwitcher() {
+  const trigger = document.getElementById('faserf-lang-trigger');
+  const menu = document.getElementById('faserf-lang-menu');
+  const currentLabel = document.getElementById('faserf-lang-current');
+
+  const applyLang = (lang) => {
+    currentLang = lang === 'de' ? 'de' : 'en';
+    const t = I18N[currentLang];
+    document.documentElement.lang = currentLang;
+    document.title = t.pageTitle;
+    if (currentLabel) currentLabel.textContent = currentLang.toUpperCase();
+    if (trigger) trigger.setAttribute('aria-label', `Language: ${currentLang.toUpperCase()}`);
+
+    const setText = (sel, text) => {
+      const el = document.querySelector(sel);
+      if (el) el.textContent = text;
+    };
+    setText('.install-header h1', t.pageTitle);
+    setText('.install-header p', t.subtitle);
+    setText('.mode-toggle h2', t.selectMode);
+    setText('.install-targets h2', t.targets);
+    setText('.mode-btn[data-mode="desktop"]', t.modeDesktop);
+    setText('.mode-btn[data-mode="tv"]', t.modeTv);
+    setText('.mode-btn[data-mode="mobile"]', t.modeMobile);
+    setText('.mode-btn[data-mode="web"]', t.modeWeb);
+    setText('.download-btn[data-download="pc"]', t.download);
+    document.querySelectorAll('.copy-command').forEach((btn) => {
+      btn.textContent = btn.dataset.command === 'ha' ? t.copyInstructions : t.copyCommand;
+    });
+
+    const navLinks = document.querySelectorAll('.faserf-navbar__link');
+    const navLabels = [t.navOverview, t.navDemo, t.navInstaller, t.navDocs];
+    navLinks.forEach((a, i) => {
+      if (navLabels[i]) a.textContent = navLabels[i];
+    });
+    const dockLinks = document.querySelectorAll('.faserf-bottom-dock__item');
+    const dockLabels = [t.dockHome, t.navDemo, t.navInstaller, t.navDocs];
+    dockLinks.forEach((a, i) => {
+      if (dockLabels[i]) a.textContent = dockLabels[i];
+    });
+
+    const toggleBtn = document.getElementById('faserf-theme-toggle');
+    if (toggleBtn) {
+      const curTheme = document.documentElement.dataset.faserfTheme || 'auto';
+      const nice = curTheme.charAt(0).toUpperCase() + curTheme.slice(1);
+      toggleBtn.textContent = `${t.themeLabel}: ${nice}`;
+      toggleBtn.setAttribute('aria-label', `${t.themeLabel}: ${nice}`);
+    }
+  };
+
+  if (trigger && menu) {
+    menu.addEventListener('toggle', (e) => {
+      const isOpen = e.newState === 'open';
+      trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    });
+    // Fallback for browsers without Popover API
+    if (!('showPopover' in menu)) {
+      trigger.addEventListener('click', () => {
+        const isOpen = menu.classList.toggle('is-open');
+        trigger.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      });
+    }
+  }
+
+  document.querySelectorAll('[data-set-lang="en"], [data-set-lang="de"]').forEach((item) => {
+    item.addEventListener('click', () => {
+      const lang = item.dataset.setLang;
+      localStorage.setItem('faserfLang', lang);
+      applyLang(lang);
+      if (menu && typeof menu.hidePopover === 'function') {
+        try {
+          menu.hidePopover();
+        } catch {
+          // Ignore when popover is already closed
+        }
+      } else if (menu) {
+        menu.classList.remove('is-open');
+        if (trigger) trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  applyLang(localStorage.getItem('faserfLang') || 'en');
+}
+
+function setupDpadFocus() {
+  document.addEventListener('keydown', (e) => {
+    const mode = document.documentElement.dataset.uiMode || 'auto';
+    if (mode !== 'tv' && mode !== 'auto') return;
+    if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+
+    const focusables = Array.from(
+      document.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => el.offsetParent !== null);
+    if (focusables.length === 0) return;
+
+    e.preventDefault();
+    const cur = focusables.indexOf(document.activeElement);
+    const delta = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 1;
+    const next = cur === -1 ? 0 : Math.min(focusables.length - 1, Math.max(0, cur + delta));
+    focusables[next].focus();
+  });
+}
+
 async function copyToClipboard(text) {
   try {
     await navigator.clipboard.writeText(text);
     return true;
-  } catch (err) {
-    // Fallback for older browsers
+  } catch {
     const textarea = document.createElement('textarea');
     textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
     document.body.appendChild(textarea);
     textarea.select();
+    let ok = false;
     try {
-      document.execCommand('copy');
-    } catch (err2) {
-      document.body.removeChild(textarea);
-      return false;
+      ok = document.execCommand('copy');
+    } catch {
+      ok = false;
     }
     document.body.removeChild(textarea);
-    return true;
+    return ok;
   }
 }
 
-/**
- * Show a toast notification
- */
 function showToast(message) {
-  // Remove existing toast if any
   const existingToast = document.querySelector('.toast');
   if (existingToast) existingToast.remove();
 
   const toast = document.createElement('div');
   toast.className = 'toast';
+  toast.setAttribute('role', 'status');
+  toast.setAttribute('aria-live', 'polite');
   toast.textContent = message;
-  toast.style.position = 'fixed';
-  toast.style.bottom = '2rem';
-  toast.style.left = '50%';
-  toast.style.transform = 'translateX(-50%)';
-  toast.style.background = 'var(--faserf-accent)';
-  toast.style.color = 'white';
-  toast.style.padding = '0.75rem 1.5rem';
-  toast.style.borderRadius = 'var(--faserf-radius-card-inner)';
-  toast.style.zIndex = '9999';
-  toast.style.boxShadow = '0 4px 12px rgba(0,0,0,0.15)';
-
   document.body.appendChild(toast);
 
-  // Auto-remove after 3 seconds
   setTimeout(() => {
     if (toast.parentNode) toast.parentNode.removeChild(toast);
   }, 3000);
 }
 
-/**
- * Get the command for a specific install target
- */
 function getCommandForTarget(target) {
   switch (target) {
     case 'imac':
-      return 'curl -sSL https://raw.githubusercontent.com/FaserF/cevlon/main/scripts/install-imac-oc.sh | bash';
+      return `curl -fsSL ${INSTALLER_BASE_URL}/macos-opencore-dualboot.sh -o macos-opencore-dualboot.sh && bash macos-opencore-dualboot.sh --dry-run`;
     case 'debian':
-      return 'curl -sSL https://raw.githubusercontent.com/FaserF/cevlon/main/scripts/install-debian.sh | sudo bash';
-    case 'pc':
-      return null; // Just triggers download
+      return `curl -fsSL ${INSTALLER_BASE_URL}/install-linux.sh | sudo bash -s -- --hdmi-only`;
     case 'ha':
-      return null; // Just shows instructions
+      return `Home Assistant Add-on repo: ${REPO_URL} (slug: cevlon) | Windows: ${REPO_URL}/releases/latest/download/cevlon-windows-x64.exe | Companion Remote: LAN :8765`;
+    case 'pc':
+      return null;
     default:
       return '';
   }
 }
 
-/**
- * Trigger download for a specific target
- */
 function triggerDownload(target) {
   switch (target) {
     case 'pc':
-      // Download x86_64 PC image
-      window.location.href = 'https://github.com/FaserF/cevlon/releases/download/v0.8.9/cevlon-x86_64.img.zst'; // @allow-window-location
+      window.location.href = `${REPO_URL}/releases/latest/download/cevlon-x86_64.img.zst`; // @allow-window-location
       break;
     case 'ha':
-      // Show HA Add-on instructions
-      alert('Home Assistant Add-on: Install from HACS or via Supervisor UI with slug: cevlon\n\nWindows .exe: https://github.com/FaserF/cevlon/releases/download/v0.8.9/cevlon-windows-x64.exe\n\nNintendo Switch (.nro/.nsp): Major/On-Demand only\n\nCompanion Remote: Connect to LAN :8765\n\nrpi-imager:// custom OS JSON button available above'); // @allow-native-dialog
+      copyToClipboard(getCommandForTarget('ha')).then((ok) => {
+        const t = I18N[currentLang] || I18N.en;
+        showToast(ok ? `${t.copiedPrefix}${REPO_URL} (slug: cevlon)` : t.copyFailed);
+      });
       break;
     default:
       break;
   }
+}
+
+function registerServiceWorker() {
+  if (!('serviceWorker' in navigator)) return;
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // Service worker registration is best-effort (e.g. skipped over file://).
+  });
 }

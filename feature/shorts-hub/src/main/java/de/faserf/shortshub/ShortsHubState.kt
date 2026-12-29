@@ -53,4 +53,6 @@ data class ShortsHubUiState(
     val commentsOpenForItemKey: String? = null,
     val statusBanner: String = "",
     val errorMessage: String = "",
+    val deepLinkNonce: Int = 0,
+    val isResolvingDeepLink: Boolean = false,
 )

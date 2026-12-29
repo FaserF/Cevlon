@@ -173,7 +173,7 @@ internal fun handleFlickHomeKeyEvent(
         if (event.type == KeyEventType.KeyDown && !child) onOpenSettings()
         return true
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && panel == null && moving == null && backgroundEnabled) {
+    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusUp()) return true
         val atTopRow = activeRowKey == visibleRowKeys.firstOrNull()
         if (onMoveToHeader != null && atTopRow) {
@@ -182,7 +182,7 @@ internal fun handleFlickHomeKeyEvent(
         }
         return false
     }
-    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && panel == null && moving == null && backgroundEnabled) {
+    if (event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
         if (onFocusDown()) return true
         return false
     }
@@ -256,10 +256,12 @@ internal fun FlickHomeEffects(
     LaunchedEffect(resumeToken, state.homeRequestVersion) {
         if ((resumeToken > 0 || state.homeRequestVersion > 0) && homePlaced && windowFocused && panel == null && backgroundEnabled && !hadPanel) {
             if (resumeToken > 0 && state.homeRequestVersion == 0 && hasActiveHomeFocus) return@LaunchedEffect
-            delay(180L)
             if (System.currentTimeMillis() - lastHomeShortcutAtMs < 600L) return@LaunchedEffect
             withFrameNanos { }
-            if (!hasActiveHomeFocus) onFocusEntry()
+            if (!hasActiveHomeFocus) {
+                val restored = returnFocus.isNotBlank() && requesters[returnFocus]?.let { runCatching { it.requestFocus() }.isSuccess } == true
+                if (!restored) onFocusEntry()
+            }
         }
     }
     LaunchedEffect(initialHomeFocusPending, homePlaced, windowFocused, panel, backgroundEnabled, hadPanel, displayedApps.size, smartFeed.size, state.loading, hasActiveHomeFocus, userHasNavigated) {
@@ -319,7 +321,6 @@ internal fun FlickHomeEffects(
             onClosePanel(); onClearMoving(); onUserActivity()
             runCatching { homeListState.scrollToItem(0) }
             runCatching { appsScroll.scrollToItem(0) }
-            delay(220L)
             withFrameNanos { }
             if (target == HomeButtonTarget.HERO_CAROUSEL && onMoveToHeader != null) {
                 onMoveToHeader()

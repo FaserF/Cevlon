@@ -10,7 +10,7 @@
     <string name="cinema_cancel">Abbrechen</string>
     <string name="cinema_cast_crew">Besetzung &amp; Crew</string>
     <string name="cinema_cast_to_device">Auf Gerät streamen</string>
-    <string name="cinema_title">Kino</string>
+    <string name="cinema_title">Media</string>
     <string name="cinema_close">Schließen</string>
     <string name="cinema_configure_seerr_browse">Richte Seerr-URL &amp; API-Schlüssel in den Einstellungen oder im Tresor ein, um Medien zu durchsuchen &amp; anzufragen.</string>
     <string name="cinema_configure_seerr_short">Richte Seerr-URL &amp; API-Schlüssel in den Einstellungen oder im Tresor ein.</string>
@@ -40,7 +40,7 @@
     <string name="cinema_request_4k_seasons">4K / Staffeln anfragen</string>
     <string name="cinema_request_seerr">Über Seerr anfragen</string>
     <string name="cinema_scan_lan">LAN scannen</string>
-    <string name="cinema_qr_resume_hint">Scanne oder öffne diesen Link auf einem beliebigen SmartHome-Launcher-Gerät zum sofortigen Weiterschauen.</string>
+    <string name="cinema_qr_resume_hint">Scanne oder öffne diesen Link auf einem beliebigen %1$s-Gerät zum sofortigen Weiterschauen.</string>
     <string name="cinema_search_catalog">Katalog durchsuchen…</string>
     <string name="cinema_search_all_servers">Filme, Serien, Schauspieler, Regie auf allen Servern suchen…</string>
     <string name="cinema_server_label">Servername</string>
@@ -106,5 +106,5 @@
     <string name="cinema_report_issue">Problem melden</string>
     <string name="cinema_seerr_request_4k">In 4K anfragen</string>
     <string name="cinema_seerr_search_hint">TMDb / Seerr suchen...</string>
-    <string name="cinema_seerr_configure_hint">Seerr konfigurieren oder Media Hub in den Einstellungen koppeln, um Filme &amp; Serien zu entdecken und anzufragen.</string>
+    <string name="cinema_seerr_configure_hint">Seerr konfigurieren oder Cevlon Hub in den Einstellungen koppeln, um Filme &amp; Serien zu entdecken und anzufragen.</string>
 </resources>

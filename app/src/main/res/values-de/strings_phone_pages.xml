@@ -22,4 +22,5 @@
     <string name="phone_pages_new_page">Neue Seite</string>
     <string name="phone_pages_clean_up">Aufräumen</string>
     <string name="phone_popup_work_badge">Arbeit</string>
+    <string name="phone_popup_duplicate_badge">Duplikat</string>
 </resources>

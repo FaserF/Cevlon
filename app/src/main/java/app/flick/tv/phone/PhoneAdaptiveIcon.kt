@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -219,8 +221,21 @@ fun PhoneAdaptiveIconTile(
             val useLiveClock = config.liveClockIconEnabled &&
                 config.iconPackPackage.isBlank() &&
                 isDynamicClockApp(entry)
+            val useLiveCalendar = config.liveClockIconEnabled &&
+                config.iconPackPackage.isBlank() &&
+                isDynamicCalendarApp(entry)
             if (useLiveClock) {
                 DynamicClockIcon(
+                    shape = shape,
+                    themed = useThemed,
+                    size = resolvedIconSize,
+                    contentDesc = entry.name,
+                    modifier = if (isAiSuggestion && config.dockSuggestionRingEnabled) {
+                        Modifier.border(2.5.dp, MaterialTheme.colorScheme.tertiaryContainer, shape)
+                    } else Modifier,
+                )
+            } else if (useLiveCalendar) {
+                DynamicCalendarIcon(
                     shape = shape,
                     themed = useThemed,
                     size = resolvedIconSize,
@@ -265,10 +280,17 @@ fun PhoneAdaptiveIconTile(
                 }
             }
             if (entry.isWorkProfile) {
-                de.faserf.designsystem.launcher.WorkProfileBadge(
-                    ringColor = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.align(Alignment.BottomEnd),
-                )
+                if (config.workProfileMode == PhoneWorkProfileMode.DUPLICATE) {
+                    DuplicateAppBadge(
+                        ringColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
+                } else {
+                    de.faserf.designsystem.launcher.WorkProfileBadge(
+                        ringColor = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.align(Alignment.BottomEnd),
+                    )
+                }
             }
             if (entry.isArchived) {
                 Box(
@@ -339,6 +361,10 @@ fun PhoneFolderPreviewTile(
     cellMetrics: CellLayoutMetrics? = null,
     onClick: (Rect?) -> Unit,
     onSwipeUp: ((Rect?) -> Unit)? = null,
+    onLongClick: ((Rect?) -> Unit)? = null,
+    onDragStart: ((Offset) -> Unit)? = null,
+    onDragMove: ((Offset) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -361,27 +387,55 @@ fun PhoneFolderPreviewTile(
         targetIconBitmapPx = 192,
     )
 
-    val swipeModifier = if (config.swipeOnIconEnabled && onSwipeUp != null) {
+    val swipeCoordinator = LocalTileSwipeCoordinator.current
+    val swipeModifier = if (onSwipeUp != null) {
         val spec = PhoneGestureArbitrator.specFor(config.gestureSensitivity)
         Modifier.pointerInput(title, config.gestureSensitivity, "folderSwipe") {
-            val thresholdPx = spec.iconSwipeUpDp * density
-            var totalDx = 0f
-            var fired = false
-            detectVerticalDragGestures(
-                onDragStart = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                onDragEnd = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                onDragCancel = { swipeAccum = 0f; totalDx = 0f; fired = false },
-                onVerticalDrag = { change, dy ->
-                    if (fired) return@detectVerticalDragGestures
-                    totalDx += change.position.x - change.previousPosition.x
-                    swipeAccum += dy
-                    if (swipeAccum < -thresholdPx && kotlin.math.abs(swipeAccum) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
+            val thresholdPx = (spec.iconSwipeUpDp * 0.85f) * density
+            awaitEachGesture {
+                val down = awaitFirstDown(
+                    requireUnconsumed = false,
+                    pass = androidx.compose.ui.input.pointer.PointerEventPass.Initial,
+                )
+                var totalDx = 0f
+                var totalDy = 0f
+                var fired = false
+                while (true) {
+                    val event = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!ch.pressed) break
+                    val dx = ch.position.x - ch.previousPosition.x
+                    val dy = ch.position.y - ch.previousPosition.y
+                    totalDx += dx
+                    totalDy += dy
+                    if (!fired && totalDy < -thresholdPx && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * spec.verticalDomRatio) {
                         fired = true
+                        swipeCoordinator?.claimTileSwipe()
                         PhoneHaptics.tick(view)
                         onSwipeUp(boundsHolder.rect)
-                        change.consume()
+                        ch.consume()
+                        break
                     }
-                },
+                }
+                swipeCoordinator?.releaseTileSwipe()
+            }
+        }
+    } else Modifier
+
+    androidx.compose.runtime.DisposableEffect(title, onSwipeUp != null, boundsHolder.rect) {
+        val key = "folder:$title"
+        if (onSwipeUp != null) swipeCoordinator?.registerSwipeableTile(key, boundsHolder.rect)
+        else swipeCoordinator?.unregister(key)
+        onDispose { swipeCoordinator?.unregister(key) }
+    }
+
+    val dragModifier = if (!config.lockLayout && onDragStart != null && onDragMove != null && onDragEnd != null) {
+        Modifier.pointerInput(title, "folderDrag") {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { off -> PhoneHaptics.longPress(view); onLongClick?.invoke(boundsHolder.rect); onDragStart(off) },
+                onDrag = { change, amount -> change.consume(); onDragMove(amount) },
+                onDragEnd = { onDragEnd() },
+                onDragCancel = { onDragEnd() },
             )
         }
     } else Modifier
@@ -397,10 +451,10 @@ fun PhoneFolderPreviewTile(
             PhoneHaptics.tick(view)
             onClick(boundsHolder.rect)
         },
-        modifier = modifier.then(swipeModifier),
+        modifier = modifier.then(dragModifier).then(swipeModifier),
     ) { _ ->
         ExpressiveFolderPreviewGrid(items = entries) { app ->
-            val bmp = rememberCachedPhoneIcon(app, config.iconShape, config.themedIcons)
+            val bmp = rememberCachedPhoneIcon(app, config.iconShape, config.themedIcons, config.iconPackPackage)
             if (bmp != null) {
                 Image(
                     bitmap = bmp,

@@ -73,7 +73,7 @@ internal object AutomationActionExecutors {
         is ActionSpec.OpenWrtAction -> publishHaIntegration(configStore, mqttClient, "openwrt", action.action, mapOf("target" to action.target))
         is ActionSpec.PaperlessUpload -> publishHaIntegration(configStore, mqttClient, "paperless", "upload", mapOf("tag" to action.tag))
         is ActionSpec.HermesAgentPrompt -> publishHaIntegration(configStore, mqttClient, "hermes", "prompt", mapOf("prompt" to vars.interpolate(action.prompt)))
-        is ActionSpec.LauncherSurfaceOrAmbilight -> launchSurface(ctx, action.target, action.value)
+        is ActionSpec.LauncherSurfaceOrAmbilight -> AutomationHeadlessSurfaceExecutor.executeSurfaceOrSetting(ctx, action.target, action.value, configStore, mqttClient)
         ActionSpec.FlushOfflineOutbox -> publishHaIntegration(configStore, mqttClient, "outbox", "flush", emptyMap())
         is ActionSpec.UiAutoInput -> runAutoInput(action, vars)
         is ActionSpec.SystemSettingWrite -> writeSystemSetting(ctx, action, vars, configStore, adbClient)
@@ -174,14 +174,6 @@ internal object AutomationActionExecutors {
         val ok = mqtt.publish("$base/automation/integration", payload, qos = 1, retained = false)
         return ActionStepResult("$domain:$action", ok, if (ok) "published" else "mqtt_offline")
     }
-
-    private fun launchSurface(ctx: Context, target: String, value: String): ActionStepResult = runCatching {
-        val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("faserf-app://$target?value=${android.net.Uri.encode(value)}"))
-            .setPackage(ctx.packageName)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        ctx.startActivity(intent)
-        ActionStepResult("surface:$target", true, value)
-    }.getOrElse { ActionStepResult("surface:$target", false, it.message.orEmpty()) }
 
     private fun runAutoInput(spec: ActionSpec.UiAutoInput, vars: AutomationVariableStore): ActionStepResult {
         val svc = LauncherAccessibilityService.instance

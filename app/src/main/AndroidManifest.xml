@@ -34,6 +34,7 @@
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="rikka.shizuku.permission.API_V23" />
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
@@ -105,6 +106,7 @@
         <package android:name="app.revanced.android.gms" />
         <package android:name="com.aurora.store" />
         <package android:name="moe.shizuku.privileged.api" />
+        <package android:name="moe.shizuku.manager" />
         <package android:name="org.fdroid.fdroid" />
         <package android:name="com.looker.droidify" />
         <package android:name="dev.imranr.obtainium" />
@@ -160,6 +162,10 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/updater_file_paths" />
         </provider>
+        <provider android:name="rikka.shizuku.ShizukuProvider" android:authorities="${applicationId}.shizuku" android:enabled="true" android:exported="true" android:multiprocess="false" android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <service android:name="app.flick.tv.cast.CevlonMediaRoute2ProviderService" android:exported="true" android:permission="android.permission.BIND_MEDIA_ROUTE_2_SERVICE">
+            <intent-filter><action android:name="android.media.MediaRoute2ProviderService" /></intent-filter>
+        </service>
         <receiver android:name=".FaserfConfigReceiver" android:exported="true" android:permission="android.permission.DUMP">
             <intent-filter>
                 <action android:name="de.fabiseitz.launcher.CONFIG_CMD" />
@@ -168,7 +174,7 @@
         <service android:name=".ambilight.ScreenCaptureService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <service android:name=".cast.PhoneCastService" android:exported="false" android:foregroundServiceType="mediaProjection" />
         <activity android:name=".cast.TvCastReceiverActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" />
-        <activity android:name=".cast.HandoffShareActivity" android:label="FaserF Handoff" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true">
+        <activity android:name=".cast.HandoffShareActivity" android:label="Cevlon Handoff" android:exported="true" android:theme="@android:style/Theme.Translucent.NoTitleBar" android:excludeFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -288,12 +294,9 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <activity-alias android:name=".BootstrapLauncherAlias" android:targetActivity=".MainActivity" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:enabled="true" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".LauncherSettingsAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Launcher Settings" android:icon="@drawable/ic_virtual_settings" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".LauncherSettingsAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_settings_short" android:icon="@drawable/ic_virtual_settings" android:banner="@drawable/banner_virtual_settings" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="settings" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -301,7 +304,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".RemoteControlLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Remote Control" android:icon="@drawable/ic_virtual_remote" android:banner="@drawable/banner_virtual_remote" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".RemoteControlLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_remote_short" android:icon="@drawable/ic_virtual_remote" android:banner="@drawable/banner_virtual_remote" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="tv_remote" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -335,19 +338,13 @@
         </activity-alias>
         <activity-alias android:name=".ShortsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Shorts" android:icon="@drawable/ic_virtual_shorts" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="shorts" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <activity-alias android:name=".VirtualAndroidLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Cloud Phone" android:icon="@drawable/ic_virtual_android" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="virtual_android" />
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
-        <activity-alias android:name=".HermesLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Hermes" android:icon="@drawable/ic_virtual_hermes" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".HermesLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="@string/vapp_hermes_short" android:icon="@drawable/ic_virtual_hermes" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="hermes" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -355,7 +352,7 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name=".AgentsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Agents" android:icon="@drawable/ic_virtual_agents" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+        <activity-alias android:name=".AgentsLauncherAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Antigravity" android:icon="@drawable/ic_virtual_agents" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
             <meta-data android:name="faserf.start_surface" android:value="agents" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -419,12 +416,17 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity-alias>
-        <activity-alias android:name="de.faserf.virtualapps.alias.SwitchCraftAlias" android:targetActivity=".VirtualAppHostActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
-            <meta-data android:name="faserf.start_surface" android:value="switchcraft" />
+        <activity-alias android:name="de.faserf.virtualapps.alias.TransitAlias" android:targetActivity=".VirtualAppHostActivity" android:label="Transit" android:icon="@drawable/ic_virtual_integrations" android:banner="@drawable/banner_virtual_hermes" android:enabled="true" android:exported="true">
+            <meta-data android:name="faserf.start_surface" android:value="transit" />
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
+        </activity-alias>
+        <activity-alias android:name="de.faserf.virtualapps.alias.SwitchCraftAlias" android:targetActivity=".VirtualAppHostActivity" android:label="SwitchCraft" android:icon="@drawable/ic_virtual_switchcraft" android:banner="@drawable/banner_virtual_hermes" android:enabled="false" android:exported="true">
+            <meta-data android:name="faserf.start_surface" android:value="switchcraft" />
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity-alias>
         <receiver
             android:name=".notifications.LauncherNtfyWakeReceiver"
@@ -456,7 +458,7 @@
         <service
             android:name=".style.MediaAdaptiveLiveWallpaperService"
             android:exported="true"
-            android:label="@string/media_live_wallpaper_label"
+            android:label="${appDisplayName} Media Wallpaper"
             android:permission="android.permission.BIND_WALLPAPER">
             <intent-filter>
                 <action android:name="android.service.wallpaper.WallpaperService" />
@@ -473,6 +475,25 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
                 <action android:name="android.app.action.ACTION_PASSWORD_FAILED" />
             </intent-filter>
+        </receiver>
+        <activity android:name=".widgets.glance.GlanceWidgetConfigActivity" android:exported="true" android:theme="@style/Theme.Flick">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" /></intent-filter>
+        </activity>
+        <receiver android:name=".widgets.glance.CevlonAtAGlanceWidgetReceiver" android:exported="true" android:label="Cevlon At a Glance">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_at_a_glance_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonWeatherGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Weather">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_weather_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonLiveUpdatesGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Live Updates">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_live_updates_widget_info" />
+        </receiver>
+        <receiver android:name=".widgets.glance.CevlonHomeControlsGlanceWidgetReceiver" android:exported="true" android:label="Cevlon Home Controls">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/cevlon_home_controls_widget_info" />
         </receiver>
     </application>
 </manifest>

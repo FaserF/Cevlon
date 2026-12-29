@@ -28,6 +28,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import de.faserf.shorts.ShortProvider
+import androidx.compose.ui.res.stringResource
+import de.faserf.shortshub.R
 
 /**
  * Isolated opt-in login dialog for Instagram Reels & TikTok.
@@ -85,7 +87,7 @@ fun ProviderLoginWebViewSheet(
                             onDismiss()
                         },
                     ) {
-                        Text("Save")
+                        Text(stringResource(R.string.shorts_save))
                     }
                 }
                 AndroidView(

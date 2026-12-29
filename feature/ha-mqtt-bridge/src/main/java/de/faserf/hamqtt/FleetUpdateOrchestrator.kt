@@ -11,20 +11,25 @@ import de.faserf.hamqtt.updates.HomeAssistantNativeUpdateProvider
 import de.faserf.hamqtt.updates.HomeAssistantUpdaterOptions
 import de.faserf.hamqtt.updates.JellyfinNativeUpdateProvider
 import de.faserf.hamqtt.updates.JellyfinUpdaterOptions
-import de.faserf.hamqtt.updates.LauncherOtaUpdateProvider
-import de.faserf.hamqtt.updates.LauncherPluginsUpdateProvider
 import de.faserf.hamqtt.updates.MorpheUpdateProvider
 import de.faserf.plugin.LauncherPlugin
+import de.faserf.plugin.PluginConfigStore
+import de.faserf.plugin.PluginRegistry
+import de.faserf.plugin.PluginUpdateActionResult
 import de.faserf.updater.CustomUpdateSource
 import de.faserf.updater.FleetUpdateSnapshot
 import de.faserf.updater.ForgejoReleaseSource
 import de.faserf.updater.HomeAssistantUpdateProvider
 import de.faserf.updater.HybridStoreSource
 import de.faserf.updater.InstalledAppSummary
+import de.faserf.updater.InstalledPluginSnapshot
 import de.faserf.updater.JellyfinServerEndpoint
+import de.faserf.updater.LauncherSelfOtaProvider
 import de.faserf.updater.ManagedUpdateItem
 import de.faserf.updater.MorpheBuildRunStatus
 import de.faserf.updater.MorphePortalSource
+import de.faserf.updater.PluginCatalogUpdateProvider
+import de.faserf.updater.SelfOtaSnapshot
 import de.faserf.updater.UpdateCacheStore
 import de.faserf.updater.UpdateCategoryMeta
 import de.faserf.updater.UpdateChannel
@@ -111,9 +116,100 @@ class FleetUpdateOrchestrator(
         set(value) { engine.onItemChanged = value }
 
     init {
-        engine.registerProvider(LauncherOtaUpdateProvider(checkers, apkInstaller))
-        engine.registerProvider(AndroidSystemUpdateProvider(sysUpdater))
-        engine.registerProvider(LauncherPluginsUpdateProvider(sysUpdater))
+        engine.registerProvider(
+            LauncherSelfOtaProvider(
+                title = "Smart Home Launcher",
+                subtitle = "Self-update from GitHub Releases",
+                checkSelfOta = { ctx ->
+                    val item = checkers.checkLauncherSelf(ctx.channel)
+                    SelfOtaSnapshot(
+                        installedVersion = item.installedVersion,
+                        latestVersion = item.latestVersion,
+                        channel = ctx.channel,
+                        releaseNotes = item.changelogMarkdown,
+                        releaseUrl = item.releaseUrl,
+                        downloadUrl = item.downloadUrl,
+                        sha256 = item.sha256,
+                        assetSizeBytes = item.assetSizeBytes,
+                        skippedVersion = item.skippedVersion,
+                        hasUpdate = item.hasUpdate,
+                        phase = item.phase,
+                        progressPct = item.progressPct,
+                        error = item.error,
+                        sourceLabel = item.sourceLabel.ifBlank { "GitHub Releases" },
+                        sourceRef = configStore.current.launcherRepo,
+                    )
+                },
+                onInstall = { item, _, _ ->
+                    if (item.downloadUrl.isBlank()) {
+                        PluginUpdateActionResult(ok = false, error = "No download URL available")
+                    } else {
+                        apkInstaller.downloadAndInstall(item)
+                        PluginUpdateActionResult(ok = true, message = "Started launcher OTA install")
+                    }
+                },
+                onSkip = { item ->
+                    engine.skip(item)
+                    PluginUpdateActionResult(ok = true, message = "Skipped ${item.latestVersion}")
+                },
+                onClearSkip = { item ->
+                    engine.clearSkip(item)
+                    PluginUpdateActionResult(ok = true, message = "Cleared skip for ${item.title}")
+                },
+            ),
+        )
+        engine.registerProvider(
+            PluginCatalogUpdateProvider(
+                checkCatalog = { ctx ->
+                    val reg = globalPluginRegistryProvider?.invoke()
+                    val cfgStore = globalPluginConfigStoreProvider?.invoke()
+                    if (reg != null && cfgStore != null) {
+                        val lookup = globalPluginLatestLookup
+                        reg.list()
+                            .filter { cfgStore.load(it.manifest).installed }
+                            .map { plugin ->
+                                val m = plugin.manifest
+                                val remote = lookup?.invoke(m.slug, ctx)
+                                InstalledPluginSnapshot(
+                                    slug = m.slug,
+                                    name = m.name,
+                                    installedVersion = m.version,
+                                    latestVersion = remote?.latestVersion,
+                                    subtitle = remote?.subtitle?.ifBlank { m.description } ?: m.description,
+                                    releaseUrl = remote?.releaseUrl?.ifBlank { m.url } ?: m.url,
+                                    downloadUrl = remote?.downloadUrl.orEmpty(),
+                                    sha256 = remote?.sha256.orEmpty(),
+                                    changelogMarkdown = remote?.changelogMarkdown.orEmpty(),
+                                    iconUrl = remote?.iconUrl.orEmpty(),
+                                    isBuiltin = m.builtin,
+                                    metadata = remote?.metadata.orEmpty(),
+                                )
+                            }
+                    } else {
+                        val hubItem = sysUpdater.checkLauncherPlugins()
+                        if (hubItem.error.isBlank() && hubItem.installedVersion.isNotBlank()) {
+                            listOf(
+                                InstalledPluginSnapshot(
+                                    slug = "media_hub_plugins",
+                                    name = hubItem.title,
+                                    installedVersion = hubItem.installedVersion,
+                                    latestVersion = if (hubItem.hasUpdate) hubItem.latestVersion else null,
+                                    subtitle = hubItem.subtitle,
+                                ),
+                            )
+                        } else emptyList()
+                    }
+                },
+                onInstall = { item, backup, version ->
+                    val cb = globalPluginInstallCallback
+                    if (cb != null) cb(item, backup, version)
+                    else {
+                        sysUpdater.triggerLauncherPluginsUpdate(item)
+                        PluginUpdateActionResult(ok = true, message = "Triggered launcher plugins sync")
+                    }
+                },
+            ),
+        )
         engine.registerProvider(
             AppsUpdateProvider(configStore, checkers, apkInstaller, installedAppScanner) { installedAppSummaries() },
         )
@@ -141,6 +237,29 @@ class FleetUpdateOrchestrator(
                 http = http,
                 serversProvider = { jellyfinServersProvider().ifEmpty { globalJellyfinServersProvider() } },
                 optionsProvider = { jellyfinOptionsProvider() },
+            ),
+        )
+    }
+
+    /** Exposes the underlying [UpdateEngine] for embedding inside [de.faserf.pluginhub.UnifiedPluginAndUpdateHub]. */
+    fun updateEngine(): UpdateEngine = engine
+
+    /** Registers a live [PluginCatalogUpdateProvider] backed by the host's [PluginRegistry] and [PluginConfigStore]. */
+    fun bindPluginCatalog(
+        registry: PluginRegistry,
+        configStore: PluginConfigStore,
+        latestLookup: suspend (slug: String, context: UpdateCheckContext) -> InstalledPluginSnapshot? = { _, _ -> null },
+        onInstall: suspend (ManagedUpdateItem, Boolean?, String?) -> PluginUpdateActionResult = { item, _, _ ->
+            sysUpdater.triggerLauncherPluginsUpdate(item)
+            PluginUpdateActionResult(ok = true, message = "Triggered plugin update for ${item.title}")
+        },
+    ) {
+        engine.registerProvider(
+            PluginCatalogUpdateProvider.fromRegistry(
+                registry = registry,
+                configStore = configStore,
+                latestLookup = latestLookup,
+                onInstall = onInstall,
             ),
         )
     }
@@ -329,5 +448,17 @@ class FleetUpdateOrchestrator(
 
         @Volatile
         var globalJellyfinServersProvider: () -> List<JellyfinServerEndpoint> = { emptyList() }
+
+        @Volatile
+        var globalPluginRegistryProvider: (() -> PluginRegistry?)? = null
+
+        @Volatile
+        var globalPluginConfigStoreProvider: (() -> PluginConfigStore?)? = null
+
+        @Volatile
+        var globalPluginLatestLookup: (suspend (slug: String, context: UpdateCheckContext) -> InstalledPluginSnapshot?)? = null
+
+        @Volatile
+        var globalPluginInstallCallback: (suspend (ManagedUpdateItem, Boolean?, String?) -> PluginUpdateActionResult)? = null
     }
 }

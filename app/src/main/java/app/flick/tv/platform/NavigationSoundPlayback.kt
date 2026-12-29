@@ -14,6 +14,7 @@ internal class NavigationSoundPlayback(
     private val createSoft: () -> SoftSoundBackend,
     private val playSystem: () -> Unit,
     private val now: () -> Long,
+    private val isDndActive: () -> Boolean = { de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice() },
 ) {
     private var soft: SoftSoundBackend? = null
     private var attempted = false
@@ -25,6 +26,7 @@ internal class NavigationSoundPlayback(
 
     fun play(mode: NavigationSound, preview: Boolean = false) {
         if (closed) return
+        if (!preview && isDndActive()) return
         if (mode == NavigationSound.Off) {
             stopSoft()
             return

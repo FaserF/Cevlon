@@ -33,20 +33,19 @@ from .routes_cast import build_cast_router
 from .routes_connect import build_connect_router
 from .routes_device_mesh import build_device_mesh_router
 from .routes_ecosystem import build_ecosystem_router
-from .routes_extensions import build_extensions_router
 from .routes_handoff import build_handoff_router
 from .routes_library import build_library_router
 from .routes_lyrics import build_lyrics_router
 from .routes_music_parity import build_music_parity_router
 from .routes_music_pro import build_music_pro_router
 from .routes_playback import build_playback_router
-from .routes_plugin_sync import build_plugin_sync_router
+from .routes_plugins_unified import build_unified_plugins_router
 from .routes_podcasts import build_podcasts_router
+from .routes_preview import build_preview_router
 from .routes_radio import build_radio_router
 from .routes_settings import build_settings_router
 from .routes_shared_sessions import build_shared_sessions_router
 from .routes_shorts import build_shorts_router
-from .routes_sync_outbox import build_sync_outbox_router
 from .routes_synthesis import build_synthesis_router
 from .routes_video import build_video_router
 from .store_models import build_custom_extension_ai_guide
@@ -74,7 +73,6 @@ def build_router(state: Any) -> APIRouter:
     router.include_router(build_playback_router(state, _get_user))
     router.include_router(build_playback_ws_router(state))
     router.include_router(build_library_router(state, _get_user, _get_admin))
-    router.include_router(build_extensions_router(state, _get_admin))
     router.include_router(build_settings_router(state, _get_user, _get_admin))
     router.include_router(build_cast_router(state, _get_user))
     router.include_router(build_handoff_router(state, _get_user))
@@ -82,10 +80,11 @@ def build_router(state: Any) -> APIRouter:
     import os as _os
     from pathlib import Path
 
-    router.include_router(build_backups_router(state, _get_user, Path(_os.getenv("DATA_DIR", "/data"))))
-    router.include_router(build_plugin_sync_router(state, _get_user, Path(_os.getenv("DATA_DIR", "/data"))))
+    data_dir = Path(_os.getenv("DATA_DIR", "/data"))
+    router.include_router(build_backups_router(state, _get_user, data_dir))
+    router.include_router(build_unified_plugins_router(state, _get_user, _get_admin, data_dir))
+    router.include_router(build_preview_router(state, _get_user))
     router.include_router(build_synthesis_router(state, _get_user, _get_admin))
-    router.include_router(build_sync_outbox_router(state, _get_user))
     router.include_router(build_video_router(state, _get_user))
     router.include_router(build_shorts_router(state, _get_user))
     router.include_router(build_radio_router(_get_user))

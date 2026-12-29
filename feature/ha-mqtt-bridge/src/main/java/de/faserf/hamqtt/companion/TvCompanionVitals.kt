@@ -80,17 +80,40 @@ internal class TvCompanionVitals(
             audio.getStreamVolume(AudioManager.STREAM_MUSIC) == 0
         }
         val mediaSnap = LauncherNotificationListenerService.media.value
+        val mediaAppLabel = if (mediaSnap.packageName.isNotBlank()) {
+            runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(mediaSnap.packageName, 0)).toString()
+            }.getOrDefault(mediaSnap.packageName.substringAfterLast('.'))
+        } else {
+            ""
+        }
+        val volPct = kotlin.math.round(volLevel * 100.0).toInt().coerceIn(0, 100)
         val nowPlaying = JSONObject()
             .put("active", mediaSnap.isActive)
+            .put("playing", mediaSnap.state == "playing")
             .put("state", mediaSnap.state)
             .put("title", mediaSnap.title)
             .put("artist", mediaSnap.artist)
+            .put("album", mediaSnap.album)
             .put("package", mediaSnap.packageName)
+            .put("app_label", mediaAppLabel)
+            .put("position_ms", mediaSnap.positionMs.coerceAtLeast(0L))
+            .put("duration_ms", mediaSnap.durationMs.coerceAtLeast(0L))
+            .put("artwork_uri", mediaSnap.artworkUri)
+            .put("can_skip_next", mediaSnap.canSkipNext)
+            .put("can_skip_prev", mediaSnap.canSkipPrev)
+            .put("volume", volPct)
+            .put("muted", isMuted)
         val mediaObj = JSONObject()
             .put("state", mediaSnap.state)
             .put("title", mediaSnap.title)
             .put("artist", mediaSnap.artist)
+            .put("album", mediaSnap.album)
+            .put("position_ms", mediaSnap.positionMs.coerceAtLeast(0L))
+            .put("duration_ms", mediaSnap.durationMs.coerceAtLeast(0L))
             .put("app_id", mediaSnap.packageName)
+            .put("app_label", mediaAppLabel)
             .put("volume_level", volLevel)
             .put("is_volume_muted", isMuted)
         return out

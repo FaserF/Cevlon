@@ -9,19 +9,10 @@ import de.faserf.videobridge.VideoBridgeIntentBuilder
 import de.faserf.videobridge.VideoBridgeResolver
 import de.faserf.videoengine.VideoBackendMode
 import de.faserf.videoengine.VideoSettingsConfig
-import java.net.URI
-import java.net.URLDecoder
-
-internal data class ParsedHttpDeepLink(
-    val target: String,
-    val videoId: String? = null,
-    val trackId: String? = null,
-    val movieId: String? = null,
-)
 
 /**
- * Centralized deep-link router for `faserf-app://`, `smarthome-launcher://`, `homeassistant://`,
- * and verified `http(s)://` App Links preserving videoId, trackId, and movieId payloads.
+ * Centralized deep-link router for `faserf-app://`, `cevlon://`, `smarthome-launcher://`,
+ * `homeassistant://`, and verified `http(s)://` App Links preserving all payload parameters.
  */
 internal object EcosystemDeepLinkRouter {
     private const val TAG = "DeepLinkRouter"
@@ -40,19 +31,30 @@ internal object EcosystemDeepLinkRouter {
             ecosystem.openSurfaceById("settings", standalone = standalone)
             return true
         }
-        if (scheme == "smarthome-launcher") {
-            val target = uri.host.orEmpty().ifBlank { uri.pathSegments.firstOrNull().orEmpty() }.lowercase()
-            if (target in setOf("store", "plugins", "plugin_store")) {
-                return dispatchStoreDeepLink(uri, target, ecosystem, standalone)
-            }
-            return if (target.isNotBlank()) ecosystem.openSurfaceById(target, standalone = standalone) else false
-        }
-        if (scheme != "faserf-app") return false
+        if (scheme != "faserf-app" && scheme != "cevlon" && scheme != "smarthome-launcher") return false
         val host = uri.host.orEmpty().ifBlank { uri.pathSegments.firstOrNull().orEmpty() }.lowercase()
         val firstSeg = uri.pathSegments.firstOrNull()?.lowercase().orEmpty()
 
         return when (host) {
-            "store", "plugins", "plugin_store" -> dispatchStoreDeepLink(uri, host, ecosystem, standalone)
+            "store", "plugin_store" -> dispatchStoreDeepLink(uri, host, ecosystem, standalone)
+            "plugins" -> {
+                val tabParam = uri.getQueryParameter("tab")?.lowercase().orEmpty()
+                val seg = uri.pathSegments.firstOrNull()?.lowercase().orEmpty()
+                val targetTab = when {
+                    tabParam in setOf("marketplace", "discover", "github", "github_plugins") ||
+                        seg in setOf("marketplace", "install", "discover") -> "marketplace"
+                    tabParam == "updates" || seg == "updates" -> "updates"
+                    else -> "installed"
+                }
+                ecosystem.openOverlay(
+                    EcosystemOverlay.LauncherSettings(
+                        initialSectionId = "plugins_updates",
+                        initialEntryId = targetTab,
+                    ),
+                    standalone,
+                )
+                true
+            }
             "app-store", "app_store", "appstore" -> {
                 val appId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
                     ?: uri.pathSegments.lastOrNull()?.takeIf { it.isNotBlank() && it != "details" }
@@ -101,21 +103,47 @@ internal object EcosystemDeepLinkRouter {
             "media" -> {
                 val tab = firstSeg.ifBlank { uri.getQueryParameter("tab").orEmpty() }.takeIf { it.isNotBlank() }
                 val itemId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
+                    ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
                 val serverId = uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }
                 val videoId = uri.getQueryParameter("videoId")?.takeIf { it.isNotBlank() }
+                    ?: uri.getQueryParameter("video_id")?.takeIf { it.isNotBlank() }
+                val startMs = (uri.getQueryParameter("startMs")?.toLongOrNull()
+                    ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+                    ?: 0L).coerceAtLeast(0L)
+                if (tab.equals("cinema", ignoreCase = true) && itemId != null && startMs > 0L) {
+                    launchCinemaDirectPlay(context, ecosystem, itemId, serverId, uri.getQueryParameter("title"), startMs)
+                } else if (tab.equals("video", ignoreCase = true) && (videoId != null || startMs > 0L)) {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.Video(initialVideoId = videoId ?: itemId, startMs = startMs),
+                        standalone,
+                    )
+                } else {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.Media(
+                            initialTab = tab,
+                            initialItemId = itemId,
+                            serverId = serverId,
+                            initialVideoId = videoId,
+                        ),
+                        standalone,
+                    )
+                }
+                true
+            }
+            "cinema" -> dispatchCinema(context, uri, firstSeg, ecosystem, standalone)
+            "play" -> dispatchUniversalPlay(uri, ecosystem, standalone)
+            "transit", "dbf", "dbf-transit", "dbf_transit", "bahnvorhersage", "bahn", "rail" -> {
                 ecosystem.openOverlay(
-                    EcosystemOverlay.Media(
-                        initialTab = tab,
-                        initialItemId = itemId,
-                        serverId = serverId,
-                        initialVideoId = videoId,
+                    EcosystemOverlay.Transit(
+                        initialTab = uri.getQueryParameter("tab")?.takeIf { it.isNotBlank() } ?: firstSeg.takeIf { it.isNotBlank() },
+                        initialStation = uri.getQueryParameter("station")?.takeIf { it.isNotBlank() },
+                        initialFrom = uri.getQueryParameter("from")?.takeIf { it.isNotBlank() },
+                        initialTo = uri.getQueryParameter("to")?.takeIf { it.isNotBlank() },
                     ),
                     standalone,
                 )
                 true
             }
-            "cinema" -> dispatchCinema(context, uri, firstSeg, ecosystem, standalone)
-            "play" -> dispatchUniversalPlay(uri, ecosystem, standalone)
             "live" -> {
                 ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "live_offline"), standalone)
                 true
@@ -185,7 +213,13 @@ internal object EcosystemDeepLinkRouter {
                     tabParam = uri.getQueryParameter("tab"),
                     changelogParam = uri.getQueryParameter("changelog"),
                 )
-                ecosystem.openOverlay(EcosystemOverlay.Updates, standalone)
+                ecosystem.openOverlay(
+                    EcosystemOverlay.LauncherSettings(
+                        initialSectionId = "plugins_updates",
+                        initialEntryId = "updates",
+                    ),
+                    standalone,
+                )
                 true
             }
             else -> if (host.isNotBlank()) ecosystem.openSurfaceById(host, standalone = standalone) else false
@@ -214,89 +248,29 @@ internal object EcosystemDeepLinkRouter {
         return true
     }
 
-    /** Routes verified public & private HTTP(S) App Links into the appropriate launcher target. */
-    fun resolveHttpTarget(host: String, privateBaseHost: String = BuildConfig.APP_LINK_PRIVATE_HOST): String? {
-        val h = host.trim().lowercase().removePrefix("www.")
-        if (h.isEmpty()) return null
-        return when {
-            h == "instagram.com" || h == "m.instagram.com" ||
-                h == "tiktok.com" || h == "m.tiktok.com" || h == "vm.tiktok.com" || h == "vt.tiktok.com" -> "shorts"
-            h == "youtube.com" || h == "m.youtube.com" || h == "youtu.be" -> "video"
-            h == "music.youtube.com" || h == "open.spotify.com" -> "music"
-            h == "t.me" || h == "wa.me" -> "messaging_hub"
-            h == "imdb.com" || h == "themoviedb.org" -> "cinema"
-            privateBaseHost.isNotBlank() && (h == privateBaseHost || h.endsWith(".$privateBaseHost")) -> {
-                val sub = h.removeSuffix(".$privateBaseHost")
-                when {
-                    sub.startsWith("ha") -> "settings"
-                    sub.startsWith("hermes") || sub.startsWith("jarvis") -> "hermes"
-                    sub.startsWith("media") || sub.startsWith("music") -> "music"
-                    sub.startsWith("jellyfin") || sub.startsWith("cinema") -> "cinema"
-                    else -> "settings"
+    /** Routes verified public, private, and configured Jellyfin HTTP(S) App Links. */
+    fun resolveHttpTarget(
+        host: String,
+        privateBaseHost: String = BuildConfig.APP_LINK_PRIVATE_HOST,
+        extraJellyfinHosts: Set<String> = emptySet(),
+    ): String? = HttpDeepLinkParser.resolveHttpTarget(host, privateBaseHost, extraJellyfinHosts)
+
+    /** Pure JVM-testable HTTP(S) App Link parser preserving media, music, shorts, and Jellyfin IDs. */
+    fun parseHttpDeepLink(
+        rawUrl: String,
+        privateBaseHost: String = BuildConfig.APP_LINK_PRIVATE_HOST,
+        extraJellyfinHosts: Set<String> = emptySet(),
+    ): ParsedHttpDeepLink? = HttpDeepLinkParser.parseHttpDeepLink(rawUrl, privateBaseHost, extraJellyfinHosts)
+
+    private fun configuredJellyfinHosts(ecosystem: FaserfEcosystemHost): Set<String> =
+        runCatching {
+            ecosystem.cinemaVaultManager.vault.value.servers.flatMap { srv ->
+                buildList {
+                    srv.preferredUrl?.takeIf(String::isNotBlank)?.let(::add)
+                    addAll(srv.normalizedBaseUrls)
                 }
-            }
-            else -> null
-        }
-    }
-
-    /**
-     * Pure JVM-testable HTTP(S) App Link parser extracting `videoId`, `trackId`, or `movieId`
-     * from `youtu.be/<id>`, `youtube.com/watch?v=<id>`, `open.spotify.com/track/<id>`,
-     * `music.youtube.com/watch?v=<id>`, `themoviedb.org/movie/<id>`, and `imdb.com/title/<id>`.
-     */
-    fun parseHttpDeepLink(rawUrl: String, privateBaseHost: String = BuildConfig.APP_LINK_PRIVATE_HOST): ParsedHttpDeepLink? {
-        val parsed = runCatching { URI(rawUrl.trim()) }.getOrNull() ?: return null
-        val host = parsed.host?.trim()?.lowercase()?.removePrefix("www.").orEmpty()
-        val target = resolveHttpTarget(host, privateBaseHost) ?: return null
-        val segs = parsed.path.orEmpty().split('/').filter { it.isNotBlank() }
-        val query = parseQueryParams(parsed.rawQuery.orEmpty())
-        val isYouTubeShortPath = (host == "youtube.com" || host == "m.youtube.com") &&
-            segs.firstOrNull().equals("shorts", ignoreCase = true)
-        val effectiveTarget = if (isYouTubeShortPath) "shorts" else target
-
-        val videoId = when (host) {
-            "youtu.be" -> segs.firstOrNull()
-            "youtube.com", "m.youtube.com" -> query["v"]
-                ?: if (segs.firstOrNull() in setOf("shorts", "live", "embed")) segs.getOrNull(1) else null
-            else -> null
-        }?.takeIf { it.isNotBlank() }
-
-        val trackId = when (host) {
-            "open.spotify.com" -> {
-                val idx = segs.indexOfFirst { it in setOf("track", "album", "playlist", "episode") }
-                if (idx >= 0) segs.getOrNull(idx + 1) else null
-            }
-            "music.youtube.com" -> query["v"] ?: query["list"]
-            else -> null
-        }?.takeIf { it.isNotBlank() }
-
-        val movieId = when (host) {
-            "themoviedb.org" -> {
-                val idx = segs.indexOfFirst { it == "movie" || it == "tv" }
-                if (idx >= 0) segs.getOrNull(idx + 1)?.substringBefore('-') else null
-            }
-            "imdb.com" -> {
-                val idx = segs.indexOf("title")
-                if (idx >= 0) segs.getOrNull(idx + 1) else null
-            }
-            else -> null
-        }?.takeIf { it.isNotBlank() }
-
-        return ParsedHttpDeepLink(target = effectiveTarget, videoId = videoId, trackId = trackId, movieId = movieId)
-    }
-
-    private fun parseQueryParams(rawQuery: String): Map<String, String> {
-        if (rawQuery.isBlank()) return emptyMap()
-        return rawQuery.split('&').mapNotNull { part ->
-            val eq = part.indexOf('=')
-            if (eq <= 0) null
-            else {
-                val k = runCatching { URLDecoder.decode(part.substring(0, eq), "UTF-8") }.getOrDefault(part.substring(0, eq))
-                val v = runCatching { URLDecoder.decode(part.substring(eq + 1), "UTF-8") }.getOrDefault(part.substring(eq + 1))
-                k to v
-            }
-        }.toMap()
-    }
+            }.mapNotNull { HttpDeepLinkParser.normalizeHost(it).takeIf(String::isNotEmpty) }.toSet()
+        }.getOrDefault(emptySet())
 
     private fun dispatchHttpLink(
         context: Context,
@@ -304,7 +278,7 @@ internal object EcosystemDeepLinkRouter {
         ecosystem: FaserfEcosystemHost,
         standalone: Boolean,
     ): Boolean {
-        val parsed = parseHttpDeepLink(uri.toString()) ?: return false
+        val parsed = parseHttpDeepLink(uri.toString(), extraJellyfinHosts = configuredJellyfinHosts(ecosystem)) ?: return false
         return when (parsed.target) {
             "shorts" -> {
                 ecosystem.openOverlay(
@@ -344,7 +318,18 @@ internal object EcosystemDeepLinkRouter {
                 true
             }
             "cinema" -> {
-                ecosystem.openOverlay(EcosystemOverlay.Media(initialTab = "cinema", initialItemId = parsed.movieId), standalone)
+                if (parsed.isDirectPlay && !parsed.movieId.isNullOrBlank()) {
+                    launchCinemaDirectPlay(context, ecosystem, parsed.movieId, parsed.serverId, null, 0L)
+                } else {
+                    ecosystem.openOverlay(
+                        EcosystemOverlay.Media(
+                            initialTab = "cinema",
+                            initialItemId = parsed.movieId,
+                            serverId = parsed.serverId,
+                        ),
+                        standalone,
+                    )
+                }
                 true
             }
             else -> ecosystem.openSurfaceById(parsed.target, standalone = standalone)
@@ -380,21 +365,42 @@ internal object EcosystemDeepLinkRouter {
         standalone: Boolean,
     ): Boolean {
         val itemId = uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
+            ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
         val serverId = uri.getQueryParameter("server")?.takeIf { it.isNotBlank() }
-        val startMs = uri.getQueryParameter("startMs")?.toLongOrNull() ?: 0L
+        val startMs = (uri.getQueryParameter("startMs")?.toLongOrNull()
+            ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+            ?: 0L).coerceAtLeast(0L)
         if (firstSeg == "play" && itemId != null) {
-            val launch = de.faserf.cinema.player.CinemaPlayerIntentBuilder.playItem(
-                context = context,
-                serverId = serverId.orEmpty(),
-                itemId = itemId,
-                startMs = startMs,
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { context.startActivity(launch) }
-                .onFailure { FaserfLogger.w(TAG, "Cinema direct play failed for $itemId", it) }
+            launchCinemaDirectPlay(context, ecosystem, itemId, serverId, uri.getQueryParameter("title"), startMs)
             return true
         }
         ecosystem.openOverlay(EcosystemOverlay.Cinema(initialItemId = itemId, serverId = serverId), standalone)
         return true
+    }
+
+    private fun launchCinemaDirectPlay(
+        context: Context,
+        ecosystem: FaserfEcosystemHost,
+        itemId: String,
+        serverId: String?,
+        title: String?,
+        startMs: Long,
+    ) {
+        val vault = ecosystem.cinemaVaultManager.vault.value
+        val targetServer = serverId?.let { vault.findById(it) } ?: vault.activeServer
+        val srvJson = targetServer?.toJson()?.toString()
+        val cfgJson = ecosystem.cinemaSettingsStore.current.exportJson(0)
+        val launch = de.faserf.cinema.player.CinemaPlayerIntentBuilder.playItem(
+            context = context,
+            serverId = targetServer?.id ?: serverId.orEmpty(),
+            itemId = itemId,
+            title = title,
+            startMs = startMs,
+            serverSnapshotJson = srvJson,
+            settingsSnapshotJson = cfgJson,
+        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { context.startActivity(launch) }
+            .onFailure { FaserfLogger.w(TAG, "Cinema direct play failed for $itemId", it) }
     }
 
     private fun dispatchVideo(
@@ -405,15 +411,23 @@ internal object EcosystemDeepLinkRouter {
         standalone: Boolean,
     ): Boolean {
         val videoId = uri.getQueryParameter("videoId")?.takeIf { it.isNotBlank() }
+            ?: uri.getQueryParameter("video_id")?.takeIf { it.isNotBlank() }
             ?: uri.getQueryParameter("id")?.takeIf { it.isNotBlank() }
-        val startSec = (uri.getQueryParameter("startMs")?.toLongOrNull() ?: 0L) / 1000L
+            ?: uri.getQueryParameter("item_id")?.takeIf { it.isNotBlank() }
+        val startMs = uri.getQueryParameter("startMs")?.toLongOrNull()
+            ?: uri.getQueryParameter("start_ms")?.toLongOrNull()
+            ?: uri.getQueryParameter("startSec")?.toLongOrNull()?.times(1000L)
+            ?: uri.getQueryParameter("start_sec")?.toLongOrNull()?.times(1000L)
+            ?: 0L
+        val startSec = startMs / 1000L
         val videoSettings = VideoSettingsConfig.fromJson(ecosystem.configStore.current.videoSettingsJson)
         if (videoSettings.backendMode != VideoBackendMode.EXTERNAL_BRIDGE) {
             val isDirectPlay = firstSeg == "play" && videoId != null
             ecosystem.openOverlay(
                 EcosystemOverlay.Video(
-                    initialVideoId = if (isDirectPlay) videoId else videoId,
+                    initialVideoId = videoId,
                     finishOnEnded = isDirectPlay,
+                    startMs = startMs.coerceAtLeast(0L),
                 ),
                 standalone = standalone,
             )

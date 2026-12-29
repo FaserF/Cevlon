@@ -4,8 +4,8 @@
     <string name="vapp_settings_long">Launcher-Einstellungen</string>
     <string name="vapp_remote_short">Fernbedienung</string>
     <string name="vapp_remote_long">Fernbedienung</string>
-    <string name="vapp_mediahub_short">Medien-Hub</string>
-    <string name="vapp_mediahub_long">Medien-Hub</string>
+    <string name="vapp_mediahub_short">Media</string>
+    <string name="vapp_mediahub_long">Media</string>
     <string name="vapp_hermes_short">Hermes</string>
     <string name="vapp_hermes_long">Hermes KI-Hub</string>
     <string name="widgets_title">Smarte Widgets</string>
@@ -35,7 +35,7 @@
     <string name="widget_media_badge">LÄUFT GERADE</string>
     <string name="widget_media_idle_title">Bereit zur Wiedergabe</string>
     <string name="widget_media_idle_subtitle">Musik, Podcasts oder IPTV jederzeit fortsetzen.</string>
-    <string name="widget_media_open_hub">Medien-Hub</string>
+    <string name="widget_media_open_hub">Media</string>
     <string name="widget_media_play_pause">Wiedergabe / Pause</string>
     <string name="widget_media_next">Weiter</string>
     <string name="widget_actions_badge">SCHNELLZUGRIFF</string>
@@ -64,8 +64,8 @@
     <string name="cast_pairing_body">%1$s möchte auf dieses Gerät streamen.\n\nBestätigungscode: %2$s</string>
     <string name="cast_pairing_approve">Genehmigen</string>
     <string name="cast_pairing_reject">Ablehnen</string>
-    <string name="vapp_cinema_short">Kino</string>
-    <string name="vapp_cinema_long">Kino</string>
+    <string name="vapp_cinema_short">Media</string>
+    <string name="vapp_cinema_long">Media</string>
     <string name="vapp_music_short">Musik</string>
     <string name="vapp_music_long">Musik</string>
     <string name="vapp_video_short">Video</string>
@@ -78,13 +78,13 @@
     <string name="settings_language_en_sub">Immer Englisch verwenden</string>
     <string name="settings_language_de">Deutsch</string>
     <string name="settings_language_de_sub">Immer Deutsch (Du) verwenden</string>
-    <string name="media_play_cinema">In Kino starten</string>
+    <string name="media_play_cinema">In Media starten</string>
     <string name="msg_allow_tv_listings">Erlaube TV-Programmdaten in den Android-App-Berechtigungen für Weitersehen.</string>
     <string name="msg_photo_provider_fail">Dieser Fotoanbieter kann das Bild nicht dauerhaft bereitstellen. Wähle eine andere Quelle.</string>
-    <string name="msg_cinema_json_copied">Kino-Einstellungen als JSON in die Zwischenablage kopiert</string>
+    <string name="msg_cinema_json_copied">Media-Einstellungen als JSON in die Zwischenablage kopiert</string>
     <string name="msg_clipboard_empty">Zwischenablage ist leer</string>
-    <string name="msg_cinema_json_imported">Kino-Einstellungen importiert</string>
-    <string name="msg_cinema_json_invalid">Ungültiges JSON für Kino-Einstellungen</string>
+    <string name="msg_cinema_json_imported">Media-Einstellungen importiert</string>
+    <string name="msg_cinema_json_invalid">Ungültiges JSON für Media-Einstellungen</string>
     <string name="ui_all_apps">Alle Apps</string>
     <string name="ui_all_caught_up">Alles erledigt</string>
     <string name="ui_tv_screen_off_help">Android erkennt das Ausschalten normalerweise selbst. Wähle nur dann einen Home-Assistant-TV, wenn die Box beim Ausschalten wach bleibt. Bei Nachfrage beim Start beendet TV-Standby die aktuelle Profilsitzung.</string>
@@ -214,7 +214,7 @@
     <string name="phone_discover_subtitle">Personalisierte Storys &amp; News-Feed öffnen</string>
     <string name="phone_climate_target">Ziel</string>
     <string name="vapp_store_long">Store &amp; Plugins</string>
-    <string name="vapp_streaming_hub_long">Streaming Hub</string>
+    <string name="vapp_streaming_hub_long">Media</string>
     <string name="vapp_messaging_hub_long">Nachrichten</string>
     <string name="vapp_google_home_long">Google Home &amp; Gemini</string>
     <string name="overlay_back">Zurück</string>
@@ -326,7 +326,7 @@
     <string name="style_preview_weather">21° · Klar</string>
     <string name="style_preview_for_you">Für dich</string>
     <string name="style_preview_apps">Apps</string>
-    <string name="media_live_wallpaper_label">Smart Home Media-Hintergrund</string>
+    <string name="media_live_wallpaper_label">Cevlon Media-Hintergrund</string>
     <string name="media_live_wallpaper_description">Passt sich dynamisch an aktive Musik-, Jellyfin-, YouTube- und Home-Assistant-Wiedergabe inkl. Material-You-Farben an.</string>
     <!-- Notification Blocker -->
     <string name="notif_blocker_title">Benachrichtigungs-Blocker</string>

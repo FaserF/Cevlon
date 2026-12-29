@@ -13,12 +13,13 @@ from unittest.mock import MagicMock
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from server.gateway import resolve_upstream
-from server.media_hub.ha_addon_base.github_api import (
+from faserf_addon_sdk import McpServerCore
+from faserf_addon_sdk.github_api import (
     normalize_github_path,
     reset_sentinel_backoff,
 )
-from server.media_hub.ha_addon_base.mcp_core import McpServerCore
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.media_hub.lyrics_meaning import fetch_song_meaning
 from server.media_hub.pass_receiver import (
     PASS_INFO_ALIASES,
@@ -42,10 +43,10 @@ from server.media_hub.routes_radio import (
 
 
 def test_gateway_routes_all_media_hub_prefixes() -> None:
-    media = "http://127.0.0.1:8199"
-    hermes = "http://127.0.0.1:8091"
+    paths = {p for _, p in list_flat_routes(unified_app)}
     for path in (
         "/api/mcp/capabilities",
+        "/api/mcp",
         "/api/v1/auth/native-claim",
         "/api/v1/playback/command",
         "/api/v1/audio/stream",
@@ -58,17 +59,14 @@ def test_gateway_routes_all_media_hub_prefixes() -> None:
         "/api/v1/resolve/trackinfo",
         "/api/v1/cache/clear",
         "/api/v1/pass/qr",
-        "/api/v1/vault/entries",
+        "/api/v1/vault",
         "/api/v1/video/resolve",
+        "/api/v1/accounts",
+        "/api/v1/chats/threads",
+        "/api/v1/chat",
+        "/api/v1/tv/screensaver",
     ):
-        svc, _url = resolve_upstream(path, media, hermes)
-        assert svc == "media_hub", f"Expected media_hub for {path}, got {svc}"
-    assert resolve_upstream("/api/mcp", media, hermes) == ("hermes_hub", hermes)
-
-    # Verify hermes_hub routes are NOT hijacked
-    for path in ("/api/v1/accounts", "/api/v1/chats/threads", "/api/v1/chat", "/api/v1/tv/screensaver"):
-        svc, _url = resolve_upstream(path, media, hermes)
-        assert svc == "hermes_hub", f"Expected hermes_hub for {path}, got {svc}"
+        assert path in paths, f"Expected route {path} on unified app"
 
 
 def test_mcp_registers_all_19_tools_and_enforces_read_only() -> None:

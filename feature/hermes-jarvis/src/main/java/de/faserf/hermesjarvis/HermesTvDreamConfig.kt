@@ -107,8 +107,8 @@ object HermesTvDreamConfig {
     private val httpClient = de.faserf.ecosystem.http.FaserfHttpPool.client(connectTimeoutMs = 7_000, readTimeoutMs = 12_000, followRedirects = true)
     private val dbfHttpClient = de.faserf.ecosystem.http.FaserfHttpPool.client(connectTimeoutMs = 3_000, readTimeoutMs = 4_000, followRedirects = true)
 
-    private val memoryCache = object : LruCache<String, Bitmap>(6) {}
-
+    private val memoryCache = object : LruCache<String, Bitmap>(2) {}
+    fun clearMemoryCache() { memoryCache.evictAll() }
     val FALLBACK_WALLPAPERS = listOf(
         TvDreamWallpaper("https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=85", "Yosemite Valley Mist", "Unsplash 4K"),
         TvDreamWallpaper("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1920&q=85", "Alpine Peaks & Clouds", "Unsplash 4K"),
@@ -328,19 +328,30 @@ object HermesTvDreamConfig {
 
     private fun fetchLiveDbfBoard(context: Context): DbfLiveSnapshot? {
         val eco = EcosystemConfigStore.get(context).current
+        val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/')
+        if (baseUrl.isBlank()) return null
         val entry = TransitLocationResolver.parseStationConfigs(eco.dbfFavoriteStations, eco.dbfWalkTimeMinutes)
             .firstOrNull() ?: return null
-        val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
         return runCatching {
-            val encoded = URLEncoder.encode(entry.name, StandardCharsets.UTF_8.name()).replace("+", "%20")
-            val req = Request.Builder().url("$baseUrl/$encoded.json").header("Accept", "application/json").build()
-            dbfHttpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use null
-                val raw = HermesTvDreamLiveHelper.normalizeDbfCancelFlags(resp.body?.string().orEmpty())
-                val board = TransitDepartureFormatter.parseDbfJson(entry.name, raw, limit = 8)
-                    .takeIf { it.departures.isNotEmpty() } ?: return@use null
-                DbfLiveSnapshot(board = board, walkMinutes = entry.walkMinutes)
-            }
+            val board = kotlinx.coroutines.runBlocking {
+                de.faserf.transit.DbfTransitClient(
+                    baseUrlProvider = { baseUrl },
+                    defaultDataSourceProvider = { eco.dbfDataSource.ifBlank { "auto" } },
+                ).fetchDepartures(entry.name, limit = 8).getOrNull()
+            }?.takeIf { it.departures.isNotEmpty() } ?: return null
+            val legacyBoard = de.faserf.integration.transit.TransitStationBoard(
+                station = board.station,
+                departures = board.departures.map { d ->
+                    de.faserf.integration.transit.TransitDeparture(
+                        d.train, d.destination, d.platform, d.scheduledPlatform,
+                        d.scheduledDeparture, d.scheduledArrival, d.delayDepartureMinutes,
+                        d.delayArrivalMinutes, d.minutesUntilDeparture, d.isCancelled,
+                        d.via, d.messages, d.occupancy,
+                    )
+                },
+                fetchedAtMs = board.fetchedAtMs,
+            )
+            DbfLiveSnapshot(board = legacyBoard, walkMinutes = entry.walkMinutes)
         }.onFailure { FaserfLogger.d("DreamConfig", "DBF live fetch unavailable: ${it.message}") }.getOrNull()
     }
 
@@ -426,59 +437,47 @@ object HermesTvDreamConfig {
         val mergedKpis = (liveKpis + kpis).distinct()
         val media = buildList { sh.optJSONArray("media_playing")?.let { arr -> for (i in 0 until arr.length()) add(arr.optString(i)) } }
         publishHaMediaFromHub(json.optJSONArray("ha_media_sessions"), settings)
-        val formattedWarning = HermesTvDreamLiveHelper.formatHaWarning(weather)
         return TvDreamIntelligence(
-            weatherFormatted = weather.optString("formatted"),
-            weatherSubtitle = weather.optString("subtitle"),
-            location = weather.optString("location"),
-            warning = formattedWarning,
-            hourlyForecast = hourly,
-            commuteStatus = json.optString("commute"),
-            mediaPlaying = media,
-            aiGreeting = briefing.optString("greeting").trim(),
-            aiNarrative = briefing.optString("narrative").trim(),
+            weatherFormatted = weather.optString("formatted"), weatherSubtitle = weather.optString("subtitle"),
+            location = weather.optString("location"), warning = HermesTvDreamLiveHelper.formatHaWarning(weather),
+            hourlyForecast = hourly, commuteStatus = json.optString("commute"), mediaPlaying = media,
+            aiGreeting = briefing.optString("greeting").trim(), aiNarrative = briefing.optString("narrative").trim(),
             activeAgents = fleet.optInt("paseo_running", json.optInt("active_agents", 0)),
-            insights = mergedInsights,
-            kpis = mergedKpis,
-            wallpapers = wallpapers,
+            insights = mergedInsights, kpis = mergedKpis, wallpapers = wallpapers,
         )
     }
 
     private fun publishHaMediaFromHub(arr: JSONArray?, settings: TvDreamSettings) {
-        if (!settings.dynamicMediaIncludeHaPlayers) {
-            de.faserf.common.NowPlayingDreamBus.clearSource(de.faserf.wallpaperstyle.MediaWallpaperSource.HA_REMOTE_MEDIA)
-            return
-        }
-        if (arr == null || arr.length() == 0) {
-            de.faserf.common.NowPlayingDreamBus.markSourceStopped(de.faserf.wallpaperstyle.MediaWallpaperSource.HA_REMOTE_MEDIA)
-            return
-        }
+        val bus = de.faserf.common.NowPlayingDreamBus
+        val src = de.faserf.wallpaperstyle.MediaWallpaperSource.HA_REMOTE_MEDIA
+        if (!settings.dynamicMediaIncludeHaPlayers) { bus.clearSource(src); return }
+        if (arr == null || arr.length() == 0) { bus.markSourceStopped(src); return }
         var picked: JSONObject? = null
-            for (i in 0 until arr.length()) {
-                val item = arr.optJSONObject(i) ?: continue
-                if (item.optString("state") == "playing") { picked = item; break }
-                if (picked == null) picked = item
-            }
-            val active = picked ?: return
-            val title = active.optString("title").trim()
-            val artist = active.optString("artist").trim()
-            if (title.isBlank() && artist.isBlank()) return
-            val rawPic = active.optString("artwork_url").trim()
-            val fullPic = when {
-                rawPic.startsWith("http") -> rawPic
-                rawPic.startsWith("/") && settings.haUrl.startsWith("http") -> "${settings.haUrl}$rawPic"
-                else -> ""
-            }
-            val isPlaying = active.optString("state") == "playing"
-            de.faserf.common.NowPlayingDreamBus.updateSource(
-                de.faserf.wallpaperstyle.MediaWallpaperSource.HA_REMOTE_MEDIA,
-                de.faserf.common.DreamNowPlayingSnapshot(
-                    title = title, artist = artist.ifBlank { active.optString("app_name") },
-                    album = active.optString("album"), artworkUrl = fullPic, backdropUrl = fullPic,
-                    isPlaying = isPlaying, source = de.faserf.wallpaperstyle.MediaWallpaperSource.HA_REMOTE_MEDIA,
-                    playbackStatus = if (isPlaying) de.faserf.wallpaperstyle.MediaPlaybackStatus.PLAYING else de.faserf.wallpaperstyle.MediaPlaybackStatus.PAUSED,
-                ),
-            )
+        for (i in 0 until arr.length()) {
+            val item = arr.optJSONObject(i) ?: continue
+            if (item.optString("state") == "playing") { picked = item; break }
+            if (picked == null) picked = item
+        }
+        val active = picked ?: return
+        val title = active.optString("title").trim()
+        val artist = active.optString("artist").trim()
+        if (title.isBlank() && artist.isBlank()) return
+        val rawPic = active.optString("artwork_url").trim()
+        val fullPic = when {
+            rawPic.startsWith("http") -> rawPic
+            rawPic.startsWith("/") && settings.haUrl.startsWith("http") -> "${settings.haUrl}$rawPic"
+            else -> ""
+        }
+        val isPlaying = active.optString("state") == "playing"
+        val status = if (isPlaying) de.faserf.wallpaperstyle.MediaPlaybackStatus.PLAYING else de.faserf.wallpaperstyle.MediaPlaybackStatus.PAUSED
+        bus.updateSource(
+            src,
+            de.faserf.common.DreamNowPlayingSnapshot(
+                title = title, artist = artist.ifBlank { active.optString("app_name") },
+                album = active.optString("album"), artworkUrl = fullPic, backdropUrl = fullPic,
+                isPlaying = isPlaying, source = src, playbackStatus = status,
+            ),
+        )
     }
 
     private fun fetchBingDirect(): List<TvDreamWallpaper> = runCatching {

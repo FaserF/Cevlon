@@ -259,7 +259,7 @@ internal fun NexScoreSudokuScreen(
             title = { Text(stringResource(R.string.nexscore_sudoku_share), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("URL-safe compact puzzle code:", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.nexscore_url_safe_puzzle_code), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                     OutlinedTextField(value = importText, onValueChange = { importText = it }, colors = nexScoreTextFieldColors(), modifier = Modifier.fillMaxWidth())
                 }
             },
@@ -272,7 +272,7 @@ internal fun NexScoreSudokuScreen(
         AlertDialog(
             onDismissRequest = { showStats = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Sudoku Statistics", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_sudoku_statistics), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("Played: ${s.gamesPlayed} · Won: ${s.gamesWon}", color = NexScorePalette.TextPrimary)
@@ -287,14 +287,14 @@ internal fun NexScoreSudokuScreen(
         AlertDialog(
             onDismissRequest = { showTutorial = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Sudoku Tutorial", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_sudoku_tutorial), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("• Standard 9×9: digits 1–9 once per row, column, and 3×3 box.", color = NexScorePalette.TextPrimary, fontSize = 13.sp)
-                    Text("• Diagonal-X: both main diagonals must also contain 1–9.", color = NexScorePalette.TextPrimary, fontSize = 13.sp)
-                    Text("• Hyper Windoku: four shaded 3×3 windows must contain 1–9.", color = NexScorePalette.TextPrimary, fontSize = 13.sp)
-                    Text("• Zen hides mistakes; Time Attack counts down to 0:00.", color = NexScorePalette.Cyan, fontSize = 13.sp)
-                    Text("• TV D-Pad: select a cell, then press the 1–9 pad on the right.", color = NexScorePalette.Amber, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_sudoku_tut_standard), color = NexScorePalette.TextPrimary, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_sudoku_tut_diag), color = NexScorePalette.TextPrimary, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_sudoku_tut_windoku), color = NexScorePalette.TextPrimary, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_sudoku_tut_modes), color = NexScorePalette.Cyan, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_sudoku_tut_dpad), color = NexScorePalette.Amber, fontSize = 13.sp)
                 }
             },
             confirmButton = { NexScoreFocusButton("Got it", { showTutorial = false }) },
@@ -309,7 +309,7 @@ internal fun NexScoreSudokuScreen(
         AlertDialog(
             onDismissRequest = { showCreator = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Custom Puzzle Creator", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_custom_puzzle_creator), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -317,7 +317,7 @@ internal fun NexScoreSudokuScreen(
                         NexScoreFocusButton("Manual Grid", { manualMode = true }, outlined = !manualMode)
                     }
                     if (!manualMode) {
-                        OutlinedTextField(value = seedText, onValueChange = { seedText = it }, label = { Text("Seed") }, singleLine = true, colors = nexScoreTextFieldColors())
+                        OutlinedTextField(value = seedText, onValueChange = { seedText = it }, label = { Text(stringResource(R.string.nexscore_seed)) }, singleLine = true, colors = nexScoreTextFieldColors())
                     } else {
                         OutlinedTextField(
                             value = rawCellsText,

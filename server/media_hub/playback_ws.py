@@ -11,6 +11,7 @@ import time
 from typing import Any
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from server.common.mqtt_crypto import decrypt_envelope, encrypt_envelope
 
 from .auth import SESSION_COOKIE_NAME, AuthPrincipal
 
@@ -168,7 +169,64 @@ class PlaybackRealtimeHub:
                 dead.append(ws)
         for ws in dead:
             self._clients.discard(ws)
+        self.publish_mqtt_handoff(handoff)
         return sent
+
+    def _mqtt_bus_and_token(self) -> tuple[Any | None, str]:
+        companion = getattr(self.state, "mqtt_companion", None)
+        bus = getattr(companion, "bus", None) if companion is not None else None
+        tok = (
+            os.getenv("HUB_MQTT_ENCRYPTION_TOKEN")
+            or os.getenv("MEDIA_HUB_TOKEN")
+            or str(getattr(getattr(self.state, "options", {}), "get", lambda *_: "")("auth_token") or "")
+            or ""
+        ).strip()
+        return bus, tok
+
+    def publish_mqtt_handoff(self, handoff: dict[str, Any]) -> bool:
+        bus, tok = self._mqtt_bus_and_token()
+        if bus is None or not getattr(bus, "connected", False) or not tok:
+            return False
+        targets = handoff.get("target_ids") or ([handoff.get("target_device")] if handoff.get("target_device") else [])
+        ok = False
+        for tid in targets:
+            t_str = str(tid or "").strip()
+            if not t_str:
+                continue
+            topic = f"{bus.topic_prefix}/device/{t_str}/handoff/in"
+            ok = bus.publish(topic, encrypt_envelope(tok, topic, handoff), qos=1, retain=False) or ok
+        return ok
+
+    def attach_mqtt_bus(self, bus: Any) -> None:
+        if bus is None or not hasattr(bus, "subscribe"):
+            return
+
+        async def _on_playback_state(topic: str, raw: str) -> None:
+            import json as _json
+
+            try:
+                msg = _json.loads(raw)
+            except ValueError:
+                return
+            if isinstance(msg, dict) and self.record_device_report(msg) is not None:
+                await self.broadcast_state()
+                await self.broadcast_event("activity_snapshot", {"devices": self.snapshot()["devices"]})
+
+        async def _on_handoff_or_clipboard(topic: str, raw: str) -> None:
+            _, tok = self._mqtt_bus_and_token()
+            if not tok:
+                return
+            msg = decrypt_envelope(tok, topic, raw)
+            if msg is None:
+                return
+            if topic.endswith("/clipboard"):
+                await self.broadcast_event("clipboard_sync", {"entry": msg})
+            elif topic.endswith("/handoff/out"):
+                await self.broadcast_handoff(msg)
+
+        bus.subscribe(f"{bus.topic_prefix}/device/+/playback/state", _on_playback_state)
+        bus.subscribe(f"{bus.topic_prefix}/device/+/handoff/out", _on_handoff_or_clipboard)
+        bus.subscribe(f"{bus.topic_prefix}/device/+/clipboard", _on_handoff_or_clipboard)
 
     def snapshot(self) -> dict[str, Any]:
         pb_fn = getattr(self.state, "playback_state", None)

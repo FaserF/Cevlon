@@ -133,10 +133,23 @@ internal fun Modifier.pressScaleBounce(
     this
 } else {
     composed {
+        val motionMode = de.faserf.designsystem.motion.rememberEffectiveMotionMode()
+        if (!de.faserf.tokens.FaserfMotionMode.allowsFunctionalFeedback(motionMode)) {
+            return@composed this
+        }
+        val effectiveScale = when (motionMode) {
+            de.faserf.tokens.FaserfMotionMode.FULL -> targetScale
+            de.faserf.tokens.FaserfMotionMode.SUBTLE -> 1f - (1f - targetScale) * 0.55f
+            de.faserf.tokens.FaserfMotionMode.REDUCED -> 1f
+        }
         var pressed by remember { mutableStateOf(false) }
         val scale by animateFloatAsState(
-            targetValue = if (pressed) targetScale else 1f,
-            animationSpec = FaserfMotion.spatialSnappy(),
+            targetValue = if (pressed) effectiveScale else 1f,
+            animationSpec = if (motionMode == de.faserf.tokens.FaserfMotionMode.FULL) {
+                FaserfMotion.spatialSnappy()
+            } else {
+                FaserfMotion.fastTween()
+            },
             label = "press_scale_bounce",
         )
         this
@@ -380,6 +393,7 @@ internal fun PhoneDrawerUniversalSearchBar(
         isLoading = isLiveSearching,
         accentColor = MaterialTheme.colorScheme.primary,
         onClearOrClose = onClose,
+        onRejectFeedback = { PhoneHaptics.reject(view) },
         focusRequester = focusRequester,
         inputTestTag = "drawer/search_input",
         clearTestTag = "drawer/search_clear",

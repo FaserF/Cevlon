@@ -287,7 +287,7 @@ fun AutomationPresetWizardContent(
                             value = tsDomains,
                             onValueChange = { tsDomains = it },
                             label = { Text(stringResource(R.string.auto_wizard_ts_domains)) },
-                            placeholder = { Text("*.tailnet.example.com") },
+                            placeholder = { Text("*.tailnet.example.com") }, // i18n-ignore
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )
@@ -313,7 +313,7 @@ fun AutomationPresetWizardContent(
                             value = tsExitNode,
                             onValueChange = { tsExitNode = it },
                             label = { Text(stringResource(R.string.auto_wizard_ts_exit_node)) },
-                            placeholder = { Text("exit-node-us") },
+                            placeholder = { Text("exit-node-us") }, // i18n-ignore
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
                         )

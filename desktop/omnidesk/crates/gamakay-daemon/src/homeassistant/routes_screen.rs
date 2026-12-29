@@ -1,5 +1,14 @@
 use super::*;
 
+fn local_hostname() -> String {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .map(|s| s.trim().to_string())
+        .ok()
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "Cevlon Desktop".to_string())
+}
+
 pub fn build_live_card(theme: &str) -> ScreenCard {
     let m = crate::windows_pc::gather_host_metrics();
     let ts = crate::lighting_bridge::now_rtc_timestamp();
@@ -29,7 +38,7 @@ pub fn build_live_card(theme: &str) -> ScreenCard {
             ..ScreenCard::default()
         },
         _ => ScreenCard {
-            title: "FABIAN-PC • RTX 3060".to_string(),
+            title: local_hostname(),
             value: format!(
                 "{:.0}% • {:.0}°C",
                 m.cpu_usage_pct,
@@ -162,7 +171,7 @@ pub(super) async fn handle_screen_preview(Json(req): Json<PreviewCardRequest>) -
         .and_then(|s| Rgb::from_hex(s).ok())
         .unwrap_or(Rgb::new(14, 18, 28));
     let card = ScreenCard {
-        title: req.title.unwrap_or_else(|| "FABIAN-PC".to_string()),
+        title: req.title.unwrap_or_else(local_hostname),
         value: req.value.unwrap_or_else(|| "READY".to_string()),
         subtitle: req.subtitle.unwrap_or_default(),
         footer: req.footer.unwrap_or_default(),
@@ -339,6 +348,9 @@ pub(super) async fn handle_ambilight_tuning(
     Json(req): Json<AmbilightTuningRequest>,
 ) -> impl IntoResponse {
     if let Ok(mut s) = ctx.ambilight_state.write() {
+        if let Some(bri) = req.brightness {
+            s.brightness = bri.min(100);
+        }
         if let Some(g) = req.gamma {
             s.gamma = g.clamp(0.1, 10.0);
         }

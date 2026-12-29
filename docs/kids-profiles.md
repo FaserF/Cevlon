@@ -11,7 +11,7 @@ Cevlon can give a child a short list of allowed apps and keep adult profiles beh
 It does not create a separate Android user or change the account inside an external streaming app.
 Set the content limits in each streaming app as well as the app access in the launcher. (Messaging Hub automatically blocks access when a child profile is active.)
 
-![A child home with a fictional profile](screenshots/kids.png)
+![A child home with a fictional profile](screenshots/kids.webp)
 
 ## Start with the launcher
 

@@ -10,11 +10,11 @@ from unittest.mock import AsyncMock, patch
 os.environ.setdefault("HUB_SESSION_SECRET", "test-secret-key-for-unit-tests-only-32b")
 
 import pytest
-from aiohttp import web
-from aiohttp.test_utils import TestClient, TestServer, make_mocked_request
+from aiohttp.test_utils import make_mocked_request
+from fastapi import FastAPI
+from fastapi.testclient import TestClient as FastApiTestClient
 from server.hermes_hub import (
     launcher_bridge,
-    mcp_fleet_server,
     mcp_fleet_tools,
     mobile_link_events,
 )
@@ -23,6 +23,7 @@ from server.hermes_hub import notification_mesh as mesh
 from server.hermes_hub import notification_vector_learner as learner
 from server.hermes_hub import redroid_notifications as redroid
 from server.hermes_hub import wellbeing_routes as wellbeing
+from server.media_hub import routes_mcp
 
 
 @pytest.fixture(autouse=True)
@@ -318,24 +319,28 @@ async def test_launcher_bridge_routes_without_direct_adb() -> None:
     assert [name for name, _ in seen] == ["launcher_list_apps", "launcher_screenshot"]
 
 
-@pytest.mark.asyncio
-async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("MCP_TOKEN_SMARTHOME_LAUNCHER", "test-mcp-token-xyz")
-    app = web.Application()
-    app.router.add_routes(mcp_fleet_server.mcp_fleet_routes)
+def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pytest.MonkeyPatch) -> None:
+    from types import SimpleNamespace
 
-    async with TestClient(TestServer(app)) as client:
+    monkeypatch.setenv("MCP_TOKEN_SMARTHOME_LAUNCHER", "test-mcp-token-xyz")
+    monkeypatch.delenv("CEVLON_MCP_TOKEN", raising=False)
+    monkeypatch.delenv("MCP_API_TOKEN", raising=False)
+    monkeypatch.delenv("MCP_ENABLED", raising=False)
+    app = FastAPI()
+    app.include_router(routes_mcp.build_mcp_router(SimpleNamespace(options={})))
+
+    with FastApiTestClient(app) as client:
         # Unauthorized without Bearer token
-        r_unauth = await client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"})
-        assert r_unauth.status == 401
+        r_unauth = client.post("/api/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "ping"})
+        assert r_unauth.status_code == 401
 
         hdrs = {"Authorization": "Bearer test-mcp-token-xyz"}
-        r_init = await client.post("/api/mcp", headers=hdrs, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
-        init_body = await r_init.json()
+        r_init = client.post("/api/mcp", headers=hdrs, json={"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        init_body = r_init.json()
         assert init_body["result"]["protocolVersion"] == "2025-03-26"
 
-        r_list = await client.post("/api/mcp", headers=hdrs, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-        tools = (await r_list.json())["result"]["tools"]
+        r_list = client.post("/api/mcp", headers=hdrs, json={"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        tools = r_list.json()["result"]["tools"]
         tool_names = {t["name"] for t in tools}
         assert len(tools) >= 70
         assert {
@@ -369,7 +374,7 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
         } <= tool_names
 
         # Shell command safety gate blocks without session_id
-        r_shell = await client.post(
+        r_shell = client.post(
             "/api/mcp",
             headers=hdrs,
             json={
@@ -382,8 +387,9 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                 },
             },
         )
-        shell_payload = json.loads((await r_shell.json())["result"]["content"][0]["text"])
+        shell_payload = json.loads(r_shell.json()["result"]["content"][0]["text"])
         assert shell_payload["blocked"] is True
+        assert r_shell.json()["result"]["isError"] is True
 
         # UI tree redacts secrets/passwords/OTPs
         fake_tree = {
@@ -398,7 +404,7 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
             },
         }
         with patch.object(mcp_fleet_tools, "dispatch_mobile_command", AsyncMock(return_value=fake_tree)):
-            r_tree = await client.post(
+            r_tree = client.post(
                 "/api/mcp",
                 headers=hdrs,
                 json={
@@ -408,7 +414,7 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                     "params": {"name": "launcher_ui_tree", "arguments": {"device_id": "pixel-10-pro"}},
                 },
             )
-        tree_res = json.loads((await r_tree.json())["result"]["content"][0]["text"])
+        tree_res = json.loads(r_tree.json()["result"]["content"][0]["text"])
         children = tree_res["result"]["children"]
         assert children[0]["text"] == "[REDACTED]"
         assert children[1]["text"] == "[REDACTED]"
@@ -423,7 +429,7 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                 mcp_fleet_tools, "dispatch_launcher_command", AsyncMock(return_value={"ok": True, "image_b64": "abc"})
             ),
         ):
-            r_shot = await client.post(
+            r_shot = client.post(
                 "/api/mcp",
                 headers=hdrs,
                 json={
@@ -436,11 +442,11 @@ async def test_mcp_fleet_server_auth_tools_redaction_and_gates(monkeypatch: pyte
                     },
                 },
             )
-        shot_res = json.loads((await r_shot.json())["result"]["content"][0]["text"])
+        shot_res = json.loads(r_shot.json()["result"]["content"][0]["text"])
         assert shot_res["ok"] is True
         assert shot_res["transport"] == "launcher_mcp"
 
     # Loopback-only fallback rejects proxied requests when token is unset
     monkeypatch.delenv("MCP_TOKEN_SMARTHOME_LAUNCHER", raising=False)
     req_proxied = make_mocked_request("POST", "/api/mcp", headers={"X-Forwarded-For": "203.0.113.5"})
-    assert mcp_fleet_server.is_mcp_authorized(req_proxied) is False
+    assert routes_mcp.is_mcp_authorized(req_proxied) is False

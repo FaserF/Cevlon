@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Geteilte Sitzungen aktivieren"
+    description: "Erstellen und Widerrufen von Gast-Links erlauben."
+  guest_join_enabled:
+    name: "Gast-Beitritt erlauben"
+    description: "Gaesten den Beitritt per Einladungscode erlauben."

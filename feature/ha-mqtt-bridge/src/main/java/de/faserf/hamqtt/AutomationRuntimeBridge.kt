@@ -216,81 +216,38 @@ object AutomationRuntimeBridge {
 
     private fun isRuleEnabled(ruleId: String): Boolean = engine?.rules?.value?.any { it.id == ruleId && it.enabled } == true
 
-    fun dispatchBedtimeMode(active: Boolean) {
+    fun dispatchBedtimeMode(active: Boolean) =
         evaluateAsync(
-            AutomationEvent(
-                bedtimeModeActive = active,
-                isAtHomeWifi = HomePresenceMonitor.lastAtHome,
-                wifiSsid = HomePresenceMonitor.lastSsid,
-                dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(),
-                hourOfDay = currentHour(),
-            ),
+            AutomationEvent(bedtimeModeActive = active, isAtHomeWifi = HomePresenceMonitor.lastAtHome, wifiSsid = HomePresenceMonitor.lastSsid, dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(), hourOfDay = currentHour()),
         )
-    }
 
     fun dispatchHaNumericState(entityId: String, value: Double) {
         if (entityId.isBlank()) return
         evaluateAsync(
-            AutomationEvent(
-                haEntityId = entityId,
-                haNumericValue = value,
-                isAtHomeWifi = HomePresenceMonitor.lastAtHome,
-                wifiSsid = HomePresenceMonitor.lastSsid,
-                dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(),
-                hourOfDay = currentHour(),
-            ),
+            AutomationEvent(haEntityId = entityId, haNumericValue = value, isAtHomeWifi = HomePresenceMonitor.lastAtHome, wifiSsid = HomePresenceMonitor.lastSsid, dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(), hourOfDay = currentHour()),
         )
     }
 
     fun dispatchNotificationActionButton(actionId: String) {
         if (actionId.isBlank()) return
         evaluateAsync(
-            AutomationEvent(
-                notificationActionId = actionId,
-                isAtHomeWifi = HomePresenceMonitor.lastAtHome,
-                wifiSsid = HomePresenceMonitor.lastSsid,
-                dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(),
-                hourOfDay = currentHour(),
-            ),
+            AutomationEvent(notificationActionId = actionId, isAtHomeWifi = HomePresenceMonitor.lastAtHome, wifiSsid = HomePresenceMonitor.lastSsid, dayOfWeek = AutomationSystemMonitors.currentDayOfWeekToken(), hourOfDay = currentHour()),
         )
     }
 
-    fun dispatchMediaPlaybackLifecycle(kind: MediaLifecycleKind, source: String = "") {
-        evaluateAsync(
-            AutomationMediaExecutor.buildMediaLifecycleEvent(
-                kind, source, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid,
-                AutomationSystemMonitors.currentDayOfWeekToken(), currentHour(),
-            ),
-        )
-    }
+    fun dispatchMediaPlaybackLifecycle(kind: MediaLifecycleKind, source: String = "") =
+        evaluateAsync(AutomationMediaExecutor.buildMediaLifecycleEvent(kind, source, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid, AutomationSystemMonitors.currentDayOfWeekToken(), currentHour()))
 
     fun dispatchSponsorBlockTriggered(category: String) {
         if (category.isBlank()) return
-        evaluateAsync(
-            AutomationMediaExecutor.buildSponsorBlockEvent(
-                category, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid,
-                AutomationSystemMonitors.currentDayOfWeekToken(), currentHour(),
-            ),
-        )
+        evaluateAsync(AutomationMediaExecutor.buildSponsorBlockEvent(category, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid, AutomationSystemMonitors.currentDayOfWeekToken(), currentHour()))
     }
 
-    fun dispatchSleepTimerFinished() {
-        evaluateAsync(
-            AutomationMediaExecutor.buildSleepTimerFinishedEvent(
-                HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid,
-                AutomationSystemMonitors.currentDayOfWeekToken(), currentHour(),
-            ),
-        )
-    }
+    fun dispatchSleepTimerFinished() =
+        evaluateAsync(AutomationMediaExecutor.buildSleepTimerFinishedEvent(HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid, AutomationSystemMonitors.currentDayOfWeekToken(), currentHour()))
 
-    fun dispatchCastSessionChanged(connected: Boolean, targetName: String = "") {
-        evaluateAsync(
-            AutomationMediaExecutor.buildCastSessionChangedEvent(
-                connected, targetName, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid,
-                AutomationSystemMonitors.currentDayOfWeekToken(), currentHour(),
-            ),
-        )
-    }
+    fun dispatchCastSessionChanged(connected: Boolean, targetName: String = "") =
+        evaluateAsync(AutomationMediaExecutor.buildCastSessionChangedEvent(connected, targetName, HomePresenceMonitor.lastAtHome, HomePresenceMonitor.lastSsid, AutomationSystemMonitors.currentDayOfWeekToken(), currentHour()))
 
     suspend fun executeApprovedRule(ruleId: String) {
         engine?.executeApprovedRule(ruleId)
@@ -310,7 +267,31 @@ object AutomationRuntimeBridge {
         AutomationScheduleReceiver.syncWithRules(ctx, rules)
     }
 
-    suspend fun autoGrantAllPermissions(isFullFleet: Boolean = false): Map<String, Boolean> {
+    suspend fun executePrivilegedCommand(
+        context: Context,
+        command: String,
+        preferredMode: PrivilegeMode = PrivilegeMode.AUTO,
+    ): PrivilegeResult {
+        ensureInitialized(context)
+        val ctx = appContext ?: context.applicationContext
+        val cfg = configStore?.current
+        return PrivilegeCommandExecutor.execute(
+            context = ctx,
+            command = command,
+            preferredMode = preferredMode,
+            adbClient = adbClient,
+            adbHost = cfg?.localAdbHost?.ifBlank { "127.0.0.1" } ?: "127.0.0.1",
+            adbPort = cfg?.localAdbPort?.takeIf { it > 0 } ?: 5555,
+        )
+    }
+
+    suspend fun autoGrantAllPermissions(
+        isFullFleet: Boolean = false,
+        context: Context? = null,
+    ): Map<String, Boolean> {
+        if (appContext == null && context != null) {
+            ensureInitialized(context)
+        }
         val ctx = appContext ?: return emptyMap()
         val cfg = configStore?.current
         val isTv = ctx.packageManager.hasSystemFeature("android.software.leanback")
@@ -324,6 +305,9 @@ object AutomationRuntimeBridge {
                     accessibilityServiceComponent = "${ctx.packageName}/${LauncherAccessibilityService::class.java.name}",
                     notificationListenerComponent = "${ctx.packageName}/${LauncherNotificationListenerService::class.java.name}",
                     isFullFleet = isFullFleet,
+                    deviceAdminComponent = "${ctx.packageName}/${AutomationDeviceAdminReceiver::class.java.name}",
+                    includeAssistantRole = true,
+                    apiLevel = android.os.Build.VERSION.SDK_INT,
                 ),
             )
         }
@@ -339,7 +323,7 @@ object AutomationRuntimeBridge {
             )
             out[cmd] = res.succeeded
         }
-        if (isTv && (DefaultHomePersistence.isHomeRoleOrDefaultHeld(ctx) || out.entries.any { it.key.contains("ROLE_HOME") || it.key.contains("set-home-activity") && it.value })) {
+        if (isTv && (DefaultHomePersistence.isHomeRoleOrDefaultHeld(ctx) || out.entries.any { (it.key.contains("ROLE_HOME") || it.key.contains("set-home-activity")) && it.value })) {
             DefaultHomePersistence.markConfigured(ctx, true)
         }
         return out
@@ -465,8 +449,24 @@ object AutomationRuntimeBridge {
                 audio.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0)
                 ActionStepResult("set_volume", true, "${spec.volumePercent}%")
             }
-            AudioControlKind.ENABLE_DND -> { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY); ActionStepResult("enable_dnd", nm.isNotificationPolicyAccessGranted) }
-            AudioControlKind.DISABLE_DND -> { if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL); ActionStepResult("disable_dnd", nm.isNotificationPolicyAccessGranted) }
+            AudioControlKind.ENABLE_DND -> {
+                if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+                    de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride("on", originDeviceId = "automation")
+                    ActionStepResult("enable_dnd", true, "cevlon_dnd")
+                } else {
+                    if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY)
+                    ActionStepResult("enable_dnd", nm.isNotificationPolicyAccessGranted)
+                }
+            }
+            AudioControlKind.DISABLE_DND -> {
+                if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+                    de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride("off", originDeviceId = "automation")
+                    ActionStepResult("disable_dnd", true, "cevlon_dnd")
+                } else {
+                    if (nm.isNotificationPolicyAccessGranted) nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL)
+                    ActionStepResult("disable_dnd", nm.isNotificationPolicyAccessGranted)
+                }
+            }
         }
     }
 

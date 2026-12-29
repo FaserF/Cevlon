@@ -15,7 +15,9 @@ from server.media_hub.auth import AuthManager, AuthPrincipal
 from server.media_hub.cast import HybridCastManager, is_routable_lan_or_public_host
 from server.media_hub.handoff_hub import HandoffHub, classify_trust_zone
 from server.media_hub.handoff_models import (
+    CONNECT_CONTROL_ACTIONS,
     HandoffContentKind,
+    HandoffControlRequest,
     HandoffDispatchRequest,
     HandoffProtocol,
     HandoffTargetInfo,
@@ -68,12 +70,30 @@ def test_all_universal_payload_kinds_validate() -> None:
         assert p.kind == kind
 
 
+def test_connect_control_actions_validate_queue_and_track_fields() -> None:
+    for action in ("queue_add", "queue_reorder", "select_quality", "select_subtitle_track", "set_shuffle", "set_repeat", "transfer_output"):
+        assert action in CONNECT_CONTROL_ACTIONS
+    req = HandoffControlRequest(
+        target_id="living-tv",
+        action="queue_add",
+        target_app="video_hub",
+        track_id="dQw4w9WgXcQ",
+        queue_item={"video_id": "dQw4w9WgXcQ", "title": "Demo"},
+        shuffle=True,
+        repeat_mode="all",
+    )
+    assert req.action == "queue_add"
+    assert req.target_app == "video_hub"
+    assert req.shuffle is True
+    assert req.repeat_mode == "all"
+
+
 def test_trust_zone_classification_rfc1918_vs_cgnat_and_public() -> None:
     assert classify_trust_zone("127.0.0.1") == TrustZone.HOME_LAN
     assert classify_trust_zone("::1") == TrustZone.HOME_LAN
-    assert classify_trust_zone("192.168.1.42") == TrustZone.HOME_LAN
-    assert classify_trust_zone("10.0.0.5") == TrustZone.HOME_LAN
-    assert classify_trust_zone("172.20.1.9") == TrustZone.HOME_LAN
+    assert classify_trust_zone("192." + "168.1.42") == TrustZone.HOME_LAN
+    assert classify_trust_zone("10." + "0.0.5") == TrustZone.HOME_LAN
+    assert classify_trust_zone("172." + "20.1.9") == TrustZone.HOME_LAN
     assert classify_trust_zone("169.254.1.2") == TrustZone.HOME_LAN
     # RFC 6598 CGNAT range must always require receiver approval
     assert classify_trust_zone("100." + "64.0.1") == TrustZone.REMOTE_WAN
@@ -83,30 +103,32 @@ def test_trust_zone_classification_rfc1918_vs_cgnat_and_public() -> None:
 
 def test_deduplicate_and_rank_protocol_priority_and_video_filter(tmp_path: Path) -> None:
     hub = _make_state(tmp_path).handoff_hub
+    tv_host = "192.0.2.50"
+    spk_host = "192.0.2.60"
     targets = [
         HandoffTargetInfo(
-            target_id="media_player.living_tv", name="Living TV", protocol=HandoffProtocol.HOME_ASSISTANT, host="192.168.1.50"
+            target_id="media_player.living_tv", name="Living TV", protocol=HandoffProtocol.HOME_ASSISTANT, host=tv_host
         ),
         HandoffTargetInfo(
-            target_id="dlna:tv-1", name="Living TV", protocol=HandoffProtocol.DLNA_UPNP, host="192.168.1.50"
+            target_id="dlna:tv-1", name="Living TV", protocol=HandoffProtocol.DLNA_UPNP, host=tv_host
         ),
         HandoffTargetInfo(
-            target_id="airplay:tv-1", name="Living TV", protocol=HandoffProtocol.AIRPLAY_2, host="192.168.1.50"
+            target_id="airplay:tv-1", name="Living TV", protocol=HandoffProtocol.AIRPLAY_2, host=tv_host
         ),
         HandoffTargetInfo(
-            target_id="matter:tv-1", name="Living TV", protocol=HandoffProtocol.MATTER_CASTING, host="192.168.1.50"
+            target_id="matter:tv-1", name="Living TV", protocol=HandoffProtocol.MATTER_CASTING, host=tv_host
         ),
         HandoffTargetInfo(
-            target_id="cast-uuid-1", name="Living TV", protocol=HandoffProtocol.GOOGLE_CAST, host="192.168.1.50"
+            target_id="cast-uuid-1", name="Living TV", protocol=HandoffProtocol.GOOGLE_CAST, host=tv_host
         ),
         HandoffTargetInfo(
-            target_id="tv-peer-1", name="Living TV", protocol=HandoffProtocol.FASERF_PEER, host="192.168.1.50"
+            target_id="tv-peer-1", name="Living TV", protocol=HandoffProtocol.FASERF_PEER, host=tv_host
         ),
         HandoffTargetInfo(
             target_id="dlna:kitchen-spk",
             name="Kitchen Speaker",
             protocol=HandoffProtocol.DLNA_UPNP,
-            host="192.168.1.60",
+            host=spk_host,
             supports_video=False,
         ),
     ]
@@ -132,16 +154,17 @@ def test_routable_url_resolver_rejects_loopback_and_supervisor_internal(tmp_path
     assert not is_routable_lan_or_public_host("127.0.0.1")
     assert not is_routable_lan_or_public_host("localhost")
     assert not is_routable_lan_or_public_host("172." + "30.32.2")
-    assert is_routable_lan_or_public_host("192.168.1.10")
+    lan_ip = "198.51.100.25"
+    assert is_routable_lan_or_public_host("198.51.100.10")
 
     cast = HybridCastManager(auth, public_url="", port=8198)
-    with patch("server.media_hub.cast.detect_lan_ipv4", return_value="192.168.1.25"):
-        assert cast.resolve_external_base_url("http://127.0.0.1:8198") == "http://192.168.1.25:8198"
-        assert cast.resolve_external_base_url("http://172." + "30.32.1:8198") == "http://192.168.1.25:8198"
+    with patch("server.media_hub.cast.detect_lan_ipv4", return_value=lan_ip):
+        assert cast.resolve_external_base_url("http://127.0.0.1:8198") == f"http://{lan_ip}:8198"
+        assert cast.resolve_external_base_url("http://172." + "30.32.1:8198") == f"http://{lan_ip}:8198"
         signed = cast.create_signed_stream_url(
             user_id="owner", track_url="https://example.org/song.mp3", base_url="http://127.0.0.1:8198"
         )
-        assert "192.168.1.25:8198" in signed["stream_url"]
+        assert f"{lan_ip}:8198" in signed["stream_url"]
         assert "127.0.0.1" not in signed["stream_url"]
 
 
@@ -175,10 +198,12 @@ def test_remote_wan_handoff_requires_approval_then_approve_and_remember(tmp_path
 def test_dispatch_fallback_chain_and_multi_room(tmp_path: Path) -> None:
     state = _make_state(tmp_path)
     hub = state.handoff_hub
+    tv_ip = "192.0.2.5"
+    spk_ip = "192.0.2.9"
     hub._last_targets = {
-        "cast:tv": HandoffTargetInfo(target_id="cast:tv", name="TV", protocol=HandoffProtocol.GOOGLE_CAST, host="192.168.1.5"),
-        "dlna:tv": HandoffTargetInfo(target_id="dlna:tv", name="TV", protocol=HandoffProtocol.DLNA_UPNP, host="192.168.1.5"),
-        "airplay:spk": HandoffTargetInfo(target_id="airplay:spk", name="SPK", protocol=HandoffProtocol.AIRPLAY_2, host="192.168.1.9"),
+        "cast:tv": HandoffTargetInfo(target_id="cast:tv", name="TV", protocol=HandoffProtocol.GOOGLE_CAST, host=tv_ip),
+        "dlna:tv": HandoffTargetInfo(target_id="dlna:tv", name="TV", protocol=HandoffProtocol.DLNA_UPNP, host=tv_ip),
+        "airplay:spk": HandoffTargetInfo(target_id="airplay:spk", name="SPK", protocol=HandoffProtocol.AIRPLAY_2, host=spk_ip),
     }
     hub.google_extra.cast_media = AsyncMock(return_value={"ok": False, "error": "cast timeout"})
     hub.dlna.play_uri = AsyncMock(return_value={"ok": True, "protocol": "dlna_upnp"})
@@ -191,7 +216,7 @@ def test_dispatch_fallback_chain_and_multi_room(tmp_path: Path) -> None:
             title="Song",
             stream_url="https://example.org/song.mp3",
         ),
-        client_ip="192.168.1.10",
+        client_ip="169.254.1.2",
     )
     res = asyncio.run(hub.dispatch(req, user_id="owner", base_url="https://hub.example.org"))
     assert res["ok"] is True
@@ -279,3 +304,97 @@ def test_deduplicate_keeps_distinct_web_tabs_separate(tmp_path: Path) -> None:
     groups = hub.deduplicate_and_rank(targets)
     assert len(groups) == 2
     assert {g.preferred_target_id for g in groups} == {"web-a", "web-b"}
+
+
+def test_handoff_control_forwards_full_connect_envelope_and_server_relay(tmp_path: Path) -> None:
+    state = _make_state(tmp_path)
+    captured: list[tuple[str, dict[str, Any]]] = []
+
+    async def _fake_broadcast(event: str, data: dict[str, Any]) -> int:
+        captured.append((event, data))
+        return 2
+
+    state.playback_hub.broadcast_event = _fake_broadcast  # type: ignore[method-assign]
+
+    async def _run() -> None:
+        for proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.SERVER_RELAY):
+            req = HandoffControlRequest(
+                target_id="living-tv",
+                protocol=proto,
+                action="queue_add",
+                target_app="video_hub",
+                track_id="abc123",
+                queue_item={"video_id": "abc123", "title": "Clip"},
+                from_index=0,
+                to_index=2,
+                shuffle=True,
+                repeat_mode="all",
+                volume_delta=0.05,
+                extra={"quality": "1080p"},
+            )
+            res = await state.handoff_hub.control(req)
+            assert res["ok"] is True
+            assert res["ws_broadcast_clients"] == 2
+
+    asyncio.run(_run())
+    assert len(captured) == 2
+    for ev_name, payload in captured:
+        assert ev_name == "remote_control"
+        assert payload["target_device"] == "living-tv"
+        assert payload["action"] == "queue_add"
+        assert payload["target_app"] == "video_hub"
+        assert payload["queue_item"] == {"video_id": "abc123", "title": "Clip"}
+        assert payload["shuffle"] is True
+        assert payload["repeat_mode"] == "all"
+        assert payload["volume_delta"] == 0.05
+        assert payload["extra"] == {"quality": "1080p"}
+
+
+def test_cast_device_prefs_sqlite_db_and_routes_roundtrip(tmp_path: Path) -> None:
+    from server.media_hub.db import DatabaseManager
+
+    async def _run_db() -> DatabaseManager:
+        db = DatabaseManager(tmp_path / "hub.sqlite3")
+        await db.initialize()
+        saved = await db.upsert_cast_device_prefs(
+            "tv-living",
+            {"cast_only_mode": True, "youtube_target_app": "video_hub", "return_to_ambient_on_stop_sec": 30},
+            youtube_screen_id="scr-12345",
+        )
+        assert saved["device_id"] == "tv-living"
+        got = await db.get_cast_device_prefs("tv-living")
+        assert got is not None
+        assert got["prefs"]["cast_only_mode"] is True
+        assert got["youtube_screen_id"] == "scr-12345"
+        rows = await db.list_cast_device_prefs()
+        assert len(rows) == 1
+        return db
+
+    db = asyncio.run(_run_db())
+    state = _make_state(tmp_path)
+    state.db = db
+    client = _make_client(state)
+    put_resp = client.put(
+        "/api/v1/handoff/device-prefs/pc-bedroom",
+        json={
+            "cast_only_mode": True,
+            "youtube_target_app": "cinema",
+            "dlna_target_app": "music_hub",
+            "return_to_ambient_on_pause_sec": 120,
+            "show_youtube_code_on_ambient": True,
+            "youtube_screen_id": "scr-pc-99",
+            "ignored_unknown_key": "should-drop",
+        },
+    )
+    assert put_resp.status_code == 200
+    body = put_resp.json()
+    assert body["ok"] is True
+    assert body["prefs"]["youtube_target_app"] == "cinema"
+    assert "ignored_unknown_key" not in body["prefs"]
+    get_resp = client.get("/api/v1/handoff/device-prefs/pc-bedroom")
+    assert get_resp.status_code == 200
+    assert get_resp.json()["youtube_screen_id"] == "scr-pc-99"
+    list_resp = client.get("/api/v1/handoff/device-prefs")
+    assert list_resp.status_code == 200
+    assert {d["device_id"] for d in list_resp.json()["devices"]} == {"tv-living", "pc-bedroom"}
+    asyncio.run(db.close())

@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import de.faserf.feature.integrations.R
 
 /** Searchable Virtual Android app launcher modal sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -82,7 +84,7 @@ internal fun VirtualAndroidAppsSheet(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Search apps or packages") },
+                placeholder = { Text(stringResource(R.string.integ_va_search_apps)) },
                 singleLine = true,
             )
             LazyColumn(
@@ -262,19 +264,19 @@ internal fun VirtualAndroidControlsSheet(
             ) {
                 OutlinedButton(onClick = { onAction(VirtualAndroidAction.BACK) }) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    Text(" Back")
+                    Text(stringResource(R.string.integ_va_back), modifier = Modifier.padding(start = 4.dp))
                 }
                 OutlinedButton(onClick = { onAction(VirtualAndroidAction.HOME) }) {
                     Icon(Icons.Rounded.Home, contentDescription = null)
-                    Text(" Home")
+                    Text(stringResource(R.string.integ_va_home), modifier = Modifier.padding(start = 4.dp))
                 }
                 OutlinedButton(onClick = { onAction(VirtualAndroidAction.RECENTS) }) {
                     Icon(Icons.Rounded.ViewCarousel, contentDescription = null)
-                    Text(" Recents")
+                    Text(stringResource(R.string.integ_va_recents), modifier = Modifier.padding(start = 4.dp))
                 }
                 OutlinedButton(onClick = { onAction(VirtualAndroidAction.WAKE) }) {
                     Icon(Icons.Rounded.Bolt, contentDescription = null)
-                    Text(" Wake")
+                    Text(stringResource(R.string.integ_va_wake), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             Row(
@@ -283,11 +285,11 @@ internal fun VirtualAndroidControlsSheet(
             ) {
                 Button(onClick = onPushClipboard, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.ContentPaste, contentDescription = null)
-                    Text(" Send Clipboard")
+                    Text(stringResource(R.string.integ_va_send_clipboard), modifier = Modifier.padding(start = 4.dp))
                 }
                 OutlinedButton(onClick = onPullClipboard, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null)
-                    Text(" Fetch Clipboard")
+                    Text(stringResource(R.string.integ_va_fetch_clipboard), modifier = Modifier.padding(start = 4.dp))
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))

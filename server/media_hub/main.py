@@ -10,6 +10,13 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
+from faserf_addon_sdk import (
+    SupervisorClient,
+    WebSocketBus,
+    configure_logging,
+    create_addon_app,
+    load_addon_options,
+)
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -24,13 +31,6 @@ from .cdp_host import CdpBridge, MdnsAdvertiser
 from .db import DatabaseManager
 from .extensions import normalize_home_shelves
 from .group_sessions import GroupSessionManager
-from .ha_addon_base import (
-    SupervisorClient,
-    WebSocketBus,
-    configure_logging,
-    create_addon_app,
-    load_addon_options,
-)
 from .integration_installer import ensure_ha_mediahub_integration
 from .listening_stats import ListeningStatsService
 from .lyrics_aggregator import LyricsOffsetStore
@@ -47,6 +47,7 @@ from .routes_ha_bridge import build_ha_bridge_router
 from .routes_mcp import build_mcp_router
 from .routes_public import build_public_router
 from .routes_settings import apply_runtime_settings, load_runtime_settings
+from .routes_switch import build_switch_router
 from .routes_tv_studio import build_tv_studio_router
 from .scrobbler import ScrobbleQueue
 from .store import ExtensionManager
@@ -300,6 +301,8 @@ async def _lifespan(_app: FastAPI) -> AsyncIterator[None]:
     asyncio.create_task(state.cdp.ensure_connected())
     state._bg_sync_task = asyncio.create_task(state._adaptive_sync_loop())
     state.mdns.start()
+    if hasattr(state, "playback_hub") and hasattr(state.mqtt_companion, "bus"):
+        state.playback_hub.attach_mqtt_bus(state.mqtt_companion.bus)
     asyncio.create_task(state.mqtt_companion.start())
     yield
     if state._bg_sync_task is not None:
@@ -331,23 +334,36 @@ app = create_addon_app(
 )
 
 
-def _get_media_user(request: Request) -> AuthPrincipal:
-    sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
-    return require_principal(state.auth.resolve_request(request, supervisor_token=sup_tok))
+def mount_media_hub_routers(
+    target_app: FastAPI,
+    hub_state: MediaHubState,
+    *,
+    include_observability: bool = True,
+    include_pwa_shell: bool = True,
+) -> None:
+    """Mount all Media Hub routers (without standalone SPA/health/static routes) onto ``target_app``."""
+    from .unified_observability import attach_unified_observability
+
+    def _resolve_user(request: Request) -> AuthPrincipal:
+        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
+        return require_principal(hub_state.auth.resolve_request(request, supervisor_token=sup_tok))
+
+    target_app.include_router(build_router(hub_state))
+    target_app.include_router(build_cinema_router(hub_state, _resolve_user))
+    target_app.include_router(build_cinema_vault_router(hub_state, _resolve_user))
+    target_app.include_router(build_watch_party_relay_router(hub_state))
+    target_app.include_router(build_public_router(hub_state, include_pwa_shell=include_pwa_shell))
+    target_app.include_router(build_ha_bridge_router(hub_state))
+    target_app.include_router(build_mcp_router(hub_state))
+    target_app.include_router(build_switch_router(hub_state, _resolve_user))
+    target_app.include_router(build_tv_studio_router(hub_state))
+    if include_observability:
+        attach_unified_observability(target_app, hub_state, _resolve_user)
 
 
-app.include_router(build_router(state))
-app.include_router(build_cinema_router(state, _get_media_user))
-app.include_router(build_cinema_vault_router(state, _get_media_user))
-app.include_router(build_watch_party_relay_router(state))
-app.include_router(build_public_router(state))
-app.include_router(build_ha_bridge_router(state))
-app.include_router(build_mcp_router(state))
-app.include_router(build_tv_studio_router(state))
+media_hub_lifespan = _lifespan
 
-from .unified_observability import attach_unified_observability  # noqa: E402
-
-attach_unified_observability(app, state, _get_media_user)
+mount_media_hub_routers(app, state)
 if STATIC_DIR.is_dir():
     assets_dir = STATIC_DIR / "assets"
     if assets_dir.is_dir():

@@ -325,6 +325,7 @@ private fun PageActionIcon(
  * Lightweight dialog triggered from the long-press popup ("Move to page…")
  * to send any pinned Home tile directly to an existing page or a new page.
  */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun PhoneMoveToPageDialog(
     pageCount: Int,
@@ -333,49 +334,54 @@ fun PhoneMoveToPageDialog(
     onSelectPage: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.phone_pages_move_to_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (p in 0 until pageCount) {
-                    val isCurrent = p == currentItemPage
-                    val isHome = p == defaultHomePage
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                            .clickable(enabled = !isCurrent) { onSelectPage(p); onDismiss() }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.phone_pages_label_fmt, p + 1),
-                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                        if (isHome) {
-                            Icon(Icons.Rounded.Home, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.phone_pages_move_to_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(bottom = 6.dp),
+            )
+            for (p in 0 until pageCount) {
+                val isCurrent = p == currentItemPage
+                val isHome = p == defaultHomePage
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { onSelectPage(pageCount); onDismiss() }
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(if (isCurrent) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+                        .clickable(enabled = !isCurrent) { onSelectPage(p); onDismiss() }
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                    Text(stringResource(R.string.phone_pages_new_page), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = stringResource(R.string.phone_pages_label_fmt, p + 1),
+                        fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                    )
+                    if (isHome) {
+                        Icon(Icons.Rounded.Home, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+                    }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onSelectPage(pageCount); onDismiss() }
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.phone_pages_new_page), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }

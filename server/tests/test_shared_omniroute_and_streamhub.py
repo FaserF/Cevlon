@@ -177,3 +177,95 @@ def test_streamhub_missing_plugin_returns_clean_fallback(tmp_path: Path) -> None
 
         pp = client.put("/api/v1/cinema/newsletter-prefs", json={"includeWatchedOrInProgress": True})
         assert pp.status_code == 404 and pp.json()["plugin_available"] is False
+
+
+def test_streamhub_spec_v21_pascalcase_normalization_and_provider_matching(tmp_path: Path) -> None:
+    from server.hermes_hub.seerr_interceptor import (
+        get_subscribed_streaming_providers,
+        match_subscribed_providers,
+    )
+
+    region, provider_map = get_subscribed_streaming_providers()
+    assert region == "DE"
+    assert "disney" in provider_map
+    assert match_subscribed_providers(["Disney+", "Netflix", "Amazon Prime Video"]) == [
+        "Disney+",
+        "Amazon Prime Video",
+    ]
+
+    clear_streamhub_caches()
+
+    async def _fake_pascal(self, method: str, url: str, **kwargs):  # type: ignore[no-untyped-def]
+        req = httpx.Request(method, url)
+        if "/Users" in url:
+            return httpx.Response(200, json=[{"Id": "jf-user-1"}], request=req)
+        if "/StreamHub/Recommendations/EveningFeed" in url:
+            assert (kwargs.get("params") or {}).get("preset") == "anime"
+            return httpx.Response(
+                200,
+                json={
+                    "ActivePreset": "quick_anime",
+                    "GeneratedAtUtc": "2026-12-29T02:00:00Z",
+                    "LocalLibraryPicks": [
+                        {
+                            "ItemId": "loc-1",
+                            "Title": "Frieren",
+                            "MediaType": "series",
+                            "Year": 2023,
+                            "Rating": 9.1,
+                            "EpisodeRuntimeMinutes": 24,
+                            "MatchPercent": 96,
+                            "IsAnime": True,
+                            "IsLocalLibrary": True,
+                            "MetadataSource": "local",
+                            "PosterUrl": "https://img.example/frieren.jpg",
+                        }
+                    ],
+                    "SeerrDiscoveryPicks": [
+                        {
+                            "TmdbId": 888,
+                            "Title": "Andor",
+                            "MediaType": "series",
+                            "Year": 2022,
+                            "Rating": 8.4,
+                            "RuntimeMinutes": 45,
+                            "MatchPercent": 89,
+                            "IsAnime": False,
+                            "IsLocalLibrary": False,
+                            "MetadataSource": "seerr",
+                            "StreamingProviders": ["Disney+", "Netflix"],
+                        }
+                    ],
+                    "CatchUpNewEpisodes": [
+                        {
+                            "SeriesId": "cu-1",
+                            "SeriesTitle": "Dungeon Meshi",
+                            "NewEpisodeCount": 2,
+                            "LatestSeason": 1,
+                            "LatestEpisode": 14,
+                            "LatestAddedUtc": "2026-12-27T10:00:00Z",
+                            "IsAnime": True,
+                        }
+                    ],
+                },
+                request=req,
+            )
+        return httpx.Response(404, request=req)
+
+    app = _make_cinema_app(tmp_path, configured=True)
+    client = TestClient(app)
+    with patch.object(httpx.AsyncClient, "request", _fake_pascal):
+        resp = client.get("/api/v1/cinema/evening-feed", params={"preset": "quick_anime"})
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["presetId"] == "anime"
+    assert len(data["availablePresets"]) == 7
+    assert any(p["id"] == "anime" for p in data["availablePresets"])
+    assert any(p["id"] == "surprise" for p in data["availablePresets"])
+    assert len(data["localLibraryPicks"]) == 1
+    assert data["localLibraryPicks"][0]["matchPercent"] == 96
+    assert len(data["seerrDiscoveryPicks"]) == 1
+    assert data["seerrDiscoveryPicks"][0]["subscribedProviders"] == ["Disney+"]
+    assert data["catchUpEpisodes"][0]["latestSeason"] == 1
+    assert data["catchUpEpisodes"][0]["latestEpisode"] == 14
+    assert data["catchUpEpisodes"][0]["latestAddedUtc"] == "2026-12-27T10:00:00Z"

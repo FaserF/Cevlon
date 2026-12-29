@@ -8,9 +8,8 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from faserf_addon_sdk import ETagReleaseCache, HeartbeatMutex
 
-from .ha_addon_base.heartbeat_mutex import HeartbeatMutex
-from .ha_addon_base.release_cache import ETagReleaseCache
 from .http_resilience import default_user_agent
 
 _GH_REPO_RE = re.compile(r"^https?://github\.com/([^/]+)/([^/#?]+?)(?:\.git)?/?$")

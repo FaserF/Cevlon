@@ -7,7 +7,7 @@ on:
         description: "APK target to build"
         type: choice
         default: armv7-tv
-        options: [armv7-tv, arm64, all]
+        options: [armv7-tv, arm64, tv-x86_64, all]
       runner:
         description: "Runner environment (ubuntu-latest offloads load from dell)"
         type: choice
@@ -43,7 +43,7 @@ jobs:
     permissions:
       contents: write
       packages: read
-    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@030c57178045a07ad7c651ddb99e7852834482fd # main
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
     with:
       project_dir: "."
       checkout_repo_template: true
@@ -62,12 +62,36 @@ jobs:
       retention_days: 5
     secrets: inherit
 
+  apk-tv-x86_64:
+    if: inputs.target == 'tv-x86_64' || inputs.target == 'all'
+    permissions:
+      contents: write
+      packages: read
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
+    with:
+      project_dir: "."
+      checkout_repo_template: true
+      template_ref: ${{ inputs.template_ref }}
+      runner: ${{ inputs.runner }}
+      gradle_task: "assembleStandardRelease"
+      apk_glob: "app/build/outputs/apk/standard/release/*.apk"
+      gradle_args: "-PtvOnly=true -PtargetAbi=x86_64${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
+      apk_filename: "Cevlon-test-tv-x86_64.apk"
+      artifact_name: "cevlon-test-apk-tv-x86_64"
+      sdk_packages: "'platforms;android-37.1' 'build-tools;37.0.0'"
+      run_unit_tests: ${{ inputs.run_unit_tests }}
+      run_lint: ${{ inputs.run_lint }}
+      require_signing: true
+      skip_release_attach: true
+      retention_days: 5
+    secrets: inherit
+
   apk-arm64:
     if: inputs.target == 'arm64' || inputs.target == 'all'
     permissions:
       contents: write
       packages: read
-    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@030c57178045a07ad7c651ddb99e7852834482fd # main
+    uses: FaserF/repo-template/.github/workflows/reusable-android-apk.yml@cde789a00049977e94a3047fd73331cef92b77f2 # main
     with:
       project_dir: "."
       checkout_repo_template: true

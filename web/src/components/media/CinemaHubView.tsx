@@ -34,15 +34,16 @@ import {
   type WeeklyDigestResponse,
 } from "../../media/cinemaApi";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
-import { CinemaEveningSection } from "./CinemaEveningSection";
+import { CinemaEveningSection, CinemaPreviewCard } from "./CinemaEveningSection";
 import { CinemaPlayerPanel } from "./CinemaPlayerPanel";
 import { CinemaPartyDvrPanels } from "./CinemaPartyDvrPanels";
 
 export interface CinemaHubViewProps {
   onHandoff?: (payload: UniversalHandoffPayload) => void;
+  isTv?: boolean;
 }
 
-export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
+export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = {}) {
   const [servers, setServers] = useState<CinemaServer[]>([]);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [activeServerId, setActiveServerId] = useState("");
@@ -72,6 +73,7 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
   const [joinCode, setJoinCode] = useState("");
 
   const [selectedItem, setSelectedItem] = useState<CinemaItem | null>(null);
+  const [selectedStartMs, setSelectedStartMs] = useState(0);
   const [playback, setPlayback] = useState<CinemaPlaybackInfo | null>(null);
   const [loadingPlayer, setLoadingPlayer] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -143,7 +145,8 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
       .catch(() => setSeerrItems([]));
   }, [seerrKind]);
 
-  const openCinemaItem = async (item: CinemaItem) => {
+  const openCinemaItem = async (item: CinemaItem, startMs = 0) => {
+    setSelectedStartMs(Math.max(0, Math.floor(startMs)));
     setSelectedItem(item);
     setPlayback(null);
     setLoadingPlayer(true);
@@ -257,15 +260,8 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
     }
   };
 
-  const openRecommendation = (rec: EveningRecommendationItem) =>
-    void openCinemaItem({
-      id: rec.id,
-      title: rec.title,
-      type: rec.mediaType === "series" ? "Series" : "Movie",
-      production_year: rec.year ?? undefined,
-      image_url: rec.posterUrl ?? undefined,
-      genres: rec.genres,
-    });
+  const openRecommendation = (rec: EveningRecommendationItem, startMs = 0) =>
+    void openCinemaItem({ id: rec.id, title: rec.title, type: rec.mediaType === "series" ? "Series" : "Movie", production_year: rec.year ?? undefined, image_url: rec.posterUrl ?? undefined, genres: rec.genres }, startMs);
 
   return (
     <div className="space-y-7">
@@ -357,6 +353,7 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
           playback={playback}
           loading={loadingPlayer}
           serverId={activeServerId}
+          startMs={selectedStartMs}
           watchParty={activeParty}
           onSyncWatchParty={
             activeParty
@@ -395,16 +392,9 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
         >
           {searchResults.map((item) => (
             <div key={item.id} className="w-44 shrink-0">
-              <ArtworkCard
-                title={item.title}
-                subtitle={item.series_name || (item.production_year ? String(item.production_year) : item.type)}
-                artwork={item.image_url}
-                shape="video"
-                badge={item.official_rating || item.type}
-                fallbackIcon={<Film className="h-6 w-6" />}
-                onClick={() => void openCinemaItem(item)}
-                onPlay={() => void openCinemaItem(item)}
-              />
+              <CinemaPreviewCard item={item} isTv={isTv} onOpen={(ms) => void openCinemaItem(item, ms)}>
+                <ArtworkCard title={item.title} subtitle={item.series_name || (item.production_year ? String(item.production_year) : item.type)} artwork={item.image_url} shape="video" badge={item.official_rating || item.type} fallbackIcon={<Film className="h-6 w-6" />} onClick={() => void openCinemaItem(item)} onPlay={() => void openCinemaItem(item)} />
+              </CinemaPreviewCard>
             </div>
           ))}
         </HorizontalShelf>
@@ -423,9 +413,10 @@ export function CinemaHubView({ onHandoff }: CinemaHubViewProps = {}) {
         seerrItems={seerrItems}
         seerrRequests={seerrRequests}
         hasServers={servers.length > 0}
+        isTv={isTv}
         onPresetChange={setEveningPreset}
         onRefreshFeed={() => void loadEveningFeed(activeServerId, eveningPreset, true)}
-        onOpenItem={(item) => void openCinemaItem(item)}
+        onOpenItem={(item, ms) => void openCinemaItem(item, ms)}
         onOpenRecommendation={openRecommendation}
         onToggleIncludeWatched={(nextVal) => void handleToggleIncludeWatched(nextVal)}
         onSeerrKindChange={setSeerrKind}

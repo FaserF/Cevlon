@@ -1,0 +1,53 @@
+slug: calendar-sync
+name: Calendar Sync
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS)."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/calendar-sync"
+kind: interface
+category: productivity
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "js:calendar-sync"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains:
+  - caldav.example.org
+entities:
+  - "sensor.calendar_sync_upcoming: Upcoming event count from CalDAV/ICS feed"
+actions:
+  calendar_sync.refresh: "Refresh upcoming calendar events"
+events:
+  - cevlon.calendar_synced
+options:
+  enabled: false
+  ics_url: ""
+  lookahead_days: 7
+schema:
+  enabled: "bool"
+  ics_url: "url"
+  lookahead_days: "int(1,90)"
+secrets:
+  - caldav_token

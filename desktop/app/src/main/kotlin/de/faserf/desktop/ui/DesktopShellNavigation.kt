@@ -270,46 +270,17 @@ internal fun DesktopRouteContent(
         )
         DesktopRoute.HERMES_CHAT -> DesktopHermesChatView(controller)
         DesktopRoute.OMNIDESK -> {
-            if (controller.pluginHost.isPluginActive("omnidesk-peripherals")) {
-                OmniDeskAndLightsView(controller)
-            } else {
-                GlassCard(modifier = androidx.compose.ui.Modifier.padding(24.dp)) {
-                    androidx.compose.foundation.layout.Column(
-                        modifier = androidx.compose.ui.Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        androidx.compose.material3.Text(
-                            tr("desk_plugin_omnidesk_disabled"),
-                            color = de.faserf.desktop.ui.DesktopColors.TextMuted,
-                        )
-                        androidx.compose.material3.OutlinedButton(onClick = { controller.navigate(DesktopRoute.STORE) }) {
-                            androidx.compose.material3.Text(tr("desk_store_tab_plugins"))
-                        }
-                    }
-                }
-            }
+            if (controller.pluginHost.isPluginActive("omnidesk-peripherals")) OmniDeskAndLightsView(controller)
+            else PluginDisabledCard("desk_plugin_omnidesk_disabled", controller)
         }
         DesktopRoute.SWITCHCRAFT -> {
-            if (controller.pluginHost.isPluginActive("switchcraft")) {
-                SwitchCraftView(controller)
-            } else {
-                GlassCard(modifier = androidx.compose.ui.Modifier.padding(24.dp)) {
-                    androidx.compose.foundation.layout.Column(
-                        modifier = androidx.compose.ui.Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        androidx.compose.material3.Text(
-                            tr("desk_plugin_switchcraft_disabled"),
-                            color = de.faserf.desktop.ui.DesktopColors.TextMuted,
-                        )
-                        androidx.compose.material3.OutlinedButton(onClick = { controller.navigate(DesktopRoute.STORE) }) {
-                            androidx.compose.material3.Text(tr("desk_store_tab_plugins"))
-                        }
-                    }
-                }
-            }
+            if (controller.pluginHost.isPluginActive("switchcraft")) SwitchCraftView(controller)
+            else PluginDisabledCard("desk_plugin_switchcraft_disabled", controller)
         }
-        DesktopRoute.NEXSCORE -> NexScoreDesktopView(controller)
+        DesktopRoute.NEXSCORE -> {
+            if (controller.pluginHost.isPluginActive("nexscore")) NexScoreDesktopView(controller)
+            else PluginDisabledCard("desk_plugin_nexscore_disabled", controller)
+        }
         DesktopRoute.TV_REMOTE -> TvRemoteView(state, controller)
         DesktopRoute.HUB -> HermesHubView(controller)
         DesktopRoute.SETTINGS -> SettingsView(
@@ -319,6 +290,27 @@ internal fun DesktopRouteContent(
             remoteAgentState = remoteAgentState,
             remoteAgentCallbacks = remoteAgentCallbacks,
         )
+    }
+}
+
+@Composable
+private fun PluginDisabledCard(messageKey: String, controller: DesktopAppController) {
+    GlassCard(modifier = Modifier.padding(24.dp)) {
+        androidx.compose.foundation.layout.Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(tr(messageKey), color = DesktopColors.TextMuted)
+            androidx.compose.material3.OutlinedButton(onClick = {
+                DesktopSettingsNavigationState.openPillar(
+                    DesktopSettingsGroupId.PLUGINS_UPDATES,
+                    hubTab = de.faserf.pluginhub.PluginHubTab.INSTALLED,
+                )
+                controller.navigate(DesktopRoute.SETTINGS)
+            }) {
+                Text(tr("desk_store_tab_plugins"))
+            }
+        }
     }
 }
 
@@ -346,7 +338,7 @@ internal fun SidebarBrandHeader(expanded: Boolean) {
         }
         if (expanded) {
             Text(
-                text = "Smart Home",
+                text = de.faserf.desktop.DesktopProjectIdentity.displayName,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = palette.text,

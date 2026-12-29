@@ -1,70 +1,41 @@
 plugins {
-    id("com.android.library")
-    id("org.jetbrains.kotlin.plugin.compose")
+    id("cevlon.android.compose")
 }
-
-composeCompiler {
-    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("compose_stability.conf"))
-}
-
 android {
     namespace = "de.faserf.videohub"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
-    defaultConfig {
-        minSdk = 26
-    }
-    buildFeatures {
-        compose = true
-    }
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
-}
-
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
 }
 
 dependencies {
-    api("de.faserf:faserf-common:12.5.0")
-    api("de.faserf:video-engine:12.5.0")
-    api("de.faserf:video-bridge-core:11.2.0")
-    implementation("de.faserf:cast-core:11.2.0")
+    api(libs.faserf.common)
+    api(libs.faserf.video.engine)
+    api(libs.faserf.video.bridge.core)
+    implementation(libs.faserf.cast.core)
     implementation(project(":core:cinema-engine"))
-    implementation("de.faserf:compose-designsystem:11.2.0")
-    implementation("de.faserf:media-core:11.2.0")
-    implementation("de.faserf:notify-android:11.2.0")
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
-    implementation("androidx.tv:tv-material:1.0.1")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.activity:activity-compose:1.13.1")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.11.1")
-    implementation("androidx.tvprovider:tvprovider:1.1.0")
-    implementation("androidx.work:work-runtime-ktx:2.12.0")
-    implementation("androidx.security:security-crypto:1.1.0-alpha06")
-    implementation("androidx.media3:media3-exoplayer:1.6.1")
-    implementation("androidx.media3:media3-exoplayer-hls:1.6.1")
-    implementation("androidx.media3:media3-exoplayer-dash:1.6.1")
-    implementation("androidx.media3:media3-session:1.6.1")
-    implementation("androidx.media3:media3-datasource-okhttp:1.6.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.json:json:20240303")
-    implementation("io.coil-kt:coil-compose:2.7.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    implementation(libs.faserf.compose.designsystem)
+    implementation(libs.faserf.media.core)
+    implementation(libs.faserf.notify.android)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.foundation)
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.androidx.tv.material)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.tvprovider)
+    implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.androidx.security.crypto)
+    implementation(libs.androidx.media3.exoplayer)
+    implementation(libs.androidx.media3.exoplayer.hls)
+    implementation(libs.androidx.media3.exoplayer.dash)
+    implementation(libs.androidx.media3.session)
+    implementation(libs.androidx.media3.datasource.okhttp)
+    implementation(libs.okhttp)
+    implementation(libs.org.json)
+    implementation(libs.coil.compose)
+    implementation(libs.kotlinx.coroutines.android)
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

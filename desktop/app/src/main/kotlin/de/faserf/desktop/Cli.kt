@@ -20,6 +20,7 @@ data class Cli(
     val ctlCommand: String? = null,
     val ctlArgsJson: String? = null,
     val tvOs: Boolean = false,
+    val castOnly: Boolean = false,
     val forceOobe: Boolean = false,
     val fullscreen: Boolean = false,
     val uiModeOverride: String? = null,
@@ -38,13 +39,14 @@ data class Cli(
             ACCEPTED_SCHEMES.any { arg.startsWith("$it:", ignoreCase = true) }
 
         val USAGE: String = """
-            usage: ${DesktopProjectIdentity.exeName} [--minimized] [--headless] [--tv-os] [--oobe] [--fullscreen] [--ui-mode auto|tv|desktop] [--bootstrap <file>] [--kiosk-browser <path>] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
+            usage: ${DesktopProjectIdentity.exeName} [--minimized] [--headless] [--tv-os] [--cast-only] [--oobe] [--fullscreen] [--ui-mode auto|tv|desktop] [--bootstrap <file>] [--kiosk-browser <path>] [--data-dir <dir>] [--control-api [port]] [--mpv-log <file>] [--mpv-opt <name>=<value>]... [<$SCHEME:// link>]
                    ${DesktopProjectIdentity.exeName} [--data-dir <dir>] ctl <cmd> [json]
               <$SCHEME:// link>
                             hand this deep link to the app once it runs (also accepts $LEGACY_SCHEME://); must be the last argument
               --minimized   start hidden in the system tray (used by Windows autostart)
               --headless    start background companion/MCP/control services without GUI (used by Windows Service)
               --tv-os       start in 10-ft TV OS mode (Google TV shell + LAN companion)
+              --cast-only   start in fullscreen Chromecast-style Cast-Only ambient mode
               --oobe        force first-run Smart Setup (BT/Phone/HA pairing) wizard
               --fullscreen  open fullscreen borderless window
               --ui-mode     force UI surface mode (auto, tv, desktop)
@@ -72,6 +74,7 @@ data class Cli(
             var ctlCommand: String? = null
             var ctlArgsJson: String? = null
             var tvOs = false
+            var castOnly = false
             var forceOobe = false
             var fullscreen = false
             var uiModeOverride: String? = null
@@ -85,6 +88,11 @@ data class Cli(
                     "--minimized" -> minimized = true
                     "--headless" -> headless = true
                     "--tv-os" -> {
+                        tvOs = true
+                        fullscreen = true
+                    }
+                    "--cast-only" -> {
+                        castOnly = true
                         tvOs = true
                         fullscreen = true
                     }
@@ -142,6 +150,7 @@ data class Cli(
                 ctlCommand = ctlCommand,
                 ctlArgsJson = ctlArgsJson,
                 tvOs = tvOs,
+                castOnly = castOnly,
                 forceOobe = forceOobe,
                 fullscreen = fullscreen,
                 uiModeOverride = uiModeOverride,

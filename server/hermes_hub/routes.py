@@ -63,11 +63,6 @@ def _err(exc: Exception, status: int = 502) -> web.Response:
     return web.json_response({"error": str(exc)}, status=status)
 
 
-@routes.get("/api/health")
-async def health(_request):
-    return web.json_response({"ok": True})
-
-
 routes.post("/api/ha/notify")(handle_ha_notify_failover)
 
 
@@ -288,8 +283,11 @@ async def hermes_chat(request: web.Request):
         message = f'> Quoted [{sender}]: "{quote_text}"\n\n{message}'
     if not message and not image_b64:
         return web.json_response({"error": "empty message"}, status=400)
-    resp = web.StreamResponse(
-        headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
+        headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
     await resp.prepare(request)
 

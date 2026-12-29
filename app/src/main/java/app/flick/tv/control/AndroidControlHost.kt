@@ -44,6 +44,7 @@ internal interface AndroidControlHost {
 
     fun listVirtualApps(): JSONArray
     fun launchVirtualApp(id: String): Boolean
+    fun dispatchDpadKeys(keys: List<String>): JSONObject
 
     fun checkUpdates(): JSONObject
     fun updateStatus(): JSONObject

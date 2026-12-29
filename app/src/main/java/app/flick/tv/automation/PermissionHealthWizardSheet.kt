@@ -6,7 +6,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -14,12 +13,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.flick.tv.BuildConfig
-import app.flick.tv.R
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
-import de.faserf.hamqtt.AutomationRuntimeBridge
 import de.faserf.settingsui.FaserfPermissionMatrix
-import kotlinx.coroutines.launch
 
 /**
  * Permission Health Center delegating directly to the centralized [FaserfPermissionMatrix]
@@ -30,9 +26,7 @@ fun PermissionHealthWizardContent(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scope = rememberCoroutineScope()
     val isTv = remember(context) {
         BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, EcosystemConfigStore.get(context).current.formFactorOverride)
     }
@@ -42,6 +36,16 @@ fun PermissionHealthWizardContent(
     val requestGrant = rememberLauncherPermissionRequester(
         onStatusMessage = { statusMsg = it },
     ) {
+        snapshot = inspectLauncherPermissions(context, isTv)
+    }
+    val runAutoGrant = rememberAutoGrantLauncher(
+        isTv = isTv,
+        onBusyChange = { busy = it },
+        onStatusMessage = { statusMsg = it },
+        onSnapshotUpdated = { snapshot = it },
+    )
+
+    ShizukuBinderRefreshEffect {
         snapshot = inspectLauncherPermissions(context, isTv)
     }
 
@@ -62,15 +66,7 @@ fun PermissionHealthWizardContent(
         onGrant = requestGrant,
         onRefresh = { snapshot = inspectLauncherPermissions(context, isTv) },
         onAutoGrantAll = {
-            if (busy) return@FaserfPermissionMatrix
-            busy = true
-            scope.launch {
-                val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
-                val ok = res.values.count { it }
-                statusMsg = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
-                snapshot = inspectLauncherPermissions(context, isTv)
-                busy = false
-            }
+            if (!busy) runAutoGrant()
         },
         autoGrantBusy = busy,
         statusMessage = statusMsg,

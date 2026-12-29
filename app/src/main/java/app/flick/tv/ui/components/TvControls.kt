@@ -1,15 +1,26 @@
 package app.flick.tv.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme as M3Theme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -28,13 +39,23 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import androidx.tv.material3.Border
+import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
+import androidx.tv.material3.Surface
+import androidx.tv.material3.Text
 import app.flick.tv.ui.theme.FlickColors
 import app.flick.tv.ui.theme.TvLayout
+import de.faserf.common.M3ExpressiveTokens
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.tokens.FaserfMotionMode
 
 /**
  * Projectivy-grade zero-FBO focus surface:
@@ -60,17 +81,33 @@ fun TvFocusSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
+    val motionMode = rememberEffectiveMotionMode()
     var isFocused by remember { mutableStateOf(false) }
+    val isPressed by interactions.collectIsPressedAsState()
     val bgColor = if (isFocused) FlickColors.FocusBackground else containerColor
     val contentColor = if (isFocused) FlickColors.FocusForeground else FlickColors.Foreground
+    val targetScale = when {
+        !isFocused -> 1f
+        isPressed && FaserfMotionMode.allowsFunctionalFeedback(motionMode) -> focusedScale * 0.96f
+        else -> focusedScale
+    }
+    val animScale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = when (motionMode) {
+            FaserfMotionMode.FULL -> spring(dampingRatio = 0.68f, stiffness = 560f)
+            FaserfMotionMode.SUBTLE -> spring(dampingRatio = 0.85f, stiffness = 480f)
+            FaserfMotionMode.REDUCED -> snap()
+        },
+        label = "tv_focus_scale",
+    )
 
     val focusMod = modifier
         .let { m ->
             if (isFocused) {
                 m.zIndex(10f)
                     .graphicsLayer {
-                        scaleX = focusedScale
-                        scaleY = focusedScale
+                        scaleX = animScale
+                        scaleY = animScale
                     }
                     .clip(shape)
                     .background(bgColor)
@@ -114,5 +151,84 @@ fun TvAction(
         shape = CircleShape,
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.align(Alignment.Center).size(18.dp))
+    }
+}
+
+/**
+ * Unified dark-glass TV filter pill.
+ * Uses translucent dark fills and accent borders across inactive, active, and D-Pad focused states
+ * so filter bars blend into the launcher UI without jarring solid white focus slabs.
+ */
+@Composable
+fun TvFilterChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    accentColor: Color = M3Theme.colorScheme.primary,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    focusedScale: Float = 1.05f,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val shape = RoundedCornerShape(999.dp)
+    val cs = M3Theme.colorScheme
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+        shape = ClickableSurfaceDefaults.shape(shape),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) accentColor.copy(alpha = 0.30f) else cs.surfaceContainer.copy(alpha = 0.42f),
+            contentColor = if (selected) cs.onSurface else cs.onSurface.copy(alpha = 0.86f),
+            focusedContainerColor = if (selected) accentColor.copy(alpha = 0.46f) else cs.surfaceContainerHighest.copy(alpha = 0.88f),
+            focusedContentColor = cs.onSurface,
+        ),
+        border = ClickableSurfaceDefaults.border(
+            border = Border(
+                BorderStroke(1.dp, if (selected) accentColor.copy(alpha = 0.90f) else M3ExpressiveTokens.GlassHairline),
+                shape = shape,
+            ),
+            focusedBorder = Border(BorderStroke(1.5.dp, accentColor), shape = shape),
+        ),
+        scale = ClickableSurfaceDefaults.scale(focusedScale = focusedScale),
+    ) {
+        Row(
+            modifier = Modifier.padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            content = content,
+        )
+    }
+}
+
+/** Convenience overload for plain-text TV filter chips. */
+@Composable
+fun TvFilterChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    accentColor: Color = M3Theme.colorScheme.primary,
+    fontSize: TextUnit = 11.sp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+    focusedScale: Float = 1.05f,
+) {
+    TvFilterChip(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        accentColor = accentColor,
+        contentPadding = contentPadding,
+        focusedScale = focusedScale,
+    ) {
+        Text(
+            text = label,
+            fontSize = fontSize,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }

@@ -51,6 +51,8 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /** TV & touch dialog for managing exact HA entity exclusions and `*`/`?` glob patterns synced with the Hub. */
 @Composable
@@ -131,7 +133,7 @@ fun HaExclusionListDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("HA Entity Exclusions", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.ha_exclusions_title), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 IconButton(onClick = onClose) { Icon(Icons.Default.Close, "Close", tint = Color.White) }
             }
             Text(
@@ -140,7 +142,7 @@ fun HaExclusionListDialog(
                 fontSize = 12.sp,
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Show hidden entities in dashboard", color = Color.White, fontSize = 13.sp)
+                Text(stringResource(R.string.ha_exclusions_show_hidden), color = Color.White, fontSize = 13.sp)
                 Switch(
                     checked = tuning.haShowHidden,
                     onCheckedChange = { checked -> tuningStore.update { it.copy(haShowHidden = checked) } },
@@ -150,13 +152,13 @@ fun HaExclusionListDialog(
                 OutlinedTextField(
                     value = draft,
                     onValueChange = { draft = it },
-                    placeholder = { Text("switch.*_route_*", fontSize = 12.sp) },
+                    placeholder = { Text("switch.*_route_*", fontSize = 12.sp) }, // i18n-ignore
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = ::addEntry) {
                     Icon(Icons.Default.Add, null)
-                    Text("Add")
+                    Text(stringResource(R.string.style_add))
                 }
                 IconButton(onClick = { pushToHub(entries) }) {
                     Icon(Icons.Default.Sync, "Sync to Hub", tint = Color(0xFF38BDF8))

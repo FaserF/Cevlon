@@ -56,6 +56,8 @@ import de.faserf.common.TvChannelKind
 import de.faserf.common.TvChannelLayoutMode
 import de.faserf.common.TvHomeChannelConfig
 import de.faserf.common.TvHomeChannelsCodec
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /** Right detail pane for personalizing a single TV Home channel or editing custom category apps. */
 @Composable
@@ -120,7 +122,7 @@ internal fun HomeChannelEditorPane(
 
         // Rename + showTitle toggle
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Title", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.channel_editor_title), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = titleDraft,
@@ -152,7 +154,7 @@ internal fun HomeChannelEditorPane(
 
         // Card Size selector
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Card Size", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+            Text(stringResource(R.string.channel_editor_card_size), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TvChannelCardSize.entries.forEach { size ->
                     EditorPillButton(
@@ -167,7 +169,7 @@ internal fun HomeChannelEditorPane(
         // Aspect Ratio & Overlay Controls (Projectivity-grade)
         if (channel.kind == TvChannelKind.PREVIEW_CHANNEL || channel.id == "continue_watching") {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Cover Aspect Ratio", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.channel_editor_cover_aspect_ratio), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvChannelAspectRatio.entries.forEach { ar ->
                         EditorPillButton(
@@ -179,7 +181,7 @@ internal fun HomeChannelEditorPane(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Card Overlays", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.channel_editor_card_overlays), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     EditorPillButton(
                         label = if (channel.showSourceBadge) "App Badge: Auto" else "App Badge: OFF",
@@ -208,7 +210,7 @@ internal fun HomeChannelEditorPane(
         // Layout Mode (Row vs Grid) for app categories
         if (supportsLayoutMode) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Layout Mode", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.channel_editor_layout_mode), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvChannelLayoutMode.entries.forEach { mode ->
                         EditorPillButton(
@@ -224,7 +226,7 @@ internal fun HomeChannelEditorPane(
         // Max Items
         if (supportsMaxItems) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Max Items", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                Text(stringResource(R.string.channel_editor_max_items), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(6, 10, 14, 20).forEach { count ->
                         EditorPillButton(

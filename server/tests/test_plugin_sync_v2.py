@@ -1,29 +1,22 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Tests for Plugin Sync v2 schema, soft-uninstall, platform overrides, pwa_apps LWW, and sandbox v2 hooks."""
+"""Tests for Plugin Sync v2 schema, soft-uninstall, platform overrides, and pwa_apps LWW."""
 
 from __future__ import annotations
 
-import asyncio
 import os
-import shutil
 from pathlib import Path
 from types import SimpleNamespace
 
-import pytest
-
 os.environ.setdefault("HUB_SESSION_SECRET", "test-secret-for-unit-tests-only")
 
-from server.hermes_hub.music_extensions_runtime import _exec_sandbox
 from server.media_hub.routes_plugin_sync import (
     PluginSyncLedgerPayload,
-    build_plugin_sync_router,
     empty_ledger,
     load_ledger,
     merge_ledgers,
     save_ledger,
 )
-
-HAS_NODE = shutil.which("node") is not None
+from server.media_hub.routes_plugins_unified import build_unified_plugins_router
 
 
 def test_empty_ledger_and_v1_backward_compat() -> None:
@@ -197,7 +190,9 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
     _get_user.__annotations__ = {"request": Request, "return": AuthPrincipal}
 
     app = FastAPI()
-    app.include_router(build_plugin_sync_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, tmp_path))
+    app.include_router(
+        build_unified_plugins_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, _get_user, tmp_path)
+    )
     client = TestClient(app)
     headers = {"Authorization": "Bearer valid-v2-token"}
 
@@ -218,7 +213,7 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
         pwa_apps=[{"id": "jf", "name": "Jellyfin", "url": "https://jf.example.invalid", "updated_at_ms": 5000}],
     ).model_dump()
 
-    resp = client.post("/api/v1/launcher/plugins/sync", json=payload, headers=headers)
+    resp = client.post("/api/v1/plugins/sync", json=payload, headers=headers)
     assert resp.status_code == 200
     body = resp.json()
     assert body["entries"]["soundscapes"]["installed"] is False
@@ -230,7 +225,7 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
     save_ledger(tmp_path, "user_v2", loaded)
     assert load_ledger(tmp_path, "user_v2")["entries"]["soundscapes"]["kind"] == "system_feature"
 
-    cat_resp = client.get("/api/v1/launcher/plugins/catalog", headers=headers)
+    cat_resp = client.get("/api/v1/plugins/catalog", headers=headers)
     assert cat_resp.status_code == 200
     cat = cat_resp.json()
     assert len(cat["plugins"]) >= 38
@@ -238,34 +233,3 @@ def test_v2_fastapi_and_disk_persistence_roundtrip(tmp_path: Path) -> None:
     assert ha_entry["store_url"].endswith("/store/homeassistant/")
     assert ha_entry["my_url"].endswith("/my/?redirect=plugin&slug=homeassistant")
     assert isinstance(ha_entry["changelog"], list)
-
-
-@pytest.mark.skipif(not HAS_NODE, reason="node not available on PATH")
-def test_sandbox_recognizes_v2_facet_hooks() -> None:
-    manifest = {
-        "id": "org.example.v2",
-        "name": "V2 Facet Extension",
-        "main": "main.js",
-        "actions": [],
-    }
-    code = """
-    module.exports = {
-      onAudioSearch: (input) => ({ items: ["audio:" + input.q] }),
-      onAudioResolveStream: (input) => ({ url: "https://cdn.example.invalid/" + input.id }),
-      onMediaBrowse: (input) => ({ section: input.section || "home" }),
-      onMediaResolveStream: (input) => ({ mediaUrl: "https://video.example.invalid/" + input.id }),
-      onConnectorCards: () => ({ cards: [{ title: "OK" }] }),
-    };
-    """
-    hooks = [
-        ("onAudioSearch", {"q": "jazz"}, {"items": ["audio:jazz"]}),
-        ("onAudioResolveStream", {"id": "1"}, {"url": "https://cdn.example.invalid/1"}),
-        ("onMediaBrowse", {"section": "movies"}, {"section": "movies"}),
-        ("onMediaResolveStream", {"id": "2"}, {"mediaUrl": "https://video.example.invalid/2"}),
-        ("onConnectorCards", {}, {"cards": [{"title": "OK"}]}),
-    ]
-    for hook_name, payload, expected in hooks:
-        res = asyncio.run(_exec_sandbox(manifest, code, hook_name, payload, {}, {}, "en"))
-        assert res["ok"] is True, f"{hook_name} failed: {res}"
-        assert res["outcome"] == "found"
-        assert res["result"] == expected

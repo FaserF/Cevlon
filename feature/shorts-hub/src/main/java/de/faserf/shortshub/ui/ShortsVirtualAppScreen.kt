@@ -85,7 +85,7 @@ fun ShortsVirtualAppScreen(
             Spacer(Modifier.height(10.dp))
             Text(stringResource(R.string.shorts_phone_only_desc), color = Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center)
             Spacer(Modifier.height(20.dp))
-            Button(onClick = onBack) { Text("Back") }
+            Button(onClick = onBack) { Text(stringResource(R.string.shorts_back)) }
         }
         return
     }
@@ -97,11 +97,19 @@ fun ShortsVirtualAppScreen(
 
     LaunchedEffect(Unit) {
         controller.evaluateEntryGate()
+    }
+    LaunchedEffect(initialUrlOrId, initialProvider) {
         if (!initialUrlOrId.isNullOrBlank()) {
+            activeTab = ShortsTab.FEED
             controller.openByUrlOrId(initialUrlOrId, initialProvider)
         } else if (state.feed.isEmpty()) {
             controller.loadFeed(reset = false)
         }
+    }
+
+    val pauseAndExit: () -> Unit = {
+        controller.pauseActivePlayback()
+        onBack()
     }
 
     val shortsTabs = listOf(
@@ -121,11 +129,15 @@ fun ShortsVirtualAppScreen(
             accentColor = Color(0xFFF43F5E),
             isTv = false,
             onBack = {
-                if (activeTab != ShortsTab.FEED) activeTab = ShortsTab.FEED else onBack()
+                if (activeTab != ShortsTab.FEED) activeTab = ShortsTab.FEED else pauseAndExit()
             },
             tabs = shortsTabs,
             selectedTabId = activeTab.id,
-            onSelectTab = { id -> activeTab = ShortsTab.fromRaw(id) },
+            onSelectTab = { id ->
+                val next = ShortsTab.fromRaw(id)
+                if (next != ShortsTab.FEED) controller.pauseActivePlayback()
+                activeTab = next
+            },
             transparentBackground = true,
         ) {
             Box(modifier = Modifier.weight(1f).fillMaxSize()) {
@@ -133,9 +145,10 @@ fun ShortsVirtualAppScreen(
                 ShortsTab.FEED -> ShortsVerticalFeedScreen(
                     controller = controller,
                     state = state,
-                    onOpenInMedia = onOpenInMedia,
-                    onOpenInMusic = onOpenInMusic,
-                    onRequestProviderLogin = { loginProvider = it },
+                    isOverlayBlocking = loginProvider != null || state.commentsOpenForItemKey != null || !state.settings.onboardingCompleted,
+                    onOpenInMedia = onOpenInMedia?.let { fn -> { vid -> controller.pauseActivePlayback(); fn(vid) } },
+                    onOpenInMusic = onOpenInMusic?.let { fn -> { vid, title, url -> controller.pauseActivePlayback(); fn(vid, title, url) } },
+                    onRequestProviderLogin = { controller.pauseActivePlayback(); loginProvider = it },
                 )
                 ShortsTab.DISCOVER -> ShortsDiscoverTab(controller, state) { item ->
                     scope.launch { controller.openByUrlOrId(item.canonicalUrl, item.provider.id); activeTab = ShortsTab.FEED }
@@ -152,7 +165,7 @@ fun ShortsVirtualAppScreen(
                     onStartDelayComplete = { controller.completeStartDelay() },
                     onDismissBreak = { controller.dismissMicroBreakOrBatch() },
                     onExtensionGranted = { controller.grantWellbeingExtension() },
-                    onCloseApp = onBack,
+                    onCloseApp = pauseAndExit,
                 )
             }
             }

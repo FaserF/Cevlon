@@ -114,7 +114,7 @@ fun MusicRightDockPanel(
                 "related" -> {
                     val rel = musicState.relatedCredits
                     if (rel.primaryArtist.isNotBlank() || rel.album.isNotBlank()) {
-                        Text("Credits", color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(tr("desk_ui_credits"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             listOfNotNull(
                                 rel.primaryArtist.takeIf { it.isNotBlank() }?.let { "Artist: $it" },
@@ -125,7 +125,7 @@ fun MusicRightDockPanel(
                         )
                     }
                     if (rel.similarTracks.isEmpty()) {
-                        Text("No related tracks loaded yet.", color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
+                        Text(tr("desk_ui_no_related_tracks"), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
                     } else {
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             items(rel.similarTracks, key = { "rel:${it.id}" }) { trk ->
@@ -175,7 +175,7 @@ fun MusicRightDockPanel(
                     }
                     if (musicState.songMeaning.isNotBlank()) {
                         HorizontalDivider(color = DesktopColors.Border)
-                        Text("Genius Meaning", color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                        Text(tr("desk_ui_genius_meaning"), color = DesktopColors.Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                         Text(musicState.songMeaning, color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
@@ -220,17 +220,17 @@ fun MusicTogetherPanel(state: DesktopUiState, musicState: DesktopMusicUiState, m
     var codeInput by remember { mutableStateOf(musicState.togetherRoomCode) }
     FaserfGlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Listen Together Room", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("desk_ui_listen_together"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             if (musicState.togetherRoomCode.isBlank()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedTextField(value = codeInput, onValueChange = { codeInput = it }, label = { Text("Room Code (blank to create)") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = codeInput, onValueChange = { codeInput = it }, label = { Text(tr("desk_ui_room_code_blank_create")) }, singleLine = true, modifier = Modifier.weight(1f))
                     Button(onClick = {
                         musicCtl.joinOrCreateTogetherRoom(
                             code = codeInput,
                             displayName = state.preferences.receiverName,
                             baseUrl = state.preferences.mediaHubBaseUrl,
                         )
-                    }) { Text("Start / Join") }
+                    }) { Text(tr("desk_ui_start_join")) }
                 }
                 if (musicState.togetherStatus.isNotBlank()) {
                     Text(musicState.togetherStatus, color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
@@ -241,7 +241,7 @@ fun MusicTogetherPanel(state: DesktopUiState, musicState: DesktopMusicUiState, m
                     Text(musicState.togetherStatus, color = DesktopColors.TextSubtle, style = MaterialTheme.typography.labelSmall)
                 }
                 Text("Connected Peers: ${musicState.togetherPeers.joinToString(", ")}", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
-                OutlinedButton(onClick = musicCtl::leaveTogetherRoom) { Text("Leave Room") }
+                OutlinedButton(onClick = musicCtl::leaveTogetherRoom) { Text(tr("desk_ui_leave_room")) }
             }
         }
     }
@@ -267,7 +267,7 @@ fun MusicVaultPanel(state: DesktopUiState, controller: DesktopAppController) {
 
     FaserfGlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Provider Vault", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("desk_ui_provider_vault"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 providers.forEach { (id, label) ->
                     val configured = configuredMap[id] == true
@@ -287,12 +287,12 @@ fun MusicVaultPanel(state: DesktopUiState, controller: DesktopAppController) {
                     tokenInput = ""
                     refreshTick++
                     savedMsg = "Saved $selectedProvider credential in Desktop DPAPI vault"
-                }) { Text("Save to Vault") }
+                }) { Text(tr("desk_ui_save_to_vault")) }
                 OutlinedButton(onClick = {
                     controller.saveSecret("music_vault_$selectedProvider", "")
                     refreshTick++
                     savedMsg = "Cleared $selectedProvider credential"
-                }) { Text("Clear") }
+                }) { Text(tr("desk_clear")) }
             }
             if (savedMsg.isNotBlank()) Text(savedMsg, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
         }
@@ -308,7 +308,7 @@ fun MusicStatsReplayDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Listening Stats & Replay", fontWeight = FontWeight.SemiBold) },
+        title = { Text(tr("desk_ui_listening_stats_replay"), fontWeight = FontWeight.SemiBold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -318,19 +318,19 @@ fun MusicStatsReplayDialog(
                 }
                 Text("Total Listening: ${stats.totalMinutes} min · ${stats.totalPlays} plays", color = DesktopColors.Accent, fontWeight = FontWeight.SemiBold)
                 if (stats.topArtists.isNotEmpty()) {
-                    Text("Top Artists", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_top_artists"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
                     stats.topArtists.take(5).forEach { (name, count) ->
                         Text("• $name ($count plays)", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
                 if (stats.topTracks.isNotEmpty()) {
-                    Text("Top Tracks", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                    Text(tr("desk_ui_top_tracks"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
                     stats.topTracks.take(5).forEach { (title, count) ->
                         Text("• $title ($count plays)", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
         },
-        confirmButton = { Button(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { Button(onClick = onDismiss) { Text(tr("desk_vid_done")) } },
     )
 }

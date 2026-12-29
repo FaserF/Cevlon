@@ -58,6 +58,7 @@ object HeroCarouselPluginBridge {
                 else -> 40
             },
             deepLink = deepLink,
+            trailerUrl = item.trailerUrl.ifBlank { item.previewStreamUrl },
             actions = actions,
         )
     }

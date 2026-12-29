@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, Play, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
+import { Activity, FileCode2, Play, Plus, RefreshCw, SlidersHorizontal, Sparkles, Trash2 } from "lucide-react";
 import { apiJson } from "../lib/api";
 import {
   BUILTIN_ROUTINE_PRESETS,
@@ -11,8 +11,10 @@ import {
   type RoutineRule,
 } from "./routines/routineModel";
 import { RoutineVisualEditor } from "./routines/RoutineVisualEditor";
+import { ScriptNodeEditor } from "./routines/ScriptNodeEditor";
+import { WorkflowStorePanel } from "./routines/WorkflowStorePanel";
 
-type StudioTab = "routines" | "templates" | "activity";
+type StudioTab = "routines" | "templates" | "store" | "activity";
 
 export function RoutineStudioView() {
   const [rules, setRules] = useState<RoutineRule[]>(BUILTIN_ROUTINE_PRESETS);
@@ -180,6 +182,7 @@ export function RoutineStudioView() {
           [
             { id: "routines", label: `Routines (${rules.filter((r) => r.enabled).length})`, icon: SlidersHorizontal },
             { id: "templates", label: `Templates (${BUILTIN_ROUTINE_PRESETS.length})`, icon: Sparkles },
+            { id: "store", label: "YAML Store", icon: FileCode2 },
             { id: "activity", label: "Activity", icon: Activity },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
@@ -338,6 +341,13 @@ export function RoutineStudioView() {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {tab === "store" && (
+        <div className="space-y-4">
+          <WorkflowStorePanel onInstalled={(name) => setStatusMsg(`Installed YAML workflow: ${name}`)} />
+          <ScriptNodeEditor />
         </div>
       )}
 

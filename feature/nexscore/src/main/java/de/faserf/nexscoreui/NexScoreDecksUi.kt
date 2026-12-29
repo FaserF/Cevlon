@@ -169,7 +169,7 @@ private fun SipDeckBody(controller: NexScoreController, state: NexScoreUiState, 
             }
         }
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-            Text("Sip Counters", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_sip_counters), color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
             state.players.filterNot { it.isDeleted }.forEach { p ->
                 val count = state.sipDeck.playerSips[p.id] ?: 0
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +226,7 @@ private fun BuzzTapBody(controller: NexScoreController, state: NexScoreUiState, 
             }
         }
         NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-            Text("BuzzTap Sip Counters", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.nexscore_buzztap_sip_counters), color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
             state.players.filterNot { it.isDeleted }.forEach { p ->
                 val count = bt.playerSips[p.id] ?: 0
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -293,7 +293,7 @@ private fun FactQuestBody(controller: NexScoreController, state: NexScoreUiState
         val card = fq.currentCard
         NexScoreFocusCard(onClick = { controller.drawFactQuestCard() }, isTv = isTv, accentColor = NexScorePalette.Emerald) {
             if (card == null) {
-                Text("Tap to reveal a surprising FactQuest card!", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 22.sp else 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_factquest_tap_hint), color = NexScorePalette.TextPrimary, fontSize = if (isTv) 22.sp else 18.sp, fontWeight = FontWeight.Bold)
             } else {
                 Text("${card.emoji}  ${card.text(state.deckLanguage)}", color = NexScorePalette.TextPrimary, fontSize = if (isTv) 22.sp else 18.sp, fontWeight = FontWeight.Bold)
                 Text(card.explanation(state.deckLanguage), color = NexScorePalette.TextSecondary, fontSize = 14.sp)

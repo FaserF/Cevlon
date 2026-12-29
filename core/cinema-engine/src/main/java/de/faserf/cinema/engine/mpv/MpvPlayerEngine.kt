@@ -57,6 +57,7 @@ class MpvPlayerEngine(
     @Volatile private var activeSubFontsDir: File? = null
     @Volatile private var activeUserConfig: MpvUserConfig = options.userConfig
 
+    @Volatile private var lastInitError: String? = null
     private val engineDecoderOptions = linkedMapOf<String, String>()
     val openFailureLog: OpenFailureLog = OpenFailureLog()
     val userSubtitleFontStore: MpvSubtitleFontStore = CinemaSubtitleFontAssets.userFontStore(appContext)
@@ -311,10 +312,12 @@ class MpvPlayerEngine(
             player = created
             surfaceController.rebindSurfaces()
             options.events?.onStarted()
-        } catch (error: Exception) {
+        } catch (error: Throwable) {
             val redacted = MpvRedactor.redact(error.message ?: error.javaClass.simpleName)
+            lastInitError = redacted
             log.w(TAG, "mpv native init failed: $redacted", error)
             openFailureLog.record(url = "mpv://init", reason = redacted)
+            observer.update { it.copy(error = "MPV init failed: $redacted", buffering = false) }
         }
     }
 
@@ -335,7 +338,15 @@ class MpvPlayerEngine(
         if (released.get()) return
         executor.execute {
             if (released.get()) return@execute
-            val active = player ?: return@execute
+            val active = player
+            if (active == null) {
+                if (label == "load") {
+                    val reason = lastInitError ?: "MPV native engine unavailable"
+                    openFailureLog.record(url = lastRequestedUrl, reason = reason)
+                    observer.update { it.copy(error = reason, buffering = false) }
+                }
+                return@execute
+            }
             try {
                 action(active)
             } catch (error: Exception) {

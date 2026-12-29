@@ -3,44 +3,23 @@
 
 from __future__ import annotations
 
-import importlib
-import json
 import os
 import shutil
-import sys
-import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-_REPO_ROOT = Path(__file__).resolve().parents[2]
-_FALLBACK_MORPHE_SRC = _REPO_ROOT.parent / "repo-template" / "packages" / "faserf-morphe-core" / "src"
+from server.common.atomic_json import atomic_write_json
+from server.common.atomic_json import read_json_list as _read_json_list
+from server.common.core_loader import load_optional_core, read_bool
 
-
-def _read_bool(raw: Any, default: bool = False) -> bool:
-    if isinstance(raw, bool):
-        return raw
-    if raw is None:
-        return default
-    return str(raw).strip().lower() in {"1", "true", "yes", "on"}
+_FALLBACK_MORPHE_REL = "packages/faserf-morphe-core/src"
+_read_bool = read_bool
 
 
 def load_morphe_core() -> bool:
     """Ensure ``faserf_morphe`` is importable, falling back to sibling repo-template."""
-    try:
-        importlib.import_module("faserf_morphe")
-        return True
-    except ImportError:
-        if _FALLBACK_MORPHE_SRC.is_dir():
-            src_str = str(_FALLBACK_MORPHE_SRC)
-            if src_str not in sys.path:
-                sys.path.insert(0, src_str)
-            try:
-                importlib.import_module("faserf_morphe")
-                return True
-            except ImportError:
-                return False
-        return False
+    return load_optional_core("faserf_morphe", _FALLBACK_MORPHE_REL)
 
 
 def is_morphe_enabled(state: Any = None) -> bool:
@@ -167,27 +146,9 @@ def get_morphe_config(state: Any = None) -> MorpheConfig:
 
 def read_json_list(path: Path) -> list[dict[str, Any]]:
     """Read a UTF-8 JSON list file, returning an empty list if missing or invalid."""
-    if not path.is_file():
-        return []
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    if not isinstance(raw, list):
-        return []
-    return [item for item in raw if isinstance(item, dict)]
+    return _read_json_list(path)
 
 
 def write_json_atomic(path: Path, payload: Any) -> None:
     """Atomically write UTF-8 JSON data to ``path``."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    encoded = json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
-    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".morphe-", suffix=".tmp")
-    tmp_path = Path(tmp_name)
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
-            handle.write(encoded)
-        os.replace(tmp_path, path)
-    except Exception:
-        tmp_path.unlink(missing_ok=True)
-        raise
+    atomic_write_json(path, payload, prefix=".morphe-")

@@ -22,6 +22,7 @@ from aiohttp import web
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 from .config import JELLYFIN_INTERNAL_URL, JELLYSEERR_INTERNAL_URL
+from .tv_launcher_wallpaper_streamhub import fetch_streamhub_wallpaper_items
 
 log = logging.getLogger("hub.tv_launcher_wallpaper")
 tv_launcher_wallpaper_routes = web.RouteTableDef()
@@ -227,16 +228,24 @@ async def _fetch_seerr_items(session: aiohttp.ClientSession) -> list[dict[str, A
 
 
 async def get_launcher_wallpaper_items(source: str = "all", force: bool = False) -> list[dict[str, Any]]:
-    """Return interleaved Jellyfin + Seerr wallpaper items, cached for 15 minutes."""
+    """Return interleaved Jellyfin + Seerr wallpaper items, preferring cached StreamHub picks (15m TTL)."""
     now = time.time()
     if not force and _ITEMS_CACHE["items"] and (now - _ITEMS_CACHE["ts"] < _ITEMS_TTL):
         all_items = list(_ITEMS_CACHE["items"].values())
     else:
         async with aiohttp.ClientSession() as session:
-            jf_items, seerr_items = await asyncio.gather(
-                _fetch_jellyfin_items(session),
-                _fetch_seerr_items(session),
-            )
+            sh_jf, sh_seerr = await fetch_streamhub_wallpaper_items(session, JELLYFIN_INTERNAL_URL, JELLYFIN_API_KEY)
+            jf_items = sh_jf
+            seerr_items = sh_seerr
+            if not jf_items and not seerr_items:
+                jf_items, seerr_items = await asyncio.gather(
+                    _fetch_jellyfin_items(session),
+                    _fetch_seerr_items(session),
+                )
+            elif not jf_items:
+                jf_items = await _fetch_jellyfin_items(session)
+            elif not seerr_items:
+                seerr_items = await _fetch_seerr_items(session)
         interleaved: list[dict[str, Any]] = []
         max_len = max(len(jf_items), len(seerr_items))
         for i in range(max_len):

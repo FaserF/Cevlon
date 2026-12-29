@@ -60,19 +60,34 @@ import de.faserf.designsystem.audio.FaserfWaveformScrubber
 import de.faserf.designsystem.audio.WaveformSkipSegment
 import de.faserf.designsystem.glass.FaserfGlassTier
 import de.faserf.designsystem.lyrics.SweptKaraokeLyricsView
+import de.faserf.designsystem.media.BeatSyncFluidBackdrop
+import de.faserf.designsystem.media.ExpressiveWavyScrubber
+import de.faserf.designsystem.media.MorphingPlayPauseButton
+import de.faserf.designsystem.media.SignalPathFidelityBadge
+import de.faserf.designsystem.media.WordByWordLyricsPanel
 import de.faserf.designsystem.motion.GlyphSwap
 import de.faserf.designsystem.motion.pauseShrink
 import de.faserf.designsystem.palette.AmbientMeshBackdrop
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.PlayerVisualMode
+import de.faserf.mediahub.controller.addCurrentTrackBookmark
+import de.faserf.mediahub.controller.adjustLyricsOffsetBy
+import de.faserf.mediahub.controller.deleteTrackBookmark
 import de.faserf.mediahub.controller.openArtistCrossLink
+import de.faserf.mediahub.controller.refreshSignalPath
 import de.faserf.mediahub.controller.sendUniversalHandoff
+import de.faserf.mediahub.controller.setAdaptiveDrcEnabled
+import de.faserf.mediahub.controller.setMusicHapticsEnabled
+import de.faserf.mediahub.controller.setReplayGainMode
+import de.faserf.mediahub.controller.setSampleRateCapHz
+import de.faserf.mediahub.controller.setSurroundDownmixEnabled
+import de.faserf.mediahub.controller.setUsbBitPerfectPreferred
 import de.faserf.mediahub.controller.startTogetherForCurrentTrack
 import de.faserf.mediahub.controller.watchCurrentTrackVideo
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
 
-private enum class ActivePlayerSheet { NONE, LYRICS, QUEUE, AUDIO_LAB, TOGETHER }
+private enum class ActivePlayerSheet { NONE, LYRICS, QUEUE, AUDIO_LAB, TOGETHER, SIGNAL_PATH }
 
 /**
  * Fullscreen morphing Pixel 17 phone player hosted inside `MorphingPlayerSheetHost`.
@@ -88,6 +103,7 @@ fun ImmersivePlayerOverlay(
     val context = LocalContext.current
     val view = LocalView.current
     var activeSheet by remember { mutableStateOf(ActivePlayerSheet.NONE) }
+    androidx.compose.runtime.LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
 
     BackHandler {
         if (activeSheet != ActivePlayerSheet.NONE) activeSheet = ActivePlayerSheet.NONE
@@ -95,10 +111,11 @@ fun ImmersivePlayerOverlay(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        AmbientMeshBackdrop(
-            colors = ui.palette.meshStops,
-            trackKey = ui.track?.id,
-            tier = tier,
+        BeatSyncFluidBackdrop(
+            primaryColor = ui.palette.meshStops.firstOrNull() ?: Color(0xFF4F46E5),
+            secondaryColor = ui.palette.meshStops.getOrElse(1) { Color(0xFF0EA5E9) },
+            beatEnergy = ui.beatEnergy,
+            isTv = false,
         )
         Column(
             modifier = Modifier
@@ -255,14 +272,14 @@ fun ImmersivePlayerOverlay(
                         modifier = Modifier.size(24.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.toggleShuffle() },
                     )
                     Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(36.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipPrevious() })
-                    Box(
-                        modifier = Modifier.size(66.dp).clip(CircleShape).background(Color.White).clickable { PixelHapticsEngine.springDetent(context, view); controller.togglePlayPause() },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        GlyphSwap(ui.isPlaying) { playing ->
-                            Icon(if (playing) Icons.Default.Pause else Icons.Default.PlayArrow, "Play or pause", tint = M3ExpressiveTokens.SurfaceBase, modifier = Modifier.size(34.dp))
-                        }
-                    }
+                    MorphingPlayPauseButton(
+                        isPlaying = ui.isPlaying,
+                        onClick = { PixelHapticsEngine.springDetent(context, view); controller.togglePlayPause() },
+                        size = 66.dp,
+                        accentColor = Color.White,
+                        contentColor = M3ExpressiveTokens.SurfaceBase,
+                        isTv = false,
+                    )
                     Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(36.dp).clickable { PixelHapticsEngine.elasticTick(context, view); controller.skipNext() })
                     Icon(
                         if (ui.repeatMode == "one") Icons.Default.RepeatOne else Icons.Default.Repeat,
@@ -299,7 +316,23 @@ fun ImmersivePlayerOverlay(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
-                MusicStatsForNerdsHud(controller = controller)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SignalPathFidelityBadge(
+                        label = ui.signalPathReport.badgeLabel,
+                        isBitPerfect = ui.signalPathReport.isBitPerfect,
+                        score = ui.signalPathReport.fidelityScore,
+                        onClick = {
+                            controller.refreshSignalPath()
+                            activeSheet = ActivePlayerSheet.SIGNAL_PATH
+                        },
+                        isTv = false,
+                    )
+                    MusicStatsForNerdsHud(controller = controller)
+                }
             }
         }
 
@@ -307,6 +340,31 @@ fun ImmersivePlayerOverlay(
             ActivePlayerSheet.QUEUE -> PhoneQueueSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
             ActivePlayerSheet.AUDIO_LAB -> AudioLabSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
             ActivePlayerSheet.TOGETHER -> TogetherRoomSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
+            ActivePlayerSheet.SIGNAL_PATH -> {
+                val pos by controller.positionMsFlow.collectAsState()
+                SignalPathAndBookmarksDialog(
+                    report = ui.signalPathReport,
+                    replayGainMode = ui.replayGainMode,
+                    adaptiveDrcEnabled = ui.adaptiveDrcEnabled,
+                    musicHapticsEnabled = ui.musicHapticsEnabled,
+                    usbBitPerfectPreferred = ui.usbBitPerfectPreferred,
+                    surroundDownmixEnabled = ui.surroundDownmixEnabled,
+                    sampleRateCapHz = ui.sampleRateCapHz,
+                    bookmarks = ui.activeTrackBookmarks,
+                    currentPositionMs = pos,
+                    isTv = false,
+                    onSetReplayGainMode = controller::setReplayGainMode,
+                    onToggleAdaptiveDrc = controller::setAdaptiveDrcEnabled,
+                    onToggleMusicHaptics = controller::setMusicHapticsEnabled,
+                    onToggleUsbBitPerfect = controller::setUsbBitPerfectPreferred,
+                    onToggleSurroundDownmix = controller::setSurroundDownmixEnabled,
+                    onSetSampleRateCapHz = controller::setSampleRateCapHz,
+                    onAddBookmark = { controller.addCurrentTrackBookmark() },
+                    onSeekBookmark = { ms -> controller.seekToMs(ms); activeSheet = ActivePlayerSheet.NONE },
+                    onDeleteBookmark = controller::deleteTrackBookmark,
+                    onDismiss = { activeSheet = ActivePlayerSheet.NONE },
+                )
+            }
             else -> Unit
         }
     }
@@ -321,13 +379,14 @@ private fun LiveElasticScrubber(
     skipSegments: List<WaveformSkipSegment>,
 ) {
     val pos by controller.positionMsFlow.collectAsState()
-    FaserfWaveformScrubber(
+    val ui by controller.uiState.collectAsState()
+    ExpressiveWavyScrubber(
         positionMs = pos,
         durationMs = durationMs,
-        onSeek = controller::seekToMs,
-        seed = seed,
-        skipSegments = skipSegments,
+        isPlaying = ui.isPlaying,
+        onSeekMs = controller::seekToMs,
         accentColor = activeColor,
+        isTv = false,
     )
 }
 
@@ -336,12 +395,28 @@ private fun LiveKaraokeLyricsPane(
     controller: FaserfPlaybackController,
     lines: List<de.faserf.designsystem.lyrics.LyricLine>,
 ) {
+    val ui by controller.uiState.collectAsState()
     val pos by controller.positionMsFlow.collectAsState()
-    SweptKaraokeLyricsView(
-        lines = lines,
-        positionMs = pos,
-        onSeekMs = controller::seekToMs,
-    )
+    val ctx = LocalContext.current
+    if (ui.wordByWordLines.isNotEmpty()) {
+        WordByWordLyricsPanel(
+            lines = ui.wordByWordLines,
+            positionMs = pos,
+            offsetMs = ui.lyricsOffsetMs,
+            onSeekMs = controller::seekToMs,
+            onAdjustOffsetMs = controller::adjustLyricsOffsetBy,
+            onShareLine = { quote ->
+                LyricShareCardHelper.shareQuote(ctx, quote, ui.track?.title.orEmpty(), ui.track?.artist.orEmpty())
+            },
+            isTv = false,
+        )
+    } else {
+        SweptKaraokeLyricsView(
+            lines = lines,
+            positionMs = pos,
+            onSeekMs = controller::seekToMs,
+        )
+    }
 }
 
 @Composable

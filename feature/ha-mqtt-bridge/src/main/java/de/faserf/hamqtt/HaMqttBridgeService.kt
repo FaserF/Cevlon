@@ -43,6 +43,7 @@ class HaMqttBridgeService : Service() {
     private lateinit var synergyBus: CrossDeviceSynergyBus
     private lateinit var updater: MultiTargetUpdateOrchestrator
     private lateinit var mediaTelemetry: HaMqttMediaTelemetryHelper
+    private lateinit var unifiedControl: HaMqttUnifiedControlHelper
     lateinit var fleetUpdater: FleetUpdateOrchestrator
         private set
     lateinit var remoteSettings: RemoteSettingsSyncBridge
@@ -73,7 +74,18 @@ class HaMqttBridgeService : Service() {
         configStore = EcosystemConfigStore.get(this)
         audio = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         adb = LoopbackAdbClient(File(filesDir, "adb_keys"))
-        mqtt = MqttClientManager(configStore, scope, onConnected = { onMqttConnected() }, context = this)
+        val isTv = packageManager.hasSystemFeature("android.software.leanback")
+        mqtt = MqttClientManager(
+            configStore = configStore,
+            scope = scope,
+            onConnected = { onMqttConnected() },
+            context = this,
+            cellularSleepPolicy = { isCellular, isCharging ->
+                !isTv && isCellular && !isCharging &&
+                    (HaMqttUnifiedControlHelper.unifiedPushRegisteredProvider?.invoke(this) == true)
+            },
+        )
+        unifiedControl = HaMqttUnifiedControlHelper(this, configStore, mqtt, scope)
         discovery = MutualDiscoveryClient(this, configStore, mqtt)
         dualNotify = DualNotificationEngine(
             context = this,
@@ -87,7 +99,6 @@ class HaMqttBridgeService : Service() {
                 mqtt.publish("$base/notify/action", JSONObject().put("id", noticeId).put("action", actionId).toString())
             },
         )
-        val isTv = packageManager.hasSystemFeature("android.software.leanback")
         synergyBus = CrossDeviceSynergyBus(
             configStore = configStore,
             mqtt = mqtt,
@@ -134,6 +145,7 @@ class HaMqttBridgeService : Service() {
         }
         discovery.start()
         mqtt.start()
+        unifiedControl.startEventForwarder()
         AutomationRuntimeBridge.init(this, configStore, adb, mqtt, scope)
         GoogleClockAlarmMonitor.register(this)
         DistinctChimePlayer.ensureDoorbellChannel(this)
@@ -186,7 +198,7 @@ class HaMqttBridgeService : Service() {
         unregisterSystemEventObservers()
         if (::companionServer.isInitialized) companionServer.stop()
         if (::dualNotify.isInitialized) dualNotify.dismissOverlay()
-        if (::discovery.isInitialized) discovery.stop(); if (::mqtt.isInitialized) mqtt.stop(); if (::adb.isInitialized) adb.disconnect()
+        if (::discovery.isInitialized) discovery.stop(); if (::unifiedControl.isInitialized) unifiedControl.stop(); if (::mqtt.isInitialized) mqtt.stop(); if (::adb.isInitialized) adb.disconnect()
         scope.cancel(); super.onDestroy()
     }
 
@@ -227,7 +239,7 @@ class HaMqttBridgeService : Service() {
     private fun registerMqttHandlers() {
         val cfg = configStore.current
         val base = HaMqttDiscovery.baseTopic(cfg.topicPrefix, cfg.deviceId)
-        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "faserf" }
+        val prefix = cfg.topicPrefix.trim('/').ifEmpty { "cevlon" }
         mqtt.registerHandler("$base/notify/command") { _, payload ->
             runCatching { dualNotify.dispatch(JSONObject(payload)) }
         }
@@ -265,6 +277,8 @@ class HaMqttBridgeService : Service() {
         }
         if (::fleetUpdater.isInitialized) fleetUpdater.registerMqttSync()
         if (::remoteSettings.isInitialized) remoteSettings.registerMqttHandlers()
+        if (::unifiedControl.isInitialized) unifiedControl.registerHandlers()
+        de.faserf.hamqtt.dnd.HaMqttDndBridge.register(this, configStore, mqtt)
     }
 
     private fun publishDiscoveryPayloads() {
@@ -277,32 +291,7 @@ class HaMqttBridgeService : Service() {
     }
 
     private suspend fun handleRemoteCommand(raw: String) {
-        val obj = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject().put("command", raw)
-        val cfg = configStore.current
-        when (val cmd = obj.optString("command").ifBlank { obj.optString("action") }.uppercase()) {
-            "TURN_ON", "WAKE" -> adb.sendKeyEvent(KeyEvent.KEYCODE_WAKEUP, cfg.localAdbHost, cfg.localAdbPort)
-            "TURN_OFF", "SLEEP" -> adb.sendKeyEvent(KeyEvent.KEYCODE_SLEEP, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_UP" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_UP, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_DOWN" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_DOWN, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_LEFT" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_LEFT, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_RIGHT" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_RIGHT, cfg.localAdbHost, cfg.localAdbPort)
-            "DPAD_CENTER", "OK", "ENTER" -> adb.sendKeyEvent(KeyEvent.KEYCODE_DPAD_CENTER, cfg.localAdbHost, cfg.localAdbPort)
-            "BACK" -> if (LauncherAccessibilityService.instance?.performGlobalKey("back") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_BACK, cfg.localAdbHost, cfg.localAdbPort)
-            "HOME" -> if (LauncherAccessibilityService.instance?.performGlobalKey("home") != true) adb.sendKeyEvent(KeyEvent.KEYCODE_HOME, cfg.localAdbHost, cfg.localAdbPort)
-            "MENU" -> adb.sendKeyEvent(KeyEvent.KEYCODE_MENU, cfg.localAdbHost, cfg.localAdbPort)
-            "INPUT_TEXT" -> {
-                val txt = obj.optString("text")
-                if (LauncherAccessibilityService.instance?.injectText(txt) != true) adb.inputText(txt, cfg.localAdbHost, cfg.localAdbPort)
-            }
-            "LAUNCH_APP" -> launchPackage(obj.optString("package"))
-            "OPEN_URL" -> obj.optString("url").takeIf { it.startsWith("http") || it.startsWith("market://") }?.let { u ->
-                runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            }
-            "SHELL" -> obj.optString("cmd").takeIf { it.isNotBlank() }?.let { adb.shell(it, cfg.localAdbHost, cfg.localAdbPort) }
-            "KEYCODE" -> obj.optInt("keycode", -1).takeIf { it > 0 }?.let { adb.sendKeyEvent(it, cfg.localAdbHost, cfg.localAdbPort) }
-        }
+        HaMqttRemoteCommandHandler(this, configStore, adb, ::handleMediaCommand, ::launchPackage).handle(raw)
     }
 
     private suspend fun safeCheck(label: String, block: suspend () -> Unit) {
@@ -460,11 +449,22 @@ class HaMqttBridgeService : Service() {
         @Volatile
         private var instance: HaMqttBridgeService? = null
 
+        fun isMqttConnected(): Boolean = instance?.takeIf { it::mqtt.isInitialized }?.mqtt?.isConnected() == true
+        fun publishPlain(subTopic: String, payload: String, qos: Int = 0): Boolean {
+            val s = instance?.takeIf { it::mqtt.isInitialized && it.mqtt.isConnected() } ?: return false
+            return s.mqtt.publish("${HaMqttDiscovery.baseTopic(s.configStore.current.topicPrefix, s.configStore.current.deviceId)}/$subTopic", payload, qos = qos, retained = false)
+        }
+        fun publishEncrypted(subTopic: String, payloadJson: String, targetDeviceId: String? = null): Boolean {
+            val s = instance?.takeIf { it::unifiedControl.isInitialized && it.mqtt.isConnected() } ?: return false
+            val cfg = s.configStore.current
+            return s.unifiedControl.publishEncrypted("${HaMqttDiscovery.baseTopic(cfg.topicPrefix, targetDeviceId?.ifBlank { null } ?: cfg.deviceId)}/$subTopic", payloadJson)
+        }
+        fun requestWakeBurst(context: Context, durationMs: Long = MqttClientManager.DEFAULT_WAKE_BURST_MS) =
+            instance?.takeIf { it::mqtt.isInitialized }?.mqtt?.requestWakeBurst(durationMs) ?: start(context, force = true)
         fun publishToPairedTv(subTopic: String, payload: String): Boolean {
-            val svc = instance ?: return false
-            val cfg = svc.configStore.current
-            val targetId = cfg.pairedTvDeviceId.trim().ifBlank { return false }
-            return svc.mqtt.publish("${HaMqttDiscovery.baseTopic(cfg.topicPrefix, targetId)}/$subTopic", payload, qos = 1, retained = false)
+            val s = instance ?: return false
+            val targetId = s.configStore.current.pairedTvDeviceId.trim().ifBlank { return false }
+            return s.mqtt.publish("${HaMqttDiscovery.baseTopic(s.configStore.current.topicPrefix, targetId)}/$subTopic", payload, qos = 1, retained = false)
         }
         fun companionPairingJson(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.companionServer?.pairingSummaryJson()
         fun rotateCompanionPin(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.let { it.companionServer.auth.rotatePairingSession(); it.companionServer.pairingSummaryJson() }

@@ -111,7 +111,7 @@ internal fun PluginPlatform.shortLabel(): String = when (this) {
 }
 
 /**
- * Live audio extension reported by `MediaHubApi` (`/api/v1/extensions`).
+ * Live audio extension reported by `MediaHubApi` (`/api/v1/plugins`).
  */
 data class LiveAudioExtension(
     val id: String,

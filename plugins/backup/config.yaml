@@ -7,7 +7,6 @@ description: "Core encrypted backup and restore system plugin managing launcher 
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/backup"
 kind: system_feature
 category: system
-virtual_app_id: ""
 integration_type: core_system
 iot_class: local_push
 quality_scale: internal

@@ -246,7 +246,7 @@ export function MemoryWikiPanel() {
             <input
               value={wikiRepo}
               onChange={(e) => setWikiRepo(e.target.value)}
-              placeholder="owner/repo (e.g. FaserF/smarthome-launcher)"
+              placeholder="owner/repo (e.g. FaserF/Cevlon)"
               className="flex-1 rounded-xl border border-border bg-surface px-3 py-1.5 text-xs text-text"
             />
             <button

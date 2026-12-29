@@ -68,10 +68,10 @@ internal fun ScoreboardsSection(ui: DesktopNexScoreState, ns: DesktopNexScoreCon
         Text(ui.activeScoreboardSummary, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedButton(onClick = { ns.undoScoreboard() }) { Text(tr("desk_ns_undo")) }
-            OutlinedButton(onClick = { ns.redoScoreboard() }) { Text("Redo") }
-            OutlinedButton(onClick = { ns.autoSaveActiveGame() }) { Text("Auto-Save") }
+            OutlinedButton(onClick = { ns.redoScoreboard() }) { Text(tr("desk_ns_redo")) }
+            OutlinedButton(onClick = { ns.autoSaveActiveGame() }) { Text(tr("desk_ns_auto_save")) }
             OutlinedButton(onClick = { ns.exportScorecardPng() }) { Text("PNG") }
-            Button(onClick = { ns.saveCurrentScoreboardSession() }) { Text("Save Session") }
+            Button(onClick = { ns.saveCurrentScoreboardSession() }) { Text(tr("desk_ns_save_session")) }
         }
     }
     when (ui.selectedScoreboardId) {
@@ -103,17 +103,17 @@ private fun VolleyballDesktopBoard(ui: DesktopNexScoreState, ns: DesktopNexScore
 
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
         VolleyballRuleSet.entries.forEach { rs -> ProviderPill(rs.name, vb.ruleSet == rs) { ns.setupVolleyball(rs, ns.effectiveTeamA(), ns.effectiveTeamB()) } }
-        OutlinedButton(onClick = { editTeams = !editTeams }) { Text("Edit Teams") }
-        OutlinedButton(onClick = { showSignals = !showSignals }) { Text("14 Signals") }
+        OutlinedButton(onClick = { editTeams = !editTeams }) { Text(tr("desk_ns_edit_teams")) }
+        OutlinedButton(onClick = { showSignals = !showSignals }) { Text(tr("desk_ns_14_signals")) }
         OutlinedButton(onClick = { showSigCapture = !showSigCapture }) { Text("Signatures (${ui.volleyballSignatures.size})") }
         OutlinedButton(onClick = { ns.buildVolleyballReport() }) { Text(tr("desk_ns_report")) }
-        Button(onClick = { scope.launch(Dispatchers.IO) { ns.exportVolleyballPdfToHub() } }) { Text("Export PDF") }
+        Button(onClick = { scope.launch(Dispatchers.IO) { ns.exportVolleyballPdfToHub() } }) { Text(tr("desk_ns_export_pdf")) }
     }
     if (editTeams) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = teamAIn, onValueChange = { teamAIn = it }, label = { Text("Team A") }, singleLine = true, modifier = Modifier.weight(1f))
-            OutlinedTextField(value = teamBIn, onValueChange = { teamBIn = it }, label = { Text("Team B") }, singleLine = true, modifier = Modifier.weight(1f))
-            Button(onClick = { ns.renameVolleyballTeams(teamAIn, teamBIn); editTeams = false }) { Text("Save") }
+            OutlinedTextField(value = teamAIn, onValueChange = { teamAIn = it }, label = { Text(tr("desk_ns_team_a")) }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = teamBIn, onValueChange = { teamBIn = it }, label = { Text(tr("desk_ns_team_b")) }, singleLine = true, modifier = Modifier.weight(1f))
+            Button(onClick = { ns.renameVolleyballTeams(teamAIn, teamBIn); editTeams = false }) { Text(tr("desk_save")) }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +141,7 @@ private fun VolleyballDesktopBoard(ui: DesktopNexScoreState, ns: DesktopNexScore
     if (vb.pendingSideSwitch) { Button(onClick = { ns.confirmVolleyballSideSwitch() }) { Text(tr("desk_ns_confirm_switch")) } }
     if (showSignals) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("14 Referee Hand Signals", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+            Text(tr("desk_ns_ref_hand_signals"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
             VolleyballScoreEngine.HAND_SIGNALS.forEach { s ->
                 Text("${s.emoji} ${s.title} — ${s.description}", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
             }
@@ -152,7 +152,7 @@ private fun VolleyballDesktopBoard(ui: DesktopNexScoreState, ns: DesktopNexScore
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("Captain A", "Captain B", "Referee").forEach { r -> ProviderPill(r, sigRole == r) { sigRole = r } }
             }
-            OutlinedTextField(value = sigName, onValueChange = { sigName = it }, label = { Text("Typed name (optional)") }, singleLine = true)
+            OutlinedTextField(value = sigName, onValueChange = { sigName = it }, label = { Text(tr("desk_ns_typed_name_opt")) }, singleLine = true)
             Canvas(
                 modifier = Modifier.fillMaxWidth().height(90.dp).background(Color.White).pointerInput(sigRole) {
                     detectDragGestures(
@@ -170,8 +170,8 @@ private fun VolleyballDesktopBoard(ui: DesktopNexScoreState, ns: DesktopNexScore
                     val pts = if (sigPts.isNotEmpty()) sigPts.toList() else listOf(SignaturePoint(0f, 0f, true), SignaturePoint(1f, 0.5f, false))
                     ns.saveVolleyballSignature(SignaturePath(sigRole, sigName.ifBlank { sigRole }, pts))
                     sigPts.clear(); sigName = ""
-                }) { Text("Save Signature") }
-                OutlinedButton(onClick = { sigPts.clear() }) { Text("Clear Pad") }
+                }) { Text(tr("desk_ns_save_signature")) }
+                OutlinedButton(onClick = { sigPts.clear() }) { Text(tr("desk_ns_clear_pad")) }
             }
         }
     }
@@ -198,7 +198,7 @@ private fun WizardBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreControlle
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        Text("Jester Trump:", color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
+        Text(tr("desk_ns_jester_trump"), color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
         JesterTrumpRule.entries.forEach { jr ->
             ProviderPill(jr.name, st.jesterTrumpRules == jr) {
                 ns.setWizardVariant(st.scoringVariant, st.cannotEqualRoundIndex, st.anniversaryCards, st.ruleSticheDuertenNichtAufgehen, jr)
@@ -247,7 +247,7 @@ private fun QwixxBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreController
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("Misthrows: ${sheet?.misthrows ?: 0}/4 (-${(sheet?.misthrows ?: 0) * 5})", color = DesktopColors.Warning)
-        OutlinedButton(onClick = { ns.addQwixxMisthrow(selPid) }) { Text("Misthrow -5") }
+        OutlinedButton(onClick = { ns.addQwixxMisthrow(selPid) }) { Text(tr("desk_ns_misthrow_5")) }
     }
 }
 
@@ -269,19 +269,19 @@ private fun SchafkopfBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreContro
         SchafkopfGameType.entries.forEach { t -> ProviderPill(t.name, gType == t) { gType = t } }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        Text("Active:", color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
+        Text(tr("desk_ns_active_label"), color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
         ids.forEach { pid -> ProviderPill(ns.playerName(pid), activeId == pid) { activeId = pid } }
     }
     if (gType == SchafkopfGameType.SAUSPIEL) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            Text("Partner:", color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
+            Text(tr("desk_ns_partner_label"), color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
             ids.filter { it != activeId }.forEach { pid -> ProviderPill(ns.playerName(pid), partnerId == pid) { partnerId = pid } }
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(value = tariff, onValueChange = { tariff = it.filter(Char::isDigit) }, label = { Text("Tariff ¢") }, singleLine = true, modifier = Modifier.width(90.dp))
-        OutlinedTextField(value = points, onValueChange = { points = it.filter(Char::isDigit) }, label = { Text("Eyes") }, singleLine = true, modifier = Modifier.width(90.dp))
-        OutlinedTextField(value = runners, onValueChange = { runners = it.filter(Char::isDigit) }, label = { Text("Laufende") }, singleLine = true, modifier = Modifier.width(96.dp))
+        OutlinedTextField(value = tariff, onValueChange = { tariff = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_tariff")) }, singleLine = true, modifier = Modifier.width(90.dp))
+        OutlinedTextField(value = points, onValueChange = { points = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_eyes")) }, singleLine = true, modifier = Modifier.width(90.dp))
+        OutlinedTextField(value = runners, onValueChange = { runners = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_laufende")) }, singleLine = true, modifier = Modifier.width(96.dp))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
         ProviderPill("Schneider", schneider) { schneider = !schneider }
@@ -293,11 +293,11 @@ private fun SchafkopfBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreContro
         Text("Stock: ${ui.schafkopfStockCents / 100.0} €", color = DesktopColors.TextMuted)
         OutlinedButton(onClick = { ns.updateSchafkopfStock(0.50) }) { Text("+0.50€") }
         OutlinedButton(onClick = { ns.updateSchafkopfStock(-0.50) }) { Text("-0.50€") }
-        OutlinedButton(onClick = { ns.setSchafkopfBockRounds(ns.engines.schafkopfBoard.state.bockRoundsRemaining + 4) }) { Text("+4 Bock") }
+        OutlinedButton(onClick = { ns.setSchafkopfBockRounds(ns.engines.schafkopfBoard.state.bockRoundsRemaining + 4) }) { Text(tr("desk_ns_plus4_bock")) }
     }
     Button(onClick = {
         ns.addSchafkopfRound(gType, activeId, partnerId.takeIf { it != activeId }, points.toIntOrNull() ?: 60, schneider, schwarz, runners.toIntOrNull() ?: 0, tariff.toIntOrNull() ?: 10, bock, ui.schafkopfIsMussSpiel)
-    }) { Text("Record Schafkopf Round") }
+    }) { Text(tr("desk_ns_record_schafkopf")) }
 }
 
 @Composable
@@ -309,7 +309,7 @@ private fun KniffelBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
         ids.forEach { pid -> ProviderPill("${ns.playerName(pid)} (${ui.activeScoreboardScores[pid] ?: 0})", selPid == pid) { selPid = pid } }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(value = scoreIn, onValueChange = { scoreIn = it.filter(Char::isDigit) }, label = { Text("Score value") }, singleLine = true, modifier = Modifier.width(120.dp))
+        OutlinedTextField(value = scoreIn, onValueChange = { scoreIn = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_score_value")) }, singleLine = true, modifier = Modifier.width(120.dp))
         OutlinedButton(onClick = { ns.addKniffelBonus(selPid) }) { Text("Bonus Kniffel +50 (${sheet?.bonusKniffels ?: 0})") }
         Text("Upper: ${sheet?.upperSectionSum ?: 0}/63 (+${sheet?.upperSectionBonus ?: 0})", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
     }
@@ -341,10 +341,10 @@ private fun ArschlochBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreContro
             (1..ids.size).forEach { pos -> ProviderPill("#$pos", r == pos) { ranks[pid] = pos } }
         }
     }
-    Button(onClick = { ns.recordArschlochRound(ids.associateWith { ranks[it] ?: 1 }) }) { Text("Record Ranks") }
+    Button(onClick = { ns.recordArschlochRound(ids.associateWith { ranks[it] ?: 1 }) }) { Text(tr("desk_ns_record_ranks")) }
     val prompts = ns.arschlochExchangePrompts()
     if (prompts.isNotEmpty()) {
-        Text("Card Exchange Prompts", fontWeight = FontWeight.SemiBold, color = DesktopColors.Warning)
+        Text(tr("desk_ns_card_exchange_prompts"), fontWeight = FontWeight.SemiBold, color = DesktopColors.Warning)
         prompts.forEach { p -> Text("${p.fromPlayerName} → ${p.toPlayerName}: ${p.cardCount} (${p.cardQuality})", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextPrimary) }
     }
 }
@@ -370,11 +370,11 @@ private fun DartsBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreController
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedTextField(value = directIn, onValueChange = { directIn = it.filter(Char::isDigit) }, label = { Text("Direct (0-180)") }, singleLine = true, modifier = Modifier.width(130.dp))
-        Button(enabled = directIn.isNotBlank(), onClick = { ns.addDartsDirect(selPid, directIn.toIntOrNull() ?: 0); directIn = "" }) { Text("Log Score") }
-        OutlinedTextField(value = dart1, onValueChange = { dart1 = it.filter(Char::isDigit) }, label = { Text("Dart") }, singleLine = true, modifier = Modifier.width(72.dp))
+        OutlinedTextField(value = directIn, onValueChange = { directIn = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_direct_0_180")) }, singleLine = true, modifier = Modifier.width(130.dp))
+        Button(enabled = directIn.isNotBlank(), onClick = { ns.addDartsDirect(selPid, directIn.toIntOrNull() ?: 0); directIn = "" }) { Text(tr("desk_ns_log_score")) }
+        OutlinedTextField(value = dart1, onValueChange = { dart1 = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_dart")) }, singleLine = true, modifier = Modifier.width(72.dp))
         listOf(1, 2, 3).forEach { m -> ProviderPill("×$m", mult1 == m) { mult1 = m } }
-        OutlinedButton(onClick = { ns.addDartsThrows(selPid, listOf(DartThrow((dart1.toIntOrNull() ?: 0).coerceIn(0, 25), mult1))) }) { Text("Throw") }
+        OutlinedButton(onClick = { ns.addDartsThrows(selPid, listOf(DartThrow((dart1.toIntOrNull() ?: 0).coerceIn(0, 25), mult1))) }) { Text(tr("desk_ns_throw")) }
     }
 }
 
@@ -388,22 +388,22 @@ private fun Phase10BoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreControll
     }
     if (st.variant == Phase10Variant.CUSTOM) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(value = customPhaseText, onValueChange = { customPhaseText = it }, label = { Text("Custom Phase 1 rule") }, singleLine = true, modifier = Modifier.weight(1f))
+            OutlinedTextField(value = customPhaseText, onValueChange = { customPhaseText = it }, label = { Text(tr("desk_ns_custom_phase1_rule")) }, singleLine = true, modifier = Modifier.weight(1f))
             OutlinedButton(onClick = {
                 val next = listOf(Phase10Phase(1, customPhaseText.ifBlank { "2 sets of 3" })) + ui.phase10CustomPhases.drop(1)
                 ns.initPhase10(Phase10Variant.CUSTOM, next)
-            }) { Text("Apply") }
+            }) { Text(tr("desk_omni_apply")) }
         }
     }
     Text("Active P1: ${st.activePhases.firstOrNull()?.description ?: "—"}", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-    OutlinedTextField(value = penaltyIn, onValueChange = { penaltyIn = it.filter(Char::isDigit) }, label = { Text("Round penalty pts") }, singleLine = true, modifier = Modifier.width(160.dp))
+    OutlinedTextField(value = penaltyIn, onValueChange = { penaltyIn = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_round_penalty_pts")) }, singleLine = true, modifier = Modifier.width(160.dp))
     ids.forEach { pid ->
         val ps = st.playerStates[pid]
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${ns.playerName(pid)} · Phase ${ps?.currentPhase ?: 1}/10 · Penalty ${ps?.totalScore ?: 0}", fontFamily = FontFamily.Monospace, color = DesktopColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Button(onClick = { ns.recordPhase10Round(pid, 0, true) }) { Text("Phase ✓") }
-                OutlinedButton(onClick = { ns.recordPhase10Round(pid, penaltyIn.toIntOrNull() ?: 15, false) }) { Text("+Pen") }
+                Button(onClick = { ns.recordPhase10Round(pid, 0, true) }) { Text(tr("desk_ns_phase_done")) }
+                OutlinedButton(onClick = { ns.recordPhase10Round(pid, penaltyIn.toIntOrNull() ?: 15, false) }) { Text(tr("desk_ns_plus_pen")) }
             }
         }
     }
@@ -415,7 +415,7 @@ private fun RommeBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreController
     var handRomme by remember { mutableStateOf(false) }
     val penalties = remember(ids) { mutableStateMapOf<String, String>().apply { ids.forEach { put(it, "15") } } }
     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-        Text("Winner:", color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
+        Text(tr("desk_ns_winner_label"), color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
         ids.forEach { pid -> ProviderPill(ns.playerName(pid), winnerId == pid) { winnerId = pid } }
         ProviderPill("Hand-Rommé ×2", handRomme) { handRomme = !handRomme }
     }
@@ -423,24 +423,24 @@ private fun RommeBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreController
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text("${ns.playerName(pid)}: ${ui.activeScoreboardScores[pid] ?: 0}", fontFamily = FontFamily.Monospace, color = DesktopColors.TextPrimary, modifier = Modifier.width(150.dp))
             if (pid != winnerId) {
-                OutlinedTextField(value = penalties[pid] ?: "0", onValueChange = { penalties[pid] = it.filter(Char::isDigit) }, label = { Text("Leftover pts") }, singleLine = true, modifier = Modifier.width(120.dp))
+                OutlinedTextField(value = penalties[pid] ?: "0", onValueChange = { penalties[pid] = it.filter(Char::isDigit) }, label = { Text(tr("desk_ns_leftover_pts")) }, singleLine = true, modifier = Modifier.width(120.dp))
             }
         }
     }
-    Button(onClick = { ns.addRommeRound(winnerId, ids.associateWith { penalties[it]?.toIntOrNull() ?: 0 }, handRomme) }) { Text("Record Rommé Round") }
+    Button(onClick = { ns.addRommeRound(winnerId, ids.associateWith { penalties[it]?.toIntOrNull() ?: 0 }, handRomme) }) { Text(tr("desk_ns_record_romme")) }
 }
 
 @Composable
 private fun GenericBoardUi(ui: DesktopNexScoreState, ns: DesktopNexScoreController, ids: List<String>) {
     var customDelta by remember { mutableStateOf("10") }
-    OutlinedTextField(value = customDelta, onValueChange = { customDelta = it.filter { ch -> ch.isDigit() || ch == '-' } }, label = { Text("Custom delta") }, singleLine = true, modifier = Modifier.width(140.dp))
+    OutlinedTextField(value = customDelta, onValueChange = { customDelta = it.filter { ch -> ch.isDigit() || ch == '-' } }, label = { Text(tr("desk_ns_custom_delta")) }, singleLine = true, modifier = Modifier.width(140.dp))
     ids.forEach { pid ->
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${ns.playerName(pid)}: ${ui.activeScoreboardScores[pid] ?: 0}", fontFamily = FontFamily.Monospace, color = DesktopColors.TextPrimary)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OutlinedButton(onClick = { ns.quickAddGeneric(pid, -5) }) { Text("-5") }
                 OutlinedButton(onClick = { ns.quickAddGeneric(pid, 1) }) { Text("+1") }
-                Button(onClick = { ns.quickAddGeneric(pid, customDelta.toIntOrNull() ?: 0) }) { Text("Apply") }
+                Button(onClick = { ns.quickAddGeneric(pid, customDelta.toIntOrNull() ?: 0) }) { Text(tr("desk_omni_apply")) }
             }
         }
     }

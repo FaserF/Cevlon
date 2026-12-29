@@ -151,3 +151,22 @@ class TestUpdateEngineApi(AioHTTPTestCase):
 
         unauth_resp = await self.client.post("/api/v1/updates/items/update.ha_core/install", json={"backup": True})
         assert unauth_resp.status == 401
+
+        unauth_resolve = await self.client.post("/api/v1/updates/resolve", json={"package_name": "com.example.app"})
+        assert unauth_resolve.status == 401
+
+    async def test_plugins_provider_from_plugin_hub(self) -> None:
+        from faserf_hub_core.plugin_hub import PluginHubService
+        from faserf_update_core import PluginsCatalogUpdateProvider
+
+        class _StubHub(PluginHubService):
+            def __init__(self) -> None:
+                self._catalog = [{"slug": "demo-plugin", "name": "Demo", "version": "1.0.0", "latest_version": "1.2.0"}]
+                self._state = {"installed": {"demo-plugin": {"version": "1.0.0"}}, "enabled": {}, "soft_uninstalled": [], "options": {}, "secrets": {}, "repos": [], "system_state": {}, "updated_at": 0}
+                self._changelogs = {}
+
+        provider = PluginsCatalogUpdateProvider.from_plugin_hub(_StubHub())
+        items = await provider.check_updates({})
+        assert len(items) == 1
+        assert items[0].id == "plugin:demo-plugin"
+        assert items[0].has_update is True

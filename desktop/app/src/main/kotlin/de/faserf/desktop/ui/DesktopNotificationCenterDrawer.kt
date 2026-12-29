@@ -45,6 +45,7 @@ import de.faserf.notify.NotificationAccessMode
 import de.faserf.notify.NotificationEnvelope
 import de.faserf.notify.NotificationSource
 import de.faserf.notify.SyncState
+import de.faserf.desktop.i18n.tr
 
 enum class DesktopNotifTab(val label: String) {
     ACTIVE("Active"),
@@ -97,7 +98,7 @@ fun DesktopNotificationCenterDrawer(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Notification Center", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DesktopColors.TextPrimary)
+                Text(tr("desk_ui_notification_center"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DesktopColors.TextPrimary)
                 IconButton(onClick = onClose) {
                     Icon(Icons.Rounded.Close, contentDescription = "Close", tint = DesktopColors.TextMuted)
                 }
@@ -117,7 +118,7 @@ fun DesktopNotificationCenterDrawer(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                FilterChip(selected = sourceFilter == null, onClick = { sourceFilter = null }, label = { Text("All") })
+                FilterChip(selected = sourceFilter == null, onClick = { sourceFilter = null }, label = { Text(tr("desk_all")) })
                 listOf(
                     NotificationSource.NATIVE,
                     NotificationSource.HA,
@@ -136,7 +137,7 @@ fun DesktopNotificationCenterDrawer(
             if (selectedTab == DesktopNotifTab.SNOOZED) {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (snoozedTopics.isEmpty() && filtered.isEmpty()) {
-                        item { Text("No snoozed items.", color = DesktopColors.TextMuted, modifier = Modifier.padding(12.dp)) }
+                        item { Text(tr("desk_ui_no_snoozed_items"), color = DesktopColors.TextMuted, modifier = Modifier.padding(12.dp)) }
                     }
                     items(snoozedTopics, key = { "snz_${it.first}" }) { (topic, until) ->
                         Card(
@@ -153,7 +154,7 @@ fun DesktopNotificationCenterDrawer(
                                     Text(topic, color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                                     Text("Until $until", color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
                                 }
-                                OutlinedButton(onClick = { onResumeSnooze(topic) }) { Text("Resume") }
+                                OutlinedButton(onClick = { onResumeSnooze(topic) }) { Text(tr("desk_ui_resume")) }
                             }
                         }
                     }
@@ -161,7 +162,7 @@ fun DesktopNotificationCenterDrawer(
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (filtered.isEmpty()) {
-                        item { Text("Nothing here.", color = DesktopColors.TextMuted, modifier = Modifier.padding(12.dp)) }
+                        item { Text(tr("desk_ui_nothing_here"), color = DesktopColors.TextMuted, modifier = Modifier.padding(12.dp)) }
                     }
                     items(filtered, key = { it.effectiveId }) { env ->
                         DesktopEnvelopeCard(
@@ -222,7 +223,7 @@ private fun DesktopEnvelopeCard(
                     }
                 }
                 if (showRestore) {
-                    Button(onClick = onRestore) { Text("Restore") }
+                    Button(onClick = onRestore) { Text(tr("desk_ui_restore")) }
                 } else {
                     TextButton(onClick = onDismiss) { Text(if (isReadOnly) "Archive" else "Dismiss", color = DesktopColors.Danger) }
                 }
@@ -236,7 +237,7 @@ private fun DesktopEnvelopeCard(
                         Text("Draft Reply (${(draft.confidence * 100).toInt()}%)", color = DesktopColors.Accent, style = MaterialTheme.typography.labelSmall)
                         Text(draft.text, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                         if (canReply) {
-                            OutlinedButton(onClick = { onSendDraft(draft.text) }) { Text("Send Draft") }
+                            OutlinedButton(onClick = { onSendDraft(draft.text) }) { Text(tr("desk_ui_send_draft")) }
                         }
                     }
                 }
@@ -244,11 +245,11 @@ private fun DesktopEnvelopeCard(
             envelope.aiReflexPrompt?.let { reflex ->
                 Box(modifier = Modifier.fillMaxWidth().background(DesktopColors.SurfaceHighlight, RoundedCornerShape(8.dp)).padding(8.dp)) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Allow next time?", color = DesktopColors.Warning, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(tr("desk_ui_allow_next_time"), color = DesktopColors.Warning, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                         Text(reflex.question, color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = onApproveReflex) { Text("Allow") }
-                            OutlinedButton(onClick = onDenyReflex) { Text("No") }
+                            Button(onClick = onApproveReflex) { Text(tr("desk_ui_allow")) }
+                            OutlinedButton(onClick = onDenyReflex) { Text(tr("desk_ui_no")) }
                         }
                     }
                 }

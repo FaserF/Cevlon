@@ -51,6 +51,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -188,13 +190,20 @@ fun CinemaDetailScreen(
             }
 
             item {
+                val playFocus = remember { FocusRequester() }
+                LaunchedEffect(detail.id) {
+                    runCatching { playFocus.requestFocus() }
+                }
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     item {
-                        Button(onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) }) {
+                        Button(
+                            onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) },
+                            modifier = Modifier.focusRequester(playFocus),
+                        ) {
                             Icon(Icons.Rounded.PlayArrow, null)
                             Text(if (detail.playbackPositionMs > 0L) "Resume" else "Play")
                         }
@@ -245,7 +254,7 @@ fun CinemaDetailScreen(
                             }
                         }) {
                             Icon(Icons.Rounded.MusicNote, null)
-                            Text("Soundtrack")
+                            Text(stringResource(R.string.cinema_soundtrack))
                         }
                     }
                     if (detail.type.equals("Series", ignoreCase = true)) {

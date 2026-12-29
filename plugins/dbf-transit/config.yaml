@@ -1,14 +1,15 @@
 slug: dbf-transit
 name: DBF Transit
-version: "1.0.0"
+version: "2.0.0"
 schema_version: "2.1"
 author: FaserF
-description: "Live public transit departure boards, favorite station shelves, and Glance widget provider."
+description: "Self-hosted DBF live departure boards, GPS nearby station discovery, platform alerts, and unified Transit Virtual App provider."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/dbf-transit"
-kind: interface
+kind: hybrid
 category: utilities
+virtual_app_id: transit
 integration_type: service
-iot_class: cloud_polling
+iot_class: local_polling
 quality_scale: gold
 builtin: true
 default_enabled: true
@@ -22,27 +23,38 @@ platforms:
   - windows
   - web
 facets:
+  - virtual_app
   - connector_interface
   - home_shelves
+  - search_provider
 capabilities:
+  - virtual_app
   - connector_interface
   - home_shelves
+  - search_provider
   - settings_panel
 permissions:
   - network
+  - location
 allowed_domains: []
 entities:
-  - "binary_sensor.dbf_transit_connected: Reachability status of DBF Transit"
+  - "binary_sensor.dbf_transit_connected: Reachability status of the configured self-hosted DBF server"
 actions:
-  dbf_transit.refresh: Refresh connector status card for DBF Transit
+  dbf_transit.refresh: Refresh live departure board and nearby station cache
 events:
   - cevlon.dbf_transit_status_changed
 options:
   enabled: true
   api_base_url: ""
+  data_source: "auto"
   favorite_stations: ""
+  walk_time_minutes: 5
+  auto_location_enabled: true
 schema:
   enabled: bool
   api_base_url: url
+  data_source: str
   favorite_stations: str
+  walk_time_minutes: "int(1,45)"
+  auto_location_enabled: bool
 secrets: []

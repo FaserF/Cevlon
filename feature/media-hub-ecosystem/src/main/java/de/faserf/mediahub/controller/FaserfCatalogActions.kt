@@ -154,7 +154,7 @@ fun FaserfPlaybackController.searchCatalog(
 
 internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: PlaybackTrack) {
     val provider = MusicSourceProvider.fromRaw(track.source)
-    val lines = when {
+    var lines = when {
         provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY ->
             serverMusicRepo.fetchLyrics(track.id)
         configStore.current.mediaHubConfigured ->
@@ -163,8 +163,24 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
             )
         else -> emptyList()
     }
+    if (lines.isEmpty() && track.title.isNotBlank()) {
+        val lrclib = lrclibLyrics.fetchLyrics(track.title, track.artist, track.album, track.durationMs)
+        if (lrclib != null && lrclib.lines.isNotEmpty()) {
+            lines = lrclib.lines.map { l ->
+                de.faserf.designsystem.lyrics.LyricLine(startMs = l.startMs, endMs = l.endMs, text = l.text, words = emptyList())
+            }
+        }
+    }
     if (_uiState.value.track?.id == track.id && lines.isNotEmpty()) {
         _uiState.value = _uiState.value.copy(lyrics = lines)
+        val lrcText = lines.joinToString("\n") { ln ->
+            val totalSec = (ln.startMs.coerceAtLeast(0L) / 1000L)
+            val mins = totalSec / 60L
+            val secs = totalSec % 60L
+            val centis = (ln.startMs.coerceAtLeast(0L) % 1000L) / 10L
+            "[%02d:%02d.%02d]%s".format(mins, secs, centis, ln.text)
+        }
+        parseAndStoreWordByWordLyrics(lrcText)
     }
 }
 

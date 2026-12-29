@@ -181,14 +181,6 @@ async def voice_talker(request: web.Request) -> web.Response:
         log.debug("Persona card rendering skipped: %s", exc)
 
     target_model = SUMMARY_MODEL
-    try:
-        from personal.hermes.scripts.trace_learning_router import TraceDrivenPolicy
-
-        rec = TraceDrivenPolicy().recommend(prompt, is_voice=True)
-        if rec.get("recommended_combo"):
-            target_model = str(rec["recommended_combo"])
-    except Exception as exc:
-        log.debug("Trace learning router skipped: %s", exc)
 
     assistant_clause = build_assistant_system_clause(uid, origin_dev)
     if needs_worker:

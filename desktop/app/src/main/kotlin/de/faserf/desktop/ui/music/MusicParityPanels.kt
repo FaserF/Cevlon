@@ -34,6 +34,7 @@ import de.faserf.desktop.state.DesktopPodcastSubscription
 import de.faserf.desktop.ui.DesktopColors
 import de.faserf.desktop.ui.ProviderPill
 import kotlinx.coroutines.launch
+import de.faserf.desktop.i18n.tr
 
 /** Short-form Music Samples preview feed panel. */
 @Composable
@@ -44,9 +45,9 @@ fun MusicSamplesPanel(baseUrl: String, musicCtl: DesktopMusicController) {
         if (baseUrl.isNotBlank()) samples = musicCtl.parityClient.fetchSamples(baseUrl)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Samples Feed", color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_samples_feed"), color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         if (samples.isEmpty()) {
-            Text("No samples available yet. Configure Media Hub URL or add liked tracks.", color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
+            Text(tr("desk_ui_no_samples"), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(samples, key = { "smp:${it.id}" }) { track ->
@@ -57,8 +58,8 @@ fun MusicSamplesPanel(baseUrl: String, musicCtl: DesktopMusicController) {
                                 Text("${track.artist} · ${track.durationSec.toInt()}s preview", color = palette.textMuted, style = MaterialTheme.typography.labelSmall)
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(onClick = { musicCtl.toggleLike(track.id) }) { Text("Save") }
-                                Button(onClick = { musicCtl.playTrack(track) }) { Text("Play Full") }
+                                OutlinedButton(onClick = { musicCtl.toggleLike(track.id) }) { Text(tr("desk_save")) }
+                                Button(onClick = { musicCtl.playTrack(track) }) { Text(tr("desk_ui_play_full")) }
                             }
                         }
                     }
@@ -80,11 +81,11 @@ fun MusicRadioTunerPanel(baseUrl: String, musicCtl: DesktopMusicController) {
 
     FaserfGlassCard(modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Dynamic Radio Tuner", color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+            Text(tr("desk_ui_dynamic_radio_tuner"), color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
                 value = seedsInput,
                 onValueChange = { seedsInput = it },
-                label = { Text("Seed artists (comma-separated)") },
+                label = { Text(tr("desk_ui_seed_artists_hint")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -104,7 +105,7 @@ fun MusicRadioTunerPanel(baseUrl: String, musicCtl: DesktopMusicController) {
                     results = musicCtl.parityClient.fetchRadioTuner(baseUrl, seeds, variety, mood)
                     if (results.isNotEmpty()) musicCtl.playTrack(results.first(), results)
                 }
-            }) { Text("Start Tuned Radio") }
+            }) { Text(tr("desk_ui_start_tuned_radio")) }
             if (results.isNotEmpty()) {
                 Text("Queued ${results.size} tuned track(s)", color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
             }
@@ -125,18 +126,18 @@ fun MusicPodcastsPanel(baseUrl: String, musicCtl: DesktopMusicController) {
         if (baseUrl.isNotBlank()) subs = musicCtl.parityClient.fetchPodcastSubscriptions(baseUrl)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Podcasts", color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text(tr("desk_ui_podcasts"), color = palette.text, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = feedInput,
                 onValueChange = { feedInput = it },
-                label = { Text("HTTPS RSS/Atom Feed URL") },
+                label = { Text(tr("desk_ui_rss_feed_url")) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
             Button(enabled = feedInput.startsWith("https://"), onClick = {
                 scope.launch { episodes = musicCtl.parityClient.fetchPodcastFeed(baseUrl, feedInput.trim()) }
-            }) { Text("Load Feed") }
+            }) { Text(tr("desk_ui_load_feed")) }
         }
         if (subs.isNotEmpty()) {
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -160,7 +161,7 @@ fun MusicPodcastsPanel(baseUrl: String, musicCtl: DesktopMusicController) {
                                 musicCtl.playTrack(
                                     DesktopMiniBarTrack(id = "pod:${ep.id}", title = ep.title, artist = "Podcast", streamUrl = ep.audioUrl, artworkUrl = ep.artworkUrl, durationSec = ep.durationSec.toDouble(), provider = "podcast"),
                                 )
-                            }) { Text("Play") }
+                            }) { Text(tr("desk_play")) }
                         }
                     }
                 }

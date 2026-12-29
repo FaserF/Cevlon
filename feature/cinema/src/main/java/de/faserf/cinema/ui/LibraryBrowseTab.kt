@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.ui
 
+import de.faserf.designsystem.dpad.faserfFocus
 import de.faserf.cinema.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
@@ -104,17 +105,14 @@ fun LibraryBrowseTab(
     var isLoading by remember { mutableStateOf(true) }
     var contextItem by remember { mutableStateOf<MediaItem?>(null) }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size, initialFilter) {
+    val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.activeServer?.userId.orEmpty()}|${vault.servers.size}"
+    LaunchedEffect(srvKey, initialFilter) {
         val srv = coordinator.vaultManager.ensureUserIdResolved()
         val client = srv?.let(coordinator.vaultManager::clientFor) ?: run { isLoading = false; return@LaunchedEffect }
         try {
             libraries = client.browse.getLibraries()
-            val filt = initialFilter?.trim()?.lowercase()
-            selectedLibrary = when (filt) {
-                "movies" -> libraries.firstOrNull { it.collectionType.equals("movies", true) || it.name.contains("movie", true) || it.name.contains("film", true) } ?: libraries.firstOrNull()
-                "series" -> libraries.firstOrNull { it.collectionType.equals("tvshows", true) || it.name.contains("series", true) || it.name.contains("show", true) || it.name.contains("serien", true) } ?: libraries.firstOrNull()
-                else -> libraries.firstOrNull()
-            }
+            selectedLibrary = pickDefaultCinemaLibrary(libraries, initialFilter)
+            if (selectedLibrary == null) isLoading = false
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
@@ -123,8 +121,9 @@ fun LibraryBrowseTab(
         }
     }
 
-    LaunchedEffect(vault.activeServerId, selectedLibrary, mode) {
-        val client = coordinator.vaultManager.activeClient() ?: return@LaunchedEffect
+    LaunchedEffect(srvKey, selectedLibrary, mode) {
+        val srv = coordinator.vaultManager.ensureUserIdResolved()
+        val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
         val lib = selectedLibrary
         availableFilters = if (mode == LibraryMode.LIBRARY && lib != null) {
             runCatching { client.personAndFilters.getFilters(parentId = lib.id) }.getOrDefault(LibraryFilters())
@@ -133,8 +132,13 @@ fun LibraryBrowseTab(
         }
     }
 
-    LaunchedEffect(vault.activeServerId, vault.servers.size, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
-        val client = coordinator.vaultManager.activeClient() ?: return@LaunchedEffect
+    LaunchedEffect(srvKey, selectedLibrary, mode, sortBy, sortOrder, unplayedOnly, letterFilter, facetState) {
+        if ((mode == LibraryMode.LIBRARY || mode == LibraryMode.FOLDERS) && selectedLibrary == null) {
+            isLoading = libraries.isEmpty()
+            return@LaunchedEffect
+        }
+        val srv = coordinator.vaultManager.ensureUserIdResolved()
+        val client = srv?.let(coordinator.vaultManager::clientFor) ?: return@LaunchedEffect
         isLoading = true
         try {
             items = when (mode) {
@@ -164,7 +168,7 @@ fun LibraryBrowseTab(
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
-            FaserfLogger.w("LibraryBrowseTab", "Failed loading library items", ex)
+            FaserfLogger.w("LibraryBrowseTab", "Failed loading library items (${selectedLibrary?.name}): ${ex.message}", ex)
         } finally {
             isLoading = false
         }
@@ -188,7 +192,9 @@ fun LibraryBrowseTab(
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = CinemaColors.SurfaceElevated,
-                    modifier = Modifier.clickable { showLibraryMenu = true },
+                    modifier = Modifier
+                        .faserfFocus(RoundedCornerShape(999.dp), accent = CinemaColors.Accent, borderWidth = 2.dp, focusedScale = 1.04f)
+                        .clickable { showLibraryMenu = true },
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -361,5 +367,33 @@ fun LibraryBrowseTab(
                 }
             }
         }
+    }
+}
+
+internal fun pickDefaultCinemaLibrary(
+    libraries: List<LibraryView>,
+    initialFilter: String?,
+): LibraryView? {
+    if (libraries.isEmpty()) return null
+    val excludedTypes = setOf("books", "music", "playlists", "boxsets")
+    val nonMediaTokens = listOf("bücher", "books", "manga", "music")
+    fun LibraryView.isVideoLibrary(): Boolean {
+        val ct = collectionType.orEmpty().lowercase()
+        val n = name.lowercase()
+        return ct !in excludedTypes && nonMediaTokens.none { n.contains(it) }
+    }
+    val filt = initialFilter?.trim()?.lowercase()
+    val firstVideo = libraries.firstOrNull { it.isVideoLibrary() }
+    return when (filt) {
+        "movies" -> libraries.firstOrNull {
+            it.collectionType.equals("movies", true) || it.name.contains("movie", true) || it.name.contains("film", true)
+        } ?: firstVideo ?: libraries.firstOrNull()
+        "series" -> libraries.firstOrNull {
+            it.collectionType.equals("tvshows", true) || it.name.contains("series", true) || it.name.contains("show", true) || it.name.contains("serien", true)
+        } ?: firstVideo ?: libraries.firstOrNull()
+        else -> libraries.firstOrNull { it.collectionType.equals("movies", true) }
+            ?: libraries.firstOrNull { it.collectionType.equals("tvshows", true) }
+            ?: firstVideo
+            ?: libraries.firstOrNull()
     }
 }

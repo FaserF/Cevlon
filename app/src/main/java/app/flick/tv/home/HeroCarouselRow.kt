@@ -78,6 +78,8 @@ import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.JellyfinLibraryBadgeMapper
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.SeerrWallpaperItem
+import de.faserf.tvui.preview.TvInlinePreviewHeroBackdrop
+import de.faserf.tvui.preview.TvPreviewSurfaceKind
 
 /**
  * Next-gen Cinematic Full-Bleed Editorial Hero Stage (248.dp default):
@@ -96,6 +98,7 @@ fun HeroCarouselRow(
     onStep: (Int) -> Unit,
     onOpenDetail: (SeerrWallpaperItem) -> Unit,
     onHeroFocusChanged: (Boolean) -> Unit = {},
+    onEscapeLeft: (() -> Boolean)? = null,
     isIdle: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
@@ -108,6 +111,27 @@ fun HeroCarouselRow(
     val tvTier = LocalFaserfTvGraphicsTier.current
     val badgeSpec = ecoCfg.jellyfinLibraryBadgeMappings
     var isFocused by remember { mutableStateOf(false) }
+    val previewCoordinator = LocalTvInlinePreviewCoordinator.current ?: rememberTvInlinePreviewCoordinator(isTv = true)
+    val previewState by previewCoordinator.state.collectAsStateWithLifecycle()
+    LaunchedEffect(isFocused, activeItem.id, activeItem.jellyfinItemId, activeItem.trailerUrl, activeItem.previewStreamUrl, ecoCfg.tvInlinePreviewEnabled) {
+        val targetId = activeItem.jellyfinItemId.ifBlank { activeItem.id }
+        val hasPreviewSource = activeItem.jellyfinItemId.isNotBlank() || activeItem.trailerUrl.isNotBlank() || activeItem.previewStreamUrl.isNotBlank()
+        if (isFocused && ecoCfg.tvInlinePreviewEnabled && hasPreviewSource && !activeItem.source.equals("ambient", true)) {
+            previewCoordinator.onItemFocused(targetId, TvPreviewSurfaceKind.HERO_BANNER) {
+                resolveTvInlinePreview(
+                    context = context,
+                    itemId = targetId,
+                    sourcePlugin = if (activeItem.jellyfinItemId.isNotBlank()) "jellyfin" else "video-hub",
+                    mediaKind = activeItem.mediaType.ifBlank { "movie" },
+                    trailerUrl = activeItem.trailerUrl,
+                    previewStreamUrl = activeItem.previewStreamUrl,
+                    maxHeight = ecoCfg.tvInlinePreviewMaxHeight,
+                )
+            }
+        } else {
+            previewCoordinator.onItemBlurred(targetId)
+        }
+    }
 
     // Zero-jank prefetch of adjacent slides into Coil memory/disk cache.
     LaunchedEffect(safeIndex, items) {
@@ -156,7 +180,22 @@ fun HeroCarouselRow(
 
     Surface(
         onClick = {
-            if (activeItem.source.equals("ambient", true)) onStep(1) else onOpenDetail(activeItem)
+            if (activeItem.source.equals("ambient", true)) {
+                onStep(1)
+            } else {
+                val targetId = activeItem.jellyfinItemId.ifBlank { activeItem.id }
+                val handoffMs = previewCoordinator.captureHandoffPositionMs(targetId)
+                previewCoordinator.onOverlayOrBackground()
+                if (handoffMs > 0L && activeItem.jellyfinItemId.isNotBlank()) {
+                    val base = "faserf-app://cinema/play?id=${activeItem.jellyfinItemId}"
+                    val link = previewCoordinator.buildContinueDeepLink(base, targetId, handoffMs)
+                    (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.handleIncomingIntent(
+                        android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(link)),
+                    )
+                } else {
+                    onOpenDetail(activeItem)
+                }
+            }
         },
         enabled = enabled,
         shape = ClickableSurfaceDefaults.shape(shape),
@@ -174,16 +213,20 @@ fun HeroCarouselRow(
                 onHeroFocusChanged(focused)
             }
             .onPreviewKeyEvent { ev ->
-                if (!enabled || ev.type != KeyEventType.KeyDown || items.size <= 1) return@onPreviewKeyEvent false
+                if (!enabled || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (ev.nativeKeyEvent.keyCode) {
-                    android.view.KeyEvent.KEYCODE_DPAD_LEFT,
+                    android.view.KeyEvent.KEYCODE_DPAD_LEFT -> {
+                        if (safeIndex == 0 && onEscapeLeft != null && onEscapeLeft()) true
+                        else if (items.size > 1) { onStep(-1); true }
+                        else false
+                    }
                     android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS,
                     android.view.KeyEvent.KEYCODE_CHANNEL_DOWN,
-                    -> { onStep(-1); true }
+                    -> if (items.size > 1) { onStep(-1); true } else false
                     android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
                     android.view.KeyEvent.KEYCODE_MEDIA_NEXT,
                     android.view.KeyEvent.KEYCODE_CHANNEL_UP,
-                    -> { onStep(1); true }
+                    -> if (items.size > 1) { onStep(1); true } else false
                     else -> false
                 }
             },
@@ -211,10 +254,19 @@ fun HeroCarouselRow(
                         .build()
                 }
                 Box(Modifier.fillMaxSize()) {
-                    HeroKenBurnsBackdrop(
-                        request = req,
-                        contentDescription = current.title,
-                        allowAmbientZoom = allowAmbientZoom,
+                    TvInlinePreviewHeroBackdrop(
+                        previewState = previewState,
+                        itemId = current.jellyfinItemId.ifBlank { current.id },
+                        reducedMotion = reducedMotion,
+                        onProgress = { pos, dur, playing, buf ->
+                            previewCoordinator.onPlaybackPosition(current.jellyfinItemId.ifBlank { current.id }, pos, dur, playing, buf)
+                        },
+                        artworkSlot = {
+                            HeroKenBurnsBackdrop(request = req, contentDescription = current.title, allowAmbientZoom = allowAmbientZoom)
+                        },
+                        videoPlayerSlot = { st, onProg ->
+                            TvPreviewPlayerBinding(st, ecoCfg.tvInlinePreviewMaxHeight, onProg, Modifier.fillMaxSize())
+                        },
                     )
                     Box(
                         Modifier.fillMaxSize().drawBehind {
@@ -368,100 +420,4 @@ fun HeroCarouselRow(
             }
         }
     }
-}
-
-@Composable
-private fun HeroKenBurnsBackdrop(
-    request: ImageRequest,
-    contentDescription: String,
-    allowAmbientZoom: Boolean,
-) {
-    val zoomModifier = if (allowAmbientZoom) {
-        val kenBurns = rememberInfiniteTransition(label = "heroKenBurns")
-        val zoom by kenBurns.animateFloat(
-            initialValue = 1.0f,
-            targetValue = 1.045f,
-            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), RepeatMode.Reverse),
-            label = "heroAmbientZoom",
-        )
-        Modifier.graphicsLayer { scaleX = zoom; scaleY = zoom }
-    } else {
-        Modifier
-    }
-    AsyncImage(
-        model = request,
-        contentDescription = contentDescription,
-        contentScale = ContentScale.Crop,
-        modifier = Modifier.fillMaxSize().then(zoomModifier),
-    )
-}
-
-@Composable
-private fun HeroSourcePill(label: String, accent: Color, isAi: Boolean) {
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(accent.copy(alpha = 0.22f))
-            .border(0.8.dp, accent.copy(alpha = 0.65f), RoundedCornerShape(999.dp))
-            .padding(horizontal = 9.dp, vertical = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (isAi) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = accent, modifier = Modifier.size(11.dp))
-        }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = accent, fontWeight = FontWeight.Bold, maxLines = 1)
-    }
-}
-
-@Composable
-private fun HeroChip(label: String, bg: Color, fg: Color) {
-    Text(
-        text = label,
-        style = MaterialTheme.typography.labelSmall,
-        color = fg,
-        fontWeight = FontWeight.SemiBold,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(bg)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
-}
-
-@Composable
-private fun HeroChevronIndicator(
-    left: Boolean,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Box(
-        modifier = modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(Color(0x880F172A))
-            .border(0.6.dp, Color(0x33FFFFFF), CircleShape)
-            .clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = if (left) Icons.Rounded.ChevronLeft else Icons.Rounded.ChevronRight,
-            contentDescription = if (left) "Previous" else "Next",
-            tint = Color.White,
-            modifier = Modifier.size(20.dp),
-        )
-    }
-}
-
-internal fun heroSourceBadgeLabel(
-    item: SeerrWallpaperItem,
-    badgeMappingSpec: String = JellyfinLibraryBadgeMapper.DEFAULT_MAPPING_SPEC,
-): String = HeroCarouselPluginBridge.resolveSourceBadge(item, badgeMappingSpec).uppercase()
-
-private fun heroSourceAccent(source: String): Color = when (source.lowercase()) {
-    "streamhub", "ai" -> Color(0xFF7DD3FC)
-    "jellyfin", "local" -> Color(0xFFA78BFA)
-    "seerr" -> Color(0xFF34D399)
-    else -> M3ExpressiveTokens.AccentPrimary
 }

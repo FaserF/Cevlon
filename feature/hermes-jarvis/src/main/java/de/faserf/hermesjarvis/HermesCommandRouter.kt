@@ -130,7 +130,7 @@ object HermesCommandRouter {
             return HermesCommandResult(
                 badge = "AI DJ",
                 title = title,
-                body = "Nahtlose Beat- & Crossfade-Übergänge im Media Hub.",
+                body = "Nahtlose Beat- & Crossfade-Übergänge in Music.",
                 accentHex = "#2DD4BF",
                 actions = listOf(HermesActionChip(if (state == "off") "DJ Mix OFF" else "DJ Mix ON", "toggle_dj_mix", state)),
                 autoExecuted = true,
@@ -238,7 +238,7 @@ object HermesCommandRouter {
                 return HermesCommandResult(
                     badge = "AI DJ",
                     title = "Spiele \"$targetRaw\"",
-                    body = "Suche und starte den Track sofort im Media Hub.",
+                    body = "Suche und starte den Track sofort in Music.",
                     accentHex = "#2DD4BF",
                     actions = listOf(HermesActionChip("Play $targetRaw", "media_play_query", targetRaw)),
                     autoExecuted = true,
@@ -251,7 +251,7 @@ object HermesCommandRouter {
                 return HermesCommandResult(
                     badge = "AI DJ",
                     title = "Musik: \"$targetRaw\"",
-                    body = "Starte Suche & Wiedergabe im Media Hub.",
+                    body = "Starte Suche & Wiedergabe in Music.",
                     accentHex = "#2DD4BF",
                     actions = listOf(HermesActionChip("Play $targetRaw", "media_play_query", targetRaw)),
                     autoExecuted = true,

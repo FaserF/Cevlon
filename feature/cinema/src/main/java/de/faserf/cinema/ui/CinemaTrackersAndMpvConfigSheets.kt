@@ -46,6 +46,8 @@ import de.faserf.cinemaproto.trackers.TrackerProvider
 import de.faserf.designsystem.tokens.FaserfDarkColors
 import kotlinx.coroutines.launch
 import java.io.File
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 /** Scrobble toggle flags persisted alongside external tracker credentials. */
 data class TrackerScrobblePreferences(
@@ -164,23 +166,23 @@ fun ExternalTrackersSettingsDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CinemaColors.SurfaceElevated,
-        title = { Text("External Trackers & Scrobble", color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.cinema_external_trackers_scrobble), color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 TrackerToggleHeader("Trakt Scrobble", toggles.traktEnabled) { toggles = toggles.copy(traktEnabled = it) }
-                OutlinedTextField(value = traktClient, onValueChange = { traktClient = it }, label = { Text("Trakt Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = traktToken, onValueChange = { traktToken = it }, label = { Text("Trakt Access Token") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = traktClient, onValueChange = { traktClient = it }, label = { Text(stringResource(R.string.cinema_trakt_client_id)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = traktToken, onValueChange = { traktToken = it }, label = { Text(stringResource(R.string.cinema_trakt_access_token)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 TrackerToggleHeader("AniList Scrobble", toggles.anilistEnabled) { toggles = toggles.copy(anilistEnabled = it) }
-                OutlinedTextField(value = anilistToken, onValueChange = { anilistToken = it }, label = { Text("AniList Token") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = anilistToken, onValueChange = { anilistToken = it }, label = { Text(stringResource(R.string.cinema_anilist_token)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 TrackerToggleHeader("MyAnimeList Scrobble", toggles.malEnabled) { toggles = toggles.copy(malEnabled = it) }
-                OutlinedTextField(value = malClient, onValueChange = { malClient = it }, label = { Text("MyAnimeList Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = malToken, onValueChange = { malToken = it }, label = { Text("MyAnimeList Token") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = malClient, onValueChange = { malClient = it }, label = { Text(stringResource(R.string.cinema_mal_client_id)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = malToken, onValueChange = { malToken = it }, label = { Text(stringResource(R.string.cinema_mal_token)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 TrackerToggleHeader("Simkl Scrobble", toggles.simklEnabled) { toggles = toggles.copy(simklEnabled = it) }
-                OutlinedTextField(value = simklClient, onValueChange = { simklClient = it }, label = { Text("Simkl Client ID") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = simklToken, onValueChange = { simklToken = it }, label = { Text("Simkl Access Token") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = simklClient, onValueChange = { simklClient = it }, label = { Text(stringResource(R.string.cinema_simkl_client_id)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = simklToken, onValueChange = { simklToken = it }, label = { Text(stringResource(R.string.cinema_simkl_access_token)) }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedButton(
                     onClick = {
                         val cfg = currentConfig()
@@ -192,7 +194,7 @@ fun ExternalTrackersSettingsDialog(onDismiss: () -> Unit) {
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Sync Watchlists Now") }
+                ) { Text(stringResource(R.string.cinema_sync_watchlists_now)) }
                 status?.let { Text(it, color = CinemaColors.Accent, fontSize = 12.sp) }
             }
         },
@@ -208,9 +210,9 @@ fun ExternalTrackersSettingsDialog(onDismiss: () -> Unit) {
                         status = "Saved ($configured) · Flushed ${flushed.size} queued"
                     }
                 },
-            ) { Text("Save") }
+            ) { Text(stringResource(R.string.cinema_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 
@@ -250,7 +252,7 @@ fun MpvConfigEditorDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = CinemaColors.SurfaceElevated,
-        title = { Text("mpv.conf, Fonts & Diagnostics", color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.cinema_mpv_conf_fonts_diag), color = CinemaColors.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
@@ -259,7 +261,7 @@ fun MpvConfigEditorDialog(
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it; validation = MpvConfigValidator.validate(it) },
-                    label = { Text("Custom mpv.conf (UTF-8)") },
+                    label = { Text(stringResource(R.string.cinema_custom_mpv_conf_utf8)) },
                     minLines = 5,
                     maxLines = 10,
                     modifier = Modifier.fillMaxWidth(),
@@ -275,14 +277,14 @@ fun MpvConfigEditorDialog(
                 }
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { fontPicker.launch(arrayOf("*/*")) }) { Text("Pick .ttf / .otf") }
+                    OutlinedButton(onClick = { fontPicker.launch(arrayOf("*/*")) }) { Text(stringResource(R.string.cinema_pick_font_ttf_otf)) }
                     Text("${fonts.size} custom font(s)", color = CinemaColors.TextMuted, fontSize = 12.sp)
                 }
                 fonts.take(4).forEach { f ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text("• ${f.name}", color = CinemaColors.TextMuted, fontSize = 11.sp)
                         TextButton(onClick = { fontStore.deleteFont(f.name); fonts = fontStore.listFonts() }) {
-                            Text("Remove", fontSize = 10.sp)
+                            Text(stringResource(R.string.cinema_remove), fontSize = 10.sp)
                         }
                     }
                 }
@@ -293,7 +295,7 @@ fun MpvConfigEditorDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("Diagnostics (redacted)", color = CinemaColors.TextPrimary, fontSize = 12.sp)
+                        Text(stringResource(R.string.cinema_diagnostics_redacted), color = CinemaColors.TextPrimary, fontSize = 12.sp)
                         OutlinedButton(onClick = {
                             val report = CinemaDiagnosticsExporter.buildRedactedReport(
                                 diagnostics = CinemaPlaybackDiagnostics.read(context),
@@ -302,7 +304,7 @@ fun MpvConfigEditorDialog(
                             )
                             clipboard.setText(AnnotatedString(report))
                             notice = "Copied redacted diagnostics (${report.length} chars)"
-                        }) { Text("Copy Log", fontSize = 11.sp) }
+                        }) { Text(stringResource(R.string.cinema_copy_log), fontSize = 11.sp) }
                     }
                 }
                 notice?.let { Text(it, color = CinemaColors.Accent, fontSize = 11.sp) }
@@ -316,9 +318,9 @@ fun MpvConfigEditorDialog(
                     onApply(text)
                     onDismiss()
                 },
-            ) { Text("Validate & Save") }
+            ) { Text(stringResource(R.string.cinema_validate_and_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 

@@ -35,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.tvremote.feature.R
 
 @Composable
 internal fun ShellAndFilesTab(
@@ -63,7 +65,7 @@ internal fun ShellAndFilesTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Shell Runner", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.tvremote_shell_runner), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf("powershell" to "PowerShell", "cmd" to "CMD").forEach { (id, label) ->
                             val selected = state.shellType.equals(id, ignoreCase = true)
@@ -106,7 +108,7 @@ internal fun ShellAndFilesTab(
                         .padding(10.dp),
                 ) {
                     if (last == null) {
-                        Text("Output console ready.", color = PcRemotePalette.TextSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        Text(stringResource(R.string.tvremote_output_console_ready), color = PcRemotePalette.TextSecondary, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
                     } else {
                         Text(
                             "> [${last.shell}] ${last.command} (exit ${last.exitCode}, ${last.durationMs}ms)",
@@ -128,14 +130,14 @@ internal fun ShellAndFilesTab(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("File Browser", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(stringResource(R.string.tvremote_file_browser), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         PcRemoteButton("New File", isTv = isTv, enabled = state.isPaired) { showCreateFileDialog = true }
                         PcRemoteButton("Up", isTv = isTv, enabled = state.isPaired) { scope.launch { controller.listFiles(parentPath(state.currentPath)) } }
                         PcRemoteButton("Go", isTv = isTv, enabled = state.isPaired) { scope.launch { controller.listFiles(pathInput) } }
                     }
                 }
-                OutlinedTextField(value = pathInput, onValueChange = { pathInput = it }, label = { Text("Remote path") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = pathInput, onValueChange = { pathInput = it }, label = { Text(stringResource(R.string.tvremote_remote_path)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             }
         }
 
@@ -215,11 +217,11 @@ internal fun ShellAndFilesTab(
         AlertDialog(
             onDismissRequest = { showCreateFileDialog = false },
             containerColor = PcRemotePalette.Surface,
-            title = { Text("Create / Write File", color = PcRemotePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.tvremote_create_write_file), color = PcRemotePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = filePath, onValueChange = { filePath = it }, label = { Text("Path") }, singleLine = true)
-                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text("Content") }, minLines = 3)
+                    OutlinedTextField(value = filePath, onValueChange = { filePath = it }, label = { Text(stringResource(R.string.tvremote_path)) }, singleLine = true)
+                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text(stringResource(R.string.tvremote_content)) }, minLines = 3)
                 }
             },
             confirmButton = {
@@ -229,9 +231,9 @@ internal fun ShellAndFilesTab(
                         showCreateFileDialog = false
                         scope.launch { controller.writeFile(filePath.trim(), content) }
                     },
-                ) { Text("Write") }
+                ) { Text(stringResource(R.string.tvremote_write)) }
             },
-            dismissButton = { TextButton(onClick = { showCreateFileDialog = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { showCreateFileDialog = false }) { Text(stringResource(R.string.tvremote_cancel)) } },
         )
     }
 }

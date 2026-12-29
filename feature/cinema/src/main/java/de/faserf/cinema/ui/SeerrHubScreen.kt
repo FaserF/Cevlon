@@ -136,17 +136,21 @@ fun SeerrHubScreen(
                     issues = adminClient.fetchIssues().getOrDefault(emptyList())
                 }
                 else -> {
-                    val page = when {
-                        query.isNotBlank() -> seerr.search(query)
-                        section == SeerrHubSection.TRENDING -> seerr.getTrending()
-                        section == SeerrHubSection.MOVIES -> seerr.getPopularMovies()
-                        section == SeerrHubSection.SERIES -> seerr.getPopularTv()
-                        else -> seerr.getPopularTv()
+                    val items = when {
+                        query.isNotBlank() -> seerr.search(query).items
+                        section == SeerrHubSection.TRENDING -> seerr.getTrending().items
+                        section == SeerrHubSection.MOVIES -> seerr.getPopularMovies().items
+                        section == SeerrHubSection.SERIES -> seerr.getPopularTv().items
+                        section == SeerrHubSection.UPCOMING -> {
+                            adminClient.fetchUpcoming().getOrDefault(emptyList())
+                                .ifEmpty { seerr.discoverMovies(sortBy = "primary_release_date.desc").items }
+                        }
+                        else -> seerr.getTrending().items
                     }
                     val localItems = coordinator.vaultManager.activeClient()?.let { client ->
                         runCatching { client.browse.getMovies().items + client.browse.getSeries().items }.getOrDefault(emptyList())
                     }.orEmpty()
-                    matches = SeerrClient.matchLibraryAvailability(page.items, localItems)
+                    matches = SeerrClient.matchLibraryAvailability(items, localItems)
                 }
             }
         } catch (ex: CancellationException) {

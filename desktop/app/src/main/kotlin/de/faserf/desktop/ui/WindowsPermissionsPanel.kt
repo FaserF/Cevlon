@@ -238,13 +238,13 @@ fun WindowsPermissionsPanel(
                         } else false
                         feedback = if (ok) "Media file associations registered (.m3u8, .flac, .mp3, .mp4, .mkv)." else "File associations require Windows host."
                     }) {
-                        Text("Register Media Associations")
+                        Text(tr("desk_ui_register_media_assoc"))
                     }
                     OutlinedButton(onClick = {
                         val res = de.faserf.desktop.omnidesk.OmniDeskWinRtClient().verifyWindowsHello("Test Windows Hello gate")
                         feedback = "Windows Hello: ${if (res.verified) "Verified" else res.status}"
                     }) {
-                        Text("Test Windows Hello")
+                        Text(tr("desk_ui_test_win_hello"))
                     }
                 }
             }

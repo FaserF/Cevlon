@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme as M3Theme
@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.tv.material3.Text
 import app.flick.tv.R
-import app.flick.tv.ui.components.TvFocusSurface
+import app.flick.tv.ui.components.TvFilterChip
 import app.flick.tv.ui.theme.TvLayout
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.EveningFeedResult
@@ -43,6 +43,7 @@ import de.faserf.common.JellyfinRecItem
 import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.WeeklyDigestResult
 import de.faserf.ecosystem.http.FaserfHttpPool
+import de.faserf.recommendation.EveningPresetSelector
 import de.faserf.recommendation.StreamHubRecommendationClient
 import kotlinx.coroutines.launch
 
@@ -58,21 +59,61 @@ internal object EveningQuickPresets {
     val options: List<EveningChipOption> = listOf(
         EveningChipOption("all", R.string.evening_preset_all),
         EveningChipOption("catch_up_new", R.string.evening_preset_new_episodes),
-        EveningChipOption("quick_anime", R.string.evening_preset_quick_anime),
+        EveningChipOption(EveningPresetSelector.ANIME.id, R.string.evening_preset_quick_anime),
         EveningChipOption("binge_series", R.string.evening_preset_binge),
         EveningChipOption("movie_night", R.string.evening_preset_movie_night),
         EveningChipOption("hidden_gems", R.string.evening_preset_hidden_gems),
         EveningChipOption(SURPRISE_ID, R.string.evening_preset_surprise),
     )
 
-    /** Zero-token client-side preset filtering powered by [JellyfinRecommendationEngine.filterEveningFeedByPreset]. */
+    private fun isAnimeItem(item: JellyfinRecItem): Boolean {
+        if (item.isAnime) return true
+        if (item.genres.any { it.equals("anime", ignoreCase = true) || it.contains("anime", ignoreCase = true) }) return true
+        if (item.reasonTag.contains("anime", ignoreCase = true) || item.subtitle.contains("anime", ignoreCase = true)) return true
+        return false
+    }
+
+    private fun isSeriesType(mediaType: String): Boolean {
+        val t = mediaType.trim().lowercase()
+        return t == "series" || t == "tv" || t == "show" || t == "episode"
+    }
+
+    private fun parseImdb(raw: String): Double =
+        raw.trim().replace(',', '.').substringBefore('/').substringBefore(' ').toDoubleOrNull() ?: 0.0
+
+    /** Clean category filtering aligned with Spec v2.1: Anime includes all anime (no 20m/30m cap). */
     fun filterItems(items: List<JellyfinRecItem>, presetId: String): List<JellyfinRecItem> {
-        if (items.isEmpty() || presetId == "all") return items
-        if (presetId == SURPRISE_ID) {
-            return listOf(items.random())
+        val key = EveningPresetSelector.normalizePresetId(presetId)
+        if (items.isEmpty() || key == "all") return items
+        if (key == SURPRISE_ID) return listOf(items.random())
+        return when (key) {
+            EveningPresetSelector.ANIME.id -> items.filter(::isAnimeItem)
+            "movie_night", "movies" -> items.filter { it.mediaType.equals("movie", ignoreCase = true) }
+                .sortedByDescending { parseImdb(it.imdb) }
+            "binge_series", "series" -> items.filter { isSeriesType(it.mediaType) }
+            "hidden_gems", "top_rated" -> {
+                val high = items.filter { parseImdb(it.imdb) >= 7.2 }.sortedByDescending { parseImdb(it.imdb) }
+                high.ifEmpty { JellyfinRecommendationEngine.filterEveningFeedByPreset(EveningFeedResult(localLibraryPicks = items), "hidden_gems").localLibraryPicks }
+            }
+            "catch_up_new" -> {
+                val fresh = items.filter { it.hasNewEpisodesWithin30d || it.newRegularEpisodeCount > 0 || it.isNew }
+                fresh.ifEmpty { JellyfinRecommendationEngine.filterEveningFeedByPreset(EveningFeedResult(localLibraryPicks = items), "catch_up_new").localLibraryPicks }
+            }
+            else -> JellyfinRecommendationEngine.filterEveningFeedByPreset(EveningFeedResult(localLibraryPicks = items), key).localLibraryPicks
         }
-        val feed = EveningFeedResult(localLibraryPicks = items)
-        return JellyfinRecommendationEngine.filterEveningFeedByPreset(feed, presetId).localLibraryPicks
+    }
+
+    /** Hides 0-match categories while always keeping All, active selection (normalizing legacy aliases), and Surprise. */
+    fun visibleOptions(items: List<JellyfinRecItem>, selectedPresetId: String): List<EveningChipOption> {
+        val normalizedSelected = EveningPresetSelector.normalizePresetId(selectedPresetId)
+        if (items.isEmpty()) return options.filter { it.id == "all" || it.id == normalizedSelected }
+        return options.filter { opt ->
+            when (opt.id) {
+                "all", normalizedSelected -> true
+                SURPRISE_ID -> items.size > 1
+                else -> filterItems(items, opt.id).isNotEmpty()
+            }
+        }
     }
 
     private val dismissClient by lazy {
@@ -102,6 +143,8 @@ internal fun EveningQuickPickerRow(
     startPad: Dp,
     enabled: Boolean,
     onSelectPreset: (String) -> Unit,
+    items: List<JellyfinRecItem> = emptyList(),
+    chipModifier: (index: Int, key: String, isLast: Boolean) -> Modifier = { _, _, _ -> Modifier },
     onOpenDigestItem: ((JellyfinRecItem) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -111,6 +154,7 @@ internal fun EveningQuickPickerRow(
     var showDigest by remember { mutableStateOf(false) }
     var digest by remember { mutableStateOf<WeeklyDigestResult?>(null) }
     var loadingDigest by remember { mutableStateOf(false) }
+    val shownOptions = remember(items, selectedPresetId) { EveningQuickPresets.visibleOptions(items, selectedPresetId) }
 
     LazyRow(
         modifier = modifier.fillMaxWidth(),
@@ -118,13 +162,14 @@ internal fun EveningQuickPickerRow(
         verticalAlignment = Alignment.CenterVertically,
         contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 2.dp, bottom = 2.dp),
     ) {
-        items(EveningQuickPresets.options, key = { it.id }) { opt ->
-            val active = selectedPresetId == opt.id
-            EveningChipButton(
+        itemsIndexed(shownOptions, key = { _, it -> it.id }) { idx, opt ->
+            val active = EveningPresetSelector.normalizePresetId(selectedPresetId) == opt.id
+            TvFilterChip(
                 label = stringResource(opt.labelRes),
-                active = active,
+                selected = active,
                 accentColor = if (opt.id == EveningQuickPresets.SURPRISE_ID) Color(0xFFF59E0B) else M3Theme.colorScheme.primary,
                 enabled = enabled,
+                modifier = chipModifier(idx, "jfchip:${opt.id}", false),
                 onClick = {
                     onSelectPreset(opt.id)
                     val eco = (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
@@ -136,11 +181,12 @@ internal fun EveningQuickPickerRow(
             )
         }
         item(key = "weekly_digest_btn") {
-            EveningChipButton(
+            TvFilterChip(
                 label = "✦ ${stringResource(R.string.evening_weekly_digest)}",
-                active = false,
+                selected = false,
                 accentColor = M3Theme.colorScheme.tertiary,
                 enabled = enabled,
+                modifier = chipModifier(shownOptions.size, "jfchip:weekly_digest", true),
                 onClick = {
                     showDigest = true
                     if (digest == null && !loadingDigest) {
@@ -169,38 +215,6 @@ internal fun EveningQuickPickerRow(
 }
 
 @Composable
-private fun EveningChipButton(
-    label: String,
-    active: Boolean,
-    accentColor: Color,
-    enabled: Boolean,
-    onClick: () -> Unit,
-) {
-    TvFocusSurface(
-        onClick = onClick,
-        enabled = enabled,
-        focusedScale = 1.05f,
-        focusedBorderColor = Color.White,
-        focusedBorderWidth = 1.5.dp,
-        focusedGlowColor = accentColor.copy(alpha = 0.45f),
-        focusedGlowElevation = 8.dp,
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(if (active) accentColor.copy(alpha = 0.28f) else M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.60f))
-            .border(1.dp, if (active) accentColor else M3Theme.colorScheme.outlineVariant, RoundedCornerShape(999.dp)),
-    ) {
-        Text(
-            text = label,
-            color = M3Theme.colorScheme.onSurface,
-            fontSize = 11.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-        )
-    }
-}
-
-@Composable
 private fun WeeklyDigestModal(
     digest: WeeklyDigestResult?,
     loading: Boolean,
@@ -218,7 +232,7 @@ private fun WeeklyDigestModal(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    loading -> androidx.compose.material3.Text("Loading digest…")
+                    loading -> de.faserf.designsystem.glass.SkeletonListRows(count = 3, rowHeight = 52.dp)
                     digest == null -> androidx.compose.material3.Text(stringResource(R.string.evening_weekly_digest_empty))
                     else -> {
                         if (digest.summary.isNotBlank()) {
@@ -239,7 +253,7 @@ private fun WeeklyDigestModal(
                                     val meta = listOfNotNull(item.year.ifBlank { null }, item.reasonTag.ifBlank { null }).joinToString(" · ")
                                     if (meta.isNotBlank()) androidx.compose.material3.Text(meta, fontSize = 11.sp, maxLines = 1)
                                 }
-                                TextButton(onClick = { onItemClick(item) }) { androidx.compose.material3.Text("Open") }
+                                TextButton(onClick = { onItemClick(item) }) { androidx.compose.material3.Text(stringResource(R.string.action_open)) }
                             }
                         }
                     }

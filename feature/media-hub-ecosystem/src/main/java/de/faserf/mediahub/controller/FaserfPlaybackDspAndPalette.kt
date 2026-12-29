@@ -29,7 +29,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal data class ResolvedPlayback(val url: String, val headers: Map<String, String> = emptyMap())
+internal data class ResolvedPlayback(
+    val url: String,
+    val headers: Map<String, String> = emptyMap(),
+    val tier: de.faserf.mediacore.resolvers.StreamSourceTier = de.faserf.mediacore.resolvers.StreamSourceTier.OFFLINE_CACHE,
+)
 
 internal fun buildEqPreset(name: String, gains: DoubleArray, preampDb: Double = 0.0): EqPreset = EqPreset(
     name = name,
@@ -68,6 +72,30 @@ internal fun sendDspCommand(
     }
     runCatching { mc.sendCustomCommand(SessionCommand(FaserfMediaLibraryService.CMD_SET_DSP, Bundle.EMPTY), args) }
         .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending DSP command", it) }
+}
+
+internal fun sendRhythmDspCommand(
+    mediaController: MediaController?,
+    replayGainLinear: Float,
+    adaptiveDrcEnabled: Boolean,
+    monoFoldEnabled: Boolean,
+    bassBoostDb: Float,
+    hapticsEnabled: Boolean,
+    surroundDownmixEnabled: Boolean,
+    sampleRateCapHz: Int,
+) {
+    val mc = mediaController ?: return
+    val args = Bundle().apply {
+        putFloat(FaserfMediaLibraryService.EXTRA_REPLAY_GAIN_LINEAR, replayGainLinear)
+        putBoolean(FaserfMediaLibraryService.EXTRA_ADAPTIVE_DRC, adaptiveDrcEnabled)
+        putBoolean(FaserfMediaLibraryService.EXTRA_MONO_FOLD, monoFoldEnabled)
+        putFloat(FaserfMediaLibraryService.EXTRA_BASS_BOOST_DB, bassBoostDb)
+        putBoolean(FaserfMediaLibraryService.EXTRA_HAPTICS_ENABLED, hapticsEnabled)
+        putBoolean(FaserfMediaLibraryService.EXTRA_SURROUND_DOWNMIX, surroundDownmixEnabled)
+        putInt(FaserfMediaLibraryService.EXTRA_SAMPLE_RATE_CAP_HZ, sampleRateCapHz.coerceAtLeast(0))
+    }
+    runCatching { mc.sendCustomCommand(SessionCommand(FaserfMediaLibraryService.CMD_SET_RHYTHM_DSP, Bundle.EMPTY), args) }
+        .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending Rhythm DSP command", it) }
 }
 
 internal fun sendPreloadNextCommand(
@@ -204,36 +232,64 @@ internal fun FaserfPlaybackController.pushDspState() {
         karaokeMode = effKaraoke,
         bypassDsp = decision.bypassDsp,
     )
+    pushRhythmDspState()
 }
 
 internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
     track: PlaybackTrack,
     bitrate: MusicBitratePreset,
+    skipTiers: Set<de.faserf.mediacore.resolvers.StreamSourceTier> = emptySet(),
 ): ResolvedPlayback? {
-    val provider = MusicSourceProvider.fromRaw(track.source)
-    if (provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY) {
-        val url = serverMusicRepo.buildStreamUrl(track.id, bitrate) ?: return null
-        return ResolvedPlayback(url)
+    val enriched = if (track.title.isBlank() || track.artist.isBlank()) innerTubeAudio.normalizeSpotifyTrack(track) else track
+    val provider = MusicSourceProvider.fromRaw(enriched.source)
+    val order = WaterfallStreamResolver.HYBRID_AUDIO_WATERFALL_ORDER.filterNot { it in skipTiers }
+    for (tier in order) {
+        val hit = when (tier) {
+            de.faserf.mediacore.resolvers.StreamSourceTier.OFFLINE_CACHE -> {
+                val direct = enriched.streamUrl.ifBlank { enriched.uri }
+                if (direct.startsWith("http://") || direct.startsWith("https://") ||
+                    direct.startsWith("file://") || direct.startsWith("content://")
+                ) ResolvedPlayback(direct, tier = tier) else null
+            }
+            de.faserf.mediacore.resolvers.StreamSourceTier.JELLYFIN_DIRECT -> {
+                if (provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY) {
+                    serverMusicRepo.buildStreamUrlResolved(enriched.id, bitrate)?.let { ResolvedPlayback(it, tier = tier) }
+                } else if (serverMusicRepo.isConfigured && enriched.title.isNotBlank()) {
+                    val match = serverMusicRepo.searchTracks(enriched.title, limit = 5).firstOrNull { cand ->
+                        enriched.artist.isBlank() || cand.artist.contains(enriched.artist, ignoreCase = true)
+                    }
+                    match?.let { m -> serverMusicRepo.buildStreamUrlResolved(m.id, bitrate)?.let { ResolvedPlayback(it, tier = tier) } }
+                } else null
+            }
+            de.faserf.mediacore.resolvers.StreamSourceTier.MEDIA_HUB_SERVER -> {
+                if (!configStore.current.mediaHubConfigured) null else runCatching {
+                    val resolved = multiProviderApi.resolveStreamUrl(
+                        trackId = enriched.id,
+                        provider = provider,
+                        qualityKbps = bitrate.toKbpsOrDefault(),
+                        title = enriched.title,
+                        artist = enriched.artist,
+                        album = enriched.album,
+                        durationMs = enriched.durationMs,
+                    )
+                    val url = resolved?.url?.takeIf { it.isNotBlank() }
+                        ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
+                        ?: return@runCatching null
+                    ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = tier)
+                }.getOrNull()
+            }
+            de.faserf.mediacore.resolvers.StreamSourceTier.INNERTUBE_DIRECT -> {
+                innerTubeAudio.resolveAudioStream(
+                    videoIdOrQuery = enriched.id,
+                    artist = enriched.artist,
+                    title = enriched.title,
+                )?.let { yt -> ResolvedPlayback(url = yt.url, headers = yt.headers, tier = tier) }
+            }
+            else -> null
+        }
+        if (hit != null && hit.url.isNotBlank()) return hit
     }
-    if (track.uri.startsWith("http://") || track.uri.startsWith("https://") ||
-        track.uri.startsWith("file://") || track.uri.startsWith("content://")
-    ) {
-        return ResolvedPlayback(track.uri)
-    }
-    if (!configStore.current.mediaHubConfigured) return null
-    val resolved = multiProviderApi.resolveStreamUrl(
-        trackId = track.id,
-        provider = provider,
-        qualityKbps = bitrate.toKbpsOrDefault(),
-        title = track.title,
-        artist = track.artist,
-        album = track.album,
-        durationMs = track.durationMs,
-    )
-    val url = resolved?.url?.takeIf { it.isNotBlank() }
-        ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
-        ?: api.audioStreamUrl(track.id)
-    return ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty())
+    return null
 }
 
 internal fun FaserfPlaybackController.startSocketObserver() {
@@ -308,6 +364,7 @@ internal fun FaserfPlaybackController.launchTickerLoop() = scope.launch {
 internal fun FaserfPlaybackController.handleTrackEndedInternal() {
     val ui = _uiState.value
     val cur = ui.track ?: return
+    recordPlayIfThresholdMet(ui.durationMs.coerceAtLeast(progressClock.currentPositionMs()))
     if (MediaHubDspEngine.sleepTimerEngine.onTrackEnded()) {
         _uiState.value = ui.copy(isPlaying = false, sleepTimerEndOfTrack = false, statusMessage = "Sleep timer paused at end of track.")
         return

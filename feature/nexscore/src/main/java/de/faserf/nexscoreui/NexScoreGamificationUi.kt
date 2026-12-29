@@ -31,6 +31,7 @@ import de.faserf.nexscore.gamification.AchievementDifficulty
 import de.faserf.nexscore.gamification.LeaderboardMode
 import de.faserf.nexscore.gamification.NexScoreGamificationCatalog
 import java.time.LocalDate
+import androidx.compose.ui.res.stringResource
 
 /**
  * D-Pad-focusable Career, Daily Quests, Achievements, Cosmetics (Titles/Frames),
@@ -98,7 +99,7 @@ internal fun CareerPanel(
         if (!state.pluginOptions.gamificationEnabled || state.pureScoreboardMode) {
             item {
                 NexScorePanel(isTv = isTv) {
-                    Text("Scores, history, and classic leaderboards continue working with zero XP popups.", color = NexScorePalette.TextSecondary, fontSize = 13.sp)
+                    Text(stringResource(R.string.nexscore_classic_mode_note), color = NexScorePalette.TextSecondary, fontSize = 13.sp)
                 }
             }
             return@LazyColumn
@@ -141,7 +142,7 @@ internal fun CareerPanel(
 
         item {
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Cyan) {
-                Text("Daily Quests", color = NexScorePalette.Cyan, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(stringResource(R.string.nexscore_daily_quests), color = NexScorePalette.Cyan, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 dailyQuests.forEach { q ->
                     val cur = profile.dailyStats[q.targetStat] ?: 0
                     val done = q.id in profile.completedDailyQuestIds
@@ -158,7 +159,7 @@ internal fun CareerPanel(
 
         item {
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Amber) {
-                Text("Titles & Frames", color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_titles_frames), color = NexScorePalette.Amber, fontWeight = FontWeight.Bold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(NexScoreGamificationCatalog.TITLES, key = { it.id }) { t ->
                         val unlocked = t.id in profile.unlockedTitles
@@ -197,7 +198,7 @@ internal fun CareerPanel(
             }
             val result = NexScoreGamificationOps.engine.buildLeaderboard(state.leaderboardMode, profile, allParticipants)
             NexScorePanel(isTv = isTv, accentColor = NexScorePalette.Emerald) {
-                Text("GDPR-Reciprocal XP Leaderboard", color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.nexscore_gdpr_xp_leaderboard), color = NexScorePalette.Emerald, fontWeight = FontWeight.Bold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     items(modes) { (m, label) ->
                         NexScoreFocusButton(label, { controller.setLeaderboardMode(m) }, outlined = state.leaderboardMode != m)
@@ -206,7 +207,7 @@ internal fun CareerPanel(
                 if (!result.visible) {
                     Text(result.reason ?: "Opt in to view rankings.", color = NexScorePalette.Amber, fontSize = 12.sp)
                 } else if (result.entries.isEmpty()) {
-                    Text("No eligible matches yet.", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                    Text(stringResource(R.string.nexscore_no_eligible_matches), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                 } else {
                     result.entries.forEach { e ->
                         Text(
@@ -276,7 +277,7 @@ internal fun GameEndXpOverlay(
                 fontSize = if (isTv) 15.sp else 12.sp,
             )
             if (award.cappedByDailyLimit) {
-                Text("Daily visible level-up cap reached (quest & achievement XP kept permanently).", color = NexScorePalette.Cyan, fontSize = 12.sp)
+                Text(stringResource(R.string.nexscore_daily_cap_reached), color = NexScorePalette.Cyan, fontSize = 12.sp)
             }
             award.unlockedAchievements.forEach { ach ->
                 NexScoreBadge("🏆 ${ach.title} (+${ach.expReward} XP)", NexScorePalette.Amber)

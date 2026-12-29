@@ -44,6 +44,8 @@ import de.faserf.designsystem.tokens.FaserfDarkColors
 import de.faserf.designsystem.tokens.FaserfEcoAccents
 import de.faserf.designsystem.tokens.FaserfOledColors
 import de.faserf.remotecontrol.RemoteDeviceEndpoint
+import androidx.compose.ui.res.stringResource
+import de.faserf.tvremote.feature.R
 
 /**
  * Design-token-backed compatibility palette for Windows PC remote tabs.
@@ -217,7 +219,7 @@ internal fun PcRemotePairingDialog(
         onDismissRequest = onDismiss,
         containerColor = cs.surfaceContainerHigh,
         title = {
-            Text("Pair Windows PC", color = cs.onSurface, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.tvremote_pair_windows_pc), color = cs.onSurface, fontWeight = FontWeight.Bold)
         },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -229,14 +231,14 @@ internal fun PcRemotePairingDialog(
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Display name") },
+                    label = { Text(stringResource(R.string.tvremote_display_name)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = host,
                     onValueChange = { host = it },
-                    label = { Text("Host or IP (e.g. pc-name.local)") },
+                    label = { Text(stringResource(R.string.tvremote_host_or_ip_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -244,7 +246,7 @@ internal fun PcRemotePairingDialog(
                     OutlinedTextField(
                         value = portText,
                         onValueChange = { portText = it.filter(Char::isDigit).take(5) },
-                        label = { Text("Port") },
+                        label = { Text(stringResource(R.string.tvremote_port)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -252,7 +254,7 @@ internal fun PcRemotePairingDialog(
                     OutlinedTextField(
                         value = mcpPortText,
                         onValueChange = { mcpPortText = it.filter(Char::isDigit).take(5) },
-                        label = { Text("MCP Port") },
+                        label = { Text(stringResource(R.string.tvremote_mcp_port)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -260,12 +262,12 @@ internal fun PcRemotePairingDialog(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = useTls, onCheckedChange = { useTls = it })
-                    Text("Use HTTPS / WSS (TLS)", color = cs.onSurface, fontSize = 13.sp)
+                    Text(stringResource(R.string.tvremote_use_https_wss_tls), color = cs.onSurface, fontSize = 13.sp)
                 }
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { pin = it.filter(Char::isDigit).take(6) },
-                    label = { Text("6-digit Pairing PIN") },
+                    label = { Text(stringResource(R.string.tvremote_pairing_pin_hint)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
                     modifier = Modifier.fillMaxWidth(),
@@ -289,7 +291,7 @@ internal fun PcRemotePairingDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.tvremote_cancel)) }
         },
     )
 }

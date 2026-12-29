@@ -48,6 +48,8 @@ import de.faserf.common.widgets.WidgetDesignSpec
  * Retains class name [HermesAmbientHubGlanceWidget] as the receiver for seamless upgrades.
  */
 class HermesAmbientHubAppWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val batteryIntent = runCatching {
             context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

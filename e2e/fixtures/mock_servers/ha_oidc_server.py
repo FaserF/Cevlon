@@ -98,7 +98,7 @@ class HaOidcFixture:
         async def authorize(req: web.Request) -> web.StreamResponse:
             redirect_uri = req.query.get("redirect_uri", "")
             state = req.query.get("state", "")
-            client_id = req.query.get("client_id", "smarthome-launcher-e2e")
+            client_id = req.query.get("client_id", "cevlon-e2e")
             nonce = req.query.get("nonce", "")
             challenge = req.query.get("code_challenge", "")
             code = secrets.token_urlsafe(16)

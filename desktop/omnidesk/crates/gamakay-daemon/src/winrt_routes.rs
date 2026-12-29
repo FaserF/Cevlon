@@ -24,7 +24,7 @@ pub struct RemoveToastQuery {
 }
 
 fn default_aumid() -> String {
-    "FaserF.SmartHomeLauncher".to_string()
+    "FaserF.Cevlon".to_string()
 }
 
 pub fn winrt_routes() -> Router<ApiContext> {

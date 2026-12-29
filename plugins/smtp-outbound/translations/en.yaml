@@ -1,0 +1,26 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Configure Enabled for SMTP Outbound."
+  host:
+    name: "Host"
+    description: "Configure Host for SMTP Outbound."
+  port:
+    name: "Port"
+    description: "Configure Port for SMTP Outbound."
+  from_addr:
+    name: "From Addr"
+    description: "Configure From Addr for SMTP Outbound."
+  use_ssl:
+    name: "Use Ssl"
+    description: "Configure Use Ssl for SMTP Outbound."
+  starttls:
+    name: "Starttls"
+    description: "Configure Starttls for SMTP Outbound."
+secrets:
+  smtp_username:
+    name: "Smtp Username"
+    description: "Encrypted Smtp Username secret for SMTP Outbound."
+  smtp_password:
+    name: "Smtp Password"
+    description: "Encrypted Smtp Password secret for SMTP Outbound."

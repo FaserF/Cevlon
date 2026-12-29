@@ -5,28 +5,24 @@ import android.content.pm.PackageManager
 import de.faserf.common.FaserfLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
 
 /**
- * Reflective Shizuku shell runner (`rikka.shizuku.Shizuku.newProcess`).
+ * Shizuku shell runner (`rikka.shizuku.Shizuku.newProcess`).
  * Returns `false` cleanly when Shizuku is unavailable, not running, or lacks permission.
  */
 object ShizukuShellRunner {
     private const val TAG = "ShizukuShellRunner"
-    private const val SHIZUKU_CLASS = "rikka.shizuku.Shizuku"
 
     fun isReady(): Boolean = runCatching {
-        val clazz = Class.forName(SHIZUKU_CLASS)
-        val ping = clazz.getMethod("pingBinder").invoke(null) as? Boolean ?: false
-        if (!ping) return@runCatching false
-        val perm = clazz.getMethod("checkSelfPermission").invoke(null) as? Int ?: -1
-        perm == PackageManager.PERMISSION_GRANTED
+        if (!Shizuku.pingBinder() || Shizuku.isPreV11()) return@runCatching false
+        Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)
 
     suspend fun runCommands(commands: List<String>): Boolean = withContext(Dispatchers.IO) {
         if (commands.isEmpty() || !isReady()) return@withContext false
         runCatching {
-            val clazz = Class.forName(SHIZUKU_CLASS)
-            val newProc = clazz.getDeclaredMethod(
+            val newProc = Shizuku::class.java.getDeclaredMethod(
                 "newProcess",
                 Array<String>::class.java,
                 Array<String>::class.java,

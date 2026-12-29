@@ -11,7 +11,8 @@ import httpx
 import pytest
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.testclient import TestClient
-from server.gateway import MEDIA_HUB_PREFIXES, resolve_upstream
+from server.app import app as unified_app
+from server.app import list_flat_routes
 from server.media_hub.auth import AuthPrincipal
 from server.media_hub.windows_remote_routes import (
     build_windows_remote_router,
@@ -48,12 +49,10 @@ def _build_test_app(
     return TestClient(app), state
 
 
-def test_gateway_routes_remote_prefix_to_media_hub() -> None:
-    media = "http://127.0.0.1:8199"
-    hermes = "http://127.0.0.1:8091"
-    assert "/api/v1/remote/" in MEDIA_HUB_PREFIXES
-    assert resolve_upstream("/api/v1/remote/windows/pc-1/status", media, hermes) == ("media_hub", media)
-    assert resolve_upstream("/api/v1/remote/windows/pc-1/system/lock", media, hermes) == ("media_hub", media)
+def test_unified_app_exposes_windows_remote_routes() -> None:
+    routes = set(list_flat_routes(unified_app))
+    assert ("GET", "/api/v1/remote/windows/{host_id}/status") in routes
+    assert ("POST", "/api/v1/remote/windows/{host_id}/system/{action}") in routes
 
 
 def test_auth_required_on_all_proxy_routes() -> None:

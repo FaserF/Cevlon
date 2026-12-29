@@ -2,7 +2,11 @@
 package de.faserf.nexscoreui
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.tokens.FaserfMotionMode
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -103,10 +107,19 @@ internal fun NexScoreFocusCard(
     cornerRadius: Dp = 16.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val motionMode = rememberEffectiveMotionMode()
     var focused by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(
-        targetValue = if (focused && isTv) 1.045f else if (focused) 1.02f else 1f,
-        animationSpec = tween(durationMillis = 120),
+        targetValue = when {
+            !focused || !FaserfMotionMode.allowsFunctionalFeedback(motionMode) -> 1f
+            isTv -> 1.045f
+            else -> 1.02f
+        },
+        animationSpec = when (motionMode) {
+            FaserfMotionMode.FULL -> spring(dampingRatio = 0.66f, stiffness = 540f)
+            FaserfMotionMode.SUBTLE -> tween(durationMillis = 120)
+            FaserfMotionMode.REDUCED -> snap()
+        },
         label = "nexscore_card_scale",
     )
     val borderColor = when {

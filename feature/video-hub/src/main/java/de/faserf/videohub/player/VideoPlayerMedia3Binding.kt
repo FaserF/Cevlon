@@ -71,8 +71,23 @@ internal object VideoPlayerMedia3Binding {
         mpdCacheFile: File?,
         selectedCaption: VideoCaptionTrack?,
         translateToLang: String,
+        mediaHubUrl: String = "",
+        mediaHubToken: String = "",
     ): MediaSource? {
-        val httpDs = OkHttpDataSource.Factory(OkHttpClient())
+        val authClient = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val req = chain.request()
+                val reqUrl = req.url.toString()
+                val b = req.newBuilder()
+                    .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) Cevlon/1.0")
+                val hubTrim = mediaHubUrl.trim().trimEnd('/')
+                if (hubTrim.isNotEmpty() && mediaHubToken.isNotBlank() && reqUrl.startsWith(hubTrim, ignoreCase = true) && req.header("Authorization") == null) {
+                    b.header("Authorization", "Bearer $mediaHubToken")
+                }
+                chain.proceed(b.build())
+            }
+            .build()
+        val httpDs = OkHttpDataSource.Factory(authClient)
         val dsFactory = DefaultDataSource.Factory(context, httpDs)
         val subConfigs = bundle.captions.mapNotNull { cap ->
             val normUrl = VideoStreamSelector.normalizeCaptionUrl(cap, translateToLang)
@@ -89,15 +104,24 @@ internal object VideoPlayerMedia3Binding {
         }
         return when (sourcePlan) {
             is VideoSourcePlan.SyntheticDash -> {
+                val isDash = mpdCacheFile != null
                 val uri = mpdCacheFile?.let { Uri.fromFile(it) } ?: Uri.parse(bundle.hlsManifestUrl)
-                val item = MediaItem.Builder().setUri(uri).setMimeType(MimeTypes.APPLICATION_MPD).setSubtitleConfigurations(subConfigs).build()
-                if (mpdCacheFile != null) DashMediaSource.Factory(dsFactory).createMediaSource(item)
+                val mime = if (isDash) MimeTypes.APPLICATION_MPD else MimeTypes.APPLICATION_M3U8
+                val item = MediaItem.Builder().setUri(uri).setMimeType(mime).setSubtitleConfigurations(subConfigs).build()
+                if (isDash) DashMediaSource.Factory(dsFactory).createMediaSource(item)
                 else HlsMediaSource.Factory(httpDs).createMediaSource(item)
             }
-            is VideoSourcePlan.MergingAdaptive -> MergingMediaSource(
-                ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.Builder().setUri(sourcePlan.video.url).setSubtitleConfigurations(subConfigs).build()),
-                ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.fromUri(sourcePlan.audio.url)),
-            )
+            is VideoSourcePlan.MergingAdaptive -> {
+                val subSources = subConfigs.map { sub ->
+                    androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(dsFactory)
+                        .createMediaSource(sub, C.TIME_UNSET)
+                }
+                MergingMediaSource(
+                    ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.fromUri(sourcePlan.video.url)),
+                    ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.fromUri(sourcePlan.audio.url)),
+                    *subSources.toTypedArray(),
+                )
+            }
             is VideoSourcePlan.Hls -> HlsMediaSource.Factory(httpDs).createMediaSource(
                 MediaItem.Builder().setUri(sourcePlan.manifestUrl).setSubtitleConfigurations(subConfigs).build(),
             )
@@ -149,6 +173,7 @@ internal object VideoPlayerMedia3Binding {
 
     fun Modifier.tvPlayerDpadKeys(
         isTv: Boolean,
+        overlayOpen: Boolean = false,
         onTogglePlayPause: () -> Unit,
         onSeekRelativeMs: (Long) -> Unit,
         onToggleControls: () -> Unit,
@@ -157,20 +182,29 @@ internal object VideoPlayerMedia3Binding {
     ): Modifier = onPreviewKeyEvent { ev ->
         if (!isTv || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (ev.nativeKeyEvent.keyCode) {
-            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                 onTogglePlayPause(); onShowControls(); true
             }
-            KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_MEDIA_REWIND -> {
+            KeyEvent.KEYCODE_MEDIA_REWIND -> {
                 onSeekRelativeMs(-10_000L); onShowControls(); true
             }
-            KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
                 onSeekRelativeMs(10_000L); onShowControls(); true
-            }
-            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
-                onToggleControls(); true
             }
             KeyEvent.KEYCODE_MENU -> {
                 onToggleQuickDrawer(); true
+            }
+            KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> {
+                if (overlayOpen) false else { onTogglePlayPause(); onShowControls(); true }
+            }
+            KeyEvent.KEYCODE_DPAD_LEFT -> {
+                if (overlayOpen) false else { onSeekRelativeMs(-10_000L); onShowControls(); true }
+            }
+            KeyEvent.KEYCODE_DPAD_RIGHT -> {
+                if (overlayOpen) false else { onSeekRelativeMs(10_000L); onShowControls(); true }
+            }
+            KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
+                if (overlayOpen) false else { onToggleControls(); true }
             }
             else -> false
         }

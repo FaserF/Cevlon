@@ -120,18 +120,18 @@ export async function fetchCollectionDetail(item: MediaTrack): Promise<{ handled
 }
 
 export async function fetchVaultEntries(): Promise<{ entries: VaultEntryView[] }> {
-  return apiJson("/api/v1/vault/entries");
+  return apiJson("/api/v1/vault");
 }
 
 export async function saveVaultEntry(provider: string, value: string): Promise<{ ok: boolean }> {
-  return apiJson("/api/v1/vault/entries", {
-    method: "POST",
+  return apiJson("/api/v1/vault", {
+    method: "PUT",
     body: JSON.stringify({ provider, value }),
   });
 }
 
 export async function deleteVaultEntry(provider: string): Promise<{ ok: boolean }> {
-  return apiJson(`/api/v1/vault/entries/${encodeURIComponent(provider)}`, { method: "DELETE" });
+  return apiJson(`/api/v1/vault/${encodeURIComponent(provider)}`, { method: "DELETE" });
 }
 
 export async function submitProviderCookieLogin(provider: string, cookieValue: string): Promise<{ ok: boolean; error?: string }> {
@@ -164,11 +164,11 @@ export async function approveTvQrCode(userCode: string): Promise<{ ok: boolean }
 }
 
 export async function fetchMediaSettings(): Promise<Record<string, unknown>> {
-  return apiJson("/api/v1/settings/media");
+  return apiJson("/api/v1/settings");
 }
 
 export async function updateMediaSettings(patch: Record<string, unknown>): Promise<{ ok: boolean }> {
-  return apiJson("/api/v1/settings/media", {
+  return apiJson("/api/v1/settings", {
     method: "POST",
     body: JSON.stringify(patch),
   });

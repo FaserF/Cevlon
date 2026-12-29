@@ -173,7 +173,7 @@ internal fun AudioLabSection(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("DSP Scenes (24)", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_dsp_scenes_24), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(MediaHubDspEngine.DSP_SCENES, key = { it.id }) { scene ->
                         ActionChip(scene.name, selected = ui.audioLab.dspSceneId == scene.id) {
@@ -185,7 +185,7 @@ internal fun AudioLabSection(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("AutoEq Headphones", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_autoeq_headphones), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(MediaHubDspEngine.AUTO_EQ_PROFILES, key = { it.id }) { prof ->
                         ActionChip("${prof.brand} ${prof.modelName}", selected = ui.audioLab.autoEqProfileId == prof.id) {
@@ -197,7 +197,7 @@ internal fun AudioLabSection(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Karaoke:", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.mediahub_karaoke_label), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 KaraokeMode.entries.forEach { mode ->
                     val eff = OnnxAudioSeparationProvider.resolveMode(mode)
                     ActionChip(MediaHubDspEngine.formatKaraokeLabel(eff), selected = ui.audioLab.karaokeMode == mode) {

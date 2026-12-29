@@ -51,12 +51,14 @@ import de.faserf.integration.transit.TransitWalkAdvice
 
 /** Modern M3 Glance AppWidget with train icon, manual refresh button, walk advice, and delay pills. */
 class DbfGlanceWidget : GlanceAppWidget() {
+    override val sizeMode = de.faserf.widgetglance.FaserfGlanceBreakpoints.RESPONSIVE
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val cfg = EcosystemConfigStore.get(context).current
         val sysLang = context.resources.configuration.locales[0]?.language.orEmpty()
         val effectiveLang = cfg.appLanguage.takeIf { it.isNotBlank() && !it.equals("system", ignoreCase = true) } ?: sysLang
         val german = effectiveLang.startsWith("de", ignoreCase = true)
-        val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://integrations")).apply {
+        val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse("faserf-app://transit")).apply {
             setPackage(context.packageName)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }.takeIf { it.resolveActivity(context.packageManager) != null }
@@ -65,8 +67,11 @@ class DbfGlanceWidget : GlanceAppWidget() {
         val activeEntry = entries.firstOrNull()
         val station = activeEntry?.name.orEmpty()
         val walkMinutes = activeEntry?.walkMinutes ?: cfg.dbfWalkTimeMinutes.coerceIn(1, 45)
-        val board = if (station.isNotBlank()) {
-            DbfApiClient(baseUrlProvider = { cfg.dbfBaseUrl }).fetchDepartures(station, limit = 6).getOrNull()
+        val board = if (station.isNotBlank() && cfg.dbfBaseUrl.isNotBlank()) {
+            DbfApiClient(
+                baseUrlProvider = { cfg.dbfBaseUrl },
+                dataSourceProvider = { cfg.dbfDataSource },
+            ).fetchDepartures(station, limit = 6).getOrNull()
         } else null
         val pickedDeps = pickWidgetDepartures(board?.departures.orEmpty(), walkMinutes, german, maxCount = 3)
         val headerAccent = Color(0xFF38BDF8)

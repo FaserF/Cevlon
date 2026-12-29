@@ -222,7 +222,8 @@ fun NativeVideoPlayerScreen(
     LaunchedEffect(exoPlayer, bundle.videoId, sourcePlan, translateToLang) {
         val player = exoPlayer ?: return@LaunchedEffect
         if (loadedSourcePlan != null && !VideoStreamSelector.requiresSourceReload(loadedSourcePlan, sourcePlan) && translateToLang.isBlank()) return@LaunchedEffect
-        val mediaSrc = VideoPlayerMedia3Binding.buildMediaSource(context, bundle, sourcePlan, mpdCacheFile, selectedCaption, translateToLang) ?: return@LaunchedEffect
+        val cfgNow = de.faserf.common.EcosystemConfigStore.get(context).current
+        val mediaSrc = VideoPlayerMedia3Binding.buildMediaSource(context, bundle, sourcePlan, mpdCacheFile, selectedCaption, translateToLang, cfgNow.mediaHubUrl, cfgNow.mediaHubToken) ?: return@LaunchedEffect
         val resumeAt = player.currentPosition.takeIf { it > 0L } ?: positionMs.takeIf { it > 0L } ?: (state.activeStartSeconds * 1000L)
         loadedSourcePlan = sourcePlan
         player.setMediaSource(mediaSrc, resumeAt)
@@ -302,6 +303,10 @@ fun NativeVideoPlayerScreen(
             isPlaying = !s.paused && s.loaded; positionMs = (s.positionSeconds * 1000.0).toLong()
             if (s.durationSeconds > 0.0) durationMs = (s.durationSeconds * 1000.0).toLong()
             s.video?.let { v -> videoWidth = v.width; videoHeight = v.height; ambient.onFirstFrame() }
+            if (s.error != null) {
+                isPlaying = false
+                controller.setActiveSponsorNotice("Video error: ${s.error}")
+            }
             if (s.eof) when {
                 sleepAtEndOfVideo -> { mpv.setPaused(true); isPlaying = false; sleepAtEndOfVideo = false }
                 loopEnabled -> seekToMs(0L)
@@ -326,6 +331,10 @@ fun NativeVideoPlayerScreen(
                 }
             }
             override fun onVideoSizeChanged(size: VideoSize) { videoWidth = size.width; videoHeight = size.height }
+            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                isPlaying = false
+                controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}")
+            }
         }
         player.addListener(listener)
         onDispose {
@@ -377,7 +386,7 @@ fun NativeVideoPlayerScreen(
         modifier = modifier.fillMaxSize()
             .background(if (!useLibMpv && settings.ambientGlow) Brush.radialGradient(listOf(VideoHubDesign.AccentBrand.copy(alpha = 0.24f), Color.Black)) else Brush.verticalGradient(listOf(Color.Black, Color.Black)))
             .focusable()
-            .tvPlayerDpadKeys(isTv, ::togglePlayPause, { seekToMs(positionMs + it) }, { showControls = !showControls }, { showControls = true }, { controller.setShowQuickDrawer(!state.showQuickDrawer) })
+            .tvPlayerDpadKeys(isTv, showControls || state.showQuickDrawer || showEnhancements || state.activeSocialSheet != null, ::togglePlayPause, { seekToMs(positionMs + it) }, { showControls = !showControls }, { showControls = true }, { controller.setShowQuickDrawer(!state.showQuickDrawer) })
             .pointerInput(settings.touchGesturesEnabled, isTv) {
                 detectTapGestures(
                     onTap = { showControls = !showControls },
@@ -433,6 +442,7 @@ fun NativeVideoPlayerScreen(
             onOpenQuickDrawer = { controller.setShowQuickDrawer(true) }, onOpenSocialSheet = { controller.setActiveSocialSheet(VideoSocialTab.CHAPTERS) },
             onOpenEnhancements = { showEnhancements = true }, onOpenChannel = channelOpener,
             onEnterPip = enterPip, onAudioOnlyHandoff = audioHandoff, onListenInMusic = listenInMusic,
+            onCastHandoff = { de.faserf.videohub.VideoHubHandoffHelper.dispatchFromSnapshot(de.faserf.videohub.VideoHubNowPlaying(title = bundle.title, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, isPlaying = isPlaying), settings.sponsorBlockEnabled) },
             scrubPreviewMs = scrubPreviewMs, onScrubPreviewChanged = { scrubPreviewMs = it }, loopBadgeText = loopBadge,
         )
 

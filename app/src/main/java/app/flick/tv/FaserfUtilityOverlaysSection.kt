@@ -19,7 +19,7 @@ import app.flick.tv.updates.UpdatesOverlayContent
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.feature.privatedns.PrivateDnsScreen
 import de.faserf.integrations.IntegrationsHubScreen
-import de.faserf.integrations.dbf.DbfDeparturesScreen
+import app.flick.tv.transit.TransitVirtualAppScreen
 import de.faserf.integrations.tailscale.TailscaleScreen
 import de.faserf.integrations.virtualandroid.VirtualAndroidScreen
 import de.faserf.pwaengine.PwaManagerScreen
@@ -131,18 +131,25 @@ internal fun FaserfUtilityOverlayRoute(
             isTv = isTv,
             onBack = dismissOverlay,
         )
-        EcosystemOverlay.DbfDepartures -> {
-            val firstStation = ecoCfg.dbfFavoriteStations.split(",").map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
-            DbfDeparturesScreen(
-                baseUrl = ecoCfg.dbfBaseUrl,
-                station = firstStation,
-                favoriteStations = ecoCfg.dbfFavoriteStations,
-                defaultWalkMinutes = ecoCfg.dbfWalkTimeMinutes,
-                autoLocationEnabled = ecoCfg.dbfAutoLocationEnabled,
-                isTv = isTv,
-                onBack = dismissOverlay,
-            )
-        }
+        EcosystemOverlay.DbfDepartures -> TransitVirtualAppScreen(
+            configStore = ecosystem.configStore,
+            isTv = isTv,
+            initialTab = "live",
+            onBack = dismissOverlay,
+            onOpenPluginSettings = { slug -> ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialPluginSlug = slug)) },
+            onOpenUrl = openDocsUrl,
+        )
+        is EcosystemOverlay.Transit -> TransitVirtualAppScreen(
+            configStore = ecosystem.configStore,
+            isTv = isTv,
+            initialTab = target.initialTab,
+            initialStation = target.initialStation,
+            initialFrom = target.initialFrom,
+            initialTo = target.initialTo,
+            onBack = dismissOverlay,
+            onOpenPluginSettings = { slug -> ecosystem.openOverlay(EcosystemOverlay.StoreAndPlugins(initialPluginSlug = slug)) },
+            onOpenUrl = openDocsUrl,
+        )
         else -> return false
     }
     return true

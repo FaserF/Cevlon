@@ -201,6 +201,14 @@ fun PhoneShellOverlays(
                     ).show()
                 }
             },
+            selectedSwipeShortcutId = (homeTile as? PhoneGridItem.AppTile)?.swipeShortcutId,
+            onSetSwipeShortcut = if (homeTile != null) {
+                { sc ->
+                    workspaceStore.update { st -> PhoneWorkspaceWidgetOps.setAppSwipeShortcut(st, homeTile.id, sc?.id) }
+                    val msg = if (sc != null) "Swipe up → ${sc.shortLabel}" else "Swipe-up shortcut cleared"
+                    android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            } else null,
         )
     }
 
@@ -334,6 +342,7 @@ fun PhoneShellOverlays(
             gridRows = phoneCfg.gridRows,
             onPickWidget = onPickWidget,
             onDismiss = onDismissWidgetPicker,
+            topHeaderActive = phoneCfg.showTopSmartSpace,
             onPickSmartWidget = { widgetId, spanX, spanY ->
                 workspaceStore.update { st ->
                     val sx = spanX.coerceIn(1, phoneCfg.gridColumns)

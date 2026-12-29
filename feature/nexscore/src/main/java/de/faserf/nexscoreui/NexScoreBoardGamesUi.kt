@@ -39,6 +39,7 @@ import de.faserf.nexscore.boards.ConnectFourEngine
 import de.faserf.nexscore.boards.ReversiEngine
 import de.faserf.nexscore.boards.UltimateTicTacToeEngine
 import kotlinx.coroutines.delay
+import androidx.compose.ui.res.stringResource
 
 /** Native touch & 10-ft TV D-Pad interactive UI for the 4 Couch Board Games. */
 @Composable
@@ -128,7 +129,7 @@ fun NexScoreBoardGameScreen(
                         else -> uttt.undo()
                     }
                     selectedFrom = null; tick++
-                }) { Text("Undo") }
+                }) { Text(stringResource(R.string.nexscore_undo)) }
                 Button(onClick = {
                     when (gameId) {
                         "connect4" -> c4.reset()
@@ -137,7 +138,7 @@ fun NexScoreBoardGameScreen(
                         else -> uttt.reset()
                     }
                     selectedFrom = null; tick++
-                }) { Text("Reset") }
+                }) { Text(stringResource(R.string.nexscore_reset)) }
             }
         }
         if (vsBot) {

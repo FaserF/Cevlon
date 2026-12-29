@@ -91,7 +91,7 @@ def run_self_test(
     *,
     check_file_line_limits: CheckFn,
     check_gradle_ci_test_parity: CheckFn,
-    check_gateway_prefix_parity: CheckFn,
+    check_unified_server_routes: CheckFn,
     check_web_api_auth_parity: CheckFn,
     check_workflow_hygiene: CheckFn,
     check_workflow_concurrency: CheckFn,
@@ -132,17 +132,18 @@ def run_self_test(
         assert any("Unpinned action" in e for e in check_workflow_hygiene(tmp))
 
         (tmp / "server" / "media_hub").mkdir(parents=True)
-        (tmp / "server" / "gateway.py").write_text(
-            'MEDIA_HUB_PREFIXES: tuple[str, ...] = (\n    "/api/v1/ok/",\n)\n',
-            encoding="utf-8",
-        )
+        (tmp / "server" / "hermes_hub").mkdir(parents=True)
+        (tmp / "server" / "app.py").write_text("def assert_no_duplicate_routes(a): pass\n", encoding="utf-8")
         (tmp / "server" / "media_hub" / "r.py").write_text(
-            '@router.get("/api/v1/missing/items")\ndef x(): pass\n'
-            '@router.get("/api/v1/ok/items")\ndef y(): pass\n',
+            '@router.get("/api/v1/dup/items")\ndef x(): pass\n',
             encoding="utf-8",
         )
-        gw_errs = check_gateway_prefix_parity(tmp)
-        assert len(gw_errs) == 1 and "/api/v1/missing" in gw_errs[0], gw_errs
+        (tmp / "server" / "hermes_hub" / "r.py").write_text(
+            '@routes.get("/api/v1/dup/items")\ndef y(): pass\n',
+            encoding="utf-8",
+        )
+        gw_errs = check_unified_server_routes(tmp)
+        assert len(gw_errs) == 1 and "/api/v1/dup/items" in gw_errs[0], gw_errs
 
         (tmp / "web" / "src").mkdir(parents=True)
         (tmp / "web" / "src" / "bad.ts").write_text(

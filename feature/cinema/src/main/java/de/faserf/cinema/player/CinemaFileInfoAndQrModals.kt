@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.net.URLEncoder
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 
 /** Video zoom presets spanning 50%–200% (v3 parity). */
 val VIDEO_ZOOM_PERCENT_PRESETS: List<Int> = listOf(50, 75, 100, 125, 150, 175, 200)
@@ -63,7 +65,7 @@ fun CinemaFileInfoDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF141821),
-        title = { Text("File Info", color = Color.White, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.cinema_file_info), color = Color.White, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
@@ -75,7 +77,7 @@ fun CinemaFileInfoDialog(
                 InfoRow("Zoom", "${state.zoomPercent}% (${state.zoomPreset.label})")
                 InfoRow("Duration", CinemaPlayerStateLogic.formatTimeMs(state.durationMs))
                 if (state.audioTracks.isNotEmpty()) {
-                    Text("Audio Streams", color = Color(0xFF9FB4D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.cinema_audio_streams), color = Color(0xFF9FB4D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     state.audioTracks.forEach { t ->
                         Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF1D2330), modifier = Modifier.fillMaxWidth()) {
                             Text(
@@ -88,7 +90,7 @@ fun CinemaFileInfoDialog(
                     }
                 }
                 if (state.subtitleTracks.isNotEmpty()) {
-                    Text("Subtitle Streams", color = Color(0xFF9FB4D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.cinema_subtitle_streams), color = Color(0xFF9FB4D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     state.subtitleTracks.forEach { t ->
                         Surface(shape = RoundedCornerShape(8.dp), color = Color(0xFF1D2330), modifier = Modifier.fillMaxWidth()) {
                             Text(
@@ -102,7 +104,7 @@ fun CinemaFileInfoDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 
@@ -126,7 +128,7 @@ fun CinemaShowLinkQrModal(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = Color(0xFF141821),
-        title = { Text("Show Link", color = Color.White, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.cinema_show_link), color = Color.White, fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -146,7 +148,7 @@ fun CinemaShowLinkQrModal(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cinema_close)) } },
     )
 }
 

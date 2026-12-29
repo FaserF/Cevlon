@@ -233,7 +233,9 @@ async def handle_gemini_live_ws(request: web.Request) -> web.WebSocketResponse:
     if not uid or not is_allowed(uid):
         raise web.HTTPUnauthorized(text="Unauthorized")
 
-    ws = web.WebSocketResponse(heartbeat=25.0)
+    from server.common.aiohttp_bridge import create_ws_response
+
+    ws = create_ws_response(request, heartbeat=25.0)
     await ws.prepare(request)
     active_tier = select_active_voice_tier()
     await ws.send_json({"type": "session.ready", "tier": active_tier["id"], "barge_in": active_tier["barge_in"]})

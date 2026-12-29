@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiFetch, apiJson } from "../api";
+import { downloadBlob } from "../webUtils";
 import type {
   NexScoreActiveSave,
   NexScoreGroup,
@@ -409,13 +410,6 @@ export async function exportVolleyballPdf(match: VolleyballMatchState): Promise<
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const blob = await resp.blob();
   const filename = `volleyball-${match.preset}-${new Date().toISOString().slice(0, 10)}.pdf`;
-  if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function" && typeof document !== "undefined") {
-    const href = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = filename;
-    a.click();
-    window.setTimeout(() => URL.revokeObjectURL(href), 1000);
-  }
+  downloadBlob(blob, filename);
   return { ok: true, filename, blob };
 }

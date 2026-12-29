@@ -1,0 +1,13 @@
+id: switchcraft_ps_health
+name: SwitchCraft Windows Health
+description: Executes a gated PowerShell uptime check on a paired Windows agent.
+scope: hybrid
+enabled: false
+trigger:
+  type: manual
+steps:
+  - id: ps_uptime
+    kind: script_powershell
+    label: Query Windows Uptime
+    code: |
+      (Get-CimInstance Win32_OperatingSystem).LastBootUpTime.ToString("o")

@@ -131,7 +131,7 @@ fun LiveTvEpgTab(
         ) {
             FilterChip(selected = !showDvrTimers && !favoritesOnly, onClick = { showDvrTimers = false; favoritesOnly = false }, label = { Text(stringResource(R.string.cinema_all_channels)) })
             FilterChip(selected = !showDvrTimers && favoritesOnly, onClick = { showDvrTimers = false; favoritesOnly = true }, label = { Text(stringResource(R.string.cinema_favorites)) })
-            FilterChip(selected = showWhatsOnSheet, onClick = { showWhatsOnSheet = true }, label = { Text("What's On") })
+            FilterChip(selected = showWhatsOnSheet, onClick = { showWhatsOnSheet = true }, label = { Text(stringResource(R.string.cinema_whats_on)) })
             FilterChip(selected = showDvrTimers, onClick = { showDvrTimers = true }, label = { Text("DVR (${dvrTimers.size + dvrSeriesTimers.size})") })
             dvrNotice?.let { Text(it, color = CinemaColors.Accent, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }

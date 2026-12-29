@@ -29,6 +29,7 @@ import de.faserf.cinemaproto.sync.WatchPartyRelayV2Client
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.state.DesktopWatchPartyCoordinator
+import de.faserf.desktop.i18n.tr
 
 /** Persistent Watch Party v2 tab wired to live `DesktopMpvHost` without disconnecting on tab switch. */
 @Composable
@@ -48,12 +49,12 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Watch Party v2", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(tr("desk_ui_watch_party_v2"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Text(status, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
                 OutlinedTextField(
                     value = relayUrl,
                     onValueChange = { relayUrl = it },
-                    label = { Text("Relay Server URL (/v2/relay)") },
+                    label = { Text(tr("desk_ui_relay_server_url")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -61,7 +62,7 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
                     OutlinedTextField(
                         value = roomCodeInput,
                         onValueChange = { roomCodeInput = it.uppercase().take(6) },
-                        label = { Text("6-Char Room Code") },
+                        label = { Text(tr("desk_ui_room_code_6")) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -74,7 +75,7 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
                         )
                         val code = c.create(roomCodeInput.ifBlank { WatchPartyRelayV2Client.generateRoomCode() })
                         roomCodeInput = code
-                    }) { Text("Create Room") }
+                    }) { Text(tr("desk_ui_create_room")) }
                     OutlinedButton(enabled = roomCodeInput.length == 6, onClick = {
                         val c = DesktopWatchPartyCoordinator.ensureConnected(
                             relayUrl = relayUrl,
@@ -83,9 +84,9 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
                             httpClient = controller.okHttpClient,
                         )
                         c.join(roomCodeInput)
-                    }) { Text("Join Room") }
+                    }) { Text(tr("desk_ui_join_room")) }
                     if (roomState != null) {
-                        OutlinedButton(onClick = { DesktopWatchPartyCoordinator.disconnect() }) { Text("Leave") }
+                        OutlinedButton(onClick = { DesktopWatchPartyCoordinator.disconnect() }) { Text(tr("desk_ui_leave")) }
                     }
                 }
                 roomState?.let { rs ->
@@ -93,7 +94,7 @@ fun CinemaWatchPartyTab(state: DesktopUiState, controller: DesktopAppController)
                         OutlinedButton(onClick = {
                             val posMs = ((state.playback?.positionSeconds ?: 0.0) * 1000.0).toLong()
                             DesktopWatchPartyCoordinator.broadcastPlayback(if (state.playback?.paused == true) "pause" else "play", posMs)
-                        }) { Text("Sync Current Position") }
+                        }) { Text(tr("desk_ui_sync_position")) }
                         Text("Room ${rs.sessionId} · ${rs.peers.size}/${rs.maxPeers}", color = DesktopColors.TextMuted, modifier = Modifier.align(Alignment.CenterVertically))
                     }
                 }

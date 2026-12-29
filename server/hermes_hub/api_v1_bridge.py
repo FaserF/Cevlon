@@ -407,7 +407,7 @@ async def v1_discovery_bootstrap(_request: web.Request) -> web.Response:
             "omniroute_url": os.getenv("OMNIROUTE_URL", ""),
             "voice_ws_url": f"{base}/api/v1/voice/talker" if base else "/api/v1/voice/talker",
             "events_sse_url": f"{base}/api/v1/events/stream" if base else "/api/v1/events/stream",
-            "plugin_sync_url": f"{base}/api/v1/launcher/plugins/sync" if base else "/api/v1/launcher/plugins/sync",
+            "plugin_sync_url": f"{base}/api/v1/plugins/sync" if base else "/api/v1/plugins/sync",
             "capabilities": [
                 "hermes",
                 "coding",
@@ -431,7 +431,10 @@ async def v1_discovery_bootstrap(_request: web.Request) -> web.Response:
 
 @api_v1_routes.get("/api/v1/events/stream")
 async def v1_events_stream(request: web.Request) -> web.StreamResponse:
-    resp = web.StreamResponse(
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
         status=200,
         headers={"Content-Type": "text/event-stream", "Cache-Control": "no-cache", "Connection": "keep-alive"},
     )

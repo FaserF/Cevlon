@@ -105,7 +105,7 @@ fun CinemaLiveTvEpgTab(state: DesktopUiState, controller: DesktopAppController) 
         if (showDvrTimers) {
             if (timers.isEmpty()) {
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
-                    Text("No scheduled DVR timers. Click Record on any EPG program to schedule one.", modifier = Modifier.padding(20.dp), color = DesktopColors.TextMuted)
+                    Text(tr("desk_ui_no_dvr_timers"), modifier = Modifier.padding(20.dp), color = DesktopColors.TextMuted)
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -194,7 +194,7 @@ fun CinemaLiveTvEpgTab(state: DesktopUiState, controller: DesktopAppController) 
                                                             loadEpg()
                                                         }.onFailure { err -> status = "DVR failed: ${err.message}" }
                                                     }
-                                                }) { Text("Rec") }
+                                                }) { Text(tr("desk_ui_rec")) }
                                             }
                                         }
                                     }

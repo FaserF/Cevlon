@@ -53,6 +53,8 @@ import de.faserf.common.intelligence.FinanceTickerSpec
 import de.faserf.common.news.CustomRssFeed
 import de.faserf.common.news.NewsTopic
 import de.faserf.ecosystem.ha.HaLiveEntity
+import androidx.compose.ui.res.stringResource
+import app.flick.tv.R
 
 /**
  * In-screen Discover+ Studio editor sheet:
@@ -91,7 +93,7 @@ fun DiscoverStudioSheet(
         contentColor = cs.onSurface,
     ) {
         Column(modifier = Modifier.fillMaxWidth().heightIn(min = 420.dp, max = 680.dp).padding(horizontal = 16.dp).padding(bottom = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (german) "Discover+ Studio" else "Discover+ Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(if (german) "Hub Studio" else "Hub Studio", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             TabRow(selectedTabIndex = tab) {
                 tabs.forEachIndexed { idx, title -> Tab(selected = tab == idx, onClick = { tab = idx }, text = { Text(title, maxLines = 1) }) }
             }
@@ -115,6 +117,16 @@ fun DiscoverStudioSheet(
                             Text(if (german) "Alerts automatisch nach oben" else "Boost urgent alerts automatically", style = MaterialTheme.typography.bodyMedium)
                             Switch(checked = cfg.autoContextualBoost, onCheckedChange = { on -> store.updateDiscover { it.copy(autoContextualBoost = on) } })
                         }
+                        Text(
+                            text = "${if (german) "Hintergrund-Deckkraft" else "Backdrop scrim"} · ${(cfg.hubScrimOpacity * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                        androidx.compose.material3.Slider(
+                            value = cfg.hubScrimOpacity,
+                            onValueChange = { v -> store.updateDiscover { it.copy(hubScrimOpacity = v) } },
+                            valueRange = 0.10f..0.85f,
+                        )
                     }
                     items((cfg.moduleOrder + DiscoverModuleId.entries).distinct(), key = { it.name }) { mod ->
                         val active = mod in cfg.enabledModules
@@ -160,7 +172,7 @@ fun DiscoverStudioSheet(
                         Text(if (german) "Custom RSS / Atom Feed" else "Custom RSS / Atom Feed", style = MaterialTheme.typography.labelLarge, color = cs.primary)
                         OutlinedTextField(value = rssNameDraft, onValueChange = { rssNameDraft = it }, label = { Text(if (german) "Name" else "Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = rssUrlDraft, onValueChange = { rssUrlDraft = it }, label = { Text("https://…/feed.xml") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = rssUrlDraft, onValueChange = { rssUrlDraft = it }, label = { Text("https://…/feed.xml") }, singleLine = true, modifier = Modifier.weight(1f)) // i18n-ignore
                             IconButton(onClick = {
                                 val u = rssUrlDraft.trim()
                                 if (u.startsWith("http")) {
@@ -212,7 +224,7 @@ fun DiscoverStudioSheet(
                     item {
                         Text(if (german) "Finanz-Watchlist (z. B. AAPL, VWCE.DE, BTC)" else "Finance Watchlist (e.g. AAPL, VWCE.DE, BTC)", style = MaterialTheme.typography.labelLarge, color = cs.primary)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = tickerDraft, onValueChange = { tickerDraft = it }, label = { Text("Ticker / Crypto") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = tickerDraft, onValueChange = { tickerDraft = it }, label = { Text(stringResource(R.string.discover_ticker_crypto)) }, singleLine = true, modifier = Modifier.weight(1f))
                             IconButton(onClick = {
                                 val sym = tickerDraft.trim().uppercase()
                                 if (sym.isNotBlank()) { store.updateDiscover { it.copy(financeTickers = (it.financeTickers + FinanceTickerSpec(sym)).distinctBy { s -> s.symbol }) }; tickerDraft = "" }
@@ -228,9 +240,9 @@ fun DiscoverStudioSheet(
                     item {
                         Text(if (german) "Custom REST/JSON Statuskarte" else "Custom REST/JSON Status Card", style = MaterialTheme.typography.labelLarge, color = cs.primary)
                         OutlinedTextField(value = apiTitleDraft, onValueChange = { apiTitleDraft = it }, label = { Text(if (german) "Titel" else "Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                        OutlinedTextField(value = apiUrlDraft, onValueChange = { apiUrlDraft = it }, label = { Text("https://…/status.json") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        OutlinedTextField(value = apiUrlDraft, onValueChange = { apiUrlDraft = it }, label = { Text("https://…/status.json") }, singleLine = true, modifier = Modifier.fillMaxWidth()) // i18n-ignore
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(value = apiPathDraft, onValueChange = { apiPathDraft = it }, label = { Text("JSON Path (e.g. stats.ok)") }, singleLine = true, modifier = Modifier.weight(1f))
+                            OutlinedTextField(value = apiPathDraft, onValueChange = { apiPathDraft = it }, label = { Text(stringResource(R.string.discover_json_path_label)) }, singleLine = true, modifier = Modifier.weight(1f))
                             IconButton(onClick = {
                                 if (apiUrlDraft.startsWith("http")) {
                                     store.updateDiscover { it.copy(customApiCards = it.customApiCards + CustomApiCardSpec("api_${System.currentTimeMillis()}", apiTitleDraft.ifBlank { "API" }.trim(), apiUrlDraft.trim(), valuePath = apiPathDraft.trim())) }

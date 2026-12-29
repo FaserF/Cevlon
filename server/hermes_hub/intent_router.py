@@ -272,17 +272,6 @@ async def get_predictive_context(query: str) -> dict[str, Any]:
 
     async def _fetch_vector_rag() -> list[Any]:
         rag_hits = await upstream.search_memory(query, limit=2)
-        if not rag_hits:
-            from personal.hermes.scripts.rag_pipeline import get_db, hybrid_search
-
-            def _sync_rag() -> list[Any]:
-                conn = get_db()
-                try:
-                    return hybrid_search(conn, query, limit=2)
-                finally:
-                    conn.close()
-
-            rag_hits = await asyncio.to_thread(_sync_rag)
         return rag_hits or []
 
     sh_res, tel_res, rag_res = await asyncio.gather(

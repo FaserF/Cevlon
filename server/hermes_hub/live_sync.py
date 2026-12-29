@@ -179,7 +179,9 @@ async def api_sync_ws(request: web.Request) -> web.StreamResponse:
     except ValueError:
         since_seq = 0
 
-    ws = web.WebSocketResponse(heartbeat=30.0, max_msg_size=4 * 1024**2)
+    from server.common.aiohttp_bridge import create_ws_response
+
+    ws = create_ws_response(request, heartbeat=30.0, max_msg_size=4 * 1024**2)
     await ws.prepare(request)
 
     conn_key = f"{device_id}:{uuid.uuid4().hex[:6]}"

@@ -37,6 +37,7 @@ class SystemAndPlayUpdater(
     private val onProgress: (ManagedUpdateItem) -> Unit,
 ) {
     private val storeSource by lazy { HybridStoreSource(http) }
+    @Volatile private var lastLauncherPlugins: ManagedUpdateItem? = null
 
     private fun devId(): String = configStore.current.deviceId
     private fun devName(): String = configStore.current.deviceName
@@ -180,6 +181,7 @@ class SystemAndPlayUpdater(
             installedVersionCode = code,
             latestVersion = latest,
             hasUpdate = newer,
+            changelogMarkdown = if (newer) "Google Play Store v$latest available (installed: ${ver.ifBlank { "unknown" }})" else "",
             manualFallbackUrl = lookup?.manualFallbackUrl.orEmpty(),
             releaseUrl = lookup?.manualFallbackUrl.orEmpty(),
             error = lookupErr,
@@ -408,7 +410,7 @@ class SystemAndPlayUpdater(
             )
         }
         runCatching {
-            val req = buildMediaHubRequest("${cfg.mediaHubUrl.trimEnd('/')}/api/v1/extensions", cfg.mediaHubToken)
+            val req = buildMediaHubRequest("${cfg.mediaHubUrl.trimEnd('/')}/api/v1/plugins", cfg.mediaHubToken)
                 .build()
             http.newCall(req).execute().use { resp ->
                 if (resp.code == 401 || resp.code == 403) {
@@ -418,42 +420,36 @@ class SystemAndPlayUpdater(
                 extensionsAuthBackoffUntil.remove(hubAuthKey)
                 if (!resp.isSuccessful) error("HTTP ${resp.code}")
                 val body = resp.body?.string().orEmpty()
-                val arr = runCatching { JSONObject(body).optJSONArray("extensions") }.getOrNull()
-                val total = arr?.length() ?: 0
-                val updates = (0 until total).count { i ->
+                val parsed = runCatching { JSONObject(body) }.getOrNull()
+                val extArr = parsed?.optJSONArray("extensions")
+                val pluginsArr = parsed?.optJSONArray("plugins")
+                val extCount = extArr?.length() ?: 0
+                val pluginsCount = pluginsArr?.length() ?: 0
+                val total = extCount + pluginsCount
+                fun countUpdates(arr: org.json.JSONArray?): Int = (0 until (arr?.length() ?: 0)).count { i ->
                     val ext = arr?.optJSONObject(i) ?: return@count false
                     ext.optBoolean("update_available", false) || ext.optJSONObject("pending_update") != null
                 }
-                ManagedUpdateItem(
-                    id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS,
-                    deviceId = devId(),
-                    deviceName = devName(),
-                    title = "Launcher & Audio Plugins",
-                    subtitle = "$total extension(s) on Media Hub",
-                    kind = UpdateTargetKind.LAUNCHER_PLUGINS,
-                    categoryId = UpdateCategoryIds.PLUGINS,
-                    sourceLabel = "Media Hub API",
-                    detectionState = DetectionState.DETECTED,
-                    installedVersion = "$total installed",
-                    latestVersion = if (updates > 0) "$updates update(s)" else "$total installed",
-                    hasUpdate = updates > 0,
-                    updatedAtMs = System.currentTimeMillis(),
+                val updates = countUpdates(extArr) + countUpdates(pluginsArr)
+                val item = ManagedUpdateItem(
+                    id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS, deviceId = devId(), deviceName = devName(),
+                    title = "Launcher & Audio Plugins", subtitle = "$total plugin(s) on Media Hub",
+                    kind = UpdateTargetKind.LAUNCHER_PLUGINS, categoryId = UpdateCategoryIds.PLUGINS,
+                    sourceLabel = "Media Hub API", detectionState = DetectionState.DETECTED,
+                    installedVersion = "$total installed", latestVersion = if (updates > 0) "$updates update(s)" else "$total installed",
+                    hasUpdate = updates > 0, updatedAtMs = System.currentTimeMillis(),
                 )
+                lastLauncherPlugins = item
+                item
             }
         }.getOrElse { err ->
-            ManagedUpdateItem(
-                id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS,
-                deviceId = devId(),
-                deviceName = devName(),
-                title = "Launcher & Audio Plugins",
-                subtitle = "Media Hub extension check failed",
-                kind = UpdateTargetKind.LAUNCHER_PLUGINS,
-                categoryId = UpdateCategoryIds.PLUGINS,
-                sourceLabel = "Media Hub API",
-                detectionState = DetectionState.DETECTED,
-                error = err.message.orEmpty(),
-                updatedAtMs = System.currentTimeMillis(),
-            )
+            val prev = lastLauncherPlugins
+            (prev ?: ManagedUpdateItem(
+                id = BuiltInUpdateCatalog.ID_LAUNCHER_PLUGINS, deviceId = devId(), deviceName = devName(),
+                title = "Launcher & Audio Plugins", subtitle = "Media Hub extension check failed",
+                kind = UpdateTargetKind.LAUNCHER_PLUGINS, categoryId = UpdateCategoryIds.PLUGINS,
+                sourceLabel = "Media Hub API", detectionState = DetectionState.DETECTED,
+            )).copy(subtitle = "Media Hub check failed: ${err.message.orEmpty()}", error = err.message.orEmpty(), updatedAtMs = System.currentTimeMillis())
         }
     }
 
@@ -462,7 +458,7 @@ class SystemAndPlayUpdater(
         if (!cfg.mediaHubConfigured) return@withContext
         onProgress(current.copy(phase = InstallPhase.INSTALLING, progressPct = 40))
         runCatching {
-            val req = buildMediaHubRequest("${cfg.mediaHubUrl.trimEnd('/')}/api/v1/extensions/update-all", cfg.mediaHubToken)
+            val req = buildMediaHubRequest("${cfg.mediaHubUrl.trimEnd('/')}/api/v1/plugins/sync", cfg.mediaHubToken)
                 .post("{}".toRequestBody("application/json".toMediaType()))
                 .build()
             http.newCall(req).execute().use { resp ->

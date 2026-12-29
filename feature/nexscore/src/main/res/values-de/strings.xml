@@ -2,7 +2,7 @@
     <string name="nexscore_title">NexScore</string>
     <string name="nexscore_subtitle">Spielstände, Digitale KI-Spiele, Party-Decks &amp; Sudoku</string>
     <string name="nexscore_disabled_title">NexScore-Plugin deaktiviert</string>
-    <string name="nexscore_disabled_body">Aktiviere das optionale NexScore-Plugin im Store oder wechsle zum FaserF-Standard-Preset, um die Spiele zu öffnen.</string>
+    <string name="nexscore_disabled_body">Aktiviere das optionale NexScore-Plugin im Store oder wechsle zum Cevlon-Standard-Preset, um die Spiele zu öffnen.</string>
     <string name="nexscore_tab_hub">Übersicht</string>
     <string name="nexscore_tab_players">Spieler</string>
     <string name="nexscore_tab_history">Verlauf</string>

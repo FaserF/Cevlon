@@ -106,6 +106,22 @@ class UniversalHandoffCoordinator(
     private val _nfcWriterTarget = MutableStateFlow<NfcWriterTarget?>(null)
     val nfcWriterTarget: StateFlow<NfcWriterTarget?> = _nfcWriterTarget.asStateFlow()
 
+    private val _proactiveSuggestion = MutableStateFlow<ProactiveHandoffSuggestion?>(null)
+    val proactiveSuggestion: StateFlow<ProactiveHandoffSuggestion?> = _proactiveSuggestion.asStateFlow()
+    private val dismissedSuggestionIds = ConcurrentHashMap.newKeySet<String>()
+
+    @Volatile
+    var onIncomingMediaHandoff: ((UniversalHandoffPayload) -> Unit)? = null
+
+    fun publishProactiveSuggestion(suggestion: ProactiveHandoffSuggestion?) {
+        _proactiveSuggestion.value = suggestion?.takeIf { it.id !in dismissedSuggestionIds }
+    }
+
+    fun dismissProactiveSuggestion(id: String) {
+        dismissedSuggestionIds.add(id)
+        if (_proactiveSuggestion.value?.id == id) _proactiveSuggestion.value = null
+    }
+
     val clipboardHistory: StateFlow<List<ClipboardEntry>> = clipboardService.history
     val localDeviceId: String get() = configStore.current.deviceId
     val localDeviceName: String get() = configStore.current.deviceName
@@ -361,15 +377,50 @@ class UniversalHandoffCoordinator(
                     }
                     is ServerHandoffEvent.TogetherSynced -> _togetherRoom.value = event.state
                     is ServerHandoffEvent.HandoffReceived -> {
-                        val appId = event.raw.optString("virtual_app_id")
-                        if (appId.isNotBlank()) {
+                        val nested = event.raw.optJSONObject("payload") ?: event.raw
+                        val kindRaw = nested.optString("kind").ifBlank { event.raw.optString("kind") }.lowercase()
+                        val appId = nested.optString("virtual_app_id").ifBlank { event.raw.optString("virtual_app_id") }
+                        if (appId.isNotBlank() && (kindRaw.isBlank() || kindRaw == "virtual_app")) {
                             _virtualAppSyncBanner.value = VirtualAppSyncBanner(
                                 appId = appId,
-                                title = event.raw.optString("title", appId),
-                                route = event.raw.optString("virtual_app_route").takeIf { it.isNotBlank() },
-                                stateJson = event.raw.optString("virtual_app_state_json").takeIf { it.isNotBlank() },
+                                title = nested.optString("title", appId),
+                                route = nested.optString("virtual_app_route").takeIf { it.isNotBlank() },
+                                stateJson = nested.optString("virtual_app_state_json").takeIf { it.isNotBlank() },
                                 sourceDeviceName = event.raw.optString("source_device_name"),
                             )
+                        } else {
+                            val resolvedKind = when (kindRaw) {
+                                "video_cinema", "cinema_video", "cinema", "movie", "episode" -> HandoffContentKind.CINEMA_VIDEO
+                                "video_youtube", "youtube", "video" -> HandoffContentKind.VIDEO_YOUTUBE
+                                "live_tv" -> HandoffContentKind.LIVE_TV
+                                "web_url" -> HandoffContentKind.WEB_URL
+                                else -> HandoffContentKind.MUSIC_AUDIO
+                            }
+                            val payload = UniversalHandoffPayload(
+                                kind = resolvedKind,
+                                title = nested.optString("title").ifBlank { event.raw.optString("title") },
+                                subtitle = nested.optString("subtitle"),
+                                streamUrl = nested.optString("stream_url"),
+                                itemId = nested.optString("item_id").takeIf { it.isNotBlank() },
+                                videoId = nested.optString("video_id").takeIf { it.isNotBlank() },
+                                artworkUrl = nested.optString("artwork_url"),
+                                positionMs = nested.optLong("position_ms", event.raw.optLong("position_ms", 0L)),
+                                durationMs = nested.optLong("duration_ms", 0L),
+                                isPlaying = nested.optBoolean("is_playing", true),
+                                webUrl = nested.optString("web_url").takeIf { it.isNotBlank() },
+                                pullFromDeviceId = event.raw.optString("source_device").takeIf { it.isNotBlank() },
+                            )
+                            de.faserf.hamqtt.dnd.CevlonDndCoordinator.handoffVolumeCapPctOrNull()?.let { capPct ->
+                                val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+                                am?.let { audio ->
+                                    val max = audio.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+                                    val maxSafe = (max * capPct) / 100
+                                    if (audio.getStreamVolume(android.media.AudioManager.STREAM_MUSIC) > maxSafe) {
+                                        audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, maxSafe, 0)
+                                    }
+                                }
+                            }
+                            onIncomingMediaHandoff?.invoke(payload)
                         }
                     }
                     is ServerHandoffEvent.HandoffAck -> {

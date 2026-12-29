@@ -1,0 +1,52 @@
+slug: timers-alarms
+name: Timers & Alarms
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Unified household timers and recurring alarms controller backed by Cevlon Hub persistent storage."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/timers-alarms"
+kind: system_feature
+category: productivity
+integration_type: core_system
+iot_class: local_push
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:timers-alarms"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - settings_panel
+permissions: []
+allowed_domains: []
+system_component:
+  initialization_order: 65
+  required_for_startup: false
+  system_dependencies:
+    - diagnostics
+entities:
+  - "sensor.cevlon_active_timers: Number of currently running timers"
+  - "sensor.cevlon_next_alarm: Next scheduled alarm timestamp or label"
+actions:
+  timers.start: "Start a named countdown timer (fields: label: str, duration_seconds: int)"
+  timers.cancel: "Cancel a running timer (fields: timer_id: str)"
+  alarms.set: "Create or update an alarm (fields: label: str, time_hhmm: str, days?: list)"
+  alarms.snooze: "Snooze an alarm (fields: alarm_id: str, minutes?: int)"
+events:
+  - cevlon.timer_finished
+  - cevlon.alarm_triggered
+options:
+  enabled: true
+  default_snooze_minutes: 9
+schema:
+  enabled: bool
+  default_snooze_minutes: int
+secrets: []

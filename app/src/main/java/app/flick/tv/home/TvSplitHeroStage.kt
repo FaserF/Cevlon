@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -29,14 +31,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import app.flick.tv.media.ResolvedMediaArtwork
+import app.flick.tv.media.SmartMediaArtworkImage
 import app.flick.tv.media.UnifiedMediaActions
-import coil.compose.AsyncImage
+import app.flick.tv.media.accentColorOrDefault
+import app.flick.tv.media.rememberSmartMediaArtwork
+import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.common.SeerrWallpaperItem
 import de.faserf.designsystem.media.FaserfHeroNowPlayingCard
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
+import de.faserf.hamqtt.LauncherNotificationListenerService
 import de.faserf.wallpaperstyle.MediaSessionRetentionPolicy
 import kotlinx.coroutines.delay
 
@@ -64,8 +72,14 @@ internal fun TvSplitHeroStage(
     modifier: Modifier = Modifier,
 ) {
     val showMedia = envelope.isActive && mediaActions != null
+    val context = LocalContext.current
+    val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsStateWithLifecycle()
+    val systemMedia by LauncherNotificationListenerService.media.collectAsStateWithLifecycle()
+    val resolvedArtwork = rememberSmartMediaArtwork(envelope, ecoCfg, systemMedia.artworkBitmap)
     val livePosMs = rememberLivePlaybackPositionMs(envelope)
-    val accent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
+    val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
+    val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
+    val mediaPlayRequester = remember { FocusRequester() }
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -86,13 +100,17 @@ internal fun TvSplitHeroStage(
                     onSkipPrevious = mediaActions.onSkipPrevious,
                     onSkipNext = mediaActions.onSkipNext,
                     onDismiss = mediaActions.onDismiss,
+                    onSeekDelta = mediaActions.onSeekDelta,
+                    onCycleSpeed = mediaActions.onCycleSpeed,
+                    onOpenHandoff = mediaActions.onOpenHandoff,
+                    onSwitchAudioVideo = mediaActions.onSwitchAudioVideo,
                     cardHeight = cardHeight,
                     compact = false,
                     accentColor = accent,
                     livePositionMs = livePosMs,
-                    backdropSlot = heroCardBackdropSlot(envelope),
-                    artworkSlot = heroCardArtworkSlot(envelope),
-                    playFocusModifier = mediaCardPlayFocusModifier,
+                    backdropSlot = heroCardBackdropSlot(resolvedArtwork),
+                    artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
+                    playFocusModifier = mediaCardPlayFocusModifier.focusRequester(mediaPlayRequester),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -106,6 +124,7 @@ internal fun TvSplitHeroStage(
             onStep = onStep,
             onOpenDetail = onOpenDetail,
             onHeroFocusChanged = onHeroFocusChanged,
+            onEscapeLeft = if (showMedia) { { runCatching { mediaPlayRequester.requestFocus() }.isSuccess } } else null,
             modifier = Modifier.weight(if (showMedia) 0.64f else 1f).then(heroModifier),
         )
     }
@@ -123,8 +142,13 @@ internal fun TvInlineContinueMediaCard(
     cardHeight: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsStateWithLifecycle()
+    val systemMedia by LauncherNotificationListenerService.media.collectAsStateWithLifecycle()
+    val resolvedArtwork = rememberSmartMediaArtwork(envelope, ecoCfg, systemMedia.artworkBitmap)
     val livePosMs = rememberLivePlaybackPositionMs(envelope)
-    val accent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
+    val fallbackAccent = remember(envelope.source, envelope.packageName) { mediaAccentColor(envelope) }
+    val accent = remember(resolvedArtwork.accentArgb, fallbackAccent) { resolvedArtwork.accentColorOrDefault(fallbackAccent) }
     FaserfHeroNowPlayingCard(
         envelope = envelope,
         onOpenPlayer = mediaActions.onOpenPlayer,
@@ -132,12 +156,16 @@ internal fun TvInlineContinueMediaCard(
         onSkipPrevious = mediaActions.onSkipPrevious,
         onSkipNext = mediaActions.onSkipNext,
         onDismiss = mediaActions.onDismiss,
+        onSeekDelta = mediaActions.onSeekDelta,
+        onCycleSpeed = mediaActions.onCycleSpeed,
+        onOpenHandoff = mediaActions.onOpenHandoff,
+        onSwitchAudioVideo = mediaActions.onSwitchAudioVideo,
         cardHeight = cardHeight,
         compact = true,
         accentColor = accent,
         livePositionMs = livePosMs,
-        backdropSlot = heroCardBackdropSlot(envelope),
-        artworkSlot = heroCardArtworkSlot(envelope),
+        backdropSlot = heroCardBackdropSlot(resolvedArtwork),
+        artworkSlot = heroCardArtworkSlot(resolvedArtwork, envelope.title),
         playFocusModifier = modifier,
         modifier = Modifier.width((cardWidth * 1.32f).coerceAtLeast(228.dp)),
     )
@@ -168,28 +196,27 @@ private fun rememberLivePlaybackPositionMs(envelope: NowPlayingEnvelope): Long {
     return livePosMs
 }
 
-private fun heroCardBackdropSlot(envelope: NowPlayingEnvelope): (@Composable () -> Unit)? {
-    val url = envelope.artworkUrl.takeIf { it.isNotBlank() && DeniedArtworkAuthorities.isAllowed(it) } ?: return null
+private fun heroCardBackdropSlot(artwork: ResolvedMediaArtwork): (@Composable () -> Unit)? {
+    if (!artwork.hasArtwork) return null
     return {
-        AsyncImage(
-            model = url,
+        SmartMediaArtworkImage(
+            artwork = artwork,
             contentDescription = null,
-            contentScale = ContentScale.Crop,
+            alpha = 0.72f,
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = 0.42f }
-                .blur(18.dp),
+                .graphicsLayer { alpha = 0.72f }
+                .blur(10.dp),
         )
     }
 }
 
-private fun heroCardArtworkSlot(envelope: NowPlayingEnvelope): (@Composable () -> Unit)? {
-    val url = envelope.artworkUrl.takeIf { it.isNotBlank() && DeniedArtworkAuthorities.isAllowed(it) } ?: return null
+private fun heroCardArtworkSlot(artwork: ResolvedMediaArtwork, title: String): (@Composable () -> Unit)? {
+    if (!artwork.hasArtwork) return null
     return {
-        AsyncImage(
-            model = url,
-            contentDescription = envelope.title,
-            contentScale = ContentScale.Crop,
+        SmartMediaArtworkImage(
+            artwork = artwork,
+            contentDescription = title,
             modifier = Modifier.fillMaxSize(),
         )
     }

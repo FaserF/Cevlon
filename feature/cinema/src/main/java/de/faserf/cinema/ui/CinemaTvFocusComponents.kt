@@ -201,8 +201,10 @@ fun CinemaTvActionChip(
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
     ) {
+        val fg = androidx.tv.material3.LocalContentColor.current
         Text(
             text = label,
+            color = fg,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
@@ -234,12 +236,13 @@ fun CinemaTvButton(
         ),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.06f),
     ) {
+        val fg = androidx.tv.material3.LocalContentColor.current
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(label, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(label, color = fg, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

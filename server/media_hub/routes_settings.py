@@ -14,6 +14,7 @@ from .auth import AuthPrincipal, require_principal
 _LOGGER = logging.getLogger("media_hub.routes_settings")
 
 ALLOWED_RUNTIME_KEYS = {
+    "features",
     # Appearance & UX
     "amoled_mode",
     "accent_color",
@@ -23,6 +24,9 @@ ALLOWED_RUNTIME_KEYS = {
     "animation_intensity",
     "default_tab",
     "language",
+    "tv_inline_preview_enabled",
+    "tv_inline_preview_dwell_mode",
+    "tv_inline_preview_max_height",
     # Playback & Audio
     "audio_format",
     "audio_bitrate",
@@ -52,6 +56,20 @@ ALLOWED_RUNTIME_KEYS = {
     # AI Music (non-secret settings only; API key lives in ProviderVault)
     "omniroute_url",
     "omniroute_model",
+    # Cast-Only & Native Virtual App Connect Defaults
+    "cast_only_mode",
+    "enable_spotify_connect",
+    "enable_youtube_lounge",
+    "enable_dlna_dmr",
+    "enable_airplay",
+    "enable_screen_mirror",
+    "youtube_target_app",
+    "spotify_target_app",
+    "dlna_target_app",
+    "shorts_target_app",
+    "return_to_ambient_on_stop_sec",
+    "return_to_ambient_on_pause_sec",
+    "show_youtube_code_on_ambient",
 }
 
 
@@ -65,6 +83,10 @@ def load_runtime_settings(data_dir: Path, options: dict[str, Any]) -> dict[str, 
         "density": "comfortable",
         "default_tab": "home",
         "language": "en",
+        "features": dict(options.get("features") or {}) if isinstance(options.get("features"), dict) else {},
+        "tv_inline_preview_enabled": bool(options.get("tv_inline_preview_enabled", False)),
+        "tv_inline_preview_dwell_mode": str(options.get("tv_inline_preview_dwell_mode") or "normal"),
+        "tv_inline_preview_max_height": int(options.get("tv_inline_preview_max_height") or 720),
         "audio_format": str(options.get("audio_format") or "flac"),
         "audio_bitrate": str(options.get("audio_bitrate") or "320k"),
         "crossfade_s": 4,
@@ -90,6 +112,19 @@ def load_runtime_settings(data_dir: Path, options: dict[str, Any]) -> dict[str, 
         "allowed_cli_commands": list(options.get("allowed_cli_commands") or []),
         "omniroute_url": str(options.get("omniroute_url") or "").strip().rstrip("/"),
         "omniroute_model": str(options.get("omniroute_model") or "auto/fast").strip() or "auto/fast",
+        "cast_only_mode": bool(options.get("cast_only_mode", False)),
+        "enable_spotify_connect": bool(options.get("enable_spotify_connect", True)),
+        "enable_youtube_lounge": bool(options.get("enable_youtube_lounge", True)),
+        "enable_dlna_dmr": bool(options.get("enable_dlna_dmr", True)),
+        "enable_airplay": bool(options.get("enable_airplay", False)),
+        "enable_screen_mirror": bool(options.get("enable_screen_mirror", True)),
+        "youtube_target_app": str(options.get("youtube_target_app") or "video_hub"),
+        "spotify_target_app": str(options.get("spotify_target_app") or "music_hub"),
+        "dlna_target_app": str(options.get("dlna_target_app") or "auto"),
+        "shorts_target_app": str(options.get("shorts_target_app") or "shorts_hub"),
+        "return_to_ambient_on_stop_sec": int(options.get("return_to_ambient_on_stop_sec", 30)),
+        "return_to_ambient_on_pause_sec": int(options.get("return_to_ambient_on_pause_sec", 300)),
+        "show_youtube_code_on_ambient": bool(options.get("show_youtube_code_on_ambient", False)),
     }
     for fname in ("runtime_settings.json", "ui_settings.json"):
         path = data_dir / fname
@@ -187,14 +222,12 @@ def build_settings_router(state: Any, get_user: Any, get_admin: Any) -> APIRoute
         enabled = bool(payload.get("enabled"))
         features = dict(state.ui_prefs.get("features") or {}) if isinstance(state.ui_prefs.get("features"), dict) else {}
         features[feature] = enabled
-        state.ui_prefs["features"] = features
-        target = state.data_dir / "runtime_settings.json" if hasattr(state, "data_dir") else None
-        if target is not None:
-            try:
-                target.parent.mkdir(parents=True, exist_ok=True)
-                target.write_text(json.dumps(state.ui_prefs, indent=2), encoding="utf-8")
-            except OSError as exc:
-                _LOGGER.warning("Could not persist feature flag %s: %s", feature, exc)
+        if hasattr(state, "save_ui_prefs"):
+            state.save_ui_prefs({"features": features})
+        elif hasattr(state, "data_dir"):
+            apply_runtime_settings(state, {"features": features}, Path(state.data_dir))
+        else:
+            state.ui_prefs["features"] = features
         return {"ok": True, "feature": feature, "enabled": enabled, "features": features}
 
     return router

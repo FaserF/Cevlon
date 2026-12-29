@@ -79,7 +79,10 @@ async def _serve_sse_stream(request: web.Request) -> web.StreamResponse:
     queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue(maxsize=128)
     _SSE_SUBSCRIBERS[str(uid)].add(queue)
 
-    resp = web.StreamResponse(
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
         status=200,
         headers={
             "Content-Type": "text/event-stream; charset=utf-8",

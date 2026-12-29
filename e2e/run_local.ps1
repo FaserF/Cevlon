@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 <#
 .SYNOPSIS
-    Local E2E test runner for SmartHome Launcher (mock, docker, or live via Infisical).
+    Local E2E test runner for Cevlon (mock, docker, or live via Infisical).
 .DESCRIPTION
     Executes faserf-ctl E2E flows across common, desktop, and android suites.
     In live profile, ignores Spotify (FASERF_E2E_SKIP_SPOTIFY=true), uses the

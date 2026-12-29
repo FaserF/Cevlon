@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { describe, expect, it } from "vitest";
 import { buildSidebarNavGroups } from "../lib/appNavBuilder";
-import { UNIFIED_WEB_SETTINGS_GROUPS, classifyLegacySectionId } from "../lib/faserfCoreBridge";
+import { UNIFIED_WEB_SETTINGS_GROUPS, classifyLegacySectionId } from "@faserf/ui-core";
 import { ECOSYSTEM_LOOKS, applyTheme, readStoredSpatialDepth } from "../lib/theme";
 
 const t = (key: string) => key;

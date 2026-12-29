@@ -54,6 +54,8 @@ import de.faserf.designsystem.media.FaserfSquareCoverCard
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
 import de.faserf.designsystem.tokens.FaserfDarkColors
 import de.faserf.mediacore.sync.PlaybackTrack
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 
 data class MusicArtistDetail(
     val id: String,
@@ -164,7 +166,7 @@ fun MusicArtistDetailView(
                                 modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(999.dp), accent = Color.White) else it },
                             ) {
                                 Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(18.dp))
-                                Text("Play", fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
+                                Text(stringResource(R.string.mediahub_play), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 4.dp))
                             }
                             OutlinedButton(
                                 onClick = {
@@ -175,7 +177,7 @@ fun MusicArtistDetailView(
                                 modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(999.dp)) else it },
                             ) {
                                 Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(16.dp))
-                                Text("Shuffle", modifier = Modifier.padding(start = 4.dp))
+                                Text(stringResource(R.string.mediahub_shuffle), modifier = Modifier.padding(start = 4.dp))
                             }
                             OutlinedButton(
                                 onClick = onStartRadio,
@@ -183,7 +185,7 @@ fun MusicArtistDetailView(
                                 modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(999.dp)) else it },
                             ) {
                                 Icon(Icons.Rounded.Radio, null, modifier = Modifier.size(16.dp))
-                                Text("Radio", modifier = Modifier.padding(start = 4.dp))
+                                Text(stringResource(R.string.mediahub_radio), modifier = Modifier.padding(start = 4.dp))
                             }
                         }
                     }

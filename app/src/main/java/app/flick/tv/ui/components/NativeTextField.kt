@@ -19,8 +19,15 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreInterceptKeyBeforeSoftKeyboard
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
+import de.faserf.designsystem.motion.EmptyBackspaceImeInterceptor
+import de.faserf.designsystem.motion.emptyBackspaceKeyDetector
+import de.faserf.designsystem.motion.rejectShake
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.designsystem.motion.rememberRejectShakeState
+import de.faserf.settingsui.sound.SoundCue
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -53,39 +60,59 @@ internal fun NativeTextField(label: String, value: String, onValueChange: (Strin
         onClick = { draft = value; editing = true })
     if (editing) TvDialog(label, onDismiss = { close() }) {
         val keyboard = LocalSoftwareKeyboardController.current
+        val context = LocalContext.current
+        val soundSurface = LocalLauncherSoundSurface.current
+        val motionMode = rememberEffectiveMotionMode()
+        val shakeState = rememberRejectShakeState()
+        val triggerReject: () -> Unit = {
+            shakeState.trigger(motionMode)
+            if (soundSurface.allowsLauncherSound) {
+                LauncherSoundscapeHost.play(context, SoundCue.REJECT_THUD, soundSurface)
+            }
+        }
         val backPress = remember { RemotePress() }
         DisposableEffect(keyboard) { onDispose { keyboard?.hide() } }
         var focused by remember { mutableStateOf(false) }
         fun save() { keyboard?.hide(); onValueChange(draft); close() }
         val shape = RoundedCornerShape(TvLayout.RowRadius)
-        BasicTextField(
-            value = draft, onValueChange = { draft = it }, singleLine = true,
-            visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = when { numeric -> KeyboardType.NumberPassword; secret -> KeyboardType.Password; else -> keyboardType },
-                imeAction = imeAction,
-            ),
-            keyboardActions = KeyboardActions(onDone = { save() }, onSearch = { save() }),
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = FlickColors.Foreground),
-            cursorBrush = SolidColor(FlickColors.Foreground),
-            modifier = Modifier.semantics { contentDescription = label }.fillMaxWidth()
-                .onPreInterceptKeyBeforeSoftKeyboard { event ->
-                    if (event.nativeKeyEvent.keyCode != android.view.KeyEvent.KEYCODE_BACK) false
-                    else {
-                        if (event.type == KeyEventType.KeyDown) backPress.down(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.repeatCount)
-                        if (event.type == KeyEventType.KeyUp && backPress.up(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.isCanceled) == RemotePress.Release.Click) {
-                            // Back cancels this editor as one action, including its input session.
-                            keyboard?.hide()
-                            close()
+        EmptyBackspaceImeInterceptor(
+            isEmpty = { draft.isEmpty() },
+            onEmptyBackspace = triggerReject,
+        ) {
+            BasicTextField(
+                value = draft, onValueChange = { draft = it }, singleLine = true,
+                visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = when { numeric -> KeyboardType.NumberPassword; secret -> KeyboardType.Password; else -> keyboardType },
+                    imeAction = imeAction,
+                ),
+                keyboardActions = KeyboardActions(onDone = { save() }, onSearch = { save() }),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = FlickColors.Foreground),
+                cursorBrush = SolidColor(FlickColors.Foreground),
+                modifier = Modifier.semantics { contentDescription = label }.fillMaxWidth()
+                    .rejectShake(shakeState, motionMode)
+                    .emptyBackspaceKeyDetector(
+                        isEmpty = { draft.isEmpty() },
+                        onEmptyBackspace = triggerReject,
+                    )
+                    .onPreInterceptKeyBeforeSoftKeyboard { event ->
+                        if (event.nativeKeyEvent.keyCode != android.view.KeyEvent.KEYCODE_BACK) false
+                        else {
+                            if (event.type == KeyEventType.KeyDown) backPress.down(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.repeatCount)
+                            if (event.type == KeyEventType.KeyUp && backPress.up(event.nativeKeyEvent.keyCode, event.nativeKeyEvent.isCanceled) == RemotePress.Release.Click) {
+                                // Back cancels this editor as one action, including its input session.
+                                keyboard?.hide()
+                                close()
+                            }
+                            true
                         }
-                        true
                     }
-                }
-                .onFocusChanged { focused = it.isFocused }
-                .background(FlickColors.Surface, shape)
-                .border(if (focused) 2.dp else 1.dp, if (focused) FlickColors.Foreground else FlickColors.Secondary, shape)
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-        )
+                    .onFocusChanged { focused = it.isFocused }
+                    .background(FlickColors.Surface, shape)
+                    .border(if (focused) 2.dp else 1.dp, if (focused) FlickColors.Foreground else FlickColors.Secondary, shape)
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            )
+        }
         TvSettingRow(if (imeAction == ImeAction.Search) "Search" else "Done", onClick = { save() })
         TvSettingRow("Cancel", onClick = { keyboard?.hide(); close() })
     }

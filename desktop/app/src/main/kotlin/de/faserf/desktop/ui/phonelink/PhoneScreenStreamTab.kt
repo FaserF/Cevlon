@@ -268,7 +268,7 @@ fun PhoneScreenStreamTab(
             TooltipIconButton(Icons.Default.ArrowDownward, "D-Pad Down", { scope.launch { client.sendRpc("ui_key", JSONObject().put("key", "DPAD_DOWN")) } })
             TooltipIconButton(Icons.Default.ArrowForward, "D-Pad Right", { scope.launch { client.sendRpc("ui_key", JSONObject().put("key", "DPAD_RIGHT")) } })
             OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { scope.launch { client.sendRpc("ui_key", JSONObject().put("key", "DPAD_CENTER")) } }) { Text("OK") }
-            OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { scope.launch { client.sendRpc("ui_key", JSONObject().put("key", "ENTER")) } }) { Text("Enter") }
+            OutlinedButton(modifier = Modifier.faserfPointerHand(), onClick = { scope.launch { client.sendRpc("ui_key", JSONObject().put("key", "ENTER")) } }) { Text(tr("desk_ui_enter")) }
             if (gestureNote.isNotBlank()) {
                 Text(gestureNote, style = MaterialTheme.typography.labelSmall, color = palette.textMuted)
             }

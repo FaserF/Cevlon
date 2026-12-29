@@ -104,86 +104,20 @@ jobs:
           fi
 
   build-windows-e2e:
-    if: ${{ inputs.run_desktop != false && inputs.installer_artifact_name == '' }}
-    runs-on: windows-latest
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          path: smarthome-launcher
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          repository: FaserF/repo-template
-          ref: v12
-          path: repo-template
-
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
-        with:
-          distribution: temurin
-          java-version: "25"
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with:
-          cache-read-only: false
-
-      - name: Setup OmniDesk Rust Sidecar (Cached)
-        id: omnidesk-rust
-        uses: FaserF/repo-template/.github/actions/setup-rust-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
-        with:
-          manifest_path: smarthome-launcher/desktop/omnidesk
-          binary_cache_path: smarthome-launcher/desktop/app/omnidesk
-          binary_cache_key: omnidesk-win-x64-v2-${{ hashFiles('smarthome-launcher/desktop/omnidesk/**') }}
-
-      - name: Build OmniDesk sidecar & Windows Desktop Installer for E2E
-        working-directory: smarthome-launcher
-        shell: pwsh
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NEEDS_RUST_BUILD: ${{ steps.omnidesk-rust.outputs.needs-build }}
-        run: |
-          if ($env:NEEDS_RUST_BUILD -eq "true") {
-            cargo build --release --manifest-path desktop/omnidesk/Cargo.toml -p gamakay-daemon -p cevlon-service
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            $sidecarDst = "desktop/app/omnidesk"
-            New-Item -ItemType Directory -Path $sidecarDst -Force | Out-Null
-            Copy-Item -LiteralPath "desktop/omnidesk/target/release/gamakay-daemon.exe" -Destination (Join-Path $sidecarDst "gamakay-daemon.exe") -Force
-            Copy-Item -LiteralPath "desktop/omnidesk/target/release/cevlon-service.exe" -Destination (Join-Path $sidecarDst "CevlonService.exe") -Force
-          }
-          $appVersion = "0.8.2"
-          $gradleText = Get-Content -Raw "desktop/app/build.gradle.kts"
-          if ($gradleText -match 'smarthomelauncher\.version[\s\S]*?getOrElse\("([^"]+)"\)') { $appVersion = $Matches[1] }
-          .\desktop\gradlew.bat -p desktop --parallel --build-cache "-Psmarthomelauncher.version=$appVersion" :app:fetchMpvWindows :app:createDistributable
-          $ident = Get-Content -LiteralPath "app-identity.json" -Raw | ConvertFrom-Json
-          $exeName = if ($ident.exeName) { [string]$ident.exeName } else { "Cevlon" }
-          $appDir = "desktop/app/build/compose/binaries/main/app"
-          $appImage = Join-Path $appDir $exeName
-          if (-not (Test-Path -LiteralPath $appImage -PathType Container)) { $appImage = $appDir }
-          $serviceSrc = "desktop/app/omnidesk/${exeName}Service.exe"
-          if (Test-Path -LiteralPath $serviceSrc -PathType Leaf) {
-            Copy-Item -LiteralPath $serviceSrc -Destination (Join-Path $appImage "${exeName}Service.exe") -Force
-          }
-          $distDir = "desktop/app/build/dist"
-          New-Item -ItemType Directory -Path $distDir -Force | Out-Null
-          pwsh -File desktop/app/packaging/windows/build-installer.ps1 -X64AppDir $appImage -Version $appVersion -OutputDir $distDir
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: smarthome-launcher-windows-x64
-          path: smarthome-launcher/desktop/app/build/dist/*.exe
-          if-no-files-found: error
-          retention-days: 3
+    if: ${{ (github.event_name != 'workflow_call' || inputs.run_desktop != false) && (inputs.installer_artifact_name == '' || inputs.installer_artifact_name == null) }}
+    uses: FaserF/repo-template/.github/workflows/reusable-desktop-build.yml@v12
+    with:
+      run_tests: false
+      artifact_name: cevlon-windows-x64
+      template_ref: "v12"
+      retention_days: 3
+    secrets: inherit
 
   build-android-e2e:
     needs: [select-runner]
-    if: ${{ inputs.run_android != false && inputs.apk_phone_artifact_name == '' }}
+    if: ${{ (github.event_name != 'workflow_call' || inputs.run_android != false) && (inputs.apk_phone_artifact_name == '' || inputs.apk_phone_artifact_name == null) }}
     runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ (github.event_name == 'pull_request' && fromJSON('["arm64"]')) || fromJSON('["arm64","armv7-tv"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -195,56 +129,63 @@ jobs:
           ref: v12
           path: repo-template
 
-      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      - name: Setup Android & Gradle
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
         with:
-          distribution: temurin
-          java-version: "21"
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "true"
 
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
-        with:
-          packages: platform-tools
-          log-accepted-android-sdk-licenses: false
-
-      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
-        with:
-          cache-read-only: true
-
-      - name: Cache Android SDK 37.1
-        id: cache-sdk
-        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
-        with:
-          path: |
-            ${{ env.ANDROID_SDK_ROOT }}/platforms/android-37.1
-            ${{ env.ANDROID_SDK_ROOT }}/build-tools/37.0.0
-          key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
-
-      - name: Build Android Shard (${{ matrix.shard }}) for E2E
+      - name: Build Android Phone APK (arm64) for E2E
         working-directory: smarthome-launcher
-        env:
-          SHARD: ${{ matrix.shard }}
         run: |
-          if [ "${{ steps.cache-sdk.outputs.cache-hit }}" != "true" ]; then
-            sdkmanager 'platforms;android-37.1' 'build-tools;37.0.0'
-          fi
           mkdir -p out-apks
-          if [ "$SHARD" = "arm64" ]; then
-            sh ./gradlew --parallel --build-cache -PtvOnly=false assembleFullFleetDebug
-            cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/SmartHomeLauncher-e2e-arm64.apk
-          else
-            sh ./gradlew --parallel --build-cache -PtvOnly=true assembleStandardDebug
-            cp app/build/outputs/apk/standard/debug/*.apk out-apks/SmartHomeLauncher-e2e-tv-armv7.apk
-          fi
+          sh ./gradlew --parallel --build-cache -PtvOnly=false assembleFullFleetDebug
+          cp app/build/outputs/apk/fullFleet/debug/*.apk out-apks/Cevlon-e2e-arm64.apk
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: apk-shard-${{ matrix.shard }}
+          name: apk-shard-arm64
+          path: smarthome-launcher/out-apks/*.apk
+          if-no-files-found: error
+          retention-days: 3
+
+  build-android-tv-e2e:
+    needs: [select-runner]
+    if: ${{ (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release')) && (github.event_name != 'workflow_call' || inputs.run_android != false) && (inputs.apk_tv_artifact_name == '' || inputs.apk_tv_artifact_name == null) }}
+    runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          path: smarthome-launcher
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: FaserF/repo-template
+          ref: v12
+          path: repo-template
+      - name: Setup Android & Gradle
+        uses: FaserF/repo-template/.github/actions/setup-android-gradle@6da7377101987bd9170b80744e7d1ede04a0c35c # v12
+        with:
+          java_version: "21"
+          sdk_cache_key: android-sdk-37.1-bt-37.0.0-${{ runner.os }}
+          gradle_cache_read_only: "true"
+      - name: Build Universal TV-Only APK for KVM Android TV E2E
+        working-directory: smarthome-launcher
+        run: |
+          mkdir -p out-apks
+          sh ./gradlew --parallel --build-cache -PtvOnly=true assembleStandardDebug
+          cp app/build/outputs/apk/standard/debug/*.apk out-apks/Cevlon-e2e-tv-universal.apk
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: apk-shard-tv-e2e
           path: smarthome-launcher/out-apks/*.apk
           if-no-files-found: error
           retention-days: 3
 
   desktop-e2e:
     needs: [build-windows-e2e]
-    if: always() && inputs.run_desktop != false && (needs.build-windows-e2e.result == 'success' || needs.build-windows-e2e.result == 'skipped')
+    if: always() && (github.event_name != 'workflow_call' || inputs.run_desktop != false) && (needs.build-windows-e2e.result == 'success' || needs.build-windows-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-desktop-e2e.yml@v12
     with:
       installer_artifact_name: ${{ inputs.installer_artifact_name || 'cevlon-windows-x64' }}
@@ -267,7 +208,7 @@ jobs:
 
   android-phone-e2e:
     needs: [build-android-e2e]
-    if: always() && inputs.run_android != false && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
+    if: always() && (github.event_name != 'workflow_call' || inputs.run_android != false) && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
       apk_artifact_name: ${{ inputs.apk_phone_artifact_name || 'apk-shard-arm64' }}
@@ -286,20 +227,23 @@ jobs:
     secrets: inherit
 
   android-tv-e2e:
-    needs: [build-android-e2e]
-    if: always() && inputs.run_android != false && (github.event_name != 'pull_request' || inputs.tier == 'release') && (needs.build-android-e2e.result == 'success' || needs.build-android-e2e.result == 'skipped')
+    needs: [build-android-tv-e2e]
+    if: always() && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release')) && (github.event_name != 'workflow_call' || inputs.run_android != false) && (needs.build-android-tv-e2e.result == 'success' || needs.build-android-tv-e2e.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-android-e2e.yml@v12
     with:
-      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-arm64' }}
+      apk_artifact_name: ${{ inputs.apk_tv_artifact_name || 'apk-shard-tv-e2e' }}
       package_name: de.fabiseitz.launcher
       main_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
+      set_home_launcher: true
+      home_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"
+      verify_script: "scripts/verify_tv_media_e2e.sh"
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "tv"
+      emulator_api_level: "36"
       enable_emulator_fallback: true
-      virtual_android_image: "redroid/redroid:15.0.0_64only-latest"
-      runner: "auto"
+      runner: "ubuntu-latest"
       strict: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
       continue_on_unavailable: ${{ !(inputs.strict == true || startsWith(github.ref, 'refs/tags/v')) }}
       template_ref: "v12"
@@ -307,7 +251,7 @@ jobs:
 
   web-hub-e2e:
     needs: [select-runner]
-    if: ${{ inputs.run_web != false }}
+    if: ${{ github.event_name != 'workflow_call' || inputs.run_web != false }}
     name: Web Mini-OS, Cast, Demo-Site & FastAPI Hub E2E
     runs-on: ${{ needs.select-runner.outputs.heavy_runner_json != '' && fromJSON(needs.select-runner.outputs.heavy_runner_json) || 'ubuntu-latest' }}
     timeout-minutes: 20
@@ -345,7 +289,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          sh scripts/install_frontend_with_fallback.sh web "${NODE_AUTH_TOKEN:-}"
+          sh ../repo-template/scripts/install_frontend_with_fallback.sh web "${NODE_AUTH_TOKEN:-}"
           (cd web && npm run build)
           node demo-site/build.mjs
           node --test demo-site/demo-site.test.mjs
@@ -354,7 +298,14 @@ jobs:
         uses: FaserF/repo-template/.github/actions/setup-playwright-cached@3dfefdd657766ada14deb296cff4056b660b1309 # v12
         with:
           browsers: chromium
-          requirements_file: server/requirements.txt
+
+      - name: Install Hub Server Dependencies
+        run: |
+          if command -v uv >/dev/null 2>&1; then
+            uv pip install --system --quiet "./server[extras]"
+          else
+            python3 -m pip install --quiet "./server[extras]"
+          fi
 
       - name: Run Mini-OS, Cast, Demo-Site & SPA Crawler E2E against Live Hub
         env:
@@ -431,14 +382,16 @@ jobs:
     timeout-minutes: 10
     env:
       STRICT_MODE: ${{ inputs.strict == true || startsWith(github.ref, 'refs/tags/v') }}
-      RUN_DESKTOP: ${{ inputs.run_desktop != false }}
-      RUN_ANDROID: ${{ inputs.run_android != false }}
-      RUN_WEB: ${{ inputs.run_web != false }}
+      RUN_DESKTOP: ${{ github.event_name != 'workflow_call' || inputs.run_desktop != false }}
+      RUN_ANDROID: ${{ github.event_name != 'workflow_call' || inputs.run_android != false }}
+      RUN_WEB: ${{ github.event_name != 'workflow_call' || inputs.run_web != false }}
       RES_DESKTOP: ${{ needs.desktop-e2e.result }}
       RES_PHONE: ${{ needs.android-phone-e2e.result }}
       RES_TV: ${{ needs.android-tv-e2e.result }}
       RES_WEB: ${{ needs.web-hub-e2e.result }}
       IS_PR: ${{ github.event_name == 'pull_request' }}
+      IS_DISPATCH: ${{ github.event_name == 'workflow_dispatch' }}
+      IS_RELEASE: ${{ startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_call' && inputs.tier == 'release') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
@@ -454,7 +407,8 @@ jobs:
               "web-hub-e2e": os.environ["RES_WEB"],
           }
           strict = os.environ.get("STRICT_MODE", "false") == "true"
-          is_pr = os.environ.get("IS_PR", "false") == "true"
+          is_dispatch = os.environ.get("IS_DISPATCH", "false") == "true"
+          is_release = os.environ.get("IS_RELEASE", "false") == "true"
 
           flows = sorted(pathlib.Path("e2e/flows").rglob("*.yaml"))
           summary = {"results": results, "strict": strict, "total_flows": len(flows), "suites": {}}
@@ -470,7 +424,7 @@ jobs:
           expected = {
               "desktop-e2e": os.environ.get("RUN_DESKTOP", "true") == "true",
               "android-phone-e2e": os.environ.get("RUN_ANDROID", "true") == "true",
-              "android-tv-e2e": os.environ.get("RUN_ANDROID", "true") == "true" and not is_pr,
+              "android-tv-e2e": os.environ.get("RUN_ANDROID", "true") == "true" and (is_release or is_dispatch),
               "web-hub-e2e": os.environ.get("RUN_WEB", "true") == "true",
           }
           for name, res in results.items():

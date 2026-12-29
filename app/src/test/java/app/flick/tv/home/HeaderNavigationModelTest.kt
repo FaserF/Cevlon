@@ -9,16 +9,16 @@ class HeaderNavigationModelTest {
     private val allTabs = LauncherTab.entries.toList()
 
     @Test
-    fun `smart grouping compresses all 11 tabs into 4 v12_3 primary slots`() {
+    fun `smart grouping compresses all 11 tabs into 5 primary slots`() {
         val focusedSlots = computeHeaderSlots(allTabs, selected = LauncherTab.ForYou, groupingEnabled = true, headerFocused = true)
-        assertEquals(4, focusedSlots.size)
+        assertEquals(5, focusedSlots.size)
         assertEquals(
-            listOf("Home", "Media", "Control", "Apps"),
+            listOf("Home", "Media", "Music", "Control", "Apps"),
             focusedSlots.map { it.label },
         )
         val restingSlots = computeHeaderSlots(allTabs, selected = LauncherTab.ForYou, groupingEnabled = true, headerFocused = false)
         assertEquals(
-            listOf("Home", "Media", "Control", "Apps"),
+            listOf("Home", "Media", "Music", "Control", "Apps"),
             restingSlots.map { it.label },
         )
         val hermesSelectedResting = computeHeaderSlots(allTabs, selected = LauncherTab.Hermes, groupingEnabled = true, headerFocused = false)
@@ -26,7 +26,7 @@ class HeaderNavigationModelTest {
 
         val media = focusedSlots.first { it.kind == HeaderSlotKind.MEDIA_HUB }
         assertEquals(
-            listOf(LauncherTab.Movies, LauncherTab.Series, LauncherTab.Collections, LauncherTab.Seerr, LauncherTab.LiveTv, LauncherTab.Music),
+            listOf(LauncherTab.Movies, LauncherTab.Series, LauncherTab.Collections, LauncherTab.Seerr, LauncherTab.LiveTv),
             media.subTabs,
         )
         val apps = focusedSlots.first { it.kind == HeaderSlotKind.OVERFLOW }
@@ -60,8 +60,9 @@ class HeaderNavigationModelTest {
     fun `grouping respects disabled modular tabs and omits empty hubs`() {
         val subset = listOf(LauncherTab.ForYou, LauncherTab.Music, LauncherTab.HomeAssistant)
         val slots = computeHeaderSlots(subset, selected = LauncherTab.Music, groupingEnabled = true)
-        assertEquals(listOf("Home", "Media", "Control"), slots.map { it.label })
-        assertTrue(slots.first { it.kind == HeaderSlotKind.MEDIA_HUB }.isActive)
+        assertEquals(listOf("Home", "Music", "Control"), slots.map { it.label })
+        assertTrue(slots.first { it.primaryTab == LauncherTab.Music }.isActive)
+        assertTrue(slots.none { it.kind == HeaderSlotKind.MEDIA_HUB })
         assertTrue(slots.none { it.kind == HeaderSlotKind.OVERFLOW })
     }
 

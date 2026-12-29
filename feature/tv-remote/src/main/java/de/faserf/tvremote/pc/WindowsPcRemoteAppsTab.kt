@@ -25,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
+import androidx.compose.ui.res.stringResource
+import de.faserf.tvremote.feature.R
 
 @Composable
 internal fun AppsAndWindowsTab(
@@ -50,7 +52,7 @@ internal fun AppsAndWindowsTab(
     ) {
         item {
             PcRemoteCard {
-                Text("Quick App Launcher", color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(stringResource(R.string.tvremote_quick_app_launcher), color = PcRemotePalette.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -59,7 +61,7 @@ internal fun AppsAndWindowsTab(
                     OutlinedTextField(
                         value = appTarget,
                         onValueChange = { appTarget = it },
-                        label = { Text("App name or path") },
+                        label = { Text(stringResource(R.string.tvremote_app_name_or_path)) },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )

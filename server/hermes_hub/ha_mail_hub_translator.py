@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""Zero-touch ha-mail-hub notification translator (100% inside SmartHome Launcher).
+"""Zero-touch ha-mail-hub notification translator (100% inside Cevlon).
 
 - Fetches unread mail via `GET /api/mail_hub/v1/unread` (fallback `mail_hub.list_unread`).
 - Monitors `binary_sensor.*_authentication_required`.

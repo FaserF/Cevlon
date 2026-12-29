@@ -210,43 +210,45 @@ def _guest_landing_html(sess: dict[str, Any], prefix: str = "") -> str:
 </html>"""
 
 
-def build_public_router(state: Any) -> APIRouter:
+def build_public_router(state: Any, *, include_pwa_shell: bool = True) -> APIRouter:
     router = APIRouter()
     router.include_router(build_auth_router(state))
 
-    @router.get("/manifest.webmanifest")
-    async def pwa_manifest() -> JSONResponse:
-        from server.config import get_app_identity
+    if include_pwa_shell:
 
-        ident = get_app_identity()
-        return JSONResponse(
-            {
-                "name": ident.display_name,
-                "short_name": ident.short_name,
-                "start_url": ".",
-                "display": "standalone",
-                "background_color": "#08080c",
-                "theme_color": "#08080c",
-                "icons": [
-                    {"src": "static/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
-                ],
-            },
-            media_type="application/manifest+json",
-        )
+        @router.get("/manifest.webmanifest")
+        async def pwa_manifest() -> JSONResponse:
+            from server.config import get_app_identity
 
-    @router.get("/sw.js")
-    async def service_worker() -> Response:
-        from pathlib import Path
+            ident = get_app_identity()
+            return JSONResponse(
+                {
+                    "name": ident.display_name,
+                    "short_name": ident.short_name,
+                    "start_url": ".",
+                    "display": "standalone",
+                    "background_color": "#08080c",
+                    "theme_color": "#08080c",
+                    "icons": [
+                        {"src": "static/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+                    ],
+                },
+                media_type="application/manifest+json",
+            )
 
-        static_dir = Path(__file__).parent / "static"
-        precache = ["./", "./tv", "./icon.png", "./logo.png", "./manifest.webmanifest"]
-        assets_dir = static_dir / "assets"
-        if assets_dir.is_dir():
-            for f in sorted(assets_dir.iterdir()):
-                if f.is_file():
-                    precache.append(f"./assets/{f.name}")
-        precache_json = json.dumps(precache)
-        js = f"""
+        @router.get("/sw.js")
+        async def service_worker() -> Response:
+            from pathlib import Path
+
+            static_dir = Path(__file__).parent / "static"
+            precache = ["./", "./tv", "./pwa-512.png", "./logo.png", "./manifest.webmanifest"]
+            assets_dir = static_dir / "assets"
+            if assets_dir.is_dir():
+                for f in sorted(assets_dir.iterdir()):
+                    if f.is_file():
+                        precache.append(f"./assets/{f.name}")
+            precache_json = json.dumps(precache)
+            js = f"""
 const CACHE = 'mediahub-hub-v2';
 const PRECACHE = {precache_json};
 self.addEventListener('install', (e) => {{
@@ -269,7 +271,7 @@ self.addEventListener('fetch', (e) => {{
   }}).catch(() => cached)));
 }});
 """
-        return Response(content=js.strip(), media_type="application/javascript")
+            return Response(content=js.strip(), media_type="application/javascript")
 
     @router.api_route("/api/v1/cast/stream/{token}", methods=["GET", "HEAD", "OPTIONS"])
     async def signed_cast_stream(token: str, request: Request) -> Response:

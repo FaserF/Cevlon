@@ -1,0 +1,13 @@
+configuration:
+  enabled:
+    name: Enable Focus & DND
+    description: Enable cross-platform Focus and Do Not Disturb schedule and live sync.
+  scheduled_summary_enabled:
+    name: Enable Smart Scheduled Summary
+    description: Batch non-urgent alerts into a grouped daily summary digest.
+  scheduled_summary_time:
+    name: Summary Delivery Time
+    description: Local HH:MM time for the daily Smart Scheduled Summary (default 20:00).
+  holiday_region:
+    name: Holiday Region
+    description: German region code (DE-ALL or DE-XX) for holiday-eve schedule switching.

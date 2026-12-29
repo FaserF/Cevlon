@@ -27,3 +27,8 @@
 -dontwarn javax.sound.**
 -dontwarn org.apache.logging.**
 -dontwarn org.slf4j.**
+# Shizuku API (Shizuku.newProcess is invoked reflectively on Shizuku 13.x).
+-keep class rikka.shizuku.** { *; }
+-keep class moe.shizuku.** { *; }
+-dontwarn rikka.shizuku.**
+-dontwarn moe.shizuku.**

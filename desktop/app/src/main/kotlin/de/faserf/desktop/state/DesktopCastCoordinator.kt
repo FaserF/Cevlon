@@ -139,7 +139,7 @@ class DesktopCastCoordinator(
                 host = host,
                 port = receiverServer.boundPort.coerceAtLeast(CastProtocol.DEFAULT_PORT),
                 capabilities = FULL_CAPABILITIES,
-                deviceType = "windows-desktop",
+                deviceType = if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) "linux-tv-os" else "windows-desktop",
             ),
         )
     }

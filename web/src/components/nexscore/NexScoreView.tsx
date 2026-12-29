@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Award, Gamepad2, HelpCircle, Search, Star, Wifi, WifiOff } from "lucide-react";
 import { BoardGamesPanel } from "./BoardGamesPanel";
 import { DiscoverPanel } from "./DiscoverPanel";
-import { PlayGamesPillToast, QrJoinStageCard } from "../../lib/faserf-couch-ui";
+import { PlayGamesPillToast, QrJoinStageCard } from "@faserf/addon-ui";
 import { useI18n } from "../../i18n";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";

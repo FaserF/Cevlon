@@ -287,7 +287,10 @@ async def updates_asset_proxy(request: web.Request) -> web.StreamResponse:
                 return web.json_response(
                     {"error": f"GitHub asset returned HTTP {gh_resp.status}"}, status=gh_resp.status
                 )
-            resp = web.StreamResponse(
+            from server.common.aiohttp_bridge import create_stream_response
+
+            resp = create_stream_response(
+                request,
                 status=200,
                 headers={
                     "Content-Type": gh_resp.headers.get("Content-Type", "application/octet-stream"),

@@ -20,7 +20,7 @@ fi
 cat > "${OUT}/movies/Sample Movie (2026)/Sample Movie (2026).en.srt" <<'EOF'
 1
 00:00:00,100 --> 00:00:01,900
-Hello SmartHome Launcher E2E
+Hello Cevlon E2E
 EOF
 
 cat > "${OUT}/movies/Sample Movie (2026)/Sample Movie (2026).zh.srt" <<'EOF'

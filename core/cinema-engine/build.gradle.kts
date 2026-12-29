@@ -7,7 +7,7 @@ import java.util.zip.ZipFile
 import org.gradle.api.GradleException
 
 plugins {
-    id("com.android.library")
+    id("cevlon.android.library")
 }
 
 data class LockedArtifact(
@@ -75,50 +75,66 @@ fun fetchVerifiedAar(downloadUrl: String, expectedSha256: String, target: File) 
 }
 
 fun extractNativeLibs(aarFile: File, allowedAbis: Set<String>, dest: File): Int {
-    if (dest.exists()) dest.deleteRecursively()
-    dest.mkdirs()
+    val staging = File(dest.parentFile, "${dest.name}.tmp-${ProcessHandle.current().pid()}-${System.nanoTime()}")
+    staging.mkdirs()
     var extracted = 0
-    ZipFile(aarFile).use { zip ->
-        zip.entries().asSequence()
-            .filter { !it.isDirectory && it.name.startsWith("jni/") && it.name.endsWith(".so") }
-            .forEach { entry ->
-                val relative = entry.name.removePrefix("jni/")
-                val abi = relative.substringBefore('/')
-                if (abi !in allowedAbis) return@forEach
-                val out = File(dest, relative)
-                out.parentFile.mkdirs()
-                // Raw byte copy preserves the AAR's 16 KB ELF LOAD segment alignment unchanged.
-                zip.getInputStream(entry).use { input ->
-                    out.outputStream().buffered().use { output -> input.copyTo(output) }
+    try {
+        ZipFile(aarFile).use { zip ->
+            zip.entries().asSequence()
+                .filter { !it.isDirectory && it.name.startsWith("jni/") && it.name.endsWith(".so") }
+                .forEach { entry ->
+                    val relative = entry.name.removePrefix("jni/")
+                    val abi = relative.substringBefore('/')
+                    if (abi !in allowedAbis) return@forEach
+                    val out = File(staging, relative)
+                    out.parentFile.mkdirs()
+                    // Raw byte copy preserves the AAR's 16 KB ELF LOAD segment alignment unchanged.
+                    zip.getInputStream(entry).use { input ->
+                        out.outputStream().buffered().use { output -> input.copyTo(output) }
+                    }
+                    extracted++
                 }
-                extracted++
-            }
-    }
-    if (extracted == 0) {
-        throw GradleException("No native .so libraries extracted for ABIs $allowedAbis")
+        }
+        if (extracted == 0) {
+            throw GradleException("No native .so libraries extracted for ABIs $allowedAbis")
+        }
+        if (dest.exists()) dest.deleteRecursively()
+        if (!staging.renameTo(dest)) {
+            staging.copyRecursively(dest, overwrite = true)
+        }
+    } finally {
+        if (staging.exists()) staging.deleteRecursively()
     }
     return extracted
 }
 
 fun extractAarAssets(aarFile: File, prefix: String, subdir: String, dest: File): Int {
-    if (dest.exists()) dest.deleteRecursively()
-    dest.mkdirs()
+    val staging = File(dest.parentFile, "${dest.name}.tmp-${ProcessHandle.current().pid()}-${System.nanoTime()}")
+    staging.mkdirs()
     var count = 0
-    ZipFile(aarFile).use { zip ->
-        zip.entries().asSequence()
-            .filter { !it.isDirectory && it.name.startsWith(prefix) }
-            .forEach { entry ->
-                val rel = entry.name.removePrefix(prefix)
-                val out = File(dest, if (subdir.isEmpty()) rel else "$subdir/$rel")
-                out.parentFile.mkdirs()
-                zip.getInputStream(entry).use { input ->
-                    out.outputStream().buffered().use { output -> input.copyTo(output) }
+    try {
+        ZipFile(aarFile).use { zip ->
+            zip.entries().asSequence()
+                .filter { !it.isDirectory && it.name.startsWith(prefix) }
+                .forEach { entry ->
+                    val rel = entry.name.removePrefix(prefix)
+                    val out = File(staging, if (subdir.isEmpty()) rel else "$subdir/$rel")
+                    out.parentFile.mkdirs()
+                    zip.getInputStream(entry).use { input ->
+                        out.outputStream().buffered().use { output -> input.copyTo(output) }
+                    }
+                    count++
                 }
-                count++
-            }
-    }
-    if (count == 0) {
-        throw GradleException("No entries matching '$prefix' found in ${aarFile.name}")
+        }
+        if (count == 0) {
+            throw GradleException("No entries matching '$prefix' found in ${aarFile.name}")
+        }
+        if (dest.exists()) dest.deleteRecursively()
+        if (!staging.renameTo(dest)) {
+            staging.copyRecursively(dest, overwrite = true)
+        }
+    } finally {
+        if (staging.exists()) staging.deleteRecursively()
     }
     return count
 }
@@ -246,12 +262,7 @@ val checkLicenseTexts = tasks.register("checkLicenseTexts") {
 
 android {
     namespace = "de.faserf.cinema.engine"
-    compileSdk {
-        version = release(37) { minorApiLevel = 1 }
-    }
     defaultConfig {
-        minSdk = 26
-        consumerProguardFiles("consumer-rules.pro")
         ndk {
             abiFilters.addAll(mpvAarSpec.abis)
         }
@@ -271,18 +282,11 @@ android {
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
-    }
-
-
-    testOptions {
-        unitTests.isReturnDefaultValues = true
-    }
 }
 
-tasks.named("preBuild") {
+tasks.matching {
+    it.name == "preBuild" || it.name.contains("JniLib") || it.name.contains("Assets")
+}.configureEach {
     dependsOn(extractMpvNativeLibs, extractMpvLicenses, extractMpvSubtitleFonts)
 }
 
@@ -290,21 +294,14 @@ tasks.matching { it.name == "check" }.configureEach {
     dependsOn(checkLicenseTexts)
 }
 
-
-kotlin {
-    compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
-    }
-}
-
 dependencies {
-    implementation("de.faserf:compose-designsystem:11.2.0")
-    implementation("de.faserf:media-core:11.2.0")
-    implementation("androidx.core:core-ktx:1.20.0")
-    implementation("androidx.annotation:annotation:1.9.1")
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("org.json:json:20240303")
+    implementation(libs.faserf.compose.designsystem)
+    implementation(libs.faserf.media.core)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.annotation)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.org.json)
 
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation(libs.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

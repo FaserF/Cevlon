@@ -147,6 +147,7 @@ internal fun resolveGenericWidgetMeta(
     "TAILSCALE" -> GenericWidgetMeta("Tailscale", if (german) "Mesh-Netzwerkstatus" else "Encrypted mesh status", Icons.Rounded.Dns, Color(0xFF818CF8))
     "LIVE_UPDATES" -> GenericWidgetMeta("Live Updates", if (german) "Hinweise, Pakete & Timer" else "Alerts, packages & timers", Icons.Rounded.NotificationsActive, Color(0xFFFB923C))
     "FLEET_STATUS" -> GenericWidgetMeta("Fleet Status", "TV, Desktop & Virtual Android", Icons.Rounded.Hub, Color(0xFF94A3B8))
+    "CUSTOM_METRIC" -> GenericWidgetMeta(if (german) "Eigenes Widget" else "Custom Metric", if (german) "HA-Entitäten oder JSON-API" else "HA entities or JSON API", Icons.Rounded.Widgets, Color(0xFF38BDF8))
     else -> GenericWidgetMeta(id.replace('_', ' '), "Launcher Smart Widget", Icons.Rounded.Widgets, Color(0xFF93C5FD))
 }
 

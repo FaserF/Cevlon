@@ -69,5 +69,6 @@ internal object HaMqttDiscoveryPublisher {
         pub("sensor", "foreground_app", "Foreground App") { put("state_topic", "$base/sensor/foreground_app/state") }
         pub("binary_sensor", "local_adb", "Local ADB Loopback") { put("state_topic", "$base/binary_sensor/local_adb/state") }
         pub("binary_sensor", "accessibility", "Accessibility Service") { put("state_topic", "$base/binary_sensor/accessibility/state") }
+        de.faserf.hamqtt.dnd.HaMqttDndBridge.publishDiscovery(cfg, dev, avail, mqtt)
     }
 }

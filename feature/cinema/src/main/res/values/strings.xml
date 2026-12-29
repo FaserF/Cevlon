@@ -10,7 +10,7 @@
     <string name="cinema_cancel">Cancel</string>
     <string name="cinema_cast_crew">Cast &amp; Crew</string>
     <string name="cinema_cast_to_device">Cast to Device</string>
-    <string name="cinema_title">Cinema</string>
+    <string name="cinema_title">Media</string>
     <string name="cinema_close">Close</string>
     <string name="cinema_configure_seerr_browse">Configure Seerr URL &amp; API key in Settings or Vault to browse &amp; request media.</string>
     <string name="cinema_configure_seerr_short">Configure Seerr URL &amp; API key in Settings or Vault.</string>
@@ -40,7 +40,7 @@
     <string name="cinema_request_4k_seasons">Request 4K / Seasons</string>
     <string name="cinema_request_seerr">Request via Seerr</string>
     <string name="cinema_scan_lan">Scan LAN</string>
-    <string name="cinema_qr_resume_hint">Scan or open this link on any SmartHome Launcher device to resume immediately.</string>
+    <string name="cinema_qr_resume_hint">Scan or open this link on any %1$s device to resume immediately.</string>
     <string name="cinema_search_catalog">Search catalog...</string>
     <string name="cinema_search_all_servers">Search movies, series, actors, directors across all servers...</string>
     <string name="cinema_server_label">Server Label</string>
@@ -106,5 +106,5 @@
     <string name="cinema_report_issue">Report Issue</string>
     <string name="cinema_seerr_request_4k">Request 4K</string>
     <string name="cinema_seerr_search_hint">Search TMDb / Seerr...</string>
-    <string name="cinema_seerr_configure_hint">Configure Seerr or pair Media Hub in Settings to discover and request movies &amp; series.</string>
+    <string name="cinema_seerr_configure_hint">Configure Seerr or pair Cevlon Hub in Settings to discover and request movies &amp; series.</string>
 </resources>

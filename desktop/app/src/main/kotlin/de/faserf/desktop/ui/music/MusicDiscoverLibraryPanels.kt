@@ -143,14 +143,14 @@ fun MusicLibraryPanel(
                 OutlinedTextField(
                     value = folderInput,
                     onValueChange = { folderInput = it },
-                    label = { Text("Local Music Folder Path") },
+                    label = { Text(tr("desk_ui_local_music_folder")) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
                 Button(onClick = {
                     val found = musicCtl.scanLocalFolder(Path.of(folderInput.trim()))
                     scanNotice = "Indexed ${found.size} audio file(s)"
-                }) { Text("Scan") }
+                }) { Text(tr("desk_ui_scan")) }
             }
             if (scanNotice.isNotBlank()) Text(scanNotice, color = DesktopColors.AccentSecondary, style = MaterialTheme.typography.labelSmall)
         }
@@ -203,7 +203,7 @@ fun MusicRadioPanel(musicState: DesktopMusicUiState, musicCtl: DesktopMusicContr
                         musicCtl.playTrack(
                             DesktopMiniBarTrack(id = "radio:${st.id}", title = st.name, artist = st.genre, streamUrl = st.streamUrl, provider = "radio"),
                         )
-                    }) { Text("Tune") }
+                    }) { Text(tr("desk_ui_tune")) }
                 }
             }
         }

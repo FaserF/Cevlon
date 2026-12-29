@@ -66,7 +66,7 @@ fun DesktopBackupRestoreCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text("24h Server Auto-Backup (1 latest)", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("desk_ui_auto_backup_24h"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
                     val ts = if (lastState.first > 0L) DateFormat.getDateTimeInstance().format(Date(lastState.first)) else "Never"
                     Text(
                         "$ts · ${lastState.second.take(8).ifBlank { "—" }}",
@@ -85,7 +85,7 @@ fun DesktopBackupRestoreCard(
             OutlinedTextField(
                 value = passphrase,
                 onValueChange = { passphrase = it },
-                label = { Text("Optional AES-256 Passphrase (secrets)") },
+                label = { Text(tr("desk_ui_aes_passphrase_hint")) },
                 visualTransformation = PasswordVisualTransformation(),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -103,7 +103,7 @@ fun DesktopBackupRestoreCard(
                         }
                         status = saveBytesDialogAsync(bytes, "launcher-config-${doc.meta.deviceId}.json", "Export JSON Config")
                     }
-                }) { Text("Export JSON") }
+                }) { Text(tr("desk_ui_export_json")) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -116,7 +116,7 @@ fun DesktopBackupRestoreCard(
                         }
                         status = saveBytesDialogAsync(bytes, "launcher-config-${doc.meta.deviceId}.zip", "Export ZIP Backup")
                     }
-                }) { Text("Export ZIP") }
+                }) { Text(tr("desk_ui_export_zip")) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -128,14 +128,14 @@ fun DesktopBackupRestoreCard(
                             }
                             .onFailure { err -> status = "Import parse failed: ${err.message}" }
                     }
-                }) { Text("Import File") }
+                }) { Text(tr("desk_ui_import_file")) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
                         status = controller.backupNow()
                         lastState = controller.autoBackup.loadState()
                     }
-                }) { Text("Back Up Now") }
+                }) { Text(tr("desk_ui_backup_now")) }
 
                 OutlinedButton(onClick = {
                     scope.launch {
@@ -146,7 +146,7 @@ fun DesktopBackupRestoreCard(
                             }
                             .onFailure { err -> status = "Server restore failed: ${err.message}" }
                     }
-                }) { Text("Restore Latest") }
+                }) { Text(tr("desk_ui_restore_latest")) }
             }
 
             pendingDoc?.let { doc ->
@@ -183,8 +183,8 @@ fun DesktopBackupRestoreCard(
                             controller.updatePreferences { nextPrefs }
                             pendingDoc = null
                             status = "Backup restored"
-                        }) { Text("Apply Restore") }
-                        OutlinedButton(onClick = { pendingDoc = null }) { Text("Cancel") }
+                        }) { Text(tr("desk_ui_apply_restore")) }
+                        OutlinedButton(onClick = { pendingDoc = null }) { Text(tr("desk_cancel")) }
                     }
                 }
             }

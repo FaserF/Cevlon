@@ -1,0 +1,53 @@
+slug: vaultwarden
+name: Vaultwarden
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access)."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/vaultwarden"
+kind: interface
+category: connectivity
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "js:vaultwarden"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains:
+  - vault.example.org
+entities:
+  - "binary_sensor.vaultwarden_alive: Liveness status of Vaultwarden instance"
+actions:
+  vaultwarden.alive: "Check Vaultwarden /alive endpoint"
+events:
+  - cevlon.vaultwarden_health_changed
+options:
+  enabled: false
+  base_url: ""
+  allow_private_network: false
+schema:
+  enabled: "bool"
+  base_url: "url"
+  allow_private_network: "bool"
+secrets:
+  - admin_token

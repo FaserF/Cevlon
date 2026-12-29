@@ -7,7 +7,7 @@ import switchcraftDe from "./switchcraft.de.json";
 export type LangMode = "system" | "en" | "de";
 export type ResolvedLang = "en" | "de";
 
-const STORAGE_KEY = "smarthome_launcher_lang";
+const STORAGE_KEY = "cevlon_lang";
 const DICTS: Record<ResolvedLang, Record<string, unknown>> = {
   en: { ...en, switchcraft: switchcraftEn },
   de: { ...de, switchcraft: switchcraftDe },

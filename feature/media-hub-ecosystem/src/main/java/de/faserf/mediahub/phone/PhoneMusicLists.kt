@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import de.faserf.designsystem.media.AnimatedPlayingEqIcon
 import de.faserf.designsystem.shell.FaserfServiceSetupCard
 import de.faserf.designsystem.shell.MediaArtworkPlaceholder
 import de.faserf.mediacore.sync.PlaybackTrack
@@ -82,6 +83,9 @@ internal fun QueueList(
                 Column(Modifier.weight(1f)) {
                     Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("${track.artist} · ${providerBadgeLabel(track.source)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1)
+                }
+                if (isActive) {
+                    AnimatedPlayingEqIcon(isPlaying = controller.uiState.value.isPlaying, color = MaterialTheme.colorScheme.primary)
                 }
                 if (idx > 0) IconButton(onClick = { controller.reorderQueue(idx, idx - 1) }) {
                     Icon(Icons.Rounded.KeyboardArrowUp, "Move up", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))

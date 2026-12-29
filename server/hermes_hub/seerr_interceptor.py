@@ -30,6 +30,24 @@ BLOCKED_STREAMING_PROVIDERS: dict[str, str] = {
 }
 
 SEERR_REGION = os.getenv("SEERR_BLOCKED_REGION", "DE").upper()
+
+
+def get_subscribed_streaming_providers() -> tuple[str, dict[str, str]]:
+    """Return configured region code and keyword->label map of active streaming subscriptions."""
+    return SEERR_REGION, dict(BLOCKED_STREAMING_PROVIDERS)
+
+
+def match_subscribed_providers(providers: list[str] | tuple[str, ...]) -> list[str]:
+    """Return canonical subscribed streaming provider labels matching ``providers``."""
+    matched: list[str] = []
+    for raw in providers:
+        low = str(raw or "").strip().lower()
+        if not low:
+            continue
+        for kw, label in BLOCKED_STREAMING_PROVIDERS.items():
+            if kw in low and label not in matched:
+                matched.append(label)
+    return matched
 SEERR_URL = os.getenv("JELLYSEERR_INTERNAL_URL", "http://jellyseerr:5055").rstrip("/")
 SEERR_API_KEY = os.getenv("JELLYSEERR_API_KEY", "").strip()
 SONARR_URL = os.getenv("SONARR_INTERNAL_URL", "http://sonarr:8989").rstrip("/")

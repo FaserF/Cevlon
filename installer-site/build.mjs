@@ -61,7 +61,7 @@ const imager = {
     {
       name: "Cevlon TV OS (x86_64 UEFI)",
       description: "Minimal Debian 13 TV OS with 1:1 Google TV Launcher, OpenCore iMac12,2 & PC auto-detect, BlueZ, PipeWire & OTA.",
-      url: "https://github.com/FaserF/cevlon/releases/latest",
+      url: "https://github.com/FaserF/Cevlon/releases/latest",
       devices: ["x86_64"],
     },
   ],

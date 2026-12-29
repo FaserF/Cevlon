@@ -86,6 +86,9 @@ internal class AppWindow(
         widthDp: Int = 1280,
         heightDp: Int = 780,
         startHidden: Boolean = false,
+        startFullscreen: Boolean = false,
+        monitorTarget: de.faserf.desktop.shell.MonitorTargetMode = de.faserf.desktop.shell.MonitorTargetMode.CURRENT,
+        rememberedPoint: Pair<Int, Int>? = null,
         restoredBounds: PlacementRect? = loadSavedBounds(),
         content: @Composable () -> Unit,
     ) {
@@ -134,6 +137,19 @@ internal class AppWindow(
                     applyNativeChrome(scope)
                     if (startHidden) {
                         state.isVisible = false
+                    } else if (startFullscreen) {
+                        if (isWindowsOs && monitorTarget != de.faserf.desktop.shell.MonitorTargetMode.CURRENT) {
+                            runCatching {
+                                de.faserf.desktop.shell.Win32MonitorSelector.moveWindowToTargetMonitor(
+                                    scope.nativeSurfaceHandle,
+                                    monitorTarget,
+                                    rememberedPoint,
+                                )
+                            }
+                        }
+                        beforeFullscreen = WindowPlacementMode.Normal
+                        restoresTo = WindowPlacementMode.Fullscreen
+                        state.placementMode = WindowPlacementMode.Fullscreen
                     }
                     ready.complete(scope)
                 },
@@ -208,6 +224,44 @@ internal class AppWindow(
         }
     }
 
+    fun setFullscreen(
+        enabled: Boolean,
+        monitorTarget: de.faserf.desktop.shell.MonitorTargetMode = de.faserf.desktop.shell.MonitorTargetMode.CURRENT,
+        rememberedPoint: Pair<Int, Int>? = null,
+    ) {
+        ready.thenAccept { scope ->
+            scope.runOnUiThread {
+                if (closing) return@runOnUiThread
+                if (enabled) {
+                    if (!isFullscreen) {
+                        beforeFullscreen = state.placementMode
+                            .takeIf { it == WindowPlacementMode.Maximized } ?: WindowPlacementMode.Normal
+                    }
+                    if (isWindowsOs && monitorTarget != de.faserf.desktop.shell.MonitorTargetMode.CURRENT) {
+                        runCatching {
+                            de.faserf.desktop.shell.Win32MonitorSelector.moveWindowToTargetMonitor(
+                                scope.nativeSurfaceHandle,
+                                monitorTarget,
+                                rememberedPoint,
+                            )
+                        }
+                    }
+                    restoresTo = WindowPlacementMode.Fullscreen
+                    state.placementMode = WindowPlacementMode.Fullscreen
+                } else if (isFullscreen) {
+                    restoresTo = beforeFullscreen
+                    state.placementMode = beforeFullscreen
+                }
+            }
+        }
+    }
+
+    fun captureCurrentWindowOrigin(): Pair<Int, Int>? {
+        val hwnd = nativeWindowHandle
+        if (!isWindowsOs || hwnd == 0L) return null
+        return de.faserf.desktop.shell.Win32MonitorSelector.queryWindowOrigin(hwnd)
+    }
+
     fun toggleFullscreen() {
         ready.thenAccept { scope ->
             scope.runOnUiThread {
@@ -247,7 +301,7 @@ internal class AppWindow(
     }
 
     private fun applyBgraIconFallback(scope: DirectCompositionWindowScope) {
-        val png = AppWindow::class.java.getResource("/icons/${DesktopProjectIdentity.exeName}.png") ?: return
+        val png = AppWindow::class.java.getResource("/icons/icon-512.png") ?: AppWindow::class.java.getResource("/icons/${DesktopProjectIdentity.exeName}.png") ?: return
         Thread({
             runCatching {
                 val image = Image.makeFromEncoded(png.readBytes())

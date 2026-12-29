@@ -35,7 +35,12 @@ import de.faserf.desktop.shell.FaserfDesktopSkeleton
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
 import de.faserf.desktop.state.buildAuthenticatedStreamUrl
+import de.faserf.recommendation.EveningPresetSelector
+import de.faserf.recommendation.RecommendationCandidate
+import de.faserf.recommendation.StreamHubRecommendationClient
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.FilterChip
 
 /**
  * Super-Media-Hub `For You` tab featuring Continue Watching, Next Up, personalized For You picks,
@@ -48,6 +53,8 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
     var searchResults by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var nextUp by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
     var forYouPicks by remember { mutableStateOf<List<MediaItem>>(emptyList()) }
+    var streamHubPicks by remember { mutableStateOf<List<RecommendationCandidate>>(emptyList()) }
+    var selectedPresetId by remember { mutableStateOf("all") }
     var selectedDetail by remember { mutableStateOf<MediaItem?>(null) }
     var searchStatus by remember { mutableStateOf("") }
     var discoverError by remember { mutableStateOf<String?>(null) }
@@ -60,7 +67,27 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
             runCatching {
                 val client = MediaServerApiClient(server, controller.okHttpClient)
                 nextUp = client.browse.getNextUp(limit = 12)
-                forYouPicks = client.browse.getMovies(options = BrowseQueryOptions(limit = 12)).items
+                val shClient = StreamHubRecommendationClient(controller.okHttpClient)
+                val shRes = runCatching {
+                    val uid = server.userId.orEmpty()
+                    if (uid.isNotBlank()) {
+                        shClient.fetchEveningFeed(
+                            baseUrl = server.primaryBaseUrl,
+                            userId = uid,
+                            presetId = "all",
+                            count = 24,
+                            apiToken = server.token,
+                        ).getOrNull()?.items.orEmpty().filter { it.isLocalLibrary }
+                    } else {
+                        emptyList()
+                    }
+                }.getOrDefault(emptyList())
+                streamHubPicks = shRes
+                forYouPicks = if (shRes.isEmpty()) {
+                    client.browse.getMovies(options = BrowseQueryOptions(limit = 12)).items
+                } else {
+                    emptyList()
+                }
             }.onFailure { err ->
                 discoverError = err.message ?: "Failed to load recommendations"
                 DesktopLog.d("CinemaDiscoverTab") { "NextUp/ForYou load skipped: ${err.message}" }
@@ -101,7 +128,7 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
                 OutlinedTextField(
                     value = aiQuery,
                     onValueChange = { aiQuery = it },
-                    placeholder = { Text("AI & Cross-Server Search (movies, shows, actors, moods)...") },
+                    placeholder = { Text(tr("desk_ui_cinema_ai_search_hint")) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
@@ -168,7 +195,54 @@ fun CinemaDiscoverTab(state: DesktopUiState, controller: DesktopAppController) {
                 }
             }
 
-            if (forYouPicks.isNotEmpty()) {
+            if (streamHubPicks.isNotEmpty()) {
+                val filteredStreamHub = EveningPresetSelector.select(streamHubPicks, selectedPresetId, limit = 24)
+                item {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
+                        Text("StreamHub For You (${filteredStreamHub.size})", color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(EveningPresetSelector.PRESETS, key = { it.id }) { preset ->
+                                FilterChip(
+                                    selected = selectedPresetId == preset.id,
+                                    onClick = { selectedPresetId = preset.id },
+                                    label = { Text(preset.label) },
+                                )
+                            }
+                        }
+                    }
+                }
+                items(filteredStreamHub, key = { "sh:${it.id}" }) { cand ->
+                    val meta = buildList {
+                        cand.matchPercent?.let { add("$it%") }
+                        cand.rating?.let { add("★ ${"%.1f".format(it)}") }
+                        cand.year?.let { add(it.toString()) }
+                        if (cand.streamingProviders.isNotEmpty()) add(cand.streamingProviders.joinToString(", "))
+                        if (cand.reason.isNotBlank()) add(cand.reason)
+                    }.joinToString(" • ")
+                    GlassCard(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(cand.title, color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                                Text(meta, color = DesktopColors.TextMuted, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (server != null && cand.id.isNotBlank()) {
+                                Button(onClick = {
+                                    controller.playVideo(
+                                        title = cand.title,
+                                        streamUrl = buildAuthenticatedStreamUrl(server, cand.id),
+                                        tokenHeader = server.token,
+                                        mediaItemId = cand.id,
+                                    )
+                                }) { Text(tr("desk_play")) }
+                            }
+                        }
+                    }
+                }
+            } else if (forYouPicks.isNotEmpty()) {
                 item {
                     Text("For You Recommendations (${forYouPicks.size})", color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
                 }
@@ -214,7 +288,7 @@ fun CinemaMediaItemCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (onInspect != null) {
-                    OutlinedButton(onClick = onInspect) { Text("Details") }
+                    OutlinedButton(onClick = onInspect) { Text(tr("desk_ui_details")) }
                 }
                 if (server != null) {
                     OutlinedButton(onClick = {

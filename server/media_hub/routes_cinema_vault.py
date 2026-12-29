@@ -7,6 +7,7 @@ import base64
 import hashlib
 import json
 import os
+import secrets
 import time
 from pathlib import Path
 from typing import Any
@@ -38,8 +39,15 @@ class CinemaTrackersVault:
         if not self.vault_file.is_file():
             return {}
         try:
-            enc = base64.b64decode(self.vault_file.read_bytes())
-            raw = _xor_stream(enc, self._key).decode("utf-8")
+            raw_bytes = self.vault_file.read_bytes()
+            if raw_bytes.startswith(b"v2:"):
+                packed = base64.b64decode(raw_bytes[3:])
+                nonce, ct = packed[:16], packed[16:]
+                per_key = hashlib.sha256(self._key + nonce).digest()
+                raw = _xor_stream(ct, per_key).decode("utf-8")
+            else:
+                enc = base64.b64decode(raw_bytes)
+                raw = _xor_stream(enc, self._key).decode("utf-8")
             data = json.loads(raw)
             return data if isinstance(data, dict) else {}
         except (OSError, ValueError):
@@ -48,7 +56,9 @@ class CinemaTrackersVault:
     def _save(self, data: dict[str, dict[str, Any]]) -> None:
         self.vault_file.parent.mkdir(parents=True, exist_ok=True)
         raw = json.dumps(data, separators=(",", ":"), sort_keys=True).encode("utf-8")
-        enc = base64.b64encode(_xor_stream(raw, self._key))
+        nonce = secrets.token_bytes(16)
+        per_key = hashlib.sha256(self._key + nonce).digest()
+        enc = b"v2:" + base64.b64encode(nonce + _xor_stream(raw, per_key))
         self.vault_file.write_bytes(enc)
         try:
             os.chmod(self.vault_file, 0o600)
@@ -113,16 +123,22 @@ def _get_vault(state: Any) -> CinemaTrackersVault:
 def build_cinema_vault_router(state: Any, get_user: Any) -> APIRouter:
     router = APIRouter(prefix="/api/v1/cinema/trackers-vault", tags=["cinema-vault"])
 
+    def _require_admin(user: AuthPrincipal) -> None:
+        if not getattr(user, "is_admin", False):
+            raise HTTPException(status_code=403, detail="Admin privileges required")
+
     @router.get("")
-    async def list_tracker_credentials(_user: AuthPrincipal = Depends(get_user)) -> dict[str, Any]:
+    async def list_tracker_credentials(user: AuthPrincipal = Depends(get_user)) -> dict[str, Any]:
+        _require_admin(user)
         return {"providers": _get_vault(state).list_masked()}
 
     @router.put("/{provider}")
     async def upsert_tracker_credentials(
         provider: str,
         request: Request,
-        _user: AuthPrincipal = Depends(get_user),
+        user: AuthPrincipal = Depends(get_user),
     ) -> dict[str, Any]:
+        _require_admin(user)
         body = await request.json()
         if not isinstance(body, dict):
             raise HTTPException(status_code=400, detail="JSON object required")
@@ -139,8 +155,9 @@ def build_cinema_vault_router(state: Any, get_user: Any) -> APIRouter:
     @router.delete("/{provider}")
     async def delete_tracker_credentials(
         provider: str,
-        _user: AuthPrincipal = Depends(get_user),
+        user: AuthPrincipal = Depends(get_user),
     ) -> dict[str, Any]:
+        _require_admin(user)
         removed = _get_vault(state).delete(provider)
         return {"ok": True, "removed": removed}
 

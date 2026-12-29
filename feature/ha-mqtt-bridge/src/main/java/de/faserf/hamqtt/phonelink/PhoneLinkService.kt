@@ -127,7 +127,17 @@ class PhoneLinkService : Service() {
     }
 
     private suspend fun transportLoop() {
+        val ecoCfg = de.faserf.common.EcosystemConfigStore.get(this)
         while (scope.isActive) {
+            if (ecoCfg.current.mqttConfigured && activeWs != null) {
+                activeWs?.close(1000, "mqtt_primary")
+                activeWs = null
+                PhoneLinkEventBus.updateStatus { it.copy(hubConnected = false, lastMode = "mqtt_unified") }
+            }
+            if (ecoCfg.current.mqttConfigured) {
+                delay(60_000L)
+                continue
+            }
             val hubUrl = config.hubUrl
             val telemetry = PhoneLinkRpcDispatcher.collectTelemetry(this)
             val shouldKeepWs = hubUrl.isNotBlank() && (
@@ -234,7 +244,11 @@ class PhoneLinkService : Service() {
 
         @Volatile private var instance: PhoneLinkService? = null
 
-        fun start(context: Context) {
+        fun start(context: Context, allowWithMqtt: Boolean = false) {
+            if (!allowWithMqtt && de.faserf.common.EcosystemConfigStore.get(context).current.mqttConfigured) {
+                FaserfLogger.d(TAG, "Skipping persistent PhoneLinkService start; unified MQTT control plane is active")
+                return
+            }
             if (instance != null) return
             runCatching {
                 val intent = Intent(context, PhoneLinkService::class.java)
@@ -244,7 +258,12 @@ class PhoneLinkService : Service() {
             }
         }
 
+        fun stop(context: Context) {
+            runCatching { context.stopService(Intent(context, PhoneLinkService::class.java)) }
+        }
+
         fun promoteMediaProjectionAndAttach(context: Context, resultCode: Int, data: Intent) {
+            start(context, allowWithMqtt = true)
             instance?.startSafeForeground(withMediaProjection = true)
             PhoneLinkScreenStreamer.attachProjection(context, resultCode, data)
         }

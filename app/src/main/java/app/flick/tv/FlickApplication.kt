@@ -51,6 +51,15 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onCreate() {
         super.onCreate()
+        val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
+        runCatching { rikka.shizuku.ShizukuProvider.enableMultiProcessSupport(procName == packageName) }
+        if (procName.endsWith(":dream")) {
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                runCatching { android.webkit.WebView.setDataDirectorySuffix("dream") }
+            }
+            CevlonIdentityDefaults.apply()
+            return
+        }
         CevlonIdentityDefaults.apply()
         UpdateForegroundCoordinator.install(this)
         app.flick.tv.diagnostics.LauncherIssueReporterBridge.install(this)
@@ -70,17 +79,18 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             val memCache = runCatching { imageLoader.memoryCache }.getOrNull() ?: return@registerEvictor
             when (severity) {
                 MemoryTrimSeverity.CRITICAL -> memCache.clear()
-                MemoryTrimSeverity.MODERATE -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
-                MemoryTrimSeverity.SOFT_BACKGROUND -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
+                MemoryTrimSeverity.MODERATE,
+                MemoryTrimSeverity.SOFT_BACKGROUND,
+                -> memCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
             }
         }
         // Defer non-critical background initialization past the first rendered frame.
         // Foreground services (HaMqttBridgeService) are started strictly from MainActivity.onStart()
         // so Android 12-16 background starts never crash with ForegroundServiceStartNotAllowedException.
-        val procName = if (android.os.Build.VERSION.SDK_INT >= 28) getProcessName() else packageName
         if (procName != packageName) {
             return
         }
+        runCatching { de.faserf.hermesjarvis.DreamIpcBridge.installMainProcess(this, appScope) }
         val isTv = BuildConfig.TV_ONLY || packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
         appScope.launch {
             delay(if (isTv) 6_000L else 1_200L)
@@ -93,6 +103,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             if (ecosystem.isPluginActiveFast("eye-care-wellbeing")) {
                 runCatching { ecosystem.eyeCare.start() }
             }
+            runCatching { de.faserf.hamqtt.dnd.CevlonDndCoordinator.init(this@FlickApplication, ecosystem.configStore) }
             runCatching { CinemaWatchNextSyncWorker.schedulePeriodic(this@FlickApplication) }
             runCatching { app.flick.tv.backup.AutoBackupScheduler.syncWithConfig(this@FlickApplication) }
             runCatching { app.flick.tv.diagnostics.LauncherIssueReporterBridge.processPendingAsync(this@FlickApplication) }
@@ -102,6 +113,9 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             }
             runCatching { bindAppFunctionsHost() }
             runCatching { LauncherAppFunctionsBridge.publishDynamicShortcuts(this@FlickApplication) }
+            if (!isTv && android.os.Build.VERSION.SDK_INT >= 35) {
+                runCatching { app.flick.tv.widgets.glance.GlanceWidgetPreviewWorker.scheduleStartup(this@FlickApplication) }
+            }
             if (BuildConfig.FULL_FLEET && !BuildConfig.TV_ONLY) {
                 runCatching {
                     val cls = Class.forName("app.flick.tv.audio.OnnxAudioSeparationBinding")
@@ -115,10 +129,40 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     val eco = ecosystem.configStore.current
                     val plCfg = de.faserf.hamqtt.phonelink.PhoneLinkConfigStore(this@FlickApplication)
                     plCfg.syncFromEcosystem(eco.hermesHubUrl.ifBlank { eco.hermesUrl }, eco.hermesToken)
-                    if (plCfg.enabled) {
+                    if (plCfg.enabled && !eco.mqttConfigured) {
                         de.faserf.hamqtt.phonelink.PhoneLinkService.start(this@FlickApplication)
                     }
                 }
+            }
+            runCatching {
+                de.faserf.hamqtt.HaMqttUnifiedControlHelper.unifiedPushRegisteredProvider = { ctx ->
+                    app.flick.tv.notifications.LauncherNtfyWakeReceiver.isUnifiedPushRegistered(ctx)
+                }
+                de.faserf.hamqtt.HaMqttUnifiedControlHelper.onIncomingControlEvent = { eventType, payloadJson ->
+                    ecosystem.universalHandoff.serverClient.ingestMqttRawEvent(eventType, payloadJson)
+                }
+            }
+            runCatching {
+                ForegroundSocketGate(
+                    scope = appScope,
+                    onEnterForeground = {
+                        runCatching { runtime.homeAssistant.resume() }
+                        runCatching { runtime.bridge.resume() }
+                        runCatching { ecosystem.universalHandoff.serverClient.connectWebSocket() }
+                        runCatching {
+                            val cfg = ecosystem.configStore.current
+                            if (cfg.haUrl.isNotBlank() && cfg.haToken.isNotBlank()) {
+                                ecosystem.meshWsClient.connect(cfg.haUrl, cfg.haToken, cfg.deviceId, cfg.mediaHubToken)
+                            }
+                        }
+                    },
+                    onEnterBackground = {
+                        runCatching { runtime.homeAssistant.pause() }
+                        runCatching { runtime.bridge.pause() }
+                        runCatching { ecosystem.meshWsClient.disconnect() }
+                        runCatching { ecosystem.universalHandoff.serverClient.disconnectWebSocket() }
+                    },
+                ).register(this@FlickApplication)
             }
             runCatching {
                 val isDe = de.faserf.common.FaserfLocaleManager.resolveLocale(
@@ -216,6 +260,9 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+            app.flick.tv.wallpaper.ActiveHomeBackdropHolder.clear()
+        }
         FaserfMemoryPressureGovernor.dispatchTrim(level)
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             _trimMemoryEvents.tryEmit(level)

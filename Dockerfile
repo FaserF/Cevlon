@@ -1,12 +1,15 @@
-# Multi-stage Dockerfile for Smart Home Launcher Super-App Hub
-# Builds unified React 19 EN+DE Web PWA + Python Media Hub (FastAPI) & Hermes Hub (aiohttp) gateway.
+# Multi-stage Dockerfile for Cevlon Super-App Hub
+# Builds unified React 19 EN+DE Web PWA + Python Media Hub (FastAPI) & Hermes Hub gateway.
 
 ARG PYTHON_VERSION=3.14
 FROM --platform=$BUILDPLATFORM node:24-alpine AS web-builder
+ARG REPO_TEMPLATE_REF=v12
 COPY app-identity.json /app-identity.json
 WORKDIR /web
 COPY web/package*.json web/.npmrc* ./
-COPY scripts/install_frontend_with_fallback.sh /usr/local/bin/install_frontend_with_fallback.sh
+RUN wget -qO /usr/local/bin/install_frontend_with_fallback.sh \
+      "https://raw.githubusercontent.com/FaserF/repo-template/${REPO_TEMPLATE_REF}/scripts/install_frontend_with_fallback.sh" \
+    && chmod +x /usr/local/bin/install_frontend_with_fallback.sh
 RUN --mount=type=secret,id=NODE_AUTH_TOKEN \
     sh /usr/local/bin/install_frontend_with_fallback.sh /web "$(cat /run/secrets/NODE_AUTH_TOKEN 2>/dev/null || true)"
 COPY server/subapps_catalog.json /server/subapps_catalog.json
@@ -23,10 +26,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       libffi-dev \
       libssl-dev \
     && rm -rf /var/lib/apt/lists/*
-COPY server/requirements.txt /tmp/requirements.txt
+COPY server/ /tmp/server/
 RUN python3 -m venv /opt/venv \
     && /opt/venv/bin/pip install --upgrade pip \
-    && /opt/venv/bin/pip install -r /tmp/requirements.txt
+    && /opt/venv/bin/pip install "/tmp/server[extras]" \
+    && rm -rf /tmp/server
 
 FROM python:${PYTHON_VERSION}-slim AS runtime
 ENV PATH="/opt/venv/bin:$PATH" \
@@ -38,7 +42,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     HUB_STATIC_DIR=/srv/web/dist \
     DATA_DIR=/data
 
-LABEL org.opencontainers.image.title="Smart Home Launcher Super-App Hub" \
+LABEL org.opencontainers.image.title="Cevlon Super-App Hub" \
       org.opencontainers.image.description="Unified Web PWA, Telegram Mini App, Media Hub & Smart Home Control Center" \
       org.opencontainers.image.source="https://github.com/FaserF/Cevlon" \
       org.opencontainers.image.licenses="GPL-3.0-only"

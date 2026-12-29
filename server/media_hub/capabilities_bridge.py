@@ -1,173 +1,28 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Unified v11 capability bridge mapping MCP tools, HA services, and Android @AppFunction IDs.
 
-Conforms strictly to ``shared/ecosystem/capability-bridge.schema.json`` (``faserf-ai-core`` v11)
-with a lightweight structural fallback so capability discovery works even without the wheel.
+Conforms strictly to ``shared/ecosystem/capability-bridge.schema.json`` (``faserf-ai-core`` v11).
 """
 
 from __future__ import annotations
 
-import copy
-import json
-import re
-from collections.abc import Mapping
-from dataclasses import dataclass
 from typing import Any
+
+from faserf_ai_core.capabilities import (
+    MCP_PROTOCOL_VERSION,
+    CapabilitySpec,
+    to_android_app_function_spec,
+    to_ha_service_schema,
+    to_mcp_tool,
+    validate_capability_manifest,
+)
 
 CAPABILITY_SCHEMA_URL = (
     "https://raw.githubusercontent.com/FaserF/repo-template/main/shared/ecosystem/capability-bridge.schema.json"
 )
 CAPABILITY_NAMESPACE = "de.faserf.launcher"
 DEFAULT_CAPABILITY_VERSION = "11.0.0"
-
-_CAP_ID_RE = re.compile(r"^[a-z][a-z0-9_.-]*$")
-_HA_SLUG_RE = re.compile(r"^[a-z0-9_]+$")
-_VALID_PLATFORMS = frozenset({"mcp", "ha", "android", "desktop", "web", "cli"})
-_VALID_RISKS = frozenset({"low", "medium", "high", "critical"})
-
-try:
-    from faserf_ai_core.capabilities import (
-        MCP_PROTOCOL_VERSION,
-        CapabilitySpec,
-        to_android_app_function_spec,
-        to_ha_service_schema,
-        to_mcp_tool,
-        validate_capability_manifest,
-    )
-
-    USING_FASERF_AI_CORE = True
-except ImportError:
-    USING_FASERF_AI_CORE = False
-    MCP_PROTOCOL_VERSION = "2025-03-26"
-
-    @dataclass(frozen=True, slots=True)
-    class CapabilitySpec:  # type: ignore[no-redef]
-        """Fallback capability spec matching ``faserf_ai_core.capabilities.CapabilitySpec``."""
-
-        id: str
-        title: str
-        description: str
-        parameters: dict[str, Any]
-        ha_domain: str | None = None
-        ha_service: str | None = None
-        locus_tag: str | None = None
-        risk_level: str = "low"
-        requires_confirmation: bool = False
-        platforms: tuple[str, ...] = ("mcp", "ha", "android")
-
-        def to_dict(self) -> dict[str, Any]:
-            return {
-                "id": self.id,
-                "title": self.title,
-                "description": self.description,
-                "parameters": copy.deepcopy(self.parameters),
-                "ha_domain": self.ha_domain,
-                "ha_service": self.ha_service,
-                "locus_tag": self.locus_tag,
-                "risk_level": self.risk_level,
-                "requires_confirmation": self.requires_confirmation,
-                "platforms": list(self.platforms),
-            }
-
-    def validate_capability_manifest(  # type: ignore[no-redef]
-        manifest: Mapping[str, Any],
-        *,
-        schema_path: Any = None,
-    ) -> list[str]:
-        del schema_path
-        errors: list[str] = []
-        raw_caps = manifest.get("capabilities")
-        if not isinstance(raw_caps, list):
-            return ["capabilities: must be a list"]
-        seen: set[str] = set()
-        for idx, entry in enumerate(raw_caps):
-            prefix = f"capabilities[{idx}]"
-            if not isinstance(entry, Mapping):
-                errors.append(f"{prefix}: must be an object")
-                continue
-            cid = entry.get("id")
-            if not isinstance(cid, str) or not _CAP_ID_RE.match(cid):
-                errors.append(f"{prefix}.id: invalid capability id")
-            elif cid in seen:
-                errors.append(f"{prefix}.id: duplicate '{cid}'")
-            else:
-                seen.add(cid)
-            ha_domain, ha_service = entry.get("ha_domain"), entry.get("ha_service")
-            if (ha_domain is None) != (ha_service is None):
-                errors.append(f"{prefix}: ha_domain and ha_service must both be set or null")
-            if isinstance(ha_domain, str) and not _HA_SLUG_RE.match(ha_domain):
-                errors.append(f"{prefix}.ha_domain: invalid slug")
-            if isinstance(ha_service, str) and not _HA_SLUG_RE.match(ha_service):
-                errors.append(f"{prefix}.ha_service: invalid slug")
-            if entry.get("risk_level") not in _VALID_RISKS:
-                errors.append(f"{prefix}.risk_level: invalid risk level")
-            if not isinstance(entry.get("requires_confirmation"), bool):
-                errors.append(f"{prefix}.requires_confirmation: must be boolean")
-            platforms = entry.get("platforms")
-            if not isinstance(platforms, list) or not platforms or any(p not in _VALID_PLATFORMS for p in platforms):
-                errors.append(f"{prefix}.platforms: invalid platforms list")
-        return errors
-
-    def to_mcp_tool(spec: CapabilitySpec) -> dict[str, Any]:  # type: ignore[no-redef]
-        meta: dict[str, Any] = {
-            "protocolVersion": MCP_PROTOCOL_VERSION,
-            "riskLevel": spec.risk_level,
-            "requiresConfirmation": spec.requires_confirmation,
-            "platforms": list(spec.platforms),
-        }
-        if spec.ha_domain:
-            meta["haDomain"] = spec.ha_domain
-        if spec.ha_service:
-            meta["haService"] = spec.ha_service
-        if spec.locus_tag:
-            meta["locusTag"] = spec.locus_tag
-        return {
-            "name": spec.id,
-            "title": spec.title,
-            "description": spec.description,
-            "inputSchema": copy.deepcopy(spec.parameters),
-            "annotations": {
-                "title": spec.title,
-                "readOnlyHint": spec.risk_level == "low" and not spec.requires_confirmation,
-                "destructiveHint": spec.risk_level in {"high", "critical"},
-            },
-            "_meta": meta,
-        }
-
-    def to_ha_service_schema(spec: CapabilitySpec) -> dict[str, Any]:  # type: ignore[no-redef]
-        domain = spec.ha_domain or "faserf"
-        service = spec.ha_service or spec.id.replace(".", "_")
-        props = spec.parameters.get("properties") if isinstance(spec.parameters, Mapping) else {}
-        req = set(spec.parameters.get("required") or []) if isinstance(spec.parameters, Mapping) else set()
-        fields = {
-            str(name): {
-                "name": str(name),
-                "description": str(ps.get("description", "")) if isinstance(ps, Mapping) else "",
-                "required": name in req,
-                "selector": {"text": {}},
-            }
-            for name, ps in (props.items() if isinstance(props, Mapping) else [])
-        }
-        return {
-            "domain": domain,
-            "service": service,
-            "name": spec.title,
-            "description": spec.description,
-            "fields": fields,
-            "risk_level": spec.risk_level,
-            "requires_confirmation": spec.requires_confirmation,
-        }
-
-    def to_android_app_function_spec(spec: CapabilitySpec) -> dict[str, Any]:  # type: ignore[no-redef]
-        return {
-            "functionId": spec.id,
-            "title": spec.title,
-            "description": spec.description,
-            "parametersSchemaJson": json.dumps(spec.parameters, sort_keys=True, ensure_ascii=False),
-            "locusTag": spec.locus_tag or f"faserf.capability.{spec.id}",
-            "riskLevel": spec.risk_level,
-            "requiresConfirmation": spec.requires_confirmation,
-        }
+USING_FASERF_AI_CORE = True
 
 
 ANDROID_SHORT_ID_MAP: dict[str, str] = {

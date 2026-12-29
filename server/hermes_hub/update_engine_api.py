@@ -54,7 +54,14 @@ def _create_default_engine() -> Any:
             installed_version_provider=lambda: __version__,
         )
     )
-    engine.register_provider(PluginsCatalogUpdateProvider(load_local_plugin_manifests))
+    try:
+        from server.media_hub.plugin_hub_bridge import get_default_plugin_hub
+
+        plugin_hub_service = get_default_plugin_hub()
+        engine.register_provider(PluginsCatalogUpdateProvider.from_plugin_hub(plugin_hub_service))
+    except (ImportError, AttributeError, OSError, RuntimeError, ValueError) as exc:
+        log.debug("Falling back to manifest-loader PluginsCatalogUpdateProvider: %s", exc)
+        engine.register_provider(PluginsCatalogUpdateProvider(load_local_plugin_manifests))
 
     def _ha_cfg() -> HaUpdateProviderConfig:
         url = os.getenv("HA_URL", "").strip()
@@ -381,11 +388,34 @@ async def api_get_aggregated_changelog(request: web.Request) -> web.Response:
         return web.json_response({"ok": False, "error": str(exc)}, status=502)
 
 
+@update_engine_routes.post("/api/v1/updates/resolve")
+async def api_resolve_store_update(request: web.Request) -> web.Response:
+    """Optional cached store metadata resolver fallback for Android Launchers."""
+    if not request_user(request):
+        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
+    try:
+        body = await request.json()
+    except (ValueError, TypeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    from .updates_store_resolver import resolve_store_update
+
+    result = await resolve_store_update(
+        upstream.http,
+        package_name=str(body.get("package_name") or ""),
+        source_hint=str(body.get("source_hint") or "apkmirror"),
+        slug=str(body.get("slug") or ""),
+        arch=str(body.get("arch") or "arm64-v8a"),
+    )
+    return web.json_response(result)
+
+
 @update_engine_routes.get("/api/ws/updates")
 async def api_updates_ws(request: web.Request) -> web.WebSocketResponse:
     if not request_user(request):
         return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
-    ws = web.WebSocketResponse(heartbeat=30)
+    from server.common.aiohttp_bridge import create_ws_response
+
+    ws = create_ws_response(request, heartbeat=30)
     await ws.prepare(request)
     engine = await get_update_engine()
     queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=64)

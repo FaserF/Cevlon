@@ -40,10 +40,10 @@ internal object TvCompanionWsHandler {
         actions: TvCompanionActions,
         wsClients: CopyOnWriteArraySet<OutputStream>,
     ) {
-        writeUpgradeResponse(output, wsKey)
-        sock.soTimeout = 0
-        wsClients.add(output)
         try {
+            writeUpgradeResponse(output, wsKey)
+            sock.soTimeout = 0
+            wsClients.add(output)
             sendText(output, JSONObject().put("type", "vitals").put("data", actions.getVitalsJson()).toString())
             while (true) {
                 val frame = readFrame(input) ?: break
@@ -80,6 +80,7 @@ internal object TvCompanionWsHandler {
                         else JSONObject().put("ok", true).put("released", keyName)
                     }
                     "launch", "app_launch" -> actions.launchApp(msg.optString("package"))
+                    "media_cmd" -> actions.handleMediaCommand(msg)
                     "ping" -> JSONObject().put("ok", true).put("type", "pong")
                     else -> JSONObject().put("ok", false)
                 }

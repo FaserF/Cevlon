@@ -61,7 +61,8 @@ object PhoneLinkRpcDispatcher {
             else -> "normal"
         }
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        val dnd = nm?.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+        val osDnd = nm?.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
+        val dnd = if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) de.faserf.hamqtt.dnd.CevlonDndCoordinator.isActiveForDevice() else osDnd
         return JSONObject()
             .put("ok", true)
             .put("battery_pct", batteryPct)
@@ -351,6 +352,10 @@ object PhoneLinkRpcDispatcher {
     }
 
     private fun setDnd(context: Context, enabled: Boolean): JSONObject {
+        if (de.faserf.hamqtt.dnd.CevlonDndCoordinator.isEnabled()) {
+            de.faserf.hamqtt.dnd.CevlonDndCoordinator.applyOverride(if (enabled) "on" else "off", originDeviceId = "phone_link")
+            return JSONObject().put("ok", true).put("source", "cevlon_dnd")
+        }
         val nm = context.getSystemService(NotificationManager::class.java) ?: return JSONObject().put("ok", false)
         if (!nm.isNotificationPolicyAccessGranted) return JSONObject().put("ok", false).put("error", "dnd permission missing")
         nm.setInterruptionFilter(if (enabled) NotificationManager.INTERRUPTION_FILTER_PRIORITY else NotificationManager.INTERRUPTION_FILTER_ALL)

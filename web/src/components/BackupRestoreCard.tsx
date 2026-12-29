@@ -24,7 +24,7 @@ import {
   parseConfigJsonText,
   type ConfigSection,
   type LauncherConfigDocument,
-} from "../lib/faserfConfigBackupBridge";
+} from "@faserf/ui-core";
 
 export function BackupRestoreCard({
   language,

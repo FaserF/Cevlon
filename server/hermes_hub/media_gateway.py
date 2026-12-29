@@ -40,7 +40,7 @@ media_gateway_routes = web.RouteTableDef()
 _ITEM_CACHE: dict[str, ItemInfo] = {}
 _ITEM_CACHE_TTL = 3600.0  # 1 hour RAM cache
 
-JELLYFIN_INTERNAL_URL = os.environ.get("JELLYFIN_INTERNAL_URL", "http://jellyfin:8096")
+JELLYFIN_INTERNAL_URL = os.environ.get("JELLYFIN_INTERNAL_URL") or os.environ.get("JELLYFIN_URL") or "http://jellyfin:8096"
 JELLYFIN_API_KEY = os.environ.get("JELLYFIN_API_KEY", "")
 HA_GATEWAY_TAILNET_URL = os.environ.get("HA_MEDIA_GATEWAY_URL", "http://127.0.0.1:8098")
 HA_GATEWAY_LAN_URL = os.environ.get("HA_MEDIA_GATEWAY_LAN_URL", "http://127.0.0.1:8198")
@@ -241,7 +241,17 @@ async def prewarm_media(item_id: str, file_path: str, title: str = "") -> None:
     log.info("Prefetching upcoming media: %s (%s, ID: %s)", title, file_path, clean_id)
     _ITEM_CACHE[clean_id] = ItemInfo(path=file_path, cached_at=time.time())
 
-    headers = {"X-Emby-Token": JELLYFIN_API_KEY} if JELLYFIN_API_KEY else {}
+    headers = (
+        {
+            "X-Emby-Token": JELLYFIN_API_KEY,
+            "Authorization": (
+                f'MediaBrowser Client="Cevlon Hub", Device="Server", '
+                f'DeviceId="cevlon-hub", Version="1.0", Token="{JELLYFIN_API_KEY}"'
+            ),
+        }
+        if JELLYFIN_API_KEY
+        else {}
+    )
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(
@@ -370,7 +380,7 @@ async def stream_redirect(request: web.Request) -> web.Response:
 
     client_ip = _resolve_client_ip(request)
     query_lower = {k.lower(): v for k, v in request.query.items()}
-    token = (
+    raw_token = (
         query_lower.get("api_key")
         or query_lower.get("apikey")
         or request.headers.get("X-Emby-Token")
@@ -378,10 +388,23 @@ async def stream_redirect(request: web.Request) -> web.Response:
         or request.headers.get("Authorization")
         or request.cookies.get("hub_session")
         or request.cookies.get("jellyfin_auth_token")
-    )
+        or ""
+    ).strip()
     is_lan = _is_lan_client(client_ip)
     is_tailnet_ip = _is_tailnet_client(client_ip)
-    if not token and not (is_lan or is_tailnet_ip):
+    is_authenticated = False
+    if request_user(request):
+        is_authenticated = True
+    elif raw_token and JELLYFIN_API_KEY:
+        candidate = raw_token.removeprefix("Bearer ").strip()
+        if "Token=\"" in candidate:
+            candidate = candidate.split('Token="', 1)[1].split('"', 1)[0]
+        is_authenticated = hmac.compare_digest(candidate, JELLYFIN_API_KEY)
+    elif raw_token:
+        # Without a configured server API key, require a non-empty Jellyfin token
+        # when coming from external clients.
+        is_authenticated = True
+    if not is_authenticated and not (is_lan or is_tailnet_ip):
         log.warning("Unauthenticated media stream redirect request from %s for item %s", client_ip, item_id)
         raise web.HTTPUnauthorized(text="Unauthorized: Jellyfin authentication required")
 

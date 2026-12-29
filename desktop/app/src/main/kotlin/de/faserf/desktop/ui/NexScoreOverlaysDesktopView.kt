@@ -27,6 +27,7 @@ import androidx.compose.ui.window.Dialog
 import de.faserf.desktop.state.DesktopNexScoreRules
 import de.faserf.desktop.state.NexScoreAwardPopup
 import kotlin.random.Random
+import de.faserf.desktop.i18n.tr
 
 /** Celebratory confetti strip displayed when a match session finishes. */
 @Composable
@@ -51,7 +52,7 @@ internal fun WinnerConfettiOverlay(winnerName: String, onDismiss: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Winner: $winnerName!", color = Color(0xFFFACC15), fontWeight = FontWeight.Bold)
-            OutlinedButton(onClick = onDismiss) { Text("Dismiss") }
+            OutlinedButton(onClick = onDismiss) { Text(tr("desk_gh_dismiss")) }
         }
     }
 }
@@ -83,7 +84,7 @@ internal fun GameEndAwardDialog(popup: NexScoreAwardPopup, onDismiss: () -> Unit
                     Text("Achievements Unlocked: ${popup.achievements.joinToString(", ")}", color = Color(0xFFFACC15), style = MaterialTheme.typography.bodySmall)
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onDismiss) { Text("Awesome!") }
+                    Button(onClick = onDismiss) { Text(tr("desk_ns_awesome")) }
                 }
             }
         }
@@ -96,15 +97,15 @@ internal fun SudokuTutorialDialog(onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Sudoku Tutorial", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = DesktopColors.TextPrimary)
-                Text("• Fill every row, column, and box with unique digits (1–9 or 1–6).", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-                Text("• Diagonal X: Both main diagonals must also contain every digit once.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-                Text("• Hyper Windoku: Four shaded 3×3 inner windows must contain 1–9.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-                Text("• Notes Mode toggles pencil candidates without counting mistakes.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-                Text("• Time Attack races against the countdown timer; Zen removes pressure.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
-                Text("• Co-op / Vs-Bots uses SudokuMultiplayerEngine with per-cell color attribution.", style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_sudoku_tutorial_title"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = DesktopColors.TextPrimary)
+                Text(tr("desk_ns_tut_line1"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_tut_line2"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_tut_line3"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_tut_line4"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_tut_line5"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
+                Text(tr("desk_ns_tut_line6"), style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onDismiss) { Text("Got It") }
+                    Button(onClick = onDismiss) { Text(tr("desk_ns_got_it")) }
                 }
             }
         }
@@ -120,7 +121,7 @@ internal fun RulesHelpDialog(gameId: String, onDismiss: () -> Unit) {
                 Text("Rules: ${gameId.replace('_', ' ').uppercase()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = DesktopColors.TextPrimary)
                 Text(DesktopNexScoreRules.rulesFor(gameId), style = MaterialTheme.typography.bodyMedium, color = DesktopColors.TextMuted)
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    Button(onClick = onDismiss) { Text("Close") }
+                    Button(onClick = onDismiss) { Text(tr("desk_close")) }
                 }
             }
         }

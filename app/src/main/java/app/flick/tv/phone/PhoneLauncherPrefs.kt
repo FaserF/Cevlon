@@ -18,7 +18,7 @@ data class PhoneLauncherConfig(
     val oneHandReachability: Boolean = true,
     val iconShape: PhoneIconShape = PhoneIconShape.SQUIRCLE,
     val themedIcons: Boolean = true,
-    val themedDrawerIcons: Boolean = false,
+    val themedDrawerIcons: Boolean = true,
     val iconScale: Float = 1.0f,
     val iconSpacing: PhoneIconSpacing = PhoneIconSpacing.PIXEL,
     val showHomeLabels: Boolean = true,
@@ -71,6 +71,11 @@ data class PhoneLauncherConfig(
     val drawerColumns: Int = 4,
     val lockLayout: Boolean = false,
     val iconPackPackage: String = "",
+    val showTopSmartSpace: Boolean = false,
+    val globalWidgetThemeJson: String = "",
+    val drawerThumbOriented: Boolean = true,
+    val drawerBottomUpGrid: Boolean = false,
+    val workProfileMode: PhoneWorkProfileMode = PhoneWorkProfileMode.BUSINESS,
 ) {
     /** Packages hidden or locked out of normal App Drawer, Search, and Suggestions. */
     val excludedPackages: Set<String> get() = hiddenPackages + lockedPackages
@@ -116,7 +121,7 @@ class PhoneLauncherPrefsStore(context: Context) {
         oneHandReachability = prefs.getBoolean(K_REACHABILITY, true),
         iconShape = parseEnum(prefs.getString(K_SHAPE, null), PhoneIconShape.SQUIRCLE),
         themedIcons = prefs.getBoolean(K_THEMED, true),
-        themedDrawerIcons = prefs.getBoolean(K_THEMED_DRAWER, false),
+        themedDrawerIcons = prefs.getBoolean(K_THEMED_DRAWER, true),
         iconScale = prefs.getFloat(K_SCALE, 1.0f).coerceIn(0.75f, 1.25f),
         iconSpacing = parseEnum(prefs.getString(K_ICON_SPACING, null), PhoneIconSpacing.PIXEL),
         showHomeLabels = prefs.getBoolean(K_HOME_LABELS, true),
@@ -168,7 +173,27 @@ class PhoneLauncherPrefsStore(context: Context) {
         drawerColumns = prefs.getInt(K_DRAWER_COLS, 4).coerceIn(3, 6),
         lockLayout = prefs.getBoolean(K_LOCK_LAYOUT, false),
         iconPackPackage = prefs.getString(K_ICON_PACK, "").orEmpty(),
+        showTopSmartSpace = prefs.getBoolean(K_SHOW_TOP_SMARTSPACE, false),
+        globalWidgetThemeJson = prefs.getString(K_GLOBAL_WIDGET_THEME, "").orEmpty(),
+        drawerThumbOriented = prefs.getBoolean(K_DRAWER_THUMB_ORIENTED, true),
+        drawerBottomUpGrid = prefs.getBoolean(K_DRAWER_BOTTOM_UP, false),
+        workProfileMode = parseEnum(prefs.getString(K_WORK_PROFILE_MODE, null), PhoneWorkProfileMode.BUSINESS),
     )
+    }
+
+    fun setWorkProfileModeExplicit(mode: PhoneWorkProfileMode) {
+        prefs.edit().putBoolean(K_WORK_PROFILE_MODE_EXPLICIT, true).apply()
+        update { it.copy(workProfileMode = mode) }
+    }
+
+    fun applyPresetWorkProfileMode(presetId: String, forceOverride: Boolean) {
+        val target = defaultWorkProfileModeForPreset(presetId)
+        if (forceOverride) {
+            prefs.edit().putBoolean(K_WORK_PROFILE_MODE_EXPLICIT, false).apply()
+            update { it.copy(workProfileMode = target) }
+        } else if (!prefs.getBoolean(K_WORK_PROFILE_MODE_EXPLICIT, false) && current.workProfileMode != target) {
+            update { it.copy(workProfileMode = target) }
+        }
     }
 
     fun update(transform: (PhoneLauncherConfig) -> PhoneLauncherConfig) {
@@ -242,6 +267,11 @@ class PhoneLauncherPrefsStore(context: Context) {
             .putInt(K_DRAWER_COLS, next.drawerColumns.coerceIn(3, 6))
             .putBoolean(K_LOCK_LAYOUT, next.lockLayout)
             .putString(K_ICON_PACK, next.iconPackPackage)
+            .putBoolean(K_SHOW_TOP_SMARTSPACE, next.showTopSmartSpace)
+            .putString(K_GLOBAL_WIDGET_THEME, next.globalWidgetThemeJson)
+            .putBoolean(K_DRAWER_THUMB_ORIENTED, next.drawerThumbOriented)
+            .putBoolean(K_DRAWER_BOTTOM_UP, next.drawerBottomUpGrid)
+            .putString(K_WORK_PROFILE_MODE, next.workProfileMode.name)
             .apply()
         _state.value = next
     }
@@ -285,6 +315,7 @@ class PhoneLauncherPrefsStore(context: Context) {
             .put("phone_badge_style", c.badgeStyle.name)
             .put("phone_drawer_opacity", c.drawerOpacity.toDouble())
             .put("phone_drawer_cols", c.drawerColumns)
+            .put("phone_work_profile_mode", c.workProfileMode.name)
             .put("phone_lock_layout", c.lockLayout)
             .put("phone_icon_pack", c.iconPackPackage)
             .put("phone_live_search_google", c.liveSearchGoogle)
@@ -297,34 +328,13 @@ class PhoneLauncherPrefsStore(context: Context) {
     }
 
     /** Full lossless export of every [PhoneLauncherConfig] property for v2 config backups. */
-    fun exportFullJson(): org.json.JSONObject {
-        val c = current
-        return exportSyncJson()
-            .put("phone_drawer_category_chips", c.drawerCategoryChips)
-            .put("phone_swipe_on_icon", c.swipeOnIconEnabled)
-            .put("phone_hidden_packages", org.json.JSONArray(c.hiddenPackages.sorted()))
-            .put("phone_hidden_apps_auth_required", c.hiddenAppsAuthRequired)
-            .put("phone_locked_packages", org.json.JSONArray(c.lockedPackages.sorted()))
-            .put("phone_locked_folder_ids", org.json.JSONArray(c.lockedFolderIds.sorted()))
-    }
+    fun exportFullJson(): org.json.JSONObject =
+        PhoneLauncherPrefsBackup.writeExtraFullFields(exportSyncJson(), current)
 
     /** Applies a full or partial JSON config patch onto [PhoneLauncherPrefsStore]. */
     fun applyFullJson(obj: org.json.JSONObject) {
         applySyncPatch(obj)
-        update { cur ->
-            fun strSet(key: String, fallback: Set<String>): Set<String> {
-                val arr = obj.optJSONArray(key) ?: return fallback
-                return (0 until arr.length()).mapNotNull { arr.optString(it).takeIf(String::isNotBlank) }.toSet()
-            }
-            cur.copy(
-                drawerCategoryChips = if (obj.has("phone_drawer_category_chips")) obj.optBoolean("phone_drawer_category_chips", cur.drawerCategoryChips) else cur.drawerCategoryChips,
-                swipeOnIconEnabled = if (obj.has("phone_swipe_on_icon")) obj.optBoolean("phone_swipe_on_icon", cur.swipeOnIconEnabled) else cur.swipeOnIconEnabled,
-                hiddenPackages = strSet("phone_hidden_packages", cur.hiddenPackages),
-                hiddenAppsAuthRequired = if (obj.has("phone_hidden_apps_auth_required")) obj.optBoolean("phone_hidden_apps_auth_required", cur.hiddenAppsAuthRequired) else cur.hiddenAppsAuthRequired,
-                lockedPackages = strSet("phone_locked_packages", cur.lockedPackages),
-                lockedFolderIds = strSet("phone_locked_folder_ids", cur.lockedFolderIds),
-            )
-        }
+        update { cur -> PhoneLauncherPrefsBackup.readExtraFullFields(obj, cur) }
     }
 
     fun applySyncPatch(obj: org.json.JSONObject) {
@@ -368,6 +378,7 @@ class PhoneLauncherPrefsStore(context: Context) {
             badgeStyle = if (obj.has("phone_badge_style")) parseEnum(obj.optString("phone_badge_style"), cur.badgeStyle) else cur.badgeStyle,
             drawerOpacity = if (obj.has("phone_drawer_opacity")) obj.optDouble("phone_drawer_opacity", cur.drawerOpacity.toDouble()).toFloat().coerceIn(0.45f, 1.0f) else cur.drawerOpacity,
             drawerColumns = if (obj.has("phone_drawer_cols")) obj.optInt("phone_drawer_cols", cur.drawerColumns).coerceIn(3, 6) else cur.drawerColumns,
+            workProfileMode = if (obj.has("phone_work_profile_mode")) parseEnum(obj.optString("phone_work_profile_mode"), cur.workProfileMode) else cur.workProfileMode,
             lockLayout = if (obj.has("phone_lock_layout")) obj.optBoolean("phone_lock_layout", cur.lockLayout) else cur.lockLayout,
             iconPackPackage = if (obj.has("phone_icon_pack")) obj.optString("phone_icon_pack", cur.iconPackPackage) else cur.iconPackPackage,
             liveSearchGoogle = if (obj.has("phone_live_search_google")) obj.optBoolean("phone_live_search_google", cur.liveSearchGoogle) else cur.liveSearchGoogle,
@@ -450,6 +461,12 @@ class PhoneLauncherPrefsStore(context: Context) {
         private const val K_LIVE_FINANCE = "live_search_finance"
         private const val K_LIVE_PAPERLESS = "live_search_paperless"
         private const val K_LIVE_INLINE_AI = "live_search_inline_ai"
+        private const val K_SHOW_TOP_SMARTSPACE = "show_top_smartspace"
+        private const val K_GLOBAL_WIDGET_THEME = "global_widget_theme_json"
+        private const val K_DRAWER_THUMB_ORIENTED = "drawer_thumb_oriented"
+        private const val K_DRAWER_BOTTOM_UP = "drawer_bottom_up_grid"
+        private const val K_WORK_PROFILE_MODE = "work_profile_mode"
+        private const val K_WORK_PROFILE_MODE_EXPLICIT = "work_profile_mode_explicit"
 
         @Volatile
         private var cached: PhoneLauncherPrefsStore? = null

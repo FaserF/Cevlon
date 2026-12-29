@@ -116,7 +116,7 @@ private fun EditBarButton(icon: ImageVector, label: String, onClick: () -> Unit)
 
 /**
  * Unified bottom-sheet Widget Picker with 2 tabs:
- * 1) Smart Launcher Widgets (all 18 native widgets with live snapshot previews)
+ * 1) Smart Launcher Widgets (all 19 native widgets with live snapshot previews)
  * 2) System App Widgets (searchable OS AppWidgetProviderInfo list)
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -128,6 +128,7 @@ fun PhoneWidgetPickerSheet(
     onPickWidget: (AppWidgetProviderInfo, spanX: Int, spanY: Int) -> Unit,
     onDismiss: () -> Unit,
     onPickSmartWidget: ((widgetId: String, spanX: Int, spanY: Int) -> Unit)? = null,
+    topHeaderActive: Boolean = false,
 ) {
     val context = LocalContext.current
     val german = LocalConfiguration.current.locales.get(0)?.language == "de"
@@ -223,7 +224,7 @@ fun PhoneWidgetPickerSheet(
                         val defaultSpanX = defaultSpan.first.coerceIn(1, gridColumns)
                         val defaultSpanY = defaultSpan.second.coerceAtLeast(1)
                         val isRedundantTop = de.faserf.common.widgets.WidgetPresentationPolicy
-                            .isRedundantOnPhoneHeader(id.toSnapshotId(), topHeaderActive = true)
+                            .isRedundantOnPhoneHeader(id.toSnapshotId(), topHeaderActive = topHeaderActive)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()

@@ -1,10 +1,19 @@
 configuration:
   enabled:
     name: Enable DBF Transit
-    description: Configure enable dbf transit for DBF Transit.
+    description: Enable live departure boards and GPS nearby stations.
   api_base_url:
-    name: Transit API URL
-    description: Configure transit api url for DBF Transit.
+    name: Self-Hosted DBF Server URL
+    description: Required base URL of your self-hosted DBF instance (no automatic public fallback).
+  data_source:
+    name: Data Source
+    description: Leave "auto" for IRIS with candidate resolution, or enter e.g. efa=MVV / hafas=BVG.
   favorite_stations:
     name: Favorite Stations
-    description: Configure favorite stations for DBF Transit.
+    description: Comma-separated station names (optional :walkMin suffix).
+  walk_time_minutes:
+    name: Default Walk Time (min)
+    description: Default walking time to station for Leave-Now alerts.
+  auto_location_enabled:
+    name: Auto-Detect Nearest Station
+    description: Use device GPS via POST /_geolocation to show the nearest station automatically.

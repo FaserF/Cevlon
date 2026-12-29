@@ -52,21 +52,14 @@ class OmniDeskClient(
         }.onFailure { err -> lastError = "GET $path: ${err.message}" }.getOrNull()
     }
 
-    private suspend fun getJsonArray(path: String): JSONArray? = withContext(Dispatchers.IO) {
-        runCatching {
-            http.newCall(buildRequest(path).get().build()).execute().use { resp ->
-                if (!resp.isSuccessful) {
-                    lastError = "GET $path HTTP ${resp.code}"
-                    return@use null
-                }
-                val raw = resp.body?.string().orEmpty()
-                when {
-                    raw.trimStart().startsWith("[") -> JSONArray(raw)
-                    raw.isBlank() -> JSONArray()
-                    else -> JSONObject(raw).optJSONArray("devices") ?: JSONObject(raw).optJSONArray("keyboards") ?: JSONArray()
-                }
-            }
-        }.onFailure { err -> lastError = "GET $path: ${err.message}" }.getOrNull()
+    private fun hexToRgbJson(colorHex: String): JSONObject {
+        val clean = colorHex.trim().removePrefix("#")
+        val expanded = if (clean.length == 3) buildString { clean.forEach { append(it).append(it) } } else clean
+        val rgb = if (expanded.length >= 6) expanded.substring(0, 6).toIntOrNull(16) ?: 0 else 0
+        return JSONObject()
+            .put("r", (rgb shr 16) and 0xFF)
+            .put("g", (rgb shr 8) and 0xFF)
+            .put("b", rgb and 0xFF)
     }
 
     private suspend fun postJson(path: String, body: JSONObject): Boolean = withContext(Dispatchers.IO) {
@@ -91,18 +84,18 @@ class OmniDeskClient(
     // --- Status & Devices ---
     suspend fun fetchFullStatus(): OmniDeskStatus {
         val status = getJson("/api/status") ?: return OmniDeskStatus(daemonOnline = false)
-        val devicesArr = getJsonArray("/api/devices") ?: JSONArray()
+        val devicesArr = getJson("/api/devices")?.optJSONArray("keyboards") ?: JSONArray()
         val keyboards = buildList {
             for (i in 0 until devicesArr.length()) {
                 devicesArr.optJSONObject(i)?.let(KeyboardDeviceInfo::fromJson)?.let(::add)
             }
         }
         val ambi = getJson("/api/ambilight/status")?.let(MonitorAmbilightStatus::fromJson) ?: MonitorAmbilightStatus()
-        val logi = getJson("/api/logitech/status")?.let(LogitechMouseStatus::fromJson) ?: LogitechMouseStatus()
+        val logi = getJson("/api/logitech/status")?.optJSONObject("mouse")?.let(LogitechMouseStatus::fromJson) ?: LogitechMouseStatus()
         val pc = status.optJSONObject("pc")?.let(WindowsPcTelemetry::fromJson) ?: WindowsPcTelemetry()
         return OmniDeskStatus(
             daemonOnline = true,
-            lightingMode = OmniDeskLightingMode.fromId(status.optString("lighting_mode")),
+            lightingMode = OmniDeskLightingMode.fromId(status.optString("lighting_owner").ifBlank { status.optString("lighting_mode") }),
             activeProfile = status.optInt("active_profile", 0),
             pollingHz = status.optInt("polling_hz", 8000),
             keyboards = keyboards,
@@ -113,8 +106,13 @@ class OmniDeskClient(
     }
 
     suspend fun listSerialPorts(): List<String> {
-        val arr = getJsonArray("/api/serial_ports") ?: return emptyList()
-        return buildList { for (i in 0 until arr.length()) add(arr.optString(i)) }.filter { it.isNotBlank() }
+        val arr = getJson("/api/serial_ports")?.optJSONArray("ports") ?: return emptyList()
+        return buildList {
+            for (i in 0 until arr.length()) {
+                val port = arr.optJSONObject(i)?.optString("port_name")?.takeIf { it.isNotBlank() } ?: arr.optString(i)
+                if (port.isNotBlank()) add(port)
+            }
+        }
     }
 
     // --- Keyboard Lighting, Profile, Polling, Hall Effect & TFT Screen ---
@@ -122,10 +120,10 @@ class OmniDeskClient(
         postJson("/api/lighting/source", JSONObject().put("mode", mode.id))
 
     suspend fun setMainLight(effect: String, colorHex: String, brightness: Int, speed: Int = 3): Boolean =
-        postJson("/api/lighting/main", JSONObject().put("effect", effect).put("color", colorHex).put("brightness", brightness.coerceIn(0, 100)).put("speed", speed))
+        postJson("/api/lighting/main", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", brightness.coerceIn(0, 100)).put("speed", speed))
 
     suspend fun setSideLight(effect: String, colorHex: String, brightness: Int): Boolean =
-        postJson("/api/lighting/side", JSONObject().put("effect", effect).put("color", colorHex).put("brightness", brightness.coerceIn(0, 100)))
+        postJson("/api/lighting/side", JSONObject().put("effect", effect).put("color", hexToRgbJson(colorHex)).put("brightness", brightness.coerceIn(0, 100)))
 
     suspend fun setZoneOverlay(overlayId: Int, zone: String, colorHex: String, effect: String = "pulse", ttlSec: Int = 10): Boolean =
         postJson("/api/lighting/overlay", JSONObject().put("overlay_id", overlayId).put("zone", zone).put("color", colorHex).put("effect", effect).put("ttl_sec", ttlSec))
@@ -134,16 +132,24 @@ class OmniDeskClient(
         postJson("/api/lighting/toggle_all", JSONObject().put("on", on))
 
     suspend fun setProfile(profileIndex: Int): Boolean =
-        postJson("/api/profile", JSONObject().put("profile", profileIndex.coerceIn(0, 3)))
+        postJson("/api/profile", JSONObject().put("profile", profileIndex.coerceIn(0, 3) + 1))
 
     suspend fun setPollingRate(hz: Int): Boolean =
         postJson("/api/polling", JSONObject().put("hz", hz))
 
-    suspend fun setHallEffectConfig(cfg: HallEffectConfig): Boolean =
-        postJson("/api/he/config", cfg.toJson())
+    suspend fun setHallEffectConfig(cfg: HallEffectConfig, applyAll: Boolean = false): Boolean =
+        postJson("/api/he/config", JSONObject().put("cfg", cfg.toJson()).put("apply_all", applyAll))
 
-    suspend fun bindKeyAction(profile: Int, fnLayer: Boolean, matrixSlot: Int, actionJson: JSONObject): Boolean =
-        postJson("/api/keymap/bind", JSONObject().put("profile", profile).put("fn_layer", fnLayer).put("matrix_slot", matrixSlot).put("assignment", actionJson))
+    suspend fun bindKeyAction(profile: Int, fnLayer: Boolean, matrixSlot: Int, kind: String, code: Int): Boolean =
+        postJson(
+            "/api/keymap/bind",
+            JSONObject()
+                .put("profile", profile)
+                .put("fn_layer", fnLayer)
+                .put("matrix_slot", matrixSlot)
+                .put("kind", kind)
+                .put("code", code.coerceIn(0, 255)),
+        )
 
     suspend fun pushScreenCard(title: String, message: String, accentHex: String = "#38BDF8", ttlSec: Int = 15): Boolean =
         postJson("/api/screen/card", JSONObject().put("title", title).put("message", message).put("color", accentHex).put("ttl_sec", ttlSec))
@@ -175,17 +181,17 @@ class OmniDeskClient(
         })
 
     suspend fun setMonitorAmbilightColor(colorHex: String, brightness: Int? = null): Boolean =
-        postJson("/api/ambilight/color", JSONObject().put("color", colorHex).apply { brightness?.let { put("brightness", it) } })
+        postJson("/api/ambilight/color", hexToRgbJson(colorHex).apply { brightness?.let { put("brightness", it.coerceIn(0, 100)) } })
 
     suspend fun setMonitorAmbilightStandby(mode: String, colorHex: String, brightness: Int): Boolean =
-        postJson("/api/ambilight/standby", JSONObject().put("mode", mode).put("color", colorHex).put("brightness", brightness.coerceIn(0, 100)))
+        postJson("/api/ambilight/standby", JSONObject().put("standby_mode", mode).put("standby_color", colorHex).put("standby_brightness", brightness.coerceIn(0, 100)))
 
     suspend fun setMonitorAmbilightSchedule(daylightAuto: Boolean): Boolean =
         postJson("/api/ambilight/schedule", JSONObject().put("daylight_auto_schedule", daylightAuto))
 
     suspend fun identifyMonitorStrip(): Boolean = postJson("/api/ambilight/identify", JSONObject())
     suspend fun notifyMonitorStrip(colorHex: String, durationSec: Int = 3, topOnly: Boolean = false): Boolean =
-        postJson("/api/ambilight/notify", JSONObject().put("color", colorHex).put("duration_sec", durationSec).put("top_only", topOnly))
+        postJson("/api/ambilight/notify", hexToRgbJson(colorHex).put("duration_ms", durationSec.coerceAtLeast(1) * 1000L).put("top_only", topOnly))
 
     // --- Logitech HID++ ---
     suspend fun setLogitechDpi(dpi: Int): Boolean =

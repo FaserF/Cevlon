@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -136,6 +137,7 @@ fun PixelPhoneShell(
     LaunchedEffect(displayApps, effectiveCols, effectiveRows, phoneCfg.dockSlots, workspace.items.isEmpty()) {
         workspaceStore.syncGridLayout(displayApps, cfg, effectiveCols, effectiveRows, phoneCfg.dockSlots)
     }
+    LaunchedEffect(cfg.activePreset) { prefsStore.applyPresetWorkProfileMode(cfg.activePreset, forceOverride = false) }
     LaunchedEffect(displayApps.size) { if (displayApps.isNotEmpty()) PhoneAppSearchIndexer.indexApps(context, displayApps) }
     val appsByPkg = remember(displayApps) { buildPersonalPreferredMap(displayApps) }
     val appsByRef = remember(displayApps) { buildProfileEntryMap(displayApps) }
@@ -149,10 +151,11 @@ fun PixelPhoneShell(
         predBridge.fetchSuggestions("hotseat", 8, emptySet()) { predictedRaw = it }
         usageSuggested = PhoneUsageScorer.rankSuggested(context, displayApps, limit = 8)
     }
-    val predictedApps = remember(predictedRaw, usageSuggested, appsByPkg, displayApps, badges, phoneCfg.pixelOnDeviceAiEnabled, cfg.haConfigured) {
+    val predictedApps = remember(predictedRaw, usageSuggested, appsByPkg, displayApps, badges, phoneCfg.pixelOnDeviceAiEnabled, phoneCfg.workProfileMode, cfg.haConfigured) {
         val ctx = if (phoneCfg.pixelOnDeviceAiEnabled) ContextualAppPredictor.rankApps(displayApps, predictedRaw.map { it.packageName }, badges, ContextualAppPredictor.readSignals(context, cfg.haConfigured), ContextualAppPredictor.loadHistory(context), phoneCfg.excludedPackages, 8) else emptyList()
-        val merged = (ctx + predictedRaw.mapNotNull { appsByPkg[it.packageName] } + usageSuggested).distinctBy { it.packageName }
-        if (merged.size >= 6) merged else (merged + PixelPhoneDefaults.resolveSuggested(displayApps, emptyList())).distinctBy { it.packageName } }
+        val dedupe: (AppEntry) -> Any = { if (phoneCfg.workProfileMode == PhoneWorkProfileMode.DUPLICATE) PhoneAppRef.fromEntry(it) else it.packageName }
+        val merged = (ctx + predictedRaw.mapNotNull { appsByPkg[it.packageName] } + usageSuggested).distinctBy(dedupe)
+        if (merged.size >= 6) merged else (merged + PixelPhoneDefaults.resolveSuggested(displayApps, emptyList())).distinctBy(dedupe) }
     val hasMinusOne = !cfg.appsOnlyMode
     val minusOneOffset = if (hasMinusOne) 1 else 0
     val homePagerIndex = (workspace.defaultHomePage + minusOneOffset).coerceIn(minusOneOffset, workspace.pageCount + minusOneOffset - 1)
@@ -170,10 +173,17 @@ fun PixelPhoneShell(
     var resizingWidgetId by remember { mutableStateOf<String?>(null) }; var draggingTile by remember { mutableStateOf(false) }
     var showWidgetPicker by remember { mutableStateOf(false) }; var showSmartHomeSheet by remember { mutableStateOf(false) }; var showHomeMenu by remember { mutableStateOf(false) }
     var widgetFilterPkg by remember { mutableStateOf<String?>(null) }
+    val tileSwipeCoordinator = remember { app.flick.tv.phone.HomeTileSwipeCoordinator() }
+    val globalWidgetTheme = remember(phoneCfg.globalWidgetThemeJson) { de.faserf.common.widgets.WidgetTileConfigCodec.decodeGlobalTheme(phoneCfg.globalWidgetThemeJson) }
+    val discoverCfg by remember(context) { app.flick.tv.phone.DiscoverAndSmartSpaceStore.get(context) }.discover.collectAsStateWithLifecycle()
+    var studioTarget by remember { mutableStateOf<Pair<PhoneGridItem.SmartWidgetTile, Int>?>(null) }
+    var showGlobalWidgetTheme by remember { mutableStateOf(false) }
+    val isGerman = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language == "de"
+    LaunchedEffect(phoneCfg.showTopSmartSpace) { if (phoneCfg.showTopSmartSpace) workspaceStore.update { PhoneWorkspaceWidgetOps.dedupeRedundantAtAGlance(it, true) } }
     var showLockOptIn by remember { mutableStateOf(false) }; var oneHandPulledDown by remember { mutableStateOf(false) }
     var moveToPageTarget by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var pendingScrollPagerPage by remember { mutableStateOf<Int?>(null) }
-    var backProgress by remember { mutableFloatStateOf(0f) }; var dockRootRect by remember { mutableStateOf<Rect?>(null) }
+    var backProgress by remember { mutableFloatStateOf(0f) }; var dockRootRect by remember { mutableStateOf<Rect?>(null) }; var footerHeightPx by remember { mutableIntStateOf(0) }
     LaunchedEffect(editMode) { if (!editMode) workspaceStore.update { PhoneWorkspaceOps.pruneEmptyTrailingPages(it) } }
     LaunchedEffect(totalPagerPages, pendingScrollPagerPage) {
         val target = pendingScrollPagerPage
@@ -277,12 +287,13 @@ fun PixelPhoneShell(
             onOpenHermes = { _ -> oneHandPulledDown = false; onOpenHermes() },
             onLongPressAi = { oneHandPulledDown = false; GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE) },
             modifier = if (isRail) Modifier else Modifier
-                .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity) { oneHandPulledDown = !oneHandPulledDown }
+                .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity, dockRootRect) { oneHandPulledDown = !oneHandPulledDown }
                 .bottomPillQuickSwitch(enabled = !editMode && !draggingTile, sensitivity = phoneCfg.gestureSensitivity) { fwd -> triggerDockQuickSwitch(context, view, dockRootRect, fwd) },
         )
     }
 
     PhoneMonetTheme(useDynamicColor = cfg.dynamicColorEnabled) {
+        androidx.compose.runtime.CompositionLocalProvider(de.faserf.widgetui.LocalGlobalWidgetTheme provides globalWidgetTheme, app.flick.tv.phone.LocalTileSwipeCoordinator provides tileSwipeCoordinator) {
         MorphingPlayerSheetHost(
             expanded = playerExpanded && playbackController != null,
             onExpandedChange = { playerExpanded = it },
@@ -306,12 +317,15 @@ fun PixelPhoneShell(
                         canTriggerRecentsHold = { PhoneSystemActions.isAccessibilityEnabled() },
                         sensitivity = phoneCfg.gestureSensitivity,
                         allowSwipeDown = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        allowSwipeUp = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        tileSwipeCoordinator = tileSwipeCoordinator,
                     ),
                 ) {
                     val minusOneProgressProvider: () -> Float = remember(pagerState, hasMinusOne) { { if (!hasMinusOne) 0f else (1f - (pagerState.currentPage + pagerState.currentPageOffsetFraction)).coerceIn(0f, 1f) } }
                     val minusOneScrimColor = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLowest
                     val showHomeChrome by remember(pagerState) { derivedStateOf { minusOneProgressProvider() < 0.99f } }
-                    Box(Modifier.fillMaxSize().graphicsLayer { val p = minusOneProgressProvider(); alpha = if (p > 0.005f) p * 0.94f else 0f }.background(minusOneScrimColor))
+                    val hubScrimAlpha = discoverCfg.hubScrimOpacity.coerceIn(0.10f, 0.85f)
+                    Box(Modifier.fillMaxSize().graphicsLayer { val p = minusOneProgressProvider(); alpha = if (p > 0.005f) p * hubScrimAlpha else 0f }.background(minusOneScrimColor))
                     if (oneHandPulledDown) Box(Modifier.fillMaxWidth().fillMaxHeight(0.36f).clickable { oneHandPulledDown = false })
                     val homeHPad = if (effectiveCompact || isBubble) 6.dp else 14.dp
                     val homeVPad = if (viewportMetrics.isLandscape || isBubble) 6.dp else 12.dp
@@ -347,7 +361,7 @@ fun PixelPhoneShell(
                                 } else {
                                     val wsPage = pageIdx - minusOneOffset
                                     Column(
-                                        modifier = Modifier.fillMaxSize().faserfGyroParallax(parallaxState, depthScale = 0.85f).padding(horizontal = homeHPad, vertical = homeVPad),
+                                        modifier = Modifier.fillMaxSize().faserfGyroParallax(parallaxState, depthScale = 0.85f).padding(start = homeHPad, end = homeHPad, top = homeVPad, bottom = homeVPad + with(density) { footerHeightPx.toDp() }),
                                         verticalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         val phoneHeader: @Composable () -> Unit = {
@@ -362,12 +376,15 @@ fun PixelPhoneShell(
                                                 clockStyle = phoneCfg.clockStyle,
                                             )
                                         }
-                                        if (heroBrowse != null) heroBrowse.PhoneHeader(!drawerSettledOpen && !editMode, phoneHeader) else phoneHeader()
+                                        if (phoneCfg.showTopSmartSpace) {
+                                            if (heroBrowse != null) heroBrowse.PhoneHeader(!drawerSettledOpen && !editMode, phoneHeader) else phoneHeader()
+                                        }
                                         Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
                                             PhoneWorkspaceGrid(
                                                 pageIndex = wsPage, items = workspace.items, appsByPkg = appsByPkg, appsByRef = appsByRef, badges = badges,
                                                 config = effectivePhoneCfg, widgetHost = widgetHost, resizingWidgetId = resizingWidgetId, viewportMetrics = viewportMetrics,
                                                 onSetResizingWidget = { resizingWidgetId = it },
+                                                onOpenWidgetStudio = { t, tab -> studioTarget = t to tab },
                                                 onResizeWidget = { id, sx, sy -> workspaceStore.update { PhoneWorkspaceOps.resizeWidgetClamped(it, id, sx, sy, effectiveCols, effectiveRows) } },
                                                 onRemoveItem = { id -> workspaceStore.update { PhoneWorkspaceOps.removeItem(it, id, pruneTrailing = !editMode) } },
                                                 onMoveOrMerge = { id, p, x, y -> workspaceStore.update { PhoneWorkspaceOps.moveItemOrMergeFolder(it, id, p, x, y, effectiveCols, effectiveRows) } },
@@ -403,32 +420,34 @@ fun PixelPhoneShell(
                                                 onDragStateChanged = { draggingTile = it },
                                             )
                                         }
-                                        if (!isBubble) PhonePageIndicatorRow(
-                                            pageCount = workspace.pageCount, defaultHomePage = workspace.defaultHomePage,
-                                            currentPagerPage = pagerState.currentPage,
-                                            onSelectPagerPage = { idx -> PhoneHaptics.tick(view); scope.launch { pagerState.animateScrollToPage(idx) } },
-                                        )
-                                        if (showHomeChromeLocal && !isBubble) {
-                                            if (ecosystem != null && !editMode) PixelPhoneUnifiedNowPlayingDock(ecosystem = ecosystem)
-                                            PhoneHomeFooterCluster(
-                                                editMode = editMode, playbackController = if (ecosystem != null) null else playbackController, glassTier = glassTier,
-                                                workspace = workspace, currentWorkspacePage = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0),
-                                                effectiveCols = effectiveCols, effectiveRows = effectiveRows, useSideDockRail = viewportMetrics.useSideDockRail,
-                                                minusOneProgressProvider = minusOneProgressProvider,
-                                                onExpandPlayer = { oneHandPulledDown = false; playerExpanded = true },
-                                                onSelectPage = { idx -> scope.launch { pagerState.animateScrollToPage(idx + minusOneOffset, animationSpec = FaserfMotion.spatialStandard()) } },
-                                                onAddPage = { val n = workspace.pageCount; workspaceStore.update { PhoneWorkspaceOps.addPage(it) }; pendingScrollPagerPage = n + minusOneOffset },
-                                                onMovePage = { from, to -> workspaceStore.update { PhoneWorkspaceOps.movePage(it, from, to) }; pendingScrollPagerPage = to + minusOneOffset },
-                                                onSetDefaultHome = { idx -> workspaceStore.update { PhoneWorkspaceOps.setDefaultHomePage(it, idx) } },
-                                                onDeletePage = { idx, move -> workspaceStore.update { PhoneWorkspaceOps.removePage(it, idx, effectiveCols, effectiveRows, move) } },
-                                                onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceOps.compactPage(it, p, effectiveCols, effectiveRows) } },
-                                                onWallpapers = { editMode = false; onOpenWallpaperPicker?.invoke() ?: onOpenSettings() },
-                                                onWidgets = { editMode = false; widgetFilterPkg = null; showWidgetPicker = true },
-                                                onHomeSettings = { editMode = false; onOpenHomeSettings?.invoke() ?: onOpenSettings() },
-                                                onDone = { editMode = false }, dockBlock = dockBlock,
-                                            )
-                                        }
                                     }
+                                }
+                            }
+                            if (!isBubble && showHomeChromeLocal) {
+                                Column(
+                                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { footerHeightPx = it.height }
+                                        .padding(horizontal = homeHPad, vertical = homeVPad)
+                                        .graphicsLayer { val m = minusOneProgressProvider(); alpha = (1f - m * 1.15f).coerceIn(0f, 1f); translationY = m * 90.dp.toPx() },
+                                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    PhonePageIndicatorRow(workspace.pageCount, workspace.defaultHomePage, pagerState.currentPage, onSelectPagerPage = { idx -> PhoneHaptics.tick(view); scope.launch { pagerState.animateScrollToPage(idx) } })
+                                    if (ecosystem != null && !editMode) PixelPhoneUnifiedNowPlayingDock(ecosystem = ecosystem)
+                                    PhoneHomeFooterCluster(
+                                        editMode = editMode, playbackController = if (ecosystem != null) null else playbackController, glassTier = glassTier,
+                                        workspace = workspace, currentWorkspacePage = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0),
+                                        effectiveCols = effectiveCols, effectiveRows = effectiveRows, useSideDockRail = viewportMetrics.useSideDockRail,
+                                        minusOneProgressProvider = { 0f }, onExpandPlayer = { oneHandPulledDown = false; playerExpanded = true },
+                                        onSelectPage = { idx -> scope.launch { pagerState.animateScrollToPage(idx + minusOneOffset, animationSpec = FaserfMotion.spatialStandard()) } },
+                                        onAddPage = { val n = workspace.pageCount; workspaceStore.update { PhoneWorkspaceOps.addPage(it) }; pendingScrollPagerPage = n + minusOneOffset },
+                                        onMovePage = { from, to -> workspaceStore.update { PhoneWorkspaceOps.movePage(it, from, to) }; pendingScrollPagerPage = to + minusOneOffset },
+                                        onSetDefaultHome = { idx -> workspaceStore.update { PhoneWorkspaceOps.setDefaultHomePage(it, idx) } },
+                                        onDeletePage = { idx, move -> workspaceStore.update { PhoneWorkspaceOps.removePage(it, idx, effectiveCols, effectiveRows, move) } },
+                                        onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceOps.compactPage(it, p, effectiveCols, effectiveRows) } },
+                                        onWallpapers = { editMode = false; onOpenWallpaperPicker?.invoke() ?: onOpenSettings() },
+                                        onWidgets = { editMode = false; widgetFilterPkg = null; showWidgetPicker = true },
+                                        onHomeSettings = { editMode = false; onOpenHomeSettings?.invoke() ?: onOpenSettings() },
+                                        onDone = { editMode = false }, dockBlock = dockBlock,
+                                    )
                                 }
                             }
                         }
@@ -464,33 +483,15 @@ fun PixelPhoneShell(
                         onDragAppToHome = { entry -> drawerMotion.close(); workspaceStore.update { s -> PhoneWorkspaceOps.addAppToHome(s, entry.packageName, effectiveCols, effectiveRows, (pagerState.currentPage - 1).coerceAtLeast(0), entry.userSerial) }; android.widget.Toast.makeText(context, "${entry.name} added to Home", android.widget.Toast.LENGTH_SHORT).show() },
                         modifier = Modifier.pixelDrawerSheet(drawerMotion, screenHeightPx, { backTarget == PhoneBackTarget.DRAWER_OR_SEARCH }, { backProgress }),
                     )
-                    PhoneShellOverlays(
-                        context = context, view = view, apps = displayApps, appsByPkg = appsByPkg, badges = badges, phoneCfg = effectivePhoneCfg,
-                        workspace = workspace, currentWorkspacePage = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0), popupTarget = popupTarget,
-                        openFolder = openFolder, showWidgetPicker = showWidgetPicker, widgetFilterPkg = widgetFilterPkg, showLockOptIn = showLockOptIn,
-                        prefsStore = prefsStore, workspaceStore = workspaceStore, onSetPopup = { popupTarget = it }, onSetFolder = { openFolder = it },
-                        onOpenWidgetsForApp = { widgetFilterPkg = it; showWidgetPicker = true }, onDismissWidgetPicker = { showWidgetPicker = false },
-                        onPickWidget = placeWidget, onOpenFullSettings = onOpenSettings, onDismissLockOptIn = { showLockOptIn = false },
-                        onLaunchWithReveal = launchWithReveal, folderColumns = viewportMetrics.folderColumns, backTarget = backTarget, predictiveBackProgress = { backProgress },
-                        appsByRef = appsByRef, onRequestMoveToPage = { id, page -> moveToPageTarget = id to page },
-                    )
-                    if (showHomeMenu) app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { drawerMotion.open() } }, { onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false })
-                    moveToPageTarget?.let { (itemId, curPage) ->
-                        PhoneMoveToPageDialog(
-                            pageCount = workspace.pageCount, currentItemPage = curPage, defaultHomePage = workspace.defaultHomePage,
-                            onSelectPage = { p -> workspaceStore.update { PhoneWorkspaceOps.moveItemToPage(it, itemId, p, effectiveCols, effectiveRows) }; pendingScrollPagerPage = p + 1 },
-                            onDismiss = { moveToPageTarget = null },
-                        )
-                    }
-                    PixelPhoneSmartHomeAndCompanionOverlays(
-                        scope, ecosystem, cfg, haEntities, weather, dockRootRect?.height ?: 0f,
-                        showSmartHomeSheet, { if (backTarget == PhoneBackTarget.SHEET) backProgress else 0f },
-                        { showSmartHomeSheet = true }, onOpenHermes, onOpenMediaHub, onOpenSettings,
-                        { showSmartHomeSheet = false },
-                    )
+                    PhoneShellOverlays(context, view, displayApps, appsByPkg, badges, effectivePhoneCfg, workspace, (pagerState.currentPage - minusOneOffset).coerceAtLeast(0), popupTarget, openFolder, showWidgetPicker, widgetFilterPkg, showLockOptIn, prefsStore, workspaceStore, { popupTarget = it }, { openFolder = it }, { widgetFilterPkg = it; showWidgetPicker = true }, { showWidgetPicker = false }, placeWidget, onOpenSettings, { showLockOptIn = false }, launchWithReveal, viewportMetrics.folderColumns, backTarget, { backProgress }, appsByRef, { id, page -> moveToPageTarget = id to page })
+                    if (showHomeMenu) app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { drawerMotion.open() } }, { onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false }, onOpenWidgetTheme = { showGlobalWidgetTheme = true })
+                    moveToPageTarget?.let { (itemId, curPage) -> PhoneMoveToPageDialog(workspace.pageCount, curPage, workspace.defaultHomePage, { p -> workspaceStore.update { PhoneWorkspaceOps.moveItemToPage(it, itemId, p, effectiveCols, effectiveRows) }; pendingScrollPagerPage = p + 1 }, { moveToPageTarget = null }) }
+                    PixelPhoneSmartHomeAndCompanionOverlays(scope, ecosystem, cfg, haEntities, weather, dockRootRect?.height ?: 0f, showSmartHomeSheet, { if (backTarget == PhoneBackTarget.SHEET) backProgress else 0f }, { showSmartHomeSheet = true }, onOpenHermes, onOpenMediaHub, onOpenSettings, { showSmartHomeSheet = false })
+                    PixelPhoneWidgetStudioHost(studioTarget, showGlobalWidgetTheme, globalWidgetTheme, workspaceStore, prefsStore, isGerman, { studioTarget = null }, { showGlobalWidgetTheme = false }, haEntities = haEntities)
                 }
             },
             sheet = { if (playbackController != null) ImmersivePlayerOverlay(playbackController, glassTier, onCollapse = { playerExpanded = false }) },
         )
+        }
     }
 }

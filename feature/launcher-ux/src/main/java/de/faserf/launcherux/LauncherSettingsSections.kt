@@ -246,14 +246,36 @@ internal fun LazyListScope.renderSettingsCategoryItems(
         }
         SettingsCategory.Updates -> {
             item { OsStatusPill("Android TV OS", "Managed via MQTT update entity", true) }
-            item { OsStatusPill("Smart Home Launcher", "GitHub Releases (${cfg.launcherRepo})", true) }
+            item { OsStatusPill(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME, "GitHub Releases (${cfg.launcherRepo})", true) }
             item { OsStatusPill("SmartTube", cfg.smartTubePackage, true) }
             item { OsStatusPill("Google Play Store (Aggregated)", "Batch Play updates via MQTT", true) }
             item { OsSettingRow("Open Core Update Panel", "Check & download signed APK update", Icons.Default.SystemUpdate, onClick = onOpenCoreSettings) }
         }
-        SettingsCategory.Appearance -> item { OsSettingRow("Wallpapers, Themes & Profiles", "Open visual customization drawer", Icons.Default.Palette, onClick = onOpenCoreSettings) }
+        SettingsCategory.Appearance -> {
+            item {
+                val modes = listOf("full", "subtle", "reduced")
+                val labels = mapOf(
+                    "full" to "Full (Expressive)",
+                    "subtle" to "Subtle",
+                    "reduced" to "Reduced",
+                )
+                val cur = de.faserf.tokens.FaserfMotionMode.fromWire(cfg.motionMode).wireValue
+                val osReduced = de.faserf.designsystem.dpad.rememberIsReducedMotion()
+                val overrideNote = if (osReduced) "  •  OS Reduced Motion active" else ""
+                OsSettingRow(
+                    "Motion & Micro-Feedback",
+                    "${labels[cur]}$overrideNote  •  ${DeviceCopy.action(isPhoneUi, "cycle")}",
+                    Icons.Default.Layers,
+                ) {
+                    val next = modes[(modes.indexOf(cur) + 1) % modes.size]
+                    configStore.update { it.copy(motionMode = next) }
+                    onNotice("Motion: ${labels[next]}")
+                }
+            }
+            item { OsSettingRow("Wallpapers, Themes & Profiles", "Open visual customization drawer", Icons.Default.Palette, onClick = onOpenCoreSettings) }
+        }
         SettingsCategory.About -> {
-            item { OsStatusPill("App", "Smart Home Launcher", true) }
+            item { OsStatusPill("App", de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME, true) }
             item { OsStatusPill("Maintainer", "@FaserF", true) }
             item {
                 val repoLabel = FaserfGithubLinks.repoUrl(cfg.launcherRepo.ifBlank { ProjectIdentityDefaults.REPO_SLUG })

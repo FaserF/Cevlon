@@ -6,6 +6,7 @@ export type AppRouteId =
   | "antigravity"
   | "scrum"
   | "plugins"
+  | "updates"
   | "smarthome"
   | "routines"
   | "notifications"
@@ -63,6 +64,7 @@ const ALL_ROUTES: ReadonlySet<string> = new Set([
   "antigravity",
   "scrum",
   "plugins",
+  "updates",
   "smarthome",
   "routines",
   "notifications",
@@ -98,7 +100,7 @@ function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): 
   const installQuery = params.get("install_repo");
   if (h.startsWith("link=")) {
     const decoded = decodeURIComponent(h.slice(5)).trim();
-    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app|smarthome-launcher):\/\//i, "");
+    const cleaned = decoded.replace(/^(?:web\+smarthome|faserf-app|cevlon|smarthome-launcher):\/\//i, "");
     const [pathPart, qsPart = ""] = cleaned.split("?");
     const segs = pathPart.split("/").filter(Boolean).map((s) => s.toLowerCase());
     const innerParams = new URLSearchParams(qsPart);

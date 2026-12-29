@@ -32,6 +32,7 @@ internal fun buildOsAndLauncherSections(
     soundscapeEngine: de.faserf.settingsui.sound.LauncherSoundscapeEngine = app.flick.tv.ui.components.LauncherSoundscapeHost.engine(context),
     onOpenPwaManager: () -> Unit = {},
     liveStatus: PixelOsLiveStatus = PixelOsLiveStatus(),
+    onOpenUpdates: () -> Unit = {},
     onOpenPrivateDns: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
             ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.PrivateDns)
@@ -151,6 +152,16 @@ internal fun buildOsAndLauncherSections(
                 id = "os_primary",
                 title = "Quick System Access",
                 entries = listOf(
+                    SettingsEntry.Action(
+                        id = "os_system_update_ota",
+                        title = "System Update (OTA)",
+                        summary = "Check directly for signed releases (no MQTT required)",
+                        iconKey = "update",
+                        iconTint = SettingsTone.PRIMARY,
+                        badge = de.faserf.settingsui.SettingsBadge("OTA", SettingsTone.INFO),
+                        keywords = listOf("update", "ota", "version", "release"),
+                        onClick = onOpenUpdates,
+                    ),
                     SettingsEntry.OsSystemEntry(
                         id = "os_all",
                         title = if (isTv) "Open Android TV Settings" else "Open Android Settings",
@@ -226,7 +237,7 @@ internal fun buildOsAndLauncherSections(
                         onClick = {
                             runCatching {
                                 context.startActivity(FaserfLocaleManager.buildSystemAppLocaleSettingsIntent(context.packageName))
-                            }
+                            }.onFailure { onMessage("This Android screen is unavailable") }
                         },
                     ),
                     SettingsEntry.Action(
@@ -242,6 +253,7 @@ internal fun buildOsAndLauncherSections(
                                 android.net.Uri.parse("faserf-app://routines"),
                             ).setPackage(context.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
                             runCatching { context.startActivity(intent) }
+                                .onFailure { onMessage("Routine Studio could not be opened") }
                         },
                     ),
                     SettingsEntry.Toggle(
@@ -407,6 +419,7 @@ internal fun buildOsAndLauncherSections(
                     ),
                     buildRecommendationSettingsEntry(configStore, onEditRecFilterField),
                     buildEyeCareSettingsEntry(context, tuningStore, onMessage),
+                    app.flick.tv.dnd.buildDndSettingsEntry(context, onMessage),
                     SettingsEntry.Toggle(
                         id = "auto_backup",
                         title = "Auto Backup to Media Hub",

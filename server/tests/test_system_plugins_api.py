@@ -1,11 +1,11 @@
-"""Unit tests for the Home Assistant style internal system plugins REST API."""
+"""Unit tests for the unified `/api/v1/plugins/*` system plugin state & action API."""
 
 from __future__ import annotations
 
-from unittest.mock import patch
+import asyncio
+from pathlib import Path
+from types import SimpleNamespace
 
-from aiohttp import web
-from aiohttp.test_utils import AioHTTPTestCase
 from faserf_update_core import (
     CATEGORY_APPS,
     ManagedUpdateItem,
@@ -14,7 +14,11 @@ from faserf_update_core import (
     UpdateEngine,
     UpdateProviderCapabilities,
 )
-from server.hermes_hub import system_plugins_api, update_engine_api
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.testclient import TestClient
+from server.hermes_hub import update_engine_api
+from server.media_hub.auth import AuthPrincipal
+from server.media_hub.routes_plugins_unified import build_unified_plugins_router
 
 
 class _FakeUpdateProvider:
@@ -66,130 +70,122 @@ class _FakeUpdateProvider:
         return "Notes"
 
 
-class TestSystemPluginsApi(AioHTTPTestCase):
-    async def get_application(self) -> web.Application:
-        engine = UpdateEngine()
-        engine.register_provider(_FakeUpdateProvider())
-        await engine.check_all({})
-        update_engine_api.set_update_engine(engine)
-        app = web.Application()
-        app.router.add_routes(system_plugins_api.system_plugins_routes)
-        return app
+def _make_client(tmp_path: Path) -> TestClient:
+    engine = UpdateEngine()
+    engine.register_provider(_FakeUpdateProvider())
+    asyncio.run(engine.check_all({}))
+    update_engine_api.set_update_engine(engine)
 
-    async def test_auth_required(self) -> None:
-        assert (await self.client.get("/api/v1/system-plugins")).status == 401
-        assert (await self.client.get("/api/v1/system-plugins/backup/state")).status == 401
-        assert (await self.client.post("/api/v1/system-plugins/backup/actions/backup.list")).status == 401
+    def _get_user(request: Request) -> AuthPrincipal:
+        if request.headers.get("Authorization") != "Bearer owner-token":
+            raise HTTPException(status_code=401, detail="Authentication required")
+        return AuthPrincipal(user_id="owner", role="owner", provider="test")
 
-    async def test_list_and_read_states(self) -> None:
-        with patch.object(system_plugins_api, "request_user", return_value="owner"):
-            resp = await self.client.get("/api/v1/system-plugins")
-            assert resp.status == 200
-            data = await resp.json()
-            slugs = {p["slug"] for p in data["plugins"]}
-            assert {
-                "updates-hub",
-                "backup",
-                "diagnostics",
-                "universal-search",
-                "wallpaper-screensaver",
-                "themes",
-            } <= slugs
+    app = FastAPI()
+    app.include_router(build_unified_plugins_router(SimpleNamespace(extensions=None, ws_bus=None), _get_user, _get_user, tmp_path))
+    return TestClient(app)
 
-            for slug in ("updates-hub", "backup", "diagnostics", "themes"):
-                s_resp = await self.client.get(f"/api/v1/system-plugins/{slug}/state")
-                assert s_resp.status == 200
-                s_data = await s_resp.json()
-                assert s_data["state"]["slug"] == slug
 
-            assert (await self.client.get("/api/v1/system-plugins/missing/state")).status == 404
+def test_auth_required(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    assert client.get("/api/v1/plugins").status_code == 401
+    assert client.get("/api/v1/plugins/backup/state").status_code == 401
+    assert client.post("/api/v1/plugins/backup/actions/backup.list", json={}).status_code == 401
 
-    async def test_actions_dispatch(self) -> None:
-        with patch.object(system_plugins_api, "request_user", return_value="owner"):
-            chk = await self.client.post(
-                "/api/v1/system-plugins/updates-hub/actions/update.check", json={"force": True}
-            )
-            assert chk.status == 200
-            chk_data = await chk.json()
-            assert chk_data["items"][0]["entity_state"]["latest_version"] == "1.1.0"
 
-            skp = await self.client.post(
-                "/api/v1/system-plugins/updates-hub/actions/update.skip", json={"item_id": "demo-app"}
-            )
-            assert skp.status == 200
-            assert "skipped:demo-app" in (await skp.json())["message"]
+def test_list_and_read_states(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    headers = {"Authorization": "Bearer owner-token"}
+    resp = client.get("/api/v1/plugins", headers=headers)
+    assert resp.status_code == 200
+    slugs = {p["slug"] for p in resp.json()["plugins"]}
+    assert {
+        "updates-hub",
+        "backup",
+        "diagnostics",
+        "universal-search",
+        "wallpaper-screensaver",
+        "themes",
+    } <= slugs
 
-            thm = await self.client.post(
-                "/api/v1/system-plugins/themes/actions/theme.set", json={"theme_id": "graphite"}
-            )
-            assert thm.status == 200
-            assert (await thm.json())["active_theme"] == "graphite"
+    for slug in ("updates-hub", "backup", "diagnostics", "themes"):
+        s_resp = client.get(f"/api/v1/plugins/{slug}/state", headers=headers)
+        assert s_resp.status_code == 200
+        assert s_resp.json()["state"]["slug"] == slug
 
-            bad_thm = await self.client.post(
-                "/api/v1/system-plugins/themes/actions/theme.set", json={"theme_id": "neon"}
-            )
-            assert bad_thm.status == 400
+    assert client.get("/api/v1/plugins/missing/state", headers=headers).status_code == 404
 
-            bkp = await self.client.post("/api/v1/system-plugins/backup/actions/backup.list")
-            assert bkp.status == 200
 
-            hlth = await self.client.post("/api/v1/system-plugins/diagnostics/actions/diagnostics.check_health")
-            assert hlth.status == 200
+def test_actions_dispatch(tmp_path: Path) -> None:
+    client = _make_client(tmp_path)
+    headers = {"Authorization": "Bearer owner-token"}
 
-            assert (await self.client.post("/api/v1/system-plugins/backup/actions/unknown.op")).status == 404
+    chk = client.post("/api/v1/plugins/updates-hub/actions/update.check", json={"force": True}, headers=headers)
+    assert chk.status_code == 200
+    assert chk.json()["items"][0]["entity_state"]["latest_version"] == "1.1.0"
 
-    async def test_tier2_system_plugins(self) -> None:
-        with patch.object(system_plugins_api, "request_user", return_value="owner"):
-            listing = await (await self.client.get("/api/v1/system-plugins")).json()
-            slugs = {p["slug"] for p in listing["plugins"]}
-            tier2 = {"profiles", "weather", "phone-link", "oidc-account-sync", "tv-studio"}
-            assert tier2 <= slugs
-            for slug in tier2:
-                st = await self.client.get(f"/api/v1/system-plugins/{slug}/state")
-                assert st.status == 200
-                assert (await st.json())["state"]["slug"] == slug
+    skp = client.post("/api/v1/plugins/updates-hub/actions/update.skip", json={"item_id": "demo-app"}, headers=headers)
+    assert skp.status_code == 200
+    assert "skipped:demo-app" in skp.json()["message"]
 
-            sw = await self.client.post(
-                "/api/v1/system-plugins/profiles/actions/profiles.switch", json={"profile_id": "kids"}
-            )
-            assert sw.status == 200 and (await sw.json())["active_profile_id"] == "kids"
-            assert (
-                await self.client.post(
-                    "/api/v1/system-plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}
-                )
-            ).status == 200
-            assert (
-                await self.client.post(
-                    "/api/v1/system-plugins/profiles/actions/profiles.verify_pin", json={"pin": "ab"}
-                )
-            ).status == 400
+    thm = client.post("/api/v1/plugins/themes/actions/theme.set", json={"theme_id": "graphite"}, headers=headers)
+    assert thm.status_code == 200
+    assert thm.json()["active_theme"] == "graphite"
 
-            loc = await self.client.post(
-                "/api/v1/system-plugins/weather/actions/weather.set_location", json={"location": "Berlin"}
-            )
-            assert loc.status == 200 and (await loc.json())["weather"]["location"] == "Berlin"
+    bad_thm = client.post("/api/v1/plugins/themes/actions/theme.set", json={"theme_id": "neon"}, headers=headers)
+    assert bad_thm.status_code == 400
 
-            pair = await self.client.post(
-                "/api/v1/system-plugins/phone-link/actions/phone_link.pair", json={"device_id": "pixel-9"}
-            )
-            assert pair.status == 200 and len((await pair.json())["paired_devices"]) == 1
+    assert client.post("/api/v1/plugins/backup/actions/backup.list", json={}, headers=headers).status_code == 200
+    assert (
+        client.post("/api/v1/plugins/diagnostics/actions/diagnostics.check_health", json={}, headers=headers).status_code
+        == 200
+    )
+    assert client.post("/api/v1/plugins/backup/actions/unknown.op", json={}, headers=headers).status_code == 404
 
-            lnk = await self.client.post(
-                "/api/v1/system-plugins/oidc-account-sync/actions/oidc_sync.link",
-                json={"provider": "homeassistant", "subject": "ha-1"},
-            )
-            assert lnk.status == 200 and (await lnk.json())["accounts"][0]["provider"] == "homeassistant"
-            ulnk = await self.client.post(
-                "/api/v1/system-plugins/oidc-account-sync/actions/oidc_sync.unlink",
-                json={"provider": "homeassistant"},
-            )
-            assert ulnk.status == 200
 
-            pr = await self.client.post(
-                "/api/v1/system-plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "kids"}
-            )
-            assert pr.status == 200 and (await pr.json())["layout"]["preset"] == "kids"
-            bad_pr = await self.client.post(
-                "/api/v1/system-plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "invalid"}
-            )
-            assert bad_pr.status == 400
+def test_tier2_system_plugins(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    client = _make_client(tmp_path)
+    headers = {"Authorization": "Bearer owner-token"}
+    slugs = {p["slug"] for p in client.get("/api/v1/plugins", headers=headers).json()["plugins"]}
+    tier2 = {"profiles", "weather", "phone-link", "oidc-account-sync", "tv-studio"}
+    assert tier2 <= slugs
+    for slug in tier2:
+        st = client.get(f"/api/v1/plugins/{slug}/state", headers=headers)
+        assert st.status_code == 200
+        assert st.json()["state"]["slug"] == slug
+
+    sw = client.post("/api/v1/plugins/profiles/actions/profiles.switch", json={"profile_id": "kids"}, headers=headers)
+    assert sw.status_code == 200 and sw.json()["active_profile_id"] == "kids"
+    assert (
+        client.post("/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "1234"}, headers=headers).status_code
+        == 200
+    )
+    assert (
+        client.post("/api/v1/plugins/profiles/actions/profiles.verify_pin", json={"pin": "ab"}, headers=headers).status_code
+        == 400
+    )
+
+    loc = client.post("/api/v1/plugins/weather/actions/weather.set_location", json={"location": "Berlin"}, headers=headers)
+    assert loc.status_code == 200 and loc.json()["weather"]["location"] == "Berlin"
+
+    pair = client.post("/api/v1/plugins/phone-link/actions/phone_link.pair", json={"device_id": "pixel-9"}, headers=headers)
+    assert pair.status_code == 200 and len(pair.json()["paired_devices"]) == 1
+
+    lnk = client.post(
+        "/api/v1/plugins/oidc-account-sync/actions/oidc_sync.link",
+        json={"provider": "homeassistant", "subject": "ha-1"},
+        headers=headers,
+    )
+    assert lnk.status_code == 200 and lnk.json()["accounts"][0]["provider"] == "homeassistant"
+    ulnk = client.post(
+        "/api/v1/plugins/oidc-account-sync/actions/oidc_sync.unlink",
+        json={"provider": "homeassistant"},
+        headers=headers,
+    )
+    assert ulnk.status_code == 200
+
+    pr = client.post("/api/v1/plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "kids"}, headers=headers)
+    assert pr.status_code == 200 and pr.json()["layout"]["preset"] == "kids"
+    bad_pr = client.post("/api/v1/plugins/tv-studio/actions/tv_studio.apply_preset", json={"preset": "invalid"}, headers=headers)
+    assert bad_pr.status_code == 400

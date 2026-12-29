@@ -18,6 +18,8 @@ import de.faserf.common.FaserfLogger
  */
 object SilentDigestNotifier {
     const val CHANNEL_ID = "launcher_ai_digest"
+    const val SCHEDULED_SUMMARY_CHANNEL_ID = "launcher_scheduled_summary"
+    const val SCHEDULED_SUMMARY_NOTIFICATION_ID = 42_999
     const val GROUP_KEY = "launcher_ai_digest_group"
     const val ACTION_CLEAR_CLUSTER = "de.faserf.hamqtt.ACTION_CLEAR_DIGEST_CLUSTER"
     const val EXTRA_CLUSTER_KEY = "cluster_key"
@@ -131,6 +133,58 @@ object SilentDigestNotifier {
 
     fun cancelAll(context: Context, clusterKeys: Collection<String>) {
         clusterKeys.forEach { cancelCluster(context, it) }
+    }
+
+    /**
+     * Posts a single Apple-style Scheduled Summary notification (e.g. 20:00 daily or Focus end)
+     * grouping top highlights on a dedicated channel with InboxStyle.
+     */
+    fun postScheduledSummary(
+        context: Context,
+        clusters: List<DigestClusterSummary>,
+        slotLabel: String = "20:00",
+    ) {
+        if (clusters.isEmpty()) return
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        val isDe = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(SCHEDULED_SUMMARY_CHANNEL_ID) == null) {
+            val ch = NotificationChannel(
+                SCHEDULED_SUMMARY_CHANNEL_ID,
+                if (isDe) "Geplante Zusammenfassung" else "Scheduled Summary",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = if (isDe) "Intelligente tägliche Zusammenfassung (z. B. 20:00)" else "Smart daily notification summary (e.g. 20:00)"
+                setShowBadge(true)
+            }
+            runCatching { nm.createNotificationChannel(ch) }
+        }
+        val total = clusters.sumOf { it.itemCount.coerceAtLeast(1) }
+        val title = if (isDe) "Zusammenfassung ($slotLabel) · $total Meldungen" else "Scheduled Summary ($slotLabel) · $total items"
+        val topLine = clusters.sortedBy { it.category.sortOrder }.take(5)
+        val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(DEEP_LINK_URI)).apply {
+            `package` = context.packageName
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            SCHEDULED_SUMMARY_NOTIFICATION_ID,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val inbox = NotificationCompat.InboxStyle()
+            .setBigContentTitle(title)
+            .setSummaryText(if (isDe) "${clusters.size} Gruppen" else "${clusters.size} groups")
+        topLine.forEach { c -> inbox.addLine("${c.headline}: ${c.summaryText}") }
+        val builder = NotificationCompat.Builder(context, SCHEDULED_SUMMARY_CHANNEL_ID)
+            .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveSmallIcon(context))
+            .setContentTitle(title)
+            .setContentText(topLine.joinToString(" · ") { it.headline })
+            .setNumber(total)
+            .setStyle(inbox)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+        runCatching { nm.notify(SCHEDULED_SUMMARY_NOTIFICATION_ID, builder.build()) }
+            .onFailure { err -> FaserfLogger.d(TAG, "Scheduled summary notify failed: ${err.message}") }
     }
 }
 

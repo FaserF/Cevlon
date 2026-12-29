@@ -172,6 +172,19 @@ fun NewsArticleReaderSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            val heroUrl = article.imageUrl.ifBlank { content?.heroImageUrl.orEmpty() }
+            if (heroUrl.startsWith("http")) {
+                AsyncImage(
+                    model = ImageRequest.Builder(ctx).data(heroUrl).crossfade(true).build(),
+                    contentDescription = article.title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(cs.surfaceContainerHighest),
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

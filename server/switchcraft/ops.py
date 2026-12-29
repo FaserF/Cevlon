@@ -5,9 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
-import json
 import logging
-import os
 import re
 import socket
 import tempfile
@@ -20,13 +18,12 @@ from urllib.parse import urlparse
 
 from fastapi import HTTPException, UploadFile
 
-from server.shared_omniroute import normalize_omniroute_base_url, omniroute_chat_text
-
 from .core_loader import (
     get_max_upload_bytes,
     get_switchcraft_data_dir,
     load_packaging_core,
 )
+from .ops_ai import request_ai_suggestion, resolve_omniroute_settings
 
 _LOGGER = logging.getLogger("hub.switchcraft.ops")
 _UPLOAD_CHUNK = 1024 * 1024
@@ -318,6 +315,12 @@ def analyze_installer_file(
     )
     detection_hint = str(detection_hints[0]) if isinstance(detection_hints, list) and detection_hints else ""
 
+    findings_list = (sec_dict or {}).get("findings") or []
+    osv_vulns = sum(1 for f in findings_list if isinstance(f, dict) and f.get("source") == "osv")
+    vt_stats = (sec_dict or {}).get("virustotal_stats") or {}
+    vt_detections = int(vt_stats.get("malicious") or 0) + int(vt_stats.get("suspicious") or 0)
+    raw_notes = analysis_dict.get("notes") or analysis_dict.get("warnings") or []
+    notes = raw_notes if isinstance(raw_notes, list) else [str(raw_notes)]
     result: dict[str, Any] = {
         "ok": True,
         "filename": safe_name,
@@ -331,8 +334,15 @@ def analyze_installer_file(
         "silent_install": silent_install,
         "silent_uninstall": silent_uninstall,
         "detection_hint": detection_hint,
+        "msi_product_code": str(analysis_dict.get("product_code") or ""),
+        "msix_package_family": str(analysis_dict.get("package_family_name") or ""),
+        "macos_bundle_id": str(analysis_dict.get("bundle_id") or ""),
+        "macos_pkg_id": str((analysis_dict.get("package_ids") or [""])[0] if isinstance(analysis_dict.get("package_ids"), list) else ""),
         "osv_status": osv_status,
+        "osv_vulns": osv_vulns,
         "vt_status": vt_status,
+        "vt_detections": vt_detections,
+        "notes": [str(n) for n in notes if str(n).strip()],
         "security": sec_dict,
         "analysis": analysis_dict,
     }
@@ -396,103 +406,4 @@ async def build_intunewin_from_uploads(
         return raw_bytes, meta
 
 
-def resolve_omniroute_settings(state: Any) -> tuple[str, str, str]:
-    """Return ``(base_url, api_key, model)`` from prefs/options/env."""
-    prefs = getattr(state, "ui_prefs", None) or {}
-    opts = getattr(state, "options", None) or {}
-    raw_url = str(prefs.get("omniroute_url") or opts.get("omniroute_url") or os.getenv("OMNIROUTE_URL", "")).strip()
-    api_key = str(
-        prefs.get("omniroute_api_key") or opts.get("omniroute_api_key") or os.getenv("OMNIROUTE_API_KEY", "")
-    ).strip()
-    model = str(
-        prefs.get("omniroute_model") or opts.get("omniroute_model") or os.getenv("OMNIROUTE_MODEL", "auto/fast")
-    ).strip()
-    return normalize_omniroute_base_url(raw_url), api_key, model or "auto/fast"
-
-
-def _parse_ai_fields(suggestion: str) -> dict[str, str]:
-    parsed = {"silent_install": "", "silent_uninstall": "", "detection_key": "", "rationale": suggestion.strip()}
-    match = re.search(r"\{[^{}]*\}", suggestion, re.DOTALL)
-    if match:
-        try:
-            raw = json.loads(match.group(0))
-            if isinstance(raw, dict):
-                for key in ("silent_install", "silent_uninstall", "detection_key", "rationale"):
-                    if raw.get(key):
-                        parsed[key] = str(raw[key]).strip()
-                return parsed
-        except ValueError as exc:
-            _LOGGER.debug("Ignoring non-JSON AI suggestion payload: %s", exc)
-    for line in suggestion.splitlines():
-        low = line.strip().lower()
-        if low.startswith("install:") or low.startswith("silent install:"):
-            parsed["silent_install"] = line.split(":", 1)[1].strip()
-        elif low.startswith("uninstall:") or low.startswith("silent uninstall:"):
-            parsed["silent_uninstall"] = line.split(":", 1)[1].strip()
-        elif low.startswith("detection:") or low.startswith("detection key:"):
-            parsed["detection_key"] = line.split(":", 1)[1].strip()
-    return parsed
-
-
-async def request_ai_suggestion(state: Any, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    """Request packaging guidance from OmniRoute with graceful offline handling."""
-    base_url, api_key, default_model = resolve_omniroute_settings(state)
-    if not base_url:
-        return (
-            503,
-            {
-                "ok": False,
-                "error": "omniroute_not_configured",
-                "message": "OmniRoute URL is not configured on this Hub instance.",
-            },
-        )
-    prompt = str(body.get("prompt") or "").strip()
-    context = body.get("context") or {}
-    if not prompt and not context:
-        return 400, {"ok": False, "error": "empty_prompt", "message": "Provide prompt or context."}
-
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are an enterprise software packaging assistant. Provide concise, safe silent "
-                "install/uninstall switches, detection rules, and Intune deployment notes. "
-                "Prefer JSON with keys: silent_install, silent_uninstall, detection_key, rationale."
-            ),
-        },
-        {
-            "role": "user",
-            "content": f"{prompt}\n\nContext: {context}" if context else prompt,
-        },
-    ]
-    model = str(body.get("model") or default_model).strip() or default_model
-    try:
-        suggestion = await omniroute_chat_text(
-            base_url,
-            messages,
-            api_key=api_key,
-            model=model,
-            ensure_v1=True,
-            timeout_s=float(body.get("timeout_s") or 20.0),
-            max_retries=1,
-        )
-        fields = _parse_ai_fields(suggestion)
-        return 200, {
-            "ok": True,
-            "model": model,
-            "silent_install": fields["silent_install"],
-            "silent_uninstall": fields["silent_uninstall"],
-            "detection_key": fields["detection_key"],
-            "rationale": fields["rationale"],
-            "suggestion": suggestion,
-        }
-    except Exception as exc:  # noqa: BLE001
-        _LOGGER.warning("SwitchCraft AI suggestion failed: %s", exc)
-        return (
-            502,
-            {
-                "ok": False,
-                "error": "omniroute_unavailable",
-                "message": f"OmniRoute request failed: {exc}",
-            },
-        )
+__all__ = ["request_ai_suggestion", "resolve_omniroute_settings"]

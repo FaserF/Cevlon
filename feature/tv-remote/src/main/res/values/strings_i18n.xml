@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tvremote_quick_app_launcher">Quick App Launcher</string>
+    <string name="tvremote_app_name_or_path">App name or path</string>
+    <string name="tvremote_system_vitals">System Vitals</string>
+    <string name="tvremote_audio_power_controls">Audio &amp; Power Controls</string>
+    <string name="tvremote_send_windows_toast">Send Windows Toast</string>
+    <string name="tvremote_title">Title</string>
+    <string name="tvremote_message">Message</string>
+    <string name="tvremote_clipboard_sync">Clipboard Sync</string>
+    <string name="tvremote_clipboard_text">Clipboard text</string>
+    <string name="tvremote_shell_runner">Shell Runner</string>
+    <string name="tvremote_output_console_ready">Output console ready.</string>
+    <string name="tvremote_file_browser">File Browser</string>
+    <string name="tvremote_remote_path">Remote path</string>
+    <string name="tvremote_create_write_file">Create / Write File</string>
+    <string name="tvremote_path">Path</string>
+    <string name="tvremote_content">Content</string>
+    <string name="tvremote_write">Write</string>
+    <string name="tvremote_cancel">Cancel</string>
+    <string name="tvremote_trackpad_area">Trackpad Area</string>
+    <string name="tvremote_keyboard_input">Keyboard Input</string>
+    <string name="tvremote_type_text_on_pc">Type text on PC</string>
+    <string name="tvremote_windows_quick_shortcuts">Windows Quick Shortcuts</string>
+    <string name="tvremote_pair_windows_pc">Pair Windows PC</string>
+    <string name="tvremote_display_name">Display name</string>
+    <string name="tvremote_host_or_ip_hint">Host or IP (e.g. pc-name.local)</string>
+    <string name="tvremote_port">Port</string>
+    <string name="tvremote_mcp_port">MCP Port</string>
+    <string name="tvremote_use_https_wss_tls">Use HTTPS / WSS (TLS)</string>
+    <string name="tvremote_pairing_pin_hint">6-digit Pairing PIN</string>
+</resources>

@@ -58,7 +58,7 @@ class DesktopSuperAppTest {
         assertEquals(listOf("sc1"), api.filterByProvider(tracks, DesktopMusicProvider.SOUNDCLOUD).map { it.id })
 
         val url = api.resolveStreamUrl("http://media.local:8080/", tracks.first(), qualityKbps = 320)
-        assertEquals("http://media.local:8080/api/v1/playback/stream?id=sp1&source=spotify&quality=320", url)
+        assertEquals("http://media.local:8080/api/v1/playback/stream?id=sp1&source=spotify&quality=320&title=Song+A&artist=Artist+1", url)
     }
 
     @Test

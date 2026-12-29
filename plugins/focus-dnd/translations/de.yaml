@@ -1,0 +1,13 @@
+configuration:
+  enabled:
+    name: Fokus & Nicht stören aktivieren
+    description: Plattformübergreifenden Fokus-/Nicht-stören-Zeitplan und Live-Sync aktivieren.
+  scheduled_summary_enabled:
+    name: Intelligente Zusammenfassung aktivieren
+    description: Nicht dringende Benachrichtigungen in einer gruppierten Tagesübersicht bündeln.
+  scheduled_summary_time:
+    name: Uhrzeit für Zusammenfassung
+    description: Lokale HH:MM-Uhrzeit für die tägliche Zusammenfassung (Standard 20:00).
+  holiday_region:
+    name: Feiertagsregion
+    description: Deutsche Region (DE-ALL oder DE-XX) für Wochenend-Zeitpläne vor Feiertagen.

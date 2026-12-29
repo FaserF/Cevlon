@@ -311,10 +311,10 @@ private fun ScSapTab(sc: DesktopSwitchCraftController) {
     }
     when (sapMode) {
         "MergeUpdates" -> {
-            OutlinedTextField(value = sapSource, onValueChange = { sapSource = it }, label = { Text("Source Update Dir") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(value = sapOutput, onValueChange = { sapOutput = it }, label = { Text("Target Server Dir") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = sapSource, onValueChange = { sapSource = it }, label = { Text(tr("desk_ui_sc_source_update_dir")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(value = sapOutput, onValueChange = { sapOutput = it }, label = { Text(tr("desk_ui_sc_target_server_dir")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         }
-        "ListPackages" -> OutlinedTextField(value = sapSource, onValueChange = { sapSource = it }, label = { Text("Server Dir") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        "ListPackages" -> OutlinedTextField(value = sapSource, onValueChange = { sapSource = it }, label = { Text(tr("desk_ui_sc_server_dir")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
         else -> {
             OutlinedTextField(value = sapSource, onValueChange = { sapSource = it }, label = { Text(tr("desk_sc_sap_source")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(value = sapOutput, onValueChange = { sapOutput = it }, label = { Text(tr("desk_sc_sap_output")) }, singleLine = true, modifier = Modifier.fillMaxWidth())

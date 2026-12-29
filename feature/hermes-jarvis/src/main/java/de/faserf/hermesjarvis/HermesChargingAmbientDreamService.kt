@@ -190,6 +190,11 @@ class HermesChargingAmbientDreamService : DreamService() {
             }.getOrDefault("")
         } else ""
         val breakingNews = cached?.insights?.firstOrNull { it.category.contains("BREAKING", true) || it.category.contains("EILMELDUNG", true) }?.title.orEmpty()
+        val focusStatus = de.faserf.hamqtt.dnd.CevlonDndCoordinator.status.value
+        val focusUntil = runCatching {
+            if (focusStatus.nextTransitionEpochMs > 0L) OsDateTimeFormat.formatTime(this, Date(focusStatus.nextTransitionEpochMs)) else ""
+        }.getOrDefault("")
+        val standbyRequested = de.faserf.hamqtt.dnd.CevlonDndCoordinator.isStandbyNightModeRecommended(isCharging)
         val display = ChargingAmbientPriorityBuilder.build(
             ChargingAmbientInput(
                 batteryPct = batteryPct,
@@ -210,14 +215,31 @@ class HermesChargingAmbientDreamService : DreamService() {
                 activeLiveUpdateTitle = topLive?.title.orEmpty(),
                 activeLiveUpdateDetail = topLive?.text.orEmpty(),
                 activeLiveUpdateChip = topLive?.shortCriticalText.orEmpty(),
+                focusActive = focusStatus.active,
+                focusModeLabel = if (german) focusStatus.focusMode.displayDe else focusStatus.focusMode.displayEn,
+                focusUntilLabel = focusUntil,
+                standbyNightMode = standbyRequested,
+                pendingDigestCount = de.faserf.hamqtt.dnd.CevlonDndCoordinator.getPendingDigestCount(),
             ),
         )
+
+        // Apple StandBy Nightstand Red/Amber tint & ultra-low brightness during charging + Focus.
+        val isNightstand = display.standbyNightMode
+        window?.attributes = window?.attributes?.apply {
+            screenBrightness = if (isNightstand) NIGHTSTAND_BRIGHTNESS else DIM_BRIGHTNESS
+        }
+        clockTv.setTextColor(Color.parseColor(if (isNightstand) "#EF4444" else "#E6FFFFFF"))
+        dateTv.setTextColor(Color.parseColor(if (isNightstand) "#B91C1C" else "#99CBD5E1"))
+        batteryTv.setTextColor(Color.parseColor(if (isNightstand) "#D97706" else "#B334D399"))
+        val isLandscape = resources.configuration.screenWidthDp > resources.configuration.screenHeightDp
+        content.orientation = if (isLandscape && isNightstand) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        clockTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, if (isLandscape) 92f else 68f)
 
         batteryTv.text = display.batteryLine
         pillsContainer.removeAllViews()
         if (!display.isMinimalIdle) {
             display.priorityItems.forEach { pill ->
-                pillsContainer.addView(createPillView(pill))
+                pillsContainer.addView(createPillView(pill, isNightstand))
             }
         }
         val media = display.mediaLine
@@ -225,13 +247,13 @@ class HermesChargingAmbientDreamService : DreamService() {
         mediaTv.text = media.orEmpty()
     }
 
-    private fun createPillView(pill: AmbientPriorityPill): TextView {
-        val accent = runCatching { Color.parseColor(pill.accentHex) }.getOrDefault(Color.parseColor("#38BDF8"))
+    private fun createPillView(pill: AmbientPriorityPill, nightstand: Boolean = false): TextView {
+        val accent = if (nightstand) Color.parseColor("#DC2626") else runCatching { Color.parseColor(pill.accentHex) }.getOrDefault(Color.parseColor("#38BDF8"))
         val bg = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(18).toFloat()
-            setColor(Color.parseColor("#14FFFFFF"))
-            setStroke(dp(1), Color.argb(120, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            setColor(Color.parseColor(if (nightstand) "#18DC2626" else "#14FFFFFF"))
+            setStroke(dp(1), Color.argb(if (nightstand) 100 else 120, Color.red(accent), Color.green(accent), Color.blue(accent)))
         }
         val text = if (pill.detail.isNotBlank()) {
             "${pill.icon} ${pill.label} · ${pill.detail}"
@@ -240,7 +262,7 @@ class HermesChargingAmbientDreamService : DreamService() {
         }
         return TextView(this).apply {
             this.text = text
-            setTextColor(Color.parseColor("#E6F8FAFC"))
+            setTextColor(Color.parseColor(if (nightstand) "#FCA5A5" else "#E6F8FAFC"))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
             maxLines = 1
             ellipsize = TextUtils.TruncateAt.END
@@ -265,5 +287,6 @@ class HermesChargingAmbientDreamService : DreamService() {
 
     private companion object {
         const val DIM_BRIGHTNESS = 0.08f
+        const val NIGHTSTAND_BRIGHTNESS = 0.03f
     }
 }

@@ -197,7 +197,7 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
             sb_type = 0
         else:
             raise HTTPException(status_code=400, detail="vote must be 1/up or 0/down")
-        user_id = str(payload.get("user_id") or "smarthome-launcher-web").strip()[:64]
+        user_id = str(payload.get("user_id") or "cevlon-web").strip()[:64]
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 resp = await client.post(
@@ -227,7 +227,7 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
             raise HTTPException(status_code=400, detail="Numeric start_sec and end_sec required") from exc
         if start_sec < 0 or end_sec <= start_sec:
             raise HTTPException(status_code=400, detail="end_sec must be greater than start_sec >= 0")
-        user_id = str(payload.get("user_id") or "smarthome-launcher-web").strip()[:64]
+        user_id = str(payload.get("user_id") or "cevlon-web").strip()[:64]
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
                 resp = await client.post(
@@ -268,7 +268,7 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
         ops = payload.get("ops") if isinstance(payload.get("ops"), list) else []
         return await apply_outbox_batch(state, state.outbox_store, principal, ops)
 
-    @router.get("/api/v1/extensions/bundle-manifest", dependencies=user_auth)
+    @router.get("/api/v1/plugins/bundle-manifest", dependencies=user_auth)
     async def extension_bundle_manifest() -> dict[str, Any]:
         items = state.extensions.list_extensions_summary() if hasattr(state, "extensions") else []
         manifest = []
@@ -281,12 +281,12 @@ def build_synthesis_router(state: Any, get_user: Any, get_admin: Any) -> APIRout
                     "version": str(item.get("version") or "0.0.0"),
                     "enabled": bool(item.get("enabled", True)),
                     "sha256": str(getattr(ext_obj, "sha256", "") or ""),
-                    "download_url": f"/api/v1/extensions/{ext_id}/bundle" if ext_id else "",
+                    "download_url": f"/api/v1/plugins/{ext_id}/bundle" if ext_id else "",
                 }
             )
         return {"count": len(manifest), "extensions": manifest}
 
-    @router.get("/api/v1/extensions/{ext_id}/bundle", dependencies=user_auth)
+    @router.get("/api/v1/plugins/{ext_id}/bundle", dependencies=user_auth)
     async def download_extension_bundle(ext_id: str) -> StreamingResponse:
         if "/" in ext_id or "\\" in ext_id or ".." in ext_id:
             raise HTTPException(status_code=400, detail="Invalid extension id")

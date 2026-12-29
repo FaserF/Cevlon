@@ -29,6 +29,12 @@ class DesktopSystemTray(
     private val onOpenSwitchCraft: () -> Unit = onShowWindow,
     private val onOpenSettings: () -> Unit = onShowWindow,
     private val onCheckUpdates: (() -> Unit)? = null,
+    private val onToggleFocusDnd: (() -> Unit)? = null,
+    private val focusDndLabelProvider: (() -> String)? = null,
+    private val isFocusDndActive: () -> Boolean = { false },
+    private val onEnterCastOnly: (() -> Unit)? = null,
+    private val onEnterTvMode: (() -> Unit)? = null,
+    private val onExitToDesktop: (() -> Unit)? = null,
     private val iconPathProvider: () -> Path? = { AppWindow.resolveBrandIconPath("tray.ico") },
 ) : Closeable {
     @Volatile private var nativeTray: Win32SystemTray? = null
@@ -77,6 +83,15 @@ class DesktopSystemTray(
             ),
         )
         add(TrayMenuItem(id = 102, label = "Play / Pause", onClick = onRemotePlayPause))
+        if (onEnterCastOnly != null) {
+            add(TrayMenuItem(id = 117, label = "Enter Cast-Only Mode (Fullscreen)", onClick = onEnterCastOnly))
+        }
+        if (onEnterTvMode != null) {
+            add(TrayMenuItem(id = 118, label = "Switch to TV Big Picture", onClick = onEnterTvMode))
+        }
+        if (onExitToDesktop != null) {
+            add(TrayMenuItem(id = 119, label = "Switch to Desktop Mode", onClick = onExitToDesktop))
+        }
         if (onToggleRemoteAgent != null) {
             add(
                 TrayMenuItem(
@@ -92,6 +107,15 @@ class DesktopSystemTray(
         add(TrayMenuItem(id = 107, label = "Open Settings", onClick = onOpenSettings))
         if (onCheckUpdates != null) {
             add(TrayMenuItem(id = 115, label = "Check for Updates", onClick = onCheckUpdates))
+        }
+        if (onToggleFocusDnd != null) {
+            add(
+                TrayMenuItem(
+                    id = 116,
+                    label = focusDndLabelProvider?.invoke() ?: "Focus / DND — Toggle",
+                    onClick = onToggleFocusDnd,
+                ),
+            )
         }
         add(TrayMenuItem.separator(108))
         add(TrayMenuItem(id = 109, label = "Continuity: Pull to Here", onClick = onPullToHere))
@@ -145,15 +169,22 @@ class DesktopSystemTray(
         message: String,
         mutedApps: Set<String> = emptySet(),
         respectFocusAssist: Boolean = true,
-    ): Boolean = WindowsToastBridge.showToast(
-        title = title,
-        body = message,
-        appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
-        appLabel = LauncherWindowsSupport.APP_LABEL,
-        mutedApps = mutedApps,
-        respectFocusAssist = respectFocusAssist,
-        fallbackTrayNotify = { t, b -> showNotification(t, b) },
-    )
+        urgent: Boolean = false,
+    ): Boolean {
+        if (!urgent && isFocusDndActive()) {
+            showNotification(title, message)
+            return false
+        }
+        return WindowsToastBridge.showToast(
+            title = title,
+            body = message,
+            appUserModelId = LauncherWindowsSupport.APP_USER_MODEL_ID,
+            appLabel = LauncherWindowsSupport.APP_LABEL,
+            mutedApps = mutedApps,
+            respectFocusAssist = respectFocusAssist,
+            fallbackTrayNotify = { t, b -> showNotification(t, b) },
+        )
+    }
 
     /** Fallback notification hook when Windows toast bridge falls back to tray tooltip update. */
     fun showNotification(title: String, message: String) {

@@ -50,6 +50,7 @@ import java.io.FileOutputStream
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+import androidx.compose.ui.res.stringResource
 
 /** Opt-in lightweight SFX player with transient AudioFocus ducking so Music/Media ducks cleanly. */
 internal object NexScoreSfx {
@@ -285,7 +286,7 @@ internal fun InAppRulesDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = NexScorePalette.SurfaceCard,
-        title = { Text("Rules & Scoring Guide", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.nexscore_rules_scoring_guide), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             LazyColumn(modifier = Modifier.height(340.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(rules, key = { it.first }) { (_, text) ->
@@ -309,10 +310,10 @@ internal fun BackupExportImportDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = NexScorePalette.SurfaceCard,
-        title = { Text("JSON Backup Export / Import", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(R.string.nexscore_json_backup_title), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Copy backup JSON or paste exported JSON to restore.", color = NexScorePalette.TextSecondary, fontSize = 12.sp)
+                Text(stringResource(R.string.nexscore_json_backup_hint), color = NexScorePalette.TextSecondary, fontSize = 12.sp)
                 OutlinedTextField(
                     value = jsonText,
                     onValueChange = { jsonText = it },

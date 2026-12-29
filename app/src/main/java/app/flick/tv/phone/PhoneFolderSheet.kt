@@ -137,11 +137,12 @@ fun PhoneFolderSheet(
     app.flick.tv.ui.PredictiveBackScrubContainer(enabled = true, onBack = closeFolder) {
         Box(
             modifier = Modifier.fillMaxSize().clickable { closeFolder() },
-            contentAlignment = Alignment.Center,
+            contentAlignment = Alignment.BottomCenter,
         ) {
             Column(
                 modifier = Modifier
-                    .fillMaxWidth(0.88f)
+                    .fillMaxWidth(0.94f)
+                    .padding(bottom = 24.dp)
                     .heightIn(max = 520.dp)
                     .clip(shape)
                     .then(containerBgModifier)

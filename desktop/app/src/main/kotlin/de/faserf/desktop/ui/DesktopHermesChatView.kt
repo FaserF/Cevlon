@@ -36,6 +36,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.i18n.tr
+import de.faserf.desktop.shell.desktopEmptyBackspaceDetector
+import de.faserf.desktop.shell.desktopRejectShake
+import de.faserf.desktop.shell.rememberDesktopRejectShakeState
+import de.faserf.desktop.shell.rememberEffectiveDesktopMotionMode
 import de.faserf.desktop.state.DesktopAppController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -64,6 +68,8 @@ fun DesktopHermesChatView(controller: DesktopAppController) {
 
     val hubUrl = state.preferences.launcherAccountBaseUrl.ifBlank { state.preferences.mediaHubBaseUrl }
     val haUrl = state.preferences.haUrl
+    val motionMode = rememberEffectiveDesktopMotionMode()
+    val shakeState = rememberDesktopRejectShakeState()
 
     LaunchedEffect(messages.size) {
         if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
@@ -151,12 +157,17 @@ fun DesktopHermesChatView(controller: DesktopAppController) {
                 singleLine = true,
                 modifier = Modifier
                     .weight(1f)
+                    .desktopRejectShake(shakeState, motionMode)
+                    .desktopEmptyBackspaceDetector(
+                        isEmpty = { draft.isEmpty() },
+                        onEmptyBackspace = { shakeState.trigger(motionMode) },
+                    )
                     .onPreviewKeyEvent { event ->
                         if (event.type == KeyEventType.KeyDown &&
                             (event.key == Key.Enter || event.key == Key.NumPadEnter) &&
                             !event.isShiftPressed
                         ) {
-                            sendMessage(draft)
+                            if (draft.isBlank()) shakeState.trigger(motionMode) else sendMessage(draft)
                             true
                         } else {
                             false

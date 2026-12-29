@@ -38,6 +38,7 @@ object AliasIconManager {
     const val ALIAS_GOOGLE_HOME = "app.flick.tv.GoogleHomeLauncherAlias"
     const val ALIAS_NEXSCORE = "de.faserf.virtualapps.alias.NexScoreAlias"
     const val ALIAS_SWITCHCRAFT = "de.faserf.virtualapps.alias.SwitchCraftAlias"
+    const val ALIAS_TRANSIT = "de.faserf.virtualapps.alias.TransitAlias"
     const val EXTRA_START_SURFACE = "faserf.start_surface"
 
     private val aliasMap: Map<String, String> = mapOf(
@@ -59,6 +60,7 @@ object AliasIconManager {
         VirtualAppRegistry.CORE_GOOGLE_HOME to ALIAS_GOOGLE_HOME,
         "nexscore" to ALIAS_NEXSCORE,
         "switchcraft" to ALIAS_SWITCHCRAFT,
+        VirtualAppRegistry.CORE_TRANSIT to ALIAS_TRANSIT,
     )
 
     fun aliasClassFor(appId: String): String? = aliasMap[appId.trim().lowercase()]
@@ -81,6 +83,7 @@ object AliasIconManager {
         VirtualAppRegistry.CORE_STORE, "plugin_store" -> R.drawable.ic_virtual_store
         VirtualAppRegistry.CORE_MESSAGING_HUB, "messaging", "messages" -> R.drawable.ic_virtual_messaging
         VirtualAppRegistry.CORE_GOOGLE_HOME, "googlehome" -> R.drawable.ic_virtual_google_home
+        VirtualAppRegistry.CORE_TRANSIT, "dbf", "dbf-transit", "dbf_transit", "bahnvorhersage" -> R.drawable.ic_virtual_integrations
         else -> R.drawable.ic_virtual_hermes
     }
 

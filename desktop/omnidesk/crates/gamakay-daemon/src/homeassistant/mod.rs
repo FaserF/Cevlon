@@ -42,6 +42,16 @@ pub struct ApiContext {
 // -----------------------------------------------------------------------------
 
 #[derive(Debug, Serialize)]
+pub struct PcTelemetryDto {
+    pub cpu_usage_pct: f32,
+    pub ram_usage_pct: f32,
+    pub disk_free_gb: f32,
+    pub gpu_temp_c: Option<f32>,
+    pub gpu_power_w: Option<f32>,
+    pub active_window: String,
+}
+
+#[derive(Debug, Serialize)]
 pub struct StatusResponse {
     pub lighting_owner: String,
     pub requested_mode: LightingOwnerMode,
@@ -59,6 +69,7 @@ pub struct StatusResponse {
     pub side_light: SideLightSetting,
     pub he_step_mm: f32,
     pub keyboards: Vec<crate::lighting_bridge::ConnectedKeyboardInfo>,
+    pub pc: PcTelemetryDto,
 }
 
 #[derive(Debug, Deserialize)]
@@ -190,6 +201,7 @@ pub struct AmbilightModeRequest {
 
 #[derive(Debug, Deserialize)]
 pub struct AmbilightTuningRequest {
+    pub brightness: Option<u8>,
     pub gamma: Option<f32>,
     pub smoothness: Option<u8>,
     pub black_bar_removal: Option<bool>,

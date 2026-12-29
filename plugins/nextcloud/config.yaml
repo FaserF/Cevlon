@@ -1,0 +1,53 @@
+slug: nextcloud
+name: Nextcloud
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Nextcloud OCS server health, recent activity card, and share-link helper (sandboxed JS)."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/nextcloud"
+kind: interface
+category: infrastructure
+integration_type: service
+iot_class: cloud_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "js:nextcloud"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains:
+  - nextcloud.example.org
+entities:
+  - "binary_sensor.nextcloud_online: Reachability of configured Nextcloud instance"
+actions:
+  nextcloud.status: "Check Nextcloud OCS server status"
+events:
+  - cevlon.nextcloud_status_changed
+options:
+  enabled: false
+  base_url: ""
+  allow_private_network: false
+schema:
+  enabled: "bool"
+  base_url: "url"
+  allow_private_network: "bool"
+secrets:
+  - app_password

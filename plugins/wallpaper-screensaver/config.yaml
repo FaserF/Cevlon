@@ -7,7 +7,6 @@ description: "Dynamic wallpaper collections, slideshows, charging ambient mode, 
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/wallpaper-screensaver"
 kind: system_feature
 category: personalization
-virtual_app_id: ""
 integration_type: core_system
 iot_class: local_push
 quality_scale: internal

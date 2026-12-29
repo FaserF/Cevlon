@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Enable Shared Sessions"
+    description: "Allow creating and revoking guest invite links."
+  guest_join_enabled:
+    name: "Allow Guest Join"
+    description: "Permit guests to join active shared sessions via invite code."

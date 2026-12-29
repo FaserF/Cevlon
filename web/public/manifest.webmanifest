@@ -37,41 +37,20 @@
     {
       "action": "./?subapp=switchcraft",
       "accept": {
-        "audio/*": [
-          ".mp3",
-          ".flac",
-          ".wav",
-          ".ogg",
-          ".m4a"
+        "application/vnd.microsoft.portable-executable": [
+          ".exe"
         ],
-        "video/*": [
-          ".mp4",
-          ".webm",
-          ".mkv"
+        "application/x-msi": [
+          ".msi"
         ],
-        "audio/x-mpegurl": [
-          ".m3u",
-          ".m3u8"
-        ]
-      }
-    },
-    {
-      "action": "./?subapp=switchcraft",
-      "accept": {
-        ".exe": [
-          ""
+        "application/msix": [
+          ".msix"
         ],
-        ".msi": [
-          ""
+        "application/octet-stream": [
+          ".intunewin"
         ],
-        ".msix": [
-          ""
-        ],
-        ".intunewin": [
-          ""
-        ],
-        ".wsb": [
-          ""
+        "application/xml": [
+          ".wsb"
         ]
       }
     },
@@ -139,6 +118,14 @@
     {
       "name": "SwitchCraft",
       "url": "./#switchcraft"
+    },
+    {
+      "name": "Cast-Only Mode",
+      "url": "./?mode=cast-only"
+    },
+    {
+      "name": "TV Big Picture",
+      "url": "./?mode=tv"
     },
     {
       "name": "NexScore",

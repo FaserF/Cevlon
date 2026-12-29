@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.notify.NotificationEnvelope
 import de.faserf.notify.escalation.EscalationEngine
 import kotlinx.coroutines.delay
+import de.faserf.desktop.i18n.tr
 
 /**
  * Full-window hold-to-dismiss escalation break modal for Desktop wellbeing & Shorts caps.
@@ -138,12 +139,12 @@ fun DesktopEscalationOverlay(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
                     if (holdMs <= 0L) {
                         Button(onClick = onAcknowledge, modifier = Modifier.weight(1f)) {
-                            Text("Done")
+                            Text(tr("desk_vid_done"))
                         }
                     }
                     if (canSnooze) {
                         OutlinedButton(onClick = onSnooze, modifier = Modifier.weight(1f)) {
-                            Text("Snooze 5m")
+                            Text(tr("desk_ui_snooze_5m"))
                         }
                     }
                 }

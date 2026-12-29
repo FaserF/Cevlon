@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Generic starter bootstrap config for self-hosted Smart Home Launcher Hub.
+# Generic starter bootstrap config for self-hosted Cevlon Hub.
 # Copy to ./data/import/server-config.yaml before starting the container.
 # On startup the server imports this file once, writes persistent state to /data,
 # and moves the file to ./data/import/processed/<name>.<timestamp>.imported.yaml.

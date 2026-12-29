@@ -162,7 +162,6 @@ def build_library_router(state: Any, get_user: Any, get_admin: Any) -> APIRouter
         items = stats.get("frequent") or stats.get("recent") or []
         return {"items": items, "liked": stats.get("liked") or []}
 
-    @router.post("/api/v1/extensions/tap", dependencies=user_auth)
     @router.post("/api/v1/collection/detail", dependencies=user_auth)
     async def tap_extension_item(payload: dict[str, Any]) -> dict[str, Any]:
         ans = await asyncio.to_thread(state.extensions.call_ordered, "tap", payload)
@@ -277,15 +276,5 @@ def build_library_router(state: Any, get_user: Any, get_admin: Any) -> APIRouter
         if hasattr(state, "sync_revision"):
             state.sync_revision.bump("user_like")
         return {"ok": True, "canonical_key": ckey, "track_id": tid or ckey, "liked": False}
-
-    @router.post("/api/v1/resolve/trackinfo", dependencies=user_auth)
-    async def resolve_track_info(track: dict[str, Any]) -> dict[str, Any]:
-        ext_info = await asyncio.to_thread(state.extensions.call_ordered, "trackinfo", track)
-        return {
-            "ok": True,
-            "track": track,
-            "metadata": ext_info.get("result") if isinstance(ext_info, dict) else None,
-            "extension_id": ext_info.get("extension_id") if isinstance(ext_info, dict) else None,
-        }
 
     return router

@@ -52,7 +52,7 @@ fun MiniAppNewsPanel(api: DesktopHubApiClient) {
         loading = true
         errorMsg = null
         runCatching {
-            val res = api.getJson("/api/news")
+            val res = api.getJson("/api/v1/news/feed")
             val arr = res.optJSONArray("articles") ?: res.optJSONArray("items") ?: JSONArray()
             (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }
         }.onSuccess { articles = it }

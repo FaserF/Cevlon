@@ -167,6 +167,7 @@ internal fun handleDreamKeyEvent(
     visualPhase: DreamVisualPhase,
     activeStage: ScreensaverStageSelection,
     onStep: (Int) -> Unit,
+    onDismissNotice: (String) -> Unit = LauncherNotificationHub::dismiss,
     onRender: () -> Unit,
     onFinish: () -> Unit,
 ): Boolean {
@@ -177,7 +178,7 @@ internal fun handleDreamKeyEvent(
         android.view.KeyEvent.KEYCODE_DPAD_CENTER, android.view.KeyEvent.KEYCODE_ENTER -> {
             val primary = activeStage.primaryCard
             if (visualPhase != DreamVisualPhase.HA_WEBVIEW_ACTIVE && primary?.kind == de.faserf.notify.feed.AmbientSurfaceKind.NOTIFICATION) {
-                LauncherNotificationHub.dismiss(primary.id)
+                onDismissNotice(primary.id)
                 onRender()
             } else {
                 onFinish()

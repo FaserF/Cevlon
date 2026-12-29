@@ -10,7 +10,7 @@ import uuid
 from typing import Any
 
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .routes_connect import get_connect_registry
@@ -200,7 +200,7 @@ def build_device_mesh_router(state: Any, get_user: Any) -> APIRouter:
         return {"handoffId": req.request_id, "targetDeviceId": req.target_device_id, "ok": False, "message": str(res.get("error") or "Target unreachable")}
 
     @router.post("/handoff", dependencies=user_auth)
-    async def dispatch_mesh_handoff(req: MeshHandoffRequest) -> dict[str, Any]:
+    async def dispatch_mesh_handoff(req: MeshHandoffRequest, request: Request) -> dict[str, Any]:
         handoff_id = uuid.uuid4().hex
         hub = getattr(state, "handoff_hub", None)
         if hub is not None and hasattr(hub, "dispatch"):
@@ -230,7 +230,10 @@ def build_device_mesh_router(state: Any, get_user: Any) -> APIRouter:
                             together_room_id=req.together_room_id,
                             pause_source_on_success=req.pause_source_on_ack,
                         ),
-                    )
+                    ),
+                    user_id=str(getattr(request.state, "user_id", "") or "owner"),
+                    base_url=str(request.base_url).rstrip("/"),
+                    client_ip=request.client.host if request.client else "",
                 )
                 return {"handoffId": handoff_id, "targetDeviceId": req.target_device_id, "ok": bool(dispatch_res.get("ok", True)), "message": str(dispatch_res.get("message") or "Dispatched")}
             except Exception as exc:  # noqa: BLE001

@@ -12,12 +12,18 @@ import yaml
 from aiohttp import web
 
 from . import __version__
-from .auth import request_user
-from .system_plugins_tier2 import TIER2_SLUGS, dispatch_tier2_action, read_tier2_state
+from .system_plugins_lifecycle import get_lifecycle_manager
+from .system_plugins_tier2 import (
+    TIER2_SLUGS,
+    dispatch_tier2_action,
+    load_system_plugin_store,
+    read_tier2_state,
+    save_system_plugin_store,
+)
+from .system_plugins_tier3 import TIER3_SLUGS, dispatch_tier3_action, read_tier3_state
 from .update_engine_api import _serialize_ha_update_item, get_update_engine
 
 log = logging.getLogger("hub.system_plugins")
-system_plugins_routes = web.RouteTableDef()
 
 CORE_SYSTEM_SLUGS: frozenset[str] = (
     frozenset(
@@ -31,10 +37,9 @@ CORE_SYSTEM_SLUGS: frozenset[str] = (
         }
     )
     | TIER2_SLUGS
+    | TIER3_SLUGS
 )
 _START_TIME = time.monotonic()
-_ACTIVE_THEME = "midnight"
-_REPAIRS_IGNORED: set[str] = set()
 
 
 def _plugins_dir() -> Path:
@@ -64,6 +69,8 @@ def _load_system_plugins() -> dict[str, dict[str, Any]]:
             continue
         if cfg.get("integration_type") != "core_system" and slug not in CORE_SYSTEM_SLUGS:
             continue
+        sc = cfg.get("system_component") if isinstance(cfg.get("system_component"), dict) else {}
+        lc_spec = get_lifecycle_manager().get_spec(slug)
         result[slug] = {
             "slug": slug,
             "name": str(cfg.get("name") or slug),
@@ -77,6 +84,10 @@ def _load_system_plugins() -> dict[str, dict[str, Any]]:
             "entities": list(cfg.get("entities") or []),
             "actions": dict(cfg.get("actions") or {}),
             "events": list(cfg.get("events") or []),
+            "initialization_order": int(sc.get("initialization_order", lc_spec.initialization_order if lc_spec else 100)),
+            "system_dependencies": list(sc.get("system_dependencies", lc_spec.system_dependencies if lc_spec else [])),
+            "required_for_startup": bool(sc.get("required_for_startup", lc_spec.required_for_startup if lc_spec else False)),
+            "lifecycle_status": lc_spec.status if lc_spec else "pending",
         }
     return result
 
@@ -129,6 +140,7 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
         }
     if slug == "diagnostics":
         pdir_ok = _plugins_dir().is_dir()
+        ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
         return {
             "slug": slug,
             "entities": {
@@ -138,7 +150,8 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "version": __version__,
             "uptime_seconds": int(time.monotonic() - _START_TIME),
             "plugins_dir_available": pdir_ok,
-            "ignored_repairs": sorted(_REPAIRS_IGNORED),
+            "ignored_repairs": ignored,
+            "lifecycle": get_lifecycle_manager().get_lifecycle_status(),
         }
     if slug == "universal-search":
         return {
@@ -154,43 +167,43 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             },
         }
     if slug == "themes":
+        active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
         return {
             "slug": slug,
-            "entities": {"sensor.cevlon_active_theme": _ACTIVE_THEME},
+            "entities": {"sensor.cevlon_active_theme": active_theme},
             "available_themes": ["midnight", "graphite", "warm"],
         }
     if slug in TIER2_SLUGS:
         return read_tier2_state(slug)
+    if slug in TIER3_SLUGS:
+        return read_tier3_state(slug)
     return None
 
 
-@system_plugins_routes.get("/api/v1/system-plugins")
-async def api_list_system_plugins(request: web.Request) -> web.Response:
-    if not request_user(request):
-        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
-    plugins = list(_load_system_plugins().values())
-    return web.json_response({"ok": True, "plugins": plugins})
+load_system_plugins = _load_system_plugins
 
 
-@system_plugins_routes.get("/api/v1/system-plugins/{slug}/state")
-async def api_get_system_plugin_state(request: web.Request) -> web.Response:
-    if not request_user(request):
-        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
-    slug = request.match_info["slug"]
-    state = await _read_state(slug)
-    if state is None:
-        return web.json_response({"ok": False, "error": f"unknown system plugin: {slug}"}, status=404)
-    return web.json_response({"ok": True, "state": state})
+def _json_resp_to_tuple(resp: web.Response) -> tuple[int, dict[str, Any]]:
+    import json
+
+    raw = resp.body.decode("utf-8") if isinstance(resp.body, (bytes, bytearray)) else (resp.text or "{}")
+    data = json.loads(raw) if raw else {}
+    return int(resp.status), data if isinstance(data, dict) else {"ok": resp.status < 400, "data": data}
 
 
-async def _dispatch_update_action(action: str, body: dict[str, Any]) -> web.Response:
+async def read_system_plugin_state(slug: str) -> dict[str, Any] | None:
+    """Public async reader for system plugin state used by unified `/api/v1/plugins/{slug}/state`."""
+    return await _read_state(slug)
+
+
+async def _dispatch_update_action_dict(action: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     engine = await get_update_engine()
     if action == "update.check":
         items = await engine.check_all({"force": bool(body.get("force", True))})
-        return web.json_response({"ok": True, "items": [_serialize_ha_update_item(i) for i in items]})
+        return 200, {"ok": True, "items": [_serialize_ha_update_item(i) for i in items]}
     item_id = str(body.get("item_id") or "").strip()
     if not item_id:
-        return web.json_response({"ok": False, "error": "missing item_id"}, status=400)
+        return 400, {"ok": False, "error": "missing item_id"}
     if action == "update.install":
         backup = body.get("backup")
         version = str(body.get("version") or "").strip() or None
@@ -200,71 +213,112 @@ async def _dispatch_update_action(action: str, body: dict[str, Any]) -> web.Resp
     elif action == "update.clear_skipped":
         res = await engine.clear_skip(item_id)
     else:
-        return web.json_response({"ok": False, "error": f"unknown action: {action}"}, status=404)
-    return web.json_response(res.to_dict(), status=200 if res.ok else 400)
+        return 404, {"ok": False, "error": f"unknown action: {action}"}
+    return (200 if res.ok else 400), res.to_dict()
 
 
-@system_plugins_routes.post("/api/v1/system-plugins/{slug}/actions/{action}")
-async def api_invoke_system_plugin_action(request: web.Request) -> web.Response:
-    global _ACTIVE_THEME
-    if not request_user(request):
-        return web.json_response({"ok": False, "error": "unauthorized"}, status=401)
-    slug = request.match_info["slug"]
-    action = request.match_info["action"]
-    body: dict[str, Any] = {}
-    if request.can_read_body:
-        try:
-            body = await request.json()
-        except ValueError, TypeError:
-            return web.json_response({"ok": False, "error": "invalid json body"}, status=400)
+async def dispatch_system_plugin_action(slug: str, action: str, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """Public async dispatcher for system plugin actions returning ``(status_code, payload)``."""
     if slug not in CORE_SYSTEM_SLUGS:
-        return web.json_response({"ok": False, "error": f"unknown system plugin: {slug}"}, status=404)
+        return 404, {"ok": False, "error": f"unknown system plugin: {slug}"}
     if slug == "updates-hub":
-        return await _dispatch_update_action(action, body)
+        return await _dispatch_update_action_dict(action, body)
     if slug in TIER2_SLUGS:
-        return dispatch_tier2_action(slug, action, body)
+        return _json_resp_to_tuple(dispatch_tier2_action(slug, action, body))
+    if slug in TIER3_SLUGS:
+        return _json_resp_to_tuple(dispatch_tier3_action(slug, action, body))
     if slug == "backup":
         if action == "backup.list":
-            return web.json_response({"ok": True, "backups": _list_backups()})
+            return 200, {"ok": True, "backups": _list_backups()}
         if action == "backup.verify":
             bid = _safe_backup_id(str(body.get("backup_id") or ""))
             if not bid:
-                return web.json_response({"ok": False, "error": "invalid backup_id"}, status=400)
+                return 400, {"ok": False, "error": "invalid backup_id"}
             exists = (_data_dir() / "backups" / bid).is_file()
-            return web.json_response({"ok": exists, "backup_id": bid}, status=200 if exists else 404)
+            return (200 if exists else 404), {"ok": exists, "backup_id": bid}
         if action == "backup.create":
             label = _safe_backup_id(str(body.get("label") or "snapshot")) or "snapshot"
-            return web.json_response({"ok": True, "status": "queued", "label": label})
+            return 200, {"ok": True, "status": "queued", "label": label}
     if slug == "diagnostics":
         if action in {"diagnostics.check_health", "diagnostics.collect"}:
-            return web.json_response({"ok": True, "state": await _read_state("diagnostics")})
+            return 200, {"ok": True, "state": await _read_state("diagnostics")}
         if action == "repairs.list":
-            return web.json_response({"ok": True, "repairs": [], "ignored": sorted(_REPAIRS_IGNORED)})
+            ignored = sorted(set(load_system_plugin_store().get("repairs_ignored") or []))
+            return 200, {"ok": True, "repairs": [], "ignored": ignored}
         if action == "repairs.ignore":
             rid = str(body.get("repair_id") or "").strip()
             if not rid:
-                return web.json_response({"ok": False, "error": "missing repair_id"}, status=400)
+                return 400, {"ok": False, "error": "missing repair_id"}
+            store = load_system_plugin_store()
+            ignored_set = set(store.get("repairs_ignored") or [])
             if body.get("ignore", True):
-                _REPAIRS_IGNORED.add(rid)
+                ignored_set.add(rid)
             else:
-                _REPAIRS_IGNORED.discard(rid)
-            return web.json_response({"ok": True, "ignored": sorted(_REPAIRS_IGNORED)})
+                ignored_set.discard(rid)
+            store["repairs_ignored"] = sorted(ignored_set)
+            save_system_plugin_store(store)
+            return 200, {"ok": True, "ignored": store["repairs_ignored"]}
     if slug == "universal-search" and action in {"search.query", "search.reindex"}:
-        return web.json_response({"ok": True, "action": action, "query": str(body.get("query") or ""), "results": []})
+        return 200, {"ok": True, "action": action, "query": str(body.get("query") or ""), "results": []}
     if slug == "wallpaper-screensaver" and action in {
         "wallpaper.next",
         "wallpaper.set",
         "screensaver.start",
         "screensaver.stop",
     }:
-        return web.json_response({"ok": True, "action": action})
+        return 200, {"ok": True, "action": action}
     if slug == "themes":
         if action == "theme.set":
             tid = str(body.get("theme_id") or "").strip().lower()
             if tid not in {"midnight", "graphite", "warm"}:
-                return web.json_response({"ok": False, "error": "invalid theme_id"}, status=400)
-            _ACTIVE_THEME = tid
-            return web.json_response({"ok": True, "active_theme": _ACTIVE_THEME})
+                return 400, {"ok": False, "error": "invalid theme_id"}
+            store = load_system_plugin_store()
+            store["active_theme"] = tid
+            save_system_plugin_store(store)
+            return 200, {"ok": True, "active_theme": tid}
         if action in {"theme.reload", "theme.export", "theme.import"}:
-            return web.json_response({"ok": True, "action": action, "active_theme": _ACTIVE_THEME})
-    return web.json_response({"ok": False, "error": f"unknown action '{action}' for '{slug}'"}, status=404)
+            active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
+            return 200, {"ok": True, "action": action, "active_theme": active_theme}
+    return 404, {"ok": False, "error": f"unknown action '{action}' for '{slug}'"}
+
+
+def _make_sync_handler(slug: str) -> Any:
+    def _handler(action: str, payload: dict[str, Any], cur_state: dict[str, Any]) -> dict[str, Any]:
+        del cur_state
+        if slug in TIER2_SLUGS:
+            status, data = _json_resp_to_tuple(dispatch_tier2_action(slug, action, payload))
+            return {**data, "ok": status < 400}
+        if slug in TIER3_SLUGS:
+            status, data = _json_resp_to_tuple(dispatch_tier3_action(slug, action, payload))
+            return {**data, "ok": status < 400}
+        if slug == "themes":
+            if action == "theme.set":
+                tid = str(payload.get("theme_id") or "").strip().lower()
+                if tid not in {"midnight", "graphite", "warm"}:
+                    return {"ok": False, "error": "invalid theme_id"}
+                store = load_system_plugin_store()
+                store["active_theme"] = tid
+                save_system_plugin_store(store)
+                return {"ok": True, "active_theme": tid, "state": {"active_theme": tid}}
+            active_theme = str(load_system_plugin_store().get("active_theme") or "midnight")
+            return {"ok": True, "action": action, "active_theme": active_theme}
+        if slug == "backup":
+            if action == "backup.list":
+                return {"ok": True, "backups": _list_backups()}
+            if action == "backup.create":
+                label = _safe_backup_id(str(payload.get("label") or "snapshot")) or "snapshot"
+                return {"ok": True, "status": "queued", "label": label}
+        if slug == "diagnostics" and action in {"diagnostics.check_health", "diagnostics.collect"}:
+            pdir_ok = _plugins_dir().is_dir()
+            return {"ok": True, "plugins_dir_available": pdir_ok, "version": __version__}
+        return {"ok": False, "error": "unknown_action"}
+
+    return _handler
+
+
+def register_system_plugin_handlers(plugin_hub: Any) -> None:
+    """Register sync handlers for core system plugins onto a PluginHubService instance."""
+    for slug in CORE_SYSTEM_SLUGS:
+        if slug == "updates-hub":
+            continue
+        plugin_hub.register_system_handler(slug, _make_sync_handler(slug))

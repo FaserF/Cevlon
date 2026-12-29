@@ -21,9 +21,11 @@ import app.flick.tv.BuildConfig
 import app.flick.tv.EcosystemOverlay
 import app.flick.tv.FaserfEcosystemHost
 import app.flick.tv.R
+import app.flick.tv.automation.ShizukuBinderRefreshEffect
 import app.flick.tv.automation.inspectLauncherPermissions
 import app.flick.tv.automation.launcherAccessibilityComponent
 import app.flick.tv.automation.launcherNotificationListenerComponent
+import app.flick.tv.automation.rememberAutoGrantLauncher
 import app.flick.tv.automation.rememberLauncherPermissionRequester
 import de.faserf.automation.PermissionDeltaAnalyzer
 import de.faserf.common.DeviceModeHelper
@@ -158,7 +160,19 @@ internal fun AppUpdatedOverlayContent(
     var fallbackSummary by remember { mutableStateOf(UpdateSilentInstallHelper.readBundledFallbackSummary(context)) }
     var autoGrantBusy by remember { mutableStateOf(false) }
     var autoGrantStatus by remember { mutableStateOf("") }
-    val requestGrant = rememberLauncherPermissionRequester {
+    val requestGrant = rememberLauncherPermissionRequester(
+        onStatusMessage = { autoGrantStatus = it },
+    ) {
+        snapshot = inspectLauncherPermissions(context, isTv)
+    }
+    val runAutoGrant = rememberAutoGrantLauncher(
+        isTv = isTv,
+        onBusyChange = { autoGrantBusy = it },
+        onStatusMessage = { autoGrantStatus = it },
+        onSnapshotUpdated = { snapshot = it },
+    )
+
+    ShizukuBinderRefreshEffect {
         snapshot = inspectLauncherPermissions(context, isTv)
     }
 
@@ -197,15 +211,7 @@ internal fun AppUpdatedOverlayContent(
         isTv = isTv,
         onGrantPermission = requestGrant,
         onAutoGrantAll = {
-            if (autoGrantBusy) return@FaserfAppUpdatedModal
-            autoGrantBusy = true
-            scope.launch {
-                val res = AutomationRuntimeBridge.autoGrantAllPermissions(isFullFleet = BuildConfig.FULL_FLEET)
-                val ok = res.values.count { it }
-                autoGrantStatus = resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
-                snapshot = inspectLauncherPermissions(context, isTv)
-                autoGrantBusy = false
-            }
+            if (!autoGrantBusy) runAutoGrant()
         },
         autoGrantBusy = autoGrantBusy,
         autoGrantStatus = autoGrantStatus,

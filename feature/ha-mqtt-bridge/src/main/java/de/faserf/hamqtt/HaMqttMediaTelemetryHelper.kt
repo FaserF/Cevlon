@@ -104,6 +104,10 @@ class HaMqttMediaTelemetryHelper(
         when (val action = obj.optString("action").lowercase()) {
             "play", "pause", "stop", "next", "previous", "play_pause", "seek" ->
                 LauncherNotificationListenerService.sendTransportCommand(context, action, obj.optLong("position_ms", 0L))
+            "seek_delta" ->
+                LauncherNotificationListenerService.seekByDelta(context, obj.optLong("delta_ms", 0L))
+            "playback_speed" ->
+                LauncherNotificationListenerService.setPlaybackSpeed(context, obj.optDouble("speed", 1.0).toFloat())
             "play_media" -> handlePlayMedia(obj)
             "volume_up" -> if (de.faserf.hamqtt.companion.VolumeInputDebouncer.shouldAllow("VOLUME_UP")) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, 0)
             "volume_down" -> if (de.faserf.hamqtt.companion.VolumeInputDebouncer.shouldAllow("VOLUME_DOWN")) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, 0)

@@ -38,6 +38,8 @@ import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.mediahub.controller.RecapStoryAggregator
 import de.faserf.mediahub.controller.RecapStoryCard
 import de.faserf.mediahub.controller.RecapStoryKind
+import androidx.compose.ui.res.stringResource
+import de.faserf.mediahub.R
 
 private fun storyGradient(kind: RecapStoryKind, accent: Color): List<Color> = when (kind) {
     RecapStoryKind.SUMMARY -> listOf(accent.copy(alpha = 0.85f), Color(0xFF1A1025))
@@ -53,8 +55,12 @@ fun RecapStoriesCarousel(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val stories = remember(
+        val localNote = ui.localStatsSummary.takeIf { it.totalPlays7d > 0 }?.let { s ->
+            "7d: ${s.totalPlays7d} plays · ${s.totalMinutes7d} min" + if (s.topArtist.isNotBlank()) " · Top: ${s.topArtist}" else ""
+        }
+        val stories = remember(
         ui.replaySummary,
+        ui.localStatsSummary,
         ui.track?.id,
         ui.likedTrackIds.size,
         ui.libraryTracks.size,
@@ -63,7 +69,12 @@ fun RecapStoriesCarousel(
         ui.queueHistoryCount,
         ui.eqPreset.name,
         ui.codecBadge,
-    ) { RecapStoryAggregator.buildStories(ui) }
+    ) {
+        val base = RecapStoryAggregator.buildStories(ui)
+        if (localNote != null && ui.replaySummary.isBlank() && base.isNotEmpty()) {
+            listOf(base.first().copy(body = localNote)) + base.drop(1)
+        } else base
+    }
 
     var activeIndex by remember { mutableIntStateOf(0) }
     var showStoryDialog by remember { mutableStateOf(false) }
@@ -81,7 +92,7 @@ fun RecapStoriesCarousel(
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
             )
-            OutlinedButton(onClick = onRefresh) { Text("Refresh", fontSize = 11.sp) }
+            OutlinedButton(onClick = onRefresh) { Text(stringResource(R.string.media_refresh), fontSize = 11.sp) }
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -138,7 +149,7 @@ fun RecapStoriesCarousel(
                     OutlinedButton(
                         enabled = safeIdx > 0,
                         onClick = { activeIndex = (safeIdx - 1).coerceAtLeast(0) },
-                    ) { Text("Prev") }
+                    ) { Text(stringResource(R.string.mediahub_prev)) }
                     Button(
                         onClick = {
                             if (safeIdx < stories.lastIndex) activeIndex = safeIdx + 1 else showStoryDialog = false

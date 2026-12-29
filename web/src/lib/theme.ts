@@ -59,9 +59,9 @@ export const ECOSYSTEM_LOOKS: Record<EcosystemLook, EcosystemLookMeta> = {
 export const OLED_ZERO_BLUR = FASERF_GLASS_TIERS.OLED_ZERO_BLUR;
 export const SPRING_CURVES = FASERF_SPRING_LINEAR;
 
-const THEME_STORAGE_KEY = "smarthome_launcher_theme";
-const SPATIAL_DEPTH_STORAGE_KEY = "smarthome_launcher_spatial_depth";
-const ECOSYSTEM_LOOK_STORAGE_KEY = "smarthome_launcher_ecosystem_look";
+const THEME_STORAGE_KEY = "cevlon_theme";
+const SPATIAL_DEPTH_STORAGE_KEY = "cevlon_spatial_depth";
+const ECOSYSTEM_LOOK_STORAGE_KEY = "cevlon_ecosystem_look";
 
 export function readStoredEcosystemLook(): EcosystemLook {
   try {

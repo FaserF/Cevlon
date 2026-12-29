@@ -65,7 +65,7 @@ class CinemaVaultManager(
         return MediaServerApiClient(
             config = config,
             httpClient = httpClient,
-            clientName = "SmartHome Cinema",
+            clientName = "${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema",
             deviceName = android.os.Build.MODEL.orEmpty().ifBlank { "Android" },
             clientVersion = "8.10.0",
         ).also { clients[config.id] = it }
@@ -120,6 +120,7 @@ class CinemaVaultManager(
             val mergedUrls = (listOf(normalizedUrl) + existing.normalizedBaseUrls).distinct()
             val updated = existing.copy(
                 baseUrls = mergedUrls,
+                preferredUrl = normalizedUrl,
                 token = token ?: existing.token,
                 seerrUrl = seerrUrl ?: existing.seerrUrl,
                 seerrApiKey = seerrKey ?: existing.seerrApiKey,
@@ -268,12 +269,11 @@ class CinemaVaultManager(
     }
 
     private fun buildUserRequest(url: String, token: String, deviceId: String): Request {
-        val auth = "MediaBrowser Client=\"SmartHome Cinema\", Device=\"Android\", DeviceId=\"$deviceId\", Version=\"8.10.0\", Token=\"$token\""
+        val auth = "MediaBrowser Client=\"${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema\", Device=\"Android\", DeviceId=\"$deviceId\", Version=\"8.10.0\", Token=\"$token\""
         return Request.Builder()
             .url(url)
             .header("Authorization", auth)
             .header("X-Emby-Token", token)
-            .header("Authorization", "MediaBrowser Client=\"Cevlon\", Device=\"Cevlon\", DeviceId=\"cevlon-vault\", Version=\"1.0\", Token=\"$token\"")
             .header("X-MediaBrowser-Token", token)
             .get()
             .build()

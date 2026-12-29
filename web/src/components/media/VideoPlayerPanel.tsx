@@ -32,6 +32,12 @@ import {
   type VideoSettingsConfig,
 } from "../../media/videoTypes";
 import { VideoInfoTabs } from "./VideoInfoTabs";
+import {
+  useAdaptiveMediaAttach,
+  useVideoPlayerShortcuts,
+  type AdaptiveMediaSource,
+  type RuntimeDash,
+} from "./useVideoPlayerMedia";
 
 export interface VideoPlayerPanelProps {
   video: VideoItem;
@@ -43,6 +49,7 @@ export interface VideoPlayerPanelProps {
   inWatchLater: boolean;
   settings: VideoSettingsConfig;
   initialPositionSec?: number;
+  startMs?: number;
   onAddBookmark: (positionSec: number, label: string) => void;
   onDeleteBookmark: (bookmarkId: string) => void;
   onToggleWatchLater: (video: VideoItem) => void;
@@ -54,23 +61,13 @@ export interface VideoPlayerPanelProps {
   onProgress?: (positionSec: number) => void;
 }
 
-interface RuntimeHls {
-  loadSource(url: string): void;
-  attachMedia(el: HTMLMediaElement): void;
-  destroy(): void;
-}
-interface RuntimeDash {
-  initialize(el: HTMLMediaElement, url: string, autoPlay: boolean): void;
-  reset(): void;
-}
-
 const SPEEDS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 
 export function selectAdaptiveVideoSource(
   resolved: VideoResolveResponse | null,
   hasHlsSupport: boolean,
   hasDashSupport: boolean,
-): { url: string; kind: "dash" | "hls" | "progressive" | "none" } {
+): AdaptiveMediaSource {
   if (!resolved) return { url: "", kind: "none" };
   const dashUrl = resolved.dash_manifest_url || resolved.manifest_url || "";
   const hlsUrl = resolved.hls_manifest_url || resolved.hls_url || "";
@@ -94,6 +91,7 @@ export function VideoPlayerPanel({
   inWatchLater,
   settings,
   initialPositionSec = 0,
+  startMs = 0,
   onAddBookmark,
   onDeleteBookmark,
   onToggleWatchLater,
@@ -104,8 +102,9 @@ export function VideoPlayerPanel({
   onCast,
   onProgress,
 }: VideoPlayerPanelProps) {
+  const effectiveStartSec = startMs > 0 ? Math.floor(startMs / 1000) : initialPositionSec;
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [currentSec, setCurrentSec] = useState(initialPositionSec);
+  const [currentSec, setCurrentSec] = useState(effectiveStartSec);
   const [durationSec, setDurationSec] = useState(Math.max(0, (resolved?.duration_ms ?? video.duration_ms) / 1000));
   const [speed, setSpeed] = useState(settings.defaultSpeed);
   const [selectedAudioId, setSelectedAudioId] = useState("");
@@ -164,27 +163,7 @@ export function VideoPlayerPanel({
     return selectAdaptiveVideoSource(resolved, nativeHls || Boolean(win.Hls?.isSupported()), Boolean(win.dashjs?.MediaPlayer));
   }, [resolved]);
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el || !adaptive.url) return;
-    const win = window as unknown as {
-      Hls?: { isSupported(): boolean; new (): RuntimeHls };
-      dashjs?: { MediaPlayer(): { create(): RuntimeDash } };
-    };
-    if (adaptive.kind === "dash" && win.dashjs?.MediaPlayer) {
-      const dash = win.dashjs.MediaPlayer().create();
-      dash.initialize(el, adaptive.url, false);
-      return () => dash.reset();
-    }
-    if (adaptive.kind === "hls" && !el.canPlayType("application/vnd.apple.mpegurl") && win.Hls?.isSupported()) {
-      const hls = new win.Hls();
-      hls.loadSource(adaptive.url);
-      hls.attachMedia(el);
-      return () => hls.destroy();
-    }
-    el.src = adaptive.url;
-    return undefined;
-  }, [adaptive]);
+  useAdaptiveMediaAttach(videoRef, adaptive);
 
   const seekTo = (sec: number) => {
     const clamped = Math.max(0, sec);
@@ -192,34 +171,16 @@ export function VideoPlayerPanel({
     setCurrentSec(clamped);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      const el = videoRef.current;
-      if (!el) return;
-      if (e.key === " ") {
-        e.preventDefault();
-        if (el.paused) void el.play().catch(() => undefined);
-        else el.pause();
-      } else if (e.key === "f" || e.key === "F") {
-        void el.requestFullscreen?.().catch(() => undefined);
-      } else if (e.key === "m" || e.key === "M") {
-        el.muted = !el.muted;
-      } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        seekTo(el.currentTime - 10);
-      } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        seekTo(el.currentTime + 10);
-      } else if ((e.key === "c" || e.key === "C") && subtitles.length > 0) {
-        const langs = ["off", ...subtitles.map((s) => s.language)];
-        setSelectedSubLang((prev) => langs[(langs.indexOf(prev) + 1) % langs.length]);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [subtitles]);
+  useVideoPlayerShortcuts(videoRef, {
+    onSeek: seekTo,
+    onCycleCaptions:
+      subtitles.length > 0
+        ? () => {
+            const langs = ["off", ...subtitles.map((s) => s.language)];
+            setSelectedSubLang((prev) => langs[(langs.indexOf(prev) + 1) % langs.length]);
+          }
+        : undefined,
+  });
 
   const handleTimeUpdate = () => {
     const el = videoRef.current;
@@ -264,7 +225,7 @@ export function VideoPlayerPanel({
             onLoadedMetadata={() => {
               const el = videoRef.current;
               if (el && Number.isFinite(el.duration)) setDurationSec(el.duration);
-              if (el && initialPositionSec > 1) el.currentTime = initialPositionSec;
+              if (el && effectiveStartSec > 0) el.currentTime = effectiveStartSec;
             }}
             onTimeUpdate={handleTimeUpdate}
             className="h-full w-full bg-bg object-contain"

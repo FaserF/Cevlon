@@ -23,7 +23,8 @@ internal enum class SmartWidgetId {
     HERMES_AI,
     JELLYFIN_PICKS,
     LIVE_UPDATES,
-    FLEET_STATUS;
+    FLEET_STATUS,
+    CUSTOM_METRIC;
 
     fun toSnapshotId(): WidgetSnapshotId = WidgetSnapshotId.valueOf(name)
 
@@ -32,7 +33,7 @@ internal enum class SmartWidgetId {
         HOME_CONTROLS, MEDIA_NOW_PLAYING, JELLYFIN_PICKS -> WidgetCategory.HOME_AND_MEDIA
         HERMES_AI, FLEET_STATUS, LIVE_UPDATES -> WidgetCategory.AI_AND_FLEET
         DBF_DEPARTURES, PRIVATE_DNS, TAILSCALE, OPENWRT -> WidgetCategory.COMMUTE_AND_NETWORK
-        FINANCE_HUB, SHIELD_DNS, AEGIS_BOT, PAPERLESS_NGX -> WidgetCategory.INTEGRATIONS
+        FINANCE_HUB, SHIELD_DNS, AEGIS_BOT, PAPERLESS_NGX, CUSTOM_METRIC -> WidgetCategory.INTEGRATIONS
     }
 
     fun defaultSpanHint(): WidgetSpanHint = when (this) {
@@ -43,7 +44,7 @@ internal enum class SmartWidgetId {
 
     /** Always-available local widgets (never collapsed into "Available to Connect"). */
     fun isAlwaysAvailable(): Boolean = when (this) {
-        AT_A_GLANCE, WEATHER, CALENDAR, QUICK_ACTIONS, MEDIA_NOW_PLAYING, LIVE_UPDATES, PRIVATE_DNS -> true
+        AT_A_GLANCE, WEATHER, CALENDAR, QUICK_ACTIONS, MEDIA_NOW_PLAYING, LIVE_UPDATES, PRIVATE_DNS, CUSTOM_METRIC -> true
         else -> false
     }
 
@@ -161,6 +162,7 @@ internal fun contextualPriorityScore(id: SmartWidgetId, ctx: SmartWidgetContext)
         else -> 58
     }
     SmartWidgetId.FLEET_STATUS -> 40
+    SmartWidgetId.CUSTOM_METRIC -> 45
 }
 
 internal fun greetingResKey(hourOfDay: Int): String = when (hourOfDay.mod(24)) {

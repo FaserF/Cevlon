@@ -28,12 +28,14 @@ facets:
   - media_provider
   - audio_provider
   - search_provider
+  - inline_preview
 capabilities:
   - home_shelves
   - cinema_source
   - media_source
   - search_provider
   - settings_panel
+  - inline_preview
 permissions:
   - network
   - secret_storage

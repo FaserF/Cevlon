@@ -93,7 +93,8 @@ fun ModularLibraryView(
         onBindFocusAction?.invoke { runCatching { entryFocus.requestFocus() } }
     }
 
-    LaunchedEffect(mode, vault.activeServerId, vault.servers.size) {
+    val srvKey = "${vault.activeServerId}|${vault.activeServer?.primaryBaseUrl.orEmpty()}|${vault.activeServer?.token.orEmpty().hashCode()}|${vault.activeServer?.userId.orEmpty()}|${vault.servers.size}"
+    LaunchedEffect(mode, srvKey) {
         if (mode == ModularLibraryMode.COLLECTIONS) {
             availableFilters = LibraryFilters()
             return@LaunchedEffect
@@ -105,7 +106,7 @@ fun ModularLibraryView(
             .getOrDefault(LibraryFilters())
     }
 
-    LaunchedEffect(mode, subTab, sortBy, unplayedOnly, letterFilter, facetState, vault.activeServerId, vault.servers.size) {
+    LaunchedEffect(mode, subTab, sortBy, unplayedOnly, letterFilter, facetState, srvKey) {
         isLoading = true
         statusText = ""
         try {

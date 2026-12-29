@@ -71,6 +71,13 @@ export function describeStep(role: RoutineStepRole, step: RoutineStepJson): Step
         };
       case "ha":
         return { role, title: "HA Entity State", summary: `${String(step.entity ?? "sensor")} = ${String(step.state ?? "on")}`, categoryLabel: "Smart Home" };
+      case "dnd_state":
+        return {
+          role,
+          title: "Focus / DND State",
+          summary: `Focus ${step.active === false ? "ended" : "active"}${step.mode ? ` (${String(step.mode)})` : ""}`,
+          categoryLabel: "Focus",
+        };
       case "tile":
         return { role, title: "Quick Tile", summary: `Quick tile ${String(step.slot ?? 1)} tapped`, categoryLabel: "Input" };
       default:
@@ -83,6 +90,14 @@ export function describeStep(role: RoutineStepRole, step: RoutineStepJson): Step
     }
     if (t === "at_home") {
       return { role, title: "Home Presence", summary: step.home === false ? "Away from home" : "On home Wi-Fi", categoryLabel: "Network" };
+    }
+    if (t === "dnd_active") {
+      return {
+        role,
+        title: "Focus / DND Active",
+        summary: step.active === false ? "Focus mode is off" : `Focus active${step.mode ? ` (${String(step.mode)})` : ""}`,
+        categoryLabel: "Focus",
+      };
     }
     return { role, title: "Condition", summary: t.replace(/_/g, " ") || "Condition active", categoryLabel: "Rule" };
   }
@@ -106,6 +121,13 @@ export function describeStep(role: RoutineStepRole, step: RoutineStepJson): Step
       return { role, title: "Home Assistant", summary: `${String(step.d ?? "light")}.${String(step.s ?? "turn_on")} -> ${String(step.dev ?? "entity")}`, categoryLabel: "Smart Home" };
     case "audio":
       return { role, title: "Audio & DND", summary: String(step.c ?? "ENABLE_DND").replace(/_/g, " ").toLowerCase(), categoryLabel: "Audio" };
+    case "dnd_control":
+      return {
+        role,
+        title: "Focus / DND Control",
+        summary: `${String(step.action ?? "on").replace(/_/g, " ")}${step.mode ? ` (${String(step.mode)})` : ""}`,
+        categoryLabel: "Focus",
+      };
     case "media_cmd":
       return { role, title: "Media Control", summary: String(step.cmd ?? "PAUSE").replace(/_/g, " ").toLowerCase(), categoryLabel: "Media" };
     case "wait":
@@ -118,6 +140,14 @@ export function describeStep(role: RoutineStepRole, step: RoutineStepJson): Step
       return { role, title: "Device Control", summary: `${String(step.k ?? "RING_MODE")}: ${String(step.v ?? "silent")}`, categoryLabel: "Device" };
     case "notice":
       return { role, title: "Show Notice", summary: `"${String(step.m ?? "Routine active")}"`, categoryLabel: "Notifications" };
+    case "script_js":
+      return { role, title: "JS Sandbox", summary: "Run isolated JavaScript (node:vm)", categoryLabel: "Script" };
+    case "script_python":
+      return { role, title: "Python Sandbox", summary: "Run AST-validated Python snippet", categoryLabel: "Script" };
+    case "script_powershell":
+      return { role, title: "PowerShell Relay", summary: "Run on paired SwitchCraft Windows agent", categoryLabel: "Script" };
+    case "connector":
+      return { role, title: "Connector Action", summary: `${String(step.connector ?? "connector")}.${String(step.action ?? "send")}`, categoryLabel: "Connector" };
     case "switchcraft_winget_audit":
       return { role, title: "WinGet Stack Audit", summary: `Check updates for ${String(step.stack ?? "stack")}`, categoryLabel: "Packaging" };
     case "switchcraft_stack_deploy":

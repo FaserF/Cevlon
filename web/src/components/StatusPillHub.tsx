@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useState, type ReactNode } from "react";
 import { BellRing, ChevronDown, X } from "lucide-react";
+import { RollingNumber } from "../lib/useQolMotion";
 
 export interface StatusPillItem {
   id: string;
@@ -33,13 +34,13 @@ export function StatusPillHub({ items }: { items: StatusPillItem[] }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={items.length > 1 ? `${primary.label} (+${items.length - 1} more)` : primary.label}
-        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition hover:bg-[var(--faserf-surface-3)] ${toneClass}`}
+        className={`faserf-pressable inline-flex min-h-[36px] items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition hover:bg-[var(--faserf-surface-3)] ${toneClass}`}
       >
         <BellRing className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="max-w-[140px] truncate">{primary.label}</span>
         {items.length > 1 && (
           <span className="rounded-full bg-[var(--faserf-surface-3)] px-1.5 py-0.5 text-[10px] font-semibold tabular-nums">
-            +{items.length - 1}
+            +<RollingNumber value={items.length - 1} />
           </span>
         )}
         <ChevronDown

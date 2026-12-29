@@ -161,7 +161,7 @@ export function UpdateNotificationBanner({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <UpdateChangelogSheet aggregated={changelog} markdown={changelog?.markdown || `Updated to SmartHome Launcher v${whatsNewVersion}.`} />
+            <UpdateChangelogSheet aggregated={changelog} markdown={changelog?.markdown || `Updated to Cevlon v${whatsNewVersion}.`} />
             <div className="flex justify-end">
               <button type="button" onClick={() => setWhatsNewVersion(null)} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-on-accent">
                 Done

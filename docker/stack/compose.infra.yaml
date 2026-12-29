@@ -24,7 +24,7 @@ services:
           cpus: '1.5'
           memory: 3072M
     networks:
-      - jarvis-net
+      - cevlon-net
       - paseo-net
     blkio_config:
       weight: 800
@@ -49,7 +49,7 @@ services:
           cpus: '0.5'
           memory: 256M
     networks:
-      - jarvis-net
+      - cevlon-net
   infisical:
     image: infisical/infisical:latest@sha256:2cf70ad7b72d15074fac3ba3ca14a12d4b9ccacd7cc09d0287d2371e3b52bf6a
     container_name: infisical
@@ -87,7 +87,7 @@ services:
           cpus: '1.0'
           memory: 1024M
     networks:
-      - jarvis-net
+      - cevlon-net
   langfuse-s3:
     image: chrislusf/seaweedfs:latest@sha256:99e4fa17c0e5e449e75faa67957a6216b4c342f9c5ab868474c25d5f028c3aef
     container_name: langfuse-s3
@@ -104,7 +104,7 @@ services:
         limits:
           memory: 384M
     networks:
-      - jarvis-net
+      - cevlon-net
   langfuse-clickhouse:
     image: clickhouse/clickhouse-server:latest@sha256:1dd528843849308171ba853faf6a8319ad289ce42058bcaa5c92548f61fce05b
     container_name: langfuse-clickhouse
@@ -126,7 +126,7 @@ services:
           cpus: '1.0'
           memory: 1024M
     networks:
-      - jarvis-net
+      - cevlon-net
   langfuse-web:
     image: ghcr.io/langfuse/langfuse:3@sha256:314f4d79d6761299e4299dc646943f01bfabbc1daff286ab818245549aa5e9d6
     container_name: langfuse-web
@@ -189,7 +189,7 @@ services:
           cpus: '1.5'
           memory: 1792M
     networks:
-      - jarvis-net
+      - cevlon-net
   langfuse-worker:
     image: ghcr.io/langfuse/langfuse-worker:4@sha256:af46f20f5961e8c56c77e2bf937f7f9134e39dbe65ac74a123e59bbe2b29c576
     container_name: langfuse-worker
@@ -249,9 +249,9 @@ services:
         limits:
           memory: 768M
     networks:
-      - jarvis-net
+      - cevlon-net
 networks:
-  jarvis-net:
+  cevlon-net:
     driver: bridge
   paseo-net:
     name: paseo_default

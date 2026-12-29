@@ -109,7 +109,7 @@ class GoogleCastExtraAdapter:
             cc.wait(timeout=timeout)
             from pychromecast.controllers.homeassistant import HomeAssistantController
 
-            ha_ctrl = HomeAssistantController(hass_url=hass_url, client_id="smarthome-launcher")
+            ha_ctrl = HomeAssistantController(hass_url=hass_url, client_id="cevlon")
             cc.register_handler(ha_ctrl)
             ha_ctrl.show_lovelace_view(view_path=view_path, url_path=dashboard_path)
             return {"ok": True, "protocol": "google_cast", "app_id": HA_CAST_APP_ID}

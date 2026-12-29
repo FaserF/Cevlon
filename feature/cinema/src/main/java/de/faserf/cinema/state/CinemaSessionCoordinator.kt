@@ -135,7 +135,7 @@ class CinemaSessionCoordinator(
 
     val castSender = CastSenderClient(
         senderId = "cinema-${UUID.randomUUID().toString().take(8)}",
-        senderName = android.os.Build.MODEL.orEmpty().ifBlank { "SmartHome Cinema" },
+        senderName = android.os.Build.MODEL.orEmpty().ifBlank { "${de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME} Cinema" },
         peerStore = pairedStore,
         onPairingConfirm = { prompt ->
             _pendingPairing.value = prompt

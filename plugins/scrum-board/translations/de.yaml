@@ -1,0 +1,7 @@
+configuration:
+  enabled:
+    name: "Scrum Board & Kanban aktivieren"
+    description: "Interne Sprint- und Aufgabenverwaltung aktivieren."
+  active_sprint:
+    name: "Aktiver Sprint"
+    description: "Standard-Sprint-Kennung fuer neue Aufgaben."

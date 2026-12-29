@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agy_auto_route">Auto-Route</string>
+    <string name="agy_smart_quota_switch">Smart Quota Switch</string>
+</resources>

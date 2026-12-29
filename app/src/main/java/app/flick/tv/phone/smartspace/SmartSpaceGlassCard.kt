@@ -114,24 +114,20 @@ internal fun SmartSpaceGlassCard(
     }
     val badgeFg = if (card.isUrgent) palette.urgentTint else palette.iconTint
     val glassBg = palette.containerColor.takeIf { it != Color.Transparent }
-        ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.88f)
+        ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
     val borderColor = palette.borderColor.takeIf { it != Color.Transparent }
         ?: palette.primaryText.copy(alpha = 0.18f)
 
-    Surface(
+    de.faserf.widgetui.FaserfWidgetSurface(
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = cardShape,
-        color = glassBg,
-        border = BorderStroke(1.dp, borderColor),
-        shadowElevation = 0.dp,
-    ) {
+        healthAccent = if (card.isUrgent) palette.urgentTint else MaterialTheme.colorScheme.primary,
+        isHero = true,
+    ) { _, _ ->
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             Row(

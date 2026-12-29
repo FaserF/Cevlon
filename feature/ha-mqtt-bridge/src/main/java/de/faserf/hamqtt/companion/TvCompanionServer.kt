@@ -281,9 +281,14 @@ class TvCompanionServer(
                 else actions.runShell("cmd package set-home-activity '$comp'")
             }
             req.method == "GET" && path == "/api/v1/media/artwork" -> {
-                val shot = actions.captureScreenshotPng()
-                if (shot.isSuccess) writeBinary(output, 200, "image/png", shot.getOrThrow())
-                else writeJson(output, 404, JSONObject().put("ok", false).put("error", "Artwork unavailable").toString())
+                val artBytes = TvCompanionMediaOps.resolveCurrentArtworkBytes()
+                if (artBytes != null) {
+                    writeBinary(output, 200, "image/jpeg", artBytes)
+                } else {
+                    val shot = actions.captureScreenshotPng()
+                    if (shot.isSuccess) writeBinary(output, 200, "image/png", shot.getOrThrow())
+                    else writeJson(output, 404, JSONObject().put("ok", false).put("error", "Artwork unavailable").toString())
+                }
                 return
             }
             req.method == "POST" && path == "/api/v1/install/from_path" -> {

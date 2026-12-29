@@ -8,13 +8,13 @@ import java.nio.file.Path
  * `libmpv.so.2` on Linux) and GLSL shader directory for this process.
  *
  * Resolution order:
- * 1. `-Dsmarthomelauncher.mpv.dir` system property
+ * 1. `-Dcevlon.mpv.dir` system property
  * 2. `SMARTHOMELAUNCHER_MPV_DIR` environment variable
  * 3. `<compose.application.resources.dir>/mpv`
  * 4. `<launcher dir>/app/resources/mpv` or `<launcher dir>/resources/mpv`
  */
 object MpvLibrary {
-    const val DIR_PROPERTY = "smarthomelauncher.mpv.dir"
+    const val DIR_PROPERTY = "cevlon.mpv.dir"
     const val DIR_ENV = "SMARTHOMELAUNCHER_MPV_DIR"
     const val SHADERS_PROPERTY = "smarthomelauncher.shaders.dir"
     const val WINDOWS_LIBRARY = "libmpv-2.dll"

@@ -72,7 +72,7 @@ internal fun buildServersAndCastSection(
                         statusLabel = if (cfg.seerrConnected) "Ready" else "Unset",
                         tone = if (cfg.seerrConnected) SettingsTone.SUCCESS else SettingsTone.INFO,
                     ),
-                    SettingsEntry.Action("srv_manage_vault", "Manage Cinema Server Vault", "LAN discovery, Quick Connect, failover URLs & PIN profiles", onClick = onOpenCinema),
+                    SettingsEntry.Action("srv_manage_vault", "Manage Media Server Vault", "LAN discovery, Quick Connect, failover URLs & PIN profiles", onClick = onOpenCinema),
                     SettingsEntry.Action("srv_pair_qr", "Pair Media Hub / Hermes via QR", "Quick SSO credential sync", onClick = onOpenQrLogin),
                 ),
             ),

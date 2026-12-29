@@ -169,11 +169,11 @@ internal fun VolleyballScoreboardView(
         AlertDialog(
             onDismissRequest = { showRename = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Rename Teams", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_rename_teams), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = nameA, onValueChange = { nameA = it }, label = { Text("Team A") }, singleLine = true, colors = nexScoreTextFieldColors())
-                    OutlinedTextField(value = nameB, onValueChange = { nameB = it }, label = { Text("Team B") }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = nameA, onValueChange = { nameA = it }, label = { Text(stringResource(R.string.nexscore_team_a)) }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = nameB, onValueChange = { nameB = it }, label = { Text(stringResource(R.string.nexscore_team_b)) }, singleLine = true, colors = nexScoreTextFieldColors())
                 }
             },
             confirmButton = { NexScoreFocusButton("Save", { controller.renameVolleyballTeams(nameA, nameB); showRename = false }) },
@@ -189,12 +189,12 @@ internal fun VolleyballScoreboardView(
         AlertDialog(
             onDismissRequest = { showMeta = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("Match Metadata", color = NexScorePalette.TextPrimary) },
+            title = { Text(stringResource(R.string.nexscore_match_metadata), color = NexScorePalette.TextPrimary) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = comp, onValueChange = { comp = it }, label = { Text("Competition") }, singleLine = true, colors = nexScoreTextFieldColors())
-                    OutlinedTextField(value = venue, onValueChange = { venue = it }, label = { Text("Venue") }, singleLine = true, colors = nexScoreTextFieldColors())
-                    OutlinedTextField(value = referee, onValueChange = { referee = it }, label = { Text("Referee") }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = comp, onValueChange = { comp = it }, label = { Text(stringResource(R.string.nexscore_competition)) }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = venue, onValueChange = { venue = it }, label = { Text(stringResource(R.string.nexscore_venue)) }, singleLine = true, colors = nexScoreTextFieldColors())
+                    OutlinedTextField(value = referee, onValueChange = { referee = it }, label = { Text(stringResource(R.string.nexscore_referee)) }, singleLine = true, colors = nexScoreTextFieldColors())
                     NexScoreFocusButton(if (syncHub) "Sync PDF to Hub ON" else "Sync PDF to Hub OFF", { syncHub = !syncHub }, outlined = !syncHub)
                 }
             },
@@ -211,7 +211,7 @@ internal fun VolleyballScoreboardView(
         AlertDialog(
             onDismissRequest = { showSignals = false },
             containerColor = NexScorePalette.SurfaceCard,
-            title = { Text("14 Referee Hand Signals", color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
+            title = { Text(stringResource(R.string.nexscore_vb_14_signals), color = NexScorePalette.TextPrimary, fontWeight = FontWeight.Bold) },
             text = {
                 LazyColumn(modifier = Modifier.height(360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(VolleyballScoreEngine.HAND_SIGNALS, key = { it.id }) { sig ->

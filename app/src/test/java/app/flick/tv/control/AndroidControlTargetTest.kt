@@ -113,6 +113,10 @@ class AndroidControlTargetTest {
         override fun syncMqttBridge(): JSONObject { actionsInvoked.add("ha.mqtt.sync"); return JSONObject().put("ok", true) }
         override fun listVirtualApps() = JSONArray().put(JSONObject().put("packageName", "de.faserf.virtual.music").put("name", "Music"))
         override fun launchVirtualApp(id: String): Boolean { actionsInvoked.add("virtual_apps.launch:$id"); return true }
+        override fun dispatchDpadKeys(keys: List<String>): JSONObject {
+            actionsInvoked.add("input.dpad:${keys.joinToString(",")}")
+            return JSONObject().put("ok", true).put("keys", JSONArray(keys)).put("count", keys.size)
+        }
         override fun checkUpdates() = JSONObject().put("ok", true).put("phase", "Idle")
         override fun updateStatus() = JSONObject().put("ok", true).put("phase", "Idle")
         override fun ambilightStatus() = JSONObject().put("ok", true).put("running", false)
@@ -178,11 +182,13 @@ class AndroidControlTargetTest {
         assertTrue(dispatcher.dispatch(ControlRequest("a3", "action", JSONObject().put("id", "accounts.sync"))).ok)
         assertTrue(dispatcher.dispatch(ControlRequest("a4", "action", JSONObject().put("id", "ha.mqtt.sync"))).ok)
         assertTrue(dispatcher.dispatch(ControlRequest("a5", "action", JSONObject().put("id", "virtual_apps.launch").put("args", JSONObject().put("id", "music")))).ok)
+        assertTrue(dispatcher.dispatch(ControlRequest("a6", "action", JSONObject().put("id", "input.dpad").put("args", JSONObject().put("keys", JSONArray(listOf("DPAD_RIGHT", "DPAD_CENTER")))))).ok)
         assertTrue(host.actionsInvoked.contains("jellyfin.connect:http://jf:8096"))
         assertTrue(host.actionsInvoked.contains("ha.sso.start"))
         assertTrue(host.actionsInvoked.contains("accounts.sync"))
         assertTrue(host.actionsInvoked.contains("ha.mqtt.sync"))
         assertTrue(host.actionsInvoked.contains("virtual_apps.launch:music"))
+        assertTrue(host.actionsInvoked.contains("input.dpad:DPAD_RIGHT,DPAD_CENTER"))
 
         val stateRes = dispatcher.dispatch(ControlRequest("st1", "state", JSONObject().put("scope", "all")))
         assertTrue(stateRes.ok)

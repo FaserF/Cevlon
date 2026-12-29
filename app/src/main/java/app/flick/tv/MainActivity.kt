@@ -237,9 +237,13 @@ class MainActivity : ComponentActivity() {
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
             if (ecosystem.overlay.value != EcosystemOverlay.None) ecosystem.closeOverlay()
-            homeShortcutVersion.value += 1
             runtime.notifications.closeLauncherCamera()
-            if (!isPhone) model.requestHome()
+            if (isPhone) {
+                homeShortcutVersion.value += 1
+            } else if (shouldResetTvHomeOnNewIntent(isActivityStarted = isActivityStarted, isPhone = false)) {
+                homeShortcutVersion.value += 1
+                model.requestHome()
+            }
             return
         }
         setIntent(intent)
@@ -270,11 +274,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var isActivityStarted = false
+    private var lastUpdatesRefreshAtMs = 0L
     private var resumeRefreshJob: kotlinx.coroutines.Job? = null
     override fun onStart() {
         super.onStart()
+        isActivityStarted = true
         if (::model.isInitialized) {
+            model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
             model.setActive(true)
+            ecosystem.refreshContinueWatchingOnReturn()
             if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
@@ -282,7 +291,6 @@ class MainActivity : ComponentActivity() {
                 val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this@MainActivity, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
                 // Keep Frame 1 and the ~300ms Pixel Home/Recents shell transition free of binder/IPC stalls.
                 kotlinx.coroutines.delay(if (isPhone) 380L else 90L)
-                model.setContinueAccess(checkSelfPermission(READ_TV_LISTINGS_PERMISSION) == PackageManager.PERMISSION_GRANTED)
                 runtime.resume()
                 runtime.homeAssistant.resume()
                 runtime.bridge.resume()
@@ -292,7 +300,11 @@ class MainActivity : ComponentActivity() {
                     app.flick.tv.platform.TvIdlePowerController.awaitActive()
                     ecosystem.onForegroundChanged(true)
                     runCatching { ecosystem.startBridge() }
-                    runCatching { runtime.updates.refresh() }
+                    val nowMs = System.currentTimeMillis()
+                    if (lastUpdatesRefreshAtMs <= 0L || (nowMs - lastUpdatesRefreshAtMs) !in 0L until UPDATES_REFRESH_COOLDOWN_MS) {
+                        lastUpdatesRefreshAtMs = nowMs
+                        runCatching { runtime.updates.refresh() }
+                    }
                 }
             }
         }
@@ -311,6 +323,7 @@ class MainActivity : ComponentActivity() {
     }
     override fun onPause() { if (::model.isInitialized) runtime.notifications.closeLauncherCamera(); super.onPause() }
     override fun onStop() {
+        isActivityStarted = false
         resumeRefreshJob?.cancel()
         app.flick.tv.platform.TvIdlePowerController.setIdle(false)
         if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
@@ -361,3 +374,8 @@ class MainActivity : ComponentActivity() {
         runCatching { photoPicker.launch(arrayOf("image/*")) }.onFailure { model.message("No photo picker is installed") }
     }
 }
+
+internal const val UPDATES_REFRESH_COOLDOWN_MS = 30 * 60 * 1000L
+
+internal fun shouldResetTvHomeOnNewIntent(isActivityStarted: Boolean, isPhone: Boolean): Boolean =
+    !isPhone && isActivityStarted

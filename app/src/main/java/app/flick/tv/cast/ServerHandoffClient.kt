@@ -41,6 +41,10 @@ class ServerHandoffClient(
     private val connected = AtomicBoolean(false)
     @Volatile
     private var socket: WebSocket? = null
+    @Volatile
+    private var authBackoffUntilMs: Long = 0L
+    @Volatile
+    private var lastBackoffToken: String = ""
 
     private val _serverTargets = MutableStateFlow<List<HandoffTarget>>(emptyList())
     val serverTargets: StateFlow<List<HandoffTarget>> = _serverTargets.asStateFlow()
@@ -52,6 +56,10 @@ class ServerHandoffClient(
     private fun token(): String = configStore.current.mediaHubToken
 
     fun connectWebSocket() {
+        if (de.faserf.hamqtt.HaMqttBridgeService.isMqttConnected()) {
+            FaserfLogger.d(TAG, "Skipping /api/ws/playback; unified MQTT control plane is active")
+            return
+        }
         val base = baseUrl()
         if (base.isBlank() || !connected.compareAndSet(false, true)) return
         val wsUrl = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/ws/playback"
@@ -86,8 +94,18 @@ class ServerHandoffClient(
         socket = null
     }
 
+    fun ingestMqttRawEvent(eventType: String, payloadJson: String) {
+        val wrapped = runCatching {
+            val obj = JSONObject(payloadJson)
+            if (obj.has("type")) obj else JSONObject().put("type", eventType).put("data", obj).put(
+                if (eventType == "clipboard_sync") "entry" else "handoff",
+                obj,
+            )
+        }.getOrNull() ?: return
+        ServerHandoffJsonParser.parseWsEvent(wrapped.toString())?.let { _events.tryEmit(it) }
+    }
+
     fun reportContext(appId: String, title: String, stateJson: String? = null) {
-        val ws = socket ?: return
         val cfg = configStore.current
         val msg = JSONObject()
             .put("type", "report")
@@ -98,6 +116,8 @@ class ServerHandoffClient(
             .put("active_app", appId)
             .put("title", title)
             .apply { stateJson?.let { put("active_state", it) } }
+        if (de.faserf.hamqtt.HaMqttBridgeService.publishPlain("playback/state", msg.toString(), qos = 0)) return
+        val ws = socket ?: return
         runCatching { ws.send(msg.toString()) }
     }
 
@@ -176,6 +196,14 @@ class ServerHandoffClient(
     suspend fun fetchLiveActivities(): List<LiveActivityRecord> = withContext(Dispatchers.IO) {
         val json = getJson("/api/v1/handoff/live-activities") ?: return@withContext emptyList()
         ServerHandoffJsonParser.parseLiveActivities(json.optJSONArray("activities") ?: json.optJSONArray("items"))
+    }
+
+    suspend fun postLiveActivity(payload: JSONObject): Boolean {
+        runCatching {
+            val wsMsg = JSONObject(payload.toString()).put("type", "live_activity")
+            socket?.send(wsMsg.toString())
+        }
+        return postJsonResult("/api/v1/handoff/live-activities", payload).isSuccess
     }
 
     suspend fun setProximityRule(room: String, autoSwitch: Boolean, primaryTargetId: String = "default"): Boolean = postJsonResult(
@@ -269,9 +297,14 @@ class ServerHandoffClient(
 
     private suspend fun getJson(path: String): JSONObject? = withContext(Dispatchers.IO) {
         val base = baseUrl().ifBlank { return@withContext null }
+        if (isAuthBackedOff()) return@withContext null
         val req = Request.Builder().url("$base$path").get().applyAuth().build()
         runCatching {
             http.newCall(req).execute().use { resp ->
+                if (resp.code == 401 || resp.code == 403) {
+                    recordAuthBackoff(path, resp.code)
+                    return@use null
+                }
                 if (!resp.isSuccessful) return@use null
                 JSONObject(resp.body?.string().orEmpty().ifBlank { "{}" })
             }
@@ -280,9 +313,14 @@ class ServerHandoffClient(
 
     private suspend fun postJsonResult(path: String, body: JSONObject): Result<String> = withContext(Dispatchers.IO) {
         val base = baseUrl().ifBlank { return@withContext Result.failure(IllegalStateException("Media Hub URL missing")) }
+        if (isAuthBackedOff()) return@withContext Result.failure(IllegalStateException("Auth backoff active"))
         val req = Request.Builder().url("$base$path").post(body.toString().toRequestBody(JSON_MIME)).applyAuth().build()
         runCatching {
             http.newCall(req).execute().use { resp ->
+                if (resp.code == 401 || resp.code == 403) {
+                    recordAuthBackoff(path, resp.code)
+                    throw IllegalStateException("HTTP ${resp.code}")
+                }
                 if (!resp.isSuccessful) throw IllegalStateException("HTTP ${resp.code}")
                 resp.body?.string().orEmpty()
             }
@@ -296,16 +334,43 @@ class ServerHandoffClient(
 
     private suspend fun delete(path: String): Boolean = withContext(Dispatchers.IO) {
         val base = baseUrl().ifBlank { return@withContext false }
+        if (isAuthBackedOff()) return@withContext false
         val req = Request.Builder().url("$base$path").delete().applyAuth().build()
-        runCatching { http.newCall(req).execute().use { it.isSuccessful } }.getOrDefault(false)
+        runCatching {
+            http.newCall(req).execute().use { resp ->
+                if (resp.code == 401 || resp.code == 403) recordAuthBackoff(path, resp.code)
+                resp.isSuccessful
+            }
+        }.getOrDefault(false)
+    }
+
+    private fun isAuthBackedOff(): Boolean {
+        val curToken = token()
+        if (curToken != lastBackoffToken) {
+            authBackoffUntilMs = 0L
+            lastBackoffToken = curToken
+            return false
+        }
+        return System.currentTimeMillis() < authBackoffUntilMs
+    }
+
+    private fun recordAuthBackoff(path: String, code: Int) {
+        lastBackoffToken = token()
+        authBackoffUntilMs = System.currentTimeMillis() + AUTH_BACKOFF_MS
+        FaserfLogger.d(TAG, "Auth HTTP $code on $path; backing off server handoff calls for 60s")
     }
 
     private fun Request.Builder.applyAuth(): Request.Builder = apply {
-        if (token().isNotBlank()) header("Authorization", "Bearer ${token()}")
+        val tok = token().trim()
+        if (tok.isNotBlank()) {
+            header("Authorization", "Bearer $tok")
+            header("X-API-Key", tok)
+        }
     }
 
     companion object {
         private const val TAG = "ServerHandoffClient"
+        private const val AUTH_BACKOFF_MS = 60_000L
         private val JSON_MIME = "application/json".toMediaType()
     }
 }

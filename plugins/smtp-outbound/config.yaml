@@ -1,0 +1,60 @@
+slug: smtp-outbound
+name: SMTP Outbound
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts and digests."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/smtp-outbound"
+kind: interface
+category: notifications
+integration_type: service
+iot_class: cloud_push
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "native:smtp-outbound"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+  - secret_storage
+allowed_domains: []
+entities:
+  - "sensor.smtp_outbound_status: Connectivity status of outbound SMTP relay"
+actions:
+  smtp_outbound.send: "Send an email message via configured SMTP relay"
+  smtp_outbound.test: "Send a connectivity test email"
+events:
+  - cevlon.smtp_email_sent
+options:
+  enabled: false
+  host: ""
+  port: 587
+  from_addr: ""
+  use_ssl: false
+  starttls: true
+schema:
+  enabled: "bool"
+  host: "str"
+  port: "int(1,65535)"
+  from_addr: "str"
+  use_ssl: "bool"
+  starttls: "bool"
+secrets:
+  - smtp_username
+  - smtp_password

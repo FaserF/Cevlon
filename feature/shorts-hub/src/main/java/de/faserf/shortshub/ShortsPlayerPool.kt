@@ -3,6 +3,8 @@ package de.faserf.shortshub
 
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -18,7 +20,10 @@ import java.util.concurrent.TimeUnit
  * vertical swiping with per-provider HTTP headers, 2x hold speed, and loop control.
  */
 @OptIn(UnstableApi::class)
-class ShortsPlayerPool(context: Context) {
+class ShortsPlayerPool(
+    context: Context,
+    private val onPlaybackStateChanged: ((isPlaying: Boolean, isBuffering: Boolean, positionMs: Long, durationMs: Long) -> Unit)? = null,
+) {
     private val appContext = context.applicationContext
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
@@ -26,18 +31,48 @@ class ShortsPlayerPool(context: Context) {
         .followRedirects(true)
         .build()
 
-    private val slots = Array(3) {
+    private val audioAttributes = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA)
+        .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
+        .build()
+
+    private val slots: Array<ExoPlayer> = Array(3) { slotIdx ->
         ExoPlayer.Builder(appContext)
             .setMediaSourceFactory(DefaultMediaSourceFactory(appContext))
+            .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .build()
             .apply {
                 playWhenReady = false
                 repeatMode = Player.REPEAT_MODE_ONE
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (slotIdx == activeSlot) emitActiveState()
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (slotIdx == activeSlot) emitActiveState()
+                    }
+
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        if (slotIdx == activeSlot) emitActiveState()
+                    }
+                })
             }
     }
     private val boundUrls = arrayOf("", "", "")
     private var activeSlot = 0
     private var activeIndex = -1
+
+    private fun emitActiveState() {
+        val cb = onPlaybackStateChanged ?: return
+        val p = slots[activeSlot]
+        cb(
+            p.isPlaying,
+            p.playbackState == Player.STATE_BUFFERING,
+            p.currentPosition.coerceAtLeast(0L),
+            p.duration.coerceAtLeast(0L),
+        )
+    }
 
     fun playerForPage(pageIndex: Int): ExoPlayer? =
         if (pageIndex == activeIndex) slots[activeSlot] else null
@@ -89,7 +124,19 @@ class ShortsPlayerPool(context: Context) {
     }
 
     fun setPlaying(playing: Boolean) {
-        slots[activeSlot].playWhenReady = playing
+        if (!playing) {
+            pauseAll()
+            return
+        }
+        slots.forEachIndexed { idx, player ->
+            if (idx == activeSlot) {
+                player.playWhenReady = true
+            } else {
+                player.playWhenReady = false
+                player.pause()
+            }
+        }
+        emitActiveState()
     }
 
     fun setSpeed(speed: Float) {
@@ -115,10 +162,19 @@ class ShortsPlayerPool(context: Context) {
     }
 
     fun pauseAll() {
-        slots.forEach { it.playWhenReady = false }
+        slots.forEach {
+            it.playWhenReady = false
+            it.pause()
+        }
+        emitActiveState()
     }
 
     fun release() {
-        slots.forEach { it.release() }
+        slots.forEach {
+            it.playWhenReady = false
+            it.stop()
+            it.clearMediaItems()
+            it.release()
+        }
     }
 }

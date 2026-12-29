@@ -13,10 +13,28 @@ object MpvOptions {
         "demuxer-seekable-cache" to "yes",
     )
 
+    /**
+     * Formats HTTP headers using mpv's exact `%<utf8ByteLen>%<value>` string-list framing
+     * so headers containing commas (e.g. Jellyfin `Authorization: MediaBrowser ...`) are
+     * never split by libmpv's `OPT_STRINGLIST` parser.
+     */
     fun formatHeaders(headers: Map<String, String>): String =
         headers.entries
             .filter { (key, _) -> key.isNotBlank() }
-            .joinToString(",") { (key, value) -> "${key.trim()}: ${value.trim()}" }
+            .joinToString(",") { (key, value) ->
+                val raw = "${key.trim()}: ${value.trim()}"
+                if (raw.contains(',') || raw.contains('%') || raw.contains('"')) {
+                    "%${raw.toByteArray(Charsets.UTF_8).size}%$raw"
+                } else {
+                    raw
+                }
+            }
+
+    /** Returns clean `"Key: Value"` entries safe for `change-list http-header-fields append`. */
+    fun headerEntries(headers: Map<String, String>): List<String> =
+        headers.entries
+            .filter { (key, _) -> key.isNotBlank() }
+            .map { (key, value) -> "${key.trim()}: ${value.trim()}" }
 
     fun applyAndroidStartupDefaults(
         options: MutableMap<String, String>,

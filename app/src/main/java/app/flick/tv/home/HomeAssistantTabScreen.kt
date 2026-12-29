@@ -278,20 +278,14 @@ fun HomeAssistantTabScreen(
         LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(visibleFilters, key = { _, f -> f.key }) { idx, f ->
                 val active = f.key == filter.key
-                Surface(
+                app.flick.tv.ui.components.TvFilterChip(
+                    label = f.label,
+                    selected = active,
                     onClick = { filter = f },
                     modifier = if (idx == 0) Modifier.focusRequester(entryFocus) else Modifier,
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                    colors = ClickableSurfaceDefaults.colors(
-                        containerColor = if (active) M3Theme.colorScheme.primary.copy(alpha = 0.80f) else M3Theme.colorScheme.surfaceContainer.copy(alpha = 0.27f),
-                        contentColor = if (active) M3Theme.colorScheme.onPrimary else M3Theme.colorScheme.onSurface,
-                        focusedContainerColor = M3Theme.colorScheme.inverseSurface, focusedContentColor = M3Theme.colorScheme.inverseOnSurface,
-                    ),
-                    border = ClickableSurfaceDefaults.border(Border(BorderStroke(1.dp, M3ExpressiveTokens.GlassHairline), shape = RoundedCornerShape(999.dp))),
-                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.05f),
-                ) {
-                    Text(f.label, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1, softWrap = false, modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp))
-                }
+                    fontSize = 13.sp,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
+                )
             }
         }
 

@@ -326,7 +326,7 @@ class NsdCastDiscovery(
 
     companion object {
         private const val TAG = "NsdCastDiscovery"
-        const val AUTO_STOP_TIMEOUT_MS = 15_000L
+        const val AUTO_STOP_TIMEOUT_MS = 120_000L
         val DEFAULT_CAPABILITIES: Set<String> = setOf(
             "video",
             "live_tv",

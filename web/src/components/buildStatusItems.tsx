@@ -2,8 +2,10 @@
 import { ActiveHandoffBar } from "./handoff/ActiveHandoffBar";
 import { ContinuityDockBar } from "./handoff/ContinuityDockBar";
 import { ProximityHandoffBanner } from "./handoff/ProximityHandoffBanner";
+import { DndStatusPanel } from "./dnd/DndStatusPanel";
 import { PwaStatusBanners } from "./pwa/PwaStatusBanners";
 import type { StatusPillItem } from "./StatusPillHub";
+import type { DndStatus } from "../lib/dndApi";
 import type { ActiveHandoffSession, LiveActivityRecord, ProximitySuggestion, UniversalHandoffPayload } from "../lib/handoffTypes";
 import { payloadFromActivity, resolveRouteFromPayload } from "../lib/appShellHelpers";
 import type { AppRouteId } from "../lib/routeResolver";
@@ -25,10 +27,21 @@ export interface BuildStatusItemsInput {
   onSetRoomAutoSwitch: (room: string, targetId: string, enabled: boolean) => void;
   onSetRoute: (route: AppRouteId) => void;
   onOpenHandoffPicker: (payload?: UniversalHandoffPayload) => void;
+  dndStatus?: DndStatus | null;
+  onDndRefresh?: () => void;
 }
 
 export function buildStatusItems(p: BuildStatusItemsInput): StatusPillItem[] {
   const items: StatusPillItem[] = [];
+  if (p.dndStatus?.enabled) {
+    const modeLabel = (p.dndStatus.focus_mode ?? p.dndStatus.config.focus_mode ?? "dnd").toUpperCase();
+    items.push({
+      id: "focus_dnd",
+      label: p.dndStatus.active ? `Focus: ${modeLabel}` : p.dndStatus.in_wind_down ? "Wind-Down" : "Focus Ready",
+      tone: p.dndStatus.active ? "info" : p.dndStatus.in_wind_down ? "warn" : "neutral",
+      content: <DndStatusPanel status={p.dndStatus} onRefresh={p.onDndRefresh} />,
+    });
+  }
   if (p.activeSession) {
     items.push({
       id: "handoff",
@@ -45,7 +58,7 @@ export function buildStatusItems(p: BuildStatusItemsInput): StatusPillItem[] {
       ),
     });
   }
-  if (p.proximitySuggestion) {
+  if (p.proximitySuggestion && !p.dndStatus?.active) {
     items.push({
       id: "proximity",
       label: "Nearby Device",

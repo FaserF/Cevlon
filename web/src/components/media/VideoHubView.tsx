@@ -52,9 +52,10 @@ type VideoSubTab = "for_you" | "subscriptions" | "search" | "watch_later" | "his
 export interface VideoHubViewProps {
   initialItems?: VideoItem[];
   initialSettings?: VideoSettingsConfig;
+  isTv?: boolean;
 }
 
-export function VideoHubView({ initialItems, initialSettings }: VideoHubViewProps = {}) {
+export function VideoHubView({ initialItems, initialSettings, isTv = false }: VideoHubViewProps = {}) {
   const mp = useOptionalMediaPlayer();
   const [subTab, setSubTab] = useState<VideoSubTab>("for_you");
   const [settings, setSettings] = useState<VideoSettingsConfig>(initialSettings ?? DEFAULT_VIDEO_SETTINGS);
@@ -66,6 +67,7 @@ export function VideoHubView({ initialItems, initialSettings }: VideoHubViewProp
 
   const [activeVideo, setActiveVideo] = useState<VideoItem | null>(null);
   const [activeStartSec, setActiveStartSec] = useState(0);
+  const [activeStartMs, setActiveStartMs] = useState(0);
   const [resolved, setResolved] = useState<VideoResolveResponse | null>(null);
   const [resolving, setResolving] = useState(false);
   const [comments, setComments] = useState<VideoComment[]>([]);
@@ -133,9 +135,10 @@ export function VideoHubView({ initialItems, initialSettings }: VideoHubViewProp
     void saveVideoLibrary(next);
   };
 
-  const openVideo = async (item: VideoItem, startSec = 0) => {
+  const openVideo = async (item: VideoItem, startSec = 0, startMs = 0) => {
     setActiveVideo(item);
     setActiveStartSec(startSec);
+    setActiveStartMs(Math.max(0, Math.floor(startMs)));
     setResolved(null);
     setComments([]);
     setResolving(true);
@@ -276,6 +279,10 @@ export function VideoHubView({ initialItems, initialSettings }: VideoHubViewProp
       item={item}
       settings={settings}
       saved={library.watch_later.some((v) => v.video_id === item.video_id)}
+      isTv={isTv}
+      onTvActivate={(_url, startMs, isTrailer) =>
+        void openVideo(item, isTrailer ? 0 : Math.floor(startMs / 1000), isTrailer ? 0 : startMs)
+      }
       onOpen={(v) => void openVideo(v)}
       onToggleWatchLater={toggleWatchLater}
       onEnqueue={enqueueVideo}
@@ -337,6 +344,7 @@ export function VideoHubView({ initialItems, initialSettings }: VideoHubViewProp
           inWatchLater={library.watch_later.some((v) => v.video_id === activeVideo.video_id)}
           settings={settings}
           initialPositionSec={activeStartSec}
+          startMs={activeStartMs}
           onAddBookmark={addBookmark}
           onDeleteBookmark={deleteBookmark}
           onToggleWatchLater={toggleWatchLater}

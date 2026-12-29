@@ -110,7 +110,7 @@ private fun BatchStopGate(batchSize: Int, onContinue: () -> Unit, onCloseApp: ()
     ) {
         Button(onClick = onCloseApp, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shorts_close_app)) }
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text("Watch another batch") }
+        OutlinedButton(onClick = onContinue, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.shorts_watch_another_batch)) }
     }
 }
 
@@ -177,7 +177,7 @@ private fun MathChallengeCard(spec: FrictionChallengeSpec, onPassed: () -> Unit,
             value = input,
             onValueChange = { ch -> input = ch.filter { it.isDigit() || it == '-' } },
             singleLine = true,
-            label = { Text("Answer") },
+            label = { Text(stringResource(R.string.shorts_answer)) },
             modifier = Modifier.fillMaxWidth(),
         )
         if (feedback.isNotBlank()) {
@@ -185,7 +185,7 @@ private fun MathChallengeCard(spec: FrictionChallengeSpec, onPassed: () -> Unit,
         }
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = onCloseApp, modifier = Modifier.weight(1f)) { Text("Cancel") }
+            OutlinedButton(onClick = onCloseApp, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.shorts_cancel)) }
             Button(
                 onClick = {
                     val valInt = input.toIntOrNull()
@@ -202,7 +202,7 @@ private fun MathChallengeCard(spec: FrictionChallengeSpec, onPassed: () -> Unit,
                 },
                 modifier = Modifier.weight(1f),
             ) {
-                Text("Submit")
+                Text(stringResource(R.string.shorts_submit))
             }
         }
     }

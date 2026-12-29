@@ -316,8 +316,9 @@ internal fun TvShellCoordinator(
         Box(Modifier.fillMaxSize().background(M3ExpressiveTokens.SurfaceBase.copy(alpha = subScrimAlpha)))
     }
 
+    val tvPreviewCoordinator = app.flick.tv.home.rememberTvInlinePreviewCoordinator(isTv = true)
     app.flick.tv.ui.components.ProvideTvRemotePressCoordinator {
-    CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier) {
+    CompositionLocalProvider(LocalFaserfTvGraphicsTier provides tvTier, app.flick.tv.home.LocalTvInlinePreviewCoordinator provides tvPreviewCoordinator) {
     ProvideFaserfTvPivotScroll(anchorFraction = if (selectedTab == LauncherTab.ForYou) 0.28f else 0.35f) {
     Box(
         modifier = app.flick.tv.home.applyHeroWallpaperGlobalKeys(Modifier.fillMaxSize(), selectedTab == LauncherTab.ForYou && (heroBrowse?.count ?: 0) > 1 && selectedMediaDetail == null) { heroBrowse?.step(it) }.onPreviewKeyEvent { ev ->
@@ -369,7 +370,7 @@ internal fun TvShellCoordinator(
                     onSeerrItemClick = { item -> mediaRequestStatus = ""; selectedMediaDetail = fromSeerrItem(item) },
                     videoSubscriptions = videoState.subscriptionItems,
                     videoRecommended = videoState.recommendedItems,
-                    onVideoItemClick = { vid -> scope.launch { ecosystem.videoHubController.playVideo(vid) } },
+                    onVideoItemClick = { vid -> ecosystem.openOverlay(EcosystemOverlay.Video(initialVideoId = vid.videoId.ifBlank { vid.id }), standalone = false) },
                     onOpenVideoHub = { ecosystem.openVideoOrBridge() },
                     onOpenUnifiedSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
                     onMoveToHeader = { headerFocusTrigger++ },
@@ -399,8 +400,7 @@ internal fun TvShellCoordinator(
                         PluginOverlayQuickBar(ecoCfg, activeProfile.child, 56.dp, ecosystem::openOverlay)
                     }),
                     nowPlayingEnvelope = if (ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled) activeEnvelope else de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
-                    unifiedMediaActions = unifiedMediaActions,
-                )
+                    unifiedMediaActions = unifiedMediaActions, jellyfinColdLoading = jellyfinRecs.isEmpty() && (ecoCfg.jellyfinUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading), seerrColdLoading = seerrTrending.isEmpty() && (ecoCfg.seerrUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading))
             } else TvSubTabContent(
                 tab = tab,
                 isTabActive = isTabActive,
@@ -451,8 +451,8 @@ internal fun TvShellCoordinator(
                 activeProfile = activeProfile, onOpenProfiles = { onSelectTab(LauncherTab.ForYou) },
                 isIdle = isSoftIdle, isScrolled = selectedTab == LauncherTab.ForYou && !heroMetaVisible,
                 showMoviesTab = ecoCfg.modularNav.moviesTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"), showSeriesTab = ecoCfg.modularNav.seriesTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"),
-                showCollectionsTab = ecoCfg.modularNav.collectionsTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"), showSeerrTab = ecoCfg.modularNav.seerrTabEnabled && tabAvailOk("streaming") && pActive("seerr"), showLiveTvTab = ecoCfg.modularNav.liveTvTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"),
-                showMusicTab = musicEnabled && tabAvailOk("music") && pActive("media-hub"), showHomeTab = ecoCfg.tvHomeTabEnabled && tabAvailOk("tab_home") && pActive("homeassistant"),
+                showCollectionsTab = ecoCfg.modularNav.collectionsTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"), showSeerrTab = ecoCfg.modularNav.seerrTabEnabled && (ecoCfg.seerrUrl.isNotBlank() || !hideUnavail) && pActive("seerr"), showLiveTvTab = ecoCfg.modularNav.liveTvTabEnabled && tabAvailOk("tab_media") && pActive("jellyfin"),
+                showMusicTab = musicEnabled || pActive("jellyfin") || pActive("media-hub"), showHomeTab = ecoCfg.tvHomeTabEnabled && tabAvailOk("tab_home") && pActive("homeassistant"),
                 showHermesTab = ecoCfg.tvHermesTabEnabled && tabAvailOk("tab_hermes") && pActive("hermes-ai"), showAgentsTab = ecoCfg.agyPluginEnabled && tabAvailOk("tab_agents") && pActive("antigravity"), showWidgetsTab = ecoCfg.tvWidgetsTabEnabled,
                 unavailableTabHints = tabAvailHints,
                 onUnavailableTabClick = { t -> promptTargetForUnavailableTab(ecoCfg, t)?.let { configurePromptTarget = it } },

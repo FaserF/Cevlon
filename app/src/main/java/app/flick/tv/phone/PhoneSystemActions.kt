@@ -285,4 +285,12 @@ object PhoneHaptics {
     fun segmentTick(view: View) {
         runCatching { PixelHapticsEngine.elasticTick(view.context, view) }
     }
+
+    fun reject(view: View) {
+        runCatching { PixelHapticsEngine.rejectPulse(view.context, view) }
+    }
+
+    fun edgeBump(view: View) {
+        runCatching { PixelHapticsEngine.elasticTick(view.context, view) }
+    }
 }

@@ -86,8 +86,17 @@ class NotificationDigestCoordinator(
             title.ifBlank { appLabel }
         }
         val mode = cfg.modeFor(pkg)
+        val heldByFocus = de.faserf.hamqtt.dnd.CevlonDndCoordinator.shouldSuppress(
+            category = when (category) {
+                NotificationDigestCategory.PRIORITY_VIP -> "critical"
+                NotificationDigestCategory.MESSAGING -> "chat"
+                else -> "general"
+            },
+            priority = if (category == NotificationDigestCategory.PRIORITY_VIP) 5 else 3,
+            sourceKey = "$pkg:$sender",
+        )
         val shouldSuppress = category != NotificationDigestCategory.PRIORITY_VIP &&
-            mode != AppShadeMode.PASSIVE_MIRROR
+            (mode != AppShadeMode.PASSIVE_MIRROR || heldByFocus)
 
         val item = CapturedNotificationItem(
             id = "${pkg}_${sbn.postTime}_${(title + text).hashCode()}",
@@ -114,7 +123,8 @@ class NotificationDigestCoordinator(
         val appContext = service.applicationContext
         scope.launch {
             val summary = rebuildAndPublishClusters(snapshot, targetClusterKey)
-            if (shouldSuppress && mode == AppShadeMode.REPLACE_WITH_DIGEST && summary != null) {
+            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(store.clusters.value.sumOf { it.itemCount })
+            if (shouldSuppress && !heldByFocus && mode == AppShadeMode.REPLACE_WITH_DIGEST && summary != null) {
                 SilentDigestNotifier.postOrUpdateCluster(appContext, summary)
             }
         }
@@ -138,6 +148,14 @@ class NotificationDigestCoordinator(
 
     fun refreshSummariesAsync() {
         scope.launch { rebuildAndPublishClusters(store.pruneExpiredNow()) }
+    }
+
+    /** Delivers a single Apple-style Scheduled Summary notification and resets the pending badge count. */
+    fun flushScheduledSummary(context: Context, slotLabel: String = "20:00") {
+        val currentClusters = store.clusters.value
+        if (currentClusters.isEmpty()) return
+        SilentDigestNotifier.postScheduledSummary(context, currentClusters, slotLabel)
+        de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
     }
 
     fun clearCluster(context: Context, clusterKey: String) {

@@ -85,9 +85,18 @@ internal object EcosystemDeviceMeshFactory {
     ): Boolean {
         if (intent == null) return false
         if (EcosystemGlueHelpers.handleNfcHandoffIfPresent(intent, host)) return true
+        if (intent.action == android.content.Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
+            val sharedText = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                ?: intent.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+            val extractedUrl = HttpDeepLinkParser.extractFirstRoutableUrl(sharedText)
+            if (extractedUrl != null) {
+                val parsedUri = android.net.Uri.parse(extractedUrl)
+                if (EcosystemDeepLinkRouter.dispatch(context, parsedUri, host, standalone = true)) return true
+            }
+        }
         val data = intent.data
         val scheme = data?.scheme?.lowercase().orEmpty()
-        if (scheme in setOf("faserf-app", "http", "https", "smarthome-launcher", "homeassistant") &&
+        if (scheme in setOf("faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant") &&
             EcosystemDeepLinkRouter.dispatch(context, data!!, host, standalone = true)
         ) return true
         if (data?.scheme.equals("mediahub", ignoreCase = true) && data?.host.equals("recognize", ignoreCase = true)) {

@@ -169,7 +169,7 @@ fun TvAppsPanel(client: DesktopPhoneLinkClient) {
                                             feedback = if (r.optBoolean("ok")) "Uninstall requested: $pkg" else r.optString("error", "Uninstall blocked")
                                         }
                                     },
-                                ) { Text("Debloat") }
+                                ) { Text(tr("desk_ui_debloat")) }
                             }
                         }
                     }

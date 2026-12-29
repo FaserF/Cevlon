@@ -50,5 +50,11 @@
   "weather",
   "phone-link",
   "oidc-account-sync",
-  "tv-studio"
+  "tv-studio",
+  "scrum-board",
+  "timers-alarms",
+  "device-mesh",
+  "shared-sessions",
+  "radio-lyrics",
+  "companion-adb"
 ]

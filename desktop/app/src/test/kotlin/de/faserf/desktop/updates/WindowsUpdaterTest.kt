@@ -74,7 +74,7 @@ class WindowsUpdaterTest {
         <?xml version="1.0" encoding="utf-8"?>
         <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
           <channel>
-            <title>Smart Home Launcher Updates</title>
+            <title>Cevlon Updates</title>
             <item>
               <title>Version 8.6.0</title>
               <sparkle:version>200</sparkle:version>

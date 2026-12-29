@@ -117,7 +117,7 @@ object PhoneLiveSearchEngine {
             val storeDef = if (phoneCfg.liveSearchStore) {
                 async {
                     val isScCmd = q.startsWith("/winget ", ignoreCase = true) || q.startsWith("/sc ", ignoreCase = true)
-                    val hubBase = ecoCfg.hermesHubUrl.ifBlank { ecoCfg.mediaHubUrl }.trim().trimEnd('/')
+                    val hubBase = ecoCfg.resolvedPrimaryHubUrl
                     val scActive = de.faserf.common.minios.MiniOsProviderBridge.isPluginActive("switchcraft")
                     if (isScCmd && hubBase.isNotBlank() && scActive) {
                         val term = q.substringAfter(' ').trim()

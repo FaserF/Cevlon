@@ -228,25 +228,60 @@ pub(super) fn serve_studio_file(file_path: std::path::PathBuf) -> axum::response
 }
 
 pub(super) async fn handle_trigger_firmware_update(State(ctx): State<ApiContext>) -> impl IntoResponse {
-    let _ = ctx.event_tx.send(DaemonEvent::Telemetry {
-        battery_pct: 100,
-        online: true,
-        profile: 1,
-        polling_hz: 8000,
-        lighting_owner: "firmware_update".into(),
-    });
+    let installed_version = ctx
+        .state
+        .read()
+        .ok()
+        .and_then(|g| g.last_identity.as_ref().map(|id| format!("0x{:04X}", id.usb_version)));
     (
-        StatusCode::OK,
+        StatusCode::NOT_IMPLEMENTED,
         Json(json!({
-            "ok": true,
-            "installed_version": "1.29",
-            "latest_version": "1.29",
-            "status": "Firmware 1.29 (V506) is active and verified on hardware"
+            "ok": false,
+            "status": "unsupported",
+            "installed_version": installed_version,
+            "message": "Automated firmware flashing is not supported via REST API; use the official vendor updater."
         })),
     )
 }
 
+async fn cached_pc_telemetry() -> PcTelemetryDto {
+    use std::sync::{Mutex, OnceLock};
+    use std::time::Instant;
+
+    static CACHE: OnceLock<Mutex<(Instant, crate::windows_pc::HostMetrics)>> = OnceLock::new();
+    let cache = CACHE.get_or_init(|| {
+        Mutex::new((
+            Instant::now() - Duration::from_secs(60),
+            crate::windows_pc::HostMetrics::default(),
+        ))
+    });
+    let stale = cache
+        .lock()
+        .map(|g| g.0.elapsed() >= Duration::from_secs(5))
+        .unwrap_or(true);
+    if stale {
+        if let Ok(fresh) = tokio::task::spawn_blocking(crate::windows_pc::gather_host_metrics).await
+            && let Ok(mut g) = cache.lock()
+        {
+            *g = (Instant::now(), fresh);
+        }
+    }
+    let m = cache
+        .lock()
+        .map(|g| g.1.clone())
+        .unwrap_or_default();
+    PcTelemetryDto {
+        cpu_usage_pct: m.cpu_usage_pct,
+        ram_usage_pct: m.ram_usage_pct,
+        disk_free_gb: m.disk_free_gb,
+        gpu_temp_c: m.gpu_temp_c,
+        gpu_power_w: m.gpu_power_w,
+        active_window: m.active_window,
+    }
+}
+
 pub(super) async fn handle_get_status(State(ctx): State<ApiContext>) -> Json<StatusResponse> {
+    let pc = cached_pc_telemetry().await;
     let g = ctx.state.read().expect("state lock");
     let (bat, online, model, usb_ver) = match g.last_identity {
         Some(ref id) => (
@@ -274,6 +309,7 @@ pub(super) async fn handle_get_status(State(ctx): State<ApiContext>) -> Json<Sta
         side_light: g.side_light,
         he_step_mm: 0.005,
         keyboards: g.connected_keyboards.clone(),
+        pc,
     })
 }
 

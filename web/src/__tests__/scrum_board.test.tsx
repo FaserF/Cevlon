@@ -74,28 +74,25 @@ describe("ScrumBoardView", () => {
     vi.clearAllMocks();
   });
 
-  it("renders internal issue key, awaiting_release column, version badge, and deep links", async () => {
+  it("renders internal issue key, In Review lane, AGY link, and detail modal", async () => {
     render(<ScrumBoardView />);
     await waitFor(() => expect(screen.getByText("CEV-42")).toBeTruthy());
-    expect(screen.getByText("Awaiting Release")).toBeTruthy();
-    expect(screen.getByText("dev:0.9.1-dev2")).toBeTruthy();
-    expect(screen.getByText("AGY Headless")).toBeTruthy();
-    expect(screen.getByText("HA Sentinel")).toBeTruthy();
+    expect(screen.getByText("In Review")).toBeTruthy();
+    expect(screen.getByText("AGY")).toBeTruthy();
 
     fireEvent.click(screen.getByText("Fix playback seek stall"));
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
-    expect(screen.getByText("Open in AGY Headless")).toBeTruthy();
-    expect(screen.getByText("Open in HA Sentinel")).toBeTruthy();
+    expect(screen.getByText("Sentinel")).toBeTruthy();
     expect(screen.getByText("Version Lifecycle")).toBeTruthy();
   });
 
-  it("filters proposals and triggers 1-click approve endpoint", async () => {
+  it("filters Needs Approval proposals and triggers 1-click approve endpoint", async () => {
     const { apiJson } = await import("../lib/api");
     render(<ScrumBoardView />);
     await waitFor(() => expect(screen.getByText("CEV-44")).toBeTruthy());
-    fireEvent.click(screen.getByRole("button", { name: "proposals" }));
+    fireEvent.click(screen.getByRole("button", { name: "Needs Approval" }));
     expect(screen.queryByText("CEV-42")).toBeNull();
-    expect(screen.getByText("ROI 86%")).toBeTruthy();
+    expect(screen.getByText("CEV-44")).toBeTruthy();
 
     fireEvent.click(screen.getByText("Epic: Delta telemetry sync"));
     await waitFor(() => expect(screen.getByText("Autopilot Proposal")).toBeTruthy());

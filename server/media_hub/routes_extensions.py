@@ -1,36 +1,17 @@
-"""Extension store, repository management, settings, priority ordering, and upload routes."""
+# SPDX-License-Identifier: GPL-3.0-only
+"""Pure helper utilities for audio/extension manifest metadata and safe ZIP downloads."""
 
 from __future__ import annotations
 
 import asyncio
 import ipaddress
 import json
+import socket
 from typing import Any
 from urllib.parse import urlparse
 
 import httpx
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
-from pydantic import BaseModel
-
-
-class ExtensionInstallRequest(BaseModel):
-    id: str | None = None
-    url: str | None = None
-    approve_escalations: bool = True
-
-
-class RepoAddRequest(BaseModel):
-    url: str
-
-
-class PriorityOrderRequest(BaseModel):
-    area: str
-    ordered_ids: list[str]
-
-
-class ExtensionSettingsRequest(BaseModel):
-    settings: dict[str, Any]
+from fastapi import HTTPException
 
 
 def _normalize_schema_field(raw: dict[str, Any], idx: int) -> dict[str, Any]:
@@ -116,261 +97,72 @@ def _enriched_extensions_summary(state: Any) -> list[dict[str, Any]]:
     return items
 
 
-def build_extensions_router(state: Any, get_admin: Any) -> APIRouter:
-    router = APIRouter()
-    admin_auth = [Depends(get_admin)]
+def _validate_public_extension_host(host: str) -> None:
+    try:
+        ip_obj = ipaddress.ip_address(host.strip("[]"))
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_reserved
+            or ip_obj.is_multicast
+            or ip_obj.is_unspecified
+        ):
+            raise HTTPException(status_code=400, detail="Forbidden extension host")
+        return
+    except ValueError as exc:
+        _ = exc  # Not an IP literal; proceed to DNS resolution
+    try:
+        infos = socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)
+    except OSError as exc:
+        raise HTTPException(status_code=400, detail="Extension host DNS resolution failed") from exc
+    for info in infos:
+        raw_ip = str(info[4][0]).split("%")[0]
+        try:
+            ip_obj = ipaddress.ip_address(raw_ip)
+        except ValueError:
+            raise HTTPException(status_code=400, detail="Forbidden extension host") from None
+        if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
+            ip_obj = ip_obj.ipv4_mapped
+        if (
+            ip_obj.is_private
+            or ip_obj.is_loopback
+            or ip_obj.is_link_local
+            or ip_obj.is_reserved
+            or ip_obj.is_multicast
+            or ip_obj.is_unspecified
+        ):
+            raise HTTPException(status_code=400, detail="Forbidden extension host")
 
-    @router.get("/api/v1/extensions", dependencies=admin_auth)
-    async def list_extensions() -> dict[str, Any]:
-        installed_ids = set(state.extensions.extensions.keys())
-        available: list[dict[str, Any]] = []
-        seen_avail: set[str] = set()
-        for repo_url, repo in state.extensions.repos.items():
-            for item in repo.get("extensions") or []:
-                eid = str(item.get("id") or "").strip()
-                if not eid or eid in installed_ids or eid in seen_avail:
-                    continue
-                seen_avail.add(eid)
-                available.append(
-                    {
-                        "id": eid,
-                        "name": str(item.get("name") or eid),
-                        "version": str(item.get("version") or "1.0.0"),
-                        "author": str(item.get("author") or "Community"),
-                        "repo_url": repo_url,
-                        "description": str(item.get("description") or ""),
-                    }
-                )
-        return {
-            "extensions": _enriched_extensions_summary(state),
-            "available_extensions": available,
-            "repos": list(state.extensions.repos.values()),
-            "area_priorities": state.extensions.area_priorities,
-            "ui_look": state.extensions.active_ui_look(),
-            "capabilities": state.extensions.private_capabilities_status(),
-        }
 
-    @router.post("/api/v1/extensions/check-updates", dependencies=admin_auth)
-    async def check_extension_updates() -> dict[str, Any]:
-        repo_urls = list(state.extensions.repos.keys())
-        if repo_urls:
-            await asyncio.gather(
-                *(state.extensions.refresh_repo(u, github_token=state.github_token) for u in repo_urls),
-                return_exceptions=True,
-            )
-        state.extensions.refresh_pending_updates()
-        summary = _enriched_extensions_summary(state)
-        updates_available = sum(1 for item in summary if item.get("pending_update"))
-        return {
-            "checked_repos": len(repo_urls),
-            "updates_available": updates_available,
-            "extensions": summary,
-            "repos": list(state.extensions.repos.values()),
-        }
+async def download_extension_zip_bytes(url: str, *, max_zip_bytes: int = 10 * 1024 * 1024) -> bytes:
+    """SSRF-guarded download helper for plugin/extension ZIP archives."""
+    parsed_url = urlparse(url.strip())
+    host = (parsed_url.hostname or "").lower().rstrip(".")
+    if parsed_url.scheme not in ("http", "https") or not host:
+        raise HTTPException(status_code=400, detail="Invalid extension URL")
+    if host in ("localhost", "localhost.localdomain") or host.endswith((".local", ".internal")):
+        raise HTTPException(status_code=400, detail="Forbidden extension host")
+    await asyncio.to_thread(_validate_public_extension_host, host)
+    buf = bytearray()
+    async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
+        async with client.stream("GET", parsed_url.geturl()) as resp:
+            resp.raise_for_status()
+            cl = resp.headers.get("content-length")
+            if cl and cl.isdigit() and int(cl) > max_zip_bytes:
+                raise HTTPException(status_code=413, detail="Extension ZIP exceeds 10 MB limit")
+            async for chunk in resp.aiter_bytes(chunk_size=65536):
+                buf.extend(chunk)
+                if len(buf) > max_zip_bytes:
+                    raise HTTPException(status_code=413, detail="Extension ZIP exceeds 10 MB limit")
+    return bytes(buf)
 
-    @router.post("/api/v1/extensions/update-all", dependencies=admin_auth)
-    async def update_all_extensions() -> dict[str, Any]:
-        pending_ids = [eid for eid, ext in state.extensions.extensions.items() if ext.pending_update]
-        updated: list[dict[str, str]] = []
-        for eid in pending_ids:
-            ext = await state.extensions.approve_pending_update(eid, github_token=state.github_token)
-            if ext:
-                updated.append({"id": eid, "version": ext.manifest.version})
-        if updated:
-            await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"updated": updated}
 
-    @router.get("/api/v1/extensions/{ext_id}/icon")
-    async def get_extension_icon(ext_id: str) -> FileResponse:
-        ext = state.extensions.extensions.get(ext_id)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        meta = _read_ext_manifest_meta(ext)
-        if not meta["icon_path"]:
-            raise HTTPException(status_code=404, detail="Extension icon not found")
-        return FileResponse(meta["icon_path"], media_type="image/png")
-
-    @router.post("/api/v1/extensions/repos", dependencies=admin_auth)
-    async def add_repo(req: RepoAddRequest) -> dict[str, Any]:
-        repo = await state.extensions.refresh_repo(req.url.strip(), github_token=state.github_token)
-        return {"repo": repo}
-
-    @router.delete("/api/v1/extensions/repos", dependencies=admin_auth)
-    async def remove_repo(url: str) -> dict[str, Any]:
-        return {"removed": state.extensions.remove_repo(url.strip())}
-
-    @router.post("/api/v1/extensions/preview", dependencies=admin_auth)
-    async def preview_extension_zip(file: UploadFile = File(...)) -> dict[str, Any]:
-        raw = await file.read()
-        return state.extensions.preview_zip_bytes(raw)
-
-    @router.post("/api/v1/extensions/upload", dependencies=admin_auth)
-    async def upload_extension_zip(
-        file: UploadFile = File(...),
-        approve_escalations: bool = True,
-    ) -> dict[str, Any]:
-        raw = await file.read()
-        installed = state.extensions.install_zip_bytes(raw, approve_escalations=approve_escalations)
-        await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"installed": installed.manifest.id, "version": installed.manifest.version}
-
-    @router.post("/api/v1/extensions/priority", dependencies=admin_auth)
-    async def set_extension_priority(req: PriorityOrderRequest) -> dict[str, Any]:
-        ordered = state.extensions.set_area_priority(req.area, req.ordered_ids)
-        return {"area": req.area, "ordered_ids": ordered}
-
-    @router.get("/api/v1/extensions/{ext_id}/settings", dependencies=admin_auth)
-    async def get_extension_settings(ext_id: str) -> dict[str, Any]:
-        ext = state.extensions.extensions.get(ext_id)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        meta = _read_ext_manifest_meta(ext)
-        return {
-            "id": ext_id,
-            "name": ext.manifest.name,
-            "version": ext.manifest.version,
-            "author": ext.manifest.author,
-            "description": meta["description"],
-            "homepage": meta["homepage"],
-            "repo_url": meta["repo_url"],
-            "has_icon": meta["has_icon"],
-            "actions": list(ext.manifest.actions.keys()),
-            "permissions": meta["permissions"],
-            "sha256": meta["sha256"],
-            "settings": ext.settings,
-            "schema": meta["settings_schema"],
-        }
-
-    @router.post("/api/v1/extensions/{ext_id}/settings", dependencies=admin_auth)
-    async def update_extension_settings(ext_id: str, req: ExtensionSettingsRequest) -> dict[str, Any]:
-        ext = state.extensions.update_settings(ext_id, req.settings)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        return {"id": ext_id, "settings": ext.settings}
-
-    @router.post("/api/v1/extensions/{ext_id}/approve-update", dependencies=admin_auth)
-    async def approve_extension_update(ext_id: str) -> dict[str, Any]:
-        ext = await state.extensions.approve_pending_update(ext_id, github_token=state.github_token)
-        if not ext:
-            raise HTTPException(status_code=404, detail="No pending update for extension")
-        await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"id": ext_id, "version": ext.manifest.version}
-
-    @router.post("/api/v1/extensions/{ext_id}/skip-update", dependencies=admin_auth)
-    async def skip_extension_update(ext_id: str) -> dict[str, Any]:
-        ext = state.extensions.extensions.get(ext_id)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        skipped_version = str((ext.pending_update or {}).get("version") or "")
-        ext.pending_update = None
-        ext.settings["_skipped_version"] = skipped_version
-        state.extensions._save_state()
-        await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"id": ext_id, "skipped_version": skipped_version}
-
-    @router.post("/api/v1/extensions/{ext_id}/auto-update", dependencies=admin_auth)
-    async def toggle_extension_auto_update(ext_id: str, enabled: bool = True) -> dict[str, Any]:
-        ext = state.extensions.extensions.get(ext_id)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        ext.settings["_auto_update"] = bool(enabled)
-        state.extensions._save_state()
-        return {"id": ext_id, "auto_update": bool(enabled)}
-
-    @router.post("/api/v1/extensions/install", dependencies=admin_auth)
-    async def install_extension(req: ExtensionInstallRequest) -> dict[str, Any]:
-        if req.id:
-            installed = await state.extensions.install_from_repos(
-                req.id, github_token=state.github_token, approve_escalations=req.approve_escalations
-            )
-            if installed is None:
-                raise HTTPException(status_code=404, detail=f"Extension {req.id!r} not found in repos")
-            await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-            return {"installed": installed.manifest.id, "version": installed.manifest.version}
-        if req.url:
-            import asyncio
-            import socket
-
-            parsed_url = urlparse(req.url.strip())
-            host = (parsed_url.hostname or "").lower().rstrip(".")
-            if parsed_url.scheme not in ("http", "https") or not host:
-                raise HTTPException(status_code=400, detail="Invalid extension URL")
-            if host in ("localhost", "localhost.localdomain") or host.endswith((".local", ".internal")):
-                raise HTTPException(status_code=400, detail="Forbidden extension host")
-
-            def _validate_ext_host(h: str) -> None:
-                try:
-                    ip_obj = ipaddress.ip_address(h.strip("[]"))
-                    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
-                        ip_obj = ip_obj.ipv4_mapped
-                    if (
-                        ip_obj.is_private
-                        or ip_obj.is_loopback
-                        or ip_obj.is_link_local
-                        or ip_obj.is_reserved
-                        or ip_obj.is_multicast
-                        or ip_obj.is_unspecified
-                    ):
-                        raise HTTPException(status_code=400, detail="Forbidden extension host")
-                    return
-                except ValueError as exc:
-                    _ = exc  # expected fallback
-                try:
-                    infos = socket.getaddrinfo(h, None, type=socket.SOCK_STREAM)
-                except OSError as exc:
-                    raise HTTPException(status_code=400, detail="Extension host DNS resolution failed") from exc
-                for info in infos:
-                    raw_ip = str(info[4][0]).split("%")[0]
-                    try:
-                        ip_obj = ipaddress.ip_address(raw_ip)
-                    except ValueError:
-                        raise HTTPException(status_code=400, detail="Forbidden extension host") from None
-                    if isinstance(ip_obj, ipaddress.IPv6Address) and ip_obj.ipv4_mapped is not None:
-                        ip_obj = ip_obj.ipv4_mapped
-                    if (
-                        ip_obj.is_private
-                        or ip_obj.is_loopback
-                        or ip_obj.is_link_local
-                        or ip_obj.is_reserved
-                        or ip_obj.is_multicast
-                        or ip_obj.is_unspecified
-                    ):
-                        raise HTTPException(status_code=400, detail="Forbidden extension host")
-
-            await asyncio.to_thread(_validate_ext_host, host)
-            max_zip_bytes = 10 * 1024 * 1024
-            buf = bytearray()
-            async with httpx.AsyncClient(timeout=20.0, follow_redirects=False) as client:
-                async with client.stream("GET", parsed_url.geturl()) as resp:
-                    resp.raise_for_status()
-                    cl = resp.headers.get("content-length")
-                    if cl and cl.isdigit() and int(cl) > max_zip_bytes:
-                        raise HTTPException(status_code=413, detail="Extension ZIP exceeds 10 MB limit")
-                    async for chunk in resp.aiter_bytes(chunk_size=65536):
-                        buf.extend(chunk)
-                        if len(buf) > max_zip_bytes:
-                            raise HTTPException(status_code=413, detail="Extension ZIP exceeds 10 MB limit")
-            installed = state.extensions.install_zip_bytes(bytes(buf), approve_escalations=req.approve_escalations)
-            await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-            return {"installed": installed.manifest.id, "version": installed.manifest.version}
-        raise HTTPException(status_code=400, detail="Provide extension id or zip url")
-
-    @router.post("/api/v1/extensions/{ext_id}/toggle", dependencies=admin_auth)
-    async def toggle_extension(ext_id: str, enabled: bool = True) -> dict[str, Any]:
-        ext = state.extensions.set_enabled(ext_id, enabled)
-        if not ext:
-            raise HTTPException(status_code=404, detail="Extension not found")
-        await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"id": ext_id, "enabled": ext.enabled}
-
-    @router.delete("/api/v1/extensions/{ext_id}", dependencies=admin_auth)
-    async def uninstall_extension(ext_id: str) -> dict[str, Any]:
-        removed = (
-            state.extensions.uninstall_extension(ext_id) if hasattr(state.extensions, "uninstall_extension") else False
-        )
-        if not removed:
-            raise HTTPException(status_code=404, detail="Extension not found or cannot be removed")
-        await state.ws_bus.broadcast("extensions_updated", state.status_payload())
-        return {"uninstalled": ext_id}
-
-    return router
+__all__ = [
+    "_enriched_extensions_summary",
+    "_normalize_schema_field",
+    "_read_ext_manifest_meta",
+    "download_extension_zip_bytes",
+]

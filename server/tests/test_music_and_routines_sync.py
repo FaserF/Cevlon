@@ -119,7 +119,7 @@ def test_playback_stream_ssrf_range_and_audio_stream_routing(tmp_path: Path) -> 
         assert r_bad.status_code == 400
 
     # Mock upstream Range response
-    async def _fake_stream(url: str, request):
+    async def _fake_stream(url: str, request, **_kwargs):
         from fastapi.responses import Response
 
         rng = request.headers.get("range", "")

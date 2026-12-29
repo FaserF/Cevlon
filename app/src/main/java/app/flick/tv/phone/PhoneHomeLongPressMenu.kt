@@ -62,6 +62,7 @@ fun PhoneHomeLongPressMenu(
     onOpenHomeSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWidgetTheme: (() -> Unit)? = null,
 ) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -78,11 +79,12 @@ fun PhoneHomeLongPressMenu(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.24f))
             .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
+                .fillMaxWidth(0.92f)
+                .padding(bottom = 24.dp)
                 .graphicsLayer {
                     scaleX = scale
                     scaleY = scale
@@ -155,6 +157,11 @@ fun PhoneHomeLongPressMenu(
             }
             HomeMenuActionRow(Icons.Rounded.Widgets, "Widgets") {
                 onDismiss(); onOpenWidgets()
+            }
+            if (onOpenWidgetTheme != null) {
+                HomeMenuActionRow(Icons.Rounded.GridView, "Widget style") {
+                    onDismiss(); onOpenWidgetTheme()
+                }
             }
             HomeMenuActionRow(Icons.Rounded.Apps, "Apps list") {
                 onDismiss(); onOpenAppsList()

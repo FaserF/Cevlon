@@ -1,0 +1,53 @@
+slug: docker-host
+name: Docker Host
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Monitor container health and trigger allowlisted restarts via local Docker socket or HTTPS API."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/docker-host"
+kind: interface
+category: infrastructure
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
+builtin: true
+default_enabled: false
+core_protected: false
+removable: true
+availability: opt_in
+preset_defaults:
+  minimal_standalone: false
+  default: false
+  faserf_default: false
+engine: "native:docker-host"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - connector_interface
+capabilities:
+  - connector_interface
+  - settings_panel
+permissions:
+  - network
+allowed_domains: []
+entities:
+  - "sensor.docker_host_containers: Total and unhealthy Docker containers"
+actions:
+  docker_host.list_containers: "List Docker containers and health status"
+  docker_host.restart_container: "Restart a container by ID or name"
+events:
+  - cevlon.docker_container_unhealthy
+options:
+  enabled: false
+  socket_path: "/var/run/docker.sock"
+  docker_url: ""
+  allow_private_network: true
+schema:
+  enabled: "bool"
+  socket_path: "str"
+  docker_url: "url"
+  allow_private_network: "bool"
+secrets: []

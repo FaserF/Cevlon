@@ -216,6 +216,7 @@ object CinemaPlayerIntentBuilder {
         serverSnapshotJson?.let { putExtra(EXTRA_SERVER_JSON, it) }
         settingsSnapshotJson?.let { putExtra(EXTRA_SETTINGS_JSON, it) }
         putExtra(EXTRA_FORCE_EXTERNAL, forceExternal)
+        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     fun playLiveChannel(
@@ -232,6 +233,7 @@ object CinemaPlayerIntentBuilder {
         putExtra(EXTRA_IS_LIVE, true)
         serverSnapshotJson?.let { putExtra(EXTRA_SERVER_JSON, it) }
         settingsSnapshotJson?.let { putExtra(EXTRA_SETTINGS_JSON, it) }
+        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     fun playOfflineFile(
@@ -247,6 +249,7 @@ object CinemaPlayerIntentBuilder {
         putExtra(EXTRA_SERVER_ID, serverId)
         putExtra(EXTRA_ITEM_ID, itemId)
         putExtra(EXTRA_START_MS, startMs.coerceAtLeast(0L))
+        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
     fun fromIntent(intent: Intent?): CinemaPlayerLaunchRequest? {

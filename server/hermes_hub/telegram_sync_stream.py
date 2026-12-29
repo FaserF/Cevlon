@@ -59,7 +59,10 @@ async def stream_thread_response(
                 f"[{origin_dev}] {text}",
             )
 
-    resp = web.StreamResponse(
+    from server.common.aiohttp_bridge import create_stream_response
+
+    resp = create_stream_response(
+        request,
         status=200,
         headers={
             "Content-Type": "text/event-stream; charset=utf-8",

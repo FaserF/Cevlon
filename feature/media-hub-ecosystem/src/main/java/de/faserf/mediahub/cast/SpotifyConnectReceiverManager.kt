@@ -147,7 +147,7 @@ class SpotifyConnectReceiverManager(
     }
 
     internal fun resolveDeviceName(): String =
-        deviceNameProvider().trim().ifBlank { "Smart Home Launcher" }
+        deviceNameProvider().trim().ifBlank { de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME }
 
     internal fun resolveDeviceType(): Connect.DeviceType {
         val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
@@ -166,7 +166,7 @@ class SpotifyConnectReceiverManager(
         @Volatile
         private var shared: SpotifyConnectReceiverManager? = null
 
-        fun get(context: Context, deviceNameProvider: () -> String = { "Smart Home Launcher" }): SpotifyConnectReceiverManager =
+        fun get(context: Context, deviceNameProvider: () -> String = { de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME }): SpotifyConnectReceiverManager =
             shared ?: synchronized(this) {
                 shared ?: SpotifyConnectReceiverManager(context.applicationContext, deviceNameProvider)
                     .also { shared = it }

@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
 import json
 import os
 from pathlib import Path
 
-from aiohttp import web
-from aiohttp.test_utils import TestClient, TestServer
+from fastapi.testclient import TestClient as FastApiTestClient
+from server.app import create_unified_app
 from server.config import (
     FEATURE_FLAG_KEYS,
     IDENTITY_FILE,
@@ -16,7 +15,6 @@ from server.config import (
     get_feature_flags,
     get_upstream_hub_url,
 )
-from server.gateway import create_gateway_app
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 
@@ -77,36 +75,52 @@ def test_upstream_hub_url_strips_trailing_slash() -> None:
 
 
 def test_gateway_thin_proxy_mode_forwards_health_and_api() -> None:
-    async def run() -> None:
-        upstream = web.Application()
+    import threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from urllib.parse import urlparse
 
-        async def up_health(_req: web.Request) -> web.Response:
-            return web.json_response({"status": "ok"})
+    class _Handler(BaseHTTPRequestHandler):
+        def log_message(self, *_args: object) -> None:
+            return
 
-        async def up_echo(req: web.Request) -> web.Response:
-            return web.json_response({"proxied_path": req.path, "q": req.query_string})
+        def do_GET(self) -> None:  # noqa: N802
+            parsed = urlparse(self.path)
+            if parsed.path == "/api/health":
+                body = json.dumps({"status": "ok"}).encode("utf-8")
+            elif parsed.path == "/api/v1/radio/favorites":
+                body = json.dumps({"proxied_path": parsed.path, "q": parsed.query}).encode("utf-8")
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
 
-        upstream.router.add_get("/api/health", up_health)
-        upstream.router.add_get("/api/v1/radio/favorites", up_echo)
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+    port = srv.server_address[1]
+    t = threading.Thread(target=srv.serve_forever, daemon=True)
+    t.start()
+    try:
+        gw = create_unified_app(upstream_url=f"http://127.0.0.1:{port}")
+        client = FastApiTestClient(gw)
+        h = client.get("/api/health")
+        assert h.status_code == 200
+        payload = h.json()
+        assert payload["mode"] == "thin-proxy"
+        assert payload["status"] == "ok"
+        assert payload["canonical_name"] == get_app_identity().slug
+        assert payload["upstreams"]["hub"]["ok"] is True
 
-        async with TestServer(upstream) as up_srv:
-            up_url = str(up_srv.make_url("")).rstrip("/")
-            gw = create_gateway_app(upstream_url=up_url)
-            async with TestClient(TestServer(gw)) as client:
-                h = await client.get("/api/health")
-                assert h.status == 200
-                payload = await h.json()
-                assert payload["mode"] == "thin-proxy"
-                assert payload["status"] == "ok"
-                assert payload["canonical_name"] == get_app_identity().slug
-                assert payload["upstreams"]["hub"]["ok"] is True
-
-                r = await client.get("/api/v1/radio/favorites?limit=5")
-                assert r.status == 200
-                echoed = await r.json()
-                assert echoed == {"proxied_path": "/api/v1/radio/favorites", "q": "limit=5"}
-
-    asyncio.run(run())
+        r = client.get("/api/v1/radio/favorites?limit=5")
+        assert r.status_code == 200
+        assert r.json() == {"proxied_path": "/api/v1/radio/favorites", "q": "limit=5"}
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        t.join(timeout=3)
 
 
 def test_manifest_and_identity_stay_in_sync() -> None:

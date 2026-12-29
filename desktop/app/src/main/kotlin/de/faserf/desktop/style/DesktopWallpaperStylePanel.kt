@@ -47,6 +47,7 @@ import de.faserf.wallpaperstyle.WallpaperCollectionId
 import java.awt.FileDialog
 import java.awt.Frame
 import java.io.File
+import de.faserf.desktop.i18n.tr
 
 /**
  * Unified Compose Desktop "Wallpaper & Style" settings card powered by the exact same
@@ -189,7 +190,7 @@ fun DesktopWallpaperStylePanel() {
 
             // 3D Spatial Depth selector
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("3D Depth", color = scheme.onSurface, modifier = Modifier.weight(1f))
+                Text(tr("desk_ui_3d_depth"), color = scheme.onSurface, modifier = Modifier.weight(1f))
                 listOf("off" to "Off", "subtle" to "Subtle", "cinema" to "Cinema").forEach { (id, label) ->
                     ProviderPill(
                         label = label,

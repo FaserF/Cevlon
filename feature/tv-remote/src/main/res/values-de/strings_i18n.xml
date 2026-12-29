@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tvremote_quick_app_launcher">Schnellstarter</string>
+    <string name="tvremote_app_name_or_path">App-Name oder Pfad</string>
+    <string name="tvremote_system_vitals">Systemstatus</string>
+    <string name="tvremote_audio_power_controls">Audio- &amp; Energiesteuerung</string>
+    <string name="tvremote_send_windows_toast">Windows-Benachrichtigung senden</string>
+    <string name="tvremote_title">Titel</string>
+    <string name="tvremote_message">Nachricht</string>
+    <string name="tvremote_clipboard_sync">Zwischenablage synchronisieren</string>
+    <string name="tvremote_clipboard_text">Text in der Zwischenablage</string>
+    <string name="tvremote_shell_runner">Shell-Ausführung</string>
+    <string name="tvremote_output_console_ready">Ausgabekonsole bereit.</string>
+    <string name="tvremote_file_browser">Dateibrowser</string>
+    <string name="tvremote_remote_path">Entfernter Pfad</string>
+    <string name="tvremote_create_write_file">Datei erstellen / schreiben</string>
+    <string name="tvremote_path">Pfad</string>
+    <string name="tvremote_content">Inhalt</string>
+    <string name="tvremote_write">Schreiben</string>
+    <string name="tvremote_cancel">Abbrechen</string>
+    <string name="tvremote_trackpad_area">Trackpad-Bereich</string>
+    <string name="tvremote_keyboard_input">Tastatureingabe</string>
+    <string name="tvremote_type_text_on_pc">Text auf dem PC eingeben</string>
+    <string name="tvremote_windows_quick_shortcuts">Windows-Schnellbefehle</string>
+    <string name="tvremote_pair_windows_pc">Windows-PC koppeln</string>
+    <string name="tvremote_display_name">Anzeigename</string>
+    <string name="tvremote_host_or_ip_hint">Host oder IP (z. B. pc-name.local)</string>
+    <string name="tvremote_port">Port</string>
+    <string name="tvremote_mcp_port">MCP-Port</string>
+    <string name="tvremote_use_https_wss_tls">HTTPS / WSS (TLS) verwenden</string>
+    <string name="tvremote_pairing_pin_hint">6-stellige Kopplungs-PIN</string>
+</resources>

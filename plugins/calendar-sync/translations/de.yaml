@@ -1,0 +1,14 @@
+configuration:
+  enabled:
+    name: "Enabled"
+    description: "Enabled f\u00fcr Calendar Sync konfigurieren."
+  ics_url:
+    name: "Ics Url"
+    description: "Ics Url f\u00fcr Calendar Sync konfigurieren."
+  lookahead_days:
+    name: "Lookahead Days"
+    description: "Lookahead Days f\u00fcr Calendar Sync konfigurieren."
+secrets:
+  caldav_token:
+    name: "Caldav Token"
+    description: "Verschl\u00fcsseltes Caldav Token-Geheimnis f\u00fcr Calendar Sync."

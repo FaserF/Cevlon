@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mediahub_import_autoeq_title">AutoEq Parametrischen EQ importieren</string>
+    <string name="mediahub_paste_autoeq_hint">AutoEq ParametricEQ.txt einfügen</string>
+    <string name="mediahub_import">Importieren</string>
+    <string name="mediahub_cancel">Abbrechen</string>
+    <string name="mediahub_dsp_scenes_24">DSP-Szenen (24)</string>
+    <string name="mediahub_autoeq_headphones">AutoEq-Kopfhörer</string>
+    <string name="mediahub_bit_perfect_usb_dac">Bit-perfekter USB-DAC-Bypass</string>
+    <string name="mediahub_hardware_offload_no_dsp">Hardware-Offload (ohne DSP)</string>
+    <string name="mediahub_soft_knee_peak_limiter">Soft-Knee-Peak-Limiter</string>
+    <string name="mediahub_pause_when_muted">Bei Stummschaltung pausieren</string>
+    <string name="mediahub_pure_music_mode">Reiner Musikmodus (Videos ausblenden)</string>
+    <string name="mediahub_sleep_at_end_of_track">Schlafen am Titelende</string>
+    <string name="mediahub_no_samples_loaded">Noch keine Samples geladen</string>
+    <string name="mediahub_load_samples">Samples laden</string>
+    <string name="mediahub_play_full_song">Ganzen Song abspielen</string>
+    <string name="mediahub_add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="mediahub_dynamic_radio_tuner">Dynamischer Radio-Tuner</string>
+    <string name="mediahub_seed_artists_hint">Start-Künstler (kommagetrennt)</string>
+    <string name="mediahub_start_tuned_radio">Radio starten</string>
+    <string name="mediahub_podcasts_rss_atom">Podcasts (RSS / Atom)</string>
+    <string name="mediahub_load">Laden</string>
+    <string name="mediahub_ai_dj_ask_music">KI-DJ &amp; Musik fragen</string>
+    <string name="mediahub_ai_dj_intro">KI-DJ-Intro</string>
+    <string name="mediahub_ask_music_ai">Musik-KI fragen</string>
+    <string name="mediahub_ask">Fragen</string>
+    <string name="mediahub_extension_debug_console">Erweiterungs-Debug-Konsole</string>
+    <string name="mediahub_extensions_plugins">Erweiterungen &amp; Plugins</string>
+    <string name="mediahub_prev">Zurück</string>
+    <string name="mediahub_karaoke_label">Karaoke:</string>
+    <string name="mediahub_local_offline_audio">Lokales &amp; Offline-Audio</string>
+    <string name="mediahub_play">Abspielen</string>
+    <string name="mediahub_shuffle">Zufall</string>
+    <string name="mediahub_radio">Radio</string>
+</resources>

@@ -33,12 +33,25 @@ from .ops import (
     save_intunewin_artifact,
     save_upload_limited,
 )
+from .routes_directory import register_directory_routes
+from .routes_entra import register_entra_routes
+from .routes_exchange import register_exchange_routes
 from .routes_generators import register_generator_routes
 from .routes_graph import register_graph_crud_and_relay_routes
+from .routes_ticketing import register_ticketing_routes
 from .storage import SwitchCraftStore
 from .windows_relay import RELAY_ACTIONS, WindowsAgentRegistry
 
 _LOGGER = logging.getLogger("switchcraft.routes")
+_SHARED_WINDOWS_AGENTS: WindowsAgentRegistry | None = None
+
+
+def get_shared_windows_agents() -> WindowsAgentRegistry:
+    """Return the shared WindowsAgentRegistry used by SwitchCraft and Workflow Engine v2."""
+    global _SHARED_WINDOWS_AGENTS
+    if _SHARED_WINDOWS_AGENTS is None:
+        _SHARED_WINDOWS_AGENTS = WindowsAgentRegistry()
+    return _SHARED_WINDOWS_AGENTS
 
 CAPABILITIES: tuple[str, ...] = (
     "analyze",
@@ -62,6 +75,10 @@ CAPABILITIES: tuple[str, ...] = (
     "library_crud",
     "stacks_crud",
     "windows_relay",
+    "entra_id",
+    "exchange",
+    "directory_ldap",
+    "ticketing_jira_otobo",
 )
 
 
@@ -126,7 +143,7 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
     store: SwitchCraftStore = getattr(state, "switchcraft_store", None) or SwitchCraftStore(
         get_switchcraft_data_dir(state) if getattr(state, "data_dir", None) is not None else None
     )
-    agents: WindowsAgentRegistry = getattr(state, "switchcraft_agents", None) or WindowsAgentRegistry()
+    agents: WindowsAgentRegistry = getattr(state, "switchcraft_agents", None) or get_shared_windows_agents()
     if state is not None and getattr(state, "switchcraft_agents", None) is None:
         state.switchcraft_agents = agents
 
@@ -371,4 +388,8 @@ def build_switchcraft_router(state: Any = None, get_user: Any | None = None) -> 
 
     register_generator_routes(router, state, store, auth_deps, _gate)
     register_graph_crud_and_relay_routes(router, state, store, agents, auth_deps)
+    register_entra_routes(router, state, auth_deps)
+    register_exchange_routes(router, state, agents, auth_deps)
+    register_directory_routes(router, state, agents, auth_deps)
+    register_ticketing_routes(router, state, auth_deps)
     return router

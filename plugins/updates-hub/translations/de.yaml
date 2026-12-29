@@ -1,7 +1,7 @@
 configuration:
   enabled:
     name: Updates-Hub aktivieren
-    description: Konfigurieren Sie Updates-Hub aktivieren für Updates-Hub.
+    description: Konfiguriere Updates-Hub aktivieren für Updates-Hub.
   auto_check_hours:
     name: Prüfintervall (Std.)
-    description: Konfigurieren Sie Prüfintervall (Std.) für Updates-Hub.
+    description: Konfiguriere Prüfintervall (Std.) für Updates-Hub.

@@ -130,10 +130,45 @@ export async function pullHandoffFromDevice(
   }
 }
 
+export type HandoffControlAction =
+  | "play"
+  | "pause"
+  | "seek"
+  | "volume"
+  | "volume_delta"
+  | "previous"
+  | "next"
+  | "stop"
+  | "queue_add"
+  | "queue_remove"
+  | "queue_reorder"
+  | "select_track"
+  | "select_quality"
+  | "set_shuffle"
+  | "set_repeat"
+  | "transfer_output"
+  | "open_app";
+
+export interface HandoffControlExtra {
+  position_ms?: number;
+  volume?: number;
+  volume_delta?: number;
+  handoff_id?: string;
+  protocol?: string;
+  target_app?: string;
+  track_id?: string;
+  queue_item?: Record<string, unknown>;
+  from_index?: number;
+  to_index?: number;
+  shuffle?: boolean;
+  repeat_mode?: string;
+  extra?: Record<string, unknown>;
+}
+
 export async function controlHandoff(
   targetId: string,
-  action: "play" | "pause" | "seek" | "volume" | "previous" | "next" | "stop",
-  extra?: { position_ms?: number; volume?: number; handoff_id?: string },
+  action: HandoffControlAction,
+  extra?: HandoffControlExtra,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     return await apiJson<{ ok: boolean; error?: string }>("/api/v1/handoff/control", {
@@ -142,6 +177,32 @@ export async function controlHandoff(
     });
   } catch {
     return { ok: false, error: "Offline" };
+  }
+}
+
+export async function fetchCastDevicePrefs(
+  deviceId: string,
+): Promise<{ device_id: string; prefs: Record<string, unknown>; youtube_screen_id: string } | null> {
+  try {
+    return await apiJson<{ device_id: string; prefs: Record<string, unknown>; youtube_screen_id: string }>(
+      `/api/v1/handoff/device-prefs/${encodeURIComponent(deviceId)}`,
+    );
+  } catch {
+    return null;
+  }
+}
+
+export async function saveCastDevicePrefs(
+  deviceId: string,
+  prefs: Record<string, unknown>,
+): Promise<{ ok: boolean }> {
+  try {
+    return await apiJson<{ ok: boolean }>(`/api/v1/handoff/device-prefs/${encodeURIComponent(deviceId)}`, {
+      method: "PUT",
+      body: JSON.stringify(prefs),
+    });
+  } catch {
+    return { ok: false };
   }
 }
 

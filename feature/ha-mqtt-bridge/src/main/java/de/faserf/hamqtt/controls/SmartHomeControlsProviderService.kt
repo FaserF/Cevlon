@@ -41,7 +41,7 @@ class SmartHomeControlsProviderService : ControlsProviderService() {
         }
         val torchControl = Control.StatelessBuilder("quick:torch_toggle", launchPi)
             .setTitle("Taschenlampe")
-            .setSubtitle("SmartHome Launcher")
+            .setSubtitle(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME)
             .setDeviceType(DeviceTypes.TYPE_LIGHT)
             .build()
         subscriber.onNext(torchControl)
@@ -65,7 +65,7 @@ class SmartHomeControlsProviderService : ControlsProviderService() {
             } else {
                 val ctrl = Control.StatefulBuilder(id, launchPi)
                     .setTitle("Taschenlampe")
-                    .setSubtitle("SmartHome Launcher")
+                    .setSubtitle(de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME)
                     .setDeviceType(DeviceTypes.TYPE_LIGHT)
                     .setStatus(Control.STATUS_OK)
                     .setControlTemplate(ToggleTemplate(id, ControlButton(false, "Toggle")))

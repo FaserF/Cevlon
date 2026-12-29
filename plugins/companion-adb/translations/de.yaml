@@ -1,0 +1,4 @@
+configuration:
+  enabled:
+    name: "Companion-ADB-Bruecke aktivieren"
+    description: "Geraeteverwaltung und Tastenweiterleitung aktivieren."

@@ -41,7 +41,7 @@ internal fun buildUnifiedUpdateHubGroups(
         entries = listOf(
             SettingsEntry.StatusPill(
                 id = "app_version",
-                title = "Smart Home Launcher",
+                title = de.faserf.common.ProjectIdentityDefaults.DISPLAY_NAME,
                 summary = "${BuildConfig.APPLICATION_ID} · ABI ${BuildConfig.TARGET_ABI}${if (BuildConfig.TV_ONLY) " · TV-only" else if (BuildConfig.FULL_FLEET) " · fullFleet" else ""}",
                 statusLabel = "v${BuildConfig.VERSION_NAME}",
                 tone = if (totalPending > 0) SettingsTone.PRIMARY else SettingsTone.SUCCESS,

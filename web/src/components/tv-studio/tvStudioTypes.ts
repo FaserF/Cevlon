@@ -3,6 +3,7 @@
  * TV Studio types and API client for Cevlon Hub.
  * Defines channel types, default built-in channels, and API functions for TV Studio PWA.
  */
+import { apiFetch } from "../../lib/api";
 
 export type CardSize = "S" | "M" | "L";
 
@@ -127,13 +128,13 @@ export function updateWallpaper(wallpaper: TVWallpaper, updates: Partial<TVWallp
 const API_BASE = "/api/v1/tv-studio";
 
 export async function fetchDevices(): Promise<{ devices: TVDevice[] }> {
-  const res = await fetch(`${API_BASE}/devices`);
+  const res = await apiFetch(`${API_BASE}/devices`);
   if (!res.ok) throw new Error(`Failed to fetch devices: ${res.statusText}`);
   return res.json();
 }
 
 export async function fetchDeviceState(deviceId: string): Promise<TVDevice> {
-  const res = await fetch(`${API_BASE}/${deviceId}/state`);
+  const res = await apiFetch(`${API_BASE}/${deviceId}/state`);
   if (!res.ok) throw new Error(`Failed to fetch device state: ${res.statusText}`);
   return res.json();
 }
@@ -142,7 +143,7 @@ export async function applyDeviceUpdates(
   deviceId: string,
   updates: Partial<Omit<TVDevice, "device_id" | "updated_at">>
 ): Promise<{ ok: boolean; pushed_live: boolean; saved: boolean }> {
-  const res = await fetch(`${API_BASE}/${deviceId}/apply`, {
+  const res = await apiFetch(`${API_BASE}/${deviceId}/apply`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(updates),
@@ -152,7 +153,7 @@ export async function applyDeviceUpdates(
 }
 
 export async function captureDeviceScreenshot(deviceId: string): Promise<{ url: string }> {
-  const res = await fetch(`${API_BASE}/${deviceId}/screenshot`);
+  const res = await apiFetch(`${API_BASE}/${deviceId}/screenshot`);
   if (!res.ok) throw new Error(`Failed to capture screenshot: ${res.statusText}`);
   const blob = await res.blob();
   return { url: URL.createObjectURL(blob) };

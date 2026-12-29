@@ -3,7 +3,11 @@ package de.faserf.cevlon.tvui
 
 import androidx.compose.ui.graphics.Color
 import de.faserf.tvshell.AdaptiveUiMode
+import de.faserf.tvshell.CastReceiverConfig
 import de.faserf.tvshell.TvOobeStep
+import de.faserf.tvshell.TvOperatingMode
+import de.faserf.tvui.TvAmbientState
+import de.faserf.tvui.TvZeroTouchSetupState
 
 enum class TvHomeLayoutStyle(val id: String, val label: String) {
     GOOGLE_TV_TABS("google_tv_tabs", "Google TV Tabs"),
@@ -72,6 +76,9 @@ data class TvMediaItemModel(
     val artworkUrl: String? = null,
     val progress: Float = 0f,
     val landscape: Boolean = true,
+    val previewStreamUrl: String? = null,
+    val trailerUrl: String? = null,
+    val resumePositionMs: Long = 0L,
 )
 
 data class TvHeroModel(
@@ -80,6 +87,9 @@ data class TvHeroModel(
     val backdropUrl: String? = null,
     val primaryLabel: String = "Start",
     val secondaryLabel: String = "Store",
+    val previewStreamUrl: String? = null,
+    val trailerUrl: String? = null,
+    val resumePositionMs: Long = 0L,
 )
 
 data class TvHaTileModel(
@@ -118,6 +128,9 @@ data class TvDrawerState(
 data class TvSystemSettingsSnapshot(
     val layoutStyle: TvHomeLayoutStyle = TvHomeLayoutStyle.GOOGLE_TV_TABS,
     val wallpaperId: String = "alpine-dusk",
+    val tvInlinePreviewEnabled: Boolean = false,
+    val tvInlinePreviewDwellMode: String = "normal",
+    val tvInlinePreviewMaxHeight: Int = 720,
     val language: String = "en",
     val clock24: Boolean = true,
     val showWeather: Boolean = true,
@@ -125,6 +138,8 @@ data class TvSystemSettingsSnapshot(
     val weatherLabel: String = "",
     val profileName: String = "Home",
     val uiMode: AdaptiveUiMode = AdaptiveUiMode.AUTO,
+    val operatingMode: TvOperatingMode = TvOperatingMode.FULL_TV,
+    val castReceivers: CastReceiverConfig = CastReceiverConfig(),
     val haConnected: Boolean = false,
     val haSummary: String = "Not connected",
     val hubConnected: Boolean = false,
@@ -141,7 +156,7 @@ data class TvSystemSettingsSnapshot(
 data class CevlonTvUiState(
     val hero: TvHeroModel = TvHeroModel(
         title = "Cevlon TV",
-        subtitle = "Unified Cinema, Music, Home Assistant & Plugins across every screen.",
+        subtitle = "Unified Media, Music, Home Assistant & Plugins across every screen.",
     ),
     val dockApps: List<TvAppTileModel> = emptyList(),
     val allApps: List<TvAppTileModel> = emptyList(),
@@ -155,4 +170,7 @@ data class CevlonTvUiState(
     val settings: TvSystemSettingsSnapshot = TvSystemSettingsSnapshot(),
     val visibleTabs: List<TvLauncherTab> = TvLauncherTab.entries,
     val statusToast: String? = null,
+    val isPlaybackActive: Boolean = false,
+    val ambient: TvAmbientState = TvAmbientState(),
+    val qrSetup: TvZeroTouchSetupState = TvZeroTouchSetupState(),
 )

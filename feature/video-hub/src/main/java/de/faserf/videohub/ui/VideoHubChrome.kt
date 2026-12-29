@@ -38,9 +38,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -157,11 +161,18 @@ internal fun VideoHubTvRail(
     onBack: () -> Unit,
 ) {
     GlassSurface(tier = FaserfGlassTier.TV_TONAL_GLASS, shape = RoundedCornerShape(0.dp), modifier = Modifier.width(204.dp).fillMaxHeight()) {
+        val activeFocus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { activeFocus.requestFocus() } }
         Column(modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TvRailItem(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.video_back), false, onBack)
             Spacer(Modifier.height(6.dp))
             VideoHubSection.entries.forEach { sec ->
-                TvRailItem(sectionIcon(sec), stringResource(sectionLabelRes(sec)), sec == activeSection) { onSelect(sec) }
+                TvRailItem(
+                    icon = sectionIcon(sec),
+                    label = stringResource(sectionLabelRes(sec)),
+                    selected = sec == activeSection,
+                    modifier = if (sec == activeSection) Modifier.focusRequester(activeFocus) else Modifier,
+                ) { onSelect(sec) }
             }
             Spacer(Modifier.height(10.dp))
             TvRailItem(Icons.Default.VisibilityOff, stringResource(if (incognito) R.string.video_incognito_on else R.string.video_incognito), incognito, onToggleIncognito)
@@ -173,7 +184,11 @@ internal fun VideoHubTvRail(
 }
 
 @Composable
-private fun TvRailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+private fun TvRailItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) =
+    TvRailItem(icon = icon, label = label, selected = selected, modifier = Modifier, onClick = onClick)
+
+@Composable
+private fun TvRailItem(icon: ImageVector, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     TvSurface(
         onClick = onClick,
         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
@@ -183,11 +198,12 @@ private fun TvRailItem(icon: ImageVector, label: String, selected: Boolean, onCl
             contentColor = Color.White,
             focusedContentColor = FaserfTvTokens.FocusInverseText,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     ) {
+        val fg = androidx.tv.material3.LocalContentColor.current
         Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(text = label, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(18.dp))
+            Text(text = label, color = fg, fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
         }
     }
 }

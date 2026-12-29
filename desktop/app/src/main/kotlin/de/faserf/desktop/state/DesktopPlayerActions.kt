@@ -237,7 +237,7 @@ internal fun DesktopAppController.createSharedMusicController(): DesktopMusicCon
     onPlayAudio = { track, startSec ->
         val url = track.streamUrl.ifBlank {
             musicApi.resolveStreamUrl(
-                _state.value.preferences.mediaHubBaseUrl,
+                _state.value.preferences.resolvedMediaHubBaseUrl,
                 DesktopMusicTrack(track.id, track.title, track.artist, track.album, (track.durationSec * 1000).toLong(), DesktopMusicProvider.fromWire(track.provider)),
             )
         }
@@ -279,7 +279,10 @@ internal fun DesktopAppController.createSharedMusicController(): DesktopMusicCon
         }
     },
     proApi = musicProApi,
-)
+).also { ctrl ->
+    val prefs = _state.value.preferences
+    if (prefs.resolvedMediaHubBaseUrl.isNotBlank()) ctrl.configureServer(prefs.resolvedMediaHubBaseUrl, getSecret("launcher_bearer_token"))
+}
 
 internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
     while (controllerScope.isActive) {
@@ -294,12 +297,23 @@ internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
         }
         if (current.paused) continue
         val obs = mpvHost.pollObservedState()
+        if (obs.eofReached) {
+            if (current.isAudioOnly) {
+                musicController.next()
+            } else {
+                mpvHost.setPaused(true)
+                _state.update { it.copy(playback = it.playback?.copy(paused = true)) }
+                publishPresenceAndSmtc(_state.value.playback)
+            }
+            continue
+        }
         val pos = obs.timePosSeconds ?: (current.positionSeconds + 1.0)
         val dur = obs.durationSeconds ?: current.durationSeconds
         val stats = if (current.statsVisible && mpvHost.isInitialized) mpvHost.readStatsSummary() else current.statsSummary
         val enriched = current.copy(
             positionSeconds = pos,
             durationSeconds = dur,
+            paused = obs.paused ?: current.paused,
             audioTracks = obs.audioTracks.ifEmpty { current.audioTracks },
             subtitleTracks = obs.subtitleTracks.ifEmpty { current.subtitleTracks },
             chapters = obs.chapters.ifEmpty { current.chapters },
@@ -313,7 +327,7 @@ internal suspend fun DesktopAppController.pollPlaybackLoopImpl() {
 }
 
 internal fun DesktopAppController.playMusicTrackImpl(track: DesktopMusicTrack, startSeconds: Double) {
-    val baseUrl = _state.value.preferences.mediaHubBaseUrl
+    val baseUrl = _state.value.preferences.resolvedMediaHubBaseUrl
     val url = musicApi.resolveStreamUrl(baseUrl, track)
     val queue = if (track in _state.value.musicQueue) _state.value.musicQueue else _state.value.musicQueue + track
     val mini = DesktopMiniBarTrack(
@@ -327,8 +341,9 @@ internal fun DesktopAppController.playMusicTrackImpl(track: DesktopMusicTrack, s
     _state.update { it.copy(activeTrack = track, musicQueue = queue) }
     musicController.playTrack(mini, miniQueue, startSeconds)
     controllerScope.launch {
-        val lyrics = musicApi.fetchLyrics(baseUrl, track.title, track.artist, track.durationMs)
-        val skips = musicApi.fetchSkipSegments(baseUrl, track.id, track.provider)
+        val tok = getSecret("launcher_bearer_token").takeIf { it.isNotBlank() }
+        val lyrics = musicApi.fetchLyrics(baseUrl, track.title, track.artist, track.durationMs, authToken = tok)
+        val skips = musicApi.fetchSkipSegments(baseUrl, track.id, track.provider, authToken = tok)
         _state.update { it.copy(musicLyrics = lyrics, musicSkipSegments = skips) }
     }
 }

@@ -43,8 +43,11 @@ export interface AiSuggestResult {
   rationale?: string; suggestion?: string; model?: string;
 }
 
-export interface IntuneAppItem { id: string; display_name: string; version?: string; platform?: string; assignment_count?: number; }
-export interface IntuneScriptItem { id: string; display_name: string; platform?: string; last_run_status?: string; }
+export interface IntuneAppItem {
+  id: string; display_name: string; displayName?: string; version?: string; displayVersion?: string;
+  publisher?: string; platform?: string; assignment_count?: number;
+}
+export interface IntuneScriptItem { id: string; display_name: string; displayName?: string; platform?: string; last_run_status?: string; }
 export interface IntuneAssignmentItem { id: string; intent?: string; target?: Record<string, unknown>; }
 export interface IntunePermissionCheck { valid_jwt: boolean; roles: string[]; scopes: string[]; missing_recommended: string[]; }
 export interface SwitchCraftArtifactItem { artifact_id: string; filename: string; size_bytes: number; created_at: number; download_url: string; }
@@ -104,9 +107,53 @@ export interface WindowsRelayResult {
 export function formatSwitchCraftTime(value?: string | number): string {
   if (value === undefined || value === null || value === "") return "";
   if (typeof value === "number") {
-    return Number.isFinite(value) ? new Date(value).toISOString().slice(0, 16).replace("T", " ") : "";
+    if (!Number.isFinite(value)) return "";
+    const ms = value > 0 && value < 1e12 ? value * 1000 : value;
+    return new Date(ms).toISOString().slice(0, 16).replace("T", " ");
   }
   return String(value).slice(0, 16).replace("T", " ");
+}
+
+export async function downloadSwitchCraftFile(url: string, fallbackFilename: string): Promise<void> {
+  const resp = await apiFetch(url, { method: "GET" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+  const blob = await resp.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  try {
+    const a = document.createElement("a");
+    a.href = objectUrl;
+    a.download = fallbackFilename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
+export function normalizeAnalyzeResult(raw: Record<string, unknown>, fallbackName = "installer"): SwitchCraftAnalyzeResult {
+  const nested = (raw.analysis && typeof raw.analysis === "object" ? raw.analysis : {}) as Record<string, unknown>;
+  const pick = <T>(key: string, alt?: string): T | undefined =>
+    (raw[key] ?? nested[key] ?? (alt ? raw[alt] ?? nested[alt] : undefined)) as T | undefined;
+  return {
+    filename: String(pick<string>("filename", "file_name") ?? fallbackName),
+    sha256: String(pick<string>("sha256") ?? ""),
+    size_bytes: pick<number>("size_bytes"),
+    engine: String(pick<string>("engine", "installer_type") ?? "unknown"),
+    product_name: pick<string>("product_name"),
+    version: pick<string>("version", "product_version"),
+    silent_install: pick<string>("silent_install", "silent_args"),
+    silent_uninstall: pick<string>("silent_uninstall"),
+    msi_product_code: pick<string>("msi_product_code", "product_code"),
+    msix_package_family: pick<string>("msix_package_family", "package_family_name"),
+    macos_bundle_id: pick<string>("macos_bundle_id", "bundle_id"),
+    macos_pkg_id: pick<string>("macos_pkg_id"),
+    osv_status: pick<string>("osv_status"),
+    osv_vulns: pick<number>("osv_vulns"),
+    vt_status: pick<string>("vt_status"),
+    vt_detections: pick<number>("vt_detections"),
+    notes: Array.isArray(pick("notes")) ? (pick<string[]>("notes") as string[]) : undefined,
+  };
 }
 
 const asArray = <T>(val: unknown): T[] => (Array.isArray(val) ? (val as T[]) : []);
@@ -179,22 +226,7 @@ export async function analyzeInstaller(
   const resp = await apiFetch("/api/v1/switchcraft/analyze", { method: "POST", body: form });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
   const raw = (await resp.json()) as Record<string, unknown>;
-  const nested = (raw.analysis && typeof raw.analysis === "object" ? raw.analysis : {}) as Record<string, unknown>;
-  const pick = <T>(key: string, alt?: string): T | undefined =>
-    (raw[key] ?? nested[key] ?? (alt ? raw[alt] ?? nested[alt] : undefined)) as T | undefined;
-  return {
-    filename: String(pick<string>("filename", "file_name") ?? file.name),
-    sha256: String(pick<string>("sha256") ?? ""),
-    size_bytes: pick<number>("size_bytes"),
-    engine: String(pick<string>("engine", "installer_type") ?? "unknown"),
-    product_name: pick<string>("product_name"), version: pick<string>("version", "product_version"),
-    silent_install: pick<string>("silent_install", "silent_args"), silent_uninstall: pick<string>("silent_uninstall"),
-    msi_product_code: pick<string>("msi_product_code", "product_code"), msix_package_family: pick<string>("msix_package_family"),
-    macos_bundle_id: pick<string>("macos_bundle_id", "bundle_id"), macos_pkg_id: pick<string>("macos_pkg_id"),
-    osv_status: pick<string>("osv_status"), osv_vulns: pick<number>("osv_vulns"),
-    vt_status: pick<string>("vt_status"), vt_detections: pick<number>("vt_detections"),
-    notes: Array.isArray(pick("notes")) ? (pick<string[]>("notes") as string[]) : undefined,
-  };
+  return normalizeAnalyzeResult(raw, file.name);
 }
 
 export async function generatePackagingScript(req: PackagingScriptRequest): Promise<PackagingScriptResult> {
@@ -214,6 +246,8 @@ export async function generatePackagingScript(req: PackagingScriptRequest): Prom
       installer_file: req.installer_filename, bundle_id: req.bundle_id || undefined,
       min_os_version: req.min_os_version || undefined, payload_type: req.payload_type || undefined,
       include_mobileconfig: req.format === "mobileconfig",
+      only_mobileconfig: req.format === "mobileconfig",
+      format: req.format,
     };
   } else if (req.format === "wsb") {
     path = "/api/v1/switchcraft/generate/wsb";
@@ -233,11 +267,12 @@ export async function generatePackagingScript(req: PackagingScriptRequest): Prom
   const res = await apiJson<Record<string, unknown>>(path, { method: "POST", body: JSON.stringify(payload) });
   const files = res.files && typeof res.files === "object" ? (res.files as Record<string, string>) : undefined;
   const content = String(
-    res.content ?? (req.format === "mobileconfig" ? res.mobileconfig : undefined) ?? res.script ?? res.wsb ?? "",
+    (req.format === "mobileconfig" ? res.mobileconfig : undefined) ?? res.content ?? res.script ?? res.wsb ?? "",
   );
+  const defaultName = req.format === "mobileconfig" ? "profile.mobileconfig" : req.format === "wsb" ? "sandbox.wsb" : "script.txt";
   return {
     ok: res.ok !== false, format: req.format,
-    filename: String(res.filename ?? (req.format === "wsb" ? "sandbox.wsb" : "script.txt")),
+    filename: String(req.format === "mobileconfig" ? (res.mobileconfig ? "profile.mobileconfig" : res.filename ?? defaultName) : (res.filename ?? defaultName)),
     content, files,
   };
 }
@@ -318,13 +353,17 @@ export const fetchIntuneNews = async (limit = 6): Promise<Array<{ title: string;
   asArray((await apiJson<{ items?: Array<{ title: string; link: string; published: string }> }>(`/api/v1/switchcraft/intune/news?limit=${limit}`)).items);
 
 export const toggleLauncherPlugin = (slug: string, enabled: boolean): Promise<{ ok: boolean; slug: string; enabled: boolean }> =>
-  apiJson(`/api/v1/launcher/plugins/${encodeURIComponent(slug)}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) });
+  apiJson(`/api/v1/plugins/${encodeURIComponent(slug)}/toggle`, { method: "POST", body: JSON.stringify({ enabled }) });
 
 export const fetchSwitchCraftDashboard = (): Promise<SwitchCraftDashboardData> =>
   apiJson<SwitchCraftDashboardData>("/api/v1/switchcraft/dashboard");
 
-export const analyzeInstallerUrl = (url: string, checkVt = false): Promise<SwitchCraftAnalyzeResult> =>
-  apiJson<SwitchCraftAnalyzeResult>("/api/v1/switchcraft/analyze-url", { method: "POST", body: JSON.stringify({ url, check_vt: checkVt }) });
+export const analyzeInstallerUrl = async (url: string, checkVt = false): Promise<SwitchCraftAnalyzeResult> => {
+  const raw = await apiJson<Record<string, unknown>>("/api/v1/switchcraft/analyze-url", {
+    method: "POST", body: JSON.stringify({ url, check_vt: checkVt }),
+  });
+  return normalizeAnalyzeResult(raw, url.split("/").pop() || "installer");
+};
 
 export const fetchArtifacts = async (): Promise<SwitchCraftArtifactItem[]> =>
   asArray<SwitchCraftArtifactItem>((await apiJson<{ artifacts?: SwitchCraftArtifactItem[] }>("/api/v1/switchcraft/artifacts")).artifacts);
@@ -437,12 +476,23 @@ export const deleteSwitchCraftStack = async (id: string): Promise<void> => {
 export const runWindowsRelayAction = (action: WindowsRelayAction, payload: Record<string, unknown>): Promise<WindowsRelayResult> =>
   apiJson<WindowsRelayResult>(`/api/v1/switchcraft/windows-relay/${encodeURIComponent(action)}`, { method: "POST", body: JSON.stringify(payload) });
 
-export function downloadTextFile(filename: string, content: string, mime = "text/plain;charset=utf-8"): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+export {
+  commentSwitchCraftTicket,
+  createSwitchCraftTicket,
+  fetchDirectoryUsers,
+  fetchEntraGroups,
+  fetchEntraLicenses,
+  fetchEntraUsers,
+  fetchExchangeMailboxes,
+  fetchSwitchCraftTickets,
+  runEntraUserAction,
+  sendExchangeMail,
+  updateExchangeOoof,
+  updateSwitchCraftTicketStatus,
+  type EntraGroupItem,
+  type EntraLicenseItem,
+  type EntraUserItem,
+  type ExchangeMailboxItem,
+} from "./switchcraftItOpsApi";
+
+export { downloadTextFile } from "./webUtils";

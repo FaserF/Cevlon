@@ -41,6 +41,10 @@ data class DesktopAudioLabConfig(
     val sleepTimerMinutes: Int = 0,
     val sleepTimerEndOfTrack: Boolean = false,
     val softLimiterEnabled: Boolean = true,
+    val replayGainMode: String = "track",
+    val adaptiveDrcEnabled: Boolean = true,
+    val surroundDownmix: Boolean = true,
+    val sampleRateCapHz: Int = 0,
 ) {
     companion object {
         val EQ_FREQUENCIES = listOf(31.25f, 62.5f, 125f, 250f, 500f, 1000f, 2000f, 4000f, 8000f, 16000f)
@@ -124,12 +128,14 @@ object MpvAudioLabBuilder {
             parts += "pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0"
         } else if (cfg.monoFold) {
             parts += "pan=mono|c0=0.5*c0+0.5*c1"
+        } else if (cfg.surroundDownmix) {
+            parts += "pan=stereo|c0=0.707*c0+0.5*c2+0.5*c4|c1=0.707*c1+0.5*c2+0.5*c5"
         }
         if (cfg.reverbWet >= 0.05f) {
             val decay = (cfg.reverbWet.coerceIn(0.05f, 0.8f) * 0.7f)
             parts += String.format(Locale.US, "aecho=0.8:0.88:45:%.2f", decay)
         }
-        if (cfg.compressorEnabled) {
+        if (cfg.compressorEnabled || cfg.adaptiveDrcEnabled) {
             parts += "acompressor=threshold=-16dB:ratio=2.5:attack=10:release=120"
         }
         if (!cfg.monoFold && kotlin.math.abs(cfg.stereoWidth - 1.0f) >= 0.05f) {
@@ -152,6 +158,8 @@ object MpvAudioLabBuilder {
             put("pitch", String.format(Locale.US, "%.3f", pitchFactor))
             put("ab-loop-a", cfg.abLoopStartSec?.takeIf { it >= 0.0 }?.let { String.format(Locale.US, "%.2f", it) } ?: "no")
             put("ab-loop-b", cfg.abLoopEndSec?.takeIf { cfg.abLoopStartSec != null && it > cfg.abLoopStartSec }?.let { String.format(Locale.US, "%.2f", it) } ?: "no")
+            put("replaygain", when (cfg.replayGainMode.lowercase()) { "track" -> "track"; "album" -> "album"; else -> "no" })
+            if (cfg.sampleRateCapHz > 0) put("audio-samplerate", cfg.sampleRateCapHz.toString())
         }
     }
 }
