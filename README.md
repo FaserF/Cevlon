@@ -93,6 +93,7 @@ Cevlon runs on four client platforms plus an optional self-hosted backend. Featu
 | **Android Phone & Tablet** | Material 3 interface, Quick Settings tiles, Glance widgets, Android Auto, Device Controls, and TV Remote |
 | **Windows Desktop** | Compose Desktop app with bundled `libmpv`, `CevlonService` headless supervisor, admin installer, gamepad navigation, tray integration, and encrypted credential storage |
 | **Web PWA & Server Hub** | React PWA, Telegram Mini App, Home Assistant Ingress & OIDC SSO support, TV Studio, and optional Docker / `ha-cevlon` Add-on backend |
+| **Nintendo Switch (CFW)** | Standalone `.nro`/optional `.nsp` (`libmpv` Jellyfin/YouTube/Music), background MQTT/Audio sysmodules + HUD overlay (inspired by [ErSeraph/switch-assistant](https://github.com/ErSeraph/switch-assistant), MIT), and optional [XorTroll/uLaunch](https://github.com/XorTroll/uLaunch) (GPL-2.0) Home Menu toggle — centralized in `FaserF/repo-template/switch-ulaunch/` |
 
 Explore plugins and developer docs: [Plugins Overview](docs/plugins.md) · [Plugins Catalog](docs/reference/plugins-catalog.md) · [Plugin Architecture](docs/plugin-architecture.md) · [Developer Guide](docs/plugin-developer-guide.md) · [Example Plugins](plugins/examples/) · [MCPHub Domain Gateway](docs/MCPHUB_DOMAIN_GATEWAY.md)
 
@@ -108,6 +109,7 @@ Signed releases and checksums (`SHA256SUMS.txt`) are published on [GitHub Releas
 | `Cevlon-v*-arm64-fullfleet.apk` | Android (`arm64-v8a`) | Optional build with SMS/call automation and extended store backend |
 | `Cevlon-v*-tv-armv7.apk` | Legacy 32-bit Android TV | Leanback TV build without phone-only services |
 | `Cevlon-windows-x64.exe` / `-portable.zip` | Windows 10/11 | Desktop installer and portable archive with bundled `libmpv` |
+| `Cevlon-Switch-*.zip` / `cevlon-tv-*.nro` | Nintendo Switch CFW | Published on stable releases (optional `.nsp` when `SWITCH_PROD_KEYS` is set) |
 | `ghcr.io/faserf/cevlon-hub:latest` | Docker (`amd64`, `arm64`) | Self-hosted hub backend and Web PWA |
 
 ---

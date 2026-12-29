@@ -122,7 +122,7 @@ License texts: `desktop/omnidesk/LICENSE` and `desktop/app/licenses/windows/omni
 
 SmartHome Launcher is licensed under the **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
 
-## Cevlon TV uLaunch
+## Cevlon TV uLaunch & Nintendo Switch CFW
 
 ### XorTroll/uLaunch (GPL-2.0)
 
@@ -131,7 +131,19 @@ SmartHome Launcher is licensed under the **GNU General Public License v3.0 only 
 - **Source:** [https://github.com/XorTroll/uLaunch](https://github.com/XorTroll/uLaunch)
 - **Commit SHA:** 6e0e1de633eec601fb527aadb602abe3bc817541
 
-The Cevlon TV theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+The optional Cevlon TV Home Menu replacement theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+
+### ErSeraph/switch-assistant (MIT)
+
+- **License:** MIT License (Copyright (c) 2026 ErSeraph)
+- **Attribution:** ErSeraph/switch-assistant
+- **Source:** [https://github.com/ErSeraph/switch-assistant](https://github.com/ErSeraph/switch-assistant)
+
+Architectural inspiration for the Nintendo Switch Atmosphere MQTT background sysmodule (`cevlon-mqtt`) and in-game Home Assistant popup notification overlay (`cevlon-hud.ovl`), centralized in `FaserF/repo-template/switch-ulaunch/`.
+
+### Nintendo Switch Toolchain & Media Stack
+
+- **devkitPro (`devkitA64` / `libnx`)**, **SDL2 / SDL2_ttf**, and **libmpv / FFmpeg** — used inside the `devkitpro/devkita64` release build container for native `.nro` / sysmodule / overlay compilation.
 
 ## Public Transit Integrations & Credits
 

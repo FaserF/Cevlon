@@ -253,8 +253,24 @@ jobs:
       release_repo: ${{ github.repository }}
     secrets: inherit
 
+  build-switch-tv:
+    needs: [resolve-version, build-artifacts, release]
+    if: >-
+      always() &&
+      needs.resolve-version.result == 'success' &&
+      !contains(needs.release.outputs.tag || needs.resolve-version.outputs.tag, '-') &&
+      needs.release.result == 'success' &&
+      needs.build-artifacts.result == 'success'
+    uses: FaserF/repo-template/.github/workflows/reusable-switch-ulaunch.yml@v12
+    with:
+      app_version: ${{ needs.release.outputs.tag || needs.resolve-version.outputs.tag }}
+      release_tag: ""
+      theme_dir: "switch-tv"
+      template_ref: "v12"
+    secrets: inherit
+
   publish-verified-assets:
-    needs: [resolve-version, build-artifacts, e2e-gate, docker-gate, release, build-linux-tvos-image]
+    needs: [resolve-version, build-artifacts, e2e-gate, docker-gate, release, build-linux-tvos-image, build-switch-tv]
     if: >-
       always() &&
       needs.resolve-version.result == 'success' &&
@@ -262,7 +278,8 @@ jobs:
       needs.build-artifacts.result == 'success' &&
       needs.e2e-gate.result == 'success' &&
       needs.docker-gate.result == 'success' &&
-      (needs.build-linux-tvos-image.result == 'success' || needs.build-linux-tvos-image.result == 'skipped')
+      (needs.build-linux-tvos-image.result == 'success' || needs.build-linux-tvos-image.result == 'skipped') &&
+      (needs.build-switch-tv.result == 'success' || needs.build-switch-tv.result == 'skipped')
     uses: FaserF/repo-template/.github/workflows/reusable-release-assets.yml@v12
     with:
       release_tag: ${{ needs.release.outputs.tag || needs.resolve-version.outputs.tag }}
@@ -270,7 +287,9 @@ jobs:
       windows_artifact: "cevlon-windows-x64"
       linux_debs_artifact: "linux-tvos-debs"
       linux_image_artifact: "linux-tvos-image"
+      switch_artifact: "switch-tv-ulaunch"
       include_linux_on_stable_only: true
+      include_switch_on_stable_only: true
       adb_deploy_json: '[{"device":"pixel","glob":"*-arm64-fullfleet.apk","notify":true},{"device":"tv","glob":"*-tv-armv7.apk","notify":false}]'
       apk_package_map_json: '{"Cevlon":"de.fabiseitz.launcher","cevlon":"de.fabiseitz.launcher","SmartHomeLauncher":"de.fabiseitz.launcher","Smart-Home-Launcher":"de.fabiseitz.launcher","smarthome-launcher":"de.fabiseitz.launcher"}'
       template_ref: "v12"

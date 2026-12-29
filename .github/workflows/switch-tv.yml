@@ -13,9 +13,6 @@ on:
         required: false
         default: ""
         type: string
-  push:
-    tags:
-      - "v*.0.0"
 
 concurrency:
   group: switch-tv-${{ github.ref }}
@@ -26,11 +23,11 @@ permissions:
 
 jobs:
   switch-tv:
-    if: github.event_name == 'workflow_dispatch' || !contains(github.ref_name, '-')
+    if: github.event_name == 'workflow_dispatch'
     uses: FaserF/repo-template/.github/workflows/reusable-switch-ulaunch.yml@v12
     with:
-      app_version: ${{ github.event_name == 'workflow_dispatch' && inputs.app_version || github.ref_name }}
-      release_tag: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+      app_version: ${{ inputs.app_version }}
+      release_tag: ${{ inputs.release_tag }}
       theme_dir: "switch-tv"
       template_ref: "v12"
     secrets: inherit

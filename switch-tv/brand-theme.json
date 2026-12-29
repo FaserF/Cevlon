@@ -1,7 +1,18 @@
 {
   "name": "Cevlon TV Theme",
+  "app_name": "Cevlon TV",
+  "title_id": "0100CE7100001000",
   "version": "1.0.0",
-  "description": "Cevlon TV theme for uLaunch with dark glass palette and accent #38BDF8",
+  "description": "Cevlon TV Tonal Glass theme for Nintendo Switch (uLaunch & Standalone NRO/NSP)",
   "author": "FaserF",
-  "license": "GPL-2.0"
+  "license": "GPL-2.0",
+  "palette": {
+    "background": "#0A0E17",
+    "surface": "#141B27",
+    "surface_raised": "#1F2937",
+    "foreground": "#F3F6FB",
+    "secondary": "#9FB0C7",
+    "accent": "#0EA5E9",
+    "focus": "#38BDF8"
+  }
 }

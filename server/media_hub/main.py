@@ -47,6 +47,7 @@ from .routes_ha_bridge import build_ha_bridge_router
 from .routes_mcp import build_mcp_router
 from .routes_public import build_public_router
 from .routes_settings import apply_runtime_settings, load_runtime_settings
+from .routes_switch import build_switch_router
 from .routes_tv_studio import build_tv_studio_router
 from .scrobbler import ScrobbleQueue
 from .store import ExtensionManager
@@ -354,6 +355,7 @@ def mount_media_hub_routers(
     target_app.include_router(build_public_router(hub_state, include_pwa_shell=include_pwa_shell))
     target_app.include_router(build_ha_bridge_router(hub_state))
     target_app.include_router(build_mcp_router(hub_state))
+    target_app.include_router(build_switch_router(hub_state, _resolve_user))
     target_app.include_router(build_tv_studio_router(hub_state))
     if include_observability:
         attach_unified_observability(target_app, hub_state, _resolve_user)
