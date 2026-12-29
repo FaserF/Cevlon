@@ -10,127 +10,49 @@
   "audio_extensions_index": "audio-extensions/index.json",
   "plugins": [
     {
-      "slug": "media-hub",
-      "name": "Media Hub",
+      "slug": "action-loop-assistant",
+      "name": "Action Loop Assistant",
+      "path": "action-loop-assistant",
       "version": "1.0.0",
-      "description": "Native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock).",
-      "path": "media-hub",
-      "engine": "native:media-hub",
-      "kind": "hybrid",
-      "category": "media",
-      "virtual_app_id": "music",
+      "category": "assistant",
+      "kind": "autonomous_assistant",
       "platforms": [
-        "android_tv",
         "android_phone",
+        "android_tv",
         "windows",
         "web"
       ],
       "facets": [
-        "virtual_app",
-        "home_shelves",
-        "audio_provider",
-        "search_provider"
+        "notification_assistant"
       ],
-      "builtin": true,
       "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
       "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
+      "removable": true,
+      "core_protected": false,
+      "description": "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous routines.",
+      "engine": "js:action-loop-assistant",
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
       "quality_scale": "platinum",
       "quality_score": 96,
       "computed_quality_scale": "platinum"
     },
     {
-      "slug": "jellyfin",
-      "name": "Jellyfin & Emby",
+      "slug": "aegisbot",
+      "name": "AegisBot",
       "version": "1.0.0",
-      "description": "Native V3 libmpv Cinema client with multi-server Jellyfin and Emby vault, Live TV EPG, offline sync, and HDR/DV.",
-      "path": "jellyfin",
-      "engine": "native:cinema",
-      "kind": "hybrid",
-      "category": "media",
-      "virtual_app_id": "media",
+      "description": "Moderation filter, checklist, and bot health connector for automated chat and household workflows.",
+      "path": "aegisbot",
+      "engine": "native:aegisbot",
+      "kind": "interface",
+      "category": "automation",
       "platforms": [
-        "android_tv",
         "android_phone",
         "windows",
         "web"
       ],
       "facets": [
-        "virtual_app",
-        "home_shelves",
-        "media_provider",
-        "audio_provider",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "seerr",
-      "name": "Seerr",
-      "version": "1.0.0",
-      "description": "Discover movies and series with 1-click and advanced 4K or per-season requests tied to connected libraries.",
-      "path": "seerr",
-      "engine": "native:seerr",
-      "kind": "virtual_app",
-      "category": "media",
-      "virtual_app_id": "media",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "media_provider",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "homeassistant",
-      "name": "Home Assistant",
-      "version": "1.0.0",
-      "description": "Smart home dashboard, MQTT discovery bridge, and LAN/VPN companion remote integration.",
-      "path": "homeassistant",
-      "engine": "native:homeassistant",
-      "kind": "hybrid",
-      "category": "smart_home",
-      "virtual_app_id": "home",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
         "connector_interface"
       ],
       "builtin": true,
@@ -139,11 +61,39 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
       "quality_score": 96,
       "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "ambilight-spatial",
+      "name": "Ambilight Spatial",
+      "version": "1.0.0",
+      "description": "Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.",
+      "path": "ambilight-spatial",
+      "engine": "native:ambilight-spatial",
+      "kind": "system_feature",
+      "category": "smart_home",
+      "platforms": [
+        "android_tv",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
     },
     {
       "slug": "antigravity",
@@ -184,71 +134,6 @@
       "computed_quality_scale": "platinum"
     },
     {
-      "slug": "streaming-hub",
-      "name": "Streaming Hub",
-      "version": "1.0.0",
-      "description": "Unified hub for Disney+, Prime Video, and Netflix with Watch Next integration, MediaSession continuity, and TMDB discovery.",
-      "path": "streaming-hub",
-      "engine": "native:streaming-hub",
-      "kind": "hybrid",
-      "category": "media",
-      "virtual_app_id": "media",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "media_provider",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "messaging-hub",
-      "name": "Messaging Hub",
-      "version": "1.0.0",
-      "description": "Unified WhatsApp, Telegram, and Signal inbox with inline reply, privacy blur, Kids-profile blocking, and optional TDLib mode.",
-      "path": "messaging-hub",
-      "engine": "native:messaging-hub",
-      "kind": "hybrid",
-      "category": "communications",
-      "virtual_app_id": "messages",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
       "slug": "app-store",
       "name": "Native App Store",
       "version": "1.0.0",
@@ -276,6 +161,452 @@
       "channel": "stable",
       "availability": "core_os",
       "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "backup",
+      "name": "Backup & Restore",
+      "version": "1.0.0",
+      "description": "Core encrypted backup and restore system plugin managing launcher archives, Hub snapshots, exclusions, and integrity verification.",
+      "path": "backup",
+      "engine": "native:backup",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": true,
+      "removable": false,
+      "channel": "stable",
+      "availability": "core_os",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "bahnvorhersage",
+      "name": "Bahn-Vorhersage",
+      "version": "1.0.0",
+      "description": "Self-hosted Bahn-Vorhersage A-to-B journey planner with ML transfer reliability scores and delay probability distributions inside the unified Transit Virtual App.",
+      "path": "bahnvorhersage",
+      "engine": "native:bahnvorhersage",
+      "kind": "hybrid",
+      "category": "utilities",
+      "virtual_app_id": "transit",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "calendar-sync",
+      "name": "Calendar Sync",
+      "version": "1.0.0",
+      "description": "CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS).",
+      "path": "calendar-sync",
+      "engine": "js:calendar-sync",
+      "kind": "interface",
+      "category": "productivity",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "cast-handoff",
+      "name": "Cast & Handoff",
+      "version": "1.0.0",
+      "description": "AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync.",
+      "path": "cast-handoff",
+      "engine": "native:cast-handoff",
+      "kind": "system_feature",
+      "category": "connectivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "chat-webhooks",
+      "name": "Chat Webhooks",
+      "version": "1.0.0",
+      "description": "Unified alert webhook connector for Discord, Slack, Microsoft Teams, and Mattermost.",
+      "path": "chat-webhooks",
+      "engine": "native:chat-webhooks",
+      "kind": "interface",
+      "category": "notifications",
+      "integration_type": "service",
+      "iot_class": "cloud_push",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "cloudflare",
+      "name": "Cloudflare",
+      "version": "1.0.0",
+      "description": "Manage Cloudflare zones, DNS records, cache purges, and tunnel health via v4 REST API.",
+      "path": "cloudflare",
+      "engine": "native:cloudflare",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "companion-adb",
+      "name": "Companion & Wireless ADB Bridge",
+      "version": "1.0.0",
+      "description": "Registry and remote-key action bridge for paired Android TV and phone devices using Wireless ADB.",
+      "path": "companion-adb",
+      "engine": "native:companion-adb",
+      "kind": "system_feature",
+      "category": "system",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "dbf-transit",
+      "name": "DBF Transit",
+      "version": "2.0.0",
+      "description": "Self-hosted DBF live departure boards, GPS nearby station discovery, platform alerts, and unified Transit Virtual App provider.",
+      "path": "dbf-transit",
+      "engine": "native:dbf-transit",
+      "kind": "hybrid",
+      "category": "utilities",
+      "virtual_app_id": "transit",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface",
+        "home_shelves",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "device-mesh",
+      "name": "Device Mesh & Presence",
+      "version": "1.0.0",
+      "description": "Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices.",
+      "path": "device-mesh",
+      "engine": "native:device-mesh",
+      "kind": "system_feature",
+      "category": "system",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "diagnostics",
+      "name": "Diagnostics & Repairs",
+      "version": "1.0.0",
+      "description": "Core system health, diagnostics bundle collection, and repairs registry mirroring Home Assistant system health and repairs.",
+      "path": "diagnostics",
+      "engine": "native:diagnostics",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": true,
+      "removable": false,
+      "channel": "stable",
+      "availability": "core_os",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "docker-host",
+      "name": "Docker Host",
+      "version": "1.0.0",
+      "description": "Monitor container health and trigger allowlisted restarts via local Docker socket or HTTPS API.",
+      "path": "docker-host",
+      "engine": "native:docker-host",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "eye-care-wellbeing",
+      "name": "Eye Care & Wellbeing",
+      "version": "1.0.0",
+      "description": "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard.",
+      "path": "eye-care-wellbeing",
+      "engine": "native:eye-care-wellbeing",
+      "kind": "system_feature",
+      "category": "wellbeing",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "finance-hub",
+      "name": "Finance Hub",
+      "version": "1.0.0",
+      "description": "Portfolio X-Ray, accounts, cashflow, and savings connector backed by authenticated hub endpoints.",
+      "path": "finance-hub",
+      "engine": "native:finance-hub",
+      "kind": "interface",
+      "category": "finance",
+      "virtual_app_id": "finance",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface",
+        "virtual_app"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "focus-dnd",
+      "name": "Focus & Do Not Disturb",
+      "version": "1.0.0",
+      "description": "Cross-platform Focus/DND schedule with holiday-eve rules, 30m Wind-Down, Smart Scheduled Summary digest, repeat-urgency breakthrough, and Continuity Bus sync across Phone, TV, Desktop, and Web.",
+      "path": "focus-dnd",
+      "engine": "native:focus-dnd",
+      "kind": "system_feature",
+      "category": "wellbeing",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "integration_type": "core_system",
       "iot_class": "local_push",
       "quality_scale": "internal",
       "quality_score": 100,
@@ -315,1256 +646,6 @@
       "computed_quality_scale": "platinum"
     },
     {
-      "slug": "video-hub",
-      "name": "Video Hub",
-      "version": "1.0.0",
-      "description": "4-tier Video Bridge (SmartTube, Morphe YT, ReVanced YT, Official YT) with TV preview channels and signed-in search.",
-      "path": "video-hub",
-      "engine": "native:video-hub",
-      "kind": "hybrid",
-      "category": "media",
-      "virtual_app_id": "media",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "media_provider",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "shorts-hub",
-      "name": "Shorts Hub",
-      "version": "1.0.0",
-      "description": "Native vertical feed for Shorts, Reels, and TikTok with configurable focus limits and wellbeing guardrails.",
-      "path": "shorts-hub",
-      "engine": "native:shorts-hub",
-      "kind": "virtual_app",
-      "category": "media",
-      "virtual_app_id": "shorts",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "media_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "hermes-ai",
-      "name": "Hermes AI",
-      "version": "1.0.0",
-      "description": "AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control.",
-      "path": "hermes-ai",
-      "engine": "native:hermes-ai",
-      "kind": "hybrid",
-      "category": "ai",
-      "virtual_app_id": "hermes",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "connector_interface",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "routines",
-      "name": "Routine Studio",
-      "version": "1.0.0",
-      "description": "Visual schedule builder for smart home routines, Quick Settings triggers, and multi-device scenes.",
-      "path": "routines",
-      "engine": "native:routines",
-      "kind": "virtual_app",
-      "category": "smart_home",
-      "virtual_app_id": "routines",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "tv-remote",
-      "name": "TV Remote",
-      "version": "1.0.0",
-      "description": "Dual-transport TV remote over companion WebSocket and Wireless ADB with D-pad, touchpad, keyboard, and app launcher.",
-      "path": "tv-remote",
-      "engine": "native:tv-remote",
-      "kind": "virtual_app",
-      "category": "control",
-      "virtual_app_id": "remote",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "private-dns",
-      "name": "Private DNS",
-      "version": "1.0.0",
-      "description": "Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile.",
-      "path": "private-dns",
-      "engine": "native:private-dns",
-      "kind": "hybrid",
-      "category": "connectivity",
-      "virtual_app_id": "private_dns",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "hub",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "virtual-android",
-      "name": "Cloud Phone",
-      "version": "1.0.0",
-      "description": "Opt-in remote virtual Android screen stream, app launcher, and notification bridge across devices.",
-      "path": "virtual-android",
-      "engine": "native:virtual-android",
-      "kind": "virtual_app",
-      "category": "cloud",
-      "virtual_app_id": "cloud_phone",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "integrations-hub",
-      "name": "Integrations Hub",
-      "version": "1.0.0",
-      "description": "Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins.",
-      "path": "integrations-hub",
-      "engine": "native:integrations-hub",
-      "kind": "virtual_app",
-      "category": "connectivity",
-      "virtual_app_id": "integrations",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "updates-hub",
-      "name": "Updates Hub",
-      "version": "1.0.0",
-      "description": "Central update tracker for launcher releases, installed plugins, audio extensions, and fleet devices.",
-      "path": "updates-hub",
-      "engine": "native:updates-hub",
-      "kind": "virtual_app",
-      "category": "system",
-      "virtual_app_id": "updates",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_polling",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "mqtt-bridge",
-      "name": "MQTT Bridge",
-      "version": "1.0.0",
-      "description": "Home Assistant MQTT Auto-Discovery publisher exposing device sensors, switches, and media controls.",
-      "path": "mqtt-bridge",
-      "engine": "native:mqtt-bridge",
-      "kind": "interface",
-      "category": "smart_home",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "tailscale",
-      "name": "Tailscale",
-      "version": "1.0.0",
-      "description": "Mesh VPN status monitor, peer overview, exit-node indicator, and on-demand toggle connector.",
-      "path": "tailscale",
-      "engine": "native:tailscale",
-      "kind": "interface",
-      "category": "connectivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "paperless",
-      "name": "Paperless-ngx",
-      "version": "1.0.0",
-      "description": "OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images.",
-      "path": "paperless",
-      "engine": "native:paperless",
-      "kind": "interface",
-      "category": "productivity",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "shielddns",
-      "name": "ShieldDNS",
-      "version": "1.0.0",
-      "description": "DNS ad-blocking status connector with 5m/15m temporary pause controls and query counter card.",
-      "path": "shielddns",
-      "engine": "native:shielddns",
-      "kind": "interface",
-      "category": "connectivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "aegisbot",
-      "name": "AegisBot",
-      "version": "1.0.0",
-      "description": "Moderation filter, checklist, and bot health connector for automated chat and household workflows.",
-      "path": "aegisbot",
-      "engine": "native:aegisbot",
-      "kind": "interface",
-      "category": "automation",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "dbf-transit",
-      "name": "DBF Transit",
-      "version": "2.0.0",
-      "description": "Self-hosted DBF live departure boards, GPS nearby station discovery, platform alerts, and unified Transit Virtual App provider.",
-      "path": "dbf-transit",
-      "engine": "native:dbf-transit",
-      "kind": "hybrid",
-      "category": "utilities",
-      "virtual_app_id": "transit",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface",
-        "home_shelves",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "bahnvorhersage",
-      "name": "Bahn-Vorhersage",
-      "version": "1.0.0",
-      "description": "Self-hosted Bahn-Vorhersage A-to-B journey planner with ML transfer reliability scores and delay probability distributions inside the unified Transit Virtual App.",
-      "path": "bahnvorhersage",
-      "engine": "native:bahnvorhersage",
-      "kind": "hybrid",
-      "category": "utilities",
-      "virtual_app_id": "transit",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface",
-        "search_provider"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "finance-hub",
-      "name": "Finance Hub",
-      "version": "1.0.0",
-      "description": "Portfolio X-Ray, accounts, cashflow, and savings connector backed by authenticated hub endpoints.",
-      "path": "finance-hub",
-      "engine": "native:finance-hub",
-      "kind": "interface",
-      "category": "finance",
-      "virtual_app_id": "finance",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface",
-        "virtual_app"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "openwrt",
-      "name": "OpenWrt & WoL",
-      "version": "1.0.0",
-      "description": "Router status, LAN/Wi-Fi diagnostics, and one-tap Wake-on-LAN magic packet connector.",
-      "path": "openwrt",
-      "engine": "native:openwrt",
-      "kind": "interface",
-      "category": "connectivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "morphe",
-      "name": "Morphe",
-      "version": "1.0.0",
-      "description": "Android video patcher and client handoff bridge supporting the Video Hub fallback chain.",
-      "path": "morphe",
-      "engine": "native:morphe",
-      "kind": "interface",
-      "category": "media",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "web"
-      ],
-      "platform_capabilities": {
-        "android_tv": "native",
-        "android_phone": "native",
-        "web": "remote_relay"
-      },
-      "companion_requirements": [],
-      "facets": [
-        "connector_interface",
-        "media_provider"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "omniroute",
-      "name": "OmniRoute",
-      "version": "1.0.0",
-      "description": "Configurable LLM routing gateway connector for summarization, fallback chat, and smart launcher suggestions.",
-      "path": "omniroute",
-      "engine": "native:omniroute",
-      "kind": "interface",
-      "category": "ai",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "pwa-apps",
-      "name": "Web Apps (Generic PWA Host)",
-      "version": "1.0.0",
-      "description": "Generic PWA app host installing and launching any web app as a first-class launcher icon or TV tile across all 4 platforms.",
-      "path": "pwa-apps",
-      "engine": "native:pwa-apps",
-      "kind": "system_feature",
-      "category": "apps",
-      "virtual_app_id": "web_apps",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "virtual_app",
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "ambilight-spatial",
-      "name": "Ambilight Spatial",
-      "version": "1.0.0",
-      "description": "Opt-in screen-to-LED spatial color extraction synced to Home Assistant light segments with daily rate budgeting.",
-      "path": "ambilight-spatial",
-      "engine": "native:ambilight-spatial",
-      "kind": "system_feature",
-      "category": "smart_home",
-      "platforms": [
-        "android_tv",
-        "windows"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "eye-care-wellbeing",
-      "name": "Eye Care & Wellbeing",
-      "version": "1.0.0",
-      "description": "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard.",
-      "path": "eye-care-wellbeing",
-      "engine": "native:eye-care-wellbeing",
-      "kind": "system_feature",
-      "category": "wellbeing",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows"
-      ],
-      "facets": [
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "focus-dnd",
-      "name": "Focus & Do Not Disturb",
-      "version": "1.0.0",
-      "description": "Cross-platform Focus/DND schedule with holiday-eve rules, 30m Wind-Down, Smart Scheduled Summary digest, repeat-urgency breakthrough, and Continuity Bus sync across Phone, TV, Desktop, and Web.",
-      "path": "focus-dnd",
-      "engine": "native:focus-dnd",
-      "kind": "system_feature",
-      "category": "wellbeing",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "soundscapes",
-      "name": "Soundscapes",
-      "version": "1.0.0",
-      "description": "Ambient audio generator for focus, rain, cafe, and sleep noise mixes integrated with the Music Hub.",
-      "path": "soundscapes",
-      "engine": "native:soundscapes",
-      "kind": "system_feature",
-      "category": "wellbeing",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "audio_provider",
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "cast-handoff",
-      "name": "Cast & Handoff",
-      "version": "1.0.0",
-      "description": "AES-256-GCM encrypted cross-device Cast receiver/sender, Universal Handoff, NFC tap, and Clipboard Sync.",
-      "path": "cast-handoff",
-      "engine": "native:cast-handoff",
-      "kind": "system_feature",
-      "category": "connectivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "notification-blocker",
-      "name": "Notification Blocker",
-      "version": "1.0.0",
-      "description": "Per-app notification suppression rules, quiet hours, and AI digest routing for Android phones.",
-      "path": "notification-blocker",
-      "engine": "native:notification-blocker",
-      "kind": "system_feature",
-      "category": "wellbeing",
-      "platforms": [
-        "android_phone"
-      ],
-      "facets": [
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "kids-profiles",
-      "name": "Kids Profiles",
-      "version": "1.0.0",
-      "description": "PIN-protected child profiles, app allowlists, screen-time quotas, and Messaging Hub privacy suppression.",
-      "path": "kids-profiles",
-      "engine": "native:kids-profiles",
-      "kind": "system_feature",
-      "category": "system",
-      "platforms": [
-        "android_tv",
-        "android_phone"
-      ],
-      "facets": [
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "omnidesk-peripherals",
-      "name": "OmniDesk & Peripherals",
-      "version": "1.0.0",
-      "description": "Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls.",
-      "path": "omnidesk-peripherals",
-      "engine": "native:omnidesk-peripherals",
-      "kind": "system_feature",
-      "category": "peripherals",
-      "virtual_app_id": "omnidesk",
-      "platforms": [
-        "windows",
-        "web"
-      ],
-      "platform_capabilities": {
-        "windows": "native",
-        "web": "remote_relay"
-      },
-      "companion_requirements": [
-        "local_windows_sidecar"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "switchcraft",
-      "name": "SwitchCraft",
-      "version": "1.0.0",
-      "description": "Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion.",
-      "path": "switchcraft",
-      "engine": "native:switchcraft",
-      "kind": "virtual_app",
-      "category": "packaging",
-      "virtual_app_id": "switchcraft",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "platform_capabilities": {
-        "android_phone": "remote_relay",
-        "windows": "native",
-        "web": "remote_relay"
-      },
-      "companion_requirements": [
-        "local_windows_agent"
-      ],
-      "facets": [
-        "virtual_app",
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "nexscore",
-      "name": "NexScore",
-      "version": "1.0.0",
-      "description": "All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer.",
-      "path": "nexscore",
-      "engine": "native:nexscore",
-      "kind": "virtual_app",
-      "category": "games",
-      "virtual_app_id": "nexscore",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "platform_capabilities": {
-        "android_tv": "native",
-        "android_phone": "native",
-        "windows": "native",
-        "web": "native"
-      },
-      "companion_requirements": [],
-      "facets": [
-        "virtual_app",
-        "home_shelves"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "core_os",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": false,
-      "channel": "stable",
-      "integration_type": "virtual_app",
-      "iot_class": "local_push",
-      "quality_scale": "gold",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-android-os",
-      "name": "Android OS Notifications",
-      "version": "1.0.0",
-      "description": "Normalizes Android StatusBarNotification events into NotificationEnvelope v2 with reply and cross-device dismiss sync.",
-      "path": "source-android-os",
-      "engine": "js:source-android-os",
-      "kind": "notification_source",
-      "category": "system",
-      "platforms": [
-        "android_phone",
-        "android_tv"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-windows-os",
-      "name": "Windows OS Notifications",
-      "version": "1.0.0",
-      "description": "Translates Windows Toast and Action Center notifications into NotificationEnvelope v2 with tag deduplication and dismiss sync.",
-      "path": "source-windows-os",
-      "engine": "js:source-windows-os",
-      "kind": "notification_source",
-      "category": "system",
-      "platforms": [
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-redroid",
-      "name": "Redroid Virtual Notifications",
-      "version": "1.0.0",
-      "description": "Isolated virtual Android (Redroid) notification bridge with per-package mute lists and action/dismiss roundtrips.",
-      "path": "source-redroid",
-      "engine": "js:source-redroid",
-      "kind": "notification_source",
-      "category": "cloud",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-ha-notifications",
-      "name": "Home Assistant Notifications",
-      "version": "1.0.0",
-      "description": "Translates Home Assistant persistent notifications, repair issues, and critical alarms into unified mesh items.",
-      "path": "source-ha-notifications",
-      "engine": "js:source-ha-notifications",
-      "kind": "notification_source",
-      "category": "smart_home",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-wellbeing",
-      "name": "Wellbeing & Eye Care Reminders",
-      "version": "1.0.0",
-      "description": "Delivers screen-time, break, hydration, eye-care, and bedtime reminders through the unified notification mesh.",
-      "path": "source-wellbeing",
-      "engine": "js:source-wellbeing",
-      "kind": "notification_source",
-      "category": "wellbeing",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "source-system-live",
-      "name": "System & Live Updates",
-      "version": "1.0.0",
-      "description": "Publishes OTA/plugin updates, connectivity diagnostics, and ongoing progress items as Live Updates.",
-      "path": "source-system-live",
-      "engine": "js:source-system-live",
-      "kind": "notification_source",
-      "category": "system",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "local_push",
-      "quality_scale": "platinum",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "ha-mydealz-deals",
-      "name": "MyDealz Deals",
-      "version": "1.0.0",
-      "description": "Translates Home Assistant MyDealz sensors into filtered deal alerts with min-temperature and muted-keyword controls.",
-      "path": "ha-mydealz-deals",
-      "engine": "js:ha-mydealz-deals",
-      "kind": "notification_source",
-      "category": "deals",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
       "slug": "ha-foodsharing-alerts",
       "name": "Foodsharing Alerts",
       "version": "1.0.0",
@@ -1573,41 +654,6 @@
       "engine": "js:ha-foodsharing-alerts",
       "kind": "notification_source",
       "category": "community",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_source"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "source",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "quality_score": 97,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "ha-mail-hub-notify",
-      "name": "Mail Hub Notifications",
-      "version": "1.0.0",
-      "description": "Smart email-to-notification translator for HA Mail Hub with thread coalescing, newsletter classification, and keepalive alerts.",
-      "path": "ha-mail-hub-notify",
-      "engine": "js:ha-mail-hub-notify",
-      "kind": "notification_source",
-      "category": "communications",
       "platforms": [
         "android_phone",
         "android_tv",
@@ -1670,14 +716,85 @@
       "computed_quality_scale": "platinum"
     },
     {
-      "slug": "update-source-launcher-ota",
-      "name": "Launcher OTA Updates",
+      "slug": "ha-mail-hub-notify",
+      "name": "Mail Hub Notifications",
       "version": "1.0.0",
-      "description": "Checks and installs Cevlon self-updates from GitHub Releases with SHA-256 verification across Android, Desktop, and Web.",
-      "path": "update-source-launcher-ota",
-      "engine": "native:update-source-launcher-ota",
-      "kind": "update_source",
-      "category": "system_play",
+      "description": "Smart email-to-notification translator for HA Mail Hub with thread coalescing, newsletter classification, and keepalive alerts.",
+      "path": "ha-mail-hub-notify",
+      "engine": "js:ha-mail-hub-notify",
+      "kind": "notification_source",
+      "category": "communications",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "ha-mydealz-deals",
+      "name": "MyDealz Deals",
+      "version": "1.0.0",
+      "description": "Translates Home Assistant MyDealz sensors into filtered deal alerts with min-temperature and muted-keyword controls.",
+      "path": "ha-mydealz-deals",
+      "engine": "js:ha-mydealz-deals",
+      "kind": "notification_source",
+      "category": "deals",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "hermes-ai",
+      "name": "Hermes AI",
+      "version": "1.0.0",
+      "description": "AI command center with chat threads, Agora council, hybrid RAG memory, news briefings, and smart queue control.",
+      "path": "hermes-ai",
+      "engine": "native:hermes-ai",
+      "kind": "hybrid",
+      "category": "ai",
+      "virtual_app_id": "hermes",
       "platforms": [
         "android_tv",
         "android_phone",
@@ -1685,7 +802,1148 @@
         "web"
       ],
       "facets": [
-        "update_source"
+        "virtual_app",
+        "home_shelves",
+        "connector_interface",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "homeassistant",
+      "name": "Home Assistant",
+      "version": "1.0.0",
+      "description": "Smart home dashboard, MQTT discovery bridge, and LAN/VPN companion remote integration.",
+      "path": "homeassistant",
+      "engine": "native:homeassistant",
+      "kind": "hybrid",
+      "category": "smart_home",
+      "virtual_app_id": "home",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "integrations-hub",
+      "name": "Integrations Hub",
+      "version": "1.0.0",
+      "description": "Unified dashboard aggregating status cards and quick actions from all installed interface connector plugins.",
+      "path": "integrations-hub",
+      "engine": "native:integrations-hub",
+      "kind": "virtual_app",
+      "category": "connectivity",
+      "virtual_app_id": "integrations",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "jellyfin",
+      "name": "Jellyfin & Emby",
+      "version": "1.0.0",
+      "description": "Native V3 libmpv Cinema client with multi-server Jellyfin and Emby vault, Live TV EPG, offline sync, and HDR/DV.",
+      "path": "jellyfin",
+      "engine": "native:cinema",
+      "kind": "hybrid",
+      "category": "media",
+      "virtual_app_id": "media",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "media_provider",
+        "audio_provider",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "kids-profiles",
+      "name": "Kids Profiles",
+      "version": "1.0.0",
+      "description": "PIN-protected child profiles, app allowlists, screen-time quotas, and Messaging Hub privacy suppression.",
+      "path": "kids-profiles",
+      "engine": "native:kids-profiles",
+      "kind": "system_feature",
+      "category": "system",
+      "platforms": [
+        "android_tv",
+        "android_phone"
+      ],
+      "facets": [
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "media-hub",
+      "name": "Media Hub",
+      "version": "1.0.0",
+      "description": "Native multi-provider Music Hub (Spotify, YouTube Music, SoundCloud, Radio, synced lyrics, SponsorBlock).",
+      "path": "media-hub",
+      "engine": "native:media-hub",
+      "kind": "hybrid",
+      "category": "media",
+      "virtual_app_id": "music",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "audio_provider",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "messaging-hub",
+      "name": "Messaging Hub",
+      "version": "1.0.0",
+      "description": "Unified WhatsApp, Telegram, and Signal inbox with inline reply, privacy blur, Kids-profile blocking, and optional TDLib mode.",
+      "path": "messaging-hub",
+      "engine": "native:messaging-hub",
+      "kind": "hybrid",
+      "category": "communications",
+      "virtual_app_id": "messages",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "morphe",
+      "name": "Morphe",
+      "version": "1.0.0",
+      "description": "Android video patcher and client handoff bridge supporting the Video Hub fallback chain.",
+      "path": "morphe",
+      "engine": "native:morphe",
+      "kind": "interface",
+      "category": "media",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "web"
+      ],
+      "platform_capabilities": {
+        "android_tv": "native",
+        "android_phone": "native",
+        "web": "remote_relay"
+      },
+      "companion_requirements": [],
+      "facets": [
+        "connector_interface",
+        "media_provider"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "mqtt-bridge",
+      "name": "MQTT Bridge",
+      "version": "1.0.0",
+      "description": "Home Assistant MQTT Auto-Discovery publisher exposing device sensors, switches, and media controls.",
+      "path": "mqtt-bridge",
+      "engine": "native:mqtt-bridge",
+      "kind": "interface",
+      "category": "smart_home",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "nexscore",
+      "name": "NexScore",
+      "version": "1.0.0",
+      "description": "All-in-one tabletop scoreboards (incl. Volleyball DVV/BVV/Beach PDF reports), AI-bot digital card games, party decks, Sudoku campaign, and 5-digit Hub multiplayer.",
+      "path": "nexscore",
+      "engine": "native:nexscore",
+      "kind": "virtual_app",
+      "category": "games",
+      "virtual_app_id": "nexscore",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "platform_capabilities": {
+        "android_tv": "native",
+        "android_phone": "native",
+        "windows": "native",
+        "web": "native"
+      },
+      "companion_requirements": [],
+      "facets": [
+        "virtual_app",
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "core_os",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": false,
+      "channel": "stable",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "nextcloud",
+      "name": "Nextcloud",
+      "version": "1.0.0",
+      "description": "Nextcloud OCS server health, recent activity card, and share-link helper (sandboxed JS).",
+      "path": "nextcloud",
+      "engine": "js:nextcloud",
+      "kind": "interface",
+      "category": "infrastructure",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "noise-janitor-digest",
+      "name": "Noise Janitor & Digest",
+      "path": "noise-janitor-digest",
+      "version": "1.0.0",
+      "category": "wellbeing",
+      "kind": "autonomous_assistant",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_assistant"
+      ],
+      "default_enabled": true,
+      "availability": "default_on",
+      "removable": true,
+      "core_protected": false,
+      "description": "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d and builds an adaptive AI Digest.",
+      "engine": "js:noise-janitor-digest",
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "notification-blocker",
+      "name": "Notification Blocker",
+      "version": "1.0.0",
+      "description": "Per-app notification suppression rules, quiet hours, and AI digest routing for Android phones.",
+      "path": "notification-blocker",
+      "engine": "native:notification-blocker",
+      "kind": "system_feature",
+      "category": "wellbeing",
+      "platforms": [
+        "android_phone"
+      ],
+      "facets": [
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "oidc-account-sync",
+      "name": "OIDC Account Sync",
+      "version": "1.0.0",
+      "description": "Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk.",
+      "path": "oidc-account-sync",
+      "engine": "native:oidc-account-sync",
+      "kind": "system_feature",
+      "category": "connectivity",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "omnidesk-peripherals",
+      "name": "OmniDesk & Peripherals",
+      "version": "1.0.0",
+      "description": "Windows desktop workspace automation, XInput controller mapping, display profile switcher, and peripheral controls.",
+      "path": "omnidesk-peripherals",
+      "engine": "native:omnidesk-peripherals",
+      "kind": "system_feature",
+      "category": "peripherals",
+      "virtual_app_id": "omnidesk",
+      "platforms": [
+        "windows",
+        "web"
+      ],
+      "platform_capabilities": {
+        "windows": "native",
+        "web": "remote_relay"
+      },
+      "companion_requirements": [
+        "local_windows_sidecar"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "omniroute",
+      "name": "OmniRoute",
+      "version": "1.0.0",
+      "description": "Configurable LLM routing gateway connector for summarization, fallback chat, and smart launcher suggestions.",
+      "path": "omniroute",
+      "engine": "native:omniroute",
+      "kind": "interface",
+      "category": "ai",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "openwrt",
+      "name": "OpenWrt & WoL",
+      "version": "1.0.0",
+      "description": "Router status, LAN/Wi-Fi diagnostics, and one-tap Wake-on-LAN magic packet connector.",
+      "path": "openwrt",
+      "engine": "native:openwrt",
+      "kind": "interface",
+      "category": "connectivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "otp-parcel-extractor",
+      "name": "OTP & Parcel Extractor",
+      "path": "otp-parcel-extractor",
+      "version": "1.0.0",
+      "category": "assistant",
+      "kind": "autonomous_assistant",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_assistant"
+      ],
+      "default_enabled": true,
+      "availability": "default_on",
+      "removable": true,
+      "core_protected": false,
+      "description": "Extracts 2FA/OTP codes for active device clipboard and promotes parcel/flight updates to Live Updates.",
+      "engine": "js:otp-parcel-extractor",
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "paperless",
+      "name": "Paperless-ngx",
+      "version": "1.0.0",
+      "description": "OCR document archive search, upload connector, and OS Share Sheet target for PDFs and images.",
+      "path": "paperless",
+      "engine": "native:paperless",
+      "kind": "interface",
+      "category": "productivity",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "phone-link",
+      "name": "Phone Link",
+      "version": "1.0.0",
+      "description": "Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core.",
+      "path": "phone-link",
+      "engine": "native:phone-link",
+      "kind": "system_feature",
+      "category": "connectivity",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "private-dns",
+      "name": "Private DNS",
+      "version": "1.0.0",
+      "description": "Automated DNS-over-TLS switcher reacting to SSID, VPN state, and metered networks with Quick Settings tile.",
+      "path": "private-dns",
+      "engine": "native:private-dns",
+      "kind": "hybrid",
+      "category": "connectivity",
+      "virtual_app_id": "private_dns",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "profiles",
+      "name": "Profiles & Access",
+      "version": "1.0.0",
+      "description": "Core multi-profile, child allowlist, PBKDF2 PIN lockout, and startup session manager backed by profiles-core.",
+      "path": "profiles",
+      "engine": "native:profiles",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "pwa-apps",
+      "name": "Web Apps (Generic PWA Host)",
+      "version": "1.0.0",
+      "description": "Generic PWA app host installing and launching any web app as a first-class launcher icon or TV tile across all 4 platforms.",
+      "path": "pwa-apps",
+      "engine": "native:pwa-apps",
+      "kind": "system_feature",
+      "category": "apps",
+      "virtual_app_id": "web_apps",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "radio-lyrics",
+      "name": "Radio & Synchronized Lyrics",
+      "version": "1.0.0",
+      "description": "Internal favorites store for internet radio stations and active synchronized lyrics provider selection.",
+      "path": "radio-lyrics",
+      "engine": "native:radio-lyrics",
+      "kind": "system_feature",
+      "category": "media",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "routines",
+      "name": "Routine Studio",
+      "version": "1.0.0",
+      "description": "Visual schedule builder for smart home routines, Quick Settings triggers, and multi-device scenes.",
+      "path": "routines",
+      "engine": "native:routines",
+      "kind": "virtual_app",
+      "category": "smart_home",
+      "virtual_app_id": "routines",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "scrum-board",
+      "name": "Scrum Board & Kanban",
+      "version": "1.0.0",
+      "description": "Internal Kanban sprint board and task management engine synchronized across Cevlon Hub and companion apps.",
+      "path": "scrum-board",
+      "engine": "native:scrum-board",
+      "kind": "system_feature",
+      "category": "productivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "search-source-google",
+      "name": "Google Search & In-App Deep Search",
+      "version": "1.0.0",
+      "description": "Companion search-source plugin providing Google Web Search, Autocomplete (arrow-to-fill), Google Lens, Voice Search, AI Mode, and In-App Deep Search chips.",
+      "path": "search-source-google",
+      "engine": "native:search-source-google",
+      "kind": "search_source",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "cloud_polling",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 95,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "search-source-instant-answers",
+      "name": "Instant Answers & Converters",
+      "version": "1.0.0",
+      "description": "Companion search-source plugin providing Calculator, Unit/FX Converter, Open-Meteo Weather, Frankfurter live FX, Free Dictionary, World Clock, and Direct URL open with 15-minute caching and offline fallbacks.",
+      "path": "search-source-instant-answers",
+      "engine": "native:search-source-instant-answers",
+      "kind": "search_source",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "cloud_polling",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 95,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "search-source-local-files",
+      "name": "Local Files, Calendar & System Settings",
+      "version": "1.0.0",
+      "description": "Companion search-source plugin indexing local device files & Downloads, upcoming calendar events, and granular OS system settings deep-links.",
+      "path": "search-source-local-files",
+      "engine": "native:search-source-local-files",
+      "kind": "search_source",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows"
+      ],
+      "facets": [
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 95,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "seerr",
+      "name": "Seerr",
+      "version": "1.0.0",
+      "description": "Discover movies and series with 1-click and advanced 4K or per-season requests tied to connected libraries.",
+      "path": "seerr",
+      "engine": "native:seerr",
+      "kind": "virtual_app",
+      "category": "media",
+      "virtual_app_id": "media",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "media_provider",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "shared-sessions",
+      "name": "Shared Sessions & Guest Links",
+      "version": "1.0.0",
+      "description": "Time-limited guest invite links and shared listening or viewing sessions managed centrally by Cevlon Hub.",
+      "path": "shared-sessions",
+      "engine": "native:shared-sessions",
+      "kind": "system_feature",
+      "category": "system",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "shielddns",
+      "name": "ShieldDNS",
+      "version": "1.0.0",
+      "description": "DNS ad-blocking status connector with 5m/15m temporary pause controls and query counter card.",
+      "path": "shielddns",
+      "engine": "native:shielddns",
+      "kind": "interface",
+      "category": "connectivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "shorts-hub",
+      "name": "Shorts Hub",
+      "version": "1.0.0",
+      "description": "Native vertical feed for Shorts, Reels, and TikTok with configurable focus limits and wellbeing guardrails.",
+      "path": "shorts-hub",
+      "engine": "native:shorts-hub",
+      "kind": "virtual_app",
+      "category": "media",
+      "virtual_app_id": "shorts",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "media_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "smart-reply-drafter",
+      "name": "Smart Reply Drafter",
+      "path": "smart-reply-drafter",
+      "version": "1.0.0",
+      "category": "assistant",
+      "kind": "autonomous_assistant",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_assistant"
+      ],
+      "default_enabled": true,
+      "availability": "default_on",
+      "removable": true,
+      "core_protected": false,
+      "description": "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends.",
+      "engine": "js:smart-reply-drafter",
+      "builtin": true,
+      "integration_type": "assistant",
+      "iot_class": "calculated",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "smtp-outbound",
+      "name": "SMTP Outbound",
+      "version": "1.0.0",
+      "description": "Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts and digests.",
+      "path": "smtp-outbound",
+      "engine": "native:smtp-outbound",
+      "kind": "interface",
+      "category": "notifications",
+      "integration_type": "service",
+      "iot_class": "cloud_push",
+      "quality_scale": "gold",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "soundscapes",
+      "name": "Soundscapes",
+      "version": "1.0.0",
+      "description": "Ambient audio generator for focus, rain, cafe, and sleep noise mixes integrated with the Music Hub.",
+      "path": "soundscapes",
+      "engine": "native:soundscapes",
+      "kind": "system_feature",
+      "category": "wellbeing",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "audio_provider",
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "source-android-os",
+      "name": "Android OS Notifications",
+      "version": "1.0.0",
+      "description": "Normalizes Android StatusBarNotification events into NotificationEnvelope v2 with reply and cross-device dismiss sync.",
+      "path": "source-android-os",
+      "engine": "js:source-android-os",
+      "kind": "notification_source",
+      "category": "system",
+      "platforms": [
+        "android_phone",
+        "android_tv"
+      ],
+      "facets": [
+        "notification_source"
       ],
       "builtin": true,
       "default_enabled": true,
@@ -1698,9 +1956,436 @@
       "core_protected": false,
       "removable": true,
       "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "source-ha-notifications",
+      "name": "Home Assistant Notifications",
+      "version": "1.0.0",
+      "description": "Translates Home Assistant persistent notifications, repair issues, and critical alarms into unified mesh items.",
+      "path": "source-ha-notifications",
+      "engine": "js:source-ha-notifications",
+      "kind": "notification_source",
+      "category": "smart_home",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "source-redroid",
+      "name": "Redroid Virtual Notifications",
+      "version": "1.0.0",
+      "description": "Isolated virtual Android (Redroid) notification bridge with per-package mute lists and action/dismiss roundtrips.",
+      "path": "source-redroid",
+      "engine": "js:source-redroid",
+      "kind": "notification_source",
+      "category": "cloud",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "source-system-live",
+      "name": "System & Live Updates",
+      "version": "1.0.0",
+      "description": "Publishes OTA/plugin updates, connectivity diagnostics, and ongoing progress items as Live Updates.",
+      "path": "source-system-live",
+      "engine": "js:source-system-live",
+      "kind": "notification_source",
+      "category": "system",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "source-wellbeing",
+      "name": "Wellbeing & Eye Care Reminders",
+      "version": "1.0.0",
+      "description": "Delivers screen-time, break, hydration, eye-care, and bedtime reminders through the unified notification mesh.",
+      "path": "source-wellbeing",
+      "engine": "js:source-wellbeing",
+      "kind": "notification_source",
+      "category": "wellbeing",
+      "platforms": [
+        "android_phone",
+        "android_tv",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "source-windows-os",
+      "name": "Windows OS Notifications",
+      "version": "1.0.0",
+      "description": "Translates Windows Toast and Action Center notifications into NotificationEnvelope v2 with tag deduplication and dismiss sync.",
+      "path": "source-windows-os",
+      "engine": "js:source-windows-os",
+      "kind": "notification_source",
+      "category": "system",
+      "platforms": [
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "notification_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "source",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "streaming-hub",
+      "name": "Streaming Hub",
+      "version": "1.0.0",
+      "description": "Unified hub for Disney+, Prime Video, and Netflix with Watch Next integration, MediaSession continuity, and TMDB discovery.",
+      "path": "streaming-hub",
+      "engine": "native:streaming-hub",
+      "kind": "hybrid",
+      "category": "media",
+      "virtual_app_id": "media",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "media_provider",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "switchcraft",
+      "name": "SwitchCraft",
+      "version": "1.0.0",
+      "description": "Windows installer analysis, silent-switch discovery, Intune packaging, and VirusTotal scanning companion.",
+      "path": "switchcraft",
+      "engine": "native:switchcraft",
+      "kind": "virtual_app",
+      "category": "packaging",
+      "virtual_app_id": "switchcraft",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "platform_capabilities": {
+        "android_phone": "remote_relay",
+        "windows": "native",
+        "web": "remote_relay"
+      },
+      "companion_requirements": [
+        "local_windows_agent"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 97,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "tailscale",
+      "name": "Tailscale",
+      "version": "1.0.0",
+      "description": "Mesh VPN status monitor, peer overview, exit-node indicator, and on-demand toggle connector.",
+      "path": "tailscale",
+      "engine": "native:tailscale",
+      "kind": "interface",
+      "category": "connectivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "themes",
+      "name": "Themes & Palettes",
+      "version": "1.0.0",
+      "description": "Centralized theme palette engine supporting built-in presets (Midnight, Graphite, Warm) and importable/exportable JSON palettes.",
+      "path": "themes",
+      "engine": "native:themes",
+      "kind": "system_feature",
+      "category": "personalization",
       "integration_type": "core_system",
-      "iot_class": "local_polling",
+      "iot_class": "local_push",
       "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "timers-alarms",
+      "name": "Timers & Alarms",
+      "version": "1.0.0",
+      "description": "Unified household timers and recurring alarms controller backed by Cevlon Hub persistent storage.",
+      "path": "timers-alarms",
+      "engine": "native:timers-alarms",
+      "kind": "system_feature",
+      "category": "productivity",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal"
+    },
+    {
+      "slug": "tv-remote",
+      "name": "TV Remote",
+      "version": "1.0.0",
+      "description": "Dual-transport TV remote over companion WebSocket and Wireless ADB with D-pad, touchpad, keyboard, and app launcher.",
+      "path": "tv-remote",
+      "engine": "native:tv-remote",
+      "kind": "virtual_app",
+      "category": "control",
+      "virtual_app_id": "remote",
+      "platforms": [
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "tv-studio",
+      "name": "TV Studio",
+      "version": "1.0.0",
+      "description": "10-foot home layout builder with validated presets (minimal, media, smart_home, kids) backed by tv-shell-core.",
+      "path": "tv-studio",
+      "engine": "native:tv-studio",
+      "kind": "system_feature",
+      "category": "personalization",
+      "integration_type": "core_system",
+      "iot_class": "local_push",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "windows"
+      ],
+      "facets": [
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "universal-search",
+      "name": "Universal Search",
+      "version": "2.0.0",
+      "description": "Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins.",
+      "path": "universal-search",
+      "engine": "native:universal-search",
+      "kind": "system_feature",
+      "category": "system",
+      "integration_type": "core_system",
+      "iot_class": "calculated",
+      "quality_scale": "internal",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
       "quality_score": 100,
       "computed_quality_scale": "internal"
     },
@@ -1738,41 +2423,6 @@
       "computed_quality_scale": "internal"
     },
     {
-      "slug": "update-source-launcher-plugins",
-      "name": "Launcher & Audio Plugins",
-      "version": "1.0.0",
-      "description": "Tracks updates for installed Cevlon plugins, Media Hub server extensions, and audio providers.",
-      "path": "update-source-launcher-plugins",
-      "engine": "native:update-source-launcher-plugins",
-      "kind": "update_source",
-      "category": "plugins",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "update_source"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "availability": "default_on",
-      "preset_defaults": {
-        "minimal_standalone": true,
-        "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "core_system",
-      "iot_class": "calculated",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
       "slug": "update-source-apps",
       "name": "Apps & Stores Updater",
       "version": "1.0.0",
@@ -1796,40 +2446,6 @@
       "preset_defaults": {
         "minimal_standalone": true,
         "default": true,
-        "faserf_default": true
-      },
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "integration_type": "core_system",
-      "iot_class": "local_polling",
-      "quality_scale": "internal",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "update-source-morphe",
-      "name": "Morphe Updates",
-      "version": "1.0.0",
-      "description": "Tracks Morphe Manager, MicroG RE, and Morphe Portal patched APKs with one-tap server rebuild action.",
-      "path": "update-source-morphe",
-      "engine": "native:update-source-morphe",
-      "kind": "update_source",
-      "category": "morphe",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "web"
-      ],
-      "facets": [
-        "update_source"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
         "faserf_default": true
       },
       "core_protected": false,
@@ -1912,131 +2528,153 @@
       "computed_quality_scale": "internal"
     },
     {
-      "slug": "action-loop-assistant",
-      "name": "Action Loop Assistant",
-      "path": "action-loop-assistant",
+      "slug": "update-source-launcher-ota",
+      "name": "Launcher OTA Updates",
       "version": "1.0.0",
-      "category": "assistant",
-      "kind": "autonomous_assistant",
+      "description": "Checks and installs Cevlon self-updates from GitHub Releases with SHA-256 verification across Android, Desktop, and Web.",
+      "path": "update-source-launcher-ota",
+      "engine": "native:update-source-launcher-ota",
+      "kind": "update_source",
+      "category": "system_play",
       "platforms": [
-        "android_phone",
         "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_assistant"
-      ],
-      "default_enabled": true,
-      "availability": "default_on",
-      "removable": true,
-      "core_protected": false,
-      "description": "Extracts follow-ups, deadlines, and appointments from notifications and suggests safe autonomous routines.",
-      "engine": "js:action-loop-assistant",
-      "builtin": true,
-      "integration_type": "assistant",
-      "iot_class": "calculated",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "noise-janitor-digest",
-      "name": "Noise Janitor & Digest",
-      "path": "noise-janitor-digest",
-      "version": "1.0.0",
-      "category": "wellbeing",
-      "kind": "autonomous_assistant",
-      "platforms": [
-        "android_phone",
-        "android_tv",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_assistant"
-      ],
-      "default_enabled": true,
-      "availability": "default_on",
-      "removable": true,
-      "core_protected": false,
-      "description": "PG18 learned soft-dismisser that routes noisy alerts to Dismissed 7d and builds an adaptive AI Digest.",
-      "engine": "js:noise-janitor-digest",
-      "builtin": true,
-      "integration_type": "assistant",
-      "iot_class": "calculated",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "otp-parcel-extractor",
-      "name": "OTP & Parcel Extractor",
-      "path": "otp-parcel-extractor",
-      "version": "1.0.0",
-      "category": "assistant",
-      "kind": "autonomous_assistant",
-      "platforms": [
         "android_phone",
         "windows",
         "web"
       ],
       "facets": [
-        "notification_assistant"
+        "update_source"
       ],
+      "builtin": true,
       "default_enabled": true,
       "availability": "default_on",
-      "removable": true,
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
       "core_protected": false,
-      "description": "Extracts 2FA/OTP codes for active device clipboard and promotes parcel/flight updates to Live Updates.",
-      "engine": "js:otp-parcel-extractor",
-      "builtin": true,
-      "integration_type": "assistant",
-      "iot_class": "calculated",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "smart-reply-drafter",
-      "name": "Smart Reply Drafter",
-      "path": "smart-reply-drafter",
-      "version": "1.0.0",
-      "category": "assistant",
-      "kind": "autonomous_assistant",
-      "platforms": [
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "notification_assistant"
-      ],
-      "default_enabled": true,
-      "availability": "default_on",
       "removable": true,
-      "core_protected": false,
-      "description": "Context-aware reply drafter for substantive messaging notifications (>3 words). Never auto-sends.",
-      "engine": "js:smart-reply-drafter",
-      "builtin": true,
-      "integration_type": "assistant",
-      "iot_class": "calculated",
-      "quality_scale": "platinum",
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "backup",
-      "name": "Backup & Restore",
-      "version": "1.0.0",
-      "description": "Core encrypted backup and restore system plugin managing launcher archives, Hub snapshots, exclusions, and integrity verification.",
-      "path": "backup",
-      "engine": "native:backup",
-      "kind": "system_feature",
-      "category": "system",
+      "channel": "stable",
       "integration_type": "core_system",
-      "iot_class": "local_push",
+      "iot_class": "local_polling",
       "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "update-source-launcher-plugins",
+      "name": "Launcher & Audio Plugins",
+      "version": "1.0.0",
+      "description": "Tracks updates for installed Cevlon plugins, Media Hub server extensions, and audio providers.",
+      "path": "update-source-launcher-plugins",
+      "engine": "native:update-source-launcher-plugins",
+      "kind": "update_source",
+      "category": "plugins",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "update_source"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "availability": "default_on",
+      "preset_defaults": {
+        "minimal_standalone": true,
+        "default": true,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "calculated",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "update-source-morphe",
+      "name": "Morphe Updates",
+      "version": "1.0.0",
+      "description": "Tracks Morphe Manager, MicroG RE, and Morphe Portal patched APKs with one-tap server rebuild action.",
+      "path": "update-source-morphe",
+      "engine": "native:update-source-morphe",
+      "kind": "update_source",
+      "category": "morphe",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "web"
+      ],
+      "facets": [
+        "update_source"
+      ],
+      "builtin": true,
+      "default_enabled": false,
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": true
+      },
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "updates-hub",
+      "name": "Updates Hub",
+      "version": "1.0.0",
+      "description": "Central update tracker for launcher releases, installed plugins, audio extensions, and fleet devices.",
+      "path": "updates-hub",
+      "engine": "native:updates-hub",
+      "kind": "virtual_app",
+      "category": "system",
+      "virtual_app_id": "updates",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "home_shelves"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "core_system",
+      "iot_class": "local_polling",
+      "quality_scale": "internal",
+      "quality_score": 100,
+      "computed_quality_scale": "internal"
+    },
+    {
+      "slug": "vaultwarden",
+      "name": "Vaultwarden",
+      "version": "1.0.0",
+      "description": "Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access).",
+      "path": "vaultwarden",
+      "engine": "js:vaultwarden",
+      "kind": "interface",
+      "category": "connectivity",
+      "integration_type": "service",
+      "iot_class": "cloud_polling",
+      "quality_scale": "gold",
       "platforms": [
         "android_tv",
         "android_phone",
@@ -2047,26 +2685,29 @@
         "connector_interface"
       ],
       "builtin": true,
-      "default_enabled": true,
-      "core_protected": true,
-      "removable": false,
+      "default_enabled": false,
+      "core_protected": false,
+      "removable": true,
       "channel": "stable",
-      "availability": "core_os",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
+      "availability": "opt_in",
+      "preset_defaults": {
+        "minimal_standalone": false,
+        "default": false,
+        "faserf_default": false
+      },
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
-      "slug": "diagnostics",
-      "name": "Diagnostics & Repairs",
+      "slug": "video-hub",
+      "name": "Video Hub",
       "version": "1.0.0",
-      "description": "Core system health, diagnostics bundle collection, and repairs registry mirroring Home Assistant system health and repairs.",
-      "path": "diagnostics",
-      "engine": "native:diagnostics",
-      "kind": "system_feature",
-      "category": "system",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
+      "description": "4-tier Video Bridge (SmartTube, Morphe YT, ReVanced YT, Official YT) with TV preview channels and signed-in search.",
+      "path": "video-hub",
+      "engine": "native:video-hub",
+      "kind": "hybrid",
+      "category": "media",
+      "virtual_app_id": "media",
       "platforms": [
         "android_tv",
         "android_phone",
@@ -2074,36 +2715,9 @@
         "web"
       ],
       "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": true,
-      "removable": false,
-      "channel": "stable",
-      "availability": "core_os",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "universal-search",
-      "name": "Universal Search",
-      "version": "1.0.0",
-      "description": "Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins.",
-      "path": "universal-search",
-      "engine": "native:universal-search",
-      "kind": "system_feature",
-      "category": "system",
-      "integration_type": "core_system",
-      "iot_class": "calculated",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
+        "virtual_app",
+        "home_shelves",
+        "media_provider",
         "search_provider"
       ],
       "builtin": true,
@@ -2112,8 +2726,43 @@
       "removable": true,
       "channel": "stable",
       "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
+      "integration_type": "hub",
+      "iot_class": "local_push",
+      "quality_scale": "platinum",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "virtual-android",
+      "name": "Cloud Phone",
+      "version": "1.0.0",
+      "description": "Opt-in remote virtual Android screen stream, app launcher, and notification bridge across devices.",
+      "path": "virtual-android",
+      "engine": "native:virtual-android",
+      "kind": "virtual_app",
+      "category": "cloud",
+      "virtual_app_id": "cloud_phone",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "virtual_app",
+      "iot_class": "local_push",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
     },
     {
       "slug": "wallpaper-screensaver",
@@ -2131,66 +2780,6 @@
         "android_tv",
         "android_phone",
         "windows"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "themes",
-      "name": "Themes & Palettes",
-      "version": "1.0.0",
-      "description": "Centralized theme palette engine supporting built-in presets (Midnight, Graphite, Warm) and importable/exportable JSON palettes.",
-      "path": "themes",
-      "engine": "native:themes",
-      "kind": "system_feature",
-      "category": "personalization",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "profiles",
-      "name": "Profiles & Access",
-      "version": "1.0.0",
-      "description": "Core multi-profile, child allowlist, PBKDF2 PIN lockout, and startup session manager backed by profiles-core.",
-      "path": "profiles",
-      "engine": "native:profiles",
-      "kind": "system_feature",
-      "category": "system",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
       ],
       "facets": [
         "connector_interface"
@@ -2235,93 +2824,6 @@
       "computed_quality_scale": "internal"
     },
     {
-      "slug": "phone-link",
-      "name": "Phone Link",
-      "version": "1.0.0",
-      "description": "Encrypted LAN & Hub phone companion bridge for notifications, clipboard, ring/locate, media controls, and screen streaming backed by phone-link-core.",
-      "path": "phone-link",
-      "engine": "native:phone-link",
-      "kind": "system_feature",
-      "category": "connectivity",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "oidc-account-sync",
-      "name": "OIDC Account Sync",
-      "version": "1.0.0",
-      "description": "Centralized SSO account-link health tracker and token synchronization plugin backed by faserf-addon-sdk.",
-      "path": "oidc-account-sync",
-      "engine": "native:oidc-account-sync",
-      "kind": "system_feature",
-      "category": "connectivity",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
-      "slug": "tv-studio",
-      "name": "TV Studio",
-      "version": "1.0.0",
-      "description": "10-foot home layout builder with validated presets (minimal, media, smart_home, kids) backed by tv-shell-core.",
-      "path": "tv-studio",
-      "engine": "native:tv-studio",
-      "kind": "system_feature",
-      "category": "personalization",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal",
-      "platforms": [
-        "android_tv",
-        "windows"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "quality_score": 100,
-      "computed_quality_scale": "internal"
-    },
-    {
       "slug": "webhook-generic",
       "name": "Generic Webhook",
       "version": "1.0.0",
@@ -2332,251 +2834,6 @@
       "category": "automation",
       "integration_type": "service",
       "iot_class": "cloud_push",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "smtp-outbound",
-      "name": "SMTP Outbound",
-      "version": "1.0.0",
-      "description": "Outbound SMTP email connector (STARTTLS/SSL) for workflow alerts and digests.",
-      "path": "smtp-outbound",
-      "engine": "native:smtp-outbound",
-      "kind": "interface",
-      "category": "notifications",
-      "integration_type": "service",
-      "iot_class": "cloud_push",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "chat-webhooks",
-      "name": "Chat Webhooks",
-      "version": "1.0.0",
-      "description": "Unified alert webhook connector for Discord, Slack, Microsoft Teams, and Mattermost.",
-      "path": "chat-webhooks",
-      "engine": "native:chat-webhooks",
-      "kind": "interface",
-      "category": "notifications",
-      "integration_type": "service",
-      "iot_class": "cloud_push",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "docker-host",
-      "name": "Docker Host",
-      "version": "1.0.0",
-      "description": "Monitor container health and trigger allowlisted restarts via local Docker socket or HTTPS API.",
-      "path": "docker-host",
-      "engine": "native:docker-host",
-      "kind": "interface",
-      "category": "infrastructure",
-      "integration_type": "service",
-      "iot_class": "local_polling",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "cloudflare",
-      "name": "Cloudflare",
-      "version": "1.0.0",
-      "description": "Manage Cloudflare zones, DNS records, cache purges, and tunnel health via v4 REST API.",
-      "path": "cloudflare",
-      "engine": "native:cloudflare",
-      "kind": "interface",
-      "category": "infrastructure",
-      "integration_type": "service",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "nextcloud",
-      "name": "Nextcloud",
-      "version": "1.0.0",
-      "description": "Nextcloud OCS server health, recent activity card, and share-link helper (sandboxed JS).",
-      "path": "nextcloud",
-      "engine": "js:nextcloud",
-      "kind": "interface",
-      "category": "infrastructure",
-      "integration_type": "service",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "vaultwarden",
-      "name": "Vaultwarden",
-      "version": "1.0.0",
-      "description": "Vaultwarden /alive health monitor and organization sync trigger (zero vault secret access).",
-      "path": "vaultwarden",
-      "engine": "js:vaultwarden",
-      "kind": "interface",
-      "category": "connectivity",
-      "integration_type": "service",
-      "iot_class": "cloud_polling",
-      "quality_scale": "gold",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": false,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "opt_in",
-      "preset_defaults": {
-        "minimal_standalone": false,
-        "default": false,
-        "faserf_default": false
-      },
-      "quality_score": 96,
-      "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "calendar-sync",
-      "name": "Calendar Sync",
-      "version": "1.0.0",
-      "description": "CalDAV/ICS upcoming events connector card and manual sync trigger (sandboxed JS).",
-      "path": "calendar-sync",
-      "engine": "js:calendar-sync",
-      "kind": "interface",
-      "category": "productivity",
-      "integration_type": "service",
-      "iot_class": "cloud_polling",
       "quality_scale": "gold",
       "platforms": [
         "android_tv",
@@ -2636,174 +2893,6 @@
       },
       "quality_score": 96,
       "computed_quality_scale": "platinum"
-    },
-    {
-      "slug": "scrum-board",
-      "name": "Scrum Board & Kanban",
-      "version": "1.0.0",
-      "description": "Internal Kanban sprint board and task management engine synchronized across Cevlon Hub and companion apps.",
-      "path": "scrum-board",
-      "engine": "native:scrum-board",
-      "kind": "system_feature",
-      "category": "productivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
-    },
-    {
-      "slug": "timers-alarms",
-      "name": "Timers & Alarms",
-      "version": "1.0.0",
-      "description": "Unified household timers and recurring alarms controller backed by Cevlon Hub persistent storage.",
-      "path": "timers-alarms",
-      "engine": "native:timers-alarms",
-      "kind": "system_feature",
-      "category": "productivity",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
-    },
-    {
-      "slug": "device-mesh",
-      "name": "Device Mesh & Presence",
-      "version": "1.0.0",
-      "description": "Internal peer registry, heartbeat tracker, and local presence coordinator for Cevlon devices.",
-      "path": "device-mesh",
-      "engine": "native:device-mesh",
-      "kind": "system_feature",
-      "category": "system",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
-    },
-    {
-      "slug": "shared-sessions",
-      "name": "Shared Sessions & Guest Links",
-      "version": "1.0.0",
-      "description": "Time-limited guest invite links and shared listening or viewing sessions managed centrally by Cevlon Hub.",
-      "path": "shared-sessions",
-      "engine": "native:shared-sessions",
-      "kind": "system_feature",
-      "category": "system",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
-    },
-    {
-      "slug": "radio-lyrics",
-      "name": "Radio & Synchronized Lyrics",
-      "version": "1.0.0",
-      "description": "Internal favorites store for internet radio stations and active synchronized lyrics provider selection.",
-      "path": "radio-lyrics",
-      "engine": "native:radio-lyrics",
-      "kind": "system_feature",
-      "category": "media",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
-    },
-    {
-      "slug": "companion-adb",
-      "name": "Companion & Wireless ADB Bridge",
-      "version": "1.0.0",
-      "description": "Registry and remote-key action bridge for paired Android TV and phone devices using Wireless ADB.",
-      "path": "companion-adb",
-      "engine": "native:companion-adb",
-      "kind": "system_feature",
-      "category": "system",
-      "platforms": [
-        "android_tv",
-        "android_phone",
-        "windows",
-        "web"
-      ],
-      "facets": [
-        "connector_interface"
-      ],
-      "builtin": true,
-      "default_enabled": true,
-      "core_protected": false,
-      "removable": true,
-      "channel": "stable",
-      "availability": "default_on",
-      "integration_type": "core_system",
-      "iot_class": "local_push",
-      "quality_scale": "internal"
     }
   ]
 }

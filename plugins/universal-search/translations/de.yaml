@@ -5,3 +5,18 @@ configuration:
   max_results_per_provider:
     name: "Max. Treffer pro Quelle"
     description: "Begrenzt die Trefferanzahl je Suchquelle."
+  app_only_max_chars:
+    name: "Max. Länge für App-Schnellsuche"
+    description: "Beschränkt Suchen bis zu dieser Länge auf Apps (außer Mathe und /Befehle)."
+  max_visible_sections:
+    name: "Max. sichtbare Kategorien"
+    description: "Maximale Anzahl direkt angezeigter Kategorien vor dem Einklappen."
+  default_section_cap:
+    name: "Standard-Treffer pro Kategorie"
+    description: "Maximale Treffer pro Kategorie vor 'Mehr anzeigen'."
+  enable_personalization_sync:
+    name: "Personalisierungs-Sync aktivieren"
+    description: "Synchronisiert Suchgewohnheiten, Shortcuts und Skip-Feedback über Hermes PG18."
+  disabled_providers:
+    name: "Deaktivierte Suchquellen"
+    description: "Plugin-Slugs der vom Benutzer deaktivierten Suchquellen."

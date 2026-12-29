@@ -1,0 +1,10 @@
+configuration:
+  enabled:
+    name: "Enable Google Search Source"
+    description: "Provide Google Web, Autocomplete, Lens, Voice, AI Mode, and In-App Deep Search."
+  enable_autocomplete:
+    name: "Enable Autocomplete"
+    description: "Show live Google autocomplete suggestions with arrow-to-fill."
+  enable_in_app_chips:
+    name: "Enable In-App Deep Search Chips"
+    description: "Show 'Search in App' chips for YouTube, Maps, Spotify, Play Store, and more."
