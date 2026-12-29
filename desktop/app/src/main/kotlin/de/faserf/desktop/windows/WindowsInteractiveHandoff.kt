@@ -121,7 +121,9 @@ private object Win32NamedEvent {
     )
 
     fun createAndSignal(name: String): Long = Arena.ofConfined().use { arena ->
-        val nameSeg = arena.allocateFrom(name, StandardCharsets.UTF_16LE)
+        val nameBytes = (name + "\u0000").toByteArray(StandardCharsets.UTF_16LE)
+        val nameSeg = arena.allocate(nameBytes.size.toLong(), 2L)
+        nameSeg.asByteBuffer().put(nameBytes)
         val handle = createEventW.invokeExact(MemorySegment.NULL, 1, 1, nameSeg) as MemorySegment
         val addr = handle.address()
         if (addr == 0L) return 0L

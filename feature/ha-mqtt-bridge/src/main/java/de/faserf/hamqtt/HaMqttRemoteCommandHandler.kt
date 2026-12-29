@@ -18,7 +18,7 @@ internal class HaMqttRemoteCommandHandler(
     private val onMediaCommand: (String) -> Unit,
     private val onLaunchPackage: (String) -> Unit,
 ) {
-    fun handle(raw: String) {
+    suspend fun handle(raw: String) {
         val obj = runCatching { JSONObject(raw) }.getOrNull() ?: JSONObject().put("command", raw)
         val cfg = configStore.current
         val cmdRaw = obj.optString("command").ifBlank { obj.optString("action") }.ifBlank { obj.optString("key") }.trim().uppercase()
