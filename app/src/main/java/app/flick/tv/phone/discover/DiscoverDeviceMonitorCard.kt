@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone.discover
 
-import android.content.Intent
-import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,29 +16,52 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BatteryChargingFull
 import androidx.compose.material.icons.rounded.Bluetooth
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.FlashlightOff
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.ScreenRotation
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.flick.tv.phone.PhoneQuickToggleController
+import app.flick.tv.phone.PhoneQuickToggleId
 import app.flick.tv.phone.smartspace.DeviceSystemSignals
 import app.flick.tv.phone.smartspace.SmartSpaceCopy
 
+private data class QuickToggleChipSpec(
+    val id: PhoneQuickToggleId,
+    val label: String,
+    val icon: ImageVector,
+    val active: Boolean,
+)
+
 /**
- * Compact Device, Battery, Bluetooth & Quick-Toggle monitor card inside Discover+.
+ * Compact Device, Battery, Bluetooth & Interactive Quick-Toggles card inside Discover+.
+ * - Tap = real toggle (or Android inline panel where Q+ restricts direct toggle).
+ * - Press & Hold = opens the matching Android System Settings screen directly.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun DiscoverDeviceMonitorCard(
     signals: DeviceSystemSignals,
@@ -48,7 +70,29 @@ internal fun DiscoverDeviceMonitorCard(
     modifier: Modifier = Modifier,
 ) {
     val ctx = LocalContext.current
+    val haptics = LocalHapticFeedback.current
     val cs = MaterialTheme.colorScheme
+    var toggleState by remember(ctx) { mutableStateOf(PhoneQuickToggleController.readLiveState(ctx, signals.flashlightOn)) }
+
+    LaunchedEffect(signals.flashlightOn, signals.dndActive) {
+        toggleState = PhoneQuickToggleController.readLiveState(ctx, signals.flashlightOn)
+    }
+
+    val chips = listOf(
+        QuickToggleChipSpec(PhoneQuickToggleId.WIFI, "Wi-Fi", Icons.Rounded.Wifi, toggleState.wifiEnabled),
+        QuickToggleChipSpec(PhoneQuickToggleId.BLUETOOTH, "Bluetooth", Icons.Rounded.Bluetooth, toggleState.bluetoothEnabled),
+        QuickToggleChipSpec(
+            PhoneQuickToggleId.TORCH,
+            if (german) "Lampe" else "Torch",
+            if (toggleState.flashlightOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff,
+            toggleState.flashlightOn,
+        ),
+        QuickToggleChipSpec(PhoneQuickToggleId.DND, if (german) "Nicht stören" else "DND", Icons.Rounded.DoNotDisturbOn, toggleState.dndActive),
+        QuickToggleChipSpec(PhoneQuickToggleId.AUTO_ROTATE, if (german) "Drehen" else "Rotate", Icons.Rounded.ScreenRotation, toggleState.autoRotateEnabled),
+        QuickToggleChipSpec(PhoneQuickToggleId.PRIVATE_DNS, "DNS", Icons.Rounded.Dns, toggleState.privateDnsActive),
+        QuickToggleChipSpec(PhoneQuickToggleId.SYSTEM, if (german) "System" else "System", Icons.Rounded.Settings, false),
+    )
+
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = cs.surfaceContainerHigh.copy(alpha = 0.9f),
@@ -101,31 +145,50 @@ internal fun DiscoverDeviceMonitorCard(
             }
 
             Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = signals.flashlightOn,
-                    onClick = onToggleFlashlight,
-                    leadingIcon = { Icon(if (signals.flashlightOn) Icons.Rounded.FlashlightOn else Icons.Rounded.FlashlightOff, null, modifier = Modifier.size(16.dp)) },
-                    label = { Text(if (german) "Lampe" else "Torch") },
-                )
-                FilterChip(
-                    selected = signals.dndActive,
-                    onClick = {
-                        runCatching { ctx.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            .onFailure { Toast.makeText(ctx, if (german) "Toneinstellungen nicht verfügbar" else "Sound settings unavailable", Toast.LENGTH_SHORT).show() }
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.DoNotDisturbOn, null, modifier = Modifier.size(16.dp)) },
-                    label = { Text(if (german) "Nicht stören" else "DND") },
-                )
-                FilterChip(
-                    selected = false,
-                    onClick = {
-                        runCatching { ctx.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                            .onFailure { Toast.makeText(ctx, if (german) "Systemeinstellungen nicht verfügbar" else "System settings unavailable", Toast.LENGTH_SHORT).show() }
-                    },
-                    leadingIcon = { Icon(Icons.Rounded.Settings, null, modifier = Modifier.size(16.dp)) },
-                    label = { Text(if (german) "System" else "System") },
-                )
+                chips.forEach { chip ->
+                    val shape = RoundedCornerShape(12.dp)
+                    val bg = if (chip.active) cs.primaryContainer else cs.surfaceContainerHighest
+                    val fg = if (chip.active) cs.onPrimaryContainer else cs.onSurfaceVariant
+                    val border = if (chip.active) cs.primary.copy(alpha = 0.4f) else cs.outlineVariant.copy(alpha = 0.3f)
+                    Surface(
+                        shape = shape,
+                        color = bg,
+                        border = BorderStroke(1.dp, border),
+                        modifier = Modifier
+                            .clip(shape)
+                            .combinedClickable(
+                                onClick = {
+                                    if (chip.id == PhoneQuickToggleId.TORCH) {
+                                        onToggleFlashlight()
+                                        toggleState = PhoneQuickToggleController.readLiveState(ctx, !toggleState.flashlightOn)
+                                    } else {
+                                        val res = PhoneQuickToggleController.toggle(ctx, chip.id, toggleState, german)
+                                        toggleState = res.state
+                                        PhoneQuickToggleController.showToastIfNotBlank(ctx, res.message)
+                                    }
+                                },
+                                onLongClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    PhoneQuickToggleController.openAndroidSettings(ctx, chip.id)
+                                },
+                            ),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(chip.icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+                            Text(chip.label, style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1)
+                        }
+                    }
+                }
             }
+            Text(
+                text = if (german) "Tippen = Umschalten · Gedrückt halten = Android-Einstellungen" else "Tap = toggle · Hold = Android Settings",
+                style = MaterialTheme.typography.labelSmall,
+                color = cs.onSurfaceVariant.copy(alpha = 0.78f),
+            )
         }
     }
 }

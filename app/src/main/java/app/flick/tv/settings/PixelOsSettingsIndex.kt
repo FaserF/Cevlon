@@ -250,6 +250,7 @@ internal fun buildPixelOsCategoryEntries(
     onOpenPrivateDns: () -> Unit,
     onOpenNotificationBlocker: () -> Unit,
     onOpenIssueReporter: () -> Unit,
+    onRefreshOsStatus: () -> Unit = {},
     onMessage: (String) -> Unit,
 ): List<SettingsEntry> = PixelOsSettingsIndex.groups.map { grp ->
     val liveSub = when (grp.id) {
@@ -271,6 +272,7 @@ internal fun buildPixelOsCategoryEntries(
                     keywords = listOf("auto rotate", "rotation", "drehen"),
                     onCheckedChange = {
                         val direct = PixelOsLiveStatusProvider.toggleAutoRotate(context, openIntent)
+                        onRefreshOsStatus()
                         onMessage(if (direct) "Auto-rotate updated" else "Grant 'Modify system settings' or toggle in Display")
                     },
                 ))
@@ -281,6 +283,7 @@ internal fun buildPixelOsCategoryEntries(
                     keywords = listOf("aod", "always on", "ambient"),
                     onCheckedChange = {
                         val direct = PixelOsLiveStatusProvider.toggleAod(context, openIntent)
+                        onRefreshOsStatus()
                         onMessage(if (direct) "Always-On Display updated" else "Opened Display settings (grant WRITE_SECURE_SETTINGS for 1-tap)")
                     },
                 ))
@@ -293,6 +296,7 @@ internal fun buildPixelOsCategoryEntries(
                     keywords = listOf("show taps", "touches", "tippen"),
                     onCheckedChange = {
                         val direct = PixelOsLiveStatusProvider.toggleShowTouches(context, openIntent)
+                        onRefreshOsStatus()
                         onMessage(if (direct) "Show taps updated" else "Opened Developer options")
                     },
                 ))
@@ -303,6 +307,7 @@ internal fun buildPixelOsCategoryEntries(
                     keywords = listOf("stay awake", "charging", "wach bleiben"),
                     onCheckedChange = {
                         val direct = PixelOsLiveStatusProvider.toggleStayAwake(context, openIntent)
+                        onRefreshOsStatus()
                         onMessage(if (direct) "Stay awake updated" else "Opened Developer options")
                     },
                 ))
@@ -373,6 +378,7 @@ internal fun buildPixelOsSections(
     onOpenTailscale: () -> Unit,
     onOpenDbf: () -> Unit,
     onOpenIssueReporter: () -> Unit,
+    onRefreshOsStatus: () -> Unit = {},
     onMessage: (String) -> Unit,
 ): List<SettingsSection> = listOf(
     SettingsSection(
@@ -390,7 +396,7 @@ internal fun buildPixelOsSections(
                 entries = buildPixelOsCategoryEntries(
                     context = context, liveStatus = liveStatus, openIntent = openIntent,
                     onOpenPrivateDns = onOpenPrivateDns, onOpenNotificationBlocker = onOpenNotificationBlocker,
-                    onOpenIssueReporter = onOpenIssueReporter, onMessage = onMessage,
+                    onOpenIssueReporter = onOpenIssueReporter, onRefreshOsStatus = onRefreshOsStatus, onMessage = onMessage,
                 ),
             ),
             SettingsCardGroup(

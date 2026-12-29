@@ -156,8 +156,22 @@ class AodModeTileService : TileService() {
 /** Quick Settings tile toggling Tailscale On-Demand with live TRANSPORT_VPN state reflection. */
 class TailscaleOnDemandTileService : TileService() {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var lastPreClickActive: Boolean? = null
     private val recheckRunnable = Runnable {
-        if (isTailscaleInstalled()) syncState(hasActiveVpnTransport()) else syncUnavailable()
+        if (!isTailscaleInstalled()) {
+            syncUnavailable()
+            return@Runnable
+        }
+        val activeNow = hasActiveVpnTransport()
+        syncState(activeNow)
+        val expectedBefore = lastPreClickActive
+        lastPreClickActive = null
+        if (expectedBefore != null && activeNow == expectedBefore) {
+            Toast.makeText(this, "Opening VPN settings…", Toast.LENGTH_SHORT).show()
+            val launch = packageManager.getLaunchIntentForPackage(TAILSCALE_PKG)
+                ?: Intent(Settings.ACTION_VPN_SETTINGS)
+            launchAndCollapseCompat(launch)
+        }
     }
 
     override fun onStartListening() {
@@ -179,6 +193,7 @@ class TailscaleOnDemandTileService : TileService() {
             return
         }
         val currentlyActive = hasActiveVpnTransport()
+        lastPreClickActive = currentlyActive
         val action = if (!currentlyActive) ACTION_CONNECT else ACTION_DISCONNECT
         val broadcastIntent = Intent(action).apply {
             setClassName(TAILSCALE_PKG, TAILSCALE_RECEIVER)

@@ -225,6 +225,7 @@ fun UnifiedFaserfSettingsHost(
             onOpenTailscale = { openSettingsChildOverlay(EcosystemOverlay.Tailscale) },
             onOpenDbf = { openSettingsChildOverlay(EcosystemOverlay.DbfDepartures) },
             onOpenIssueReporter = { openSettingsChildOverlay(EcosystemOverlay.IssueReporter) },
+            onRefreshOsStatus = { osStatusTick++ },
             onMessage = onMessage,
         )
         val osSection = osAndLauncher.first().copy(id = SettingsTopPillarId.OS_SETTINGS.wireId, order = 0)

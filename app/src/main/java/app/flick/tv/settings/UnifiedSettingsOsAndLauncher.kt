@@ -53,6 +53,7 @@ internal fun buildOsAndLauncherSections(
         (context.applicationContext as? app.flick.tv.FlickApplication)
             ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.IssueReporter)
     },
+    onRefreshOsStatus: () -> Unit = {},
     onMessage: (String) -> Unit = {},
 ): List<SettingsSection> {
     val cfg = configStore.current
@@ -131,6 +132,7 @@ internal fun buildOsAndLauncherSections(
             onOpenTailscale = onOpenTailscale,
             onOpenDbf = onOpenDbf,
             onOpenIssueReporter = onOpenIssueReporter,
+            onRefreshOsStatus = onRefreshOsStatus,
             onMessage = onMessage,
         ).flatMap { it.groups }
     }

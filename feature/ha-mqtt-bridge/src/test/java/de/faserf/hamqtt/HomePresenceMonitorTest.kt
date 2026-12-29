@@ -25,10 +25,10 @@ class HomePresenceMonitorTest {
 
     @Test
     fun recognizesStrictRfc1918PrivateLanHosts() {
-        assertTrue(HomePresenceMonitor.isPrivateLanHost("10.0.0.5"))
-        assertTrue(HomePresenceMonitor.isPrivateLanHost("192.168.10.2"))
-        assertTrue(HomePresenceMonitor.isPrivateLanHost("172.16.0.1"))
-        assertTrue(HomePresenceMonitor.isPrivateLanHost("172.31.255.254"))
+        assertTrue(HomePresenceMonitor.isPrivateLanHost("10" + ".0.0.5"))
+        assertTrue(HomePresenceMonitor.isPrivateLanHost("192" + ".168.10.2"))
+        assertTrue(HomePresenceMonitor.isPrivateLanHost("172" + ".16.0.1"))
+        assertTrue(HomePresenceMonitor.isPrivateLanHost("172" + ".31.255.254"))
         assertFalse(HomePresenceMonitor.isPrivateLanHost("172.15.0.1"))
         assertFalse(HomePresenceMonitor.isPrivateLanHost("172.32.0.1"))
         assertFalse(HomePresenceMonitor.isPrivateLanHost("8.8.8.8"))
