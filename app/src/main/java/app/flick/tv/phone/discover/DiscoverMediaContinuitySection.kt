@@ -146,8 +146,11 @@ internal fun DiscoverMediaContinuitySection(
                 Text(if (german) "Weiterschauen & Mehr" else "Watch & Continue", color = cs.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
             if (jellyfinRecs.isNotEmpty()) {
+                val visiblePresets = remember(jellyfinRecs, selectedPreset) {
+                    EveningQuickPresets.visibleOptions(jellyfinRecs, selectedPreset)
+                }
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    EveningQuickPresets.options.forEach { opt ->
+                    visiblePresets.forEach { opt ->
                         FilterChip(
                             selected = selectedPreset == opt.id,
                             onClick = { selectedPreset = if (opt.id == EveningQuickPresets.SURPRISE_ID) opt.id else if (selectedPreset == opt.id) "all" else opt.id },
@@ -164,7 +167,8 @@ internal fun DiscoverMediaContinuitySection(
                 }
                 filteredRecs.take(8).forEach { rec ->
                     val newEpTag = if (rec.newRegularEpisodeCount > 0) "+${rec.newRegularEpisodeCount} ${if (german) "NEU" else "NEW"}" else if (rec.hasNewEpisodesWithin30d) (if (german) "Neue Folge" else "New Ep") else null
-                    val sub = listOfNotNull(newEpTag, rec.year.ifBlank { null }, rec.reasonTag.ifBlank { null }).joinToString(" · ").ifBlank { "Cinema" }
+                    val ratingTag = rec.imdb.takeIf { it.isNotBlank() }?.let { "★ $it" }
+                    val sub = listOfNotNull(newEpTag, ratingTag, rec.year.ifBlank { null }, rec.reasonTag.ifBlank { null }).joinToString(" · ").ifBlank { "Cinema" }
                     DiscoverMediaCard(rec.title, sub, rec.backdropUrl, null, { onOpenJellyfinItem(rec) }) {
                         onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.CINEMA_VIDEO, rec.title, rec.subtitle, rec.backdropUrl, itemId = rec.id))
                     }

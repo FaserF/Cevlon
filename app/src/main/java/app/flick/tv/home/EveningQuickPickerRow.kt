@@ -43,6 +43,7 @@ import de.faserf.common.JellyfinRecItem
 import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.WeeklyDigestResult
 import de.faserf.ecosystem.http.FaserfHttpPool
+import de.faserf.recommendation.EveningPresetSelector
 import de.faserf.recommendation.StreamHubRecommendationClient
 import kotlinx.coroutines.launch
 
@@ -58,9 +59,9 @@ internal object EveningQuickPresets {
     val options: List<EveningChipOption> = listOf(
         EveningChipOption("all", R.string.evening_preset_all),
         EveningChipOption("catch_up_new", R.string.evening_preset_new_episodes),
-        EveningChipOption("movie_night", R.string.evening_preset_movie_night),
+        EveningChipOption(EveningPresetSelector.ANIME.id, R.string.evening_preset_quick_anime),
         EveningChipOption("binge_series", R.string.evening_preset_binge),
-        EveningChipOption("quick_anime", R.string.evening_preset_quick_anime),
+        EveningChipOption("movie_night", R.string.evening_preset_movie_night),
         EveningChipOption("hidden_gems", R.string.evening_preset_hidden_gems),
         EveningChipOption(SURPRISE_ID, R.string.evening_preset_surprise),
     )
@@ -80,13 +81,13 @@ internal object EveningQuickPresets {
     private fun parseImdb(raw: String): Double =
         raw.trim().replace(',', '.').substringBefore('/').substringBefore(' ').toDoubleOrNull() ?: 0.0
 
-    /** Clean category filtering: Anime includes all anime (no 20m/30m cap), Movies/Series match full type. */
+    /** Clean category filtering aligned with Spec v2.1: Anime includes all anime (no 20m/30m cap). */
     fun filterItems(items: List<JellyfinRecItem>, presetId: String): List<JellyfinRecItem> {
-        val key = presetId.trim().lowercase()
+        val key = EveningPresetSelector.normalizePresetId(presetId)
         if (items.isEmpty() || key == "all") return items
         if (key == SURPRISE_ID) return listOf(items.random())
         return when (key) {
-            "quick_anime", "anime" -> items.filter(::isAnimeItem)
+            EveningPresetSelector.ANIME.id -> items.filter(::isAnimeItem)
             "movie_night", "movies" -> items.filter { it.mediaType.equals("movie", ignoreCase = true) }
                 .sortedByDescending { parseImdb(it.imdb) }
             "binge_series", "series" -> items.filter { isSeriesType(it.mediaType) }
@@ -102,12 +103,13 @@ internal object EveningQuickPresets {
         }
     }
 
-    /** Hides 0-match categories while always keeping All, active selection, and Surprise (when > 1 pick). */
+    /** Hides 0-match categories while always keeping All, active selection (normalizing legacy aliases), and Surprise. */
     fun visibleOptions(items: List<JellyfinRecItem>, selectedPresetId: String): List<EveningChipOption> {
-        if (items.isEmpty()) return options.filter { it.id == "all" || it.id == selectedPresetId }
+        val normalizedSelected = EveningPresetSelector.normalizePresetId(selectedPresetId)
+        if (items.isEmpty()) return options.filter { it.id == "all" || it.id == normalizedSelected }
         return options.filter { opt ->
             when (opt.id) {
-                "all", selectedPresetId -> true
+                "all", normalizedSelected -> true
                 SURPRISE_ID -> items.size > 1
                 else -> filterItems(items, opt.id).isNotEmpty()
             }

@@ -7,6 +7,7 @@ android {
 
 dependencies {
     api(libs.faserf.common)
+    implementation(libs.faserf.recommendation.core)
     api(project(":core:cinema-engine"))
     api(libs.faserf.cinema.protocol.core)
     api(libs.faserf.cast.core)

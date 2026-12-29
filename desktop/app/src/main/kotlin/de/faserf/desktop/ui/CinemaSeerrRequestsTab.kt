@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import de.faserf.cinemaproto.requests.SeerrClient
 import de.faserf.cinemaproto.requests.SeerrItem
 import de.faserf.cinemaproto.requests.SeerrMediaDetails
+import de.faserf.cinemaproto.requests.SeerrMediaStatus
 import de.faserf.cinemaproto.requests.SeerrMediaType
 import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.i18n.LocalDesktopI18n
@@ -38,6 +39,8 @@ import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.shell.FaserfDesktopSkeleton
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
+import de.faserf.recommendation.RecommendationCandidate
+import de.faserf.recommendation.StreamHubRecommendationClient
 import kotlinx.coroutines.launch
 
 /** Seerr catalog & request tab supporting 1080p, 4K, and per-season TV requests. */
@@ -60,29 +63,77 @@ fun CinemaSeerrRequestsTab(state: DesktopUiState, controller: DesktopAppControll
 
     var query by remember { mutableStateOf("") }
     var items by remember { mutableStateOf<List<SeerrItem>>(emptyList()) }
+    var streamHubSeerr by remember { mutableStateOf<List<RecommendationCandidate>>(emptyList()) }
+    var sourceMode by remember { mutableStateOf("for_you") }
     var status by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var selectedTvDetails by remember { mutableStateOf<SeerrMediaDetails?>(null) }
 
+    val shMetaByTmdb = remember(streamHubSeerr) {
+        streamHubSeerr.mapNotNull { c -> c.tmdbId?.let { it to c } }.toMap()
+    }
+
     suspend fun loadTrending() {
         val c = client ?: return
         loading = true
         errorMsg = null
-        runCatching { c.getTrending().items }
-            .onSuccess { items = it; status = "${it.size} items" }
-            .onFailure { err ->
-                DesktopLog.w("CinemaSeerrTab", err) { "Seerr trending failed" }
-                errorMsg = err.message ?: "Seerr trending failed"
-                status = err.message.orEmpty()
+        val srv = state.vault.activeServer
+        if (srv != null && srv.isAuthenticated && !srv.userId.isNullOrBlank()) {
+            streamHubSeerr = runCatching {
+                StreamHubRecommendationClient(controller.okHttpClient).fetchEveningFeed(
+                    baseUrl = srv.primaryBaseUrl,
+                    userId = srv.userId.orEmpty(),
+                    presetId = "all",
+                    count = 24,
+                    apiToken = srv.token,
+                ).getOrNull()?.items.orEmpty().filter { !it.isLocalLibrary && it.tmdbId != null }
+            }.getOrDefault(emptyList())
+        }
+        val useForYou = sourceMode == "for_you" && streamHubSeerr.isNotEmpty()
+        if (useForYou) {
+            items = streamHubSeerr.mapNotNull { cand ->
+                val tmdb = cand.tmdbId ?: return@mapNotNull null
+                SeerrItem(
+                    id = tmdb,
+                    mediaType = if (cand.mediaType.equals("movie", true)) SeerrMediaType.MOVIE else SeerrMediaType.TV,
+                    title = cand.title,
+                    overview = cand.reason.ifBlank { null },
+                    releaseDate = cand.year?.toString(),
+                    year = cand.year,
+                    voteAverage = cand.rating,
+                    posterUrl = cand.posterUrl,
+                    backdropUrl = cand.posterUrl,
+                    status = SeerrMediaStatus.UNKNOWN,
+                    status4k = SeerrMediaStatus.UNKNOWN,
+                    tmdbId = tmdb,
+                    tvdbId = null,
+                    imdbId = null,
+                )
             }
+            status = "${items.size} StreamHub picks"
+        } else {
+            runCatching { c.getTrending().items }
+                .onSuccess { items = it; status = "${it.size} items" }
+                .onFailure { err ->
+                    DesktopLog.w("CinemaSeerrTab", err) { "Seerr trending failed" }
+                    errorMsg = err.message ?: "Seerr trending failed"
+                    status = err.message.orEmpty()
+                }
+        }
         loading = false
     }
 
-    LaunchedEffect(client) { if (client != null) loadTrending() }
+    LaunchedEffect(client, sourceMode) { if (client != null) loadTrending() }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(tr("desk_seerr_requests"), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(tr("desk_seerr_requests"), color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+            if (streamHubSeerr.isNotEmpty()) {
+                OutlinedButton(onClick = { sourceMode = "for_you" }) { Text(if (sourceMode == "for_you") "● For You" else "For You") }
+                OutlinedButton(onClick = { sourceMode = "trending" }) { Text(if (sourceMode == "trending") "● Trending" else "Trending") }
+            }
+        }
         if (client == null) {
             GlassCard(modifier = Modifier.fillMaxWidth()) {
                 Text(tr("desk_seerr_hint"), modifier = Modifier.padding(20.dp), color = DesktopColors.TextMuted)
@@ -128,9 +179,16 @@ fun CinemaSeerrRequestsTab(state: DesktopUiState, controller: DesktopAppControll
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            val candMeta = item.tmdbId?.let { shMetaByTmdb[it] }
                             Text(item.title, color = DesktopColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                             Text(
-                                listOfNotNull(item.mediaType.wireName.uppercase(), item.year?.toString(), item.status.label).joinToString(" • "),
+                                listOfNotNull(
+                                    candMeta?.matchPercent?.let { "$it%" },
+                                    item.mediaType.wireName.uppercase(),
+                                    item.year?.toString(),
+                                    candMeta?.streamingProviders?.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                                    item.status.label,
+                                ).joinToString(" • "),
                                 color = DesktopColors.TextMuted,
                                 style = MaterialTheme.typography.bodySmall,
                             )

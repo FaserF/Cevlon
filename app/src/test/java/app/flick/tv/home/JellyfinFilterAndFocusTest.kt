@@ -65,11 +65,12 @@ class JellyfinFilterAndFocusTest {
         assertTrue("all" in ids)
         assertTrue("movie_night" in ids)
         assertTrue("hidden_gems" in ids)
+        assertTrue("anime" !in ids)
         assertTrue("quick_anime" !in ids)
         assertTrue("binge_series" !in ids)
         assertTrue("surprise" !in ids)
 
         val withSelectedEmpty = EveningQuickPresets.visibleOptions(moviesOnly, "quick_anime").map { it.id }
-        assertTrue("quick_anime" in withSelectedEmpty)
+        assertTrue("anime" in withSelectedEmpty)
     }
 }

@@ -214,38 +214,28 @@ class MediaHubEcosystemClient(
         val seerrKey = configStore.current.seerrApiKey
         if (seerrBase.isBlank() || seerrKey.isBlank()) return@withContext emptyList()
         runCatching {
-            val req = Request.Builder()
-                .url("$seerrBase/api/v1/discover/$kind?page=1")
-                .header("X-Api-Key", seerrKey)
-                .build()
-            http.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use emptyList()
-                val arr = JSONObject(resp.body?.string().orEmpty()).optJSONArray("results") ?: JSONArray()
-                buildList {
-                    for (i in 0 until arr.length()) {
-                        val o = arr.optJSONObject(i) ?: continue
-                        val poster = o.optString("posterPath").takeIf { it.isNotBlank() }
-                            ?.let { "https://image.tmdb.org/t/p/w500$it" }.orEmpty()
-                        val backdrop = o.optString("backdropPath").takeIf { it.isNotBlank() }
-                            ?.let { "https://image.tmdb.org/t/p/w1280$it" }.orEmpty()
-                        val date = o.optString("releaseDate").ifBlank { o.optString("firstAirDate") }
-                        val vote = o.optDouble("voteAverage", 0.0)
-                        val mediaInfo = o.optJSONObject("mediaInfo")
-                        add(
-                            SeerrDiscoverItem(
-                                id = o.optInt("id"),
-                                mediaType = o.optString("mediaType", if (kind == "tv") "tv" else "movie"),
-                                title = o.optString("title").ifBlank { o.optString("name") },
-                                overview = o.optString("overview"),
-                                posterUrl = poster,
-                                status = mediaInfo?.optInt("status", 1) ?: 1,
-                                backdropUrl = backdrop,
-                                year = Regex("""\d{4}""").find(date)?.value.orEmpty(),
-                                rating = if (vote > 0.0) String.format(java.util.Locale.US, "%.1f", vote) else "",
-                            ),
-                        )
-                    }
-                }
+            val client = de.faserf.cinemaproto.requests.SeerrClient(
+                baseUrl = seerrBase,
+                apiKey = seerrKey,
+                httpClient = http,
+            )
+            val page = when (kind.lowercase()) {
+                "movies", "movie" -> client.getPopularMovies()
+                "tv", "series" -> client.getPopularTv()
+                else -> client.getTrending()
+            }
+            page.items.map { item ->
+                SeerrDiscoverItem(
+                    id = item.tmdbId ?: item.id,
+                    mediaType = item.mediaType.wireName,
+                    title = item.title,
+                    overview = item.overview.orEmpty(),
+                    posterUrl = item.posterUrl.orEmpty(),
+                    status = item.status.code,
+                    backdropUrl = item.backdropUrl.orEmpty(),
+                    year = item.year?.toString().orEmpty(),
+                    rating = item.voteAverage?.let { String.format(java.util.Locale.US, "%.1f", it) }.orEmpty(),
+                )
             }
         }.getOrDefault(emptyList())
     }
@@ -266,18 +256,24 @@ class MediaHubEcosystemClient(
         val seerrBase = configStore.current.seerrUrl.trimEnd('/')
         val seerrKey = configStore.current.seerrApiKey
         if (seerrBase.isBlank() || seerrKey.isBlank()) return@withContext false
-        val directBody = JSONObject()
-            .put("mediaType", item.mediaType)
-            .put("mediaId", item.id)
-            .toString()
-            .toRequestBody("application/json".toMediaType())
         runCatching {
-            val req = Request.Builder()
-                .url("$seerrBase/api/v1/request")
-                .header("X-Api-Key", seerrKey)
-                .post(directBody)
-                .build()
-            http.newCall(req).execute().use { it.isSuccessful }
+            val client = de.faserf.cinemaproto.requests.SeerrClient(
+                baseUrl = seerrBase,
+                apiKey = seerrKey,
+                httpClient = http,
+            )
+            val mediaType = if (item.mediaType.equals("tv", ignoreCase = true) || item.mediaType.equals("series", ignoreCase = true)) {
+                de.faserf.cinemaproto.requests.SeerrMediaType.TV
+            } else {
+                de.faserf.cinemaproto.requests.SeerrMediaType.MOVIE
+            }
+            client.submitRequest(
+                de.faserf.cinemaproto.requests.SeerrRequestPayload(
+                    mediaType = mediaType,
+                    mediaId = item.id,
+                ),
+            )
+            true
         }.getOrDefault(false)
     }
 

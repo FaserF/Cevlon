@@ -35,6 +35,8 @@ import coil.compose.AsyncImage
 import de.faserf.cinema.state.UnifiedContinueEntry
 import de.faserf.cinema.ui.DiscoverTab
 import de.faserf.cinemaproto.api.MediaItem
+import de.faserf.common.JellyfinRecItem
+import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.designsystem.media.FaserfLandscapeThumbCard
 import de.faserf.designsystem.media.FaserfMediaBarHero
 import de.faserf.designsystem.media.MediaHeroBadge
@@ -45,6 +47,9 @@ import de.faserf.recommendation.TasteScorer
 import de.faserf.recommendation.UserTasteSummary
 import de.faserf.streaming.StreamingTitle
 import de.faserf.videohub.VideoHubItem
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 
 data class CrossProviderForYouCard(
     val id: String,
@@ -69,6 +74,7 @@ internal fun rankCrossProviderForYou(
     streamingTitles: List<StreamingTitle>,
     taste: UserTasteSummary = UserTasteSummary(),
     badgeMappingSpec: String = de.faserf.common.JellyfinLibraryBadgeMapper.DEFAULT_MAPPING_SPEC,
+    eveningPicks: List<JellyfinRecItem> = emptyList(),
 ): List<CrossProviderForYouCard> {
     val cards = mutableListOf<CrossProviderForYouCard>()
 
@@ -96,6 +102,39 @@ internal fun rankCrossProviderForYou(
                 serverId = entry.serverId,
                 payloadId = entry.id,
                 progress = entry.progress,
+            ),
+        )
+    }
+
+    eveningPicks.take(12).forEach { rec ->
+        val ratingVal = rec.imdb.trim().replace(',', '.').substringBefore('/').toDoubleOrNull() ?: 7.5
+        val cand = RecommendationCandidate(
+            id = rec.id,
+            title = rec.title,
+            mediaType = rec.mediaType.lowercase(),
+            genres = rec.genres,
+            year = rec.year.toIntOrNull(),
+            rating = ratingVal,
+            isAnime = rec.isAnime,
+            isLocalLibrary = rec.isLocalLibrary,
+            metadataSource = rec.source,
+        )
+        val scored = TasteScorer.score(cand, taste)
+        val sub = listOfNotNull(
+            rec.imdb.takeIf { it.isNotBlank() }?.let { "★ $it" },
+            rec.reasonTag.takeIf { it.isNotBlank() },
+            rec.year.takeIf { it.isNotBlank() },
+        ).joinToString(" · ").ifBlank { rec.subtitle.ifBlank { "StreamHub" } }
+        cards.add(
+            CrossProviderForYouCard(
+                id = "evening_${rec.id}",
+                title = rec.title,
+                subtitle = sub,
+                providerTag = if (rec.isAnime) "ANIME" else "STREAMHUB",
+                imageUrl = rec.backdropUrl.takeIf { it.isNotBlank() },
+                score = scored.score + 6.0,
+                kind = "cinema",
+                payloadId = rec.id,
             ),
         )
     }
@@ -171,13 +210,43 @@ internal fun UnifiedMediaForYouTab(
         runCatching { ecosystem.pluginRuntime.streamingHubController.refresh() }
     }
 
+    val context = LocalContext.current
     val ecoCfg by ecosystem.configStore.state.collectAsStateWithLifecycle()
-    val crossRanked = remember(continueEntries, videoUi.recommendedItems, videoUi.subscriptionItems, streamUi.allMerged, ecoCfg.jellyfinLibraryBadgeMappings) {
+    var eveningPicks by remember { mutableStateOf<List<JellyfinRecItem>>(emptyList()) }
+    LaunchedEffect(ecoCfg.jellyfinUrl, ecoCfg.jellyfinApiKey) {
+        val feed = runCatching {
+            JellyfinRecommendationEngine.fetchEveningFeed(ecoCfg, limit = 16, filesDir = context.filesDir)
+        }.getOrNull()
+        eveningPicks = feed?.localLibraryPicks.orEmpty()
+    }
+
+    val derivedTaste = remember(continueEntries, eveningPicks) {
+        val genreCounts = mutableMapOf<String, Double>()
+        eveningPicks.forEach { rec ->
+            rec.genres.forEach { g ->
+                val key = g.trim().lowercase()
+                if (key.isNotEmpty()) genreCounts[key] = (genreCounts[key] ?: 0.0) + 1.0
+            }
+        }
+        val animeRatio = if (eveningPicks.isEmpty()) 0.0 else eveningPicks.count { it.isAnime }.toDouble() / eveningPicks.size
+        val seriesCount = continueEntries.count { !it.mediaType.equals("movie", ignoreCase = true) } +
+            eveningPicks.count { !it.mediaType.equals("movie", ignoreCase = true) }
+        val totalCount = (continueEntries.size + eveningPicks.size).coerceAtLeast(1)
+        UserTasteSummary(
+            genreWeights = genreCounts,
+            seriesAffinityRatio = seriesCount.toDouble() / totalCount,
+            animeAffinityRatio = animeRatio,
+        )
+    }
+
+    val crossRanked = remember(continueEntries, videoUi.recommendedItems, videoUi.subscriptionItems, streamUi.allMerged, ecoCfg.jellyfinLibraryBadgeMappings, eveningPicks, derivedTaste) {
         rankCrossProviderForYou(
             continueEntries = continueEntries,
             videoItems = (videoUi.subscriptionItems + videoUi.recommendedItems).distinctBy { it.videoId.ifBlank { it.id } },
             streamingTitles = streamUi.allMerged,
+            taste = derivedTaste,
             badgeMappingSpec = ecoCfg.jellyfinLibraryBadgeMappings,
+            eveningPicks = eveningPicks,
         )
     }
 
