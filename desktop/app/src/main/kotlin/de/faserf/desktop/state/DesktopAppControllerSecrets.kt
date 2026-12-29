@@ -16,6 +16,7 @@ internal val KNOWN_DESKTOP_SECRET_KEYS: List<String> = listOf(
     "seerr_api_key",
     "gemini_api_key",
     "omnidesk_api_token",
+    "github_gist_backup_token",
     "music_vault_spotify",
     "music_vault_youtube",
     "music_vault_apple",

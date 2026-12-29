@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import os
@@ -248,5 +249,20 @@ def build_backups_router(state: Any, get_user: Any, data_dir: Path) -> APIRouter
         if not existed:
             raise HTTPException(status_code=404, detail="Backup not found.")
         return {"ok": True, "deleted": bid}
+
+    @router.post("/github/device/start", dependencies=user_auth)
+    async def github_gist_device_start() -> dict[str, Any]:
+        from .github_device_relay import start_gist_device_flow
+
+        return await asyncio.to_thread(start_gist_device_flow, scope="gist")
+
+    @router.post("/github/device/poll", dependencies=user_auth)
+    async def github_gist_device_poll(body: dict[str, Any]) -> dict[str, Any]:
+        from .github_device_relay import poll_gist_device_flow
+
+        device_code = str(body.get("device_code") or "").strip()
+        if not device_code:
+            raise HTTPException(status_code=400, detail="device_code is required.")
+        return await asyncio.to_thread(poll_gist_device_flow, device_code)
 
     return router

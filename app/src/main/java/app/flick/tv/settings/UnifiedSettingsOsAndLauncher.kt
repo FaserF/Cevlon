@@ -446,6 +446,12 @@ internal fun buildOsAndLauncherSections(
                         iconKey = "restore",
                         onClick = onTriggerRestore,
                     ),
+                    SettingsEntry.CustomSlot(
+                        id = "tv_backup_restore_slot",
+                        slotKey = BACKUP_RESTORE_CARD_SLOT,
+                        title = "Client & Gist Backup",
+                        summary = "Local storage, GitHub Gist Device Login & Live Server Sync",
+                    ),
                     SettingsEntry.Action(
                         id = "reset_layout",
                         title = "Reset Default Home Layout",

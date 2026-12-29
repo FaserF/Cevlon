@@ -427,5 +427,33 @@
     "run": "Ausführen",
     "delete": "Löschen",
     "download": "Herunterladen"
+  },
+  "backup": {
+    "live_server_sync": "Live-Server-Sync",
+    "live_server_active": "Aktiv (24h auto + manuell)",
+    "live_server_manual": "Nur manuell",
+    "client_only_title": "Client-Only-Sicherung (Optional)",
+    "client_only_subtitle": "Lokal in diesem Browser oder in Ihrem privaten GitHub Secret Gist sichern.",
+    "mode_encrypted": "Verschlüsselt (AES-256-GCM) · Alle Secrets enthalten",
+    "mode_unencrypted": "Unverschlüsselt · Alle Secrets ausgeschlossen",
+    "mode_short_passphrase": "Passwort muss mindestens 6 Zeichen lang sein",
+    "local_title": "Lokaler Browser-Schnappschuss",
+    "local_empty": "Noch keine lokale Sicherung gespeichert.",
+    "local_save": "Lokal sichern",
+    "local_restore": "Lokal laden",
+    "local_delete": "Lokal löschen",
+    "gist_title": "GitHub Secret Gist",
+    "gist_device_login": "GitHub Device Login",
+    "gist_pat_toggle": "Offline-PAT-Fallback",
+    "gist_pat_placeholder": "GitHub-Token (Scope: gist)",
+    "gist_pat_connect": "Mit PAT verbinden",
+    "gist_save": "In Gist sichern",
+    "gist_refresh": "Geräte aktualisieren",
+    "gist_disconnect": "Trennen",
+    "gist_restore": "Wiederherstellen",
+    "gist_empty": "Noch keine Gerätesicherungen im Secret Gist vorhanden.",
+    "unlock_title": "Verschlüsselte Sicherung gesperrt",
+    "unlock_hint": "Bitte geben Sie das Sicherungspasswort ein, um die Vorschau zu entschlüsseln.",
+    "unlock_button": "Entschlüsseln & Vorschau"
   }
 }
