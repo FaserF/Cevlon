@@ -220,6 +220,21 @@ fun TvConnectedAccountsTab(
             }
         }
 
+        item {
+            PrivacyAndTierControlsCard(
+                onRecheckTier = {
+                    notice = "Tier re-checked."
+                    refresh()
+                },
+                onReloginSeparately = {
+                    qrOverlay = null
+                    pollingProvider = null
+                    activeDevice = null
+                    notice = "Use Device Code + QR to sign in separately on this TV."
+                },
+            )
+        }
+
         if (notice.isNotBlank()) {
             item { Text(notice, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
         }
@@ -269,7 +284,11 @@ fun TvConnectedAccountsTab(
                                         val started = client.startYouTubeDeviceFlow()
                                         if (started.ok) {
                                             activeDevice = "youtube" to started
-                                            qrOverlay = Triple("Google Device Login", started.verificationUrl, started.userCode)
+                                            val qrUrl = de.faserf.pwaengine.PasskeyAuthTabLauncher.buildTvActivationQrPayload(
+                                                started.verificationUrl,
+                                                started.userCode,
+                                            )
+                                            qrOverlay = Triple("Google Device Login (Passkey)", qrUrl, started.userCode)
                                         } else {
                                             notice = started.error.ifBlank { "Google Device Login unavailable." }
                                         }

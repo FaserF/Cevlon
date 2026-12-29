@@ -133,7 +133,13 @@ fun PhoneConnectedAccountsTab(
             onDismiss = { webViewProvider = null },
             onCaptured = { secret ->
                 webViewProvider = null
-                notice = "Verifying $prov…"
+                val vault = de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx)
+                if (!vault.readPrivacy().canMirrorCredentialsToHub) {
+                    notice = "$prov saved securely on this device (separate per-device isolation)."
+                    refresh()
+                    return@ProviderWebViewLoginDialog
+                }
+                notice = "Verifying & syncing $prov to Hub…"
                 scope.launch {
                     val res = client.connectSession(
                         provider = prov,
@@ -145,7 +151,7 @@ fun PhoneConnectedAccountsTab(
                         val linked = res.linkedProviders.joinToString(" & ").ifBlank { prov }
                         if (res.warning.isNotBlank()) "Saved $linked. ${res.warning}" else "$linked connected & synced."
                     } else {
-                        res.error.ifBlank { "Could not connect $prov." }
+                        res.error.ifBlank { "Saved on device; Hub sync failed." }
                     }
                     refresh()
                 }
@@ -189,6 +195,26 @@ fun PhoneConnectedAccountsTab(
                     }
                 }
             }
+        }
+
+        item {
+            PrivacyAndTierControlsCard(
+                onRecheckTier = {
+                    notice = "Tier re-checked."
+                    refresh()
+                },
+                onReloginSeparately = {
+                    val vault = de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx)
+                    vault.updatePrivacy {
+                        it.copy(
+                            sessionIsolationMode = de.faserf.mediacore.auth.SessionIsolationMode.SEPARATE_PER_DEVICE,
+                            allowHubSync = false,
+                        )
+                    }
+                    vault.signOutAll()
+                    notice = "Local sessions cleared. Sign in separately on this device."
+                },
+            )
         }
 
         if (notice.isNotBlank()) {
@@ -256,8 +282,18 @@ fun PhoneConnectedAccountsTab(
                                 }
                             }) { Text("Device Login") }
                         } else {
-                            Button(enabled = snap?.authenticated == true, onClick = { webViewProvider = id }) {
+                            Button(onClick = { webViewProvider = id }) {
                                 Text(if (st?.connected == true) "Switch" else "Sign In")
+                            }
+                            OutlinedButton(onClick = {
+                                val url = if (id == "spotify") {
+                                    "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
+                                } else {
+                                    "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
+                                }
+                                de.faserf.pwaengine.PasskeyAuthTabLauncher.launch(ctx, url)
+                            }) {
+                                Text("Passkey")
                             }
                             OutlinedButton(onClick = { manualProvider = if (manualProvider == id) null else id; manualInput = "" }) {
                                 Text("Cookie")

@@ -3,7 +3,10 @@ package de.faserf.mediahub.accounts
 
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
+import android.webkit.PermissionRequest
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.Arrangement
@@ -12,14 +15,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,16 +33,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.auth.SpotifySessionData
+import de.faserf.mediacore.auth.YouTubeSessionData
+import de.faserf.pwaengine.PasskeyAuthTabLauncher
+import de.faserf.pwaengine.PwaPrivacyAndAuthGuard
+import de.faserf.pwaengine.PwaUserAgentProfile
 
 /**
- * Zero-config Spotube-style in-app WebView login dialog for Spotify, YouTube Music, and YouTube.
- * - Strips `; wv)` from the User-Agent so Google Sign-In works smoothly.
- * - Automatically detects `sp_dc` (Spotify) or `SAPISID` / `LOGIN_INFO` (YouTube / YouTube Music).
- * - Clears temporary WebView cookies immediately after capturing the session.
+ * Privacy-hardened login dialog delegating 100% of WebView hardening, ad/tracker blocking,
+ * cookie wiping, and Passkey Custom Tab escalation to `repo-template`'s `pwa-engine-core`.
+ * - Saves captured credentials straight into Keystore-encrypted [MusicCredentialVault].
+ * - Offers a 1-tap "Passkey" Chrome Custom Tab escalation for third-party Google/Spotify Passkeys.
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -45,6 +58,8 @@ fun ProviderWebViewLoginDialog(
     onCaptured: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val ctx = LocalContext.current
+    val vault = remember(ctx) { MusicCredentialVault.forContext(ctx) }
     val (title, loginUrl, cookieDomain) = when (provider) {
         "spotify" -> Triple(
             "Spotify Sign-In",
@@ -62,25 +77,30 @@ fun ProviderWebViewLoginDialog(
             "https://music.youtube.com",
         )
     }
+    val wipeDomains = remember(cookieDomain) {
+        listOf(cookieDomain, "https://www.youtube.com", "https://accounts.google.com", "https://accounts.spotify.com")
+    }
 
     var capturedOnce by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
 
-    fun clearDomainCookies(domain: String) {
-        val cm = CookieManager.getInstance()
-        val raw = cm.getCookie(domain).orEmpty()
-        raw.split(';').forEach { pair ->
-            val name = pair.substringBefore('=').trim()
-            if (name.isNotEmpty()) cm.setCookie(domain, "$name=; Max-Age=0; Path=/")
+    fun persistOnDevice(value: String) {
+        if (provider == "spotify") {
+            val prev = vault.readSpotify()
+            vault.saveSpotify(
+                (prev ?: SpotifySessionData()).copy(spDc = value, accessToken = "", expiresAtEpochMs = 0L),
+            )
+        } else {
+            val prev = vault.readYouTube()
+            vault.saveYouTube((prev ?: YouTubeSessionData()).copy(cookieHeader = value))
         }
-        cm.flush()
     }
 
     fun tryCapture(force: Boolean = false) {
         if (capturedOnce) return
-        val cm = CookieManager.getInstance()
-        val cookies = cm.getCookie(cookieDomain).orEmpty()
+        val cookies = PwaPrivacyAndAuthGuard.extractCookiesForDomain(cookieDomain)
         val altCookies = if (provider != "spotify" && !HubAccountsClient.hasYouTubeAuthCookies(cookies)) {
-            cm.getCookie("https://www.youtube.com").orEmpty()
+            PwaPrivacyAndAuthGuard.extractCookiesForDomain("https://www.youtube.com")
         } else {
             ""
         }
@@ -92,50 +112,71 @@ fun ProviderWebViewLoginDialog(
         }
         if (matched || (force && effective.isNotBlank())) {
             capturedOnce = true
-            clearDomainCookies(cookieDomain)
-            if (provider != "spotify") clearDomainCookies("https://www.youtube.com")
-            onCaptured(if (provider == "spotify") HubAccountsClient.extractSpotifySpDc(effective) else effective)
+            val capturedValue = if (provider == "spotify") HubAccountsClient.extractSpotifySpDc(effective) else effective
+            persistOnDevice(capturedValue)
+            PwaPrivacyAndAuthGuard.wipeSessionData(webViewRef, wipeDomains)
+            onCaptured(capturedValue)
         }
     }
 
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            PwaPrivacyAndAuthGuard.wipeSessionData(webViewRef, wipeDomains)
+            onDismiss()
+        },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    IconButton(onClick = onDismiss) {
+                    IconButton(
+                        onClick = {
+                            PwaPrivacyAndAuthGuard.wipeSessionData(webViewRef, wipeDomains)
+                            onDismiss()
+                        },
+                    ) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close")
                     }
-                    Text(title, style = MaterialTheme.typography.titleMedium)
+                    Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { PasskeyAuthTabLauncher.launch(ctx, loginUrl) }) {
+                        Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text(" Passkey")
+                    }
                     Button(onClick = { tryCapture(force = true) }) {
                         Text("Save")
                     }
                 }
                 AndroidView(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
-                    factory = { ctx ->
-                        WebView(ctx).apply {
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.allowFileAccess = false
-                            settings.allowContentAccess = false
-                            val baseUa = settings.userAgentString.orEmpty()
-                            settings.userAgentString = baseUa
-                                .replace("; wv", "")
-                                .replace(Regex("Version/\\d+\\.\\d+\\s*"), "")
+                    factory = { viewCtx ->
+                        WebView(viewCtx).also { webViewRef = it }.apply {
+                            PwaPrivacyAndAuthGuard.hardenSettings(settings, uaProfile = PwaUserAgentProfile.MOBILE_CLEAN)
                             CookieManager.getInstance().setAcceptCookie(true)
                             CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            webChromeClient = object : WebChromeClient() {
+                                override fun onPermissionRequest(request: PermissionRequest?) {
+                                    if (request != null) PwaPrivacyAndAuthGuard.handlePermissionRequest(request)
+                                }
+                            }
                             webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(
+                                    view: WebView?,
+                                    request: WebResourceRequest?,
+                                ): WebResourceResponse? =
+                                    if (PwaPrivacyAndAuthGuard.isBlockedUri(request?.url)) {
+                                        PwaPrivacyAndAuthGuard.emptyBlockedResponse()
+                                    } else {
+                                        super.shouldInterceptRequest(view, request)
+                                    }
+
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView?,
                                     request: WebResourceRequest?,
-                                ): Boolean = false
+                                ): Boolean = PwaPrivacyAndAuthGuard.isBlockedUri(request?.url)
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     super.onPageFinished(view, url)
@@ -148,7 +189,12 @@ fun ProviderWebViewLoginDialog(
                             loadUrl(loginUrl)
                         }
                     },
-                    onRelease = { it.stopLoading(); it.destroy() },
+                    onRelease = {
+                        PwaPrivacyAndAuthGuard.wipeSessionData(it, wipeDomains)
+                        it.stopLoading()
+                        it.destroy()
+                        if (webViewRef === it) webViewRef = null
+                    },
                 )
             }
         }
