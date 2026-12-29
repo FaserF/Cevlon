@@ -83,7 +83,10 @@ def resolve_graph_token(
     from faserf_packaging.clients.graph_intune import GraphIntuneClient
 
     auth_client = client if client is not None else GraphIntuneClient()
-    token = auth_client.authenticate(tenant_id, client_id, client_secret)
+    try:
+        token = auth_client.authenticate(tenant_id, client_id, client_secret)
+    except Exception as exc:  # noqa: BLE001
+        return None, f"Microsoft Graph authentication failed: {exc}"
     if client is None and token:
         with _TOKEN_CACHE_LOCK:
             _TOKEN_CACHE[cache_key] = (token, _jwt_exp(token))
