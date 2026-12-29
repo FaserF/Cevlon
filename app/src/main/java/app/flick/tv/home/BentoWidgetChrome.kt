@@ -257,27 +257,18 @@ internal fun WidgetMiniBar(
 
 @Composable
 internal fun WidgetSkeletonBody(accent: Color = M3ExpressiveTokens.AccentPrimary) {
-    val transition = rememberInfiniteTransition(label = "widget_skeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.72f,
-        animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-        label = "widget_skeleton_alpha",
-    )
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.alpha(alpha)) {
-        Box(
-            Modifier
-                .fillMaxWidth(0.55f)
-                .height(14.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(accent.copy(alpha = 0.24f)),
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        de.faserf.designsystem.glass.FaserfSkeleton(
+            modifier = Modifier.fillMaxWidth(0.55f).height(14.dp),
+            shape = RoundedCornerShape(6.dp),
+            baseColor = accent.copy(alpha = 0.20f),
+            highlightColor = accent.copy(alpha = 0.36f),
         )
-        Box(
-            Modifier
-                .fillMaxWidth(0.85f)
-                .height(11.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(Color.White.copy(alpha = 0.14f)),
+        de.faserf.designsystem.glass.FaserfSkeleton(
+            modifier = Modifier.fillMaxWidth(0.85f).height(11.dp),
+            shape = RoundedCornerShape(6.dp),
+            baseColor = Color.White.copy(alpha = 0.12f),
+            highlightColor = Color.White.copy(alpha = 0.24f),
         )
     }
 }

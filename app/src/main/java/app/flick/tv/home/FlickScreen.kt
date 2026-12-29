@@ -151,7 +151,7 @@ fun FlickScreen(
     val homeListState = rememberLazyListState()
     val shortcutScope = rememberCoroutineScope()
     val requesters = remember { mutableMapOf<String, FocusRequester>() }
-    val focusState = remember { TvHomeFocusState("your_apps") }
+    val focusState = rememberSaveableTvHomeFocusState("your_apps")
     val lastFocusedKeyByRow = focusState.lastFocusedKeyByRow
     val rowScrollStates = remember {
         mapOf(
@@ -179,32 +179,29 @@ fun FlickScreen(
     var reorderingChannelId by remember { mutableStateOf<String?>(null) }
     var gutterFocused by remember { mutableStateOf(false) }
     var firstFilteredJfId by remember { mutableStateOf<String?>(null) }
+    var mediaVerticalZone by remember { mutableStateOf(false to false) }
 
-    val effectiveChannels = remember(channels, rowOrder, hiddenRows, state.previewChannels) {
-        if (channels.isNotEmpty()) channels
-        else TvHomeChannelsCodec.resolveEffectiveChannels(
-            savedJson = "",
-            legacyRowOrder = rowOrder,
-            legacyHiddenRows = hiddenRows,
+    val localContext = androidx.compose.ui.platform.LocalContext.current
+    val effectiveChannels = remember(channels, rowOrder, hiddenRows, state.previewChannels, pluginShelves, localContext) {
+        if (channels.isNotEmpty()) channels else TvHomeChannelsCodec.resolveEffectiveChannels(
+            savedJson = "", legacyRowOrder = rowOrder, legacyHiddenRows = hiddenRows,
             previewChannels = state.previewChannels.map { Triple(it.id, it.displayName, it.packageName) },
             internalProviderIdsByChannelId = state.previewChannels.associate { it.id to it.internalProviderId },
+            ownPackageName = localContext.packageName, pluginShelves = pluginShelves.map { it.id to it.title },
         )
     }
     val customAppsByChannel = remember(effectiveChannels, byPackage) {
-        effectiveChannels.filter { it.kind == TvChannelKind.CUSTOM_APPS }
-            .associate { ch -> ch.id to ch.appPackages.mapNotNull(byPackage::get) }
+        effectiveChannels.filter { it.kind == TvChannelKind.CUSTOM_APPS }.associate { ch -> ch.id to ch.appPackages.mapNotNull(byPackage::get) }
     }
     val hasHeroCarousel = heroBrowse != null && heroBrowse.items.isNotEmpty()
     val previewChannelIds = remember(effectiveChannels, state.previewChannels) {
         val avail = state.previewChannels.filter { it.items.isNotEmpty() }.mapTo(HashSet()) { it.id }
-        effectiveChannels.filter {
-            it.kind == TvChannelKind.PREVIEW_CHANNEL &&
-                it.previewChannelId in avail &&
-                !TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, effectiveChannels)
-        }.mapTo(HashSet()) { it.id }
+        effectiveChannels.filter { it.kind == TvChannelKind.PREVIEW_CHANNEL && it.previewChannelId in avail && !TvHomeChannelsCodec.isShadowedByVisibleBuiltin(it, effectiveChannels) }.mapTo(HashSet()) { it.id }
     }
-    val customCategoryIds = remember(effectiveChannels) {
-        effectiveChannels.filter { it.kind == TvChannelKind.CUSTOM_APPS }.mapTo(HashSet()) { it.id }
+    val customCategoryIds = remember(effectiveChannels) { effectiveChannels.filter { it.kind == TvChannelKind.CUSTOM_APPS }.mapTo(HashSet()) { it.id } }
+    val pluginShelfChannelIds = remember(effectiveChannels, pluginShelves) {
+        val avail = pluginShelves.filter { it.items.isNotEmpty() }.mapTo(HashSet()) { it.id }
+        effectiveChannels.filter { it.kind == TvChannelKind.PLUGIN_SHELF && it.pluginShelfId in avail }.mapTo(HashSet()) { it.id }
     }
 
     LaunchedEffect(focusState) {
@@ -260,22 +257,24 @@ fun FlickScreen(
     LaunchedEffect(
         displayedApps.size, state.continueItems.size, smartFeed.size, state.previewChannels.size,
         jellyfinRecs.size, seerrTrending.size, videoSubscriptions.size, videoRecommended.size,
-        tvInputIds.size, hasHeroCarousel, customAppsByChannel.size,
+        tvInputIds.size, hasHeroCarousel, customAppsByChannel.size, pluginShelves,
     ) {
         val valid = computeValidHomeFocusKeys(
             displayedApps, state.continueItems, smartFeed, state.previewChannels,
             jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds,
             hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel,
+            pluginShelves = pluginShelves,
         )
         retainValidHomeRequesters(requesters, valid)
     }
     val orderedRows = remember(effectiveChannels) { effectiveChannels.filter { it.visible }.map { it.id } }
-    val visibleRowKeys = remember(orderedRows, child, state.settings.showContinue, smartFeed.isNotEmpty(), state.continueItems.isNotEmpty(), jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(), state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(), hasHeroCarousel, previewChannelIds, customCategoryIds) {
+    val visibleRowKeys = remember(orderedRows, child, state.settings.showContinue, smartFeed.isNotEmpty(), state.continueItems.isNotEmpty(), jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(), state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(), hasHeroCarousel, previewChannelIds, customCategoryIds, pluginShelfChannelIds) {
         computeVisibleHomeRowKeys(
             orderedRows, emptySet(), child, state.settings.showContinue, smartFeed.isNotEmpty(), state.continueItems.isNotEmpty(),
             jellyfinRecs.isNotEmpty(), seerrTrending.isNotEmpty(), videoSubscriptions.isNotEmpty(), videoRecommended.isNotEmpty(),
             state.previewChannels.isNotEmpty(), tvInputIds.isNotEmpty(),
             hasHeroCarousel = hasHeroCarousel, previewChannelIds = previewChannelIds, customCategoryIds = customCategoryIds,
+            pluginShelfChannelIds = pluginShelfChannelIds, includeCustomizeFooter = true,
         )
     }
     val heroMetaHidePx = with(LocalDensity.current) { 48.dp.roundToPx() }
@@ -288,7 +287,7 @@ fun FlickScreen(
     }
     fun rowStartKey(rowKey: String): String? =
         if (rowKey == "jellyfin_recs") (firstFilteredJfId?.takeIf { "jfrec:$it" in requesters }?.let { "jfrec:$it" } ?: jellyfinRecs.firstOrNull()?.let { "jfrec:${it.id}" })
-        else resolveRowStartKey(rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels, jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds, hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel)
+        else resolveRowStartKey(rowKey, displayedApps, state.continueItems, smartFeed, state.previewChannels, jellyfinRecs, seerrTrending, videoSubscriptions, videoRecommended, tvInputIds, hasHeroCarousel = hasHeroCarousel, customCategoryApps = customAppsByChannel, pluginShelves = pluginShelves)
     fun safeLastFocusedByRow(): Map<String, String> = lastFocusedKeyByRow.filterValues { key ->
         key != "home-assistant"
     }
@@ -314,12 +313,10 @@ fun FlickScreen(
         state.homeText.visibleFor(profile.id, child, state.profileSession.generation)?.text
     } else null
     val headerItemsCount = (if (!homeText.isNullOrBlank()) 1 else 0) + (if (moving != null) 1 else 0)
-    var lastVerticalNavMs by remember { mutableLongStateOf(0L) }
+    val verticalNavGuard = remember { de.faserf.designsystem.dpad.DpadNavigationGuard(de.faserf.designsystem.dpad.DpadNavigationGuard.DEFAULT_COOLDOWN_MS) }
     var verticalFocusJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun focusRowTarget(target: UpwardRowFocusTarget): Boolean {
-        val now = android.os.SystemClock.uptimeMillis()
-        if (now - lastVerticalNavMs < 110L) return true
-        lastVerticalNavMs = now
+        verticalNavGuard.markTransition()
         verticalFocusJob?.cancel()
         val rowScroll = rowScrollStates[target.rowKey]
         val startKey = rowStartKey(target.rowKey)
@@ -333,8 +330,10 @@ fun FlickScreen(
         return true
     }
     fun focusTopRowFromHeader() {
-        val target = resolveTopRowFocusTarget(visibleRowKeys, lastFocusedKeyByRow, ::rowStartKey) ?: return
-        shortcutScope.launch { scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey) }
+        val target = resolveTopRowFocusTarget(visibleRowKeys, safeLastFocusedByRow(), ::rowStartKey) ?: return
+        verticalNavGuard.markTransition()
+        verticalFocusJob?.cancel()
+        verticalFocusJob = shortcutScope.launch { scrollAndFocusRowTarget(target, visibleRowKeys, headerItemsCount, homeListState, requesters, ::rowStartKey) }
     }
     LaunchedEffect(onBindFocusAction, visibleRowKeys, headerItemsCount) { onBindFocusAction?.invoke { focusTopRowFromHeader() } }
     FlickHomeEffects(
@@ -412,6 +411,9 @@ fun FlickScreen(
             onMoveToHeader = moveToHeaderWithTopScroll, onMoveOrderChange = { moveOrder = it },
             onCommitMove = { actions.reorderApps(profile.id, moveOrder.filter(byPackage::containsKey)); moving = null },
             suppressVerticalRowJump = gutterFocused || reorderingChannelId != null,
+            verticalNavGuard = verticalNavGuard,
+            suppressVerticalUp = mediaVerticalZone.first,
+            suppressVerticalDown = mediaVerticalZone.second,
         )
     }) {
         val rowStartPad = TvLayout.SafeHorizontal + TvLayout.HomeRowPadding
@@ -442,6 +444,7 @@ fun FlickScreen(
             rowFocusRestorer = { rk -> (safeLastFocusedByRow()[rk] ?: rowStartKey(rk))?.let { requesters[it] } ?: FocusRequester.Default },
             nowPlayingEnvelope = nowPlayingEnvelope, unifiedMediaActions = unifiedMediaActions,
             jellyfinColdLoading = jellyfinColdLoading, seerrColdLoading = seerrColdLoading, onFirstFilteredJellyfinId = { firstFilteredJfId = it },
+            onMediaVerticalZoneChanged = { up, down -> mediaVerticalZone = up to down },
         )
         LazyColumn(
             state = homeListState,

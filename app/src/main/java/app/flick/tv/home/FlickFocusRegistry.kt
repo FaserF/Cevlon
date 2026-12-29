@@ -27,6 +27,7 @@ internal fun computeValidHomeFocusKeys(
     tvInputIds: List<String> = emptyList(),
     hasHeroCarousel: Boolean = false,
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
+    pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
 ): Set<String> = buildSet {
     if (hasHeroCarousel) {
         add("hero:carousel")
@@ -42,6 +43,9 @@ internal fun computeValidHomeFocusKeys(
     }
     customCategoryApps.forEach { (chId, apps) ->
         apps.forEach { add("custom:$chId:${it.packageName}") }
+    }
+    pluginShelves.forEach { shelf ->
+        shelf.items.forEach { add("plugin:${shelf.id}:${it.id}") }
     }
     jellyfinRecs.forEach { add("jfrec:${it.id}") }
     seerrTrending.forEach { add("seerr:${it.mediaType}:${it.id}") }
@@ -96,9 +100,11 @@ internal fun computeVisibleHomeRowKeys(
     hasHeroCarousel: Boolean = false,
     previewChannelIds: Set<String> = emptySet(),
     customCategoryIds: Set<String> = emptySet(),
+    pluginShelfChannelIds: Set<String> = emptySet(),
+    includeCustomizeFooter: Boolean = false,
 ): List<String> {
     val withInputs = resolveEffectiveOrderedRows(orderedRows, hiddenRows, hasTvInputs)
-    return withInputs.filter { key ->
+    val rows = withInputs.filter { key ->
         when {
             key == "hero_carousel" -> !child && hasHeroCarousel
             key == "smart_feed" -> !child && hasSmartFeed
@@ -112,9 +118,11 @@ internal fun computeVisibleHomeRowKeys(
             key == "channels" -> !child && showContinue && hasChannels
             key in previewChannelIds -> !child && showContinue
             key in customCategoryIds -> !child
+            key in pluginShelfChannelIds -> !child
             else -> false
         }
     }
+    return if (includeCustomizeFooter && !child) rows + "customize_channels" else rows
 }
 
 internal data class HomeRowJumpTarget(
@@ -140,6 +148,7 @@ internal fun resolveRowStartKey(
     tvInputIds: List<String> = emptyList(),
     hasHeroCarousel: Boolean = false,
     customCategoryApps: Map<String, List<AppEntry>> = emptyMap(),
+    pluginShelves: List<de.faserf.plugin.PluginShelf> = emptyList(),
 ): String? = when {
     rowKey == "hero_carousel" -> "hero:carousel".takeIf { hasHeroCarousel }
     rowKey == "smart_feed" -> smartFeed.firstOrNull()?.let { "feed:${it.id}" } ?: "feed:hero"
@@ -156,6 +165,11 @@ internal fun resolveRowStartKey(
         previewChannels.firstOrNull { it.id == chId }?.let { ch -> ch.items.firstOrNull()?.let { "channel:${ch.id}:${it.id}" } }
     }
     rowKey.startsWith("custom:") -> customCategoryApps[rowKey]?.firstOrNull()?.let { "custom:$rowKey:${it.packageName}" }
+    rowKey.startsWith("plugin:") -> {
+        val rawId = rowKey.removePrefix("plugin:")
+        pluginShelves.firstOrNull { it.id == rawId }?.items?.firstOrNull()?.let { "plugin:$rawId:${it.id}" }
+    }
+    rowKey == "customize_channels" -> "customize-channels"
     else -> displayedApps.firstOrNull()?.let { "app:${it.packageName}" } ?: "all-apps"
 }
 
@@ -247,7 +261,7 @@ internal suspend fun scrollAndFocusRowTarget(
 ) {
     runCatching { homeListState.animateScrollToItem(rowLazyColumnIndex(target.rowKey, visibleRowKeys, headerItemsCount)) }
     androidx.compose.runtime.withFrameNanos { }
-    val ok = requesters[target.focusKey]?.let { runCatching { it.requestFocus() }.isSuccess } == true
+    val ok = requesters[target.focusKey]?.let { runCatching { it.requestFocus() }.getOrDefault(false) } == true
     if (!ok) rowStartKey(target.rowKey)?.let { fb -> runCatching { requesters[fb]?.requestFocus() } }
 }
 

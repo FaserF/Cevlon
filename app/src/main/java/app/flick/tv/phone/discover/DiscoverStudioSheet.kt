@@ -127,6 +127,23 @@ fun DiscoverStudioSheet(
                             onValueChange = { v -> store.updateDiscover { it.copy(hubScrimOpacity = v) } },
                             valueRange = 0.10f..0.85f,
                         )
+                        Text(
+                            text = if (german) "Tab-Erinnerung (Reset auf Für dich)" else "Tab memory timeout (reset to For You)",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = cs.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            listOf(5, 15, 30, 60).forEach { mins ->
+                                FilterChip(
+                                    selected = cfg.tabMemoryTimeoutMinutes == mins,
+                                    onClick = { store.updateDiscover { it.copy(tabMemoryTimeoutMinutes = mins) } },
+                                    label = { Text("${mins}m") },
+                                )
+                            }
+                        }
                     }
                     items((cfg.moduleOrder + DiscoverModuleId.entries).distinct(), key = { it.name }) { mod ->
                         val active = mod in cfg.enabledModules

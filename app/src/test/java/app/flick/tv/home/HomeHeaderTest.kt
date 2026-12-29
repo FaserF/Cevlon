@@ -78,5 +78,7 @@ class HomeHeaderTest {
         assertEquals(active.verticalPaddingDp, inactive.verticalPaddingDp)
         assertEquals(active.headerSizeSp, inactive.headerSizeSp, 0.001f)
         assertTrue(active.alpha > inactive.alpha)
+        val idleInactive = resolveRowVisualStyle(isActive = false, isIdle = true, compactTiles = false)
+        assertEquals(1.0f, idleInactive.alpha, 0.001f)
     }
 }

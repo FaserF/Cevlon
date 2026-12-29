@@ -6,10 +6,13 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.view.Choreographer
 import de.faserf.common.FaserfLogger
+import de.faserf.common.SeerrWallpaperEngine
 import de.faserf.common.SmartMusicRecommendationEngine
+import de.faserf.common.startup.StagedStartupScheduler
+import de.faserf.common.startup.StartupStage
+import de.faserf.common.startup.StartupStageProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -18,75 +21,97 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
 /**
- * Staggered post-first-frame warm-up orchestrator:
- * - Waits until after Frame 1 (`Choreographer` frame callback + `delay(350)`) before opening HA WS
- * - Gates proactive network prefetch (Media/Music/Hermes) on unmetered Wi-Fi/Ethernet
+ * Staged cold-start and resume warm-up orchestrator backed by [StagedStartupScheduler]:
+ * - Stage 0 (`DISK_SNAPSHOT`, 0ms): hydrates local disk caches immediately (no idle gate).
+ * - Stage 1 (`LIVE_REFRESH`, post-Frame-1): awaits secure config load, connects HA WS, refreshes MediaTab.
+ * - Stage 2 (`BACKGROUND_HEAVY`, idle-gated): non-critical plugins, automation, music recs, Hermes.
  */
 class LauncherPrewarmer(
     private val ecosystem: FaserfEcosystemHost,
     private val context: Context? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + app.flick.tv.platform.TvBackgroundDispatcher.dispatcher)
-    @Volatile private var warmupJob: Job? = null
+    private val isTvDevice: Boolean = BuildConfig.TV_ONLY || (context != null && de.faserf.common.DeviceModeHelper.isTvHardware(context))
+    private val scheduler = StagedStartupScheduler(
+        profile = if (isTvDevice) StartupStageProfile.TV else StartupStageProfile.PHONE,
+        ioDispatcher = app.flick.tv.platform.TvBackgroundDispatcher.dispatcher,
+        awaitFirstFrame = { runCatching { awaitNextFrame() } },
+        idleGate = {
+            app.flick.tv.platform.TvIdlePowerController.awaitActive()
+            app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 1_500L)
+        },
+    )
     @Volatile private var lastWarmupAtMs: Long = 0L
 
+    fun scheduleDiskHydration() {
+        scheduler.scheduleStage(scope, StartupStage.DISK_SNAPSHOT, "disk_hydration") {
+            val appCtx = context?.applicationContext
+            if (appCtx != null) {
+                runCatching { SeerrWallpaperEngine.hydrateFromDisk(appCtx) }
+                    .onFailure { FaserfLogger.w("Prewarmer", "Hero disk hydration skipped: ${it.message}", it) }
+            }
+            runCatching { ecosystem.mediaTabRepo.hydrateDiskCacheOnly() }
+                .onFailure { FaserfLogger.w("Prewarmer", "Media disk hydration skipped: ${it.message}", it) }
+        }
+    }
+
     fun scheduleWarmup(delayMs: Long = POST_FRAME_DELAY_MS) {
-        if (warmupJob?.isActive == true) return
         val nowMs = System.currentTimeMillis()
         if (!shouldRunWarmup(lastWarmupAtMs, nowMs)) return
         lastWarmupAtMs = nowMs
-        val isTv = BuildConfig.TV_ONLY || (context != null && de.faserf.common.DeviceModeHelper.isTvHardware(context))
-        warmupJob = scope.launch {
-            runCatching { awaitNextFrame() }
-            delay(delayMs.coerceAtLeast(0L))
+        scheduleDiskHydration()
+
+        scheduler.scheduleStage(scope, StartupStage.LIVE_REFRESH, "live_sync", delayOverrideMs = delayMs.coerceAtLeast(0L)) {
+            runCatching { ecosystem.configStore.awaitSecureLoaded() }
             app.flick.tv.platform.TvIdlePowerController.awaitActive()
-            app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_000L)
             val cfg = ecosystem.configStore.current
-            launch {
-                delay(if (isTv) 1_600L else 0L)
-                app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                runCatching {
-                    ecosystem.haLiveRepo.configure(cfg.haUrl, cfg.haToken)
-                    ecosystem.haLiveRepo.setForeground(true)
-                }.onFailure { FaserfLogger.w("Prewarmer", "HA warm-up skipped: ${it.message}", it) }
-            }
-            if (!isUnmeteredNetwork(context)) {
-                FaserfLogger.d("Prewarmer", "Metered network detected; skipping proactive media/music prefetch")
-                return@launch
-            }
-            launch {
-                delay(if (isTv) 3_600L else 150L)
-                app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_000L)
-                runCatching { ecosystem.mediaTabRepo.warmAndRefresh() }
-                    .onFailure { FaserfLogger.w("Prewarmer", "Media warm-up skipped: ${it.message}", it) }
-            }
-            if (isTv) {
-                // Keep plugins, automation, music recs, and Hermes strictly on-demand on TV Home.
-                return@launch
-            }
-            launch {
-                runCatching { ecosystem.bootstrapBundledPlugins() }
-                    .onFailure { FaserfLogger.w("Prewarmer", "Bundled plugin bootstrap skipped: ${it.message}", it) }
-            }
-            if (context != null) {
+            kotlinx.coroutines.coroutineScope {
                 launch {
-                    runCatching { de.faserf.hamqtt.AutomationRuntimeBridge.ensureInitialized(context) }
-                        .onFailure { FaserfLogger.w("Prewarmer", "Automation bridge lazy init skipped: ${it.message}", it) }
+                    runCatching {
+                        ecosystem.haLiveRepo.configure(cfg.haUrl, cfg.haToken)
+                        ecosystem.haLiveRepo.setForeground(true)
+                    }.onFailure { FaserfLogger.w("Prewarmer", "HA warm-up skipped: ${it.message}", it) }
+                }
+                if (!isUnmeteredNetwork(context)) {
+                    FaserfLogger.d("Prewarmer", "Metered network detected; skipping proactive media/music prefetch")
+                    return@coroutineScope
+                }
+                launch {
+                    if (isTvDevice) delay(350L)
+                    runCatching { ecosystem.mediaTabRepo.warmAndRefresh() }
+                        .onFailure { FaserfLogger.w("Prewarmer", "Media warm-up skipped: ${it.message}", it) }
                 }
             }
-            launch {
-                delay(300L)
-                if (cfg.mediaHubNativeEnabled && cfg.mediaHubTabEnabled) {
-                    runCatching { SmartMusicRecommendationEngine.fetchRecommendations(cfg) }
-                        .onFailure { FaserfLogger.w("Prewarmer", "Music warm-up skipped: ${it.message}", it) }
+        }
+
+        if (isTvDevice) {
+            // Keep plugins, automation, music recs, and Hermes strictly on-demand on TV Home.
+            return
+        }
+        scheduler.scheduleStage(scope, StartupStage.BACKGROUND_HEAVY, "phone_extras") {
+            val cfg = ecosystem.configStore.current
+            kotlinx.coroutines.coroutineScope {
+                launch {
+                    runCatching { ecosystem.bootstrapBundledPlugins() }
+                        .onFailure { FaserfLogger.w("Prewarmer", "Bundled plugin bootstrap skipped: ${it.message}", it) }
                 }
-            }
-            launch {
-                delay(450L)
-                if (cfg.hermesConfigured || cfg.hermesHubUrl.isNotBlank()) {
-                    runCatching { ecosystem.hermesDomainClient.getCapabilities() }
-                        .onFailure { FaserfLogger.w("Prewarmer", "Hermes warm-up skipped: ${it.message}", it) }
+                if (context != null) {
+                    launch {
+                        runCatching { de.faserf.hamqtt.AutomationRuntimeBridge.ensureInitialized(context) }
+                            .onFailure { FaserfLogger.w("Prewarmer", "Automation bridge lazy init skipped: ${it.message}", it) }
+                    }
+                }
+                launch {
+                    if (cfg.mediaHubNativeEnabled && cfg.mediaHubTabEnabled) {
+                        runCatching { SmartMusicRecommendationEngine.fetchRecommendations(cfg) }
+                            .onFailure { FaserfLogger.w("Prewarmer", "Music warm-up skipped: ${it.message}", it) }
+                    }
+                }
+                launch {
+                    if (cfg.hermesConfigured || cfg.hermesHubUrl.isNotBlank()) {
+                        runCatching { ecosystem.hermesDomainClient.getCapabilities() }
+                            .onFailure { FaserfLogger.w("Prewarmer", "Hermes warm-up skipped: ${it.message}", it) }
+                    }
                 }
             }
         }
@@ -97,12 +122,15 @@ class LauncherPrewarmer(
         ecosystem.haLiveRepo.configure(cfg.haUrl, cfg.haToken)
         ecosystem.haLiveRepo.setForeground(isForeground)
         if (isForeground) {
-            scheduleWarmup(delayMs = POST_FRAME_DELAY_MS)
+            scheduleWarmup(delayMs = if (isTvDevice) 150L else POST_FRAME_DELAY_MS)
+        } else {
+            scheduler.cancel(StartupStage.LIVE_REFRESH, "live_sync")
+            scheduler.cancel(StartupStage.BACKGROUND_HEAVY, "phone_extras")
         }
     }
 
     companion object {
-        internal const val POST_FRAME_DELAY_MS = 350L
+        internal const val POST_FRAME_DELAY_MS = 250L
         internal const val WARMUP_COOLDOWN_MS = 5 * 60 * 1000L
 
         internal fun shouldRunWarmup(lastWarmupAtMs: Long, nowMs: Long, cooldownMs: Long = WARMUP_COOLDOWN_MS): Boolean {

@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -49,6 +50,7 @@ import de.faserf.common.news.NewsTopic
 
 enum class DiscoverHubTab {
     FOR_YOU,
+    NEWS,
     HOME_AI,
     TOOLS,
 }
@@ -57,6 +59,8 @@ private val FOR_YOU_MODULES = setOf(
     DiscoverModuleId.LIVE_UPDATES,
     DiscoverModuleId.WEATHER_BENTO,
     DiscoverModuleId.CALENDAR_ALARM,
+)
+private val NEWS_MODULES = setOf(
     DiscoverModuleId.GOOGLE_NEWS,
 )
 private val HOME_AI_MODULES = setOf(
@@ -76,6 +80,7 @@ internal fun modulesForDiscoverTab(
 ): List<DiscoverModuleId> {
     val allowed = when (tab) {
         DiscoverHubTab.FOR_YOU -> FOR_YOU_MODULES
+        DiscoverHubTab.NEWS -> NEWS_MODULES
         DiscoverHubTab.HOME_AI -> HOME_AI_MODULES
         DiscoverHubTab.TOOLS -> TOOLS_MODULES
     }
@@ -106,6 +111,13 @@ internal fun DiscoverHubTabBar(
                 icon = Icons.Rounded.AutoAwesome,
                 selected = selected == DiscoverHubTab.FOR_YOU,
                 onClick = { onSelect(DiscoverHubTab.FOR_YOU) },
+                modifier = Modifier.weight(1f),
+            )
+            HubTabPill(
+                label = "News",
+                icon = Icons.Rounded.Newspaper,
+                selected = selected == DiscoverHubTab.NEWS,
+                onClick = { onSelect(DiscoverHubTab.NEWS) },
                 modifier = Modifier.weight(1f),
             )
             HubTabPill(

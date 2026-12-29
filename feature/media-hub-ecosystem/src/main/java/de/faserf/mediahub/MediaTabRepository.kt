@@ -64,15 +64,18 @@ class MediaTabRepository(
 
     fun getClient(): MediaHubEcosystemClient = client
 
-    suspend fun warmAndRefresh(force: Boolean = false) {
-        if (!hydratedFromDisk) {
-            hydratedFromDisk = true
-            cache.awaitHydrated()
-            val cached = cache.peek(CACHE_KEY)?.let { decodeSnapshot(it.value, it.updatedAtMs) }
-            if (cached != null && !_state.value.hasAnyContent) {
-                _state.value = cached
-            }
+    suspend fun hydrateDiskCacheOnly() {
+        if (hydratedFromDisk) return
+        hydratedFromDisk = true
+        cache.awaitHydrated()
+        val cached = cache.peek(CACHE_KEY)?.let { decodeSnapshot(it.value, it.updatedAtMs) }
+        if (cached != null && !_state.value.hasAnyContent) {
+            _state.value = cached
         }
+    }
+
+    suspend fun warmAndRefresh(force: Boolean = false) {
+        hydrateDiskCacheOnly()
         val current = _state.value
         val ageMs = System.currentTimeMillis() - current.lastUpdatedMs
         if (!force && current.hasAnyContent && ageMs in 0L..TTL_MS) return

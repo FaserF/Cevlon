@@ -129,6 +129,7 @@ data class DiscoverConfig(
     val financeTickers: List<FinanceTickerSpec> = emptyList(),
     val customApiCards: List<CustomApiCardSpec> = emptyList(),
     val hubScrimOpacity: Float = 0.38f,
+    val tabMemoryTimeoutMinutes: Int = 15,
 ) {
     fun orderedEnabledModules(): List<DiscoverModuleId> {
         val fullOrder = (moduleOrder + DiscoverModuleId.entries).distinct()
@@ -265,6 +266,7 @@ object DiscoverAndSmartSpaceCodec {
             }
         })
         .put("hub_scrim_opacity", c.hubScrimOpacity.coerceIn(0.10f, 0.85f).toDouble())
+        .put("tab_memory_timeout_min", c.tabMemoryTimeoutMinutes.coerceIn(1, 240))
 
     fun encodeSmartSpace(c: SmartSpaceConfig): JSONObject = JSONObject()
         .put("surface_style", c.surfaceStyle.name)
@@ -333,6 +335,7 @@ object DiscoverAndSmartSpaceCodec {
             bookmarkedArticles = bookmarks, newsLanguageOverride = obj.optString("news_lang"),
             financeTickers = finance, customApiCards = apis,
             hubScrimOpacity = obj.optDouble("hub_scrim_opacity", 0.38).toFloat().coerceIn(0.10f, 0.85f),
+            tabMemoryTimeoutMinutes = obj.optInt("tab_memory_timeout_min", 15).coerceIn(1, 240),
         )
     }
 

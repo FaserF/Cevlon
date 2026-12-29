@@ -185,7 +185,9 @@ fun GoogleTvTopTabs(
     modifier: Modifier = Modifier,
 ) {
     val tvTier = rememberTvGraphicsCapabilityTier()
-    val navAlpha by animateFloatAsState(if (isIdle) 0.55f else 1f, tween(if (isIdle) 420 else 120), label = "navAlpha")
+    // Keep header at full opacity during idle; the full-screen pure-black idle scrim darkens cleanly without ModulateAlpha washout.
+    val navAlpha = 1f
+    val downGuard = remember { de.faserf.designsystem.dpad.DpadNavigationGuard(de.faserf.designsystem.dpad.DpadNavigationGuard.HEADER_DOWN_COOLDOWN_MS) }
     val visibleTabs = remember(showMoviesTab, showSeriesTab, showCollectionsTab, showSeerrTab, showLiveTvTab, showMusicTab, showHomeTab, showHermesTab, showAgentsTab, showWidgetsTab) {
         LauncherTab.entries.filter { tab ->
             when (tab) {
@@ -247,7 +249,15 @@ fun GoogleTvTopTabs(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Brush.verticalGradient(colorStops = topBarGradientStops(isScrolled))),
+            .background(Brush.verticalGradient(colorStops = topBarGradientStops(isScrolled)))
+            .onPreviewKeyEvent { ev ->
+                if (showOverflowMenu || onMoveDown == null) return@onPreviewKeyEvent false
+                when (downGuard.evaluate(ev.key, ev.type == KeyEventType.KeyDown, ev.nativeKeyEvent.repeatCount, setOf(Key.DirectionDown))) {
+                    de.faserf.designsystem.dpad.DpadKeyDecision.ALLOW -> { onMoveDown(); true }
+                    de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED -> true
+                    de.faserf.designsystem.dpad.DpadKeyDecision.IGNORE -> false
+                }
+            },
     ) {
         Row(
             modifier = Modifier
@@ -255,18 +265,6 @@ fun GoogleTvTopTabs(
                 .heightIn(min = 72.dp)
                 .padding(horizontal = 24.dp, vertical = 10.dp)
                 .onFocusChanged { headerHasFocus = it.hasFocus }
-                .onPreviewKeyEvent { event ->
-                    if (
-                        !showOverflowMenu &&
-                        event.type == KeyEventType.KeyDown &&
-                        event.key == Key.DirectionDown &&
-                        event.nativeKeyEvent.repeatCount == 0 &&
-                        onMoveDown != null
-                    ) {
-                        onMoveDown()
-                        true
-                    } else false
-                }
                 .focusRestorer { displayedActiveRequester },
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,

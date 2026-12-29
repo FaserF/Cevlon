@@ -4,9 +4,11 @@ package app.flick.tv
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.apps.ContinueItem
+import app.flick.tv.apps.ContinueSnapshots
 import app.flick.tv.apps.PreviewChannel
 import app.flick.tv.apps.TvAndPhoneDiskArtworkCache
 import app.flick.tv.apps.VirtualAppCatalogueBuilder
@@ -44,7 +46,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-class LauncherViewModel(application: Application) : AndroidViewModel(application) {
+class LauncherViewModel(
+    application: Application,
+    private val savedState: SavedStateHandle = SavedStateHandle(),
+) : AndroidViewModel(application) {
     private val runtime = (application as FlickApplication).runtime
     private val ecosystem = (application as FlickApplication).ecosystem
     private val store = runtime.store
@@ -54,6 +59,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val homeAssistant = runtime.homeAssistant
     private val wallpapers = runtime.wallpapers
     private val backups get() = runtime.backups
+    private val continueSnapshotStore = ContinueSnapshots.continueStore(application)
+    private val channelsSnapshotStore = ContinueSnapshots.channelsStore(application)
     private val mutable = MutableStateFlow(HomeState(settings = store.state.value, profileSession = runtime.profileSession.state.value))
     val state = mutable.asStateFlow()
     private val delegates = LauncherViewModelDelegates(viewModelScope, runtime, mutable, wallpapers, ThemeDocuments(application))
@@ -73,12 +80,34 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     init {
         val eagerContinueAccess = application.checkSelfPermission("com.android.providers.tv.permission.READ_EPG_DATA") == android.content.pm.PackageManager.PERMISSION_GRANTED
         if (eagerContinueAccess) mutable.update { it.copy(continueAccess = true) }
+        // Stage 0: Hydrate cached continue watching & preview channels immediately on IO.
+        viewModelScope.launch(Dispatchers.IO) {
+            val cachedContinue = continueSnapshotStore.read(allowStale = true)?.value.orEmpty()
+            val cachedChannels = channelsSnapshotStore.read(allowStale = true)?.value.orEmpty()
+            if (cachedContinue.isNotEmpty() || cachedChannels.isNotEmpty()) {
+                withContext(Dispatchers.Main.immediate) {
+                    var changed = false
+                    if (allContinue.isEmpty() && cachedContinue.isNotEmpty()) {
+                        allContinue = cachedContinue
+                        changed = true
+                    }
+                    if (allChannels.isEmpty() && cachedChannels.isNotEmpty()) {
+                        allChannels = cachedChannels
+                        changed = true
+                    }
+                    if (changed) updateCatalogue()
+                }
+            }
+        }
         viewModelScope.launch {
             val initialPinned = HomePolicy.homeAppPackages(store.state.value, emptyList()).toSet()
             TvAndPhoneDiskArtworkCache.setPinnedPackages(initialPinned)
             val cachedMeta = catalogue.readCachedMetadata(initialPinned)
             if (cachedMeta.isNotEmpty() && allApps.isEmpty()) {
-                allApps = VirtualAppCatalogueBuilder.sortCatalogueAlpha(cachedMeta + ecosystem.virtualEntries(cachedMeta))
+                val built = withContext(Dispatchers.Default) {
+                    VirtualAppCatalogueBuilder.sortCatalogueAlpha(cachedMeta + ecosystem.virtualEntries(cachedMeta))
+                }
+                allApps = built
                 updateCatalogue()
                 mutable.update { if (it.loading) it.copy(loading = false) else it }
             }
@@ -89,15 +118,17 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                     return@collectLatest
                 }
                 if (allApps.isNotEmpty()) {
-                    kotlinx.coroutines.withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
-                        kotlinx.coroutines.delay(3_000L)
+                    withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
+                        kotlinx.coroutines.delay(1_200L)
                         app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                        app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(getApplication(), 3_000L)
+                        app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(getApplication(), 1_000L)
                     }
                 }
                 try {
                     val rawApps = catalogue.apps()
-                    allApps = VirtualAppCatalogueBuilder.sortCatalogueAlpha(rawApps + ecosystem.virtualEntries(rawApps))
+                    allApps = withContext(Dispatchers.Default) {
+                        VirtualAppCatalogueBuilder.sortCatalogueAlpha(rawApps + ecosystem.virtualEntries(rawApps))
+                    }
                     loadedCatalogueRevision = rev
                     updateCatalogue()
                     mutable.update { it.copy(loading = false) }
@@ -161,7 +192,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 store.state.map { it.weatherLocation.takeIf { _ -> it.showWeather } }.distinctUntilChanged().collectLatest { loc ->
                     if (displayedWeatherLocation != loc) {
                         displayedWeatherLocation = loc
-                        val cached = app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())
+                        val cached = withContext(Dispatchers.IO) {
+                            app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())
+                        }
                         mutable.update {
                             it.copy(
                                 weather = cached?.first,
@@ -171,7 +204,9 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                         }
                     }
                     val lastWeatherMs = state.value.weatherUpdatedAtMs.takeIf { it > 0L }
-                        ?: app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())?.second
+                        ?: withContext(Dispatchers.IO) {
+                            app.flick.tv.weather.WeatherReadingCache.load(getApplication<Application>())?.second
+                        }
                         ?: 0L
                     if (loc != null) refreshWeather(
                         load = { weather.conditions(loc) },
@@ -210,6 +245,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 if (store.state.value.activeProfileId == profileId && delegates.adult()) {
                     if (allContinue != items || allChannels != channels) {
                         allContinue = items; allChannels = channels; updateCatalogue()
+                        continueSnapshotStore.writeAsync(viewModelScope, items)
+                        channelsSnapshotStore.writeAsync(viewModelScope, channels)
                     }
                 }
             } finally {

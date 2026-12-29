@@ -79,8 +79,9 @@ class DirectPaletteAndDimmerTest {
         )
         assertEquals(1.0f, LauncherIdleDimmer.computeFactor(4 * 60_000L, dw, deepIdleDelaySec = 120), 0.001f)
         val mid = LauncherIdleDimmer.computeFactor(10 * 60_000L, dw, deepIdleDelaySec = 120)
-        assertTrue("Expected mid ramp between 0.2 and 1.0, got $mid", mid in 0.55f..0.65f)
-        assertEquals(0.20f, LauncherIdleDimmer.computeFactor(20 * 60_000L, dw, deepIdleDelaySec = 120), 0.001f)
-        assertEquals(0.80f, LauncherIdleDimmer.scrimAlphaFor(0.20f, 20), 0.001f)
+        // With -15% offset: configured 20% -> effective 5% floor, midpoint = 0.525f.
+        assertTrue("Expected mid ramp between 0.45 and 0.60, got $mid", mid in 0.45f..0.60f)
+        assertEquals(0.05f, LauncherIdleDimmer.computeFactor(20 * 60_000L, dw, deepIdleDelaySec = 120), 0.001f)
+        assertEquals(0.95f, LauncherIdleDimmer.scrimAlphaFor(0.05f, 20), 0.001f)
     }
 }

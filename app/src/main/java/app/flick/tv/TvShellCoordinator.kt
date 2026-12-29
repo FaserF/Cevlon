@@ -184,7 +184,10 @@ internal fun TvShellCoordinator(
     val hiddenRows = remember(ecoCfg.hiddenHomeRows) { ecoCfg.hiddenHomeRows.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet() }
     val previewMeta = remember(state.previewChannels) { state.previewChannels.map { Triple(it.id, it.displayName, it.packageName) } }
     val previewInternalIds = remember(state.previewChannels) { state.previewChannels.associate { it.id to it.internalProviderId } }
-    val effectiveChannels = remember(ecoCfg.appsOnlyMode, ecoCfg.tvHomeChannelsJson, rowOrder, hiddenRows, previewMeta, previewInternalIds) {
+    val pluginShelvesFlow = remember { MutableStateFlow<List<de.faserf.plugin.PluginShelf>>(emptyList()) }
+    val pluginShelves by pluginShelvesFlow.collectAsStateWithLifecycle()
+    val pluginShelfMeta = remember(pluginShelves) { pluginShelves.map { it.id to it.title } }
+    val effectiveChannels = remember(ecoCfg.appsOnlyMode, ecoCfg.tvHomeChannelsJson, rowOrder, hiddenRows, previewMeta, previewInternalIds, pluginShelfMeta) {
         if (ecoCfg.appsOnlyMode) {
             listOf(de.faserf.common.TvHomeChannelConfig("your_apps", de.faserf.common.TvChannelKind.BUILTIN))
         } else {
@@ -194,22 +197,16 @@ internal fun TvShellCoordinator(
                 legacyHiddenRows = hiddenRows,
                 previewChannels = previewMeta,
                 internalProviderIdsByChannelId = previewInternalIds,
+                ownPackageName = context.packageName,
+                pluginShelves = pluginShelfMeta,
             )
         }
     }
     LaunchedEffect(ecosystem, effectiveChannels) {
-        val wantsVideoRows = effectiveChannels.any { it.visible && (it.id == "video_subscriptions" || it.id == "video_recommended") }
-        if (!wantsVideoRows) return@LaunchedEffect
-        kotlinx.coroutines.delay(2_200L)
-        app.flick.tv.platform.TvIdlePowerController.awaitActive()
-        app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 3_000L)
+        if (effectiveChannels.none { it.visible && (it.id == "video_subscriptions" || it.id == "video_recommended") }) return@LaunchedEffect
         ecosystem.videoHubController.uiState.collect { videoState = it }
     }
-    LaunchedEffect(ecosystem) {
-        kotlinx.coroutines.delay(900L)
-        app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(context, 1_500L)
-        ecosystem.unifiedContinueRepo.entries.collect { unifiedContinue = it }
-    }
+    LaunchedEffect(ecosystem) { ecosystem.unifiedContinueRepo.entries.collect { unifiedContinue = it } }
     val musicTracksFlow = remember(ecosystem, playbackReady) {
         if (playbackReady) {
             ecosystem.playbackController.uiState
@@ -238,8 +235,6 @@ internal fun TvShellCoordinator(
             },
         )
     }
-    val pluginShelvesFlow = remember { MutableStateFlow<List<de.faserf.plugin.PluginShelf>>(emptyList()) }
-    val pluginShelves by pluginShelvesFlow.collectAsStateWithLifecycle()
     LaunchedEffect(activeProfile.id, ecoCfg.streamingHubEnabled, ecoCfg.messagingHubEnabled, ecoCfg.appStoreEnabled, ecoCfg.googleHomeEnabled) {
         val anyPluginEnabled = ecoCfg.streamingHubEnabled || ecoCfg.messagingHubEnabled || ecoCfg.appStoreEnabled || ecoCfg.googleHomeEnabled
         if (!anyPluginEnabled) return@LaunchedEffect
@@ -302,6 +297,11 @@ internal fun TvShellCoordinator(
                 homeRowOrder = de.faserf.common.TvHomeChannelsCodec.toLegacyRowOrder(next),
                 hiddenHomeRows = de.faserf.common.TvHomeChannelsCodec.toLegacyHiddenRows(next),
             )
+        }
+    }
+    LaunchedEffect(state.previewChannels) {
+        if (!ecoCfg.appsOnlyMode && state.previewChannels.isNotEmpty()) {
+            app.flick.tv.home.migrateThirdPartyPreviewChannelsOnce(context, effectiveChannels, persistChannels)
         }
     }
     var nowPlayingBarVisible by remember { mutableStateOf(false) }
@@ -396,9 +396,7 @@ internal fun TvShellCoordinator(
                     onOpenChannelManager = { chId -> ecosystem.openOverlay(EcosystemOverlay.HomeChannelsManager(chId)) },
                     pluginShelves = if (ecoCfg.appsOnlyMode) emptyList() else pluginShelves,
                     onOpenPluginLink = { uri -> dispatchPluginDeepLink(context, ecosystem, uri) },
-                    pluginQuickBar = if (ecoCfg.appsOnlyMode) null else ({
-                        PluginOverlayQuickBar(ecoCfg, activeProfile.child, 56.dp, ecosystem::openOverlay)
-                    }),
+                    pluginQuickBar = null,
                     nowPlayingEnvelope = if (ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled) activeEnvelope else de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
                     unifiedMediaActions = unifiedMediaActions, jellyfinColdLoading = jellyfinRecs.isEmpty() && (ecoCfg.jellyfinUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading), seerrColdLoading = seerrTrending.isEmpty() && (ecoCfg.seerrUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading))
             } else TvSubTabContent(
@@ -460,7 +458,7 @@ internal fun TvShellCoordinator(
                 nowPlayingTitle = miniPlayer.second, nowPlayingPlaying = miniPlayer.third,
                 onOpenNowPlaying = { onShowNowPlaying(true) }, nowPlayingEnvelope = if (playbackReady) activeEnvelope else null,
                 onToggleNowPlayingPlayPause = unifiedMediaActions?.onTogglePlayPause, homeStageOwnsNowPlaying = homeStageOwnsNowPlaying,
-                onOpenQuickRemote = { TvRemoteSessionCoordinator.toggleFloatingRemote() },
+                onOpenQuickRemote = null,
                 notificationCount = smartFeed.count { it.id == "ha_alert" || it.id == "ha_calendar" || it.id.startsWith("hub_") },
                 onOpenNotifications = { onShowNotificationsDrawer(true) }, clock24 = state.settings.clock24, showWeather = state.settings.showWeather, weather = state.weather,
                 onMoveDown = { markUserActivity(); focusTabAction?.invoke() }, onOpenTvInputs = if (connectedTvInputs.isNotEmpty()) ({ showTvInputsDialog = true }) else null,

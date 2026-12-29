@@ -244,26 +244,40 @@ internal fun ContinueCard(
                 modifier = Modifier.fillMaxSize(),
                 onProgress = { pos, dur, playing, buf -> previewCoordinator.onPlaybackPosition(previewItemId, pos, dur, playing, buf) },
                 artworkSlot = {
-                    AsyncImage(
-                        model = cardReq,
-                        contentDescription = item.title,
-                        onError = { err ->
-                            if (activeUrl != null) {
-                                val t = err.result.throwable
-                                val denied = DeniedArtworkAuthorities.recordDeniedIfPermissionError(activeUrl, t) { auth ->
-                                    FaserfLogger.d("ContinueCard", "Skipped non-exported artwork provider '$auth'")
+                    var artLoaded by remember(displayUrl) { mutableStateOf(false) }
+                    Box(Modifier.fillMaxSize()) {
+                        if (!artLoaded) {
+                            de.faserf.designsystem.glass.InstantArtworkPlaceholder(
+                                title = item.title,
+                                subtitle = item.subtitle.takeIf { it.isNotBlank() },
+                                accentSeed = "${item.packageName}:${item.title}",
+                                isBanner = resolvedRatio >= 1f,
+                                isLoading = true,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                        AsyncImage(
+                            model = cardReq,
+                            contentDescription = item.title,
+                            onSuccess = { artLoaded = true },
+                            onError = { err ->
+                                if (activeUrl != null) {
+                                    val t = err.result.throwable
+                                    val denied = DeniedArtworkAuthorities.recordDeniedIfPermissionError(activeUrl, t) { auth ->
+                                        FaserfLogger.d("ContinueCard", "Skipped non-exported artwork provider '$auth'")
+                                    }
+                                    if (!denied && !DeniedArtworkAuthorities.isPermissionDenial(t)) {
+                                        FaserfLogger.d("ContinueCard", "Artwork failed title='${item.title}': ${t.message}")
+                                    }
+                                    attempt++
+                                } else {
+                                    seerrArtFailed = true
                                 }
-                                if (!denied && !DeniedArtworkAuthorities.isPermissionDenial(t)) {
-                                    FaserfLogger.d("ContinueCard", "Artwork failed title='${item.title}': ${t.message}")
-                                }
-                                attempt++
-                            } else {
-                                seerrArtFailed = true
-                            }
-                        },
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                            },
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
                 },
                 videoPlayerSlot = { st, onProg ->
                     TvPreviewPlayerBinding(st, ecoCfg?.tvInlinePreviewMaxHeight ?: 720, onProg, Modifier.fillMaxSize())

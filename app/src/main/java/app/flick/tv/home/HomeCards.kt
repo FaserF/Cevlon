@@ -68,6 +68,7 @@ internal fun AppCard(
     var focused by remember { mutableStateOf(false) }
     var lazyArtwork by remember(app.packageName) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
     var lazyIsBanner by remember(app.packageName) { mutableStateOf(app.artworkIsBanner) }
+    var artworkLoadAttempted by remember(app.packageName) { mutableStateOf(app.artwork != null || app.packageName.startsWith("de.faserf.")) }
     androidx.compose.runtime.LaunchedEffect(app.packageName, app.artwork) {
         if (app.artwork == null && lazyArtwork == null && !app.packageName.startsWith("de.faserf.")) {
             val (loaded, isBanner) = AndroidCatalogue.loadTileArtwork(ctx, app.packageName, preferBanner = true)
@@ -75,6 +76,7 @@ internal fun AppCard(
                 lazyArtwork = loaded
                 lazyIsBanner = isBanner
             }
+            artworkLoadAttempted = true
         }
     }
     val artwork = app.artwork ?: lazyArtwork
@@ -107,22 +109,13 @@ internal fun AppCard(
                 modifier = if (isBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
             )
         } else {
-            Column(
-                modifier = Modifier.align(Alignment.Center).padding(horizontal = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Text(
-                    app.name,
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                )
-            }
+            de.faserf.designsystem.glass.InstantArtworkPlaceholder(
+                title = app.name,
+                accentSeed = app.packageName,
+                isBanner = true,
+                isLoading = !artworkLoadAttempted,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         if (moving) Icon(Icons.Default.SwapHoriz, "Moving ${app.name}", Modifier.align(Alignment.BottomCenter).padding(6.dp))
     }

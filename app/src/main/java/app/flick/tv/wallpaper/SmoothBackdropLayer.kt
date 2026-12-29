@@ -172,6 +172,9 @@ fun SmoothBackdropLayer(
     Box(modifier = modifier.fillMaxSize().background(fallbackColor)) {
         val base = settledBitmap
         val next = incomingBitmap
+        if (base == null && next == null) {
+            de.faserf.designsystem.glass.InstantBackdropPlaceholder(baseColor = fallbackColor)
+        }
         if (base != null) {
             Image(
                 bitmap = base,

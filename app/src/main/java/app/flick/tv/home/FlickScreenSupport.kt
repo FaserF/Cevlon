@@ -167,6 +167,9 @@ internal fun handleFlickHomeKeyEvent(
     onMoveOrderChange: (List<String>) -> Unit,
     onCommitMove: () -> Unit,
     suppressVerticalRowJump: Boolean = false,
+    verticalNavGuard: de.faserf.designsystem.dpad.DpadNavigationGuard? = null,
+    suppressVerticalUp: Boolean = false,
+    suppressVerticalDown: Boolean = false,
 ): Boolean {
     if (event.type == KeyEventType.KeyDown) onUserActivity()
     if (event.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_SETTINGS) {
@@ -174,16 +177,32 @@ internal fun handleFlickHomeKeyEvent(
         if (event.type == KeyEventType.KeyDown && !child) onOpenSettings()
         return true
     }
-    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && event.key == Key.DirectionUp && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
-        if (onFocusUp()) return true
-        val atTopRow = activeRowKey == visibleRowKeys.firstOrNull()
-        if (onMoveToHeader != null && atTopRow) {
-            onMoveToHeader()
-            return true
+    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && panel == null && moving == null && backgroundEnabled &&
+        (event.key == Key.DirectionUp || event.key == Key.DirectionDown)
+    ) {
+        // Consume repeats and rapid bounces so Compose 2D focus search never triggers extra row jumps.
+        if (event.nativeKeyEvent.repeatCount > 0) return true
+        if (verticalNavGuard != null) {
+            val decision = verticalNavGuard.evaluate(
+                key = event.key,
+                isKeyDown = true,
+                repeatCount = event.nativeKeyEvent.repeatCount,
+                handledKeys = setOf(Key.DirectionUp, Key.DirectionDown),
+            )
+            if (decision == de.faserf.designsystem.dpad.DpadKeyDecision.CONSUME_SUPPRESSED) return true
         }
-        return false
-    }
-    if (!suppressVerticalRowJump && event.type == KeyEventType.KeyDown && event.key == Key.DirectionDown && event.nativeKeyEvent.repeatCount == 0 && panel == null && moving == null && backgroundEnabled) {
+        if (event.key == Key.DirectionUp) {
+            if (suppressVerticalUp) return false
+            if (onFocusUp()) return true
+            val atTopRow = activeRowKey == visibleRowKeys.firstOrNull() ||
+                (activeRowKey == JELLYFIN_CHIPS_ROW_KEY && visibleRowKeys.firstOrNull() == "jellyfin_recs")
+            if (onMoveToHeader != null && atTopRow) {
+                onMoveToHeader()
+                return true
+            }
+            return false
+        }
+        if (suppressVerticalDown) return false
         if (onFocusDown()) return true
         return false
     }

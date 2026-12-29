@@ -54,7 +54,41 @@ internal class TvHomeFocusState(initialRow: String = "your_apps") {
     }
 
     fun transitionCount(): Long = focusTransitionSeq
+
+    fun serializeForSave(): String = buildString {
+        append(activeRowKey)
+        lastFocusedKeyByRow.forEach { (row, key) ->
+            if (row.isNotBlank() && key.isNotBlank() && '|' !in row && '=' !in row && '|' !in key && '=' !in key) {
+                append('|').append(row).append('=').append(key)
+            }
+        }
+    }
+
+    companion object {
+        fun restoreFromSaved(raw: String?, fallbackRow: String = "your_apps"): TvHomeFocusState {
+            if (raw.isNullOrBlank()) return TvHomeFocusState(fallbackRow)
+            val parts = raw.split('|')
+            val initialRow = parts.firstOrNull()?.takeIf { it.isNotBlank() } ?: fallbackRow
+            return TvHomeFocusState(initialRow).apply {
+                parts.drop(1).forEach { entry ->
+                    val idx = entry.indexOf('=')
+                    if (idx > 0 && idx < entry.lastIndex) {
+                        lastFocusedKeyByRow[entry.substring(0, idx)] = entry.substring(idx + 1)
+                    }
+                }
+            }
+        }
+    }
 }
+
+@androidx.compose.runtime.Composable
+internal fun rememberSaveableTvHomeFocusState(initialRow: String = "your_apps"): TvHomeFocusState =
+    androidx.compose.runtime.saveable.rememberSaveable(
+        saver = androidx.compose.runtime.saveable.Saver(
+            save = { it.serializeForSave() },
+            restore = { TvHomeFocusState.restoreFromSaved(it, initialRow) },
+        ),
+    ) { TvHomeFocusState(initialRow) }
 
 internal fun resolveSerializedActiveRowKey(
     currentRowKey: String,
@@ -62,6 +96,13 @@ internal fun resolveSerializedActiveRowKey(
     visibleRowKeys: List<String>,
 ): String {
     if (candidateRowKey.isBlank()) return currentRowKey
+    // Keep chip sub-row active when outer TvChannelRowShell.onFocusChanged bubbles up.
+    if (currentRowKey == JELLYFIN_CHIPS_ROW_KEY && candidateRowKey == "jellyfin_recs") {
+        return currentRowKey
+    }
+    if (candidateRowKey == JELLYFIN_CHIPS_ROW_KEY && (visibleRowKeys.isEmpty() || "jellyfin_recs" in visibleRowKeys)) {
+        return candidateRowKey
+    }
     if (visibleRowKeys.isNotEmpty() && candidateRowKey !in visibleRowKeys) {
         return if (currentRowKey in visibleRowKeys) currentRowKey else visibleRowKeys.first()
     }

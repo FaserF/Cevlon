@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,7 +26,9 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
@@ -182,15 +185,18 @@ internal fun ChannelRowHeader(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val badgeDrawable = remember(iconPackage, virtualAppId, context) {
-        when {
-            !virtualAppId.isNullOrBlank() -> runCatching {
-                VirtualAppAdaptiveDrawableFactory.createForId(context, virtualAppId)
-            }.getOrNull()
-            !iconPackage.isNullOrBlank() -> runCatching {
-                context.packageManager.getApplicationIcon(iconPackage)
-            }.getOrNull()
-            else -> null
+    var badgeDrawable by remember(iconPackage, virtualAppId, context) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+    androidx.compose.runtime.LaunchedEffect(iconPackage, virtualAppId, context) {
+        badgeDrawable = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            when {
+                !virtualAppId.isNullOrBlank() -> runCatching {
+                    VirtualAppAdaptiveDrawableFactory.createForId(context, virtualAppId)
+                }.getOrNull()
+                !iconPackage.isNullOrBlank() -> runCatching {
+                    context.packageManager.getApplicationIcon(iconPackage)
+                }.getOrNull()
+                else -> null
+            }
         }
     }
     Row(
@@ -356,6 +362,94 @@ internal fun PreviewChannelRowBody(
         showItemTitle = channel.showItemTitle,
         showProgress = channel.showProgress,
     )
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+internal fun PluginShelfChannelRowBody(
+    channel: TvHomeChannelConfig,
+    shelf: de.faserf.plugin.PluginShelf,
+    items: List<de.faserf.plugin.PluginShelfItem>,
+    scrollState: LazyListState,
+    startPad: Dp,
+    rowVPad: Dp,
+    headerSizeSp: Float,
+    headerWeight: FontWeight,
+    headerAlpha: Float,
+    mediaWidth: Dp,
+    focusedScale: Float,
+    showGutter: Boolean,
+    ctx: FlickHomeRowContext,
+) {
+    val vappId = when {
+        shelf.id.startsWith("streaming-hub:") -> de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA
+        shelf.id.startsWith("nexscore:") -> "nexscore"
+        shelf.id.startsWith("app_store") -> de.faserf.virtualapps.VirtualAppRegistry.CORE_STORE
+        else -> null
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
+        if (channel.showTitle) {
+            ChannelRowHeader(
+                title = channel.customTitle.ifBlank { shelf.title },
+                fontSizeSp = headerSizeSp,
+                fontWeight = headerWeight,
+                alpha = headerAlpha,
+                startPad = startPad,
+                virtualAppId = vappId,
+                vectorIcon = if (vappId == null) Icons.Default.Apps else null,
+            )
+        }
+        LazyRow(
+            state = scrollState,
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRestorer { ctx.rowFocusRestorer(channel.id) }
+                .horizontalFadingEdges(scrollState, startFade = 42.dp, endFade = 36.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            contentPadding = PaddingValues(start = startPad, end = TvLayout.SafeHorizontal, top = 10.dp, bottom = 12.dp),
+        ) {
+            itemsIndexed(
+                items,
+                key = { _, item -> "plugin:${shelf.id}:${item.id}" },
+                contentType = { _, _ -> "plugin_shelf_card" },
+            ) { idx, item ->
+                val resolvedRatio = when (channel.aspectRatio) {
+                    TvChannelAspectRatio.AUTO -> item.aspectRatio.toFloat().coerceIn(0.6f, 2.2f)
+                    else -> channel.aspectRatio.resolvedRatio()
+                }
+                val widthDp = if (resolvedRatio < 1f) (mediaWidth.value * 0.68f).dp else mediaWidth
+                de.faserf.tvui.TvChannelShelfCard(
+                    title = item.title,
+                    subtitle = item.subtitle,
+                    badge = item.badge,
+                    cardWidth = widthDp,
+                    aspectRatio = resolvedRatio,
+                    focusedScale = focusedScale,
+                    showSourceBadge = channel.showSourceBadge,
+                    showItemTitle = channel.showItemTitle,
+                    enabled = ctx.backgroundEnabled,
+                    modifier = ctx.homeFocus("plugin:${shelf.id}:${item.id}", idx == 0 && !showGutter, idx == items.lastIndex, channel.id, idx),
+                    onClick = { item.deepLink?.takeIf(String::isNotBlank)?.let(ctx.onOpenPluginLink) },
+                ) {
+                    if (!item.imageUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = item.imageUrl,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize().background(M3Theme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Default.Apps, contentDescription = null, tint = Color.White.copy(alpha = 0.6f), modifier = Modifier.size(28.dp))
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable

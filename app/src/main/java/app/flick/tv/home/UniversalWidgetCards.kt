@@ -107,7 +107,11 @@ fun UniversalWidgetsGrid(
     var showManager by remember { mutableStateOf(false) }
     var showUnconfigured by remember { mutableStateOf(false) }
 
-    LaunchedEffect(context) { WidgetDataRepository.hydrateFromCache(context) }
+    LaunchedEffect(context) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            WidgetDataRepository.hydrateFromCache(context)
+        }
+    }
 
     LaunchedEffect(lifecycleOwner, context, german) {
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -274,7 +278,11 @@ fun UniversalWidgetsGrid(
                         }
                     }
 
-                    if (orderedIds.isEmpty()) {
+                    if (!board.hasLoadedOnce && board.snapshots.isEmpty()) {
+                        item(key = "widgets_cold_skeleton", span = { GridItemSpan(cols) }) {
+                            de.faserf.designsystem.glass.SkeletonWidgetGrid(columns = cols, count = if (isPhone) 4 else 6)
+                        }
+                    } else if (orderedIds.isEmpty()) {
                         item(key = "widgets_empty", span = { GridItemSpan(cols) }) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 12.dp)) {
                                 Text(stringResource(R.string.widgets_hidden_empty), color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 13.5.sp)

@@ -31,9 +31,10 @@ internal fun resolveRowVisualStyle(
 ): RowVisualStyle {
     val activeAwake = isActive && !isIdle
     return RowVisualStyle(
+        // Keep rows at full opacity during idle; the full-screen pure-black idle scrim handles dimming
+        // without ModulateAlpha washing out Continue Watching / For You artwork over white focus surfaces.
         alpha = when {
-            isIdle && !isActive -> 0.42f
-            isIdle && isActive -> 0.82f
+            isIdle -> 1.0f
             isActive -> 1.0f
             else -> 0.72f
         },
@@ -86,7 +87,6 @@ internal fun Modifier.fadeBehindHeader(
     }
     alpha = when {
         behindAlpha < 0.99f -> (baseAlpha * behindAlpha).coerceIn(0f, 1f)
-        baseAlpha < 0.50f -> baseAlpha.coerceIn(0f, 1f) // Pre-Screensaver idle dim
         else -> 1f
     }
 }

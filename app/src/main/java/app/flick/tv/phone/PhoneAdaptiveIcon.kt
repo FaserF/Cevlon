@@ -271,11 +271,13 @@ fun PhoneAdaptiveIconTile(
                             .graphicsLayer { alpha = if (entry.isArchived) 0.72f else 1f },
                     )
                 } else {
-                    Text(
-                        text = entry.name.take(1).uppercase(),
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.SemiBold,
+                    de.faserf.designsystem.glass.InstantArtworkPlaceholder(
+                        title = entry.name,
+                        accentSeed = entry.packageName,
+                        isBanner = false,
+                        isLoading = true,
+                        shape = shape,
+                        modifier = Modifier.fillMaxSize(),
                     )
                 }
             }

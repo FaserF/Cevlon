@@ -14,7 +14,7 @@ data class LocalBackupSnapshot(val nativeSettings: String?, val wallpaperSetting
 class BackupRestoreJournal(context: Context) {
     private val base = File(context.filesDir, "backup-restore.json")
     private val atomic = AtomicFile(base)
-    private val mediaRoot = File(context.filesDir, "restored-media").canonicalFile
+    private val mediaRoot by lazy { File(context.filesDir, "restored-media").canonicalFile }
 
     @Synchronized fun record(snapshot: LocalBackupSnapshot, mediaDirectory: File) {
         check(!pending()) { "Finish the previous restore before starting another" }

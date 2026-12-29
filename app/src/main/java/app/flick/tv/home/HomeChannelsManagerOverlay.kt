@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,20 +78,28 @@ fun HomeChannelsManagerOverlay(
     val previewInternalIds = remember(previewChannels) {
         previewChannels.associate { it.id to it.internalProviderId }
     }
-    val initialChannels = remember(cfg.tvHomeChannelsJson, cfg.homeRowOrder, cfg.hiddenHomeRows, previewMeta, previewInternalIds) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val pluginShelfMeta = remember(ctx) {
+        (ctx.applicationContext as? app.flick.tv.FlickApplication)
+            ?.ecosystem?.pluginRuntime?.shelves?.value
+            ?.map { it.id to it.title }
+            .orEmpty()
+    }
+    val initialChannels = remember(cfg.tvHomeChannelsJson, cfg.homeRowOrder, cfg.hiddenHomeRows, previewMeta, previewInternalIds, pluginShelfMeta) {
         TvHomeChannelsCodec.resolveEffectiveChannels(
             savedJson = cfg.tvHomeChannelsJson,
             legacyRowOrder = cfg.homeRowOrder.split(','),
             legacyHiddenRows = cfg.hiddenHomeRows.split(',').map { it.trim() }.filter { it.isNotBlank() }.toSet(),
             previewChannels = previewMeta,
             internalProviderIdsByChannelId = previewInternalIds,
+            ownPackageName = ctx.packageName,
+            pluginShelves = pluginShelfMeta,
         )
     }
     var channels by remember { mutableStateOf(initialChannels) }
     var selectedId by remember { mutableStateOf(initialChannelId?.takeIf { id -> initialChannels.any { it.id == id } } ?: initialChannels.firstOrNull()?.id) }
     var showCreatePresets by remember { mutableStateOf(false) }
     var groupByApp by remember { mutableStateOf(false) }
-    val ctx = androidx.compose.ui.platform.LocalContext.current
 
     fun persist(next: List<TvHomeChannelConfig>) {
         channels = next
@@ -142,7 +151,11 @@ fun HomeChannelsManagerOverlay(
                         label = "Reset Defaults",
                         icon = Icons.Rounded.RestartAlt,
                         onClick = {
-                            val reset = TvHomeChannelsCodec.resetDefaults(previewMeta)
+                            val reset = TvHomeChannelsCodec.resetDefaults(
+                                previewChannels = previewMeta,
+                                ownPackageName = ctx.packageName,
+                                pluginShelves = pluginShelfMeta,
+                            )
                             persist(reset)
                             selectedId = reset.firstOrNull()?.id
                         },
@@ -221,21 +234,28 @@ fun HomeChannelsManagerOverlay(
                         )
                     }
 
+                    val groupedPreviewChannels = remember(channels) {
+                        channels.filter { it.kind == TvChannelKind.PREVIEW_CHANNEL }
+                            .groupBy { it.previewPackageName.ifBlank { "other" } }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         EditorPillButton(label = "Order", selected = !groupByApp, onClick = { groupByApp = false })
-                        EditorPillButton(label = "By App (${previewChannels.map { it.packageName }.distinct().size})", selected = groupByApp, onClick = { groupByApp = true })
+                        EditorPillButton(label = "By App (${groupedPreviewChannels.size})", selected = groupByApp, onClick = { groupByApp = true })
                     }
                     LazyColumn(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         if (groupByApp) {
-                            val grouped = channels.filter { it.kind == TvChannelKind.PREVIEW_CHANNEL }
-                                .groupBy { it.previewPackageName.ifBlank { "other" } }
-                            grouped.entries.sortedBy { AndroidCatalogue.resolveAppLabel(ctx, it.key).lowercase() }.forEach { (pkg, pkgChannels) ->
+                            groupedPreviewChannels.entries.sortedBy { AndroidCatalogue.resolveAppLabel(ctx, it.key).lowercase() }.forEach { (pkg, pkgChannels) ->
                                 item(key = "app_hdr:$pkg") {
                                     val appLabel = if (pkg == ctx.packageName) "Smart Home Launcher (Native)" else AndroidCatalogue.resolveAppLabel(ctx, pkg)
-                                    val appIcon = remember(pkg, ctx) { runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull() }
+                                    var appIcon by remember(pkg, ctx) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+                                    LaunchedEffect(pkg, ctx) {
+                                        appIcon = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            runCatching { ctx.packageManager.getApplicationIcon(pkg) }.getOrNull()
+                                        }
+                                    }
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp, start = 4.dp),
                                         verticalAlignment = Alignment.CenterVertically,
@@ -316,6 +336,7 @@ fun HomeChannelsManagerOverlay(
                                             text = when (ch.kind) {
                                                 TvChannelKind.BUILTIN -> "Built-in"
                                                 TvChannelKind.PREVIEW_CHANNEL -> "TV Channel"
+                                                TvChannelKind.PLUGIN_SHELF -> "Plugin Channel"
                                                 TvChannelKind.CUSTOM_APPS -> "Custom · ${ch.appPackages.size} apps"
                                             },
                                             color = M3ExpressiveTokens.OnSurfaceMuted,

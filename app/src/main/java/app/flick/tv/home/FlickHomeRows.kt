@@ -102,6 +102,7 @@ internal data class FlickHomeRowContext(
     val jellyfinColdLoading: Boolean = false,
     val seerrColdLoading: Boolean = false,
     val onFirstFilteredJellyfinId: (String?) -> Unit = {},
+    val onMediaVerticalZoneChanged: (Boolean, Boolean) -> Unit = { _, _ -> },
 )
 /**
  * Renders every visible TV Home channel in the exact Projectivy-style personalized order,
@@ -127,7 +128,7 @@ internal fun LazyListScope.renderFlickHomeRows(
         val isReorderingThis = ctx.reorderingChannelId == ch.id
         @androidx.compose.runtime.Composable
         fun rememberRowActive(): Boolean = androidx.compose.runtime.remember(ctx.focusState, rowKey) {
-            androidx.compose.runtime.derivedStateOf { ctx.focusState.activeRowKey == rowKey }
+            androidx.compose.runtime.derivedStateOf { ctx.focusState.activeRowKey == rowKey || (rowKey == "jellyfin_recs" && ctx.focusState.activeRowKey == JELLYFIN_CHIPS_ROW_KEY) }
         }.value
         @androidx.compose.runtime.Composable
         fun WrapChannel(itemKey: String, body: @androidx.compose.runtime.Composable (Dp) -> Unit) {
@@ -135,20 +136,15 @@ internal fun LazyListScope.renderFlickHomeRows(
             val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
             val baseAlpha = animatedRowAlpha(rowStyle.alpha, "rowAlpha_$itemKey")
             TvChannelRowShell(
-                channel = ch, isReordering = isReorderingThis, showGutter = showGutter,
-                enabled = ctx.backgroundEnabled, isRowActive = isRowActive,
-                onStartReorder = { ctx.onStartReorder(ch.id) },
-                onMoveDelta = { delta -> ctx.onMoveChannelDelta(ch.id, delta) },
-                onFinishReorder = ctx.onFinishReorder,
-                onEditChannel = { ctx.onOpenChannelManager(ch.id) },
-                onHideChannel = { ctx.onHideChannel(ch.id) },
-                onRowFocused = { ctx.onActiveRowChange(rowKey) },
-                onGutterFocusChanged = ctx.onGutterFocusChanged,
-                modifier = Modifier.fadeBehindHeader(ctx.homeListState, itemKey, ctx.headerBottomPx, baseAlpha, isRowActive),
-                content = body,
+                channel = ch, isReordering = isReorderingThis, showGutter = showGutter, enabled = ctx.backgroundEnabled, isRowActive = isRowActive,
+                onStartReorder = { ctx.onStartReorder(ch.id) }, onMoveDelta = { delta -> ctx.onMoveChannelDelta(ch.id, delta) }, onFinishReorder = ctx.onFinishReorder,
+                onEditChannel = { ctx.onOpenChannelManager(ch.id) }, onHideChannel = { ctx.onHideChannel(ch.id) },
+                onRowFocused = { if (!(rowKey == "jellyfin_recs" && ctx.focusState.activeRowKey == JELLYFIN_CHIPS_ROW_KEY)) ctx.onActiveRowChange(rowKey) },
+                onGutterFocusChanged = ctx.onGutterFocusChanged, modifier = Modifier.fadeBehindHeader(ctx.homeListState, itemKey, ctx.headerBottomPx, baseAlpha, isRowActive), content = body,
             )
         }
         when {
+            ch.kind == TvChannelKind.PLUGIN_SHELF -> flickHomePluginShelfItem(ch, ctx, rowKey, rowVPad, headerSizeSp, mediaWidth, showGutter, ::WrapChannel, ::rememberRowActive)
             ch.kind == TvChannelKind.PREVIEW_CHANNEL -> {
                 val preview = ctx.state.previewChannels.firstOrNull { it.id == ch.previewChannelId }
                 if (!ctx.child && ctx.state.settings.showContinue && preview != null && preview.items.isNotEmpty()) {
@@ -159,25 +155,17 @@ internal fun LazyListScope.renderFlickHomeRows(
                         WrapChannel(itemKey) { startPad ->
                             val isRowActive = rememberRowActive()
                             val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
-                            val headerAlpha = rowStyle.headerAlpha
-                            val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                             PreviewChannelRowBody(
-                                channel = ch,
-                                preview = preview,
-                                items = shown,
-                                scrollState = scroll,
-                                startPad = startPad,
-                                rowVPad = rowVPad,
-                                headerSizeSp = headerSizeSp,
-                                headerWeight = headerWeight,
-                                headerAlpha = headerAlpha,
-                                mediaWidth = mediaWidth,
-                                focusedScale = rowStyle.cardFocusedScale,
-                                showGutter = showGutter,
-                                ctx = ctx,
+                                channel = ch, preview = preview, items = shown, scrollState = scroll,
+                                startPad = startPad, rowVPad = rowVPad, headerSizeSp = headerSizeSp,
+                                headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium,
+                                headerAlpha = rowStyle.headerAlpha, mediaWidth = mediaWidth,
+                                focusedScale = rowStyle.cardFocusedScale, showGutter = showGutter, ctx = ctx,
                             )
                         }
                     }
+                } else if (!ctx.child && ctx.state.settings.showContinue && preview == null && ctx.state.continueLoading) {
+                    item(key = "preview-skel-${ch.id}", contentType = "skeleton_row") { SkeletonMediaRow(titleWidth = 160.dp, count = 5, cardWidth = mediaWidth, horizontalPadding = ctx.rowStartPad) }
                 }
             }
             ch.kind == TvChannelKind.CUSTOM_APPS -> if (!ctx.child) {
@@ -229,11 +217,15 @@ internal fun LazyListScope.renderFlickHomeRows(
                                 onStep = { hero.step(it) }, onOpenDetail = ctx.onOpenHeroDetail,
                                 onHeroFocusChanged = { focused -> hero.isHeroHighlighted = focused; if (focused) ctx.onActiveRowChange("hero_carousel") },
                                 heroModifier = ctx.homeFocus("hero:carousel", !showGutter && !hasActiveMedia, false, "hero_carousel", if (hasActiveMedia) 1 else 0),
-                                mediaCardPlayFocusModifier = ctx.homeFocus("media:hero:card", !showGutter, false, "hero_carousel", 0),
+                                mediaCardPlayFocusModifier = ctx.homeFocus("media:hero:card", false, false, "hero_carousel", 0),
+                                onMediaCardFocusChanged = { focused -> if (focused) ctx.onActiveRowChange("hero_carousel") },
+                                onMediaVerticalZoneChanged = ctx.onMediaVerticalZoneChanged,
                                 modifier = Modifier.padding(start = startPad, end = TvLayout.SafeHorizontal, top = 4.dp, bottom = 6.dp),
                             )
                         }
                     }
+                } else if (!ctx.child && hero != null && hero.isColdLoading) {
+                    item(key = "hero-carousel-skeleton", contentType = "skeleton_row") { de.faserf.designsystem.glass.SkeletonHeroStage(height = (248 * scale.coerceIn(0.88f, 1.15f)).dp, modifier = Modifier.padding(horizontal = ctx.rowStartPad, vertical = 6.dp)) }
                 }
             }
             rowKey == "smart_feed" -> if (!ctx.child && ctx.smartFeed.isNotEmpty()) {

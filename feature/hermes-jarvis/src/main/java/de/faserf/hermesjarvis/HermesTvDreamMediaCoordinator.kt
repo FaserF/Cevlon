@@ -114,17 +114,18 @@ internal class HermesTvDreamMediaCoordinator(
         kenBurnsAnim: android.animation.AnimatorSet?,
     ) {
         val (factor, deepSave) = computeDimming(elapsedMs, settings)
-        val maxScrimAlpha = (1.0f - (settings.autoDimMinPercent.coerceIn(5, 100) / 100f)).coerceIn(0f, 0.92f)
-        ui.powerSaveView.alpha = ((1.0f - factor) * (maxScrimAlpha / (1.0f - settings.autoDimMinPercent.coerceIn(5, 99) / 100f).coerceAtLeast(0.01f))).coerceIn(0f, maxScrimAlpha)
+        val effectiveFloor = de.faserf.common.IdleDimPolicy.effectiveMinFactor(settings.autoDimMinPercent)
+        val maxScrimAlpha = (1.0f - effectiveFloor).coerceIn(0f, de.faserf.common.IdleDimPolicy.MAX_SCRIM_ALPHA)
+        ui.powerSaveView.alpha = ((1.0f - factor) * (maxScrimAlpha / (1.0f - effectiveFloor).coerceAtLeast(0.01f))).coerceIn(0f, maxScrimAlpha)
         if (visualPhase != DreamVisualPhase.HA_WEBVIEW_ACTIVE) {
-            ui.contentColumn.alpha = if (settings.autoDimEnabled) (0.30f + 0.70f * factor) else 1.0f
+            ui.contentColumn.alpha = if (settings.autoDimEnabled) de.faserf.common.IdleDimPolicy.dreamContentAlpha(factor) else 1.0f
         }
         window?.let { w ->
             w.attributes = w.attributes.apply {
                 screenBrightness = if (!settings.autoDimEnabled) {
                     android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE
                 } else {
-                    (0.95f * factor).coerceIn(0.05f, 1.0f)
+                    de.faserf.common.IdleDimPolicy.dreamScreenBrightness(factor)
                 }
             }
         }

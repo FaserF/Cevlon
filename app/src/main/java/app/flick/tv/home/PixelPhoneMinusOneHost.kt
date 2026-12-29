@@ -55,6 +55,8 @@ internal fun PixelPhoneMinusOneHost(
     val jfRecs by (jfFlow?.collectAsStateWithLifecycle(initialValue = emptyList()) ?: remember { mutableStateOf(emptyList()) })
     val cwFlow = remember(ecosystem) { ecosystem?.unifiedContinueRepo?.entries }
     val unifiedContinue by (cwFlow?.collectAsStateWithLifecycle(initialValue = emptyList()) ?: remember { mutableStateOf(emptyList()) })
+    val tuning = ecosystem?.tuning?.current
+    val isGerman = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language == "de"
 
     PhoneMinusOneDashboard(
         metrics = viewportMetrics,
@@ -72,6 +74,21 @@ internal fun PixelPhoneMinusOneHost(
             ecosystem?.configStore?.markLocalOverride("hide_unavailable_features")
         },
         onToggleHaEntity = { entity -> scope.launch { ecosystem?.haLiveRepo?.toggle(entity.entityId) } },
+        onSetLightBrightness = { entityId, percent -> scope.launch { ecosystem?.haLiveRepo?.setLightBrightness(entityId, percent) } },
+        onRefreshSmartHome = {
+            scope.launch {
+                ecosystem?.haLiveRepo?.refreshNow()
+                app.flick.tv.home.WidgetDataRepository.refresh(
+                    context = context,
+                    german = isGerman,
+                    force = true,
+                )
+            }
+        },
+        haGlobalPinnedCsv = tuning?.haPinnedEntities.orEmpty(),
+        haGlobalHiddenCsv = tuning?.haHiddenEntities.orEmpty(),
+        haGlobalExcludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
+        haShowHidden = tuning?.haShowHidden == true,
         onOpenMusic = { ecosystem?.openOverlay(EcosystemOverlay.Music) },
         onOpenVideoItem = { vid ->
             val vidId = vid.videoId.ifBlank { vid.id }

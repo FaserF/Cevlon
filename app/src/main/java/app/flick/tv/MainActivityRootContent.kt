@@ -80,7 +80,12 @@ internal fun MainActivityRootContent(
         val tuning by ecosystem.tuning.state.collectAsStateWithLifecycle()
         val ecoCfg by ecosystem.configStore.state.collectAsStateWithLifecycle()
         val djScope = rememberCoroutineScope()
-        var selectedTab by remember { mutableStateOf(LauncherTab.ForYou) }
+        var selectedTab by androidx.compose.runtime.saveable.rememberSaveable(
+            stateSaver = androidx.compose.runtime.saveable.Saver(
+                save = { it.name },
+                restore = { name -> runCatching { LauncherTab.valueOf(name) }.getOrDefault(LauncherTab.ForYou) },
+            ),
+        ) { mutableStateOf(LauncherTab.ForYou) }
         var showNowPlaying by remember { mutableStateOf(false) }
         var showNotificationsDrawer by remember { mutableStateOf(false) }
         var pendingMusicAiMood by remember { mutableStateOf("") }
@@ -406,8 +411,11 @@ private fun TvInWindowFilterAndIdleDimOverlay(
     isIdle: Boolean,
 ) {
     val eyeCareArgb by eyeCareArgbFlow.collectAsStateWithLifecycle()
+    val deepDimAlpha by app.flick.tv.platform.LauncherIdleDimmer.currentScrimAlpha.collectAsStateWithLifecycle()
+    // Pre-screensaver gentle dim yields cleanly as LauncherIdleDimmer ramps deeper (no double-compounding).
+    val targetAlpha = if (isIdle) (0.34f - deepDimAlpha).coerceAtLeast(0f) else 0f
     val idleDimAlpha by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (isIdle) 0.34f else 0f,
+        targetValue = targetAlpha,
         animationSpec = androidx.compose.animation.core.tween(durationMillis = if (isIdle) 1200 else 150),
         label = "tvSmartIdleDim",
     )

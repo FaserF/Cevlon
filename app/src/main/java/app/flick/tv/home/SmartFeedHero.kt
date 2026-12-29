@@ -228,13 +228,16 @@ fun SmartFeedHeroRow(
                 val vappId = remember(card.id, card.iconKey, card.actionType, card.badge) {
                     resolveVirtualAppIdForFeedCard(card)
                 }
-                val badgeDrawable = remember(appPkg, vappId, context) {
-                    when {
-                        appPkg != null -> runCatching { context.packageManager.getApplicationIcon(appPkg) }.getOrNull()
-                        vappId != null -> runCatching {
-                            de.faserf.virtualapps.VirtualAppAdaptiveDrawableFactory.createForId(context, vappId)
-                        }.getOrNull()
-                        else -> null
+                var badgeDrawable by remember(appPkg, vappId, context) { mutableStateOf<android.graphics.drawable.Drawable?>(null) }
+                androidx.compose.runtime.LaunchedEffect(appPkg, vappId, context) {
+                    badgeDrawable = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        when {
+                            appPkg != null -> runCatching { context.packageManager.getApplicationIcon(appPkg) }.getOrNull()
+                            vappId != null -> runCatching {
+                                de.faserf.virtualapps.VirtualAppAdaptiveDrawableFactory.createForId(context, vappId)
+                            }.getOrNull()
+                            else -> null
+                        }
                     }
                 }
                 if (badgeDrawable != null) {

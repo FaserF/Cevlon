@@ -171,7 +171,12 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         Android18PlatformCompat.enableUltraHdrIfSupported(window)
-        UnifiedWallpaperStore.init(this)
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            UnifiedWallpaperStore.init(applicationContext)
+            de.faserf.common.SeerrWallpaperEngine.attachCacheContext(applicationContext)
+            de.faserf.common.SeerrWallpaperEngine.hydrateFromDisk(applicationContext)
+            app.flick.tv.home.WidgetDataRepository.hydrateFromCache(applicationContext)
+        }
         model = ViewModelProvider(this)[LauncherViewModel::class.java]
         exportingTheme = savedInstanceState?.getString("exportingTheme")?.let { runCatching { ThemeCodec.read(it) }.getOrNull() }
         photoProfileId = savedInstanceState?.getString("photoProfileId")
@@ -287,6 +292,9 @@ class MainActivity : FragmentActivity() {
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
             if (ecosystem.overlay.value != EcosystemOverlay.None) ecosystem.closeOverlay()
+            app.flick.tv.media.RemoteMediaSessionRepository.closeExpandedSheet()
+            TvRemoteSessionCoordinator.closeFloatingRemote()
+            ecosystem.universalHandoff.dismissPicker()
             runtime.notifications.closeLauncherCamera()
             if (isPhone) {
                 homeShortcutVersion.value += 1
@@ -367,18 +375,20 @@ class MainActivity : FragmentActivity() {
             if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(true) }
             app.flick.tv.platform.TvIdlePowerController.markActive()
             resumeRefreshJob?.cancel()
+            ecosystem.prewarmer.scheduleDiskHydration()
             resumeRefreshJob = lifecycleScope.launch {
                 val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this@MainActivity, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
-                // Keep Frame 1 and the ~300ms Pixel Home/Recents shell transition free of binder/IPC stalls.
-                kotlinx.coroutines.delay(if (isPhone) 380L else 90L)
+                // Stage 1: Keep Frame 1 and the Phone Home/Recents shell transition free of binder/IPC stalls.
+                delay(if (isPhone) 320L else 150L)
+                runCatching { ecosystem.configStore.awaitSecureLoaded() }
                 runtime.resume()
                 runtime.homeAssistant.resume()
                 runtime.bridge.resume()
+                ecosystem.onForegroundChanged(true)
                 kotlinx.coroutines.withContext(app.flick.tv.platform.TvBackgroundDispatcher.dispatcher) {
+                    delay(if (isPhone) 1_200L else 2_000L)
                     app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@MainActivity, 1_500L)
-                    kotlinx.coroutines.delay(3_000L)
                     app.flick.tv.platform.TvIdlePowerController.awaitActive()
-                    ecosystem.onForegroundChanged(true)
                     runCatching { ecosystem.startBridge() }
                     val nowMs = System.currentTimeMillis()
                     if (lastUpdatesRefreshAtMs <= 0L || (nowMs - lastUpdatesRefreshAtMs) !in 0L until UPDATES_REFRESH_COOLDOWN_MS) {
