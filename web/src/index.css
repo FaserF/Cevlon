@@ -188,3 +188,12 @@ html[data-spatial-depth="cinema"] .faserf-spatial-tilt-hover:hover {
 @media (prefers-reduced-motion: reduce) {
   .faserf-spatial-tilt-hover, .faserf-spatial-tilt-hover:hover { transform: none !important; transition: none !important; }
 }
+
+/* Gentle Visual Calm tint during active Focus / DND (non-blocking) */
+[data-focus-calm="true"] {
+  filter: brightness(0.95) saturate(0.84);
+  transition: filter 420ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-focus-calm="true"] { transition: none; }
+}

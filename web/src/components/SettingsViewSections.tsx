@@ -1,5 +1,6 @@
 import { ArrowUpCircle, BookOpen, CheckCircle2, CloudOff, ExternalLink, Info, Puzzle, RefreshCw } from "lucide-react";
 import { APP_IDENTITY } from "../config/appIdentity";
+import { DndSettingsSection } from "./dnd/DndSettingsSection";
 
 export const SETTINGS_FEATURE_LIST = [
   ["media", "settings.plugin_media"],
@@ -106,6 +107,7 @@ export function SettingsPluginCards({
           })}
         </div>
       </section>
+      <DndSettingsSection />
     </>
   );
 }
