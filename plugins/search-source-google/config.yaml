@@ -1,0 +1,108 @@
+slug: search-source-google
+name: Google Search & In-App Deep Search
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Companion search-source plugin providing Google Web Search, Autocomplete (arrow-to-fill), Google Lens, Voice Search, AI Mode, and In-App Deep Search chips."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-google"
+kind: search_source
+category: system
+integration_type: core_system
+iot_class: cloud_polling
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:search-source-google"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - search_provider
+capabilities:
+  - search_provider
+  - settings_panel
+permissions:
+  - network
+allowed_domains:
+  - suggestqueries.google.com
+  - www.google.com
+search:
+  display_name: "Google & In-App Search"
+  enabled_by_default: true
+  priority: 85
+  scopes:
+    - google
+    - ai
+  supports_instant_answers: false
+  commands:
+    - command: /g
+      scope: google
+      label_en: "Google Web Search"
+      label_de: "Google Websuche"
+    - command: /ai
+      scope: ai
+      label_en: "Google AI Mode"
+      label_de: "Google KI-Modus"
+  deep_search_targets:
+    - id: youtube
+      label_en: YouTube
+      label_de: YouTube
+      url_template: "https://www.youtube.com/results?search_query={query}"
+      icon_key: media
+    - id: maps
+      label_en: Google Maps
+      label_de: Google Maps
+      url_template: "https://www.google.com/maps/search/{query}"
+      icon_key: map
+    - id: spotify
+      label_en: Spotify
+      label_de: Spotify
+      url_template: "https://open.spotify.com/search/{query}"
+      icon_key: music
+    - id: play_store
+      label_en: Play Store
+      label_de: Play Store
+      url_template: "https://play.google.com/store/search?q={query}&c=apps"
+      icon_key: store
+    - id: chrome
+      label_en: Chrome
+      label_de: Chrome
+      url_template: "https://www.google.com/search?q={query}"
+      icon_key: google
+    - id: whatsapp
+      label_en: WhatsApp
+      label_de: WhatsApp
+      url_template: "https://wa.me/?text={query}"
+      icon_key: chat
+    - id: contacts
+      label_en: Contacts
+      label_de: Kontakte
+      url_template: "https://contacts.google.com/search/{query}"
+      icon_key: person
+    - id: gmail
+      label_en: Gmail
+      label_de: Gmail
+      url_template: "https://mail.google.com/mail/u/0/#search/{query}"
+      icon_key: mail
+    - id: calendar
+      label_en: Calendar
+      label_de: Kalender
+      url_template: "https://calendar.google.com/calendar/u/0/r/search?q={query}"
+      icon_key: calendar
+  synonyms:
+    suche: [search, google, web]
+    lens: [camera, visual, scan]
+options:
+  enabled: true
+  enable_autocomplete: true
+  enable_in_app_chips: true
+schema:
+  enabled: bool
+  enable_autocomplete: bool
+  enable_in_app_chips: bool
+secrets: []

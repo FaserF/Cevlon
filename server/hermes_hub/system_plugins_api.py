@@ -45,6 +45,9 @@ CORE_SYSTEM_SLUGS: frozenset[str] = (
             "backup",
             "diagnostics",
             "universal-search",
+            "search-source-google",
+            "search-source-instant-answers",
+            "search-source-local-files",
             "wallpaper-screensaver",
             "themes",
         }
@@ -180,10 +183,8 @@ async def _read_state(slug: str) -> dict[str, Any] | None:
             "lifecycle": get_lifecycle_manager().get_lifecycle_status(),
         }
     if slug == "universal-search":
-        return {
-            "slug": slug,
-            "entities": {"sensor.cevlon_search_providers": ["apps", "plugins", "media", "settings", "smart_home"]},
-        }
+        from .system_plugins_search import read_universal_search_plugin_state
+        return read_universal_search_plugin_state(load_system_plugin_store(), _plugins_dir())
     if slug == "wallpaper-screensaver":
         store = load_system_plugin_store()
         return {
@@ -351,6 +352,44 @@ async def dispatch_system_plugin_action(slug: str, action: str, body: dict[str, 
                 return 400, {"ok": False, "error": "invalid_limit"}
             results = await asyncio.to_thread(query_universal_search, load_system_plugin_store(), q, limit=limit)
             return 200, {"ok": True, "action": action, "query": q, "count": len(results), "results": results}
+        if action == "search.register_provider":
+            pslug = str(body.get("plugin_slug") or "").strip().lower()
+            if not pslug:
+                return 400, {"ok": False, "error": "plugin_slug_required"}
+            store = load_system_plugin_store()
+            dyn = [d for d in (store.get("search_dynamic_providers") or []) if isinstance(d, dict) and d.get("plugin_slug") != pslug]
+            dyn.append({
+                "plugin_slug": pslug,
+                "display_name": str(body.get("display_name") or pslug),
+                "priority": int(body.get("priority") or 50),
+                "scopes": list(body.get("scopes") or []),
+                "synonyms": body.get("synonyms") if isinstance(body.get("synonyms"), dict) else {},
+            })
+            store["search_dynamic_providers"] = dyn
+            save_system_plugin_store(store)
+            return 200, {"ok": True, "action": action, "plugin_slug": pslug, "state": await _read_state("universal-search")}
+        if action == "search.toggle_provider":
+            pslug = str(body.get("plugin_slug") or "").strip().lower()
+            if not pslug:
+                return 400, {"ok": False, "error": "plugin_slug_required"}
+            enabled = bool(body.get("enabled", True))
+            store = load_system_plugin_store()
+            disabled = {str(s).strip().lower() for s in (store.get("search_disabled_providers") or [])}
+            if enabled:
+                disabled.discard(pslug)
+            else:
+                disabled.add(pslug)
+            store["search_disabled_providers"] = sorted(disabled)
+            save_system_plugin_store(store)
+            return 200, {"ok": True, "action": action, "plugin_slug": pslug, "enabled": enabled, "disabled_providers": sorted(disabled)}
+        if action == "search.clear_history":
+            from faserf_search_core import clear_user_recents  # type: ignore[import-not-found]
+
+            from .pg_pool import get_pooled_pg
+            from .search_vector_store import fallback_path
+            uid = str(body.get("user_id") or "default").strip().lower()
+            clear_user_recents(get_pooled_pg("hermes_memory"), fallback_path(), uid)
+            return 200, {"ok": True, "action": action, "user_id": uid}
     if slug == "wallpaper-screensaver" and action in {
         "wallpaper.next",
         "wallpaper.set",

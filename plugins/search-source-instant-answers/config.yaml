@@ -1,0 +1,60 @@
+slug: search-source-instant-answers
+name: Instant Answers & Converters
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Companion search-source plugin providing Calculator, Unit/FX Converter, Open-Meteo Weather, Frankfurter live FX, Free Dictionary, World Clock, and Direct URL open with 15-minute caching and offline fallbacks."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-instant-answers"
+kind: search_source
+category: system
+integration_type: core_system
+iot_class: cloud_polling
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:search-source-instant-answers"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - search_provider
+capabilities:
+  - search_provider
+  - settings_panel
+permissions:
+  - network
+allowed_domains:
+  - geocoding-api.open-meteo.com
+  - api.open-meteo.com
+  - api.frankfurter.app
+  - api.dictionaryapi.dev
+search:
+  display_name: "Instant Answers"
+  enabled_by_default: true
+  priority: 95
+  scopes:
+    - system
+  supports_instant_answers: true
+  synonyms:
+    wetter: [weather, forecast, temperatur]
+    rechner: [calc, calculator, math]
+    zeit: [time, clock, uhrzeit, timezone]
+    definition: [define, meaning, bedeutung, dictionary]
+options:
+  enabled: true
+  enable_live_weather: true
+  enable_live_fx: true
+  enable_dictionary: true
+  cache_ttl_minutes: 15
+schema:
+  enabled: bool
+  enable_live_weather: bool
+  enable_live_fx: bool
+  enable_dictionary: bool
+  cache_ttl_minutes: "int(1,120)"
+secrets: []

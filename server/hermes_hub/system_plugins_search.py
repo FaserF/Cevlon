@@ -254,3 +254,39 @@ async def refresh_weather_live(weather: dict[str, Any], body: dict[str, Any]) ->
             return False, "error", updated
 
     return False, "unconfigured", updated
+
+
+def read_universal_search_plugin_state(store: dict[str, Any], plugins_dir: Path) -> dict[str, Any]:
+    """Build HA-style `universal-search` system plugin state via `faserf_search_core.SearchPluginRegistry`."""
+    import sys as _sys
+
+    local_core = Path(__file__).resolve().parents[3] / "repo-template" / "packages" / "faserf-search-core" / "src"
+    if local_core.is_dir() and str(local_core) not in _sys.path:
+        _sys.path.insert(0, str(local_core))
+    from faserf_search_core import SearchPluginExtension, SearchPluginRegistry  # type: ignore[import-not-found]
+
+    disabled = {str(s).strip().lower() for s in (store.get("search_disabled_providers") or [])}
+    reg = SearchPluginRegistry(disabled_slugs=disabled)
+    reg.discover_from_plugins_dir(plugins_dir)
+    for ext_dict in store.get("search_dynamic_providers") or []:
+        if isinstance(ext_dict, dict) and ext_dict.get("plugin_slug"):
+            reg.register(
+                SearchPluginExtension(
+                    plugin_slug=str(ext_dict["plugin_slug"]),
+                    display_name=str(ext_dict.get("display_name") or ext_dict["plugin_slug"]),
+                    priority=int(ext_dict.get("priority") or 50),
+                    scopes=[str(s) for s in (ext_dict.get("scopes") or [])],
+                    synonyms=ext_dict.get("synonyms") if isinstance(ext_dict.get("synonyms"), dict) else {},
+                )
+            )
+    state = reg.serialize_state()
+    return {
+        "slug": "universal-search",
+        "entities": {
+            "sensor.cevlon_search_providers": state["active_slugs"] or ["apps", "plugins", "media", "settings", "smart_home"],
+            "sensor.cevlon_search_indexed_items": len(reindex_universal_search(store)),
+        },
+        "providers": state["extensions"],
+        "disabled_providers": state["disabled_slugs"],
+        "synonyms": state["synonyms"],
+    }

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Clapperboard, Compass, Disc3, ListChecks, Mic, MicOff, PlaySquare, Radio, Search, Sparkles, X } from "lucide-react";
+import { Mic, MicOff, Search, X } from "lucide-react";
+import { GlobalCommandPaletteResults, type PaletteResultItem } from "./GlobalCommandPaletteResults";
 import { fetchLiveTvChannels, searchCinemaCatalog } from "../media/cinemaApi";
 import { searchMediaCatalog } from "../media/mediaHubApi";
 import { searchVideos } from "../media/videoApi";
@@ -11,34 +12,30 @@ import { useDialogA11y } from "../lib/useDialogA11y";
 import { shouldTriggerEmptyBackspace, useEdgeBump, useRejectShake } from "../lib/useQolMotion";
 import type { MediaSuiteTab } from "../lib/routeResolver";
 import {
+  buildInAppDeepSearchItems,
   cleanMediaSubtitle,
+  evaluateLocalInstantAnswer,
   externalDebounceMsFor,
+  fetchLiveInstantAnswer,
+  looksLikeMathExpression,
   parseSearchQuery,
   rankMediaScore,
+  rankSearchState,
   readLocalHabitBoost,
   recommendSearchActions,
   recordSearchSelectionSignal,
   scoreCusmMatch,
   shouldTriggerExternalSearch,
   SLASH_COMMANDS,
+  webSearchPersonalizer,
   type SearchActionKind,
+  type UniversalSearchItem,
 } from "../lib/universalSearchEngine";
 
 export interface PaletteNavCommand {
   id: string;
   title: string;
   group: string;
-  onSelect: () => void;
-}
-
-interface PaletteResultItem {
-  id: string;
-  title: string;
-  subtitle?: string;
-  group: string;
-  kind: "cinema" | "video" | "music" | "livetv" | "scrum" | "hermes" | "nav";
-  score: number;
-  imageUrl?: string;
   onSelect: () => void;
 }
 
@@ -49,16 +46,6 @@ export interface GlobalCommandPaletteProps {
   onGoMedia: (tab: MediaSuiteTab) => void;
   onPlayMusicTrack?: (track: MediaTrack) => void;
 }
-
-const GROUP_ICON = {
-  cinema: Clapperboard,
-  video: PlaySquare,
-  music: Disc3,
-  livetv: Radio,
-  scrum: ListChecks,
-  hermes: Sparkles,
-  nav: Compass,
-} as const;
 
 const ACTION_LABELS: Record<SearchActionKind, string> = {
   ha_assist: "HA Assist",
@@ -80,13 +67,52 @@ export function GlobalCommandPalette({
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
   const [remoteItems, setRemoteItems] = useState<PaletteResultItem[]>([]);
+  const [instantItem, setInstantItem] = useState<PaletteResultItem | null>(null);
+  const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({});
+  const [showHiddenSections, setShowHiddenSections] = useState(false);
+  const [recents, setRecents] = useState<string[]>(() => webSearchPersonalizer.getRecentQueries(5));
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useDialogA11y({ open, onClose, initialFocusRef: inputRef });
   const rejectShake = useRejectShake();
   const edgeBump = useEdgeBump();
-
   const parsed = useMemo(() => parseSearchQuery(query), [query]);
+
+  useEffect(() => {
+    if (!open) return;
+    setRecents(webSearchPersonalizer.getRecentQueries(5));
+    void webSearchPersonalizer.pullRemoteProfile().then((ok) => {
+      if (ok) setRecents(webSearchPersonalizer.getRecentQueries(5));
+    });
+  }, [open]);
+
+  useEffect(() => {
+    setExpandedSections({});
+    setShowHiddenSections(false);
+    const q = query.trim();
+    if (!open || q.length < 4 || parsed.isExplicitCommand) {
+      setInstantItem(null);
+      return;
+    }
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      void fetchLiveInstantAnswer(q, true).then((hit) => {
+        if (cancelled || !hit) return;
+        const copyVal = (hit.payload as { copyValue?: string } | undefined)?.copyValue ?? hit.title;
+        setInstantItem({
+          id: hit.id,
+          title: hit.title,
+          subtitle: hit.subtitle,
+          group: hit.badge ?? "Instant Answer",
+          kind: "nav",
+          score: hit.baseScore,
+          onSelect: () => { void navigator.clipboard?.writeText(copyVal); },
+        });
+      });
+    }, 260);
+    return () => { cancelled = true; window.clearTimeout(t); };
+  }, [open, query, parsed.isExplicitCommand]);
+
   const speechSupported =
     typeof window !== "undefined" &&
     Boolean(
@@ -237,6 +263,8 @@ export function GlobalCommandPalette({
     };
   }, [open, parsed, onGoMedia, onPlayMusicTrack]);
 
+  const isShortAppOnly = !parsed.isExplicitCommand && parsed.scope === "all" && parsed.cleanQuery.trim().length >= 1 && parsed.cleanQuery.trim().length <= 2 && !looksLikeMathExpression(parsed.cleanQuery);
+
   const items = useMemo<PaletteResultItem[]>(() => {
     const q = parsed.cleanQuery.trim();
     if (parsed.showCommandPalette) {
@@ -251,12 +279,66 @@ export function GlobalCommandPalette({
         onSelect: () => setQuery(`${c.command} `),
       }));
     }
+    const localInstant = q.length >= 2 ? evaluateLocalInstantAnswer(q, true) : null;
+    const localInstantEntry: PaletteResultItem[] = localInstant
+      ? [{
+          id: localInstant.id,
+          title: localInstant.title,
+          subtitle: localInstant.subtitle,
+          group: localInstant.badge ?? "Instant",
+          kind: "nav",
+          score: localInstant.baseScore,
+          onSelect: () => {
+            const p = localInstant.payload as { url?: string; copyValue?: string } | undefined;
+            if (p?.url) window.open(p.url, "_blank", "noopener");
+            else if (p?.copyValue) void navigator.clipboard?.writeText(p.copyValue);
+          },
+        }]
+      : [];
     const matchedNav: PaletteResultItem[] = navCommands
       .map((c) => ({ c, s: q ? scoreCusmMatch(q, c.title, c.group) : 50 }))
       .filter(({ s }) => s > 0)
       .map(({ c, s }) => ({ id: c.id, title: c.title, group: c.group, kind: "nav" as const, score: s + readLocalHabitBoost(c.id), onSelect: c.onSelect }));
-    return [...remoteItems, ...matchedNav].sort((a, b) => b.score - a.score);
-  }, [navCommands, parsed, query, remoteItems]);
+    if (isShortAppOnly) return matchedNav.sort((a, b) => b.score - a.score);
+    const liveInstant = instantItem ? [instantItem] : [];
+    const merged = [...localInstantEntry, ...liveInstant, ...remoteItems, ...matchedNav];
+    return merged.sort((a, b) => b.score - a.score);
+  }, [navCommands, parsed, query, remoteItems, instantItem, isShortAppOnly]);
+
+  const rankedState = useMemo(() => {
+    const byId = new Map(items.map((it) => [it.id, it]));
+    const usItems: UniversalSearchItem<PaletteResultItem>[] = items.map((it) => ({
+      id: it.id,
+      kind: it.kind === "cinema" || it.kind === "video" || it.kind === "livetv" ? "media_item"
+        : it.kind === "music" ? "music_track"
+        : it.kind === "scrum" ? "scrum_task"
+        : it.kind === "hermes" ? "hermes_memory"
+        : it.id.startsWith("calc:") ? "calculator_converter"
+        : it.id.startsWith("url:") ? "direct_url"
+        : it.id.startsWith("instant:") || it.id.startsWith("clock:") ? "instant_answer"
+        : "app",
+      scope: it.kind === "cinema" || it.kind === "video" || it.kind === "livetv" ? "media"
+        : it.kind === "music" ? "music"
+        : it.kind === "scrum" ? "scrum"
+        : it.kind === "hermes" ? "hermes"
+        : it.id.startsWith("calc:") || it.id.startsWith("url:") || it.id.startsWith("instant:") || it.id.startsWith("clock:") ? "system"
+        : "apps",
+      title: it.title,
+      subtitle: it.subtitle,
+      badge: it.group,
+      baseScore: it.score,
+      payload: it,
+    }));
+    const state = rankSearchState(query, usItems, webSearchPersonalizer, {
+      zeroQueryApps: usItems.filter((x) => x.scope === "apps"),
+    });
+    return { state, byId };
+  }, [items, query]);
+
+  const inAppChips = useMemo(
+    () => (isShortAppOnly || parsed.showCommandPalette || parsed.cleanQuery.trim().length < 3 ? [] : buildInAppDeepSearchItems(parsed.cleanQuery, true, 5)),
+    [isShortAppOnly, parsed, query],
+  );
 
   const actionRec = useMemo(
     () => recommendSearchActions(parsed, items.length > 0, loading),
@@ -273,7 +355,17 @@ export function GlobalCommandPalette({
       item.onSelect();
       return;
     }
-    recordSearchSelectionSignal(item, parsed.cleanQuery);
+    const shownTop = rankedState.state.topHit;
+    const clean = parsed.cleanQuery.trim();
+    if (shownTop && shownTop.id !== item.id && clean.length >= 2) {
+      webSearchPersonalizer.recordImpressionSkip(shownTop.id, item.id, clean);
+    }
+    webSearchPersonalizer.recordSelection(
+      { id: item.id, scope: item.kind === "nav" ? "apps" : item.kind === "livetv" ? "media" : item.kind === "video" ? "media" : item.kind === "cinema" ? "media" : item.kind, title: item.title, subtitle: item.subtitle },
+      clean,
+    );
+    setRecents(webSearchPersonalizer.getRecentQueries(5));
+    recordSearchSelectionSignal(item, clean);
     item.onSelect();
     onClose();
   };
@@ -327,30 +419,28 @@ export function GlobalCommandPalette({
           </button>
         </div>
 
-        <div id="global-palette-list" role="listbox" className="max-h-80 overflow-y-auto p-2">
-          {loading && <div className="px-3 py-2 text-xs text-[var(--faserf-text-muted)]">Searching…</div>}
-          {!loading && items.length === 0 && <div className="px-3 py-4 text-center text-xs text-[var(--faserf-text-muted)]">No matching results.</div>}
-          {items.map((item, idx) => {
-            const Icon = GROUP_ICON[item.kind];
-            const selected = idx === activeIdx;
-            return (
-              <button
-                key={item.id} id={item.id} role="option" aria-selected={selected} type="button"
-                onMouseEnter={() => setActiveIdx(idx)} onClick={() => choose(item)}
-                className={`flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2 text-left text-xs transition ${selected ? "bg-[color-mix(in_oklch,var(--faserf-accent)_18%,transparent)] text-[var(--faserf-text)]" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
-                  <span className="min-w-0">
-                    <span className="block truncate font-semibold text-[var(--faserf-text)]">{item.title}</span>
-                    {item.subtitle && <span className="block truncate text-[11px] text-[var(--faserf-text-subtle)]">{item.subtitle}</span>}
-                  </span>
-                </span>
-                <span className="shrink-0 rounded-full bg-[var(--faserf-glass-surface-2)] px-2 py-0.5 text-[10px] font-medium">{item.group}</span>
-              </button>
-            );
-          })}
-        </div>
+        <GlobalCommandPaletteResults
+          loading={loading}
+          isShortAppOnly={isShortAppOnly}
+          showZeroQuery={!query.trim() && !parsed.isExplicitCommand}
+          showCommandPalette={parsed.showCommandPalette}
+          speechSupported={speechSupported}
+          recents={recents}
+          items={items}
+          activeIdx={activeIdx}
+          rankedState={rankedState.state}
+          expandedSections={expandedSections}
+          showHiddenSections={showHiddenSections}
+          inAppChips={inAppChips}
+          onSetActiveIdx={setActiveIdx}
+          onChoose={choose}
+          onSetQuery={setQuery}
+          onToggleVoice={toggleVoiceSearch}
+          onClearRecents={() => { webSearchPersonalizer.clearRecentQueries(); setRecents([]); }}
+          onToggleSection={(scope) => setExpandedSections((p) => ({ ...p, [scope]: !p[scope] }))}
+          onToggleHiddenSections={() => setShowHiddenSections((v) => !v)}
+          onClose={onClose}
+        />
 
         {actionRec.showBar && (
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--faserf-glass-border)] px-3 py-2">

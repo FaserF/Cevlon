@@ -1,5 +1,58 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {
+  buildInAppDeepSearchItems,
+  evaluateLocalInstantAnswer,
+  fetchLiveInstantAnswer,
+  looksLikeMathExpression,
+  parseDirectUrl,
+  rankSearchState,
+  SearchPluginRegistry,
+  UniversalSearchPersonalizer,
+  type SearchScopeId,
+  type UniversalSearchItem,
+  type UniversalSearchState,
+} from "@faserf/universal-search";
 import { apiFetch } from "./api";
+
+export {
+  buildInAppDeepSearchItems,
+  evaluateLocalInstantAnswer,
+  fetchLiveInstantAnswer,
+  looksLikeMathExpression,
+  parseDirectUrl,
+  rankSearchState,
+  SearchPluginRegistry,
+  UniversalSearchPersonalizer,
+  type SearchScopeId,
+  type UniversalSearchItem,
+  type UniversalSearchState,
+};
+
+export const webSearchPersonalizer = new UniversalSearchPersonalizer({
+  storageKey: "cevlon_search_habits_v1",
+  apiBaseUrl: typeof window !== "undefined" ? window.location.origin : undefined,
+});
+
+export const webSearchPluginRegistry = new SearchPluginRegistry();
+webSearchPluginRegistry.register({
+  pluginSlug: "search-source-google",
+  displayName: "Google & In-App Search",
+  priority: 85,
+  scopes: ["google", "ai"],
+});
+webSearchPluginRegistry.register({
+  pluginSlug: "search-source-instant-answers",
+  displayName: "Instant Answers",
+  priority: 95,
+  scopes: ["system"],
+  supportsInstantAnswers: true,
+});
+webSearchPluginRegistry.register({
+  pluginSlug: "search-source-local-files",
+  displayName: "Files, Calendar & OS Settings",
+  priority: 80,
+  scopes: ["files", "settings"],
+});
 /**
  * Shared TypeScript mirror of `repo-template` Universal Search intelligence:
  * - Strict 4-char / 280ms debounce for external APIs (2-char / 200ms on explicit `/cmd`)

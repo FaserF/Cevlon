@@ -6,8 +6,12 @@ import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.state.buildAuthenticatedStreamUrl
 import de.faserf.desktop.ui.DesktopRoutinePresets
 import de.faserf.search.CusmSearchScorer
+import de.faserf.search.InAppDeepSearchProvider
+import de.faserf.search.InstantAnswersProvider
 import de.faserf.search.MediaSearchIntelligence
 import de.faserf.search.ParsedSearchQuery
+import de.faserf.search.SearchPluginExtension
+import de.faserf.search.SearchPluginRegistry
 import de.faserf.search.SearchResultKind
 import de.faserf.search.SearchScope
 import de.faserf.search.SmartCalculatorAndConverter
@@ -16,7 +20,13 @@ import de.faserf.search.UniversalSearchEngineConfig
 import de.faserf.search.UniversalSearchItem
 import de.faserf.search.UniversalSearchPersonalizer
 import de.faserf.search.UniversalSearchProvider
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.awt.Desktop
 import java.io.File
+import java.net.URI
 
 /**
  * Unified Desktop (`Ctrl+K`) Universal Search engine backed by `repo-template`
@@ -239,8 +249,62 @@ object DesktopUniversalSearchFactory {
             }
         }
 
+        val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val syncAdapter = DesktopSearchPersonalizationSync(
+            serverUrlProvider = { controller.state.value.vault.activeServer?.url.orEmpty() },
+            authTokenProvider = { controller.state.value.vault.activeServer?.token.orEmpty() },
+            scope = syncScope,
+        )
+        personalizer.syncAdapter = syncAdapter
+        syncScope.launch { runCatching { personalizer.syncFromRemote() } }
+
+        val openUrl: (String) -> Unit = { url ->
+            runCatching { if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI(url)) }
+            onDismiss()
+        }
+        val registry = SearchPluginRegistry()
+        val instantProvider = InstantAnswersProvider(german = false, onOpenUrl = openUrl)
+        val localSyncInstant = object : UniversalSearchProvider {
+            override val id = "desktop_instant_local"
+            override val scope = SearchScope.SYSTEM
+            override val isAsync = false
+            override suspend fun search(query: ParsedSearchQuery): List<UniversalSearchItem> =
+                listOfNotNull(instantProvider.tryLocalInstantAnswer(query.cleanQuery))
+        }
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-google",
+                displayName = "Google & In-App Search",
+                priority = 85,
+                providers = listOf(
+                    InAppDeepSearchProvider(
+                        german = false,
+                        onLaunchDeepSearch = { _, url -> openUrl(url) },
+                        extraTargetsProvider = { registry.activeDeepSearchTargets() },
+                    ),
+                ),
+            ),
+        )
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-instant-answers",
+                displayName = "Instant Answers",
+                priority = 95,
+                supportsInstantAnswers = true,
+                providers = listOf(instantProvider),
+            ),
+        )
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-local-files",
+                displayName = "Local Files & OS Settings",
+                priority = 80,
+                providers = listOf(DesktopFilesAndSettingsProvider()),
+            ),
+        )
+
         return UniversalSearchEngine(
-            providers = listOf(navProvider, calcProvider, cachedMediaProvider, cachedMusicProvider, liveMediaTrigger),
+            providers = listOf(navProvider, calcProvider, localSyncInstant, cachedMediaProvider, cachedMusicProvider, liveMediaTrigger),
             personalizer = personalizer,
             germanLabels = false,
             config = UniversalSearchEngineConfig(
@@ -248,7 +312,33 @@ object DesktopUniversalSearchFactory {
                 externalDebounceMs = 280L,
                 explicitExternalMinQueryLength = 2,
                 explicitExternalDebounceMs = 200L,
+                appOnlyMaxQueryLength = 2,
+                maxVisibleSections = 4,
+                defaultSectionCap = 4,
+                appsSectionCap = 8,
             ),
+            zeroQueryAppsProvider = {
+                listOf(
+                    Triple("Agents Super-Hub", "Fleet & Kanban", DesktopRoute.AGENTS),
+                    Triple("Live TV & Cinema", "Jellyfin & Live TV", DesktopRoute.CINEMA),
+                    Triple("Music Hub", "Music & Playback", DesktopRoute.MUSIC),
+                    Triple("Memory & OpenWiki", "Notes & RAG", DesktopRoute.HUB),
+                    Triple("OmniDesk", "Hardware & Glow", DesktopRoute.OMNIDESK),
+                    Triple("Settings", "Preferences", DesktopRoute.SETTINGS),
+                ).map { (title, sub, route) ->
+                    UniversalSearchItem(
+                        id = "desk:route:$title",
+                        kind = SearchResultKind.APP,
+                        scope = SearchScope.APPS,
+                        title = title,
+                        subtitle = sub,
+                        iconKey = "apps",
+                        baseScore = 50.0,
+                        onPrimaryAction = { controller.navigate(route); onDismiss() },
+                    )
+                }
+            },
+            pluginRegistry = registry,
         )
     }
 }

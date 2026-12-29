@@ -5,6 +5,8 @@ import { ensureStatsPlaceholders } from "./scripts/ensureStatsAssets.mjs";
 
 const localNotificationsDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/notifications/dist/index.js");
 const useLocalNotifications = existsSync(localNotificationsDist);
+const localUniversalSearchDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/universal-search/dist/index.js");
+const useLocalUniversalSearch = existsSync(localUniversalSearchDist);
 ensureStatsPlaceholders(resolve(import.meta.dirname, "src/assets"));
 
 export default defineConfig({
@@ -13,6 +15,11 @@ export default defineConfig({
       ...(useLocalNotifications
         ? {
             "@faserf/notifications": localNotificationsDist,
+          }
+        : {}),
+      ...(useLocalUniversalSearch
+        ? {
+            "@faserf/universal-search": localUniversalSearchDist,
           }
         : {}),
     },

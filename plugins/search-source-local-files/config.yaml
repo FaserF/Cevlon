@@ -1,0 +1,60 @@
+slug: search-source-local-files
+name: Local Files, Calendar & System Settings
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Companion search-source plugin indexing local device files & Downloads, upcoming calendar events, and granular OS system settings deep-links."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/search-source-local-files"
+kind: search_source
+category: system
+integration_type: core_system
+iot_class: local_polling
+quality_scale: internal
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:search-source-local-files"
+platforms:
+  - android_phone
+  - android_tv
+  - windows
+facets:
+  - search_provider
+capabilities:
+  - search_provider
+  - settings_panel
+permissions:
+  - storage
+allowed_domains: []
+search:
+  display_name: "Files, Calendar & OS Settings"
+  enabled_by_default: true
+  priority: 80
+  scopes:
+    - files
+    - settings
+    - people
+  supports_instant_answers: false
+  commands:
+    - command: /file
+      scope: files
+      label_en: "Local files & downloads"
+      label_de: "Lokale Dateien & Downloads"
+  synonyms:
+    datei: [file, files, download, downloads, ordner]
+    kalender: [calendar, termin, event, schedule]
+    akku: [battery, energie, strom]
+    speicher: [storage, disk, platz]
+options:
+  enabled: true
+  include_downloads: true
+  include_documents: true
+  include_calendar: true
+schema:
+  enabled: bool
+  include_downloads: bool
+  include_documents: bool
+  include_calendar: bool
+secrets: []

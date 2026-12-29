@@ -45,6 +45,9 @@ import app.flick.tv.phone.PhoneLauncherConfig
 import app.flick.tv.phone.createHideKeyboardOnUserScroll
 import coil.compose.AsyncImage
 import de.faserf.hamqtt.PhoneNotificationBadge
+import de.faserf.search.GoogleAutocompleteSuggestionRow
+import de.faserf.search.InAppSearchChipRow
+import de.faserf.search.InstantAnswerHeroCard
 import de.faserf.search.SearchCommandPaletteCard
 import de.faserf.search.SearchInlineAiCard
 import de.faserf.search.SearchRecentQueriesRow
@@ -52,10 +55,16 @@ import de.faserf.search.SearchResultKind
 import de.faserf.search.SearchScope
 import de.faserf.search.SearchScopeChipRail
 import de.faserf.search.SubCommandParser
+import de.faserf.search.UniversalSearchHiddenSectionsBar
 import de.faserf.search.UniversalSearchItem
 import de.faserf.search.UniversalSearchResultRow
+import de.faserf.search.UniversalSearchSectionHeader
 import de.faserf.search.UniversalSearchState
 import de.faserf.search.UniversalTopHitCard
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * Intelligent Universal Search feed backed by `:universal-search-core`:
@@ -93,6 +102,8 @@ internal fun PhoneIntelligentSearchFeed(
     val hideKeyboardScroll = remember(onHideKeyboard) { createHideKeyboardOnUserScroll(onHideKeyboard) }
     val cleanQuery = searchState.parsed.cleanQuery
     val activeScopeDisplay = if (searchState.parsed.isExplicitCommand) searchState.parsed.scope else activeChipScope
+    val expandedSections = remember(rawQuery, activeChipScope) { mutableStateMapOf<String, Boolean>() }
+    var showHiddenSections by remember(rawQuery, activeChipScope) { mutableStateOf(false) }
 
     LazyVerticalGrid(
         state = gridState,
@@ -148,55 +159,71 @@ internal fun PhoneIntelligentSearchFeed(
 
         searchState.topHit?.let { top ->
             item(key = "us_top_hit_${top.id}", span = { GridItemSpan(cols) }) {
+                val isInstantHero = top.kind == SearchResultKind.INSTANT_ANSWER ||
+                    top.kind == SearchResultKind.CALCULATOR_CONVERTER ||
+                    top.kind == SearchResultKind.DIRECT_URL
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        text = if (german) "Top-Treffer · Enter ↵" else "Top Hit · Enter ↵",
+                        text = if (isInstantHero) {
+                            if (german) "Direktantwort" else "Instant Answer"
+                        } else if (german) "Top-Treffer · Enter ↵" else "Top Hit · Enter ↵",
                         color = MaterialTheme.colorScheme.primary,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
-                    UniversalTopHitCard(
-                        item = top,
-                        onSelect = { it ->
-                            if (it.kind != SearchResultKind.HA_DEVICE && it.kind != SearchResultKind.LAUNCHER_SETTING && it.kind != SearchResultKind.SYSTEM_ACTION) {
+                    if (isInstantHero) {
+                        InstantAnswerHeroCard(
+                            item = top,
+                            onSelect = { it ->
                                 onHideKeyboard()
-                            }
-                            onSelectItem(it)
-                        },
-                        leadingArtwork = resolveArtwork(top, badges, config),
-                        reducedMotion = reducedMotion,
-                    )
-                }
-            }
-        }
-
-        searchState.sections.forEach { section ->
-            item(key = "us_hdr_${section.scope.id}", span = { GridItemSpan(cols) }) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = section.title,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.3.sp,
-                    )
-                    if (section.items.size > 1) {
-                        Text(
-                            text = "${section.items.size}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
-                            fontSize = 11.sp,
+                                onSelectItem(it)
+                            },
+                        )
+                    } else {
+                        UniversalTopHitCard(
+                            item = top,
+                            onSelect = { it ->
+                                if (it.kind != SearchResultKind.HA_DEVICE && it.kind != SearchResultKind.LAUNCHER_SETTING && it.kind != SearchResultKind.SYSTEM_ACTION) {
+                                    onHideKeyboard()
+                                }
+                                onSelectItem(it)
+                            },
+                            leadingArtwork = resolveArtwork(top, badges, config),
+                            reducedMotion = reducedMotion,
                         )
                     }
                 }
             }
+        }
+
+        if (searchState.isAppOnlyMode) {
+            item(key = "us_app_only_hint", span = { GridItemSpan(cols) }) {
+                Text(
+                    text = if (german) "Apps-Schnellsuche · Ab 3 Zeichen alle Bereiche" else "Quick app search · 3+ chars for all categories",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+        }
+
+        val renderedSections = if (showHiddenSections) searchState.sections + searchState.hiddenSections else searchState.sections
+        renderedSections.forEach { section ->
+            val isExpanded = expandedSections[section.scope.id] == true
+            val visibleItems = if (isExpanded) section.items + section.overflowItems else section.items
+            item(key = "us_hdr_${section.scope.id}", span = { GridItemSpan(cols) }) {
+                UniversalSearchSectionHeader(
+                    title = section.title,
+                    overflowCount = section.overflowItems.size,
+                    expanded = isExpanded,
+                    german = german,
+                    onToggleExpand = { expandedSections[section.scope.id] = !isExpanded },
+                )
+            }
 
             if (section.scope == SearchScope.APPS) {
-                val appItems = section.items.mapNotNull { it.payload as? AppEntry }
+                val appItems = visibleItems.mapNotNull { it.payload as? AppEntry }
                 items(appItems, key = { "us_app_${it.userSerial}_${it.packageName}" }) { entry ->
                     PhoneAdaptiveIconTile(
                         entry = entry,
@@ -213,7 +240,7 @@ internal fun PhoneIntelligentSearchFeed(
             } else if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
                 item(key = "us_rail_${section.scope.id}", span = { GridItemSpan(cols) }) {
                     de.faserf.search.UniversalSearchMediaRail(
-                        items = section.items,
+                        items = visibleItems,
                         isSquareArtwork = section.scope == SearchScope.MUSIC,
                         onSelect = { selected ->
                             onHideKeyboard()
@@ -229,9 +256,36 @@ internal fun PhoneIntelligentSearchFeed(
                         },
                     )
                 }
+            } else if (section.scope == SearchScope.GOOGLE) {
+                val inAppChips = visibleItems.filter { it.kind == SearchResultKind.IN_APP_SEARCH }
+                val suggestions = visibleItems.filter { it.kind == SearchResultKind.GOOGLE_SUGGESTION }
+                val others = visibleItems.filter { it.kind != SearchResultKind.IN_APP_SEARCH && it.kind != SearchResultKind.GOOGLE_SUGGESTION }
+                if (inAppChips.isNotEmpty()) {
+                    item(key = "us_inapp_${section.scope.id}", span = { GridItemSpan(cols) }) {
+                        InAppSearchChipRow(
+                            items = inAppChips,
+                            onSelect = { selected -> onHideKeyboard(); onSelectItem(selected) },
+                        )
+                    }
+                }
+                items(suggestions, key = { "us_sug_${it.id}" }, span = { GridItemSpan(cols) }) { sug ->
+                    GoogleAutocompleteSuggestionRow(
+                        suggestion = sug,
+                        onExecute = { onHideKeyboard(); onSelectItem(sug) },
+                        onFillQuery = onPickQuery,
+                    )
+                }
+                items(others, key = { "us_row_${it.id}" }, span = { GridItemSpan(cols) }) { item ->
+                    UniversalSearchResultRow(
+                        item = item,
+                        onSelect = { selected -> onHideKeyboard(); onSelectItem(selected) },
+                        leadingArtwork = resolveArtwork(item, badges, config),
+                        reducedMotion = reducedMotion,
+                    )
+                }
             } else {
                 items(
-                    items = section.items,
+                    items = visibleItems,
                     key = { "us_row_${it.id}" },
                     span = { GridItemSpan(cols) },
                 ) { item ->
@@ -248,6 +302,17 @@ internal fun PhoneIntelligentSearchFeed(
                         reducedMotion = reducedMotion,
                     )
                 }
+            }
+        }
+
+        if (searchState.hiddenSections.isNotEmpty()) {
+            item(key = "us_hidden_sections", span = { GridItemSpan(cols) }) {
+                UniversalSearchHiddenSectionsBar(
+                    hiddenCount = searchState.hiddenSections.size,
+                    expanded = showHiddenSections,
+                    german = german,
+                    onToggle = { showHiddenSections = !showHiddenSections },
+                )
             }
         }
 
