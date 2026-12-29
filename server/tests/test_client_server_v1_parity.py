@@ -11,7 +11,9 @@ import pytest
 
 def _collect_server_routes(repo_root: Path) -> set[str]:
     routes: set[str] = set()
-    for p in glob.glob(str(repo_root / "server/**/*.py"), recursive=True):
+    scan_paths = glob.glob(str(repo_root / "server/**/*.py"), recursive=True)
+    scan_paths.extend(glob.glob(str(repo_root.parent / "repo-template/packages/*/src/**/*.py"), recursive=True))
+    for p in scan_paths:
         s = Path(p).read_text(encoding="utf-8", errors="ignore")
         for m in re.finditer(
             r"\.(?:get|post|put|delete|patch|route|add_get|add_post|add_put|add_delete|add_route)\(\s*"
