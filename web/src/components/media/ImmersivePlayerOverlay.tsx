@@ -467,8 +467,26 @@ export function ImmersivePlayerOverlay() {
       onClose={() => setTogetherOpen(false)}
       trackId={mp.currentTrack.id}
       trackTitle={mp.currentTrack.title}
+      trackArtist={mp.currentTrack.artist}
+      artworkUrl={mp.currentTrack.artwork_url}
       positionSec={positionSec}
       isPlaying={mp.isPlaying}
+      onRemoteSync={(room) => {
+        const targetSec = typeof room.position_ms === "number" ? room.position_ms / 1000 : Number(room.position_sec ?? 0);
+        const wantPlaying = Boolean(room.is_playing ?? room.playing);
+        if (room.track_id && room.track_id !== mp.currentTrack?.id) {
+          const hit = mp.queue.find((t) => t.id === room.track_id);
+          const next = hit ?? {
+            id: room.track_id,
+            title: room.track_title || room.track_id,
+            artist: room.track_artist || "",
+            artwork_url: room.artwork_url || "",
+          };
+          void mp.playTrack(next, hit ? mp.queue : [next]);
+        }
+        if (Math.abs(targetSec - positionSec) > 0.25) mp.seekTo(targetSec);
+        if (wantPlaying !== mp.isPlaying) mp.togglePlayPause();
+      }}
     />
     </>
   );

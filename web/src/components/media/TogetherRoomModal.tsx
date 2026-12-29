@@ -2,14 +2,35 @@
 import { useEffect, useRef, useState } from "react";
 import { Users, X } from "lucide-react";
 import { computeDriftCorrection, estimateClockOffsetMs } from "../../media/togetherSync";
+import { getOrCreateWebDeviceId } from "../../lib/handoffTypes";
+
+export interface TogetherRemoteRoomState {
+  room_id: string;
+  track_id?: string;
+  track_title?: string;
+  track_artist?: string;
+  artwork_url?: string;
+  position_ms?: number;
+  position_sec?: number;
+  is_playing?: boolean;
+  playing?: boolean;
+  members?: string[];
+  participants?: string[];
+  participant_count?: number;
+  server_ts_ms?: number;
+}
 
 interface TogetherRoomModalProps {
   open: boolean;
   onClose: () => void;
   trackId?: string;
   trackTitle?: string;
+  trackArtist?: string;
+  artworkUrl?: string;
   positionSec?: number;
   isPlaying?: boolean;
+  initialRoomCode?: string;
+  onRemoteSync?: (room: TogetherRemoteRoomState) => void;
 }
 
 export function TogetherRoomModal({
@@ -17,22 +38,32 @@ export function TogetherRoomModal({
   onClose,
   trackId = "",
   trackTitle = "",
+  trackArtist = "",
+  artworkUrl = "",
   positionSec = 0,
   isPlaying = false,
+  initialRoomCode = "",
+  onRemoteSync,
 }: TogetherRoomModalProps) {
-  const [roomId, setRoomId] = useState("");
+  const [roomId, setRoomId] = useState(initialRoomCode);
   const [activeRoom, setActiveRoom] = useState("");
   const [peers, setPeers] = useState<string[]>([]);
+  const [lastReaction, setLastReaction] = useState<string>("");
   const [status, setStatus] = useState("Disconnected");
   const [syncHint, setSyncHint] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const lastSendMsRef = useRef<number>(0);
+  const clientIdRef = useRef<string>(getOrCreateWebDeviceId());
+  const remoteSyncRef = useRef(onRemoteSync);
+  remoteSyncRef.current = onRemoteSync;
+  const lastSentSigRef = useRef<string>("");
 
   const disconnect = () => {
     wsRef.current?.close();
     wsRef.current = null;
     setActiveRoom("");
     setPeers([]);
+    setLastReaction("");
     setSyncHint(null);
     setStatus("Disconnected");
   };
@@ -44,13 +75,35 @@ export function TogetherRoomModal({
     };
   }, []);
 
+  useEffect(() => {
+    if (!activeRoom || wsRef.current?.readyState !== WebSocket.OPEN) return;
+    const sig = `${trackId}|${isPlaying ? 1 : 0}|${Math.round(positionSec / 2)}`;
+    if (sig === lastSentSigRef.current) return;
+    lastSentSigRef.current = sig;
+    lastSendMsRef.current = Date.now();
+    wsRef.current.send(
+      JSON.stringify({
+        action: "sync",
+        type: "sync",
+        track_id: trackId,
+        track_title: trackTitle,
+        track_artist: trackArtist,
+        artwork_url: artworkUrl,
+        position_sec: positionSec,
+        position_ms: Math.round(positionSec * 1000),
+        playing: isPlaying,
+        is_playing: isPlaying,
+      }),
+    );
+  }, [activeRoom, artworkUrl, isPlaying, positionSec, trackArtist, trackId, trackTitle]);
+
   if (!open) return null;
 
   const connect = (targetId: string) => {
     const clean = targetId.trim().toUpperCase() || Math.random().toString(36).slice(2, 8).toUpperCase();
     disconnect();
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const wsUrl = `${proto}//${window.location.host}/api/ws/together/${encodeURIComponent(clean)}`;
+    const wsUrl = `${proto}//${window.location.host}/api/ws/together/${encodeURIComponent(clean)}?client_id=${encodeURIComponent(clientIdRef.current)}`;
     setStatus("Connecting…");
     try {
       const ws = new WebSocket(wsUrl);
@@ -61,10 +114,15 @@ export function TogetherRoomModal({
         lastSendMsRef.current = Date.now();
         ws.send(
           JSON.stringify({
+            action: "sync",
             type: "sync",
             track_id: trackId,
             track_title: trackTitle,
+            track_artist: trackArtist,
+            artwork_url: artworkUrl,
+            position_sec: positionSec,
             position_ms: Math.round(positionSec * 1000),
+            playing: isPlaying,
             is_playing: isPlaying,
           }),
         );
@@ -72,23 +130,32 @@ export function TogetherRoomModal({
       ws.onmessage = (ev) => {
         try {
           const msg = JSON.parse(String(ev.data)) as {
-            room?: { members?: string[]; peers?: string[] };
-            server_ts_ms?: number;
-            position_ms?: number;
+            type?: string;
+            sender?: string;
+            room?: TogetherRemoteRoomState;
+            event?: { emoji?: string };
           };
-          const list = msg.room?.members ?? msg.room?.peers ?? [];
+          if (msg.type === "react" && msg.event?.emoji) {
+            setLastReaction(msg.event.emoji);
+            return;
+          }
+          const room = msg.room;
+          if (!room) return;
+          const list = room.members ?? room.participants ?? [];
           if (Array.isArray(list)) setPeers(list);
-          if (typeof msg.server_ts_ms === "number" && lastSendMsRef.current > 0) {
-            const { offsetMs, rttMs } = estimateClockOffsetMs({
-              clientSendMs: lastSendMsRef.current,
-              serverTsMs: msg.server_ts_ms,
-              clientRecvMs: Date.now(),
-            });
-            const driftMs = typeof msg.position_ms === "number"
-              ? msg.position_ms - Math.round(positionSec * 1000) + offsetMs
-              : offsetMs;
-            const correction = computeDriftCorrection(driftMs);
-            setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
+          if (msg.type === "sync" && msg.sender !== clientIdRef.current) {
+            const targetMs = typeof room.position_ms === "number" ? room.position_ms : Math.round(Number(room.position_sec ?? 0) * 1000);
+            if (typeof room.server_ts_ms === "number" && lastSendMsRef.current > 0) {
+              const { offsetMs, rttMs } = estimateClockOffsetMs({
+                clientSendMs: lastSendMsRef.current,
+                serverTsMs: room.server_ts_ms,
+                clientRecvMs: Date.now(),
+              });
+              const driftMs = targetMs - Math.round(positionSec * 1000) + offsetMs;
+              const correction = computeDriftCorrection(driftMs);
+              setSyncHint(`RTT ${rttMs}ms · drift ${driftMs}ms${correction.shouldHardSeek ? " (seek)" : ` (${correction.playbackRate}x)`}`);
+            }
+            remoteSyncRef.current?.(room);
           }
         } catch {
           // ignore malformed frame
@@ -108,13 +175,22 @@ export function TogetherRoomModal({
     lastSendMsRef.current = Date.now();
     wsRef.current?.send(
       JSON.stringify({
+        action: "sync",
         type: "sync",
         track_id: trackId,
         track_title: trackTitle,
+        track_artist: trackArtist,
+        artwork_url: artworkUrl,
+        position_sec: positionSec,
         position_ms: Math.round(positionSec * 1000),
+        playing: isPlaying,
         is_playing: isPlaying,
       }),
     );
+  };
+
+  const sendReaction = (emoji: string) => {
+    wsRef.current?.send(JSON.stringify({ action: "react", user_id: clientIdRef.current, emoji }));
   };
 
   return (
@@ -131,7 +207,7 @@ export function TogetherRoomModal({
         </div>
 
         <div className="text-xs text-[var(--faserf-text-muted)]">
-          Status: {status}{syncHint ? ` · ${syncHint}` : ""}
+          Status: {status}{syncHint ? ` · ${syncHint}` : ""}{lastReaction ? ` · ${lastReaction}` : ""}
         </div>
 
         {!activeRoom ? (
@@ -155,8 +231,15 @@ export function TogetherRoomModal({
             <div className="rounded-2xl bg-[var(--faserf-glass-surface-2)] p-3">
               <div className="font-bold text-[var(--faserf-accent)]">Room: {activeRoom}</div>
               <div className="mt-1 text-[var(--faserf-text-muted)]">
-                Peers: {peers.length > 0 ? peers.join(", ") : "Waiting for friends…"}
+                Peers ({peers.length}): {peers.length > 0 ? peers.join(", ") : "Waiting for friends…"}
               </div>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              {["🔥", "❤️", "🎵", "👏"].map((em) => (
+                <button key={em} type="button" onClick={() => sendReaction(em)} className="rounded-full bg-[var(--faserf-glass-surface-2)] px-3 py-1 text-base">
+                  {em}
+                </button>
+              ))}
             </div>
             <div className="flex gap-2">
               <button

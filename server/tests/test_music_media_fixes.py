@@ -93,3 +93,23 @@ def test_together_room_deterministic_id_joins_both_peers() -> None:
     r3 = mgr.create_room(host_user_id="carol", name="Spotify Jam", room_id="jam-test123")
     assert r3.room_id == "JAM-TEST123"
     assert "carol" in r3.participants
+    d = r3.to_dict()
+    assert "position_ms" in d and "is_playing" in d and "members" in d
+
+
+def test_spotify_tier_info_defaults_free_and_skips_spotify_connect() -> None:
+    from server.media_hub.routes_connect import _spotify_tier_info
+
+    class _DummyVault:
+        def __init__(self, prod: str) -> None:
+            self._prod = prod
+
+        def get_provider(self, name: str) -> dict[str, str]:
+            return {"product": self._prod} if name == "spotify" else {}
+
+    class _State:
+        def __init__(self, prod: str) -> None:
+            self.vault = _DummyVault(prod)
+
+    assert _spotify_tier_info(_State("free")) == ("free", False, "cevlon_connect")
+    assert _spotify_tier_info(_State("premium")) == ("premium", True, "hybrid_spotify_and_cevlon")
