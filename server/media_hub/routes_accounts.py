@@ -13,6 +13,8 @@ from pydantic import BaseModel, Field
 
 from .account_sync import AccountSyncStore, normalize_sync_provider
 from .auth import AuthPrincipal
+from .routes_accounts_helpers import broadcast_accounts_synced
+from .routes_accounts_providers import build_accounts_providers_router
 
 _LOGGER = logging.getLogger("media_hub.routes_accounts")
 
@@ -60,6 +62,9 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
     """Create `/api/v1/accounts/sync` routes for cross-device launcher account sync."""
     router = APIRouter()
     user_dep = Depends(get_user)
+
+    # Register static provider auth routes before dynamic `{provider}` paths.
+    router.include_router(build_accounts_providers_router(state, get_user, _get_store, _require_non_guest))
 
     @router.get("/api/v1/accounts/sync")
     async def pull_synced_accounts(
@@ -156,7 +161,17 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
             norm = normalize_sync_provider(provider)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return _get_store(state).delete_account(principal.user_id, norm, device_id=device_id)
+        res = _get_store(state).delete_account(principal.user_id, norm, device_id=device_id)
+        if hasattr(state, "users") and hasattr(state.users, "get_state") and norm in ("spotify", "youtube_music"):
+            try:
+                user_st = await state.users.get_state(principal.user_id, role=principal.role)
+                if isinstance(getattr(user_st, "linked_providers", None), dict) and norm in user_st.linked_providers:
+                    user_st.linked_providers.pop(norm, None)
+                    await state.users.persist_state(user_st)
+            except Exception as exc:  # noqa: BLE001
+                _LOGGER.debug("Failed clearing legacy linked_providers for %s: %s", norm, exc)
+        await broadcast_accounts_synced(state, principal.user_id, int(res.get("revision") or 0))
+        return res
 
     @router.post("/api/v1/accounts/sync/github/device/start")
     async def github_device_start(principal: AuthPrincipal = user_dep) -> dict[str, Any]:
@@ -184,7 +199,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
         if res.get("ok") and res.get("access_token"):
             user = dict(res.get("user") or {})
             login = str(user.get("login") or "")
-            _get_store(state).upsert_accounts(
+            snap = _get_store(state).upsert_accounts(
                 principal.user_id,
                 {
                     "github": {
@@ -197,6 +212,7 @@ def build_accounts_router(state: Any, get_user: Any) -> APIRouter:
                 },
                 device_id=str(body.get("device_id") or "hub"),
             )
+            await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
             res.pop("access_token", None)
         return res
 

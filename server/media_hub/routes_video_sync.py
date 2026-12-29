@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import logging
 import os
-import secrets
 import time
 from pathlib import Path
 from typing import Any
@@ -19,7 +18,6 @@ from .vault import mask_secret
 _LOGGER = logging.getLogger("media_hub.routes_video_sync")
 _STATE_FILENAME = "video_hub_state.json"
 _LIBRARY_KEYS = ("subscriptions", "watch_later", "history", "bookmarks", "playlists", "queue")
-_DEVICE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 
 
 def _video_state_path() -> Path:
@@ -199,12 +197,32 @@ def build_video_sync_router(state: Any, get_user: Any) -> APIRouter:
     current_user = Depends(get_user)
 
     @router.get("/auth/status", dependencies=user_auth)
-    async def get_video_auth_status() -> dict[str, Any]:
-        return {"ok": True, **read_youtube_oauth_session(state, include_secrets=False)}
+    async def get_video_auth_status(principal: AuthPrincipal = current_user) -> dict[str, Any]:
+        base = read_youtube_oauth_session(state, include_secrets=False)
+        if not base.get("authenticated") and getattr(principal, "role", "") != "guest":
+            from .routes_accounts import _get_store
+
+            synced = _get_store(state).get_account(principal.user_id, "youtube", include_secrets=False)
+            if synced and synced.get("enabled") and not synced.get("deleted") and synced.get("has_credentials"):
+                meta = synced.get("metadata") if isinstance(synced.get("metadata"), dict) else {}
+                base.update({"configured": True, "authenticated": True, "signed_in": True, "account_name": str(synced.get("display_name") or ""), "account_email": str(synced.get("username") or ""), "email": str(synced.get("username") or ""), "avatar_url": str(meta.get("avatar_url") or ""), "synced_across_devices": True})
+        return {"ok": True, **base}
 
     @router.get("/auth/sync", dependencies=user_auth)
     async def get_video_auth_sync(include_secrets: bool = False, principal: AuthPrincipal = current_user) -> dict[str, Any]:
-        return {"ok": True, **read_youtube_oauth_session(state, include_secrets=bool(include_secrets and principal.is_admin))}
+        allow_sec = bool(include_secrets and principal.is_admin)
+        base = read_youtube_oauth_session(state, include_secrets=allow_sec)
+        if not base.get("authenticated") and getattr(principal, "role", "") != "guest":
+            from .routes_accounts import _get_store
+
+            synced = _get_store(state).get_account(principal.user_id, "youtube", include_secrets=allow_sec)
+            if synced and synced.get("enabled") and not synced.get("deleted") and synced.get("has_credentials"):
+                meta = synced.get("metadata") if isinstance(synced.get("metadata"), dict) else {}
+                base.update({"configured": True, "authenticated": True, "signed_in": True, "account_name": str(synced.get("display_name") or ""), "account_email": str(synced.get("username") or ""), "email": str(synced.get("username") or ""), "avatar_url": str(meta.get("avatar_url") or ""), "synced_across_devices": True})
+                if allow_sec and isinstance(synced.get("credentials"), dict):
+                    creds = synced["credentials"]
+                    base.update({"oauth_json": str(creds.get("oauth_json") or ""), "access_token": str(creds.get("access_token") or ""), "refresh_token": str(creds.get("refresh_token") or "")})
+        return {"ok": True, **base}
 
     @router.post("/auth/sync", dependencies=user_auth)
     async def set_video_auth_sync(request: Request, principal: AuthPrincipal = current_user) -> dict[str, Any]:
@@ -218,18 +236,36 @@ def build_video_sync_router(state: Any, get_user: Any) -> APIRouter:
             deleter = getattr(vault, "delete_secret", None)
             deleted = bool(deleter("youtube_oauth")) if callable(deleter) else False
             state._yt_device_flow = None
+            if getattr(principal, "role", "") != "guest":
+                from .routes_accounts import _get_store
+                from .routes_accounts_helpers import broadcast_accounts_synced
+
+                res = _get_store(state).delete_account(principal.user_id, "youtube", device_id="video_sync")
+                await broadcast_accounts_synced(state, principal.user_id, int(res.get("revision") or 0))
             await _emit_video_auth_updated(state, "deleted", principal.user_id)
             return {"ok": True, "action": "sign_out", "deleted": deleted, "message": "Signed out from YouTube sync.", **read_youtube_oauth_session(state, include_secrets=False)}
 
         if action == "start":
-            code = f"{''.join(secrets.choice(_DEVICE_CODE_ALPHABET) for _ in range(4))}-{''.join(secrets.choice(_DEVICE_CODE_ALPHABET) for _ in range(4))}"
+            from .provider_auth_verifier import start_google_device_flow
+            from .routes_accounts_helpers import get_oauth_config_store
+
+            cfg = get_oauth_config_store(state).get()
+            if not cfg["google_oauth_client_id"]:
+                raise HTTPException(
+                    status_code=400,
+                    detail={"code": "oauth_not_configured", "message": "Google OAuth Client ID is not configured on the Hub. Use Accounts tab for cookie/WebView sign-in or add a Client ID."},
+                )
+            try:
+                started = await start_google_device_flow(cfg["google_oauth_client_id"])
+            except ValueError as exc:
+                raise HTTPException(status_code=502, detail=str(exc)) from exc
             state._yt_device_flow = {
-                "user_code": code, "device_code": secrets.token_urlsafe(24),
-                "verification_url": "https://www.google.com/device", "expires_at": time.time() + 1800,
+                "user_code": started["user_code"], "device_code": started["device_code"],
+                "verification_url": started["verification_url"], "expires_at": time.time() + int(started["expires_in"]),
                 "sync_across_devices": bool(body.get("sync_across_devices", True)),
             }
             await _emit_video_auth_updated(state, "started", principal.user_id)
-            return {"ok": True, "action": "start", "message": f"Enter code {code} at https://www.google.com/device", **read_youtube_oauth_session(state, include_secrets=False)}
+            return {"ok": True, "action": "start", "message": f"Enter code {started['user_code']} at {started['verification_url']}", **read_youtube_oauth_session(state, include_secrets=False)}
 
         oauth_json = body.get("oauth_json") or body.get("token_json")
         if isinstance(oauth_json, dict):
@@ -258,6 +294,17 @@ def build_video_sync_router(state: Any, get_user: Any) -> APIRouter:
 
         expires_at = float(record["expires_at"]) if isinstance(record["expires_at"], (int, float)) else None
         vault.set_secret("youtube_oauth", json.dumps(record, separators=(",", ":")), expires_at=expires_at, note=str(body.get("note") or f"synced by {principal.user_id}")[:120])
+        if getattr(principal, "role", "") != "guest" and record["sync_across_devices"]:
+            from .routes_accounts import _get_store
+            from .routes_accounts_helpers import broadcast_accounts_synced
+
+            creds = {k: str(record[k]) for k in ("oauth_json", "access_token", "refresh_token", "cookie") if record.get(k)}
+            snap = _get_store(state).upsert_accounts(
+                principal.user_id,
+                {"youtube": {"enabled": True, "deleted": False, "username": record["account_email"], "display_name": record["account_name"] or "YouTube", "metadata": {"auth_mode": "oauth" if (record["oauth_json"] or record["access_token"] or record["refresh_token"]) else "cookie", "avatar_url": record["avatar_url"]}, "credentials": creds}},
+                device_id="video_sync",
+            )
+            await broadcast_accounts_synced(state, principal.user_id, int(snap["revision"]))
         state._yt_device_flow = None
         await _emit_video_auth_updated(state, "updated", principal.user_id)
         return {"ok": True, "action": action or "save", "message": "YouTube credentials saved.", **read_youtube_oauth_session(state, include_secrets=False)}
@@ -268,6 +315,12 @@ def build_video_sync_router(state: Any, get_user: Any) -> APIRouter:
         if vault is None or not callable(getattr(vault, "delete_secret", None)):
             raise HTTPException(status_code=503, detail="Provider vault is unavailable.")
         deleted = bool(vault.delete_secret("youtube_oauth"))
+        if getattr(principal, "role", "") != "guest":
+            from .routes_accounts import _get_store
+            from .routes_accounts_helpers import broadcast_accounts_synced
+
+            res = _get_store(state).delete_account(principal.user_id, "youtube", device_id="video_sync")
+            await broadcast_accounts_synced(state, principal.user_id, int(res.get("revision") or 0))
         state._yt_device_flow = None
         await _emit_video_auth_updated(state, "deleted", principal.user_id)
         return {"ok": True, "deleted": deleted, "configured": False, "authenticated": False, "signed_in": False}

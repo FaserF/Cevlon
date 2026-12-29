@@ -141,8 +141,15 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
         assert getattr(client, method)("/api/v1/video/settings", json={"method_used": method}).status_code == 200
 
     assert client.get("/api/v1/video/auth/status").json()["signed_in"] is False
-    start = client.post("/api/v1/video/auth/sync", json={"action": "start"})
-    assert start.status_code == 200 and start.json()["action"] == "start"
+    unconf = client.post("/api/v1/video/auth/sync", json={"action": "start"})
+    assert unconf.status_code == 400
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "test-google-cid")
+    with patch(
+        "server.media_hub.provider_auth_verifier.start_google_device_flow",
+        new=AsyncMock(return_value={"ok": True, "device_code": "dc-1", "user_code": "ABCD-EFGH", "verification_url": "https://www.google.com/device", "expires_in": 1800, "interval": 5}),
+    ):
+        start = client.post("/api/v1/video/auth/sync", json={"action": "start"})
+    assert start.status_code == 200 and start.json()["action"] == "start" and start.json()["user_code"] == "ABCD-EFGH"
     saved = client.post("/api/v1/video/auth/sync", json={"access_token": "tok_abc"})
     assert saved.status_code == 200 and client.get("/api/v1/video/auth/status").json()["signed_in"] is True
     out = client.post("/api/v1/video/auth/sync", json={"action": "sign_out"})

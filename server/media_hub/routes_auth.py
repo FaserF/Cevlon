@@ -95,7 +95,7 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
         return oidc_config_summary(state.options)
 
     @router.get("/api/v1/auth/oidc/login")
-    async def oidc_login(request: Request, response: Response, redirect_after: str = "/") -> dict[str, Any]:
+    async def oidc_login(request: Request, response: Response, redirect_after: str = "/", redirect: bool = False) -> Any:
         cfg = oidc_config_summary(state.options)
         if not cfg["enabled"]:
             raise HTTPException(status_code=404, detail="OIDC SSO is not configured")
@@ -107,6 +107,8 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
             )
         except (aiohttp.ClientError, TimeoutError, ValueError) as exc:
             raise HTTPException(status_code=502, detail=f"OIDC discovery failed: {exc}") from exc
+        if redirect:
+            return RedirectResponse(url=url, status_code=302, headers=NO_CACHE_HEADERS)
         response.headers.update(NO_CACHE_HEADERS)
         return {"url": url}
 
@@ -177,30 +179,30 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
             user_st = await state.users.get_state(principal.user_id, role=principal.role)
             if hasattr(user_st, "public_linked_providers"):
                 saved_map = user_st.public_linked_providers()
+        sync_map: dict[str, dict[str, Any]] = {}
+        if principal.role != "guest":
+            from .routes_accounts import _get_store
+
+            snap = _get_store(state).get_snapshot(principal.user_id, include_secrets=False)
+            sync_map = dict(snap.get("accounts") or {})
 
         def _merge(prov: str, live: dict[str, Any] | None) -> dict[str, Any]:
             if live:
-                return {
-                    "connected": True,
-                    "live": True,
-                    "id": str(live.get("id") or ""),
-                    "display_name": str(live.get("display_name") or ""),
-                    "avatar_url": str(live.get("avatar_url") or ""),
-                }
+                return {"connected": True, "live": True, "id": str(live.get("id") or ""), "display_name": str(live.get("display_name") or ""), "avatar_url": str(live.get("avatar_url") or "")}
+            synced = sync_map.get(prov)
+            if isinstance(synced, dict) and synced.get("enabled") and not synced.get("deleted") and synced.get("has_credentials"):
+                meta = synced.get("metadata") if isinstance(synced.get("metadata"), dict) else {}
+                return {"connected": True, "live": False, "id": str(synced.get("account_id") or synced.get("username") or ""), "display_name": str(synced.get("display_name") or prov), "avatar_url": str(meta.get("avatar_url") or "")}
             saved = saved_map.get(prov)
             if saved and saved.get("connected"):
-                return {
-                    "connected": True,
-                    "live": False,
-                    "id": str(saved.get("id") or ""),
-                    "display_name": str(saved.get("display_name") or ""),
-                    "avatar_url": str(saved.get("avatar_url") or ""),
-                }
+                return {"connected": True, "live": False, "id": str(saved.get("id") or ""), "display_name": str(saved.get("display_name") or ""), "avatar_url": str(saved.get("avatar_url") or "")}
             return {"connected": False, "live": False, "id": "", "display_name": "", "avatar_url": ""}
 
         return {
             "spotify": _merge("spotify", sp_info),
             "youtube_music": _merge("youtube_music", yt_info),
+            "youtube": _merge("youtube", None),
+            "github": _merge("github", None),
         }
 
     @router.post("/api/v1/auth/providers/restore")
@@ -399,31 +401,10 @@ def build_auth_router(state: MediaHubState) -> APIRouter:
     async def provider_login_cookies(
         req: ProviderCookieLoginRequest, request: Request, response: Response
     ) -> dict[str, Any]:
-        """Instant cookie import (e.g., sp_dc for Spotify) without VNC."""
-        norm_prov = _normalize_provider(req.provider)
-        val = req.cookie_value.strip()
-        if not val:
-            raise HTTPException(status_code=400, detail="Cookie value cannot be empty")
-        if not await state.cdp.ensure_connected():
-            raise HTTPException(status_code=503, detail="Chromium CDP is not connected")
-        await import_provider_cookie(state.cdp, norm_prov, val)
-        await asyncio.sleep(1.5)
-        result = await provider_login_poll(request=request, response=response, provider=norm_prov)
-        if result.get("authenticated") and hasattr(state, "users") and hasattr(state.users, "link_provider_account"):
-            sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
-            existing = state.auth.resolve_request(request, supervisor_token=sup_tok)
-            target_uid = (
-                existing.user_id if (existing and existing.role != "guest") else str(result.get("user_id") or "")
-            )
-            if target_uid:
-                await state.users.link_provider_account(
-                    target_uid,
-                    norm_prov,
-                    result,
-                    cookie_value=val,
-                    role="owner",
-                )
-        return result
+        """Pure-HTTP verified cookie import (works with or without Chromium CDP)."""
+        from .routes_auth_cookie_bridge import handle_provider_cookie_login
+
+        return await handle_provider_cookie_login(state, req, request, response)
 
     @router.websocket("/api/v1/auth/provider-login/stream")
     async def provider_login_stream(websocket: WebSocket) -> None:

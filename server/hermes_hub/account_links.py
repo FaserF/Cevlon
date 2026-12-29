@@ -75,10 +75,15 @@ def _decrypt_record(rec: dict[str, Any]) -> dict[str, Any]:
     return out
 
 
+def _normalize_hermes_provider(raw: str) -> str:
+    pid = raw.strip().lower()[:40]
+    return "ytmusic" if pid in ("youtube_music", "ytm") else pid
+
+
 def get_linked_account(user_id: str | None, provider: str) -> dict[str, Any] | None:
     """Return raw stored account record (decrypted server-side only)."""
     uid = str(user_id or "default")
-    pid = provider.strip().lower()
+    pid = _normalize_hermes_provider(provider)
     vault = _read_vault()
     user_map = vault.get(uid) if isinstance(vault.get(uid), dict) else {}
     rec = user_map.get(pid)
@@ -175,7 +180,7 @@ async def link_user_account(
 ) -> list[dict[str, Any]]:
     """Encrypt secrets, store linked external account centrally once, and broadcast live delta."""
     uid = str(user_id or "default")
-    pid = provider.strip().lower()[:40]
+    pid = _normalize_hermes_provider(provider)
     vault = _read_vault()
     user_map = dict(vault.get(uid) or {}) if isinstance(vault.get(uid), dict) else {}
     record = {
@@ -209,7 +214,7 @@ async def unlink_user_account(
 ) -> list[dict[str, Any]]:
     """Remove a linked provider from the user vault and notify all connected devices."""
     uid = str(user_id or "default")
-    pid = provider.strip().lower()
+    pid = _normalize_hermes_provider(provider)
     vault = _read_vault()
     user_map = dict(vault.get(uid) or {}) if isinstance(vault.get(uid), dict) else {}
     if pid in user_map:
