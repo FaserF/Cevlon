@@ -41,6 +41,7 @@ fun ShortsWellbeingAndAlgoTab(
     controller: ShortsHubController,
     state: ShortsHubUiState,
     onRequestProviderLogin: (ShortProvider) -> Unit,
+    onOpenCentralWellbeing: () -> Unit = {},
 ) {
     val p = state.policy
     Column(
@@ -52,7 +53,10 @@ fun ShortsWellbeingAndAlgoTab(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(stringResource(R.string.shorts_wellbeing_title), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
-        Text("Today: ${state.usage.watchedSecToday / 60}m ${state.usage.watchedSecToday % 60}s · ${state.usage.itemsWatchedToday} shorts", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Today: ${state.usage.watchedSecToday / 60}m ${state.usage.watchedSecToday % 60}s · ${state.usage.itemsWatchedToday} shorts", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+            TextButton(onClick = onOpenCentralWellbeing) { Text("All Wellbeing Settings") }
+        }
 
         // 1-Tap Presets
         SectionCard("Presets (100% Opt-in)") {

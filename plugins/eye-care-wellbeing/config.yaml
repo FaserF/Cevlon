@@ -1,9 +1,9 @@
 slug: eye-care-wellbeing
 name: Eye Care & Wellbeing
-version: "1.0.0"
+version: "2.0.0"
 schema_version: "2.1"
 author: FaserF
-description: "Adaptive Kelvin shift, dimming curve, break reminders, and automatic HDR/Cinema pause guard (synergizes with focus-dnd)."
+description: "Centralized cross-device circadian Kelvin shift, dimming curve, calm break reminders, HDR/Cinema pause, Shorts limits sync, HA Bias Light & hooks, and 30d local screen-time analytics (synergizes with focus-dnd)."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/eye-care-wellbeing"
 kind: system_feature
 category: wellbeing
@@ -11,15 +11,16 @@ integration_type: core_system
 iot_class: local_push
 quality_scale: internal
 builtin: true
-default_enabled: true
+default_enabled: false
 core_protected: false
 removable: true
-availability: default_on
+availability: opt_in
 engine: "native:eye-care-wellbeing"
 platforms:
   - android_tv
   - android_phone
   - windows
+  - web
 facets: []
 capabilities:
   - settings_panel
@@ -30,13 +31,21 @@ entities:
   - "switch.eye_care_wellbeing_enabled: Active state of Eye Care & Wellbeing"
 actions:
   eye_care_wellbeing.enable: "Enable or disable Eye Care & Wellbeing (fields: enabled: bool)"
+  eye_care_wellbeing.preset: "Apply a Wellbeing preset (fields: preset: off|relaxed|balanced|strict|calm_defaults)"
+  eye_care_wellbeing.cinema_pause: "Toggle cross-device 2h Cinema Pause (fields: active: bool, minutes: int)"
   eye_care_wellbeing.refresh: Reload configuration for Eye Care & Wellbeing
 events:
   - cevlon.eye_care_wellbeing_updated
+  - wellbeing.config_updated
+  - wellbeing.cinema_pause
 options:
-  enabled: true
+  enabled: false
+  preset: "off"
   pause_during_hdr: true
+  sync_with_hub: true
 schema:
   enabled: bool
+  preset: str
   pause_during_hdr: bool
+  sync_with_hub: bool
 secrets: []
