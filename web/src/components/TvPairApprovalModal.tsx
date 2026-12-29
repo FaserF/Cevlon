@@ -104,7 +104,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
             <ShieldCheck className="h-6 w-6 text-[var(--faserf-accent)]" aria-hidden="true" />
             <div>
               <h2 className="text-lg font-semibold">Set up Cevlon TV</h2>
-              {info?.user_code && <p className="font-mono text-xs text-[var(--faserf-muted)]">Code: {info.user_code}</p>}
+              {info?.user_code && <p className="font-mono text-xs text-[var(--faserf-text-muted)]">Code: {info.user_code}</p>}
             </div>
           </div>
           <button
@@ -118,7 +118,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
         </div>
 
         {loading && (
-          <div className="flex items-center gap-2 py-8 text-sm text-[var(--faserf-muted)]">
+          <div className="flex items-center gap-2 py-8 text-sm text-[var(--faserf-text-muted)]">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />{/* @allow-linear-spin */} Checking TV pairing session…
           </div>
         )}
@@ -131,7 +131,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
           <div className="space-y-3 py-4 text-center">
             <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" aria-hidden="true" />
             <p className="text-base font-medium">TV paired &amp; configured!</p>
-            <p className="text-xs text-[var(--faserf-muted)]">
+            <p className="text-xs text-[var(--faserf-text-muted)]">
               {mode === "cast_only"
                 ? "Starting in Cast-Only Ambient mode. You can switch anytime in Settings."
                 : "Starting in Full TV Launcher mode."}
@@ -148,7 +148,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
 
         {!loading && !done && info && (
           <div className="space-y-4">
-            <label className="block text-xs text-[var(--faserf-muted)]">
+            <label className="block text-xs text-[var(--faserf-text-muted)]">
               Device name
               <input
                 type="text"
@@ -159,7 +159,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
             </label>
 
             <div className="space-y-2">
-              <p className="text-xs font-medium text-[var(--faserf-muted)]">
+              <p className="text-xs font-medium text-[var(--faserf-text-muted)]">
                 TV Mode ({info.had_local_remote ? "remote detected → Full TV default" : "zero-touch → Cast-Only default"})
               </p>
               <button
@@ -174,7 +174,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
                 <Cast className="mt-0.5 h-5 w-5 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
                 <div>
                   <div className="text-sm font-medium">Cast-Only (Chromecast Ambient)</div>
-                  <div className="text-xs text-[var(--faserf-muted)]">Permanent screensaver with clock &amp; subtle phone hint.</div>
+                  <div className="text-xs text-[var(--faserf-text-muted)]">Permanent screensaver with clock &amp; subtle phone hint.</div>
                 </div>
               </button>
               <button
@@ -189,7 +189,7 @@ export function TvPairApprovalModal({ token, onClose }: TvPairApprovalModalProps
                 <Tv className="mt-0.5 h-5 w-5 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
                 <div>
                   <div className="text-sm font-medium">Full TV Launcher</div>
-                  <div className="text-xs text-[var(--faserf-muted)]">Apps, Cinema, Music, Home Assistant &amp; Hermes on screen.</div>
+                  <div className="text-xs text-[var(--faserf-text-muted)]">Apps, Cinema, Music, Home Assistant &amp; Hermes on screen.</div>
                 </div>
               </button>
             </div>

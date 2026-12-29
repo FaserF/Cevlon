@@ -208,7 +208,10 @@ def test_video_comments_both_routes_sort_replies_and_preview(tmp_path: Path) -> 
             },
         ],
     }
-    with patch("server.media_hub.video_enhancement_routes.fetch_comments", new=AsyncMock(return_value=sample)):
+    with (
+        patch("server.media_hub.video_enhancement_routes.fetch_comments", new=AsyncMock(return_value=sample)),
+        patch("server.media_hub.video_feed_routes.resolve_video_ytdlp", new=AsyncMock(return_value=None)),
+    ):
         client = TestClient(app)
         top = client.get(f"/api/v1/video/comments?id={vid}&sort=top&include_replies=true").json()
         assert top["comments"][0]["id"] == "c1"
@@ -277,7 +280,10 @@ def test_video_proxy_ssrf_allowlist_and_range_passthrough(tmp_path: Path) -> Non
         async def aclose(self) -> None:
             return None
 
-    with patch("server.media_hub.video_proxy_helpers.httpx.AsyncClient", _FakeClient):
+    with (
+        patch("server.media_hub.video_proxy_helpers.httpx.AsyncClient", _FakeClient),
+        patch("server.media_hub.stream_helpers.assert_safe_public_url", new=AsyncMock(return_value=True)),
+    ):
         resp = client.get(
             "/api/v1/video/proxy?url=https://rr1---sn-abc.googlevideo.com/videoplayback?itag=18",
             headers={"Range": "bytes=0-9"},

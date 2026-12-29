@@ -120,7 +120,8 @@ def test_video_routes_playback_comments_feed_preview_config_and_manifest(tmp_pat
         cm = client.get(f"/api/v1/video/comments/{vid}")
         assert cm.status_code == 200 and cm.json()["video_id"] == vid
 
-    prev = client.get(f"/api/v1/video/preview?id={vid}")
+    with patch("server.media_hub.video_feed_routes.resolve_video_ytdlp", new=AsyncMock(return_value=None)):
+        prev = client.get(f"/api/v1/video/preview?id={vid}")
     assert prev.status_code == 200 and prev.json()["video_id"] == vid
 
     cfg = client.get("/api/v1/video/config")
