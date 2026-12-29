@@ -147,6 +147,12 @@ fun PhoneSmartHomeSheet(
                 .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val ecoForWellbeing = remember(context) {
+                (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
+            }
+            if (ecoForWellbeing != null) {
+                app.flick.tv.eyecare.WellbeingQuickControlsRow(ecosystem = ecoForWellbeing)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,

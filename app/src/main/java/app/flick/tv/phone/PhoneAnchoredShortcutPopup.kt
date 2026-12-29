@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
+import app.flick.tv.ui.components.blockUnderlyingTouches
+
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -237,7 +239,7 @@ fun PhoneAnchoredShortcutPopup(
                         if (placeAbove) 1f else 0f,
                     )
                 }
-                .clickable(enabled = false) {},
+                .blockUnderlyingTouches(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (showHeaderPill) {

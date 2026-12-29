@@ -39,6 +39,8 @@ import {
   SettingsUpdatesAboutSections,
 } from "./SettingsViewSections";
 import { UiModeAndCastCard } from "./UiModeAndCastCard";
+import { WellbeingSettingsSection } from "./wellbeing/WellbeingSettingsSection";
+import { DndSettingsSection } from "./dnd/DndSettingsSection";
 
 const APP_VERSION = "1.0.0";
 const APP_RELEASE_DATE = "2026-12-25";
@@ -385,6 +387,8 @@ export function SettingsView({
               </div>
             </div>
             <SettingsDynamicPluginGroup groupId="general" contributions={pluginContributions} />
+            <WellbeingSettingsSection />
+            <DndSettingsSection />
           </section>
 
           <section id="settings-pillar-appearance" className="space-y-4 scroll-mt-4">

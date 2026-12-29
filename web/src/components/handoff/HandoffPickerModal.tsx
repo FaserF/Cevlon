@@ -200,9 +200,13 @@ export function HandoffPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="handoff-picker-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-overlay p-4 backdrop-blur-md"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-overlay p-4 backdrop-blur-md"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-border bg-bg/90 shadow-2xl backdrop-blur-xl">
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-bg/95 shadow-2xl backdrop-blur-xl"
+      >
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div className="min-w-0">
             <h2 id="handoff-picker-title" className="text-base font-semibold text-text">

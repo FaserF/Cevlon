@@ -78,3 +78,18 @@ def test_normalize_seerr_results_emits_both_raw_and_snake_fields() -> None:
     assert out[0]["poster_url"] == "https://image.tmdb.org/t/p/w500/abc.jpg"
     assert out[0]["mediaType"] == "movie"
     assert out[0]["media_type"] == "movie"
+
+
+def test_together_room_deterministic_id_joins_both_peers() -> None:
+    from server.media_hub.together_rooms import TogetherRoomManager
+
+    mgr = TogetherRoomManager()
+    r1 = mgr.create_room(host_user_id="alice", name="Spotify Jam", room_id="JAM-TEST123")
+    r2 = mgr.join_room("JAM-TEST123", "bob")
+    assert r2 is not None
+    assert r1.room_id == r2.room_id == "JAM-TEST123"
+    assert {"alice", "bob"}.issubset(r2.participants)
+    # Second create_room call with same deterministic ID reuses room cleanly
+    r3 = mgr.create_room(host_user_id="carol", name="Spotify Jam", room_id="jam-test123")
+    assert r3.room_id == "JAM-TEST123"
+    assert "carol" in r3.participants

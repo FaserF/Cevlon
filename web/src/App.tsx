@@ -34,10 +34,12 @@ import { StatusPillHub } from "./components/StatusPillHub";
 import { usePwaRuntime } from "./lib/usePwaRuntime";
 import { useCevlonDnd } from "./lib/dndApi";
 import { NotificationCenterHost } from "./components/NotificationCenterHost";
+import { WellbeingQuickControls } from "./components/wellbeing/WellbeingQuickControls";
 import { SubAppShellChrome } from "./components/SubAppShellChrome";
 import { fetchSubAppConfig, type SubAppPublicConfig } from "./lib/subAppBridge";
 import { APP_IDENTITY } from "./config/appIdentity";
-import { MediaPlayerProvider, useMediaPlayer } from "./media/MediaPlayerContext";
+import { MediaPlayerProvider, useMediaPlaybackTime, useMediaPlayer } from "./media/MediaPlayerContext";
+import { useWebHandoffHandlers } from "./media/useWebHandoffAndJam";
 import { MediaPlayerBar } from "./components/media/MediaPlayerBar";
 import { GuestSessionJoinView } from "./components/sessions/GuestSessionJoinView";
 import { CouchGuestControllerView } from "./components/nexscore/CouchGuestControllerView";
@@ -56,6 +58,7 @@ export type RouteId = AppRouteId;
 function AppShellInner() {
   const { t } = useI18n();
   const mp = useMediaPlayer();
+  const { positionSec, durationSec } = useMediaPlaybackTime();
   const initialCtx = useMemo(() => resolveInitialShellContext(), []);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -133,18 +136,13 @@ function AppShellInner() {
     applyTheme(next);
   }, []);
 
-  const exportLocalState = useCallback((): UniversalHandoffPayload => {
-    return {
-      kind: route === "media" ? "music_audio" : "virtual_app",
-      title: `${APP_IDENTITY.displayName} · ${route}`,
-      virtual_app_id: route,
-      virtual_app_route: route,
-    };
-  }, [route]);
-
-  const handleIncomingHandoff = useCallback((payload: UniversalHandoffPayload) => {
-    setRoute(resolveRouteFromPayload(payload));
-  }, []);
+  const { exportLocalState, handleIncomingHandoff, handleHandoffAck } = useWebHandoffHandlers(
+    route,
+    APP_IDENTITY.displayName,
+    { ...mp, positionSec, durationSec },
+    setRoute as (r: never) => void,
+    resolveRouteFromPayload,
+  );
 
   const handleRemoteControl = useCallback(
     (cmd: { action: string; position_ms?: number; volume?: number; target_app?: string }) => {
@@ -172,6 +170,7 @@ function AppShellInner() {
   const handoff = useHandoffBus({
     activeApp: route,
     onIncomingHandoff: handleIncomingHandoff,
+    onHandoffAck: handleHandoffAck,
     onRemoteControl: handleRemoteControl,
     exportLocalState,
   });
@@ -430,6 +429,7 @@ function AppShellInner() {
               <Search className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only sm:not-sr-only">Search</span>
               <kbd aria-hidden="true" className="hidden rounded bg-[var(--faserf-surface-3)] px-1.5 py-0.5 font-mono text-[10px] md:inline">⌘K</kbd>
             </button>
+            <WellbeingQuickControls />
             <NotificationCenterHost />
             <button type="button" onClick={() => setRoute("settings")} aria-label={t("nav.settings")} title={t("nav.settings")} className="inline-flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] px-3 text-xs font-medium text-[var(--faserf-text)] transition hover:bg-[var(--faserf-surface-3)]">
               <Settings className="h-3.5 w-3.5" aria-hidden="true" /><span className="hidden sm:inline">{t("nav.settings")}</span>

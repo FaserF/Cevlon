@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
+import app.flick.tv.ui.components.blockUnderlyingTouches
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -155,7 +157,7 @@ fun NotificationCenterDrawer(
                     ),
                 )
                 .border(1.dp, Color.White.copy(alpha = 0.14f), sheetShape)
-                .clickable(enabled = false) {}
+                .blockUnderlyingTouches()
                 .padding(horizontal = 22.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {

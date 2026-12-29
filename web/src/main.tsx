@@ -5,6 +5,8 @@ import { ErrorBoundary } from "@faserf/addon-ui";
 import "./index.css";
 import { I18nProvider } from "./i18n";
 import { App } from "./App";
+import { WellbeingProvider } from "./components/wellbeing/WellbeingContext";
+import { WebCircadianOverlay } from "./components/wellbeing/WebCircadianOverlay";
 import { cevlonLogger, installWebObservability } from "./lib/logger";
 import { migrateAllLegacyStorageKeys } from "./lib/legacyStorage";
 import { applyMotionModeToDocument, readStoredMotionMode, useMotionMode } from "./lib/useQolMotion";
@@ -20,7 +22,10 @@ function RootShell() {
   return (
     <MotionConfig reducedMotion={effective === "reduced" ? "always" : "user"}>
       <I18nProvider>
-        <App />
+        <WellbeingProvider>
+          <App />
+          <WebCircadianOverlay />
+        </WellbeingProvider>
       </I18nProvider>
     </MotionConfig>
   );

@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 
 import httpx
 
@@ -20,6 +21,44 @@ _LOGGER = logging.getLogger("media_hub.music_spotify_bridge")
 _SPOTIFY_ID_RE = re.compile(r"(?:spotify:track:|open\.spotify\.com/(?:intl-[a-z]{2}/)?track/)([A-Za-z0-9]{22})")
 _BARE_SPOTIFY_ID_RE = re.compile(r"^[A-Za-z0-9]{22}$")
 _YT_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_YT_PREFIX_RE = re.compile(r"^(?:yt|ytm|youtube|youtube_music):", re.IGNORECASE)
+_NEXT_DATA_RE = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.DOTALL)
+
+
+def _extract_yt_video_id(track: dict[str, Any]) -> str:
+    for key in ("video_id", "id", "track_id"):
+        raw = _YT_PREFIX_RE.sub("", str(track.get(key) or "").strip())
+        if _YT_VIDEO_ID_RE.match(raw):
+            return raw
+    for key in ("uri", "url"):
+        raw = str(track.get(key) or "").strip()
+        if not raw:
+            continue
+        parsed = urlparse(raw)
+        v = (parse_qs(parsed.query).get("v") or [""])[0]
+        if _YT_VIDEO_ID_RE.match(v):
+            return v
+        if (parsed.hostname or "").lower().removeprefix("www.") == "youtu.be":
+            seg = parsed.path.strip("/").split("/")[0]
+            if _YT_VIDEO_ID_RE.match(seg):
+                return seg
+    return ""
+
+
+async def _fetch_spotify_embed_artist(http: httpx.AsyncClient, sp_id: str) -> str:
+    try:
+        resp = await http.get(f"https://open.spotify.com/embed/track/{sp_id}", headers={"User-Agent": "Mozilla/5.0"})
+        if resp.status_code != 200:
+            return ""
+        match = _NEXT_DATA_RE.search(resp.text)
+        if not match:
+            return ""
+        ent = ((((json.loads(match.group(1)).get("props") or {}).get("pageProps") or {}).get("state") or {}).get("data") or {}).get("entity") or {}
+        artists = ent.get("artists") or []
+        names = [str(a.get("name") or "").strip() for a in artists if isinstance(a, dict) and a.get("name")]
+        return ", ".join(names) or str(ent.get("subtitle") or "").replace("\u00a0", " ").strip()
+    except (httpx.HTTPError, ValueError, TypeError):
+        return ""
 
 
 def extract_spotify_track_id(raw: str, *, allow_bare: bool = False) -> str:
@@ -82,6 +121,10 @@ async def normalize_spotify_track(
                         enriched["title"] = raw_title
                 if author and not artist:
                     enriched["artist"] = author
+                elif not artist:
+                    emb_artist = await _fetch_spotify_embed_artist(http, sp_id)
+                    if emb_artist:
+                        enriched["artist"] = emb_artist
                 if data.get("thumbnail_url") and not enriched.get("artwork_url"):
                     enriched["artwork_url"] = str(data["thumbnail_url"])
                 enriched.setdefault("spotify_id", sp_id)
@@ -132,7 +175,7 @@ async def _resolve_from_jellyfin_music(
         if not picked:
             return None
         iid = str(picked["Id"])
-        qs = urlencode({"api_key": srv["api_key"], "Static": "true"})
+        qs = urlencode({"Static": "true"})
         return {
             "extension_id": f"{srv['type']}_music",
             "result": {
@@ -141,7 +184,7 @@ async def _resolve_from_jellyfin_music(
                 "codec": str(picked.get("Container") or "flac").lower(),
                 "bitrate": 960,
                 "lossless": True,
-                "headers": {},
+                "headers": jellyfin_auth_headers(srv["api_key"]),
             },
         }
     except (httpx.HTTPError, ValueError, TypeError) as exc:
@@ -153,15 +196,15 @@ async def resolve_music_fallback_async(state: Any, track: dict[str, Any]) -> dic
     """Zero-extension fallback chain: Jellyfin Music -> yt-dlp/InnerTube YouTube Music audio."""
     title = str(track.get("title") or "").strip()
     artist = str(track.get("artist") or "").strip()
-    raw_id = str(track.get("video_id") or track.get("id") or track.get("track_id") or "").strip()
+    clean_yt_id = _extract_yt_video_id(track)
     async with httpx.AsyncClient(timeout=8.0, follow_redirects=True) as client:
         jf = await _resolve_from_jellyfin_music(state, title, artist, client=client)
         if jf:
             return jf
-        if _YT_VIDEO_ID_RE.match(raw_id):
-            yt_res = await resolve_video_ytdlp(raw_id, audio_only=True)
+        if clean_yt_id:
+            yt_res = await resolve_video_innertube(clean_yt_id, audio_only=True, client=client)
             if not (yt_res and yt_res.get("url")):
-                yt_res = await resolve_video_innertube(raw_id, audio_only=True, client=client)
+                yt_res = await resolve_video_ytdlp(clean_yt_id, audio_only=True)
             if yt_res and yt_res.get("url"):
                 return {
                     "extension_id": str(yt_res.get("source") or "youtube_music"),

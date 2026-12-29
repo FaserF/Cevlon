@@ -104,8 +104,29 @@ class ExtensionManager:
     def _run_race(self, ext_id: str, hook: str, query: Any, lanes: list[str]) -> Any:
         return run_extension_race(self.extensions.get(ext_id), hook, query, lanes, self._build_runtime)
 
+    def _migrate_legacy_music_extensions(self) -> None:
+        """Copy extensions installed under legacy `music_extensions/<uid>/<ext_id>` into `ext_root`."""
+        legacy_root = self.data_dir / "music_extensions"
+        if not legacy_root.is_dir():
+            return
+        for user_dir in sorted(legacy_root.iterdir()):
+            if not user_dir.is_dir():
+                continue
+            for folder in sorted(user_dir.iterdir()):
+                if not folder.is_dir() or not (folder / "manifest.json").is_file():
+                    continue
+                target = self.ext_root / folder.name
+                if target.exists():
+                    continue
+                try:
+                    shutil.copytree(folder, target)
+                    _LOGGER.info("Migrated legacy music extension %s from %s", folder.name, user_dir.name)
+                except OSError as exc:
+                    _LOGGER.warning("Failed migrating legacy extension %s: %s", folder.name, exc)
+
     def load_installed_and_private(self) -> None:
         """Load installed public extensions and detect optional private plugins cleanly."""
+        self._migrate_legacy_music_extensions()
         for folder in sorted(self.ext_root.iterdir()):
             if folder.is_dir() and (folder / "manifest.json").is_file():
                 self._load_directory(folder, is_private=False)

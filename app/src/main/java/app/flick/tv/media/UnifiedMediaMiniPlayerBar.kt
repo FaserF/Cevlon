@@ -303,7 +303,13 @@ internal fun rememberUnifiedMediaActions(
                     NowPlayingSource.CINEMA -> CinemaPlaybackBroadcastReceiver.clear()
                     NowPlayingSource.VIDEO -> ecosystem.videoHubController.dismissPlayer()
                     NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.dismissCurrentMedia()
-                    NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(ecosystem, envelope)
+                    NowPlayingSource.REMOTE_DEVICE -> {
+                        if (envelope.title.isBlank() || RemoteMediaSessionRepository.selectedDeviceId.value != null) {
+                            RemoteMediaSessionRepository.selectDevice(null)
+                        } else if (envelope.isPlaying) {
+                            RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(ecosystem, envelope)
+                        }
+                    }
                     NowPlayingSource.NONE -> Unit
                 }
             },

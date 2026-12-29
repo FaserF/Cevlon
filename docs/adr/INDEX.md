@@ -12,3 +12,5 @@
 | ADR-008 | Unified Launcher-User Provider Account Hub & Reliable Quick Toggles | Accepted | `ADR-008-unified-provider-account-hub.md` |
 | ADR-009 | Universal Predictive Back & Android 18 Platform Adoption | Accepted | `ADR-009-universal-predictive-back-and-android-18-platform.md` |
 | ADR-010 | Refined Liquid Glass, TV D-Pad Guard, Smart Charset Decoding & Trampoline-Free Notifications | Accepted | `ADR-010-refined-liquid-glass-dpad-charset-and-notify-actions.md` |
+| ADR-011 | Centralized Cross-System Eye Care & Wellbeing Suite | Accepted | `ADR-011-centralized-cross-system-eyecare-and-wellbeing.md` |
+| ADR-012 | Centralized Media/Music Deep Links, InnerTube `VISIONOS`, Stream Auth & Handoff Sync | Accepted | `ADR-012-centralized-media-music-deeplinks-and-handoff-sync.md` |

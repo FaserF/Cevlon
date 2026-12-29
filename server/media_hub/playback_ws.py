@@ -414,9 +414,27 @@ def build_playback_ws_router(state: Any) -> APIRouter:
                     await hub.broadcast_state()
                     await hub.broadcast_event("activity_snapshot", {"devices": hub.snapshot()["devices"]})
                 elif mtype == "handoff_ack":
-                    await hub.broadcast_event("handoff_ack", {"ack": msg})
+                    await hub.broadcast_event(
+                        "handoff_ack",
+                        {
+                            "handoff_id": str(msg.get("handoff_id") or msg.get("id") or ""),
+                            "source_device": str(msg.get("source_device") or ""),
+                            "target_device": str(msg.get("target_device") or ""),
+                            "ok": bool(msg.get("ok", True)),
+                            "message": str(msg.get("message") or ""),
+                            "ack": msg,
+                        },
+                    )
                 elif mtype == "pull_request":
-                    await hub.broadcast_event("pull_request", {"request": msg})
+                    await hub.broadcast_event(
+                        "pull_request",
+                        {
+                            "requester_device_id": str(msg.get("requester_device_id") or ""),
+                            "requester_device_name": str(msg.get("requester_device_name") or msg.get("requester_name") or "Peer"),
+                            "source_device_id": str(msg.get("source_device_id") or ""),
+                            "request": msg,
+                        },
+                    )
                 elif mtype == "live_activity":
                     hub.upsert_live_activity(msg)
                     await hub.broadcast_event("live_activities", {"activities": hub.list_live_activities()})

@@ -14,8 +14,18 @@ import org.json.JSONObject
 sealed interface ServerHandoffEvent {
     data class HandoffReceived(val raw: JSONObject) : ServerHandoffEvent
     data class ApprovalRequired(val approval: PendingWanApproval) : ServerHandoffEvent
-    data class HandoffAck(val handoffId: String, val ok: Boolean, val message: String) : ServerHandoffEvent
-    data class PullRequest(val requesterDeviceId: String, val requesterName: String) : ServerHandoffEvent
+    data class HandoffAck(
+        val handoffId: String,
+        val ok: Boolean,
+        val message: String,
+        val sourceDevice: String = "",
+        val targetDevice: String = "",
+    ) : ServerHandoffEvent
+    data class PullRequest(
+        val requesterDeviceId: String,
+        val requesterName: String,
+        val sourceDeviceId: String = "",
+    ) : ServerHandoffEvent
     data class ActivitySnapshot(val entries: List<ContinuityEntry>) : ServerHandoffEvent
     data class LiveActivitiesUpdated(val activities: List<LiveActivityRecord>) : ServerHandoffEvent
     data class ClipboardSynced(val entry: ClipboardEntry) : ServerHandoffEvent
@@ -59,12 +69,15 @@ internal object ServerHandoffJsonParser {
                 handoffId = data.optString("handoff_id", data.optString("id")),
                 ok = data.optString("status") != "rejected" && data.optBoolean("ok", true),
                 message = data.optString("message", data.optString("status")),
+                sourceDevice = data.optString("source_device", json.optJSONObject("ack")?.optString("source_device").orEmpty()),
+                targetDevice = data.optString("target_device", json.optJSONObject("ack")?.optString("target_device").orEmpty()),
             )
             "pull_request" -> {
                 val reqObj = json.optJSONObject("request") ?: data
                 ServerHandoffEvent.PullRequest(
                     requesterDeviceId = reqObj.optString("requester_device_id", reqObj.optString("from_device_id")),
                     requesterName = reqObj.optString("requester_device_name", reqObj.optString("from_name", "Peer")),
+                    sourceDeviceId = reqObj.optString("source_device_id", json.optString("source_device_id")),
                 )
             }
             "activity_snapshot" -> ServerHandoffEvent.ActivitySnapshot(
@@ -100,6 +113,38 @@ internal object ServerHandoffJsonParser {
             )
             else -> null
         }
+    }
+
+    fun parseIncomingHandoffPayload(raw: JSONObject): UniversalHandoffPayload {
+        val nested = raw.optJSONObject("payload") ?: raw
+        val kindRaw = nested.optString("kind").ifBlank { raw.optString("kind") }.lowercase()
+        val resolvedKind = when (kindRaw) {
+            "video_cinema", "cinema_video", "cinema", "movie", "episode" -> HandoffContentKind.CINEMA_VIDEO
+            "video_youtube", "youtube", "video" -> HandoffContentKind.VIDEO_YOUTUBE
+            "live_tv" -> HandoffContentKind.LIVE_TV
+            "web_url" -> HandoffContentKind.WEB_URL
+            else -> HandoffContentKind.MUSIC_AUDIO
+        }
+        return UniversalHandoffPayload(
+            kind = resolvedKind,
+            title = nested.optString("title").ifBlank { raw.optString("title") },
+            subtitle = nested.optString("subtitle"),
+            streamUrl = nested.optString("stream_url"),
+            itemId = nested.optString("item_id").takeIf { it.isNotBlank() },
+            videoId = nested.optString("video_id").takeIf { it.isNotBlank() },
+            artworkUrl = nested.optString("artwork_url"),
+            positionMs = nested.optLong("position_ms", raw.optLong("position_ms", 0L)),
+            durationMs = nested.optLong("duration_ms", 0L),
+            isPlaying = nested.optBoolean("is_playing", true),
+            webUrl = nested.optString("web_url").takeIf { it.isNotBlank() },
+            startIndex = nested.optInt("start_index", 0),
+            shuffle = nested.optBoolean("shuffle", false),
+            repeatMode = nested.optString("repeat_mode", "off"),
+            provider = nested.optString("provider", ""),
+            tracksMetaJson = nested.optString("tracks_meta_json").takeIf { it.isNotBlank() },
+            togetherRoomId = nested.optString("together_room_id").takeIf { it.isNotBlank() },
+            pullFromDeviceId = raw.optString("source_device").takeIf { it.isNotBlank() },
+        )
     }
 
     fun parseTargets(array: JSONArray?): List<HandoffTarget> {

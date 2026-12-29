@@ -81,7 +81,11 @@ internal fun PixelPhoneSmartHomeAndCompanionOverlays(
             180.dp,
             with(density) { (dockRootHeightPx + WindowInsets.navigationBars.getBottom(density)).toDp() } + 16.dp,
         )
-        HandoffOverlayCluster(ecosystem.universalHandoff, { b -> ecosystem.openSurfaceById(b.appId) })
+        HandoffOverlayCluster(
+            coordinator = ecosystem.universalHandoff,
+            onOpenVirtualApp = { b -> ecosystem.openSurfaceById(b.appId) },
+            bottomClearance = clearance,
+        )
         AgyCompanionHost(
             ecosystem,
             cfg,

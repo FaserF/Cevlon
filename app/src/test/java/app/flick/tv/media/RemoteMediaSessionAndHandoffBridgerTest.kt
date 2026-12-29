@@ -207,6 +207,34 @@ class RemoteMediaSessionAndHandoffBridgerTest {
     }
 
     @Test
+    fun hidesIdleRemoteTargetsWhenNothingPlayingAndNoExplicitTargetSelected() {
+        val tvTarget = HandoffTarget(
+            id = "tv-cast-1",
+            name = "Living Room TV",
+            protocol = HandoffProtocol.GOOGLE_CAST,
+            category = HandoffDeviceCategory.TV_DISPLAY,
+            supportsAudio = true,
+            supportsVideo = true,
+            isOnline = true,
+        )
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = NowPlayingEnvelope.Empty,
+            remotePeers = emptyMap(),
+            liveActivities = emptyList(),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel 10 Pro",
+            handoffTargets = listOf(tvTarget),
+            pairedTvDeviceId = "paired-tv-99",
+            localModel = "Pixel 10 Pro",
+        )
+        assertTrue(targets.any { it.targetDeviceId == "tv-cast-1" })
+        assertTrue(targets.any { it.targetDeviceId == "paired-tv-99" })
+        val selected = RemoteMediaSessionRepository.selectActiveEnvelope(targets, null)
+        assertEquals(NowPlayingEnvelope.Empty, selected)
+        assertTrue(!selected.isActive)
+    }
+
+    @Test
     fun parsesRemoteControlWsEventWithActionAndKey() {
         val json = """{"type":"remote_control","data":{"target_device":"tv-1","action":"key","key":"DPAD_CENTER","delta_ms":10000,"speed":1.25,"volume_step":1}}"""
         val ev = ServerHandoffJsonParser.parseWsEvent(json) as? ServerHandoffEvent.RemoteControlReceived

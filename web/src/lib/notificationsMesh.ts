@@ -176,7 +176,7 @@ export async function respondToMeshReflex(
 
 export async function fetchWellbeingStates(): Promise<WellbeingState[]> {
   const res = await apiJson<{ states?: WellbeingState[]; wellbeing?: WellbeingState[] }>(
-    "/api/v1/wellbeing/state",
+    "/api/v1/wellbeing/state?platform=web",
   );
   return Array.isArray(res.states)
     ? res.states
@@ -188,17 +188,17 @@ export async function fetchWellbeingStates(): Promise<WellbeingState[]> {
 export async function ackWellbeingKind(kind: WellbeingKind): Promise<{ ok?: boolean }> {
   return apiJson<{ ok?: boolean }>("/api/v1/wellbeing/ack", {
     method: "POST",
-    body: JSON.stringify({ kind }),
+    body: JSON.stringify({ reminder_type: kind, kind }),
   });
 }
 
 export async function snoozeWellbeingKind(
   kind: WellbeingKind,
-  snoozeMinutes = 5,
+  snoozeMinutes = 15,
 ): Promise<{ ok?: boolean }> {
   return apiJson<{ ok?: boolean }>("/api/v1/wellbeing/snooze", {
     method: "POST",
-    body: JSON.stringify({ kind, snooze_minutes: snoozeMinutes }),
+    body: JSON.stringify({ reminder_type: kind, kind, minutes: snoozeMinutes, snooze_minutes: snoozeMinutes }),
   });
 }
 

@@ -3,7 +3,6 @@ package app.flick.tv.cast
 
 import android.app.UiModeManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
@@ -12,9 +11,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -24,7 +25,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Groups
-import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -43,15 +43,52 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.flick.tv.ui.components.blockUnderlyingTouches
+import de.faserf.cast.handoff.LiveActivityFreshnessPolicy
+import de.faserf.cast.handoff.LiveActivityRecord
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
+import de.faserf.hamqtt.LauncherNotificationListenerService
+import kotlinx.coroutines.launch
+
+private val GENERIC_SELF_DEVICE_NAMES = setOf("device", "android", "local", "phone", "mobile")
 
 /**
- * Compact Live Continuity Dock & Live Activities strip across Phone & Android TV,
- * with quick Clipboard 2.0 drawer and hardware-aware NFC Tag Writer triggers.
+ * Pure filter dropping stale, blank, and self-echoed local playback activities
+ * so the Continuity Dock never duplicates the device's own currently playing track.
+ */
+internal fun filterRemoteContinuityActivities(
+    activities: List<LiveActivityRecord>,
+    localDeviceId: String,
+    localDeviceName: String,
+    localActiveMediaTitle: String = "",
+    nowMs: Long = System.currentTimeMillis(),
+): List<LiveActivityRecord> {
+    val normLocalTitle = localActiveMediaTitle.trim().lowercase()
+    return activities.filter { act ->
+        val title = act.title.trim()
+        if (title.isBlank() || title == "-") return@filter false
+        val devName = act.deviceName.trim()
+        val isSelfId = localDeviceId.isNotBlank() && act.deviceId == localDeviceId
+        val isSelfName = localDeviceName.isNotBlank() && devName.equals(localDeviceName, ignoreCase = true)
+        val isGenericSelfEcho = normLocalTitle.isNotBlank() &&
+            devName.lowercase() in GENERIC_SELF_DEVICE_NAMES &&
+            title.lowercase() == normLocalTitle
+        if (isSelfId || isSelfName || isGenericSelfEcho) return@filter false
+        LiveActivityFreshnessPolicy.isFreshRemoteSession(act.isPlaying, null, act.updatedAtMs, nowMs)
+    }
+}
+
+/**
+ * Compact Live Continuity Dock & Live Activities strip across Phone & Android TV.
+ * - Filters stale/self-echoed entries.
+ * - Dismissible on BOTH Phone & TV until a new remote item appears.
+ * - NFC Tag Writer lives inside [UniversalHandoffSheetHost] (no permanent bottom pill clutter).
  */
 @Composable
 fun ContinuityDockStrip(
@@ -63,27 +100,21 @@ fun ContinuityDockStrip(
         val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
         uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
-    val hasNfc = remember(context) {
-        context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC)
-    }
     val liveActivities by coordinator.liveActivities.collectAsState()
     val continuity by coordinator.continuityEntries.collectAsState()
     val together by coordinator.togetherRoom.collectAsState()
     val clipboardHistory by coordinator.clipboardHistory.collectAsState()
     val syncEnabled by coordinator.clipboardService.syncEnabled.collectAsState()
+    val systemMedia by LauncherNotificationListenerService.media.collectAsState()
     var showClipboard by remember { mutableStateOf(false) }
-    var dismissedOnTv by remember { mutableStateOf(false) }
+    var dismissedSignature by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     val localId = coordinator.localDeviceId
     val localName = coordinator.localDeviceName
-    val validLive = remember(liveActivities, localId, localName) {
-        liveActivities.filter { act ->
-            val t = act.title.trim()
-            val isSelf = (localId.isNotBlank() && act.deviceId == localId) ||
-                (localName.isNotBlank() && act.deviceName.equals(localName, ignoreCase = true))
-            !isSelf && t.isNotBlank() && t != "-"
-        }
+    val localTitle = systemMedia.title
+    val validLive = remember(liveActivities, localId, localName, localTitle) {
+        filterRemoteContinuityActivities(liveActivities, localId, localName, localTitle)
     }
     val validContinuity = remember(continuity, localId, localName) {
         continuity.filter { entry ->
@@ -93,12 +124,25 @@ fun ContinuityDockStrip(
             !isSelf && t.isNotBlank() && t != "-"
         }
     }
-    val hasAny = if (isTv) {
-        !dismissedOnTv && (together != null || validLive.isNotEmpty())
+    val signature = remember(together?.roomId, validLive, validContinuity, clipboardHistory.size, isTv) {
+        buildString {
+            append(together?.roomId.orEmpty()).append('|')
+            validLive.take(3).forEach { append(it.deviceId).append(':').append(it.title).append(',') }
+            if (!isTv) {
+                append('|')
+                validContinuity.take(3).forEach { append(it.deviceId).append(':').append(it.title).append(',') }
+                append('|').append(clipboardHistory.size)
+            }
+        }
+    }
+    val hasContent = if (isTv) {
+        together != null || validLive.isNotEmpty()
     } else {
         together != null || validLive.isNotEmpty() || validContinuity.isNotEmpty() || clipboardHistory.isNotEmpty()
     }
-    AnimatedVisibility(visible = hasAny, modifier = modifier) {
+    val visible = hasContent && dismissedSignature != signature
+
+    AnimatedVisibility(visible = visible, modifier = modifier) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -132,55 +176,52 @@ fun ContinuityDockStrip(
                         onClick = { coordinator.requestPull(entry.deviceId) },
                     )
                 }
+                if (clipboardHistory.isNotEmpty()) {
+                    DockChip(
+                        icon = Icons.Rounded.ContentPaste,
+                        label = "Clipboard (${clipboardHistory.size})",
+                        accent = FaserfDarkColors.Warn,
+                        onClick = { showClipboard = true },
+                    )
+                }
             }
-            if (clipboardHistory.isNotEmpty()) {
-                DockChip(
-                    icon = Icons.Rounded.ContentPaste,
-                    label = "Clipboard (${clipboardHistory.size})",
-                    accent = FaserfDarkColors.Warn,
-                    onClick = { showClipboard = true },
-                )
-            }
-            if (hasNfc && !isTv) {
-                DockChip(
-                    icon = Icons.Rounded.Nfc,
-                    label = "NFC Tag",
-                    accent = FaserfDarkColors.Info,
-                    onClick = {
-                        val target = coordinator.activeRemoteSession.value?.targetId
-                            ?: coordinator.allTargets.value.firstOrNull()?.id
-                            ?: "default"
-                        coordinator.openNfcTagWriter(target)
-                    },
-                )
-            }
-            if (isTv) {
-                DockChip(
-                    icon = Icons.Rounded.Close,
-                    label = "Dismiss",
-                    accent = Color(0xFF94A3B8),
-                    onClick = { dismissedOnTv = true },
-                )
-            }
+            // Universal dismiss chip on BOTH Phone and TV.
+            DockChip(
+                icon = Icons.Rounded.Close,
+                label = "Dismiss",
+                accent = Color(0xFF94A3B8),
+                onClick = { dismissedSignature = signature },
+            )
         }
     }
 
     if (showClipboard) {
-        Box(
-            modifier = Modifier.fillMaxSize().background(Color(0x99020617)).clickable { showClipboard = false },
-            contentAlignment = Alignment.Center,
+        Dialog(
+            onDismissRequest = { showClipboard = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            ClipboardHistoryDrawer(
-                entries = clipboardHistory,
-                syncEnabled = syncEnabled,
-                onToggleSync = coordinator.clipboardService::setEnabled,
-                onCopy = {
-                    coordinator.clipboardService.copyToLocal(it)
-                    showClipboard = false
-                },
-                onDelete = { id -> scope.launch { coordinator.clipboardService.deleteEntry(id) } },
-                onDismiss = { showClipboard = false },
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xB3020617))
+                    .blockUnderlyingTouches()
+                    .clickable { showClipboard = false },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(modifier = Modifier.blockUnderlyingTouches()) {
+                    ClipboardHistoryDrawer(
+                        entries = clipboardHistory,
+                        syncEnabled = syncEnabled,
+                        onToggleSync = coordinator.clipboardService::setEnabled,
+                        onCopy = {
+                            coordinator.clipboardService.copyToLocal(it)
+                            showClipboard = false
+                        },
+                        onDelete = { id -> scope.launch { coordinator.clipboardService.deleteEntry(id) } },
+                        onDismiss = { showClipboard = false },
+                    )
+                }
+            }
         }
     }
 }
@@ -192,17 +233,22 @@ fun HandoffOverlayCluster(
     onOpenVirtualApp: (VirtualAppSyncBanner) -> Unit = {},
     onResultMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
+    bottomClearance: Dp = 0.dp,
+    hideDockStrip: Boolean = false,
 ) {
-    androidx.compose.foundation.layout.Box(modifier = modifier.fillMaxSize()) {
-        androidx.compose.foundation.layout.Column(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            ContinuityDockStrip(coordinator = coordinator)
-            ActiveHandoffRemoteBar(coordinator = coordinator, onOpenVirtualApp = onOpenVirtualApp)
+    Box(modifier = modifier.fillMaxSize()) {
+        if (!hideDockStrip) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = bottomClearance + 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                ContinuityDockStrip(coordinator = coordinator)
+                ActiveHandoffRemoteBar(coordinator = coordinator, onOpenVirtualApp = onOpenVirtualApp)
+            }
         }
         UniversalHandoffSheetHost(coordinator = coordinator, onResultMessage = onResultMessage)
     }
@@ -220,7 +266,7 @@ private fun DockChip(
         onClick = onClick,
         modifier = Modifier.onFocusChanged { focused = it.isFocused },
         shape = RoundedCornerShape(999.dp),
-        color = if (focused) accent.copy(alpha = 0.28f) else Color(0xCC0F172A),
+        color = if (focused) accent.copy(alpha = 0.28f) else Color(0xD90F172A),
         border = BorderStroke(if (focused) 2.dp else 1.dp, if (focused) Color.White else accent.copy(alpha = 0.4f)),
     ) {
         Row(

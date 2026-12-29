@@ -33,7 +33,16 @@ class DesktopStreamingTest {
             service = StreamingService.DISNEY_PLUS,
             deepLinkUri = "disneyplus://www.disneyplus.com/video/123",
         )
-        assertTrue(resolveDesktopTitleUri(schemeOnly).startsWith("https://www.disneyplus.com/search?q="))
+        // Disney+ web /search?q= returns HTTP 404; StreamingDeepLinkBuilder routes to home.
+        assertEquals("https://www.disneyplus.com/home", resolveDesktopTitleUri(schemeOnly))
+
+        val netflixSchemeOnly = StreamingTitle(
+            id = "n2",
+            title = "Dark",
+            service = StreamingService.NETFLIX,
+            deepLinkUri = "nflx://www.netflix.com/title/80100172",
+        )
+        assertTrue(resolveDesktopTitleUri(netflixSchemeOnly).startsWith("https://www.netflix.com/search?q="))
     }
 
     @Test

@@ -250,6 +250,7 @@ fun SettingsView(
             }
 
             DesktopSettingsGroupId.GENERAL -> {
+                DesktopWellbeingSettingsPanel(controller = controller)
                 GlassCard(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(

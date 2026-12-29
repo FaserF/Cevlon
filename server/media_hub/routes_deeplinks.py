@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from typing import Any
@@ -27,6 +28,7 @@ _HTML_SPOTIFY_URL_RE = re.compile(
     re.IGNORECASE,
 )
 _YT_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_NEXT_DATA_RE = re.compile(r'<script id="__NEXT_DATA__" type="application/json">(.*?)</script>', re.DOTALL)
 
 
 class ResolveDeepLinkRequest(BaseModel):
@@ -52,7 +54,8 @@ async def _unshorten_spotify_url(raw_url: str) -> str:
                 resp = await client.get(current, headers={"User-Agent": "Mozilla/5.0"})
                 loc = (resp.headers.get("location") or "").strip()
                 if loc:
-                    if loc.startswith("spotify:") or "open.spotify.com" in loc:
+                    loc_host = (urlparse(loc).hostname or "").lower().removeprefix("www.")
+                    if loc.startswith("spotify:") or loc_host == "open.spotify.com":
                         return loc
                     current = loc
                     continue
@@ -77,6 +80,80 @@ async def _fetch_spotify_oembed(canonical_url: str) -> dict[str, Any]:
     except (httpx.HTTPError, ValueError) as exc:
         _LOGGER.debug("Spotify oEmbed failed for %s: %s", canonical_url, exc)
     return {}
+
+
+async def _fetch_spotify_embed_entity(norm_kind: str, entity_id: str) -> dict[str, Any]:
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            resp = await client.get(
+                f"https://open.spotify.com/embed/{norm_kind}/{entity_id}",
+                headers={"User-Agent": "Mozilla/5.0"},
+            )
+            if resp.status_code != 200:
+                return {}
+            match = _NEXT_DATA_RE.search(resp.text)
+            if not match:
+                return {}
+            data = json.loads(match.group(1))
+            ent = ((((data.get("props") or {}).get("pageProps") or {}).get("state") or {}).get("data") or {}).get("entity")
+            return ent if isinstance(ent, dict) else {}
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        _LOGGER.debug("Spotify embed entity failed for %s/%s: %s", norm_kind, entity_id, exc)
+        return {}
+
+
+async def _inspect_spotify_jam_session(state: Any, session_id: str, raw_url: str) -> dict[str, Any]:
+    """Inspect external Spotify Jam / SocialSession without Premium or official app (Free-safe)."""
+    import os
+
+    result: dict[str, Any] = {"account_tier": "free", "tracks": [], "title": "", "artist": "", "bridge_status": "fallback_together"}
+    vault = getattr(state, "vault", None)
+    sp_dc = os.getenv("SPOTIFY_SP_DC", "").strip()
+    if vault is not None and hasattr(vault, "get_provider"):
+        try:
+            meta = vault.get_provider("spotify") or {}
+            result["account_tier"] = "premium" if str(meta.get("account_tier") or meta.get("product") or "").lower() == "premium" else "free"
+            sp_dc = str(meta.get("sp_dc") or sp_dc).strip()
+        except (KeyError, ValueError, OSError) as exc:
+            _LOGGER.debug("Spotify vault lookup skipped: %s", exc)
+    if sp_dc and len(sp_dc) >= 16:
+        try:
+            async with httpx.AsyncClient(timeout=6.0) as client:
+                tok_r = await client.get(
+                    "https://open.spotify.com/get_access_token?reason=transport&productType=web_player",
+                    headers={"Cookie": f"sp_dc={sp_dc}", "User-Agent": "Mozilla/5.0"},
+                )
+                if tok_r.status_code == 200:
+                    tok = str((tok_r.json() or {}).get("accessToken") or "").strip()
+                    if tok:
+                        jr = await client.get(
+                            f"https://spclient.wg.spotify.com/social-connect/v2/sessions/join/{session_id}",
+                            headers={"Authorization": f"Bearer {tok}", "Accept": "application/json"},
+                        )
+                        if jr.status_code == 200:
+                            jd = jr.json() if jr.content else {}
+                            result["bridge_status"] = "spotify_web_session_read"
+                            host = str(((jd.get("session_owner") or {}).get("display_name")) or "")
+                            if host:
+                                result["title"] = f"{host}'s Spotify Jam"
+                                result["artist"] = host
+                            cur = jd.get("track") or jd.get("currently_playing") or {}
+                            if isinstance(cur, dict) and cur.get("name"):
+                                dur_ms = int(cur.get("duration_ms") or 0)
+                                result["tracks"].append(
+                                    {
+                                        "id": str(cur.get("uri") or cur.get("id") or f"spotify:jam:{session_id}"),
+                                        "uri": str(cur.get("uri") or ""),
+                                        "title": str(cur.get("name") or ""),
+                                        "artist": ", ".join(str(a.get("name") or "") for a in (cur.get("artists") or []) if isinstance(a, dict)),
+                                        "duration_ms": dur_ms,
+                                        "duration_s": round(dur_ms / 1000.0, 3),
+                                        "source": "spotify",
+                                    }
+                                )
+        except (httpx.HTTPError, ValueError, TypeError) as exc:
+            _LOGGER.debug("Free Spotify Jam web read skipped for %s: %s", session_id, exc)
+    return result
 
 
 def build_deeplinks_router(state: Any, get_user: Any) -> APIRouter:
@@ -122,6 +199,33 @@ def build_deeplinks_router(state: Any, get_user: Any) -> APIRouter:
             title = str(bridge_meta.get("title") or oembed.get("title") or f"Spotify {norm_kind.title()}")
             artist = str(bridge_meta.get("artist") or oembed.get("author_name") or "")
             artwork = str(bridge_meta.get("artwork_url") or oembed.get("thumbnail_url") or "")
+            if norm_kind in ("track", "album", "playlist", "artist", "show", "episode") and (not artist or not tracks):
+                ent = await _fetch_spotify_embed_entity(norm_kind, entity_id)
+                if ent:
+                    if not bridge_meta.get("title") and not oembed.get("title"):
+                        title = str(ent.get("title") or ent.get("name") or title)
+                    if not artist:
+                        arr = ent.get("artists") or []
+                        names = [str(a.get("name") or "").strip() for a in arr if isinstance(a, dict) and a.get("name")]
+                        artist = ", ".join(names) or str(ent.get("subtitle") or "").replace("\u00a0", " ").strip()
+                    if not tracks and isinstance(ent.get("trackList"), list):
+                        for idx, item in enumerate(ent["trackList"][:50]):
+                            if not isinstance(item, dict) or not str(item.get("title") or "").strip():
+                                continue
+                            t_uri = str(item.get("uri") or "").strip()
+                            dur_ms = int(item.get("duration") or 0)
+                            tracks.append(
+                                {
+                                    "id": t_uri or f"spotify:track:{entity_id}:{idx}",
+                                    "uri": t_uri,
+                                    "title": str(item.get("title") or "").strip(),
+                                    "artist": str(item.get("subtitle") or "").replace("\u00a0", " ").strip(),
+                                    "duration_ms": dur_ms,
+                                    "duration_s": round(dur_ms / 1000.0, 3),
+                                    "artwork_url": artwork,
+                                    "source": "spotify",
+                                }
+                            )
             return {
                 "ok": True,
                 "provider": "spotify",
@@ -204,25 +308,31 @@ def build_deeplinks_router(state: Any, get_user: Any) -> APIRouter:
         req: SpotifyJamJoinRequest,
         principal: AuthPrincipal = Depends(get_user),
     ) -> dict[str, Any]:
-        room_code = f"jam-{re.sub(r'[^A-Za-z0-9_-]', '', req.session_id)[:24] or 'session'}"
-        room_name = req.title.strip() or f"Spotify {req.kind.title()} ({req.session_id[:8]})"
+        inspected = await _inspect_spotify_jam_session(state, req.session_id, req.raw_url)
+        room_code = f"JAM-{re.sub(r'[^A-Za-z0-9_-]', '', req.session_id)[:24].upper() or 'SESSION'}"
+        room_name = req.title.strip() or inspected.get("title") or f"Spotify {req.kind.title()} ({req.session_id[:8]})"
         rooms = getattr(state, "together_rooms", None)
         room_dict: dict[str, Any] = {"id": room_code, "room_id": room_code, "name": room_name}
         if rooms is not None:
-            existing = rooms.join_room(room_code, principal.user_id)
-            if existing is None:
-                created = rooms.create_room(
+            room_obj = rooms.join_room(room_code, principal.user_id)
+            if room_obj is None:
+                room_obj = rooms.create_room(
                     host_user_id=principal.user_id,
                     name=room_name,
                     queue_mode="open_guest",
                     media_kind="music",
                     item_id=req.raw_url or f"spotify:{req.kind}:{req.session_id}",
+                    room_id=room_code,
                 )
-                room_dict = created.to_dict()
-            else:
-                room_dict = existing.to_dict()
+            if inspected.get("tracks") and not room_obj.queue:
+                room_obj.queue = list(inspected["tracks"])[:50]
+                t0 = room_obj.queue[0]
+                room_obj.track_id = str(t0.get("id") or "")
+                room_obj.track_title = str(t0.get("title") or "")
+                room_obj.track_artist = str(t0.get("artist") or "")
+            room_dict = room_obj.to_dict()
 
-        bridge_status = "fallback_together"
+        bridge_status = str(inspected.get("bridge_status") or "fallback_together")
         bridge = getattr(state, "query_private_bridge", None)
         if callable(bridge):
             try:
@@ -235,9 +345,13 @@ def build_deeplinks_router(state: Any, get_user: Any) -> APIRouter:
         return {
             "ok": True,
             "mode": bridge_status,
+            "account_tier": inspected.get("account_tier", "free"),
+            "requires_premium": False,
+            "requires_spotify_app": False,
             "session_id": req.session_id,
             "room_code": str(room_dict.get("id") or room_dict.get("room_id") or room_code),
             "room": room_dict,
+            "tracks": inspected.get("tracks") or [],
         }
 
     return router

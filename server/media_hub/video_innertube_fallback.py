@@ -5,42 +5,85 @@ from __future__ import annotations
 
 import logging
 import re
+import secrets
+import string
+import time
 from typing import Any
 
 import httpx
 
 _LOGGER = logging.getLogger("media_hub.video_innertube")
-_PLAYER_URL = "https://www.youtube.com/youtubei/v1/player"
-_SEARCH_URL = "https://www.youtube.com/youtubei/v1/search"
+_GOOGLEAPIS_BASE = "https://youtubei.googleapis.com/youtubei/v1"
+_PLAYER_URL = f"{_GOOGLEAPIS_BASE}/player?prettyPrint=false"
+_VISITOR_URL = f"{_GOOGLEAPIS_BASE}/visitor_id?prettyPrint=false"
+_YTM_SEARCH_URL = "https://music.youtube.com/youtubei/v1/search?prettyPrint=false"
+_SEARCH_URL = "https://www.youtube.com/youtubei/v1/search?prettyPrint=false"
 _VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+_ALNUM = string.ascii_letters + string.digits
+_VISITOR_TTL_S = 1800.0
+_VISITOR_CACHE: dict[str, tuple[str, float]] = {}
 
-_CLIENT_PROFILES: tuple[dict[str, Any], ...] = (
-    {
-        "name": "ANDROID_VR",
-        "context": {
-            "client": {
-                "clientName": "ANDROID_VR",
-                "clientVersion": "1.60.19",
-                "hl": "en",
-                "gl": "US",
-            }
-        },
-        "ua": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+_VISIONOS_PROFILE: dict[str, Any] = {
+    "name": "VISIONOS",
+    "context": {
+        "client": {
+            "clientName": "VISIONOS",
+            "clientVersion": "1.02",
+            "deviceMake": "Apple",
+            "deviceModel": "RealityDevice17,1",
+            "osName": "visionOS",
+            "osVersion": "2.3.1.22N900",
+            "platform": "MOBILE",
+            "hl": "en",
+            "gl": "US",
+        }
     },
-    {
-        "name": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-        "context": {
-            "client": {
-                "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-                "clientVersion": "2.0",
-                "hl": "en",
-                "gl": "US",
-            },
-            "thirdParty": {"embedUrl": "https://www.youtube.com/"},
-        },
-        "ua": "Mozilla/5.0 (SmartHub; SMART-TV; U; Linux/SmartTV) AppleWebKit/531.2+ (KHTML, like Gecko) Safari/531.2+",
+    "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
+}
+_ANDROID_VR_PROFILE: dict[str, Any] = {
+    "name": "ANDROID_VR",
+    "context": {
+        "client": {
+            "clientName": "ANDROID_VR",
+            "clientVersion": "1.60.19",
+            "deviceMake": "Oculus",
+            "deviceModel": "Quest 3",
+            "osName": "Android",
+            "osVersion": "12L",
+            "platform": "MOBILE",
+            "androidSdkVersion": 32,
+            "hl": "en",
+            "gl": "US",
+        }
     },
-)
+    "ua": "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+}
+
+
+def _nonce(length: int) -> str:
+    return "".join(secrets.choice(_ALNUM) for _ in range(length))
+
+
+async def _fetch_visitor_data(http: httpx.AsyncClient, profile: dict[str, Any]) -> str:
+    name = str(profile["name"])
+    now = time.monotonic()
+    cached = _VISITOR_CACHE.get(name)
+    if cached and cached[1] > now:
+        return cached[0]
+    try:
+        resp = await http.post(
+            _VISITOR_URL,
+            json={"context": profile["context"]},
+            headers={"User-Agent": str(profile["ua"]), "X-Goog-Api-Format-Version": "2"},
+        )
+        if resp.status_code == 200:
+            vdata = str(((resp.json().get("responseContext") or {}).get("visitorData")) or "").strip()
+            if vdata:
+                _VISITOR_CACHE[name] = (vdata, now + _VISITOR_TTL_S)
+                return vdata
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        _LOGGER.debug("InnerTube visitor_id fetch failed for %s: %s", name, exc)
+    return ""
 
 
 def _mime_from_raw(raw_mime: str) -> str:
@@ -108,11 +151,25 @@ async def resolve_video_innertube(
         return None
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
+    profiles = (_VISIONOS_PROFILE, _ANDROID_VR_PROFILE) if audio_only else (_ANDROID_VR_PROFILE, _VISIONOS_PROFILE)
     try:
-        for profile in _CLIENT_PROFILES:
-            payload = {"videoId": clean_id, "context": profile["context"], "contentCheckOk": True, "racyCheckOk": True}
+        for profile in profiles:
+            vdata = await _fetch_visitor_data(http, profile)
+            client_ctx = dict(profile["context"]["client"])
+            if vdata:
+                client_ctx["visitorData"] = vdata
+            payload = {
+                "videoId": clean_id,
+                "cpn": _nonce(16),
+                "context": {"client": client_ctx},
+                "contentCheckOk": True,
+                "racyCheckOk": True,
+            }
+            headers = {"User-Agent": str(profile["ua"]), "X-Goog-Api-Format-Version": "2"}
+            if vdata:
+                headers["X-Goog-Visitor-Id"] = vdata
             try:
-                resp = await http.post(_PLAYER_URL, json=payload, headers={"User-Agent": str(profile["ua"])})
+                resp = await http.post(f"{_PLAYER_URL}&id={clean_id}&t={_nonce(12)}", json=payload, headers=headers)
                 if resp.status_code != 200:
                     continue
                 data = resp.json()
@@ -154,21 +211,18 @@ async def resolve_video_innertube(
     return None
 
 
-def _extract_first_video_id(node: Any) -> str:
+def _collect_video_ids(node: Any, out: list[str], limit: int = 5) -> None:
+    if len(out) >= limit:
+        return
     if isinstance(node, dict):
         vid = node.get("videoId")
-        if isinstance(vid, str) and _VIDEO_ID_RE.match(vid):
-            return vid
+        if isinstance(vid, str) and _VIDEO_ID_RE.match(vid) and vid not in out:
+            out.append(vid)
         for value in node.values():
-            found = _extract_first_video_id(value)
-            if found:
-                return found
+            _collect_video_ids(value, out, limit)
     elif isinstance(node, list):
         for item in node:
-            found = _extract_first_video_id(item)
-            if found:
-                return found
-    return ""
+            _collect_video_ids(item, out, limit)
 
 
 async def search_audio_innertube(
@@ -176,26 +230,30 @@ async def search_audio_innertube(
     *,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any] | None:
-    """Search YouTube via InnerTube and resolve the top matching audio-only stream."""
+    """Search YouTube Music (`WEB_REMIX`) then YouTube (`WEB`) and resolve first playable audio."""
     q = query.strip()
     if not q:
         return None
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
     try:
-        payload = {
-            "query": q,
-            "context": {"client": {"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en", "gl": "US"}},
-        }
-        resp = await http.post(_SEARCH_URL, json=payload)
-        if resp.status_code != 200:
-            return None
-        vid = _extract_first_video_id(resp.json())
-        if not vid:
-            return None
-        return await resolve_video_innertube(vid, audio_only=True, client=http)
-    except (httpx.HTTPError, ValueError, TypeError) as exc:
-        _LOGGER.debug("InnerTube audio search failed for '%s': %s", q, exc)
+        candidates: list[str] = []
+        for url, ctx in (
+            (_YTM_SEARCH_URL, {"client": {"clientName": "WEB_REMIX", "clientVersion": "1.20251013.03.00", "hl": "en", "gl": "US"}}),
+            (_SEARCH_URL, {"client": {"clientName": "WEB", "clientVersion": "2.20250101.00.00", "hl": "en", "gl": "US"}}),
+        ):
+            try:
+                resp = await http.post(url, json={"query": q, "context": ctx})
+                if resp.status_code == 200:
+                    _collect_video_ids(resp.json(), candidates, limit=5)
+            except (httpx.HTTPError, ValueError, TypeError) as exc:
+                _LOGGER.debug("InnerTube search %s failed for '%s': %s", url, q, exc)
+            if len(candidates) >= 5:
+                break
+        for vid in candidates[:5]:
+            resolved = await resolve_video_innertube(vid, audio_only=True, client=http)
+            if resolved and resolved.get("url"):
+                return resolved
         return None
     finally:
         if owns_client:

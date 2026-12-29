@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopUiState
@@ -31,6 +32,16 @@ internal fun DesktopNotificationOverlays(
     modifier: Modifier = Modifier,
 ) {
     val activeEscalation by controller.wellbeing.activePrompt.collectAsState()
+    val eyeCareState by controller.wellbeing.eyeCareTargetState.collectAsState()
+
+    if (eyeCareState.active && eyeCareState.overlayArgb != 0) {
+        // Non-interactive Compose circadian warmth/dim tint layer.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(Color(eyeCareState.overlayArgb)) },
+        )
+    }
 
     if (state.showNotificationCenter) {
         Box(

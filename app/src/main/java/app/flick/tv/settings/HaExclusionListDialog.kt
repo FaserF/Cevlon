@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.settings
 
+import app.flick.tv.ui.components.blockUnderlyingTouches
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -128,7 +130,7 @@ fun HaExclusionListDialog(
                 .clip(RoundedCornerShape(22.dp))
                 .background(Color(0xF00F172A))
                 .border(1.dp, Color(0x4438BDF8), RoundedCornerShape(22.dp))
-                .clickable(enabled = false) {}
+                .blockUnderlyingTouches()
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

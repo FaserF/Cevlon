@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.cast
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import android.app.UiModeManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,8 +17,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,6 +37,7 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Nfc
 import androidx.compose.material.icons.rounded.ScreenShare
 import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Speaker
@@ -60,10 +64,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.flick.tv.ui.components.blockUnderlyingTouches
 import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.HandoffDeviceCategory
 import de.faserf.cast.handoff.HandoffDeviceGroup
@@ -99,37 +107,59 @@ fun UniversalHandoffSheetHost(
     val scope = rememberCoroutineScope()
     val multiRoomChecked = remember { mutableStateMapOf<String, Boolean>() }
 
-    AnimatedVisibility(
-        visible = request != null,
-        enter = fadeIn(FaserfMotion.fastTween()) + slideInVertically(FaserfMotion.containerMorph()) { it / 5 },
-        exit = fadeOut(FaserfMotion.fastTween()) + slideOutVertically(FaserfMotion.predictiveBack()) { it / 5 },
-        modifier = modifier,
-    ) {
-        val active = request ?: return@AnimatedVisibility
+    val context = LocalContext.current
+    val isTv = remember(context) {
+        val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+        uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+    }
+    val hasNfc = remember(context) { context.packageManager.hasSystemFeature(PackageManager.FEATURE_NFC) }
+
+    request?.let { active ->
         val groups = remember(active.payload.kind, allTargets) {
             UniversalHandoffFilter.deduplicateAndRank(active.payload.kind, allTargets)
         }
         val isAudioMultiRoom = active.payload.kind == HandoffContentKind.MUSIC_AUDIO
         val selectedMultiRoom = multiRoomChecked.filterValues { it }.keys.toList()
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0x99020617))
-                .clickable { coordinator.dismissPicker() },
-            contentAlignment = Alignment.Center,
+        Dialog(
+            onDismissRequest = { coordinator.dismissPicker() },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
         ) {
-            Surface(
-                modifier = Modifier
-                    .padding(16.dp)
-                    .widthIn(min = 310.dp, max = 560.dp)
-                    .heightIn(max = 620.dp)
-                    .clickable(enabled = false) {},
-                shape = RoundedCornerShape(28.dp),
-                color = Color(0xF2111827),
-                border = BorderStroke(1.dp, Color(0x33FFFFFF)),
-                tonalElevation = 12.dp,
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(Color(0xB3020617))
+                    .clickable { coordinator.dismissPicker() },
+                contentAlignment = if (isTv) Alignment.Center else Alignment.BottomCenter,
             ) {
-                Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(
+                    modifier = Modifier
+                        .then(
+                            if (isTv) Modifier.padding(16.dp).widthIn(min = 360.dp, max = 560.dp)
+                            else Modifier.fillMaxWidth().statusBarsPadding().padding(top = 48.dp)
+                        )
+                        .heightIn(max = 620.dp)
+                        .blockUnderlyingTouches(),
+                    shape = if (isTv) RoundedCornerShape(28.dp) else RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = Color(0xF5111827),
+                    border = BorderStroke(1.dp, Color(0x33FFFFFF)),
+                    tonalElevation = 12.dp,
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .then(if (!isTv) Modifier.navigationBarsPadding().imePadding() else Modifier)
+                            .padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        if (!isTv) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.CenterHorizontally)
+                                    .width(36.dp)
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0x44FFFFFF)),
+                            )
+                        }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Box(
                             modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
@@ -178,6 +208,14 @@ fun UniversalHandoffSheetHost(
                         QuickActionPill(Icons.Rounded.ContentPaste, "Drop") {
                             coordinator.clipboardService.pushText(active.payload.webUrl ?: active.payload.streamUrl.ifBlank { active.payload.title }, "drop")
                             onResultMessage("Sent to FaserF Drop / Clipboard")
+                        }
+                        if (hasNfc && !isTv) {
+                            QuickActionPill(Icons.Rounded.Nfc, "NFC") {
+                                val target = coordinator.activeRemoteSession.value?.targetId
+                                    ?: coordinator.allTargets.value.firstOrNull()?.id
+                                    ?: "default"
+                                coordinator.openNfcTagWriter(target)
+                            }
                         }
                     }
 
@@ -259,24 +297,39 @@ fun UniversalHandoffSheetHost(
         }
     }
 
-    // Companion modals (Pairing PIN, WAN Approval, NFC Tag Writer)
+    // Companion modals (Pairing PIN, WAN Approval, NFC Tag Writer) in dedicated Dialog windows.
     pairingPrompt?.let { prompt ->
-        Box(Modifier.fillMaxSize().background(Color(0x99020617)), contentAlignment = Alignment.Center) {
-            AirPlayMatterPairingDialog(prompt, coordinator::submitPairingPin, coordinator::dismissPairingPrompt)
+        Dialog(
+            onDismissRequest = coordinator::dismissPairingPrompt,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+                AirPlayMatterPairingDialog(prompt, coordinator::submitPairingPin, coordinator::dismissPairingPrompt)
+            }
         }
     }
     wanApproval?.let { approval ->
-        Box(Modifier.fillMaxSize().background(Color(0x99020617)), contentAlignment = Alignment.Center) {
-            WanApprovalDialog(
-                approval = approval,
-                onApprove = { coordinator.answerWanApproval(approval.handoffId, true) },
-                onReject = { coordinator.answerWanApproval(approval.handoffId, false) },
-            )
+        Dialog(
+            onDismissRequest = { coordinator.answerWanApproval(approval.handoffId, false) },
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+                WanApprovalDialog(
+                    approval = approval,
+                    onApprove = { coordinator.answerWanApproval(approval.handoffId, true) },
+                    onReject = { coordinator.answerWanApproval(approval.handoffId, false) },
+                )
+            }
         }
     }
     nfcWriterTarget?.let { target ->
-        Box(Modifier.fillMaxSize().background(Color(0x99020617)), contentAlignment = Alignment.Center) {
-            NfcTagWriterDialog(target, coordinator::dismissNfcTagWriter)
+        Dialog(
+            onDismissRequest = coordinator::dismissNfcTagWriter,
+            properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            Box(Modifier.fillMaxSize().background(Color(0xB3020617)).blockUnderlyingTouches(), contentAlignment = Alignment.Center) {
+                NfcTagWriterDialog(target, coordinator::dismissNfcTagWriter)
+            }
         }
     }
 }

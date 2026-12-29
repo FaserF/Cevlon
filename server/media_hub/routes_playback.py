@@ -169,29 +169,36 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
             if fallback:
                 ans = fallback
         if ans and isinstance(ans.get("result"), dict):
-            url = str(ans["result"].get("url") or "")
+            upstream_url = str(ans["result"].get("url") or "")
             quality = str(ans["result"].get("quality") or "auto")
-            if url and "googlevideo.com" in url and "ip=" in url:
-                import urllib.parse
+            if upstream_url:
+                internal_origins = {str(s.get("url") or "").strip().rstrip("/").lower() for s in configured_cinema_servers(state) if s.get("url")}
+                needs_proxy = ("googlevideo.com" in upstream_url and "ip=" in upstream_url) or any(
+                    upstream_url.lower().startswith(orig) and ("//jellyfin:" in orig or "//emby:" in orig or "//127.0.0.1" in orig or "//localhost" in orig)
+                    for orig in internal_origins
+                )
+                if needs_proxy:
+                    import urllib.parse
 
-                proxied = f"/api/v1/stream/proxy?url={urllib.parse.quote(url, safe='')}"
-                ans["result"]["upstream_url"] = url
-                ans["result"]["proxy_url"] = proxied
-                ans["result"]["url"] = proxied
-                ans["result"]["is_proxied"] = True
+                    _cache_stream_headers(upstream_url, ans["result"].get("headers"))
+                    proxied = f"/api/v1/stream/proxy?url={urllib.parse.quote(upstream_url, safe='')}"
+                    ans["result"]["upstream_url"] = upstream_url
+                    ans["result"]["proxy_url"] = proxied
+                    ans["result"]["url"] = proxied
+                    ans["result"]["is_proxied"] = True
             ckey = await state.cache.record_play(
                 track,
                 provider=str(ans.get("extension_id") or ""),
                 quality=quality,
-                stream_url=url,
+                stream_url=upstream_url,
             )
-            if url:
-                _cache_stream_headers(url, ans["result"].get("headers"))
+            if upstream_url:
+                _cache_stream_headers(upstream_url, ans["result"].get("headers"))
                 await state.cache.cache_stream(
                     canonical_key=ckey,
                     provider=str(ans.get("extension_id") or ""),
                     quality=quality,
-                    stream_url=url,
+                    stream_url=upstream_url,
                     headers=ans["result"].get("headers") or {},
                 )
             await asyncio.to_thread(state.extensions.emit_event, "track", track)
@@ -221,7 +228,7 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         resolved = await resolve_audio(track_payload)
         src = resolved.get("source") if isinstance(resolved, dict) else None
         res = src.get("result") if isinstance(src, dict) else None
-        url = str(res.get("url") or "").strip() if isinstance(res, dict) else ""
+        url = str(res.get("upstream_url") or res.get("url") or "").strip() if isinstance(res, dict) else ""
         if not url and hasattr(state, "cache"):
             cached = await state.cache.get_cached_stream(track_id)
             if cached and str(cached.get("stream_url") or "").strip():
@@ -235,9 +242,16 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         return tuple(str(s.get("url") or "").strip().rstrip("/") for s in configured_cinema_servers(state) if s.get("url"))
 
     @router.api_route("/api/v1/stream/proxy", methods=["GET", "HEAD"], dependencies=user_auth)
-    async def proxy_audio_stream(url: str, request: Request) -> Any:
+    async def proxy_audio_stream(
+        url: str,
+        request: Request,
+        principal: AuthPrincipal = Depends(get_user),
+    ) -> Any:
         """Proxy upstream audio stream with HLS ffmpeg transcode and HTTP Range pass-through."""
-        return await _proxy_resolved_url(url, request, trusted_origins=_trusted_origins())
+        trusted = _trusted_origins()
+        if principal.role == "guest" and any(url.lower().startswith(orig.lower()) for orig in trusted):
+            raise HTTPException(status_code=403, detail="Guest role cannot access authenticated stream proxy")
+        return await _proxy_resolved_url(url, request, trusted_origins=trusted)
 
     @router.api_route("/api/v1/playback/stream", methods=["GET", "HEAD"], dependencies=user_auth)
     async def playback_stream(

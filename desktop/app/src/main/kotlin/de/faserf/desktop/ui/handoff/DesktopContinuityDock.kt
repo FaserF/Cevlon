@@ -70,6 +70,7 @@ fun DesktopContinuityDock(
     val cameraOpen by handoff.continuityCameraOpen.collectAsState()
     val togetherRoom by handoff.togetherRoom.collectAsState()
     val uiState by controller.state.collectAsState()
+    val eyeState by controller.wellbeing.eyeCareTargetState.collectAsState()
     val palette = LocalFaserfPalette.current
 
     fun formatActivityLabel(deviceName: String, appLabel: String, title: String, limit: Int): String {
@@ -106,6 +107,20 @@ fun DesktopContinuityDock(
                         colors = AssistChipDefaults.assistChipColors(labelColor = palette.text),
                     )
                 }
+                AssistChip(
+                    onClick = { controller.wellbeing.toggleCinemaPause(!eyeState.cinemaPaused, 120) },
+                    label = {
+                        Text(
+                            when {
+                                eyeState.cinemaPaused -> "Cinema"
+                                eyeState.active -> "${eyeState.kelvin}K"
+                                else -> "Eye Care"
+                            },
+                            color = palette.text,
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = palette.text),
+                )
                 IconButton(onClick = { controller.toggleNotificationCenter(!uiState.showNotificationCenter) }) {
                     Icon(
                         Icons.Default.Notifications,

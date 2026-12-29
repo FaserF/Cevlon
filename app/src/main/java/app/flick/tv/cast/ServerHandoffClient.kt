@@ -137,6 +137,18 @@ class ServerHandoffClient(
     suspend fun rejectHandoff(handoffId: String): Boolean =
         postJsonResult("/api/v1/handoff/$handoffId/reject", JSONObject()).isSuccess
 
+    fun sendHandoffAck(handoffId: String, sourceDevice: String, ok: Boolean = true, message: String = "") {
+        val cfg = configStore.current
+        val msg = JSONObject()
+            .put("type", "handoff_ack")
+            .put("handoff_id", handoffId)
+            .put("source_device", sourceDevice)
+            .put("target_device", cfg.deviceId)
+            .put("ok", ok)
+            .put("message", message)
+        runCatching { socket?.send(msg.toString()) }
+    }
+
     suspend fun pullFrom(fromDeviceId: String? = null): Result<String> {
         val cfg = configStore.current
         val body = JSONObject()

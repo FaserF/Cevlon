@@ -101,14 +101,31 @@ Cinema is built on the native V3 `libmpv` stack (`edde746/mpv-build`, pinned in
 
 ## Music (`:feature:media-hub-ecosystem`)
 
-Music is a native multi-provider audio hub backed by `de.faserf:media-core:11.x` and
-`de.faserf:cinema-protocol-core:11.x` across Android and Desktop. External Spotify and YouTube Music app launches are removed.
+Music is a native multi-provider audio hub backed by `de.faserf:media-core:12.x` and
+`de.faserf:cinema-protocol-core:12.x` across Android and Desktop. External Spotify and YouTube Music app launches are removed.
 
 - **Unified Providers:** Filterable shelves and search across **All**, **Spotify**, **YouTube Music**,
   **Jellyfin & Emby**, **SoundCloud**, and **Radio**.
-- **Media Hub & Jellyfin/Emby APIs:** Authenticated range-stream URL resolution (with token-leak
-  guards scoped to the Media Hub origin), `Original`/`320`/`192`/`128 kbps` bitrate presets, Instant
-  Mix, playlists, liked songs, AI mood picks, and history.
+- **Media Hub & Jellyfin/Emby APIs:** Origin-scoped range-stream URL resolution (`MusicStreamHttpPolicy`
+  sends `Authorization: MediaBrowser Token="..."` + `X-Emby-Token` + `X-MediaBrowser-Token` for
+  Jellyfin 12.4+ while stripping credentials across CDN redirects), `youtubei.googleapis.com`
+  `VISIONOS 1.02` + `ANDROID_VR 1.60.19` audio resolution with cached `visitorData`, Hub proxy for
+  `googlevideo.com` `ip=`-bound and internal Docker Jellyfin streams, auto-migration of legacy
+  `music_extensions/<uid>/<ext_id>` installs, `Original`/`320`/`192`/`128 kbps` bitrate presets,
+  Instant Mix, playlists, liked songs, AI mood picks, and history.
+- **Universal Deep Links & Hybrid Jam Bridge:** Parses all Spotify (`open.spotify.com`, `/intl-xx/`,
+  `spotify:`, `spotify.link`, `spoti.fi`, `spotify.app.link`, `link.tospotify.com`, `play.spotify.com`,
+  tracks, albums, playlists, artists, shows, episodes, collab `?pt=`, `/jam/`, `/socialsession/`,
+  `/blend/`) and YouTube Music (`music.youtube.com/watch`, `/playlist`, `/browse`, `/channel`,
+  `/podcast`, radio `youtu.be`) links plus `ACTION_SEND` shares. Every link opens the non-autoplaying
+  `FaserfDeepLinkPreviewModal` (enriched via Media Hub `/api/v1/resolve/deeplink`, Spotify oEmbed, and
+  zero-auth `/embed` `__NEXT_DATA__` track lists up to 50 items); Jam/SocialSession/Blend invites
+  bridge via `POST /api/v1/together/spotify-jam` into mirrored Cevlon Together rooms (`jam-<id>`).
+- **Phone Full Player & Handoff Hygiene:** Constrained `FaserfConstrainedHeroArtwork` prevents artwork
+  overlap; compact `DSP` pill opens Signal Path + Stats + `FlowRow` A-B Loop dialog (deduped via
+  `SpectralBadgeFormatter`); dedicated `Related` dock sheet (`PhoneRelatedTracksSheet`).
+  `LiveActivityFreshnessPolicy` enforces 10 min paused / 15 min playing TTL, sanitizes self-echoes
+  and `'Device · Device'` labels, and hides idle remote TV targets unless explicitly picked.
 - **Playback & Enhancements:** Gapless dual-deck playback, queue reorder/remove/play-next, sleep
   timer, synced syllable/LRC lyrics with adjustable offset, and **SponsorBlock** skip segments.
 - **System Surfaces:** Supports Android Auto (`FaserfMediaLibraryService`), live lyrics wallpaper
@@ -171,3 +188,4 @@ scanned with `python3 scripts/check-branding.py`, and published with `SHA256SUMS
 - [Features & All {{virtual_apps.total}} Virtual Apps](features-and-virtual-apps.md)
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Native Android Capabilities](native-android-capabilities.md)
+- [ADR-012: Centralized Media/Music Deep Links, InnerTube VISIONOS, Stream Auth & Handoff Sync](adr/ADR-012-centralized-media-music-deeplinks-and-handoff-sync.md)

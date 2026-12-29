@@ -170,7 +170,9 @@ object RemoteMediaSessionRepository {
                 },
             )
             seenRemoteIds.add(la.deviceId)
-            normToken(cleanDeviceName).takeIf { it.isNotEmpty() }?.let(seenRemoteNames::add)
+            val nameTok = normToken(cleanDeviceName)
+            if (nameTok.isNotEmpty() && nameTok in seenRemoteNames) continue
+            nameTok.takeIf { it.isNotEmpty() }?.let(seenRemoteNames::add)
             val appPkg = la.appId.ifBlank { la.payload?.virtualAppId.orEmpty() }
             val appLabel = LiveActivityFreshnessPolicy.sanitizeAppLabel(
                 la.appLabel.ifBlank { friendlyAppLabel(appPkg, "") },
@@ -293,14 +295,18 @@ object RemoteMediaSessionRepository {
             targets.firstOrNull { it.targetDeviceId == explicitDeviceId }?.let { return it }
         }
         val local = targets.firstOrNull { it.targetDeviceKind == TargetDeviceKind.LOCAL }
-        val playingRemote = targets.firstOrNull { it.targetDeviceKind != TargetDeviceKind.LOCAL && it.isPlaying }
-        val activeRemote = targets.firstOrNull { it.targetDeviceKind != TargetDeviceKind.LOCAL && it.title.isNotBlank() }
+        val playingRemote = targets.firstOrNull {
+            it.targetDeviceKind != TargetDeviceKind.LOCAL && it.isPlaying && it.title.isNotBlank()
+        }
+        val activeRemote = targets.firstOrNull {
+            it.targetDeviceKind != TargetDeviceKind.LOCAL && it.title.isNotBlank()
+        }
         return when {
             local != null && local.isPlaying -> local
             playingRemote != null -> playingRemote
             local != null -> local
             activeRemote != null -> activeRemote
-            else -> targets.first()
+            else -> NowPlayingEnvelope.Empty
         }
     }
 
@@ -395,6 +401,8 @@ object RemoteMediaSessionRepository {
     }
 
     fun triggerHandoffPicker(ecosystem: FaserfEcosystemHost, env: NowPlayingEnvelope) {
+        // Close expanded Media ModalBottomSheet first so Cast/Handoff sheet never opens underneath its window.
+        closeExpandedSheet()
         val payload = HandoffMediaBridger.buildPayloadFromEnvelope(
             env = env,
             sourceDeviceId = ecosystem.configStore.current.deviceId,

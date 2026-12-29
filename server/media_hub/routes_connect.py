@@ -83,6 +83,45 @@ def _collect_cast_targets(state: Any) -> tuple[list[dict[str, Any]], list[dict[s
     return chromecasts, airplays, dlnas
 
 
+def _spotify_tier_info(state: Any) -> tuple[str, bool, str]:
+    vault = getattr(state, "vault", None)
+    meta: dict[str, Any] = {}
+    if vault is not None and hasattr(vault, "get_provider"):
+        try:
+            meta = vault.get_provider("spotify") or {}
+        except (KeyError, ValueError, OSError):
+            meta = {}
+    raw = str(meta.get("account_tier") or meta.get("product") or "free").strip().lower()
+    is_prem = raw == "premium"
+    return ("premium" if is_prem else "free", is_prem, "hybrid_spotify_and_cevlon" if is_prem else "cevlon_connect")
+
+
+def _sync_playback_hub_devices(state: Any, reg: MediaHubConnectRegistry) -> None:
+    hub = getattr(state, "playback_hub", None)
+    devs = getattr(hub, "_devices", None)
+    if not isinstance(devs, dict):
+        return
+    for dev_id, d in list(devs.items()):
+        if not isinstance(d, dict) or not dev_id:
+            continue
+        reg.register_device(
+            dev_id,
+            str(d.get("device_name") or dev_id),
+            device_type=str(d.get("device_type") or "peer"),
+            protocol="media_hub_connect",
+            capabilities=list(d.get("capabilities") or ["play", "pause", "next", "previous", "seek", "volume", "transfer"]),
+            supports_audio_only=True,
+            is_playing=bool(d.get("is_playing", False)),
+            host=str(d.get("host") or ""),
+            playback={
+                "track": d.get("track"),
+                "position_ms": int(d.get("position_ms") or 0),
+                "active_app": str(d.get("active_app") or ""),
+                "active_state": str(d.get("active_state") or "idle"),
+            },
+        )
+
+
 def build_connect_router(state: Any, get_user: Any) -> APIRouter:
     router = APIRouter()
     user_auth = [Depends(get_user)]
@@ -90,14 +129,22 @@ def build_connect_router(state: Any, get_user: Any) -> APIRouter:
     @router.get("/api/v1/connect/devices", dependencies=user_auth)
     async def list_connect_devices(refresh: bool = False) -> dict[str, Any]:
         reg = get_connect_registry(state)
+        _sync_playback_hub_devices(state, reg)
+        account_tier, is_premium, connect_mode = _spotify_tier_info(state)
         chromecasts, airplays, dlnas = _collect_cast_targets(state)
         if refresh and hasattr(getattr(state, "audio", None), "discover_chromecasts"):
             chromecasts = await asyncio.to_thread(state.audio.discover_chromecasts, 2.5, force_refresh=True)
-        return await reg.list_unified_devices(
+        payload = await reg.list_unified_devices(
             chromecasts=chromecasts,
             airplay_devices=airplays,
             dlna_devices=dlnas,
         )
+        payload["account_tier"] = account_tier
+        payload["is_premium"] = is_premium
+        payload["connect_mode"] = connect_mode
+        if not is_premium and isinstance(payload.get("devices"), list):
+            payload["devices"] = [d for d in payload["devices"] if d.get("protocol") != "spotify_connect"]
+        return payload
 
     @router.post("/api/v1/connect/register", dependencies=user_auth)
     async def register_connect_device(req: ConnectRegisterRequest) -> dict[str, Any]:
@@ -121,6 +168,50 @@ def build_connect_router(state: Any, get_user: Any) -> APIRouter:
     @router.post("/api/v1/connect/transfer", dependencies=user_auth)
     async def transfer_connect_playback(req: ConnectTransferRequest) -> dict[str, Any]:
         reg = get_connect_registry(state)
+        _sync_playback_hub_devices(state, reg)
+        _, is_premium, _ = _spotify_tier_info(state)
+        if req.target_device_id.startswith("spotify:") and not is_premium:
+            raise HTTPException(
+                status_code=403,
+                detail="spotify_premium_required: use Cevlon Connect devices instead.",
+            )
+        hub = getattr(state, "playback_hub", None)
+        if hub is not None and not req.target_device_id.startswith("spotify:"):
+            import json as _json
+
+            track = dict(req.track or {})
+            queue_list = list(req.queue or ([] if not track else [track]))
+            payload_obj: dict[str, Any] = {
+                "kind": "music_audio",
+                "title": str(track.get("title") or "Music"),
+                "subtitle": str(track.get("artist") or ""),
+                "item_id": str(track.get("id") or ""),
+                "stream_url": str(track.get("stream_url") or track.get("uri") or ""),
+                "artwork_url": str(track.get("artwork_url") or track.get("artworkUrl") or ""),
+                "duration_ms": int(track.get("duration_ms") or track.get("durationMs") or 0),
+                "position_ms": max(0, int(req.position_ms or 0)),
+                "is_playing": bool(req.play),
+                "tracks_meta_json": _json.dumps(queue_list),
+            }
+            entry = hub.record_handoff(
+                target_device=req.target_device_id,
+                source_device=str(req.source_device_id or "connect"),
+                user_id="owner",
+                track=track or None,
+                position_ms=payload_obj["position_ms"],
+                is_playing=bool(req.play),
+                payload=payload_obj,
+            )
+            await hub.broadcast_event("handoff", {"handoff": entry})
+            await reg.transfer_playback(
+                req.target_device_id,
+                source_device_id=req.source_device_id,
+                position_ms=req.position_ms,
+                queue=req.queue,
+                track=req.track,
+                play=req.play,
+            )
+            return {"ok": True, "protocol": "media_hub_connect", "handoff": entry}
         res = await reg.transfer_playback(
             req.target_device_id,
             source_device_id=req.source_device_id,
@@ -136,6 +227,19 @@ def build_connect_router(state: Any, get_user: Any) -> APIRouter:
     @router.post("/api/v1/connect/command", dependencies=user_auth)
     async def connect_command(req: ConnectCommandRequest) -> dict[str, Any]:
         reg = get_connect_registry(state)
+        _sync_playback_hub_devices(state, reg)
+        hub = getattr(state, "playback_hub", None)
+        target_id = str(req.target_device_id or "").strip()
+        if hub is not None and target_id and not target_id.startswith("spotify:"):
+            cmd_payload: dict[str, Any] = {"target_device": target_id, "action": req.command.lower()}
+            if req.command.lower() == "seek" and isinstance(req.value, (int, float)):
+                cmd_payload["position_ms"] = max(0, int(req.value))
+            elif req.command.lower() == "volume" and isinstance(req.value, (int, float)):
+                cmd_payload["volume"] = req.value
+            elif req.value is not None:
+                cmd_payload["value"] = req.value
+            await hub.broadcast_event("remote_control", cmd_payload)
+            return {"ok": True, "protocol": "media_hub_connect", "command": cmd_payload}
         res = await reg.send_command(req.command, target_device_id=req.target_device_id, value=req.value)
         if not res.get("ok"):
             raise HTTPException(status_code=400, detail=res.get("error"))

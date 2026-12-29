@@ -153,7 +153,10 @@ async def transcode_hls_stream(url: str, headers: dict[str, str]) -> StreamingRe
     """Transcode HLS (.m3u8) audio streams via ffmpeg into universal MP3 for WebView/TV/Chromecast."""
     cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error"]
     if headers:
-        header_blob = "".join(f"{k}: {v}\r\n" for k, v in headers.items())
+        header_blob = "".join(
+            f"{str(k).replace(chr(13), '').replace(chr(10), '')}: {str(v).replace(chr(13), '').replace(chr(10), '')}\r\n"
+            for k, v in headers.items()
+        )
         cmd.extend(["-headers", header_blob])
     cmd.extend(
         [
@@ -254,6 +257,10 @@ async def proxy_upstream_stream(
                 if not await assert_safe_public_url(next_url, trusted_origins=trusted_origins):
                     await client.aclose()
                     raise HTTPException(status_code=403, detail="Blocked unsafe upstream redirect")
+                cur_p, nxt_p = urlparse(current_url), urlparse(next_url)
+                if cur_p.scheme.lower() != nxt_p.scheme.lower() or cur_p.netloc.lower() != nxt_p.netloc.lower():
+                    sensitive = {"authorization", "x-emby-token", "x-mediabrowser-token", "cookie"}
+                    fwd_headers = {k: v for k, v in fwd_headers.items() if k.lower() not in sensitive}
                 current_url = next_url
                 continue
             break

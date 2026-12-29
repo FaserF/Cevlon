@@ -105,6 +105,24 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             jf_payload["api_key"] = jf_key
             seerr_payload["api_key"] = seerr_key
         youtube_payload = read_youtube_oauth_session(state, include_secrets=share_secrets)
+        sp_meta: dict[str, Any] = {}
+        vault = getattr(state, "vault", None)
+        if vault is not None and hasattr(vault, "get_provider"):
+            try:
+                sp_meta = vault.get_provider("spotify") or {}
+            except (KeyError, ValueError, OSError):
+                sp_meta = {}
+        sp_prod = str(sp_meta.get("product") or sp_meta.get("account_tier") or "free").strip().lower()
+        sp_is_prem = sp_prod == "premium"
+        sp_auth = bool(sp_meta.get("authenticated") or sp_meta.get("verified") or sp_meta.get("account_id"))
+        sp_cfg = bool(sp_auth or os.getenv("SPOTIFY_SP_DC", "").strip())
+        spotify_payload: dict[str, Any] = {
+            "configured": sp_cfg,
+            "authenticated": sp_auth,
+            "account_tier": "premium" if sp_is_prem else "free",
+            "is_premium": sp_is_prem,
+            "connect_mode": "hybrid_spotify_and_cevlon" if sp_is_prem else "cevlon_connect",
+        }
         return {
             "service": "media_hub",
             "user": {"user_id": principal.user_id, "role": principal.role},
@@ -112,6 +130,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             "jellyfin": jf_payload,
             "seerr": seerr_payload,
             "youtube": youtube_payload,
+            "spotify": spotify_payload,
             "backups": {"endpoint": "/api/v1/launcher/backups"},
         }
 

@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { apiUrl, isPreviewMode } from "./api";
+import { isPreviewMode } from "./api";
 import { hasSessionAuth } from "./sessionAuth";
+import {
+  attachRemotePlayback,
+  buildPlaybackWsUrl,
+  type UseHandoffBusOptions,
+} from "./handoffBusHelpers";
 import {
   approveHandoff,
   controlHandoff,
@@ -35,72 +40,19 @@ import {
   type UniversalHandoffPayload,
 } from "./handoffTypes";
 
-export interface UseHandoffBusOptions {
-  activeApp: string;
-  room?: string;
-  deviceName?: string;
-  onIncomingHandoff?: (payload: UniversalHandoffPayload) => void;
-  onRemoteControl?: (cmd: RemoteControlCommand) => void;
-  exportLocalState?: () => UniversalHandoffPayload;
-}
-
-function buildPlaybackWsUrl(): string | null {
-  if (typeof window === "undefined" || typeof WebSocket === "undefined") return null;
-  const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-  const pathname = window.location.pathname || "/";
-  const baseDir = pathname.endsWith("/") ? pathname : `${pathname.slice(0, pathname.lastIndexOf("/") + 1)}`;
-  const rel = apiUrl("/api/ws/playback");
-  try {
-    return new URL(rel, `${proto}//${window.location.host}${baseDir}`).toString();
-  } catch {
-    return `${proto}//${window.location.host}${baseDir}api/ws/playback`;
-  }
-}
-
-export function attachRemotePlayback(
-  mediaEl: HTMLMediaElement | null,
-  onPromptFallback?: () => void,
-): (() => void) | undefined {
-  if (!mediaEl) return undefined;
-  const remote = (mediaEl as HTMLMediaElement & {
-    remote?: {
-      prompt?: () => Promise<void>;
-      watchAvailability?: (cb: (available: boolean) => void) => Promise<number>;
-      cancelWatchAvailability?: (id?: number) => Promise<void>;
-    };
-  }).remote;
-  if (!remote?.watchAvailability) return undefined;
-  let watchId: number | undefined;
-  let cancelled = false;
-  remote
-    .watchAvailability(() => {
-      // Availability observed for Remote Playback capable outputs
-    })
-    .then((id) => {
-      if (cancelled) {
-        remote.cancelWatchAvailability?.(id).catch(() => {});
-      } else {
-        watchId = id;
-      }
-    })
-    .catch(() => {
-      if (!cancelled) onPromptFallback?.();
-    });
-  return () => {
-    cancelled = true;
-    if (watchId !== undefined) remote.cancelWatchAvailability?.(watchId).catch(() => {});
-  };
-}
+export { attachRemotePlayback, type UseHandoffBusOptions };
 
 export function useHandoffBus(options: UseHandoffBusOptions) {
-  const { activeApp, room = "default", deviceName, onIncomingHandoff, onRemoteControl, exportLocalState } = options;
+  const { activeApp, room = "default", deviceName, onIncomingHandoff, onHandoffAck, onRemoteControl, exportLocalState } = options;
   const deviceId = useMemo(() => getOrCreateWebDeviceId(), []);
   const resolvedDeviceName = useMemo(() => deviceName || `Web Hub (${deviceId.slice(-4)})`, [deviceName, deviceId]);
   const wsRef = useRef<WebSocket | null>(null);
   const incomingRef = useRef(onIncomingHandoff);
+  const ackRef = useRef(onHandoffAck);
   const remoteControlRef = useRef(onRemoteControl);
   const exportRef = useRef(exportLocalState);
   incomingRef.current = onIncomingHandoff;
+  ackRef.current = onHandoffAck;
   remoteControlRef.current = onRemoteControl;
   exportRef.current = exportLocalState;
 
@@ -204,17 +156,42 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
       if (type === "handoff") {
         const handoff = (msg.handoff ?? msg) as Record<string, unknown>;
         const target = String(handoff.target_device ?? handoff.target_id ?? "");
-        if (!target || target === deviceId || target === "web" || target === "all") {
+        const targetIds = Array.isArray(handoff.target_ids) ? handoff.target_ids.map(String) : [];
+        const isMatch = !target || target === deviceId || target === "web" || target === "all" || targetIds.includes(deviceId);
+        if (isMatch) {
           const payload = (handoff.payload ?? handoff) as UniversalHandoffPayload;
-          if (payload?.kind) incomingRef.current?.(payload);
+          const handoffId = String(handoff.handoff_id ?? handoff.id ?? "");
+          const sourceDevice = String(handoff.source_device ?? handoff.source_device_id ?? "");
+          if (payload?.kind) {
+            incomingRef.current?.(payload, { handoff_id: handoffId, source_device: sourceDevice });
+            if (wsRef.current?.readyState === WebSocket.OPEN) {
+              wsRef.current.send(
+                JSON.stringify({
+                  type: "handoff_ack",
+                  handoff_id: handoffId,
+                  source_device: sourceDevice,
+                  target_device: deviceId,
+                  ok: true,
+                }),
+              );
+            }
+          }
         }
       } else if (type === "handoff_approval_required") {
         const req = normalizeApprovalRequest(msg);
         if (req) setPendingApproval(req);
       } else if (type === "handoff_ack") {
+        const ackObj = (msg.ack && typeof msg.ack === "object" ? msg.ack : msg) as Record<string, unknown>;
+        const okVal = msg.ok !== false && ackObj.ok !== false;
         setLastAck({
-          ok: msg.ok !== false,
+          ok: okVal,
           message: typeof msg.message === "string" ? msg.message : undefined,
+        });
+        ackRef.current?.({
+          handoff_id: String(msg.handoff_id ?? ackObj.handoff_id ?? ""),
+          source_device: String(msg.source_device ?? ackObj.source_device ?? ""),
+          target_device: String(msg.target_device ?? ackObj.target_device ?? ""),
+          ok: okVal,
         });
       } else if (type === "pull_request") {
         const reqObj =
