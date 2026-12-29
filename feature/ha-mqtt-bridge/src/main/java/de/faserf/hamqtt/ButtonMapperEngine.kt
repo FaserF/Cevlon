@@ -18,6 +18,12 @@ data class ButtonEvalContext(
     val mediaPlaying: Boolean = false,
 )
 
+/** Outcome of evaluating a hardware key event; [consume] must be true on ACTION_DOWN to block OEM apps. */
+data class KeyEventDecision(
+    val consume: Boolean,
+    val matchedRule: ButtonRule? = null,
+)
+
 /**
  * Pure Kotlin state machine for Universal Button & Key Mapper.
  * Handles hardware KeyCode/ScanCode matching, Single/Double/Long press detection,
@@ -29,6 +35,7 @@ class ButtonMapperEngine {
     private val pendingSingleKey = ConcurrentHashMap<String, Long>()
     private val bypassedPackagesUntilMs = ConcurrentHashMap<String, Long>()
     private val lastOemInterceptMs = ConcurrentHashMap<String, Long>()
+    private val recordingConsumedSig = ConcurrentHashMap<String, Long>()
 
     @Volatile
     private var liveRecorderCallback: ((CapturedKeyEvent) -> Unit)? = null
@@ -49,7 +56,80 @@ class ButtonMapperEngine {
         bypassedPackagesUntilMs[pkg] = nowMs + durationMs.coerceAtLeast(1_000L)
     }
 
-    /** Processes a hardware key event; returns the matched [ButtonRule] if consumed. */
+    /** Processes a hardware key event, returning whether to consume it AND any matched [ButtonRule]. */
+    fun handleKeyEvent(
+        config: ButtonMapperConfig,
+        keyCode: Int,
+        scanCode: Int,
+        isDown: Boolean,
+        repeatCount: Int,
+        nowMs: Long,
+        ctx: ButtonEvalContext,
+        deviceName: String = "",
+    ): KeyEventDecision {
+        val sig = "${keyCode}_$scanCode"
+        if (isDown && repeatCount == 0) {
+            liveRecorderCallback?.let { cb ->
+                liveRecorderCallback = null
+                recordingConsumedSig[sig] = nowMs + 1_200L
+                cb(CapturedKeyEvent(keyCode = keyCode, scanCode = scanCode, deviceName = deviceName))
+                return KeyEventDecision(consume = true, matchedRule = null)
+            }
+        }
+        val recExpire = recordingConsumedSig[sig]
+        if (!isDown && recExpire != null) {
+            recordingConsumedSig.remove(sig)
+            if (nowMs <= recExpire) return KeyEventDecision(consume = true, matchedRule = null)
+        }
+        if (!config.enabled) return KeyEventDecision(consume = false, matchedRule = null)
+
+        val candidates = config.rules.filter { rule ->
+            rule.enabled &&
+                rule.trigger.matchesKey(keyCode, scanCode) &&
+                rule.constraint.matches(ctx)
+        }
+        if (candidates.isEmpty()) return KeyEventDecision(consume = false, matchedRule = null)
+
+        if (isDown) {
+            if (repeatCount == 0) lastTapDownMs[sig] = nowMs
+            val longRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.LONG }
+            if (longRule != null) {
+                val downAt = lastTapDownMs[sig] ?: nowMs
+                if (nowMs - downAt >= longRule.trigger.longPressDelayMs) {
+                    lastTapDownMs.remove(sig)
+                    pendingSingleKey.remove(sig)
+                    return KeyEventDecision(consume = true, matchedRule = longRule)
+                }
+            }
+            // Always consume ACTION_DOWN for mapped keys so OEM/TCL firmware does not launch its stock app.
+            return KeyEventDecision(consume = true, matchedRule = null)
+        }
+
+        // ACTION_UP
+        val downAt = lastTapDownMs.remove(sig) ?: nowMs
+        val heldMs = nowMs - downAt
+        val longRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.LONG }
+        if (longRule != null && heldMs >= longRule.trigger.longPressDelayMs) {
+            pendingSingleKey.remove(sig)
+            return KeyEventDecision(consume = true, matchedRule = longRule)
+        }
+
+        val doubleRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.DOUBLE }
+        val prevUp = lastTapUpMs[sig]
+        lastTapUpMs[sig] = nowMs
+        if (doubleRule != null && prevUp != null && (nowMs - prevUp) <= doubleRule.trigger.doublePressWindowMs) {
+            lastTapUpMs.remove(sig)
+            pendingSingleKey.remove(sig)
+            return KeyEventDecision(consume = true, matchedRule = doubleRule)
+        }
+
+        return KeyEventDecision(
+            consume = true,
+            matchedRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.SINGLE },
+        )
+    }
+
+    /** Backwards-compatible convenience returning only the matched [ButtonRule]. */
     fun onKeyEvent(
         config: ButtonMapperConfig,
         keyCode: Int,
@@ -59,58 +139,16 @@ class ButtonMapperEngine {
         nowMs: Long,
         ctx: ButtonEvalContext,
         deviceName: String = "",
-    ): ButtonRule? {
-        if (isDown && repeatCount == 0) {
-            liveRecorderCallback?.let { cb ->
-                liveRecorderCallback = null
-                cb(CapturedKeyEvent(keyCode = keyCode, scanCode = scanCode, deviceName = deviceName))
-                return null
-            }
-        }
-        if (!config.enabled) return null
-
-        val candidates = config.rules.filter { rule ->
-            rule.enabled &&
-                rule.trigger.matchesKey(keyCode, scanCode) &&
-                rule.constraint.matches(ctx)
-        }
-        if (candidates.isEmpty()) return null
-
-        val sig = "${keyCode}_$scanCode"
-        if (isDown) {
-            if (repeatCount == 0) lastTapDownMs[sig] = nowMs
-            val longRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.LONG }
-            if (longRule != null) {
-                val downAt = lastTapDownMs[sig] ?: nowMs
-                if (nowMs - downAt >= longRule.trigger.longPressDelayMs) {
-                    lastTapDownMs.remove(sig)
-                    pendingSingleKey.remove(sig)
-                    return longRule
-                }
-            }
-            return null
-        }
-
-        // ACTION_UP
-        val downAt = lastTapDownMs.remove(sig) ?: nowMs
-        val heldMs = nowMs - downAt
-        val longRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.LONG }
-        if (longRule != null && heldMs >= longRule.trigger.longPressDelayMs) {
-            pendingSingleKey.remove(sig)
-            return longRule
-        }
-
-        val doubleRule = candidates.firstOrNull { it.trigger.pressType == ButtonPressType.DOUBLE }
-        val prevUp = lastTapUpMs[sig]
-        lastTapUpMs[sig] = nowMs
-        if (doubleRule != null && prevUp != null && (nowMs - prevUp) <= doubleRule.trigger.doublePressWindowMs) {
-            lastTapUpMs.remove(sig)
-            pendingSingleKey.remove(sig)
-            return doubleRule
-        }
-
-        return candidates.firstOrNull { it.trigger.pressType == ButtonPressType.SINGLE }
-    }
+    ): ButtonRule? = handleKeyEvent(
+        config = config,
+        keyCode = keyCode,
+        scanCode = scanCode,
+        isDown = isDown,
+        repeatCount = repeatCount,
+        nowMs = nowMs,
+        ctx = ctx,
+        deviceName = deviceName,
+    ).matchedRule
 
     /** Evaluates an OEM vendor app-launch window transition (e.g. TCL remote buttons). */
     fun onWindowPackageChanged(
@@ -129,8 +167,7 @@ class ButtonMapperEngine {
 
         val match = config.rules.firstOrNull { rule ->
             rule.enabled &&
-                rule.trigger.oemInterceptPackage.isNotBlank() &&
-                rule.trigger.oemInterceptPackage.equals(pkg, ignoreCase = true) &&
+                rule.trigger.matchesOemPackage(pkg) &&
                 rule.constraint.matches(ctx)
         } ?: return null
 
@@ -152,6 +189,12 @@ class ButtonMapperEngine {
             }
         }
     }
+}
+
+private fun ButtonTrigger.matchesOemPackage(pkg: String): Boolean {
+    if (oemInterceptPackage.isBlank()) return false
+    return oemInterceptPackage.split(',')
+        .any { it.trim().equals(pkg, ignoreCase = true) }
 }
 
 private fun ButtonTrigger.matchesKey(eventKeyCode: Int, eventScanCode: Int): Boolean {

@@ -225,18 +225,18 @@ object ButtonMapperPresets {
     fun tclSmartTvProRules(): List<ButtonRule> = listOf(
         ButtonRule(
             id = "tcl_netflix",
-            label = "Netflix -> Morphe / Official / Cinema",
+            label = "Netflix -> Morphe / Cinema",
             trigger = ButtonTrigger(oemInterceptPackage = "com.netflix.ninja"),
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
-                launchTargets = listOf("package:com.netflix.ninja.clone", "package:com.netflix.ninja", "virtual:cinema"),
+                launchTargets = listOf("package:com.netflix.ninja.clone", "virtual:cinema"),
             ),
             constraint = ButtonConstraint(deviceFilter = ButtonDeviceFilter.TV),
         ),
         ButtonRule(
             id = "tcl_guard",
             label = "Guard -> Cinema (Jellyfin/Emby)",
-            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.guard"),
+            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.guard,com.tcl.tvweishi"),
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
                 launchTargets = listOf("virtual:cinema"),
@@ -246,7 +246,7 @@ object ButtonMapperPresets {
         ButtonRule(
             id = "tcl_media",
             label = "Media -> Cinema (Jellyfin/Emby)",
-            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.ui_mediaCenter"),
+            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.ui_mediaCenter,com.tcl.mediacenter,com.tcl.videoplayer"),
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
                 launchTargets = listOf("virtual:cinema"),
@@ -266,7 +266,7 @@ object ButtonMapperPresets {
         ButtonRule(
             id = "tcl_channel_plus",
             label = "TCL Channel -> Hermes AI",
-            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.channelplus"),
+            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.channelplus,com.tcl.tclchannel,com.tcl.tclchannel.overlay,com.tcl.partnercustomizer"),
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
                 launchTargets = listOf("virtual:hermes"),
@@ -274,9 +274,9 @@ object ButtonMapperPresets {
             constraint = ButtonConstraint(deviceFilter = ButtonDeviceFilter.TV),
         ),
         ButtonRule(
-            id = "tcl_channel_overlay",
-            label = "TCL Channel Overlay -> Hermes AI",
-            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.tclchannel.overlay"),
+            id = "tcl_browser",
+            label = "TCL Browser -> Hermes AI",
+            trigger = ButtonTrigger(oemInterceptPackage = "com.tcl.browser"),
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
                 launchTargets = listOf("virtual:hermes"),

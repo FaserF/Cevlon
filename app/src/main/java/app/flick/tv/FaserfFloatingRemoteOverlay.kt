@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -42,10 +43,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -67,11 +77,26 @@ internal fun FaserfFloatingRemoteOverlay(
 ) {
     val look = LocalFaserfEcosystemLook.current
     val cs = MaterialTheme.colorScheme
+    val closeFocus = remember { FocusRequester() }
+    BackHandler(enabled = visible, onBack = onDismiss)
+    LaunchedEffect(visible, isTv) {
+        if (visible && isTv) runCatching { closeFocus.requestFocus() }
+    }
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut() + slideOutVertically { it / 2 },
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .onPreviewKeyEvent { ev ->
+                if (!visible || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (ev.key == Key.Back || ev.key == Key.Escape || ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_HOME) {
+                    onDismiss()
+                    true
+                } else {
+                    false
+                }
+            },
     ) {
         Box(
             modifier = Modifier
@@ -105,7 +130,7 @@ internal fun FaserfFloatingRemoteOverlay(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
-                        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp)) {
+                        IconButton(onClick = onDismiss, modifier = Modifier.size(32.dp).focusRequester(closeFocus)) {
                             Icon(Icons.Rounded.Close, contentDescription = "Close quick remote", tint = cs.onSurfaceVariant)
                         }
                     }

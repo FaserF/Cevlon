@@ -1,6 +1,7 @@
 package de.faserf.hamqtt
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.accessibilityservice.GestureDescription
 import android.app.KeyguardManager
 import android.app.UiModeManager
@@ -24,8 +25,13 @@ import de.faserf.common.FaserfLogger
  */
 class LauncherAccessibilityService : AccessibilityService() {
 
+    private var lastInterceptedWindowPkg: String = ""
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        serviceInfo = serviceInfo?.apply {
+            flags = flags or AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS
+        }
         instance = this
     }
 
@@ -52,6 +58,12 @@ class LauncherAccessibilityService : AccessibilityService() {
             AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED,
             -> {
                 val now = SystemClock.uptimeMillis()
+                event.packageName?.toString()?.let { pkg ->
+                    if (pkg != lastInterceptedWindowPkg && pkg != packageName && pkg != "android" && pkg != "com.android.systemui") {
+                        lastInterceptedWindowPkg = pkg
+                        maybeInterceptOemButton(pkg)
+                    }
+                }
                 if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || now - lastFocusCheckUptimeMs >= 150L) {
                     checkInputFocusState()
                 }
@@ -83,7 +95,7 @@ class LauncherAccessibilityService : AccessibilityService() {
         if (!cfg.enabled && !buttonMapperEngine.isRecording) return false
         val isDown = event.action == KeyEvent.ACTION_DOWN
         val ctx = buildEvalContext()
-        val matched = buttonMapperEngine.onKeyEvent(
+        val decision = buttonMapperEngine.handleKeyEvent(
             config = cfg,
             keyCode = event.keyCode,
             scanCode = event.scanCode,
@@ -92,9 +104,9 @@ class LauncherAccessibilityService : AccessibilityService() {
             nowMs = System.currentTimeMillis(),
             ctx = ctx,
             deviceName = event.device?.name.orEmpty(),
-        ) ?: return buttonMapperEngine.isRecording && isDown
-        executeButtonAction(matched.action)
-        return true
+        )
+        decision.matchedRule?.let { executeButtonAction(it.action) }
+        return decision.consume
     }
 
     private fun buildEvalContext(): ButtonEvalContext {
@@ -118,6 +130,13 @@ class LauncherAccessibilityService : AccessibilityService() {
             nowMs = System.currentTimeMillis(),
             ctx = buildEvalContext(),
         ) ?: return false
+        if (pkg.contains("overlay", ignoreCase = true)) {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+        } else {
+            performGlobalAction(GLOBAL_ACTION_HOME)
+        }
+        executeButtonAction(matched.action)
+        return true
         executeButtonAction(matched.action)
         return true
     }
@@ -136,9 +155,15 @@ class LauncherAccessibilityService : AccessibilityService() {
                         android.net.Uri.parse("faserf-app://$overlayKey"),
                     ).apply {
                         setPackage(packageName)
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+                        addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                                Intent.FLAG_ACTIVITY_SINGLE_TOP,
+                        )
                     }
-                    runCatching { startActivity(deepLink) }
+                    runCatching { startActivity(deepLink) }.onFailure { err ->
+                        FaserfLogger.w("ButtonMapper", "Failed to launch virtual target '$overlayKey': ${err.message}")
+                    }
                 } else if (target.startsWith("package:")) {
                     val pkg = target.removePrefix("package:")
                     buttonMapperEngine.allowPackageTemporarily(pkg, System.currentTimeMillis(), 15_000L)
