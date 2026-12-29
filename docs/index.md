@@ -8,8 +8,8 @@ order: 1
 <div class="wt-doc-hero">
   <p><strong>Cevlon</strong> (<code>GPL-3.0-only</code>) unites {{plugins.summary}}, <strong>{{virtual_apps.total}} Virtual Apps</strong>, native <code>libmpv</code> Cinema, multi-provider Music, encrypted Cast, and Home Assistant control across Android TV, Smartphones, Windows Desktop, and Web PWA.</p>
   <div class="wt-doc-hero__actions">
-    <a class="wt-doc-btn wt-doc-btn--primary" href="https://faserf.github.io/cevlon/demo/">Try Live Demo Studio</a>
-    <a class="wt-doc-btn" href="https://faserf.github.io/cevlon/store/">Browse {{plugins.total}} Plugins</a>
+    <a class="wt-doc-btn wt-doc-btn--primary" href="https://faserf.github.io/Cevlon/demo/">Try Live Demo</a>
+    <a class="wt-doc-btn" href="https://faserf.github.io/Cevlon/store/">Browse {{plugins.total}} Plugins</a>
     <a class="wt-doc-btn" href="https://github.com/FaserF/Cevlon/blob/main/SETUP.md">Setup Guide</a>
   </div>
 </div>
@@ -77,8 +77,8 @@ order: 1
 
 ## Dynamic Documentation Guarantee
 
-Plugin counts, plugin availability splits, individual plugin docs (`plugins/*/DOCS.md`), config schemas, secret specs, and the [Built-In Plugins Catalog](reference/plugins-catalog.md) are generated directly from repository manifests during every website build — zero manual count updates required.
+Plugin counts, Virtual App counts, plugin availability splits, individual plugin docs (`plugins/*/DOCS.md`), config schemas, secret specs, and the [Built-In Plugins Catalog](reference/plugins-catalog.md) are generated directly from repository manifests during every website build — zero manual count updates required.
 
 ## License & Credits
 
-Licensed under **GPL-3.0-only** ([LICENSE](../LICENSE), [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md)). Built on upstream [alphasixtyfive/flick-tv](https://github.com/alphasixtyfive/flick-tv) and maintained by [@FaserF](https://github.com/FaserF).
+Licensed under **GPL-3.0-only** ([LICENSE](https://github.com/FaserF/Cevlon/blob/main/LICENSE), [THIRD_PARTY_NOTICES.md](https://github.com/FaserF/Cevlon/blob/main/THIRD_PARTY_NOTICES.md)). Built on upstream [alphasixtyfive/flick-tv](https://github.com/alphasixtyfive/flick-tv) and maintained by [@FaserF](https://github.com/FaserF).

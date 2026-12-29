@@ -1,9 +1,9 @@
 site:
   title: Cevlon
   description: "Mini-OS Control Center & Super-App Hub for Android TV, Smartphones, Windows & Web — {{plugins.summary}}, {{virtual_apps.total}} Virtual Apps, Generic PWA Host, 3 presets, single-Docker quickstart, Home Assistant MQTT, Cinema (libmpv), Music & encrypted Cast."
-  url: https://faserf.github.io/cevlon/
-  base_path: /cevlon
-  repo_url: https://github.com/FaserF/cevlon
+  url: https://faserf.github.io/Cevlon/
+  base_path: /Cevlon
+  repo_url: https://github.com/FaserF/Cevlon
   branch: main
   author: Fabian Seitz (FaserF)
   default_lang: en
@@ -127,14 +127,14 @@ showcase_tabs:
       dark_image: docs/assets/screenshots/tv-home-assistant.webp
       image_alt: Cevlon Home Assistant drawer on Android TV
     - id: phone-apps
-      label: 23 Virtual Apps
+      label: "{{virtual_apps.total}} Virtual Apps"
       icon: bot
       badge: Hermes Super-App
-      title: 23 Virtual Apps & Unified Store Hub
-      subtitle: Core Super-Apps (incl. built-in NexScore Gaming) plus 10 Hermes domain apps — Chats, Monitor, Routines, News, Coding, Agora, Memory, Finance, OmniDesk & Web Apps.
+      title: "{{virtual_apps.total}} Virtual Apps & Unified Store Hub"
+      subtitle: "15 Core Super-Apps (incl. NexScore & Transit) plus 10 Hermes domain apps & 2 optional plugin sub-apps — all deep-linkable via cevlon:// (and legacy faserf-app://)."
       bullets:
-        - Native drawer icons, TV banners & faserf-app:// deep links
-        - Unified Store with 78 modular plugins & AI Studio
+        - "Native drawer icons, TV banners & cevlon:// / faserf-app:// deep links"
+        - "Unified Store with {{plugins.total}} modular plugins & AI Studio"
         - Sandboxed Rhino 1.7.15 & Node.js 24 plugin runtimes
       light_image: docs/assets/screenshots/phone-hermes-apps.webp
       dark_image: docs/assets/screenshots/phone-hermes-apps.webp
@@ -270,18 +270,19 @@ demo:
   enabled: true
   label: Live Demo
   mode: multi-device-studio
+  demo_bar: hidden
   source_dir: demo-site
+  assets_dir: demo-site/assets
   data_file: demo-site/demo-data.json
   wallpapers_dir: wallpapers
   web_hub_dir: web
   logo: docs/assets/logo.png
-  default_device: tv
   fixture_script: scripts/generate_launcher_demo.mjs
   fixture_file: demo-site/demo-fixture.json
-  routes: [/demo/, /demo/web-hub/]
+  routes: [/demo/]
   scenarios: [living_room, cinema_night, kids_mode]
-  expected_api_endpoints: [/api/health, /api/playback/state, /api/v1/chats/threads]
-  interactive_selectors: ["#tab-tv", "#tab-phone", "#tab-web", "#faserf-demo-reset-btn"]
+  expected_api_endpoints: [/api/health, /api/smarthome/ecosystem, /api/v1/cinema/continue-watching, /api/v1/home, /api/v1/video/feed]
+  interactive_selectors: ["[data-testid=\"ui-mode-tv\"]", "[data-testid=\"demo-reset-btn\"]"]
 docs:
   enabled: true
   dir: docs
