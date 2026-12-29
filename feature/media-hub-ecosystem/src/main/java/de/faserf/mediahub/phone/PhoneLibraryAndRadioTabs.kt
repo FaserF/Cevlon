@@ -135,7 +135,7 @@ fun PhoneLibraryTab(
             }
         }
         if (visibleAlbums.isNotEmpty()) {
-            items(visibleAlbums, key = { "alb:${it.id}" }) { alb ->
+            items(visibleAlbums.distinctBy { it.id }, key = { "alb:${it.id}" }) { alb ->
                 Row(
                     Modifier
                         .fillMaxWidth()
