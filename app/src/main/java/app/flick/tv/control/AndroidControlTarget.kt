@@ -220,7 +220,13 @@ internal class AndroidControlTarget(
         }
         "input.dpad" -> {
             val keys = args.optJSONArray("keys") ?: JSONArray()
-            JSONObject().put("ok", true).put("keys", keys).put("count", keys.length())
+            val keyList = buildList(keys.length()) {
+                for (i in 0 until keys.length()) {
+                    val key = keys.optString(i).trim()
+                    if (key.isNotEmpty()) add(key)
+                }
+            }
+            host.dispatchDpadKeys(keyList)
         }
         "app.kill_and_restart" -> {
             host.closeOverlay()

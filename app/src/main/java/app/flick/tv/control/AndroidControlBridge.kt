@@ -3,6 +3,10 @@ package app.flick.tv.control
 
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.KeyEvent
 import app.flick.tv.BuildConfig
 import app.flick.tv.ConfigStoreAdapter
 import app.flick.tv.DebugHudState
@@ -11,6 +15,9 @@ import app.flick.tv.FlickApplication
 import app.flick.tv.NativeAuthClaimClient
 import app.flick.tv.home.LauncherTab
 import app.flick.tv.phone.PhoneLauncherPrefsStore
+import app.flick.tv.updates.UpdateForegroundCoordinator
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import de.faserf.common.DeviceModeHelper
 import de.faserf.common.FaserfLogger
 import de.faserf.common.SeerrWallpaperEngine
@@ -215,6 +222,62 @@ internal object AndroidControlBridge {
 
         override fun launchVirtualApp(id: String): Boolean =
             host.interceptLaunch(id) || host.openSurfaceById(id)
+
+        override fun dispatchDpadKeys(keys: List<String>): JSONObject {
+            val activity = UpdateForegroundCoordinator.currentActivity()
+                ?: return JSONObject().put("ok", false).put("error", "No resumed Activity")
+            val dispatched = JSONArray()
+            val unsupported = JSONArray()
+            val resolved = keys.mapNotNull { raw ->
+                val code = resolveKeyCode(raw)
+                if (code == null) {
+                    unsupported.put(raw)
+                    null
+                } else {
+                    raw to code
+                }
+            }
+            if (resolved.isNotEmpty()) {
+                val latch = CountDownLatch(1)
+                val runDispatch = {
+                    try {
+                        for ((name, code) in resolved) {
+                            val now = SystemClock.uptimeMillis()
+                            activity.dispatchKeyEvent(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0))
+                            activity.dispatchKeyEvent(KeyEvent(now, now + 10L, KeyEvent.ACTION_UP, code, 0))
+                            dispatched.put(name)
+                        }
+                    } finally {
+                        latch.countDown()
+                    }
+                }
+                if (Looper.myLooper() == Looper.getMainLooper()) {
+                    runDispatch()
+                } else {
+                    Handler(Looper.getMainLooper()).post(runDispatch)
+                    latch.await(5, TimeUnit.SECONDS)
+                }
+            }
+            return JSONObject()
+                .put("ok", unsupported.length() == 0 && dispatched.length() == keys.size)
+                .put("keys", dispatched)
+                .put("count", dispatched.length())
+                .put("unsupported", unsupported)
+        }
+
+        private fun resolveKeyCode(raw: String): Int? = when (raw.trim().uppercase()) {
+            "DPAD_UP", "UP" -> KeyEvent.KEYCODE_DPAD_UP
+            "DPAD_DOWN", "DOWN" -> KeyEvent.KEYCODE_DPAD_DOWN
+            "DPAD_LEFT", "LEFT" -> KeyEvent.KEYCODE_DPAD_LEFT
+            "DPAD_RIGHT", "RIGHT" -> KeyEvent.KEYCODE_DPAD_RIGHT
+            "DPAD_CENTER", "CENTER", "OK", "SELECT" -> KeyEvent.KEYCODE_DPAD_CENTER
+            "ENTER" -> KeyEvent.KEYCODE_ENTER
+            "BACK" -> KeyEvent.KEYCODE_BACK
+            "HOME" -> KeyEvent.KEYCODE_HOME
+            "MENU" -> KeyEvent.KEYCODE_MENU
+            "PLAY_PAUSE", "MEDIA_PLAY_PAUSE" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
+            else -> raw.trim().toIntOrNull()?.takeIf { it > 0 }
+        }
 
         override fun checkUpdates(): JSONObject {
             runtime.updates.check()
