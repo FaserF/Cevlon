@@ -98,6 +98,9 @@ internal data class FlickHomeRowContext(
     val rowFocusRestorer: (String) -> FocusRequester = { FocusRequester.Default },
     val nowPlayingEnvelope: de.faserf.designsystem.media.NowPlayingEnvelope = de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
     val unifiedMediaActions: app.flick.tv.media.UnifiedMediaActions? = null,
+    val jellyfinColdLoading: Boolean = false,
+    val seerrColdLoading: Boolean = false,
+    val onFirstFilteredJellyfinId: (String?) -> Unit = {},
 )
 /**
  * Renders every visible TV Home channel in the exact Projectivy-style personalized order,
@@ -348,9 +351,12 @@ internal fun LazyListScope.renderFlickHomeRows(
                             )
                         }
                     }
-                } else if (shouldShowColdStartSkeleton(ctx.state.loading, hasItems = false)) {
+                } else if (shouldShowColdStartSkeleton(ctx.state.loading || ctx.state.continueLoading, hasItems = false)) {
                     item(key = "continue-watching-skeleton", contentType = "skeleton_row") {
-                        SkeletonMediaRow(count = 5, cardWidth = mediaWidth, horizontalPadding = ctx.rowStartPad, modifier = Modifier.padding(vertical = rowVPad))
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
+                            if (ch.showTitle) ChannelRowHeader(ch.customTitle.ifBlank { "Continue watching" }, headerSizeSp, FontWeight.Medium, 0.72f, ctx.rowStartPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
+                            SkeletonMediaRow(count = 5, cardWidth = mediaWidth, horizontalPadding = ctx.rowStartPad)
+                        }
                     }
                 }
             }
@@ -358,20 +364,16 @@ internal fun LazyListScope.renderFlickHomeRows(
                 val itemKey = "jellyfin-recs"
                 item(key = itemKey, contentType = "jellyfin_row") {
                     var selectedPreset by remember { mutableStateOf("all") }
-                    val filteredRecs = remember(ctx.jellyfinRecs, selectedPreset, ch.maxItems) {
-                        EveningQuickPresets.filterItems(ctx.jellyfinRecs, selectedPreset).take(ch.maxItems)
-                    }
+                    val filteredRecs = remember(ctx.jellyfinRecs, selectedPreset, ch.maxItems) { EveningQuickPresets.filterItems(ctx.jellyfinRecs, selectedPreset).take(ch.maxItems) }
+                    androidx.compose.runtime.LaunchedEffect(filteredRecs.firstOrNull()?.id) { ctx.onFirstFilteredJellyfinId(filteredRecs.firstOrNull()?.id) }
                     WrapChannel(itemKey) { startPad ->
-                        val isRowActive = rememberRowActive()
+                        val isRowActive = rememberRowActive() || ctx.focusState.activeRowKey == JELLYFIN_CHIPS_ROW_KEY
                         val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
-                        val headerAlpha = rowStyle.headerAlpha
-                        val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
-                            if (ch.showTitle) {
-                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_for_you_jellyfin) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
-                            }
+                            if (ch.showTitle) ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_for_you_jellyfin) }, headerSizeSp, if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium, rowStyle.headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
                             EveningQuickPickerRow(
-                                selectedPresetId = selectedPreset, startPad = startPad, enabled = ctx.backgroundEnabled,
+                                selectedPresetId = selectedPreset, startPad = startPad, enabled = ctx.backgroundEnabled, items = ctx.jellyfinRecs,
+                                chipModifier = { idx, key, isLast -> ctx.homeFocus(key, idx == 0 && !showGutter, isLast, JELLYFIN_CHIPS_ROW_KEY, idx) },
                                 onSelectPreset = { selectedPreset = if (it == EveningQuickPresets.SURPRISE_ID) it else if (selectedPreset == it) "all" else it },
                                 onOpenDigestItem = ctx.onJellyfinRecClick,
                             )
@@ -382,12 +384,15 @@ internal fun LazyListScope.renderFlickHomeRows(
                                     itemModifier = { idx, rec -> ctx.homeFocus("jfrec:${rec.id}", idx == 0 && !showGutter, idx == filteredRecs.lastIndex, "jellyfin_recs", idx) },
                                     onFocused = ctx.onContinueFocus, onClick = ctx.onJellyfinRecClick,
                                 )
-                            } else {
-                                Text(stringResource(R.string.evening_empty_filter), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = startPad))
-                            }
+                            } else Text(stringResource(R.string.evening_empty_filter), fontSize = 12.sp, color = Color.White.copy(alpha = 0.7f), modifier = Modifier.padding(horizontal = startPad))
                         }
                     }
                 }
+            } else if (!ctx.child && ctx.jellyfinColdLoading) {
+                item(key = "jellyfin-recs-skeleton", contentType = "skeleton_row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
+                        if (ch.showTitle) ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_for_you_jellyfin) }, headerSizeSp, FontWeight.Medium, 0.72f, ctx.rowStartPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
+                        SkeletonMediaRow(count = 5, cardWidth = mediaWidth, horizontalPadding = ctx.rowStartPad) } }
             }
             rowKey == "seerr_trending" -> if (!ctx.child && ctx.seerrTrending.isNotEmpty()) {
                 val itemKey = "seerr-trending"
@@ -396,31 +401,27 @@ internal fun LazyListScope.renderFlickHomeRows(
                     val seerrScope = rememberCoroutineScope()
                     val seerrStore = remember(seerrCtx) { de.faserf.common.EcosystemConfigStore.get(seerrCtx) }
                     var dismissedIds by remember { mutableStateOf(emptySet<String>()) }
-                    val visibleSeerr = remember(ctx.seerrTrending, dismissedIds, ch.maxItems) {
-                        ctx.seerrTrending.filterNot { "${it.mediaType}:${it.id}" in dismissedIds }.take(ch.maxItems)
-                    }
+                    val visibleSeerr = remember(ctx.seerrTrending, dismissedIds, ch.maxItems) { ctx.seerrTrending.filterNot { "${it.mediaType}:${it.id}" in dismissedIds }.take(ch.maxItems) }
                     WrapChannel(itemKey) { startPad ->
                         val isRowActive = rememberRowActive()
                         val rowStyle = computeEffectiveRowAlpha(rowKey, isRowActive, ctx.isIdle, ctx.state.settings.compactTiles, ctx.fontScale)
-                        val headerAlpha = rowStyle.headerAlpha
-                        val headerWeight = if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
-                            if (ch.showTitle) {
-                                ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_trending_seerr) }, headerSizeSp, headerWeight, headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
-                            }
+                            if (ch.showTitle) ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_trending_seerr) }, headerSizeSp, if (isRowActive && !ctx.isIdle) FontWeight.SemiBold else FontWeight.Medium, rowStyle.headerAlpha, startPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
                             SeerrHomeRow(
                                 items = visibleSeerr, scrollState = ctx.seerrHomeScroll, startPad = startPad,
                                 enabled = ctx.backgroundEnabled, cardWidth = mediaWidth, focusedScale = rowStyle.cardFocusedScale,
                                 itemModifier = { idx, s -> ctx.homeFocus("seerr:${s.mediaType}:${s.id}", idx == 0 && !showGutter, idx == visibleSeerr.lastIndex, "seerr_trending", idx) },
                                 onFocused = ctx.onContinueFocus, onClick = ctx.onSeerrItemClick,
-                                onDismiss = { item ->
-                                    dismissedIds = dismissedIds + "${item.mediaType}:${item.id}"
-                                    seerrScope.launch { EveningQuickPresets.dismissItem(seerrStore, "seerr:${item.mediaType}:${item.id}") }
-                                },
+                                onDismiss = { item -> dismissedIds = dismissedIds + "${item.mediaType}:${item.id}"; seerrScope.launch { EveningQuickPresets.dismissItem(seerrStore, "seerr:${item.mediaType}:${item.id}") } },
                             )
                         }
                     }
                 }
+            } else if (!ctx.child && ctx.seerrColdLoading) {
+                item(key = "seerr-trending-skeleton", contentType = "skeleton_row") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = rowVPad)) {
+                        if (ch.showTitle) ChannelRowHeader(ch.customTitle.ifBlank { stringResource(R.string.tv_row_trending_seerr) }, headerSizeSp, FontWeight.Medium, 0.72f, ctx.rowStartPad, virtualAppId = de.faserf.virtualapps.VirtualAppRegistry.CORE_MEDIA)
+                        SkeletonMediaRow(count = 5, cardWidth = mediaWidth, horizontalPadding = ctx.rowStartPad) } }
             }
             rowKey == "video_subscriptions" -> if (!ctx.child && ctx.videoSubscriptions.isNotEmpty()) {
                 val itemKey = "video-subscriptions"

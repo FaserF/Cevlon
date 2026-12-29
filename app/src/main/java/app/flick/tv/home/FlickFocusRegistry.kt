@@ -61,7 +61,7 @@ internal fun retainValidHomeRequesters(
     requesters: MutableMap<String, FocusRequester>,
     validKeys: Set<String>,
 ) {
-    requesters.keys.retainAll { key -> key in validKeys || key.startsWith("music:") || key.startsWith("gutter:") }
+    requesters.keys.retainAll { key -> key in validKeys || key.startsWith("music:") || key.startsWith("gutter:") || key.startsWith("jfchip:") }
 }
 
 internal fun resolveEffectiveOrderedRows(
@@ -163,13 +163,23 @@ internal fun resolveRowStartKey(
  * Resolves the target row and item key when pressing D-Pad Up from [activeRowKey].
  * Returns `null` only when already at the topmost visible row (idx <= 0), signalling header focus.
  */
+internal const val JELLYFIN_CHIPS_ROW_KEY = "jellyfin_chips"
+internal const val JELLYFIN_FIRST_CHIP_KEY = "jfchip:all"
+
 internal fun resolveUpwardRowFocusTarget(
     activeRowKey: String,
     visibleRowKeys: List<String>,
     lastFocusedKeyByRow: Map<String, String>,
     rowStartKey: (String) -> String?,
 ): UpwardRowFocusTarget? {
-    val idx = visibleRowKeys.indexOf(activeRowKey)
+    if (activeRowKey == "jellyfin_recs" && "jellyfin_recs" in visibleRowKeys) {
+        return UpwardRowFocusTarget(
+            rowKey = JELLYFIN_CHIPS_ROW_KEY,
+            focusKey = lastFocusedKeyByRow[JELLYFIN_CHIPS_ROW_KEY] ?: JELLYFIN_FIRST_CHIP_KEY,
+        )
+    }
+    val effectiveKey = if (activeRowKey == JELLYFIN_CHIPS_ROW_KEY) "jellyfin_recs" else activeRowKey
+    val idx = visibleRowKeys.indexOf(effectiveKey)
     if (idx <= 0) return null
     val targetRow = visibleRowKeys[idx - 1]
     val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow) ?: return null
@@ -182,9 +192,23 @@ internal fun resolveDownwardRowFocusTarget(
     lastFocusedKeyByRow: Map<String, String>,
     rowStartKey: (String) -> String?,
 ): UpwardRowFocusTarget? {
+    if (activeRowKey == JELLYFIN_CHIPS_ROW_KEY && "jellyfin_recs" in visibleRowKeys) {
+        val cardKey = lastFocusedKeyByRow["jellyfin_recs"] ?: rowStartKey("jellyfin_recs")
+        if (cardKey != null) return UpwardRowFocusTarget(rowKey = "jellyfin_recs", focusKey = cardKey)
+        val idx = visibleRowKeys.indexOf("jellyfin_recs")
+        if (idx < 0 || idx >= visibleRowKeys.lastIndex) return null
+        val targetRow = visibleRowKeys[idx + 1]
+        return (lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow))?.let { UpwardRowFocusTarget(targetRow, it) }
+    }
     val idx = visibleRowKeys.indexOf(activeRowKey)
     if (idx < 0 || idx >= visibleRowKeys.lastIndex) return null
     val targetRow = visibleRowKeys[idx + 1]
+    if (targetRow == "jellyfin_recs") {
+        return UpwardRowFocusTarget(
+            rowKey = JELLYFIN_CHIPS_ROW_KEY,
+            focusKey = lastFocusedKeyByRow[JELLYFIN_CHIPS_ROW_KEY] ?: JELLYFIN_FIRST_CHIP_KEY,
+        )
+    }
     val focusKey = lastFocusedKeyByRow[targetRow] ?: rowStartKey(targetRow) ?: return null
     return UpwardRowFocusTarget(rowKey = targetRow, focusKey = focusKey)
 }
@@ -208,7 +232,8 @@ internal fun rowLazyColumnIndex(
     visibleRowKeys: List<String>,
     headerItemsCount: Int,
 ): Int {
-    val idx = visibleRowKeys.indexOf(targetRowKey).coerceAtLeast(0)
+    val effectiveKey = if (targetRowKey == JELLYFIN_CHIPS_ROW_KEY) "jellyfin_recs" else targetRowKey
+    val idx = visibleRowKeys.indexOf(effectiveKey).coerceAtLeast(0)
     return headerItemsCount.coerceAtLeast(0) + idx
 }
 

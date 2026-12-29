@@ -399,8 +399,7 @@ internal fun TvShellCoordinator(
                         PluginOverlayQuickBar(ecoCfg, activeProfile.child, 56.dp, ecosystem::openOverlay)
                     }),
                     nowPlayingEnvelope = if (ecoCfg.mediaHubNativeEnabled && ecoCfg.mediaHubMiniPlayerEnabled) activeEnvelope else de.faserf.designsystem.media.NowPlayingEnvelope.Empty,
-                    unifiedMediaActions = unifiedMediaActions,
-                )
+                    unifiedMediaActions = unifiedMediaActions, jellyfinColdLoading = jellyfinRecs.isEmpty() && (ecoCfg.jellyfinUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading), seerrColdLoading = seerrTrending.isEmpty() && (ecoCfg.seerrUrl.isNotBlank() || ecoCfg.mediaHubUrl.isNotBlank()) && (mediaTabSnap == null || mediaTabSnap.isColdLoading))
             } else TvSubTabContent(
                 tab = tab,
                 isTabActive = isTabActive,
