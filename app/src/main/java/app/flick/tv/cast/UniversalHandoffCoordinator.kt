@@ -72,6 +72,16 @@ class UniversalHandoffCoordinator(
         serverClient = serverClient,
         peerStore = peerStore,
     )
+    private val remoteControlDispatcher = RemoteControlDispatcher(
+        context = context,
+        serverClient = serverClient,
+        dispatcher = dispatcher,
+        googleCastBridge = googleCastBridge,
+        dlnaBridge = dlnaBridge,
+        haLiveRepo = haLiveRepo,
+        targetsProvider = { allTargets.value },
+        scope = scope,
+    )
 
     private val _activeRequest = MutableStateFlow<UniversalHandoffRequest?>(null)
     val activeRequest: StateFlow<UniversalHandoffRequest?> = _activeRequest.asStateFlow()
@@ -248,6 +258,15 @@ class UniversalHandoffCoordinator(
     fun dismissVirtualAppBanner() { _virtualAppSyncBanner.value = null }
     fun dismissProximitySuggestion() { _proximitySuggestion.value = null }
     fun clearOutcome() { _lastOutcome.value = null }
+
+    fun dispatchTargetControl(
+        targetId: String,
+        action: String,
+        key: String? = null,
+        deltaMs: Long? = null,
+        volumeStep: Int? = null,
+        speed: Float? = null,
+    ) = remoteControlDispatcher.dispatch(targetId, action, key, deltaMs, volumeStep, speed)
 
     fun answerWanApproval(handoffId: String, approved: Boolean) {
         _pendingWanApproval.value = null
@@ -429,6 +448,9 @@ class UniversalHandoffCoordinator(
                     is ServerHandoffEvent.PullRequest -> {
                         onPauseLocalMedia()
                         _activeRemoteSession.value = null
+                    }
+                    is ServerHandoffEvent.RemoteControlReceived -> {
+                        remoteControlDispatcher.handleIncomingRemoteControl(event, configStore.current.deviceId)
                     }
                 }
             }

@@ -7,6 +7,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -35,6 +37,7 @@ import androidx.compose.material.icons.filled.RepeatOne
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -89,7 +92,7 @@ import de.faserf.mediahub.controller.watchCurrentTrackVideo
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.tokens.FaserfDarkColors
 
-private enum class ActivePlayerSheet { NONE, LYRICS, QUEUE, AUDIO_LAB, TOGETHER, SIGNAL_PATH }
+private enum class ActivePlayerSheet { NONE, LYRICS, QUEUE, RELATED, AUDIO_LAB, TOGETHER, SIGNAL_PATH }
 
 /**
  * Fullscreen morphing Pixel 17 phone player hosted inside `MorphingPlayerSheetHost`.
@@ -176,31 +179,24 @@ fun ImmersivePlayerOverlay(
                     LiveKaraokeLyricsPane(controller = controller, lines = ui.lyrics)
                 }
             } else {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                        .padding(vertical = 20.dp),
-                    contentAlignment = Alignment.Center,
+                de.faserf.designsystem.media.FaserfConstrainedHeroArtwork(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    widthFraction = 0.88f,
+                    verticalPadding = 12.dp,
+                    artworkModifier = Modifier
+                        .pauseShrink(ui.isPlaying)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(FaserfDarkColors.Surface2),
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.90f)
-                            .aspectRatio(1f)
-                            .pauseShrink(ui.isPlaying)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(FaserfDarkColors.Surface2),
-                    ) {
-                        if (!ui.track?.artworkUrl.isNullOrBlank()) {
-                            val artCtx = LocalContext.current
-                            val artUrl = ui.track?.artworkUrl.orEmpty()
-                            AsyncImage(
-                                model = remember(artUrl, artCtx) { ImageRequest.Builder(artCtx).data(artUrl).size(720, 720).build() },
-                                contentDescription = ui.track?.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
+                    if (!ui.track?.artworkUrl.isNullOrBlank()) {
+                        val artCtx = LocalContext.current
+                        val artUrl = ui.track?.artworkUrl.orEmpty()
+                        AsyncImage(
+                            model = remember(artUrl, artCtx) { ImageRequest.Builder(artCtx).data(artUrl).size(720, 720).build() },
+                            contentDescription = ui.track?.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
                     }
                 }
             }
@@ -294,8 +290,11 @@ fun ImmersivePlayerOverlay(
                     DockSheetBtn(Icons.Default.Lyrics, "Lyrics", activeSheet == ActivePlayerSheet.LYRICS) {
                         activeSheet = if (activeSheet == ActivePlayerSheet.LYRICS) ActivePlayerSheet.NONE else ActivePlayerSheet.LYRICS
                     }
-                    DockSheetBtn(Icons.Default.QueueMusic, "Queue", activeSheet == ActivePlayerSheet.QUEUE) {
+                    DockSheetBtn(Icons.Default.QueueMusic, "Up Next", activeSheet == ActivePlayerSheet.QUEUE) {
                         activeSheet = ActivePlayerSheet.QUEUE
+                    }
+                    DockSheetBtn(Icons.Default.AutoAwesome, "Related", activeSheet == ActivePlayerSheet.RELATED) {
+                        activeSheet = ActivePlayerSheet.RELATED
                     }
                     DockSheetBtn(Icons.Default.Equalizer, "Audio Lab", activeSheet == ActivePlayerSheet.AUDIO_LAB) {
                         activeSheet = ActivePlayerSheet.AUDIO_LAB
@@ -303,9 +302,6 @@ fun ImmersivePlayerOverlay(
                     DockSheetBtn(Icons.Default.Groups, "Together", activeSheet == ActivePlayerSheet.TOGETHER) {
                         controller.startTogetherForCurrentTrack()
                         activeSheet = ActivePlayerSheet.TOGETHER
-                    }
-                    DockSheetBtn(Icons.Default.Tv, "Handoff", false) {
-                        controller.sendUniversalHandoff("tv")
                     }
                 }
                 if (ui.statusMessage.isNotBlank()) {
@@ -318,10 +314,9 @@ fun ImmersivePlayerOverlay(
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
-                Row(
+                Box(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    contentAlignment = Alignment.Center,
                 ) {
                     SignalPathFidelityBadge(
                         label = ui.signalPathReport.badgeLabel,
@@ -333,7 +328,6 @@ fun ImmersivePlayerOverlay(
                         },
                         isTv = false,
                     )
-                    MusicStatsForNerdsHud(controller = controller)
                 }
             }
         }
@@ -342,6 +336,7 @@ fun ImmersivePlayerOverlay(
             Box(modifier = Modifier.fillMaxSize().predictiveBackSlide(sheetBackProgress)) {
                 when (activeSheet) {
                     ActivePlayerSheet.QUEUE -> PhoneQueueSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
+                    ActivePlayerSheet.RELATED -> PhoneRelatedTracksSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
                     ActivePlayerSheet.AUDIO_LAB -> AudioLabSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
                     ActivePlayerSheet.TOGETHER -> TogetherRoomSheet(controller) { activeSheet = ActivePlayerSheet.NONE }
                     ActivePlayerSheet.SIGNAL_PATH -> {
@@ -367,6 +362,7 @@ fun ImmersivePlayerOverlay(
                             onSeekBookmark = { ms -> controller.seekToMs(ms); activeSheet = ActivePlayerSheet.NONE },
                             onDeleteBookmark = controller::deleteTrackBookmark,
                             onDismiss = { activeSheet = ActivePlayerSheet.NONE },
+                            statsSlot = { MusicStatsForNerdsHud(controller = controller) },
                         )
                     }
                     else -> Unit

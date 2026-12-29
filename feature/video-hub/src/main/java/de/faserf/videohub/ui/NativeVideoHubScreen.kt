@@ -436,8 +436,8 @@ private fun SectionContent(
                 }
             }
             else -> LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = if (isTv) 220.dp else 170.dp),
-                contentPadding = PaddingValues(top = 10.dp, bottom = bottomInset + 16.dp),
+                columns = GridCells.Adaptive(minSize = if (isTv) 220.dp else 260.dp),
+                contentPadding = PaddingValues(top = 10.dp, bottom = bottomInset + 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

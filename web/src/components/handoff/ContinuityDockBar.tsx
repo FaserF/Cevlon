@@ -19,6 +19,7 @@ import {
   Users,
 } from "lucide-react";
 import { useI18n } from "../../i18n";
+import { isStalePausedActivity } from "../../lib/handoffNormalize";
 import type {
   ClipboardEntry,
   LiveActivityKind,
@@ -80,6 +81,7 @@ export function ContinuityDockBar({
   const [sessionModalOpen, setSessionModalOpen] = useState(false);
   const [clipInput, setClipInput] = useState("");
 
+  const visibleActivities = activities.filter((act) => !isStalePausedActivity(act));
   const handleClipSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!clipInput.trim()) return;
@@ -117,17 +119,19 @@ export function ContinuityDockBar({
             Start Session
           </button>
 
-          {activities.length === 0 ? (
+          {visibleActivities.length === 0 ? (
             <span className="text-xs text-text-subtle">{t("handoff.dock_empty")}</span>
           ) : (
-            activities.map((act) => (
+            visibleActivities.map((act) => (
               <div
                 key={act.id}
                 className="flex items-center gap-1.5 rounded-xl border border-border bg-surface/70 px-2.5 py-1.5 text-xs"
               >
                 {activityIcon(act.kind)}
                 <span className="max-w-[140px] truncate font-medium text-text">{act.title}</span>
-                {act.device_name && <span className="hidden text-[10px] text-text-subtle sm:inline">{act.device_name}</span>}
+                {act.device_name && act.device_name.trim().toLowerCase() !== act.title.trim().toLowerCase() && (
+                  <span className="hidden text-[10px] text-text-subtle sm:inline">{act.device_name}</span>
+                )}
                 <button
                   type="button"
                   title={t("handoff.pull_here")}

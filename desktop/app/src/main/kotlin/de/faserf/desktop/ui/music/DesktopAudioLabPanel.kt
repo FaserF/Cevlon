@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.desktop.audio.DesktopDspScenes
+import de.faserf.desktop.audio.DesktopSpectralBadgeFormatter
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopMusicController
 import de.faserf.desktop.ui.DesktopColors
@@ -57,13 +58,18 @@ fun DesktopAudioLabPanel(
             if (cfg.replayGainMode != "off") add("RG:${cfg.replayGainMode}")
             if (cfg.adaptiveDrcEnabled) add("DRC")
             if (cfg.surroundDownmix) add("Downmix")
-            if (cfg.sampleRateCapHz > 0) add("${cfg.sampleRateCapHz / 1000}kHz cap")
             if (cfg.autoMixEnabled) add("AutoMix")
         }
-        val signalVerdict = if (activeStages.isEmpty()) "Bit-Perfect · Direct Output" else "DSP Processed · ${activeStages.joinToString(" · ")}"
+        val verdictBase = if (activeStages.isEmpty()) "Bit-Perfect" else "DSP Processed"
+        val codecDetail = if (activeStages.isEmpty()) "Direct Output" else activeStages.joinToString(" · ")
+        val signalVerdict = DesktopSpectralBadgeFormatter.format(
+            verdictLabel = verdictBase,
+            cutoffHz = cfg.sampleRateCapHz,
+            codecBadge = codecDetail,
+        )
         Text(tr("desk_audio_lab_title"), color = DesktopColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         Text(
-            signalVerdict,
+            if (cfg.sampleRateCapHz > 0 && activeStages.isNotEmpty()) "$signalVerdict · $codecDetail" else signalVerdict,
             color = if (activeStages.isEmpty()) DesktopColors.Accent else DesktopColors.AccentSecondary,
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,

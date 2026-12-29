@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { pairAirPlay, pairMatter, uploadHandoffFile } from "../../lib/handoffApi";
+import { isStalePausedTarget } from "../../lib/handoffNormalize";
 import {
   deduplicateAndRankTargets,
   formatProtocolLabel,
@@ -69,7 +70,10 @@ export function HandoffPickerModal({
     [effectiveKind, localDeviceId, targets],
   );
   const activeOtherDevices = useMemo(
-    () => targets.filter((dev) => dev.id !== localDeviceId && (dev.active_app || dev.active_title)),
+    () =>
+      targets.filter(
+        (dev) => dev.id !== localDeviceId && (dev.active_app || dev.active_title) && !isStalePausedTarget(dev),
+      ),
     [localDeviceId, targets],
   );
 

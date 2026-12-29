@@ -171,6 +171,14 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         if ans and isinstance(ans.get("result"), dict):
             url = str(ans["result"].get("url") or "")
             quality = str(ans["result"].get("quality") or "auto")
+            if url and "googlevideo.com" in url and "ip=" in url:
+                import urllib.parse
+
+                proxied = f"/api/v1/stream/proxy?url={urllib.parse.quote(url, safe='')}"
+                ans["result"]["upstream_url"] = url
+                ans["result"]["proxy_url"] = proxied
+                ans["result"]["url"] = proxied
+                ans["result"]["is_proxied"] = True
             ckey = await state.cache.record_play(
                 track,
                 provider=str(ans.get("extension_id") or ""),
@@ -408,6 +416,8 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         id: str = "",
         url: str = "",
         source: str = "",
+        title: str = "",
+        artist: str = "",
         bitrate: str = "",
         quality: str = "",
         quality_kbps: int = 0,
@@ -418,7 +428,13 @@ def build_playback_router(state: Any, get_user: Any) -> APIRouter:
         tid = (track_id or id).strip()
         if tid:
             info = await _resolve_track_stream_url(
-                tid, source=source, quality_kbps=quality_kbps, bitrate=bitrate, quality=quality
+                tid,
+                source=source,
+                quality_kbps=quality_kbps,
+                bitrate=bitrate,
+                quality=quality,
+                title=title,
+                artist=artist,
             )
             stream_url = str(info.get("url") or "")
             if not stream_url:

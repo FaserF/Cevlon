@@ -18,6 +18,7 @@ from .cast_dlna import DlnaCastAdapter
 from .cast_google_extra import GoogleCastExtraAdapter
 from .cast_matter import MatterCastAdapter
 from .clipboard_drop import check_clipboard_privacy
+from .handoff_ha_control import collect_ha_players, dispatch_ha_control
 from .handoff_models import (
     PROTOCOL_PRIORITY,
     HandoffContentKind,
@@ -120,36 +121,7 @@ class HandoffHub:
         return out
 
     async def _collect_ha_players(self, *, include_virtual: bool = False) -> list[HandoffTargetInfo]:
-        sup_tok = os.getenv("SUPERVISOR_TOKEN", "")
-        if not sup_tok:
-            return []
-        out: list[HandoffTargetInfo] = []
-        try:
-            async with httpx.AsyncClient(timeout=3.0) as client:
-                resp = await client.get(
-                    "http://supervisor/core/api/states",
-                    headers={"Authorization": f"Bearer {sup_tok}"},
-                )
-                if resp.status_code != 200:
-                    return []
-                for st in resp.json():
-                    eid = str(st.get("entity_id") or "")
-                    if not eid.startswith("media_player.") or st.get("state") == "unavailable":
-                        continue
-                    attrs = st.get("attributes") or {}
-                    if _is_virtual_ha_player(eid, attrs) and not include_virtual:
-                        continue
-                    out.append(HandoffTargetInfo(
-                        target_id=eid, name=str(attrs.get("friendly_name") or eid),
-                        protocol=HandoffProtocol.HOME_ASSISTANT,
-                        device_type=str(attrs.get("device_class") or "speaker"),
-                        model=str(st.get("state") or "ready"), room=str(attrs.get("area_name") or ""),
-                        host=str(attrs.get("host") or attrs.get("ip_address") or ""), entity_id=eid,
-                        supports_video=bool(attrs.get("supported_features", 0)), supports_audio=True,
-                    ))
-        except (httpx.HTTPError, ValueError) as exc:
-            _LOGGER.debug("HA media_player scan skipped: %s", exc)
-        return out
+        return await collect_ha_players(self.state, include_virtual=include_virtual)
 
     async def discover_flat(
         self,
@@ -469,14 +441,29 @@ class HandoffHub:
                 proto = HandoffProtocol.DLNA_UPNP
             elif req.target_id.startswith("matter:"):
                 proto = HandoffProtocol.MATTER_CASTING
+            elif req.target_id.startswith("media_player."):
+                proto = HandoffProtocol.HOME_ASSISTANT
+            elif req.key:
+                proto = HandoffProtocol.FASERF_PEER
             else:
                 proto = HandoffProtocol.GOOGLE_CAST
 
-        if proto == HandoffProtocol.GOOGLE_CAST:
+        if proto == HandoffProtocol.HOME_ASSISTANT or req.target_id.startswith("media_player."):
+            ha_res = await dispatch_ha_control(self.state, req)
+            if ha_res.get("ok"):
+                return ha_res
+            pb_hub = getattr(self.state, "playback_hub", None)
+            if pb_hub is not None and hasattr(pb_hub, "broadcast_event"):
+                payload = {**req.model_dump(exclude_none=True), "target_device": req.target_id, "protocol": HandoffProtocol.HOME_ASSISTANT.value}
+                sent = await pb_hub.broadcast_event("remote_control", payload)
+                if sent > 0:
+                    return {"ok": True, "ws_broadcast_clients": sent, "target_id": req.target_id, "action": req.action, "key": req.key}
+            return ha_res
+        if proto == HandoffProtocol.GOOGLE_CAST and not req.key:
             return await self.google_extra.control(
                 req.target_id, req.action, position_ms=req.position_ms, volume=req.volume
             )
-        if proto == HandoffProtocol.DLNA_UPNP:
+        if proto == HandoffProtocol.DLNA_UPNP and not req.key:
             act = req.action.lower()
             dlna_simple = {"play": self.dlna.resume, "pause": self.dlna.pause, "stop": self.dlna.stop, "status": self.dlna.get_position_info}
             if act in dlna_simple:
@@ -485,12 +472,12 @@ class HandoffHub:
                 return await self.dlna.seek(req.target_id, req.position_ms)
             if act == "volume" and req.volume is not None:
                 return await self.dlna.set_volume(req.target_id, req.volume)
-        if proto == HandoffProtocol.MATTER_CASTING:
+        if proto == HandoffProtocol.MATTER_CASTING and not req.key:
             return await self.matter.media_playback_command(req.target_id, req.action, position_ms=req.position_ms or 0)
-        if proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.HOME_ASSISTANT, HandoffProtocol.SERVER_RELAY):
+        if proto in (HandoffProtocol.FASERF_PEER, HandoffProtocol.HOME_ASSISTANT, HandoffProtocol.SERVER_RELAY) or req.key:
             pb_hub = getattr(self.state, "playback_hub", None)
             if pb_hub is not None and hasattr(pb_hub, "broadcast_event"):
                 payload = {**req.model_dump(exclude_none=True), "target_device": req.target_id, "protocol": proto.value}
                 sent = await pb_hub.broadcast_event("remote_control", payload)
-                return {"ok": sent > 0, "ws_broadcast_clients": sent, "target_id": req.target_id, "action": req.action}
+                return {"ok": sent > 0, "ws_broadcast_clients": sent, "target_id": req.target_id, "action": req.action, "key": req.key}
         return {"ok": False, "error": f"Control unsupported for {proto.value}:{req.action}"}

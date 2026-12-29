@@ -21,6 +21,15 @@ sealed interface ServerHandoffEvent {
     data class ClipboardSynced(val entry: ClipboardEntry) : ServerHandoffEvent
     data class ProximitySuggested(val suggestion: ProximitySuggestion) : ServerHandoffEvent
     data class TogetherSynced(val state: TogetherRoomState) : ServerHandoffEvent
+    data class RemoteControlReceived(
+        val targetDeviceId: String,
+        val action: String,
+        val key: String? = null,
+        val deltaMs: Long? = null,
+        val positionMs: Long? = null,
+        val speed: Float? = null,
+        val volumeStep: Int? = null,
+    ) : ServerHandoffEvent
 }
 
 internal object ServerHandoffJsonParser {
@@ -80,6 +89,15 @@ internal object ServerHandoffJsonParser {
                 )
             }
             "together_sync" -> parseTogetherState(json.optJSONObject("room") ?: data)?.let { ServerHandoffEvent.TogetherSynced(it) }
+            "remote_control" -> ServerHandoffEvent.RemoteControlReceived(
+                targetDeviceId = data.optString("target_device", data.optString("target_id")).trim(),
+                action = data.optString("action").trim(),
+                key = data.optString("key").trim().takeIf { it.isNotEmpty() },
+                deltaMs = if (data.has("delta_ms") && !data.isNull("delta_ms")) data.optLong("delta_ms") else null,
+                positionMs = if (data.has("position_ms") && !data.isNull("position_ms")) data.optLong("position_ms") else null,
+                speed = if (data.has("speed") && !data.isNull("speed")) data.optDouble("speed").toFloat() else null,
+                volumeStep = if (data.has("volume_step") && !data.isNull("volume_step")) data.optInt("volume_step") else null,
+            )
             else -> null
         }
     }
@@ -177,24 +195,43 @@ internal object ServerHandoffJsonParser {
         return buildList {
             for (i in 0 until arr.length()) {
                 val o = arr.optJSONObject(i) ?: continue
+                val stateRaw = o.optString("state", "").trim().lowercase()
+                val active = o.optBoolean("active", true) &&
+                    stateRaw !in setOf("idle", "stopped", "dismissed", "off", "standby")
+                val title = o.optString("title").trim()
+                if (!active || title.isEmpty()) continue
+                val deviceId = o.optString("device_id").ifBlank { o.optString("source_device_id") }.trim()
+                if (deviceId.isEmpty()) continue
+                val rawDeviceName = o.optString("device_name").trim()
+                val deviceName = rawDeviceName.takeIf { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }.orEmpty()
+                val isPlaying = if (o.has("is_playing") && !o.isNull("is_playing")) {
+                    o.optBoolean("is_playing", false)
+                } else {
+                    stateRaw == "playing"
+                }
                 val kind = runCatching {
                     HandoffContentKind.valueOf(o.optString("kind", "MUSIC_AUDIO").uppercase())
                 }.getOrDefault(HandoffContentKind.MUSIC_AUDIO)
+                val updatedAtMs = o.optLong("updated_ts_ms", o.optLong("updated_at_ms", 0L))
                 add(
                     LiveActivityRecord(
                         activityId = o.optString("activity_id", o.optString("id", "act-$i")),
-                        deviceId = o.optString("device_id"),
-                        deviceName = o.optString("device_name", "Device"),
+                        deviceId = deviceId,
+                        deviceName = deviceName,
                         kind = kind,
-                        title = o.optString("title"),
+                        title = title,
                         subtitle = o.optString("subtitle"),
                         artworkUrl = o.optString("artwork_url").takeIf { it.isNotBlank() },
                         roomName = o.optString("room").takeIf { it.isNotBlank() },
-                        isPlaying = o.optBoolean("is_playing", true),
-                        positionMs = o.optLong("position_ms", 0L),
-                        durationMs = o.optLong("duration_ms", 0L),
-                        updatedAtMs = o.optLong("updated_at_ms", System.currentTimeMillis()),
+                        isPlaying = isPlaying,
+                        positionMs = o.optLong("position_ms", 0L).coerceAtLeast(0L),
+                        durationMs = o.optLong("duration_ms", 0L).coerceAtLeast(0L),
+                        updatedAtMs = updatedAtMs,
                         canPull = o.optBoolean("can_pull", true),
+                        deviceType = o.optString("device_type").trim().lowercase(),
+                        appId = o.optString("app_id").trim(),
+                        appLabel = o.optString("app_label").trim(),
+                        active = true,
                     ),
                 )
             }

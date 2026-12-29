@@ -5,6 +5,7 @@ import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.HandoffDeviceCategory
 import de.faserf.cast.handoff.HandoffProtocol
 import de.faserf.cast.handoff.HandoffTarget
+import de.faserf.cast.handoff.LiveActivityFreshnessPolicy
 import de.faserf.cast.handoff.LiveActivityRecord
 import de.faserf.cast.handoff.TogetherRoomState
 import de.faserf.cast.handoff.UniversalHandoffPayload
@@ -28,7 +29,7 @@ data class ActiveRemoteSession(
     val protocol: HandoffProtocol,
     val title: String,
     val subtitle: String = "",
-    val isPlaying: Boolean = true,
+    val isPlaying: Boolean = false,
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val volumePercent: Int = 75,
@@ -347,27 +348,57 @@ class DesktopHandoffBridge(
             }
         }
 
-        fun parseLiveActivities(arr: JSONArray?): List<LiveActivityRecord> {
+        fun parseLiveActivities(
+            arr: JSONArray?,
+            localDeviceId: String = "",
+            localDeviceName: String = "",
+            nowMs: Long = System.currentTimeMillis(),
+        ): List<LiveActivityRecord> {
             if (arr == null) return emptyList()
             return buildList {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
+                    val rawDeviceId = o.optString("device_id", "")
+                    val rawDeviceName = o.optString("device_name", "")
+                    if ((localDeviceId.isNotBlank() || localDeviceName.isNotBlank()) &&
+                        LiveActivityFreshnessPolicy.isSelfDevice(rawDeviceId, rawDeviceName, localDeviceId, localDeviceName)
+                    ) {
+                        continue
+                    }
+                    val active = o.optBoolean("active", true)
+                    if (!active) continue
+                    val rawState = o.optString("state").takeIf { it.isNotBlank() }
+                    if (rawState != null && LiveActivityFreshnessPolicy.isInactiveState(rawState)) continue
+                    val isPlaying = o.optBoolean("is_playing", false)
+                    val updatedAtMs = o.optLong("updated_at_ms", 0L)
+                    if (!LiveActivityFreshnessPolicy.isFreshRemoteSession(isPlaying, rawState, updatedAtMs, nowMs)) {
+                        continue
+                    }
                     val kind = runCatching { HandoffContentKind.valueOf(o.optString("kind").uppercase()) }
                         .getOrDefault(HandoffContentKind.MUSIC_AUDIO)
+                    val cleanDeviceName = LiveActivityFreshnessPolicy.sanitizeDeviceName(rawDeviceName, "Remote")
+                    val cleanAppLabel = LiveActivityFreshnessPolicy.sanitizeAppLabel(
+                        o.optString("app_label").ifBlank { o.optString("app_name") },
+                        cleanDeviceName,
+                    )
                     add(
                         LiveActivityRecord(
                             activityId = o.optString("activity_id", "act-$i"),
-                            deviceId = o.optString("device_id", ""),
-                            deviceName = o.optString("device_name", "Device"),
+                            deviceId = rawDeviceId,
+                            deviceName = cleanDeviceName,
                             kind = kind,
                             title = o.optString("title", "Activity"),
                             subtitle = o.optString("subtitle", ""),
                             artworkUrl = o.optString("artwork_url").takeIf { it.isNotBlank() },
                             roomName = o.optString("room").takeIf { it.isNotBlank() },
-                            isPlaying = o.optBoolean("is_playing", true),
+                            isPlaying = isPlaying,
                             positionMs = o.optLong("position_ms", 0L),
                             durationMs = o.optLong("duration_ms", 0L),
-                            updatedAtMs = o.optLong("updated_at_ms", 0L),
+                            updatedAtMs = updatedAtMs,
+                            deviceType = o.optString("device_type", ""),
+                            appId = o.optString("app_id", ""),
+                            appLabel = cleanAppLabel,
+                            active = true,
                         ),
                     )
                 }

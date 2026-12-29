@@ -271,6 +271,7 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
                         artist = enriched.artist,
                         album = enriched.album,
                         durationMs = enriched.durationMs,
+                        trackUri = enriched.uri,
                     )
                     val url = resolved?.url?.takeIf { it.isNotBlank() }
                         ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }

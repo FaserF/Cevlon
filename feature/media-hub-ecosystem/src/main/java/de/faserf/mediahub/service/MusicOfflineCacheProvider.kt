@@ -82,11 +82,36 @@ object MusicOfflineCacheProvider {
         context: Context,
         upstream: DataSource.Factory,
     ): DataSource.Factory {
-        val simpleCache = getOrCreateCache(context)
-        return CacheDataSource.Factory()
+        val appCtx = context.applicationContext
+        val simpleCache = getOrCreateCache(appCtx)
+        val localFactory = androidx.media3.datasource.DefaultDataSource.Factory(appCtx, upstream)
+        val cachedHttpFactory = CacheDataSource.Factory()
             .setCache(simpleCache)
             .setUpstreamDataSourceFactory(upstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+        return DataSource.Factory {
+            val httpDs = cachedHttpFactory.createDataSource()
+            val localDs = localFactory.createDataSource()
+            object : DataSource {
+                private var delegate: DataSource = httpDs
+                override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {
+                    httpDs.addTransferListener(transferListener)
+                    localDs.addTransferListener(transferListener)
+                }
+                override fun open(dataSpec: androidx.media3.datasource.DataSpec): Long {
+                    val scheme = dataSpec.uri.scheme?.lowercase().orEmpty()
+                    delegate = if (scheme == "http" || scheme == "https") httpDs else localDs
+                    return delegate.open(dataSpec)
+                }
+                override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+                    delegate.read(buffer, offset, length)
+                override fun getUri(): android.net.Uri? = delegate.uri
+                override fun getResponseHeaders(): Map<String, List<String>> = delegate.responseHeaders
+                override fun close() {
+                    delegate.close()
+                }
+            }
+        }
     }
 
     fun release() {

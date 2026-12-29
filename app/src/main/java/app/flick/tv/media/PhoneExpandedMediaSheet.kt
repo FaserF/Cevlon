@@ -65,8 +65,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -102,10 +103,20 @@ fun PhoneExpandedMediaSheet(
     onOpenHandoff: () -> Unit,
     onPullHere: () -> Unit,
     onDismiss: () -> Unit,
+    onRemoteKey: (String) -> Unit = { TvRemoteSessionCoordinator.sendRemoteKey(it) },
+    onMute: () -> Unit = { TvRemoteSessionCoordinator.sendMediaCommand("mute") },
+    onOpenRemoteApp: () -> Unit = { TvRemoteSessionCoordinator.sendMediaCommand("open_active_app") },
     resolvedArtwork: ResolvedMediaArtwork? = null,
 ) {
     val cs = MaterialTheme.colorScheme
+    val haptics = LocalHapticFeedback.current
     val isRemoteTv = active.targetDeviceKind == TargetDeviceKind.TV
+    val hapticClick: (() -> Unit) -> () -> Unit = { action ->
+        {
+            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            action()
+        }
+    }
     var showDpad by remember(active.targetDeviceId, active.controlKind) {
         mutableStateOf(active.controlKind == MediaControlKind.TV_REMOTE_GENERIC || (isRemoteTv && active.durationMs == 0L))
     }
@@ -145,7 +156,12 @@ fun PhoneExpandedMediaSheet(
                             ) {
                                 Icon(icon, null, tint = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                 Text(
-                                    text = listOf(item.targetDeviceName, item.appLabel).filter { it.isNotBlank() }.joinToString(" · "),
+                                    text = listOf(item.targetDeviceName, item.appLabel)
+                                        .map { it.trim() }
+                                        .filter { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }
+                                        .distinctBy { it.lowercase() }
+                                        .joinToString(" · ")
+                                        .ifBlank { "TV" },
                                     fontSize = 12.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                                     color = if (selected) cs.onPrimaryContainer else cs.onSurface,
@@ -191,23 +207,29 @@ fun PhoneExpandedMediaSheet(
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
+                    val headerTitle = active.title.ifBlank { active.targetDeviceName.ifBlank { active.appLabel.ifBlank { "Now Playing" } } }
+                    val headerSubtitle = if (active.title.isBlank()) {
+                        active.subtitle.ifBlank { "Ready · Controls & Handoff" }
+                    } else {
+                        active.subtitle.ifBlank { active.sourceLabel }
+                    }
                     Text(
-                        text = active.title.ifBlank { active.appLabel.ifBlank { "Now Playing" } },
+                        text = headerTitle,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = active.subtitle.ifBlank { active.sourceLabel },
+                        text = headerSubtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                IconButton(onClick = {
-                    if (isRemoteTv) TvRemoteSessionCoordinator.sendMediaCommand("open_active_app")
+                IconButton(onClick = hapticClick {
+                    if (isRemoteTv) onOpenRemoteApp()
                     else RemoteMediaSessionRepository.openExpandedTarget(ecosystem, active)
                     onDismiss()
                 }) {
@@ -298,10 +320,10 @@ fun PhoneExpandedMediaSheet(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    IconButton(onClick = { onVolumeStep(-1) }) { Icon(Icons.AutoMirrored.Rounded.VolumeDown, "Volume down") }
-                    IconButton(onClick = { TvRemoteSessionCoordinator.sendMediaCommand("mute") }) { Icon(Icons.AutoMirrored.Rounded.VolumeMute, "Mute") }
-                    IconButton(onClick = { onVolumeStep(1) }) { Icon(Icons.AutoMirrored.Rounded.VolumeUp, "Volume up") }
-                    TextButton(onClick = { showDpad = !showDpad }) {
+                    IconButton(onClick = hapticClick { onVolumeStep(-1) }) { Icon(Icons.AutoMirrored.Rounded.VolumeDown, "Volume down") }
+                    IconButton(onClick = hapticClick(onMute)) { Icon(Icons.AutoMirrored.Rounded.VolumeMute, "Mute") }
+                    IconButton(onClick = hapticClick { onVolumeStep(1) }) { Icon(Icons.AutoMirrored.Rounded.VolumeUp, "Volume up") }
+                    TextButton(onClick = hapticClick { showDpad = !showDpad }) {
                         Icon(Icons.Rounded.SettingsRemote, null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(if (showDpad) "Hide D-pad" else "TV D-pad")
@@ -310,7 +332,7 @@ fun PhoneExpandedMediaSheet(
             }
 
             AnimatedVisibility(visible = showDpad) {
-                TvMiniDpadBlock()
+                TvMiniDpadBlock(onRemoteKey = { key -> hapticClick { onRemoteKey(key) }() })
             }
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -351,7 +373,7 @@ private fun BigPlayPauseButton(isPlaying: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun TvMiniDpadBlock() {
+private fun TvMiniDpadBlock(onRemoteKey: (String) -> Unit) {
     val cs = MaterialTheme.colorScheme
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -363,17 +385,17 @@ private fun TvMiniDpadBlock() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("DPAD_UP") }) { Icon(Icons.Rounded.KeyboardArrowUp, "Up") }
+            IconButton(onClick = { onRemoteKey("DPAD_UP") }) { Icon(Icons.Rounded.KeyboardArrowUp, "Up") }
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("DPAD_LEFT") }) { Icon(Icons.Rounded.KeyboardArrowLeft, "Left") }
-                FilledTonalButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("DPAD_CENTER") }) { Text("OK") }
-                IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("DPAD_RIGHT") }) { Icon(Icons.Rounded.KeyboardArrowRight, "Right") }
+                IconButton(onClick = { onRemoteKey("DPAD_LEFT") }) { Icon(Icons.Rounded.KeyboardArrowLeft, "Left") }
+                FilledTonalButton(onClick = { onRemoteKey("DPAD_CENTER") }) { Text("OK") }
+                IconButton(onClick = { onRemoteKey("DPAD_RIGHT") }) { Icon(Icons.Rounded.KeyboardArrowRight, "Right") }
             }
-            IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("DPAD_DOWN") }) { Icon(Icons.Rounded.KeyboardArrowDown, "Down") }
+            IconButton(onClick = { onRemoteKey("DPAD_DOWN") }) { Icon(Icons.Rounded.KeyboardArrowDown, "Down") }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("BACK") }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("HOME") }) { Icon(Icons.Rounded.Home, "Home") }
-                IconButton(onClick = { TvRemoteSessionCoordinator.sendRemoteKey("MENU") }) { Icon(Icons.Rounded.Menu, "Menu") }
+                IconButton(onClick = { onRemoteKey("BACK") }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
+                IconButton(onClick = { onRemoteKey("HOME") }) { Icon(Icons.Rounded.Home, "Home") }
+                IconButton(onClick = { onRemoteKey("MENU") }) { Icon(Icons.Rounded.Menu, "Menu") }
             }
         }
     }

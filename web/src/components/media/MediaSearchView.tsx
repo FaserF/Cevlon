@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Search, Play, Plus, Clock, X } from "lucide-react";
+import { Link2, Search, Play, Plus, Clock, X } from "lucide-react";
+import { isSupportedMusicDeepLink } from "../../media/deepLink";
 import { searchMediaCatalog } from "../../media/mediaHubApi";
 import { useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { MediaTrack } from "../../media/mediaTypes";
+import { DeepLinkPreviewModal } from "./DeepLinkPreviewModal";
 
 const ITEM_TYPES = ["all", "track", "album", "artist", "playlist"] as const;
 
@@ -14,39 +16,70 @@ export function MediaSearchView({ onOpenCollection }: { onOpenCollection: (item:
   const [sources, setSources] = useState<string[]>([]);
   const [items, setItems] = useState<MediaTrack[]>([]);
   const [searching, setSearching] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const trimmedQuery = query.trim();
+  const isDeepLinkQuery = isSupportedMusicDeepLink(trimmedQuery);
 
   useEffect(() => {
-    const trimmed = query.trim();
-    if (!trimmed) {
+    if (!trimmedQuery || isDeepLinkQuery) {
       setItems([]);
+      setSearching(false);
       return;
     }
     const timer = window.setTimeout(() => {
       setSearching(true);
-      void searchMediaCatalog(trimmed, { itemType, source })
+      void searchMediaCatalog(trimmedQuery, { itemType, source })
         .then((res) => {
           setItems(res.items ?? []);
           setSources(res.sources ?? []);
-          mp.recordSearch(trimmed);
+          mp.recordSearch(trimmedQuery);
         })
         .catch(() => setItems([]))
         .finally(() => setSearching(false));
     }, 320);
     return () => window.clearTimeout(timer);
-  }, [query, itemType, source]);
+  }, [trimmedQuery, isDeepLinkQuery, itemType, source]);
 
   return (
     <div className="space-y-4">
-      <div className="relative">
+      <form
+        className="relative"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (isDeepLinkQuery) setPreviewUrl(trimmedQuery);
+        }}
+      >
         <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-text-muted" />
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search tracks, albums, artists, playlists..."
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData("text")?.trim() ?? "";
+            if (isSupportedMusicDeepLink(pasted)) {
+              setPreviewUrl(pasted);
+            }
+          }}
+          placeholder="Search tracks or paste Spotify / YT Music link..."
           className="w-full rounded-xl border border-border bg-surface-2/70 py-2 pl-9 pr-3 text-sm text-text placeholder-text-subtle focus:border-ok focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
         />
-      </div>
+      </form>
+
+      {isDeepLinkQuery && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-ok/40 bg-ok-soft px-3 py-2.5 text-xs">
+          <div className="flex min-w-0 items-center gap-2 text-ok">
+            <Link2 className="h-4 w-4 shrink-0" />
+            <span className="truncate font-medium">Music link detected — preview without auto-playing</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setPreviewUrl(trimmedQuery)}
+            className="rounded-full bg-ok px-3 py-1 font-semibold text-on-accent"
+          >
+            Preview Link
+          </button>
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-1.5 text-xs">
         {ITEM_TYPES.map((t) => (
@@ -113,6 +146,7 @@ export function MediaSearchView({ onOpenCollection }: { onOpenCollection: (item:
           </div>
         ))}
       </div>
+      <DeepLinkPreviewModal rawUrl={previewUrl} onClose={() => setPreviewUrl(null)} />
     </div>
   );
 }

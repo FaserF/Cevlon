@@ -10,12 +10,59 @@ import type {
   UniversalHandoffPayload,
 } from "./handoffTypes";
 
+export const STALE_PAUSED_REMOTE_MS = 600_000;
+
 function asRecord(val: unknown): Record<string, unknown> {
   return val && typeof val === "object" ? (val as Record<string, unknown>) : {};
 }
 
 function asStr(val: unknown, fallback = ""): string {
   return typeof val === "string" ? val : fallback;
+}
+
+function asTimestampMs(val: unknown): number | undefined {
+  return typeof val === "number" && Number.isFinite(val) && val > 0 ? val : undefined;
+}
+
+function isPausedStateObject(state?: Record<string, unknown> | null): boolean {
+  if (!state) return false;
+  if (state.is_playing === true || state.state === "playing" || state.playback_state === "playing") return false;
+  if (state.is_playing === false || state.isPlaying === false) return true;
+  const label = asStr(state.state || state.playback_state || state.status).toLowerCase();
+  return label === "paused" || label === "stopped" || label === "idle";
+}
+
+export function isStalePausedActivity(act: LiveActivityRecord, nowMs = Date.now()): boolean {
+  if (!isPausedStateObject(act.state)) return false;
+  const ts = asTimestampMs(act.updated_at) ?? asTimestampMs(act.state?.updated_ts_ms) ?? asTimestampMs(act.state?.updated_at);
+  return ts !== undefined && nowMs - ts > STALE_PAUSED_REMOTE_MS;
+}
+
+export function isStalePausedTarget(target: HandoffTargetInfo, nowMs = Date.now()): boolean {
+  const state = target.active_state;
+  if (!isPausedStateObject(state)) return false;
+  const ts =
+    asTimestampMs(state?.updated_ts_ms) ??
+    asTimestampMs(state?.updated_at) ??
+    asTimestampMs(state?.paused_at_ms) ??
+    asTimestampMs(state?.paused_ts_ms) ??
+    asTimestampMs(state?.ts_ms);
+  return ts !== undefined && nowMs - ts > STALE_PAUSED_REMOTE_MS;
+}
+
+/** Joins non-empty segments with `" · "` while dropping duplicate values (prevents `"Device · Device"`). */
+export function dedupeDotJoin(...parts: Array<string | null | undefined>): string {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of parts) {
+    const clean = (part ?? "").trim();
+    if (!clean) continue;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(clean);
+  }
+  return out.join(" · ");
 }
 
 export function normalizeHandoffTarget(raw: unknown): HandoffTargetInfo | null {
@@ -66,11 +113,33 @@ export function normalizeHandoffTarget(raw: unknown): HandoffTargetInfo | null {
     "faserf_peer") as HandoffProtocol;
 
   const activeStateVal = obj.active_state;
-  const activeStateObj =
+  const rawActiveStateObj =
     activeStateVal && typeof activeStateVal === "object" ? (activeStateVal as Record<string, unknown>) : null;
+  const outerTs =
+    asTimestampMs(obj.active_updated_ts_ms) ??
+    asTimestampMs(obj.updated_ts_ms) ??
+    asTimestampMs(obj.updated_at);
+  const activeStateObj = rawActiveStateObj
+    ? {
+        ...rawActiveStateObj,
+        is_playing:
+          typeof rawActiveStateObj.is_playing === "boolean"
+            ? rawActiveStateObj.is_playing
+            : rawActiveStateObj.state === "playing",
+        ...(outerTs !== undefined && asTimestampMs(rawActiveStateObj.updated_ts_ms) === undefined
+          ? { updated_ts_ms: outerTs }
+          : {}),
+      }
+    : activeStateVal === "playing" || activeStateVal === "paused"
+      ? {
+          state: activeStateVal,
+          is_playing: activeStateVal === "playing",
+          ...(outerTs !== undefined ? { updated_ts_ms: outerTs } : {}),
+        }
+      : null;
   const activeTitle =
     asStr(obj.active_title) ||
-    (activeStateObj ? asStr(activeStateObj.title) : "") ||
+    (rawActiveStateObj ? asStr(rawActiveStateObj.title) : "") ||
     (activeStateVal === "playing" ? asStr(obj.active_app) : "");
 
   return {
@@ -183,7 +252,7 @@ export function normalizeApprovalRequest(raw: unknown): HandoffApprovalRequest |
         title: (trackObj ? asStr(trackObj.title) : "") || asStr(obj.title) || "Incoming Handoff",
         subtitle: trackObj ? asStr(trackObj.artist) || undefined : undefined,
         position_ms: typeof obj.position_ms === "number" ? obj.position_ms : 0,
-        is_playing: typeof obj.is_playing === "boolean" ? obj.is_playing : true,
+        is_playing: typeof obj.is_playing === "boolean" ? obj.is_playing : obj.state === "playing",
       };
 
   const trustZone: TrustZone = obj.trust_zone === "home_lan" ? "home_lan" : "remote_wan";

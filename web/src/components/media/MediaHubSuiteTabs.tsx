@@ -21,6 +21,8 @@ import { ConnectedAccountsHub } from "./ConnectedAccountsHub";
 import { ProviderVaultPanel } from "./ProviderVaultPanel";
 import { ProviderLoginModal } from "./ProviderLoginModal";
 import { MediaContextMenuModal } from "./MediaContextMenuModal";
+import { DeepLinkPreviewModal } from "./DeepLinkPreviewModal";
+import { isSupportedMusicDeepLink } from "../../media/deepLink";
 import { handleTablistKeyDown } from "../../lib/useDialogA11y";
 
 // Unified Super-Media-Hub primary tabs + seamless secondary views (zero truncated labels)
@@ -61,6 +63,7 @@ export function MediaHubSuiteTabs({
   const [loginOpen, setLoginOpen] = useState(false);
   const [focusProvider, setFocusProvider] = useState<AccountProviderId | null>(null);
   const [accountsStatus, setAccountsStatus] = useState<AccountsHubStatus | null>(null);
+  const [deepLinkUrl, setDeepLinkUrl] = useState<string | null>(null);
 
   useEffect(() => {
     void fetchAccountsHubStatus().then(setAccountsStatus).catch(() => undefined);
@@ -72,6 +75,10 @@ export function MediaHubSuiteTabs({
       setFocusProvider(connect);
       setInternalTab("accounts");
       onTabChange?.("accounts");
+    }
+    const rawDeepLink = (hashParams.get("deeplink") ?? params.get("deeplink") ?? "").trim();
+    if (rawDeepLink && isSupportedMusicDeepLink(rawDeepLink)) {
+      setDeepLinkUrl(rawDeepLink);
     }
   }, [onTabChange]);
 
@@ -272,6 +279,7 @@ export function MediaHubSuiteTabs({
         onClose={() => setContextItem(null)}
         onPlayFromStart={(item) => void mp.playTrack(item)}
       />
+      <DeepLinkPreviewModal rawUrl={deepLinkUrl} onClose={() => setDeepLinkUrl(null)} />
     </section>
   );
 }

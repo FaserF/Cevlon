@@ -74,10 +74,17 @@ class HandoffLiveActivityPublisher(
             MediaControlKind.LIVE_TV -> "live_tv"
             MediaControlKind.TV_REMOTE_GENERIC -> "virtual_app"
         }
+        val fallbackModel = android.os.Build.MODEL.orEmpty().trim()
+            .takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+        val resolvedName = cfg.deviceName.trim()
+            .takeIf { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }
+            ?: fallbackModel
+            ?: if (isTvDevice) "Android TV" else "Phone"
         val payload = JSONObject()
             .put("activity_id", "media:${cfg.deviceId}")
+            .put("source_device_id", cfg.deviceId)
             .put("device_id", cfg.deviceId)
-            .put("device_name", cfg.deviceName.ifBlank { if (isTvDevice) "Android TV" else "Android" })
+            .put("device_name", resolvedName)
             .put("device_type", if (isTvDevice) "tv" else "phone")
             .put("kind", kindStr)
             .put("app_id", env.packageName.ifBlank { "de.fabiseitz.launcher" })
@@ -89,10 +96,10 @@ class HandoffLiveActivityPublisher(
             .put("artwork_url", env.artworkUrl)
             .put("position_ms", env.positionMs.coerceAtLeast(0L))
             .put("duration_ms", env.durationMs.coerceAtLeast(0L))
-            .put("is_playing", env.isPlaying)
+            .put("is_playing", env.isActive && env.isPlaying)
             .put("active", env.isActive)
             .put("state", if (!env.isActive) "idle" else if (env.isPlaying) "playing" else "paused")
-            .put("updated_at_ms", now)
+            .put("updated_ts_ms", now)
         runCatching { serverClient.postLiveActivity(payload) }
             .onFailure { FaserfLogger.d(TAG, "postLiveActivity skipped: ${it.message}") }
     }

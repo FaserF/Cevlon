@@ -90,4 +90,7 @@ data class NativePlayerUiState(
     val activeTrackBookmarks: List<AudioBookmark> = emptyList(),
     val localStatsSummary: LocalStatsSummary = LocalStatsSummary(),
     val beatEnergy: Float = 0f,
+    val pendingDeepLinkUrl: String? = null,
+    val pendingDeepLinkPreview: de.faserf.mediahub.deeplink.MusicDeepLinkPreview? = null,
+    val isResolvingDeepLink: Boolean = false,
 )

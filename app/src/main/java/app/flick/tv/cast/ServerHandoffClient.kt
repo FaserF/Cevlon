@@ -146,7 +146,15 @@ class ServerHandoffClient(
         return postJsonResult("/api/v1/handoff/pull", body)
     }
 
-    suspend fun sendControl(targetId: String, action: String, value: Any? = null): Boolean {
+    suspend fun sendControl(
+        targetId: String,
+        action: String,
+        value: Any? = null,
+        key: String? = null,
+        deltaMs: Long? = null,
+        speed: Float? = null,
+        volumeStep: Int? = null,
+    ): Boolean {
         val body = JSONObject()
             .put("target_id", targetId)
             .put("action", action)
@@ -156,6 +164,10 @@ class ServerHandoffClient(
                     "volume" -> (value as? Number)?.toDouble()?.let { put("volume", it.coerceIn(0.0, 1.0)) }
                     else -> value?.let { put("value", it) }
                 }
+                if (!key.isNullOrBlank()) put("key", key)
+                if (deltaMs != null) put("delta_ms", deltaMs)
+                if (speed != null) put("speed", speed.toDouble())
+                if (volumeStep != null) put("volume_step", volumeStep)
             }
         return postJsonResult("/api/v1/handoff/control", body).isSuccess
     }

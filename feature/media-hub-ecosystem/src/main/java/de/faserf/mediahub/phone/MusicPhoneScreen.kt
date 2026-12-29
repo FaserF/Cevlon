@@ -438,6 +438,11 @@ fun MusicPhoneScreen(
             }
         }
         if (showToolsSheet) MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
+        MusicDeepLinkPreviewDialog(
+            controller = controller,
+            onOpenPlayer = { expandedPlayer = true },
+            onOpenTogether = { expandedPlayer = true },
+        )
         if (showCastPicker) {
             Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp), contentAlignment = Alignment.Center) {
                 MusicCastPickerDialog(controller.castBridge, onSelectPeer = { controller.castCurrentQueueTo(it) }, onDismiss = { showCastPicker = false })

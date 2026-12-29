@@ -7,7 +7,7 @@ import time
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HandoffContentKind(StrEnum):
@@ -331,6 +331,10 @@ class HandoffControlRequest(BaseModel):
     to_index: int | None = Field(default=None, ge=0)
     shuffle: bool | None = None
     repeat_mode: str = Field(default="", max_length=16)
+    key: str | None = Field(default=None, max_length=64)
+    delta_ms: int | None = None
+    speed: float | None = Field(default=None, ge=0.25, le=4.0)
+    volume_step: int | None = None
     extra: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -364,12 +368,45 @@ class LiveActivityRecord(BaseModel):
     title: str = Field(default="", max_length=256)
     subtitle: str = Field(default="", max_length=256)
     source_device_id: str = Field(default="", max_length=128)
+    device_id: str = Field(default="", max_length=128)
+    device_name: str = Field(default="", max_length=128)
+    device_type: str = Field(default="", max_length=32)
+    app_id: str = Field(default="", max_length=128)
+    app_label: str = Field(default="", max_length=128)
+    item_id: str = Field(default="", max_length=256)
+    stream_url: str = Field(default="", max_length=2048)
+    artwork_url: str = Field(default="", max_length=2048)
+    room: str = Field(default="", max_length=128)
+    position_ms: int = Field(default=0, ge=0)
+    duration_ms: int = Field(default=0, ge=0)
+    is_playing: bool | None = Field(default=None)
+    active: bool = Field(default=True)
     progress: float | None = Field(default=None, ge=0.0, le=1.0)
     eta_seconds: int | None = Field(default=None, ge=0)
     state: str = Field(default="active", max_length=32)
     action_route: str = Field(default="", max_length=512)
     metadata: dict[str, Any] = Field(default_factory=dict)
     updated_ts_ms: int = Field(default_factory=lambda: int(time.time() * 1000))
+
+    @model_validator(mode="after")
+    def _sync_device_and_playback_state(self) -> LiveActivityRecord:
+        if not self.device_id and self.source_device_id:
+            self.device_id = self.source_device_id
+        elif not self.source_device_id and self.device_id:
+            self.source_device_id = self.device_id
+        state_low = self.state.strip().lower()
+        if not self.active or state_low in ("idle", "stopped", "dismissed", "off", "standby"):
+            self.active = False
+            self.is_playing = False
+            if state_low not in ("idle", "stopped", "dismissed", "off", "standby"):
+                self.state = "idle"
+        elif self.is_playing is None:
+            self.is_playing = state_low == "playing"
+        elif not self.is_playing and state_low in ("playing", "active", ""):
+            self.state = "paused"
+        elif self.is_playing and state_low in ("paused", "active", ""):
+            self.state = "playing"
+        return self
 
 
 class ClipboardEntry(BaseModel):

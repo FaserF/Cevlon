@@ -171,9 +171,10 @@ fun DiscoverTab(
         ?: nextUp.firstOrNull()?.primary
         ?: recommendations.firstOrNull()
 
+    val bottomInset = de.faserf.designsystem.components.LocalBottomBarInsetDp.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 28.dp),
+        contentPadding = PaddingValues(bottom = bottomInset + 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         if (headerContent != null) {

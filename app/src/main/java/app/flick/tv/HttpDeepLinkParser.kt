@@ -19,7 +19,7 @@ internal data class ParsedHttpDeepLink(
  */
 internal object HttpDeepLinkParser {
     private val URL_EXTRACT_REGEX = Regex(
-        """\b(?:https?|faserf-app|cevlon|smarthome-launcher)://[^\s<>"]+""",
+        """\b(?:(?:https?|faserf-app|cevlon|smarthome-launcher)://[^\s<>"]+|spotify:[A-Za-z0-9:_-]+)""",
         RegexOption.IGNORE_CASE,
     )
     private val TRAILING_PUNCT = charArrayOf('.', ',', ';', ')', ']', '>', '!', '?', '\'', '"')
@@ -45,7 +45,9 @@ internal object HttpDeepLinkParser {
             h == "instagram.com" || h == "m.instagram.com" ||
                 h == "tiktok.com" || h == "m.tiktok.com" || h == "vm.tiktok.com" || h == "vt.tiktok.com" -> "shorts"
             h == "youtube.com" || h == "m.youtube.com" || h == "youtu.be" -> "video"
-            h == "music.youtube.com" || h == "open.spotify.com" -> "music"
+            h == "music.youtube.com" || h == "open.spotify.com" || h == "play.spotify.com" ||
+                h == "spotify.com" || h == "spotify.link" || h == "spoti.fi" ||
+                h == "spotify.app.link" || h == "link.tospotify.com" -> "music"
             h == "t.me" || h == "wa.me" -> "messaging_hub"
             h == "imdb.com" || h == "themoviedb.org" -> "cinema"
             privateBaseHost.isNotBlank() && (h == privateBaseHost || h.endsWith(".$privateBaseHost")) -> {
@@ -97,11 +99,13 @@ internal object HttpDeepLinkParser {
         }?.takeIf { it.isNotBlank() }
 
         val trackId = when (host) {
-            "open.spotify.com" -> {
-                val idx = segs.indexOfFirst { it in setOf("track", "album", "playlist", "episode") }
-                if (idx >= 0) segs.getOrNull(idx + 1) else null
+            "open.spotify.com", "play.spotify.com", "spotify.com" -> {
+                val eff = if (segs.firstOrNull()?.matches(Regex("""intl-[a-z]{2}""", RegexOption.IGNORE_CASE)) == true) segs.drop(1) else segs
+                val idx = eff.indexOfFirst { it in setOf("track", "album", "playlist", "episode", "artist", "show", "jam", "socialsession", "blend") }
+                if (idx >= 0) eff.getOrNull(idx + 1) ?: eff.lastOrNull() else null
             }
-            "music.youtube.com" -> query["v"] ?: query["list"]
+            "spotify.link", "spoti.fi", "spotify.app.link", "link.tospotify.com" -> segs.firstOrNull()
+            "music.youtube.com" -> query["v"] ?: query["list"] ?: if (segs.firstOrNull()?.lowercase() in setOf("browse", "channel", "podcast")) segs.getOrNull(1) else null
             else -> null
         }?.takeIf { it.isNotBlank() }
 

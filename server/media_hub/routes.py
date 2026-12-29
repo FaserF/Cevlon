@@ -31,6 +31,7 @@ from .routes_accounts import build_accounts_router
 from .routes_backups import build_backups_router
 from .routes_cast import build_cast_router
 from .routes_connect import build_connect_router
+from .routes_deeplinks import build_deeplinks_router
 from .routes_device_mesh import build_device_mesh_router
 from .routes_ecosystem import build_ecosystem_router
 from .routes_handoff import build_handoff_router
@@ -98,6 +99,7 @@ def build_router(state: Any) -> APIRouter:
     router.include_router(build_nexscore_router(state, _get_user))
     router.include_router(build_windows_remote_router(state, _get_user))
     router.include_router(build_connect_router(state, _get_user))
+    router.include_router(build_deeplinks_router(state, _get_user))
     router.include_router(build_device_mesh_router(state, _get_user))
     router.include_router(build_shared_sessions_router(state, _get_user))
     router.include_router(build_system_info_router(state, _get_user))

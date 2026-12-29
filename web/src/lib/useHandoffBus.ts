@@ -13,6 +13,7 @@ import {
   saveProximityRule,
 } from "./handoffApi";
 import {
+  isStalePausedActivity,
   normalizeApprovalRequest,
   normalizeClipboardEntry,
   normalizeHandoffTarget,
@@ -228,9 +229,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         }
       } else if (type === "activity_snapshot") {
         if (Array.isArray(msg.activities)) {
-          setLiveActivities(
-            msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null),
-          );
+          setLiveActivities(msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null && !isStalePausedActivity(x)));
         }
         const rawDevices = Array.isArray(msg.targets)
           ? msg.targets
@@ -245,9 +244,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
         }
       } else if (type === "live_activities") {
         if (Array.isArray(msg.activities)) {
-          setLiveActivities(
-            msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null),
-          );
+          setLiveActivities(msg.activities.map(normalizeLiveActivity).filter((x): x is LiveActivityRecord => x !== null && !isStalePausedActivity(x)));
         }
       } else if (type === "clipboard_sync") {
         const rawList = Array.isArray(msg.entries) ? msg.entries : msg.entry ? [msg.entry] : [];
@@ -425,7 +422,7 @@ export function useHandoffBus(options: UseHandoffBusOptions) {
           target_name: params.targetName,
           protocol: (res.protocol_used as HandoffProtocol) || params.forcedProtocol || params.protocol,
           payload: params.payload,
-          is_playing: params.payload.is_playing ?? true,
+          is_playing: params.payload.is_playing === true,
           position_ms: params.payload.position_ms ?? 0,
           duration_ms: params.payload.duration_ms ?? 240000,
           volume: params.payload.volume ?? 0.7,

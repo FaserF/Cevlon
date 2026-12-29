@@ -36,11 +36,11 @@ object PhoneGestureArbitrator {
 
     private val HIGH_SPEC = PhoneGestureSpec(
         minSlopDp = 12f,
-        verticalDomRatio = 1.55f,
+        verticalDomRatio = 1.15f,
         horizontalLockRatio = 0.95f,
-        swipeDownDistanceDp = 72f,
-        swipeDownFlickDpPerSec = 520f,
-        swipeDownMinFlickDistanceDp = 36f,
+        swipeDownDistanceDp = 64f,
+        swipeDownFlickDpPerSec = 420f,
+        swipeDownMinFlickDistanceDp = 30f,
         drawerFlickDpPerSec = 220f,
         twoFingerDownDp = 38f,
         dockQuickSwitchDp = 44f,
@@ -50,11 +50,11 @@ object PhoneGestureArbitrator {
 
     private val BALANCED_SPEC = PhoneGestureSpec(
         minSlopDp = 16f,
-        verticalDomRatio = 1.80f,
+        verticalDomRatio = 1.30f,
         horizontalLockRatio = 0.90f,
-        swipeDownDistanceDp = 96f,
-        swipeDownFlickDpPerSec = 680f,
-        swipeDownMinFlickDistanceDp = 48f,
+        swipeDownDistanceDp = 76f,
+        swipeDownFlickDpPerSec = 520f,
+        swipeDownMinFlickDistanceDp = 36f,
         drawerFlickDpPerSec = 260f,
         twoFingerDownDp = 48f,
         dockQuickSwitchDp = 52f,
@@ -64,11 +64,11 @@ object PhoneGestureArbitrator {
 
     private val LOW_SPEC = PhoneGestureSpec(
         minSlopDp = 22f,
-        verticalDomRatio = 2.15f,
+        verticalDomRatio = 1.65f,
         horizontalLockRatio = 0.80f,
-        swipeDownDistanceDp = 128f,
-        swipeDownFlickDpPerSec = 880f,
-        swipeDownMinFlickDistanceDp = 64f,
+        swipeDownDistanceDp = 104f,
+        swipeDownFlickDpPerSec = 700f,
+        swipeDownMinFlickDistanceDp = 50f,
         drawerFlickDpPerSec = 320f,
         twoFingerDownDp = 64f,
         dockQuickSwitchDp = 64f,

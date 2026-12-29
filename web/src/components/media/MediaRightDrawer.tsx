@@ -95,33 +95,46 @@ export function MediaRightDrawer() {
           />
         )}
 
-        {mp.drawerTab === "info" && (
-          <div className="space-y-3 p-3 text-xs">
-            <div className="rounded-xl bg-surface-2/70 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <div className="font-semibold text-ok">Signal Path (Stats for Nerds)</div>
-                <CodecBadge
-                  codec={mp.signalPath.codec}
-                  bitrateKbps={mp.signalPath.bitrateKbps || undefined}
-                  lossless={mp.signalPath.verdict === "lossless_verified" || mp.signalPath.verdict === "high_res_verified"}
-                  provider={mp.currentTrack?.provider}
-                />
+        {mp.drawerTab === "info" && (() => {
+          const isVerified = mp.signalPath.verdict === "lossless_verified" || mp.signalPath.verdict === "high_res_verified";
+          const hasCodec = Boolean(mp.signalPath.codec.trim());
+          const sampleRateLabel = mp.signalPath.sampleRateHz > 0
+            ? `${(mp.signalPath.sampleRateHz / 1000).toFixed(mp.signalPath.sampleRateHz % 1000 === 0 ? 0 : 1)} kHz`
+            : "Unknown";
+          const verdictText = mp.signalPath.verdict === "unknown"
+            ? "Spectral check pending"
+            : mp.signalPath.label;
+          const providerLabel = mp.currentTrack?.provider?.trim();
+          const showBitrateRow = mp.signalPath.bitrateKbps > 0 && (isVerified || !hasCodec);
+          return (
+            <div className="space-y-3 p-3 text-xs">
+              <div className="rounded-xl bg-surface-2/70 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="font-semibold text-ok">Signal Path (Stats for Nerds)</div>
+                  <CodecBadge
+                    codec={mp.signalPath.codec}
+                    bitrateKbps={mp.signalPath.bitrateKbps || undefined}
+                    lossless={isVerified}
+                    provider={providerLabel}
+                  />
+                </div>
+                <div className="mt-2 space-y-1 text-text-muted">
+                  {providerLabel && hasCodec && <div>Source: {providerLabel}</div>}
+                  <div>Sample Rate: {sampleRateLabel}</div>
+                  <div>Bit Depth: {mp.signalPath.bitDepth}-bit</div>
+                  {showBitrateRow && <div>Bitrate: {mp.signalPath.bitrateKbps} kbps</div>}
+                  <div>Status: {verdictText}</div>
+                  <div>Socket: {mp.socketPhase}</div>
+                </div>
               </div>
-              <div className="mt-1 space-y-1 text-text-muted">
-                <div>Codec: {mp.signalPath.codec.toUpperCase()}</div>
-                <div>Sample Rate: {mp.signalPath.sampleRateHz} Hz</div>
-                <div>Bit Depth: {mp.signalPath.bitDepth}-bit</div>
-                <div>Verdict: {mp.signalPath.label}</div>
-                <div>Socket: {mp.socketPhase}</div>
-              </div>
+              {mp.trackInfo && (
+                <pre className="overflow-x-auto rounded-xl bg-overlay/60 p-3 text-[11px] text-text-muted">
+                  {JSON.stringify(mp.trackInfo, null, 2)}
+                </pre>
+              )}
             </div>
-            {mp.trackInfo && (
-              <pre className="overflow-x-auto rounded-xl bg-overlay/60 p-3 text-[11px] text-text-muted">
-                {JSON.stringify(mp.trackInfo, null, 2)}
-              </pre>
-            )}
-          </div>
-        )}
+          );
+        })()}
       </div>
     </aside>
   );

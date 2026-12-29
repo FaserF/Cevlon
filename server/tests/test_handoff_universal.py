@@ -398,3 +398,54 @@ def test_cast_device_prefs_sqlite_db_and_routes_roundtrip(tmp_path: Path) -> Non
     assert list_resp.status_code == 200
     assert {d["device_id"] for d in list_resp.json()["devices"]} == {"tv-living", "pc-bedroom"}
     asyncio.run(db.close())
+
+
+def test_upsert_live_activity_strips_placeholder_device_name(tmp_path: Path) -> None:
+    hub = _make_state(tmp_path).playback_hub
+    hub._devices["pixel-10"] = {"device_id": "pixel-10", "device_name": "Pixel 10 Pro"}
+    saved_known = hub.upsert_live_activity(
+        {"activity_id": "media:pixel-10", "source_device_id": "pixel-10", "device_name": "Device", "title": "Song", "is_playing": True}
+    )
+    assert saved_known is not None
+    assert saved_known["device_id"] == "pixel-10"
+    assert saved_known["device_name"] == "Pixel 10 Pro"
+
+    saved_unknown = hub.upsert_live_activity(
+        {"activity_id": "media:other", "device_id": "other", "device_name": "Device", "title": "Song 2", "is_playing": True}
+    )
+    assert saved_unknown is not None
+    assert saved_unknown["device_name"] == ""
+
+
+def test_control_request_relays_key_delta_speed_and_volume_step(tmp_path: Path) -> None:
+    state = _make_state(tmp_path)
+    captured: list[tuple[str, dict[str, Any]]] = []
+
+    async def _fake_broadcast(ev: str, payload: dict[str, Any]) -> int:
+        captured.append((ev, payload))
+        return 1
+
+    state.playback_hub.broadcast_event = _fake_broadcast  # type: ignore[method-assign]
+
+    async def _run() -> None:
+        req = HandoffControlRequest(
+            target_id="living-tv",
+            protocol=HandoffProtocol.FASERF_PEER,
+            action="key",
+            key="DPAD_CENTER",
+            delta_ms=-10000,
+            speed=1.5,
+            volume_step=1,
+        )
+        res = await state.handoff_hub.control(req)
+        assert res["ok"] is True
+        assert res["key"] == "DPAD_CENTER"
+
+    asyncio.run(_run())
+    assert len(captured) == 1
+    ev, payload = captured[0]
+    assert ev == "remote_control"
+    assert payload["key"] == "DPAD_CENTER"
+    assert payload["delta_ms"] == -10000
+    assert payload["speed"] == 1.5
+    assert payload["volume_step"] == 1

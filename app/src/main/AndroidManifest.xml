@@ -251,27 +251,27 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="open.spotify.com" />
-                <data android:scheme="https" android:host="music.youtube.com" />
-                <data android:scheme="https" android:host="youtube.com" />
-                <data android:scheme="https" android:host="www.youtube.com" />
-                <data android:scheme="https" android:host="m.youtube.com" />
-                <data android:scheme="https" android:host="youtu.be" />
-                <data android:scheme="https" android:host="instagram.com" />
-                <data android:scheme="https" android:host="www.instagram.com" />
-                <data android:scheme="https" android:host="tiktok.com" />
-                <data android:scheme="https" android:host="www.tiktok.com" />
-                <data android:scheme="https" android:host="vm.tiktok.com" />
-                <data android:scheme="https" android:host="vt.tiktok.com" />
-                <data android:scheme="https" android:host="m.tiktok.com" />
-                <data android:scheme="https" android:host="t.me" />
-                <data android:scheme="https" android:host="wa.me" />
-                <data android:scheme="https" android:host="imdb.com" />
-                <data android:scheme="https" android:host="www.imdb.com" />
-                <data android:scheme="https" android:host="themoviedb.org" />
-                <data android:scheme="https" android:host="www.themoviedb.org" />
                 <data android:scheme="https" android:host="${appLinkPrivateHost}" />
                 <data android:scheme="https" android:host="${appLinkPrivateWildcardHost}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="spotify" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" /><data android:scheme="https" />
+                <data android:host="open.spotify.com" /><data android:host="www.open.spotify.com" /><data android:host="spotify.com" /><data android:host="www.spotify.com" /><data android:host="play.spotify.com" />
+                <data android:host="spotify.link" /><data android:host="spoti.fi" /><data android:host="spotify.app.link" /><data android:host="link.tospotify.com" />
+                <data android:host="music.youtube.com" /><data android:host="www.music.youtube.com" /><data android:host="youtube.com" /><data android:host="www.youtube.com" /><data android:host="m.youtube.com" /><data android:host="youtu.be" />
+                <data android:host="instagram.com" /><data android:host="www.instagram.com" /><data android:host="m.instagram.com" /><data android:host="tiktok.com" /><data android:host="www.tiktok.com" /><data android:host="vm.tiktok.com" /><data android:host="vt.tiktok.com" /><data android:host="m.tiktok.com" />
+                <data android:host="t.me" /><data android:host="wa.me" /><data android:host="imdb.com" /><data android:host="www.imdb.com" /><data android:host="themoviedb.org" /><data android:host="www.themoviedb.org" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

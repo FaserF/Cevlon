@@ -435,6 +435,12 @@ fun MusicAudioTvScreen(
         if (showToolsSheet) {
             de.faserf.mediahub.phone.MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = { showFullNowPlaying = true }, onDismiss = { showToolsSheet = false })
         }
+        de.faserf.mediahub.phone.MusicDeepLinkPreviewDialog(
+            controller = controller,
+            isTv = true,
+            onOpenPlayer = { showFullNowPlaying = true },
+            onOpenTogether = { showFullNowPlaying = true },
+        )
     }
     }
     if (hasSubScreen) {

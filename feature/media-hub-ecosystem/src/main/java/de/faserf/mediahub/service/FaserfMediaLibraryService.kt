@@ -65,6 +65,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         }
     }
     private val urlHeaders = ConcurrentHashMap<String, Map<String, String>>()
+    private val hostHeaders = ConcurrentHashMap<String, Map<String, String>>()
     private lateinit var configStore: EcosystemConfigStore
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -77,14 +78,25 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                 val req = chain.request()
                 val reqUrl = req.url.toString()
                 val vaultCfg = runCatching { FaserfPlaybackController.peekInstance()?.serverMusicRepo?.currentConfig() }.getOrNull()
+                val extraOrigins = buildMap {
+                    val tok = vaultCfg?.token.orEmpty()
+                    if (tok.isNotBlank()) {
+                        vaultCfg?.normalizedBaseUrls?.forEach { base -> put(base, tok) }
+                    }
+                }
+                val cdnScope = MusicStreamAuthPolicy.cdnHeaderScope(reqUrl)
+                val explicit = urlHeaders[reqUrl]
+                    ?: cdnScope?.let { hostHeaders[it] }
+                    ?: emptyMap()
                 val resolved = MusicStreamAuthPolicy.resolveHeadersForRequest(
                     requestUrl = reqUrl,
-                    explicitHeaders = urlHeaders[reqUrl].orEmpty(),
+                    explicitHeaders = explicit,
                     hasExplicitAuthorization = req.header("Authorization") != null,
                     mediaHubUrl = configStore.current.mediaHubUrl,
                     mediaHubToken = configStore.current.mediaHubToken,
                     jellyfinUrl = vaultCfg?.primaryBaseUrl?.takeIf { it.isNotBlank() } ?: configStore.current.jellyfinUrl,
                     jellyfinToken = vaultCfg?.token?.takeIf { it.isNotBlank() } ?: configStore.current.jellyfinApiKey,
+                    extraJellyfinOrigins = extraOrigins,
                 )
                 val builder = req.newBuilder()
                 resolved.forEach { (k, v) -> builder.header(k, v) }
@@ -232,6 +244,10 @@ class FaserfMediaLibraryService : MediaLibraryService() {
                     }
                     if (urlHeaders.size > MAX_CACHED_URL_HEADERS) urlHeaders.clear()
                     urlHeaders[url] = map
+                    MusicStreamAuthPolicy.cdnHeaderScope(url)?.let { scope ->
+                        if (hostHeaders.size > 64) hostHeaders.clear()
+                        hostHeaders[scope] = MusicStreamAuthPolicy.stripAuthHeaders(map)
+                    }
                 }.onFailure {
                     FaserfLogger.w(TAG, "Invalid headers JSON for $url", it)
                 }

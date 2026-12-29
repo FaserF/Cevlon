@@ -70,9 +70,9 @@ object TvRemoteSessionCoordinator {
         _activePipPlayer.value = player
     }
 
-    fun sendRemoteKey(keyCode: String) {
+    fun sendRemoteKey(keyCode: String, targetDeviceId: String? = null): Boolean {
         val payload = JSONObject().put("key", keyCode).put("source", "floating_remote")
-        HaMqttBridgeService.publishToPairedTv("remote/command", payload.toString())
+        return HaMqttBridgeService.publishToTarget(targetDeviceId, "remote/command", payload.toString())
     }
 
     fun sendMediaCommand(
@@ -81,20 +81,19 @@ object TvRemoteSessionCoordinator {
         positionMs: Long? = null,
         speed: Float? = null,
         volumePercent: Int? = null,
-    ) {
+        targetDeviceId: String? = null,
+    ): Boolean {
         val payload = JSONObject().put("action", action).put("source", "floating_remote")
         if (deltaMs != null) payload.put("delta_ms", deltaMs)
         if (positionMs != null) payload.put("position_ms", positionMs)
         if (speed != null) payload.put("speed", speed.toDouble())
         if (volumePercent != null) payload.put("volume_percent", volumePercent)
-        HaMqttBridgeService.publishToPairedTv("media_player/command", payload.toString())
+        return HaMqttBridgeService.publishToTarget(targetDeviceId, "media_player/command", payload.toString())
     }
 
-    fun sendSeekDelta(deltaMs: Long) {
-        sendMediaCommand("seek_delta", deltaMs = deltaMs)
-    }
+    fun sendSeekDelta(deltaMs: Long, targetDeviceId: String? = null): Boolean =
+        sendMediaCommand("seek_delta", deltaMs = deltaMs, targetDeviceId = targetDeviceId)
 
-    fun sendVolumeStep(step: Int) {
-        sendMediaCommand(if (step >= 0) "volume_up" else "volume_down")
-    }
+    fun sendVolumeStep(step: Int, targetDeviceId: String? = null): Boolean =
+        sendMediaCommand(if (step >= 0) "volume_up" else "volume_down", targetDeviceId = targetDeviceId)
 }

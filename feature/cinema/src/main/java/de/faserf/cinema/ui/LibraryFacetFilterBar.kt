@@ -83,49 +83,63 @@ fun LibraryFacetFilterBar(
     var expandedCategory by remember { mutableStateOf<FacetCategory?>(null) }
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+        de.faserf.designsystem.components.FaserfScrollableChipBar(
+            horizontalPadding = 4.dp,
+            verticalPadding = 2.dp,
+            spacing = 6.dp,
         ) {
             if (available.genres.isNotEmpty()) {
-                val gLabel = if (state.selectedGenres.isEmpty()) "Genre" else "Genre (${state.selectedGenres.size})"
-                FilterChip(
-                    selected = expandedCategory == FacetCategory.GENRES || state.selectedGenres.isNotEmpty(),
-                    onClick = {
-                        expandedCategory = if (expandedCategory == FacetCategory.GENRES) null else FacetCategory.GENRES
-                    },
-                    label = { Text(gLabel, fontSize = 11.sp) },
-                )
+                item(key = "facet_genres") {
+                    val gLabel = if (state.selectedGenres.isEmpty()) "Genre" else "Genre (${state.selectedGenres.size})"
+                    de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                        label = gLabel,
+                        selected = expandedCategory == FacetCategory.GENRES || state.selectedGenres.isNotEmpty(),
+                        onClick = {
+                            expandedCategory = if (expandedCategory == FacetCategory.GENRES) null else FacetCategory.GENRES
+                        },
+                        accentColor = CinemaColors.Accent,
+                    )
+                }
             }
             if (available.years.isNotEmpty()) {
-                val yLabel = if (state.selectedYears.isEmpty()) "Year" else "Year (${state.selectedYears.size})"
-                FilterChip(
-                    selected = expandedCategory == FacetCategory.YEARS || state.selectedYears.isNotEmpty(),
-                    onClick = {
-                        expandedCategory = if (expandedCategory == FacetCategory.YEARS) null else FacetCategory.YEARS
-                    },
-                    label = { Text(yLabel, fontSize = 11.sp) },
-                )
+                item(key = "facet_years") {
+                    val yLabel = if (state.selectedYears.isEmpty()) "Year" else "Year (${state.selectedYears.size})"
+                    de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                        label = yLabel,
+                        selected = expandedCategory == FacetCategory.YEARS || state.selectedYears.isNotEmpty(),
+                        onClick = {
+                            expandedCategory = if (expandedCategory == FacetCategory.YEARS) null else FacetCategory.YEARS
+                        },
+                        accentColor = CinemaColors.Accent,
+                    )
+                }
             }
             if (available.studios.isNotEmpty()) {
-                val sLabel = if (state.selectedStudios.isEmpty()) "Studio" else "Studio (${state.selectedStudios.size})"
-                FilterChip(
-                    selected = expandedCategory == FacetCategory.STUDIOS || state.selectedStudios.isNotEmpty(),
-                    onClick = {
-                        expandedCategory = if (expandedCategory == FacetCategory.STUDIOS) null else FacetCategory.STUDIOS
-                    },
-                    label = { Text(sLabel, fontSize = 11.sp) },
+                item(key = "facet_studios") {
+                    val sLabel = if (state.selectedStudios.isEmpty()) "Studio" else "Studio (${state.selectedStudios.size})"
+                    de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                        label = sLabel,
+                        selected = expandedCategory == FacetCategory.STUDIOS || state.selectedStudios.isNotEmpty(),
+                        onClick = {
+                            expandedCategory = if (expandedCategory == FacetCategory.STUDIOS) null else FacetCategory.STUDIOS
+                        },
+                        accentColor = CinemaColors.Accent,
+                    )
+                }
+            }
+            item(key = "facet_4k") {
+                de.faserf.designsystem.components.FaserfSingleLineFilterChip(
+                    label = "4K",
+                    selected = state.only4k,
+                    onClick = { onChange(state.copy(only4k = !state.only4k)) },
+                    accentColor = CinemaColors.Accent,
                 )
             }
-            FilterChip(
-                selected = state.only4k,
-                onClick = { onChange(state.copy(only4k = !state.only4k)) },
-                label = { Text("4K", fontSize = 11.sp, fontWeight = FontWeight.SemiBold) },
-            )
             if (state.hasActiveFacets) {
-                TextButton(onClick = { expandedCategory = null; onChange(FacetFilterState()) }) {
-                    Text("Clear (${state.activeCount})", color = CinemaColors.Accent, fontSize = 11.sp)
+                item(key = "facet_clear") {
+                    TextButton(onClick = { expandedCategory = null; onChange(FacetFilterState()) }) {
+                        Text("Clear (${state.activeCount})", color = CinemaColors.Accent, fontSize = 11.sp, maxLines = 1, softWrap = false)
+                    }
                 }
             }
         }

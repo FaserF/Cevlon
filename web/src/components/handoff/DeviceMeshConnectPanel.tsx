@@ -23,7 +23,17 @@ import {
   sendMeshConnectCommand,
   sendMeshTogetherAction,
 } from "../../lib/deviceMeshApi";
+import { STALE_PAUSED_REMOTE_MS } from "../../lib/handoffNormalize";
 import type { MeshDevice, MeshFleetState, MeshPlatform } from "../../lib/deviceMeshTypes";
+
+function isActiveMeshPlayback(dev: MeshDevice, nowMs = Date.now()): boolean {
+  const pb = dev.activeActivity?.playback;
+  if (!pb) return false;
+  if (pb.isPlaying === true) return true;
+  const ts = pb.updatedAtEpochMs ?? dev.activeActivity?.updatedAtEpochMs;
+  if (typeof ts === "number" && ts > 0 && nowMs - ts > STALE_PAUSED_REMOTE_MS) return false;
+  return true;
+}
 
 function platformIcon(platform: MeshPlatform) {
   switch (platform) {
@@ -53,7 +63,7 @@ export function DeviceMeshConnectPanel({
   useEffect(() => {
     void fetchMeshFleetState().then((res) => {
       setFleet(res);
-      const firstActive = res.devices.find((d) => d.online && d.activeActivity?.playback);
+      const firstActive = res.devices.find((d) => d.online && isActiveMeshPlayback(d));
       if (firstActive) setSelectedId((prev) => prev ?? firstActive.deviceId);
     });
   }, []);
@@ -67,7 +77,7 @@ export function DeviceMeshConnectPanel({
   });
 
   const selected: MeshDevice | undefined = ordered.find((d) => d.deviceId === selectedId);
-  const playback = selected?.activeActivity?.playback;
+  const playback = selected && isActiveMeshPlayback(selected) ? selected.activeActivity?.playback : undefined;
 
   const handleControl = async (action: Parameters<typeof sendMeshConnectCommand>[1], opts?: Parameters<typeof sendMeshConnectCommand>[2]) => {
     if (!selected) return;
@@ -107,7 +117,7 @@ export function DeviceMeshConnectPanel({
       itemId: playback?.trackId ?? "session",
       title: playback?.title ?? "Together Session",
       positionMs: playback?.positionMs ?? 0,
-      isPlaying: playback?.isPlaying ?? true,
+      isPlaying: playback?.isPlaying ?? false,
     });
     if (res.ok && res.room) {
       setFleet((prev) => ({
@@ -156,7 +166,9 @@ export function DeviceMeshConnectPanel({
         <div className="space-y-2 rounded-xl border border-border bg-surface/80 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[11px] text-accent-text">Playing on {selected.name}</div>
+              <div className="text-[11px] text-accent-text">
+                {playback.isPlaying ? "Playing on" : "Paused on"} {selected.name}
+              </div>
               <div className="truncate text-sm font-semibold text-text">{playback.title}</div>
               {playback.artist && <div className="truncate text-xs text-text-muted">{playback.artist}</div>}
             </div>

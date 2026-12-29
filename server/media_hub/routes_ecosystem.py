@@ -27,9 +27,43 @@ def _jf_cfg(state: Any) -> tuple[str, str]:
 
 def _seerr_cfg(state: Any) -> tuple[str, str]:
     opts = getattr(state, "options", {}) or {}
-    url = str(opts.get("seerr_url") or os.getenv("SEERR_URL") or os.getenv("JELLYSEERR_URL") or "").strip().rstrip("/")
+    url = str(
+        opts.get("seerr_url")
+        or os.getenv("SEERR_URL")
+        or os.getenv("JELLYSEERR_URL")
+        or os.getenv("JELLYSEERR_INTERNAL_URL")
+        or os.getenv("OVERSEERR_URL")
+        or ""
+    ).strip().rstrip("/")
     key = str(opts.get("seerr_api_key") or os.getenv("SEERR_API_KEY") or os.getenv("JELLYSEERR_API_KEY") or "").strip()
     return url, key
+
+
+def _normalize_seerr_results(results: list[Any], fallback_type: str = "movie") -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for r in results[:30]:
+        if not isinstance(r, dict):
+            continue
+        poster = str(r.get("posterPath") or "")
+        backdrop = str(r.get("backdropPath") or "")
+        mtype = str(r.get("mediaType") or fallback_type)
+        out.append(
+            {
+                "id": int(r.get("id") or 0),
+                "media_type": mtype,
+                "mediaType": mtype,
+                "title": str(r.get("title") or r.get("name") or ""),
+                "overview": str(r.get("overview") or "")[:240],
+                "posterPath": poster,
+                "backdropPath": backdrop,
+                "poster_url": f"https://image.tmdb.org/t/p/w500{poster}" if poster else "",
+                "backdrop_url": f"https://image.tmdb.org/t/p/w1280{backdrop}" if backdrop else "",
+                "voteAverage": float(r.get("voteAverage") or 0.0),
+                "releaseDate": str(r.get("releaseDate") or r.get("firstAirDate") or ""),
+                "status": int(((r.get("mediaInfo") or {}).get("status")) or 1),
+            }
+        )
+    return out
 
 
 def _read_audio_prefs(state: Any) -> dict[str, Any]:
@@ -266,7 +300,12 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
         return {"configured": True, "programs": programs}
 
     @router.get("/seerr/discover", dependencies=user_auth)
-    async def seerr_discover(kind: str = "trending") -> dict[str, Any]:
+    async def seerr_discover(
+        kind: str = "trending",
+        page: int = 1,
+        watch_region: str = "",
+        watch_providers: str = "",
+    ) -> dict[str, Any]:
         seerr_url, seerr_key = _seerr_cfg(state)
         if not seerr_url or not seerr_key:
             return {"configured": False, "results": []}
@@ -276,26 +315,41 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             if norm_kind == "movies"
             else ("/api/v1/discover/tv" if norm_kind == "tv" else "/api/v1/discover/trending")
         )
+        params: dict[str, Any] = {"page": max(1, page)}
+        if norm_kind in ("movies", "tv") and watch_region.strip():
+            params["watchRegion"] = watch_region.strip().upper()
+        if norm_kind in ("movies", "tv") and watch_providers.strip():
+            params["watchProviders"] = watch_providers.strip()
         try:
             async with httpx.AsyncClient(timeout=10.0) as client:
-                resp = await client.get(f"{seerr_url}{endpoint}", headers={"X-Api-Key": seerr_key})
+                resp = await client.get(f"{seerr_url}{endpoint}", headers={"X-Api-Key": seerr_key}, params=params)
                 resp.raise_for_status()
                 results = (resp.json() or {}).get("results") or []
         except (httpx.HTTPError, ValueError) as exc:
             raise HTTPException(status_code=502, detail=f"Seerr discover error: {exc}") from exc
-        out = [
-            {
-                "id": int(r.get("id") or 0),
-                "media_type": str(r.get("mediaType") or ("tv" if norm_kind == "tv" else "movie")),
-                "title": str(r.get("title") or r.get("name") or ""),
-                "overview": str(r.get("overview") or "")[:240],
-                "poster_url": f"https://image.tmdb.org/t/p/w500{r['posterPath']}" if r.get("posterPath") else "",
-                "backdrop_url": f"https://image.tmdb.org/t/p/w1280{r['backdropPath']}" if r.get("backdropPath") else "",
-                "status": int(((r.get("mediaInfo") or {}).get("status")) or 1),
-            }
-            for r in results[:25]
-        ]
-        return {"configured": True, "results": out}
+        fallback_type = "tv" if norm_kind == "tv" else "movie"
+        return {"configured": True, "results": _normalize_seerr_results(results, fallback_type)}
+
+    @router.get("/seerr/search", dependencies=user_auth)
+    async def seerr_search(q: str = "", query: str = "", page: int = 1) -> dict[str, Any]:
+        seerr_url, seerr_key = _seerr_cfg(state)
+        if not seerr_url or not seerr_key:
+            return {"configured": False, "results": []}
+        term = (q or query).strip()
+        if not term:
+            return {"configured": True, "results": []}
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(
+                    f"{seerr_url}/api/v1/search",
+                    headers={"X-Api-Key": seerr_key},
+                    params={"query": term, "page": max(1, page)},
+                )
+                resp.raise_for_status()
+                results = (resp.json() or {}).get("results") or []
+        except (httpx.HTTPError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail=f"Seerr search error: {exc}") from exc
+        return {"configured": True, "results": _normalize_seerr_results(results)}
 
     @router.get("/seerr/requests", dependencies=user_auth)
     async def seerr_requests(take: int = 20) -> dict[str, Any]:

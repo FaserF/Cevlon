@@ -94,9 +94,15 @@ internal object EcosystemDeviceMeshFactory {
                 if (EcosystemDeepLinkRouter.dispatch(context, parsedUri, host, standalone = true)) return true
             }
         }
+        if (intent.action == android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            val query = intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty().trim()
+            if (query.isNotBlank()) host.openMusicWithPayload(query, standalone = true)
+            else openOverlay(EcosystemOverlay.Music, true)
+            return true
+        }
         val data = intent.data
         val scheme = data?.scheme?.lowercase().orEmpty()
-        if (scheme in setOf("faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant") &&
+        if (scheme in setOf("faserf-app", "cevlon", "http", "https", "smarthome-launcher", "homeassistant", "spotify") &&
             EcosystemDeepLinkRouter.dispatch(context, data!!, host, standalone = true)
         ) return true
         if (data?.scheme.equals("mediahub", ignoreCase = true) && data?.host.equals("recognize", ignoreCase = true)) {

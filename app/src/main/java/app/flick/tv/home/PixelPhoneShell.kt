@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.mandatorySystemGestures
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -232,8 +233,8 @@ fun PixelPhoneShell(
     val openInstantSearch: () -> Unit = { oneHandPulledDown = false; dismissTransientOverlays("drawer"); searchQuery = ""; drawerMotion.open(); focusSearchTrigger++ }
     LaunchedEffect(homeShortcutVersion) {
         if (homeShortcutVersion > 0) {
-            dismissTransientOverlays("")
-            editMode = false; resizingWidgetId = null; oneHandPulledDown = false
+            dismissTransientOverlays(""); editMode = false; resizingWidgetId = null; oneHandPulledDown = false
+            app.flick.tv.media.RemoteMediaSessionRepository.closeExpandedSheet(); ecosystem?.universalHandoff?.dismissPicker()
             if (pagerState.currentPage != homePagerIndex) pagerState.animateScrollToPage(homePagerIndex)
         }
     }
@@ -258,9 +259,11 @@ fun PixelPhoneShell(
     val backScrub = de.faserf.designsystem.motion.rememberPredictiveBackScrubState(enabled = oneHandPulledDown || backTarget != PhoneBackTarget.NONE, onBack = handleBack)
     val backProgress = backScrub.progress
     val edgePx = with(density) { 20.dp.toPx() }
-    // Keep only the system navigation gesture pill excluded so swiping up from Dock/QSB opens the Drawer.
-    val bottomPx = maxOf(WindowInsets.navigationBars.getBottom(density).toFloat() + with(density) { 10.dp.toPx() }, with(density) { 28.dp.toPx() })
-    val canStartHomeGesture = { !drawerMotion.isSettledOpen && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet && !showHomeMenu && !showGlobalWidgetTheme && !showLockOptIn && studioTarget == null && moveToPageTarget == null }
+    // Respect system mandatory gesture bar so bottom swipe-up-to-home is never hijacked into the App Drawer.
+    val bottomPx = maxOf(maxOf(WindowInsets.mandatorySystemGestures.getBottom(density).toFloat(), WindowInsets.navigationBars.getBottom(density).toFloat()) + with(density) { 18.dp.toPx() }, with(density) { 48.dp.toPx() })
+    val expandedMediaOpen by app.flick.tv.media.RemoteMediaSessionRepository.expandedSheetOpen.collectAsStateWithLifecycle()
+    val handoffPickerOpen by (ecosystem?.universalHandoff?.activeRequest ?: remember { kotlinx.coroutines.flow.MutableStateFlow(null) }).collectAsStateWithLifecycle()
+    val canStartHomeGesture = { !expandedMediaOpen && handoffPickerOpen == null && !drawerMotion.isSettledOpen && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet && !showHomeMenu && !showGlobalWidgetTheme && !showLockOptIn && studioTarget == null && moveToPageTarget == null }
     val dockBlock: @Composable (Boolean) -> Unit = { isRail ->
         PhoneBottomDockAndQsb(
             dockSlots = workspace.dock, appsByPkg = appsByPkg, predictedApps = predictedApps, badges = badges,
@@ -300,6 +303,7 @@ fun PixelPhoneShell(
                     modifier = Modifier.fillMaxSize().phoneHomeGestures(
                         canStartGesture = canStartHomeGesture, scope = scope, edgeExclusionPx = edgePx, bottomExclusionPx = bottomPx, motion = drawerMotion,
                         onSwipeDown = {
+                            PhoneHaptics.gestureSnap(view)
                             when (phoneCfg.swipeDownAction) {
                                 PhoneSwipeDownAction.NOTIFICATIONS -> PhoneSystemActions.expandNotificationsShade(context)
                                 PhoneSwipeDownAction.QUICK_SETTINGS -> PhoneSystemActions.expandQuickSettingsShade(context)

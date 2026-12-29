@@ -39,6 +39,7 @@ import de.faserf.cinemaproto.api.MediaItem
 import de.faserf.cinemaproto.api.MediaServerApiClient
 import de.faserf.cinemaproto.api.MediaSortBy
 import de.faserf.cinemaproto.api.MediaSortOrder
+import de.faserf.cinemaproto.browse.CinemaLibraryViewFilter
 import de.faserf.desktop.DesktopLog
 import de.faserf.desktop.i18n.tr
 import de.faserf.desktop.state.DesktopAppController
@@ -99,7 +100,7 @@ fun CinemaLibraryTab(state: DesktopUiState, controller: DesktopAppController) {
                 CinemaLibrarySection.COLLECTIONS -> client.browse.getCollections(limit = 60)
                 CinemaLibrarySection.PLAYLISTS -> client.browse.getPlaylists(limit = 60)
                 CinemaLibrarySection.FOLDERS -> {
-                    val libs = client.browse.getLibraries()
+                    val libs = CinemaLibraryViewFilter.filterVideoLibraries(client.browse.getLibraries())
                     libraries = libs
                     val folderId = selectedFolderId ?: libs.firstOrNull()?.id
                     selectedFolderId = folderId

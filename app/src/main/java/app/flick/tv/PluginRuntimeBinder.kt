@@ -104,10 +104,18 @@ internal class PluginRuntimeBinder(
                         engine = "native:streaming-hub",
                     ),
                 )
+                val baseRuntime = ecosystem.configStore.current
+                val vaultSrv = ecosystem.cinemaVaultManager.activeServer
+                val enrichedRuntime = if (baseRuntime.seerrUrl.isBlank() && !vaultSrv?.seerrUrl.isNullOrBlank()) {
+                    baseRuntime.copy(
+                        seerrUrl = vaultSrv?.seerrUrl.orEmpty(),
+                        seerrApiKey = baseRuntime.seerrApiKey.ifBlank { vaultSrv?.seerrApiKey.orEmpty() },
+                    )
+                } else baseRuntime
                 StreamingHubPlugin.buildConfigFromStore(
                     manifest = manifest,
                     configStore = ecosystem.pluginStoreController.configStore,
-                    runtime = ecosystem.configStore.current,
+                    runtime = enrichedRuntime,
                 )
             },
         )

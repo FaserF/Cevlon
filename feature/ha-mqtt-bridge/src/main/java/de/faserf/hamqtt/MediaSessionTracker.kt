@@ -62,7 +62,8 @@ internal object MediaSessionTracker {
         val pb = ctrl.playbackState
         val md = ctrl.metadata
         val status = when (pb?.state) {
-            PlaybackState.STATE_PLAYING, PlaybackState.STATE_BUFFERING -> MediaPlaybackStatus.PLAYING
+            PlaybackState.STATE_PLAYING -> MediaPlaybackStatus.PLAYING
+            PlaybackState.STATE_BUFFERING -> if ((pb.playbackSpeed) > 0f) MediaPlaybackStatus.PLAYING else MediaPlaybackStatus.PAUSED
             PlaybackState.STATE_PAUSED -> MediaPlaybackStatus.PAUSED
             PlaybackState.STATE_STOPPED -> MediaPlaybackStatus.STOPPED
             else -> MediaPlaybackStatus.IDLE

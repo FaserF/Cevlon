@@ -57,6 +57,8 @@ export interface CinemaEveningSectionProps {
   seerrKind: "trending" | "movies" | "tv";
   seerrItems: SeerrDiscoverItem[];
   seerrRequests: SeerrRequestItem[];
+  seerrError?: string | null;
+  seerrConfigured?: boolean | null;
   hasServers: boolean;
   isTv?: boolean;
   onPresetChange: (presetId: string) => void;
@@ -83,6 +85,8 @@ export function CinemaEveningSection({
   seerrKind,
   seerrItems,
   seerrRequests,
+  seerrError,
+  seerrConfigured,
   hasServers,
   isTv = false,
   onPresetChange,
@@ -272,6 +276,8 @@ export function CinemaEveningSection({
         kind={seerrKind}
         items={seerrItems}
         requests={seerrRequests}
+        error={seerrError}
+        configured={seerrConfigured}
         recommendedPicks={seerrPicks}
         onKindChange={onSeerrKindChange}
         onRequest={onSeerrRequest}

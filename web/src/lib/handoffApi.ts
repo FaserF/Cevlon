@@ -1,5 +1,6 @@
 import { apiFetch, apiJson, isPreviewMode } from "./api";
 import {
+  isStalePausedActivity,
   normalizeClipboardEntry,
   normalizeHandoffTarget,
   normalizeLiveActivity,
@@ -335,7 +336,7 @@ export async function fetchLiveActivities(): Promise<LiveActivityRecord[]> {
     const res = await apiJson<{ activities?: unknown[] }>("/api/v1/handoff/live-activities");
     return asArray<unknown>(res.activities)
       .map(normalizeLiveActivity)
-      .filter((x): x is LiveActivityRecord => x !== null);
+      .filter((x): x is LiveActivityRecord => x !== null && !isStalePausedActivity(x));
   } catch {
     return [];
   }

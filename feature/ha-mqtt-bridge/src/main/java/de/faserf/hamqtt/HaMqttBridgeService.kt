@@ -461,11 +461,14 @@ class HaMqttBridgeService : Service() {
         }
         fun requestWakeBurst(context: Context, durationMs: Long = MqttClientManager.DEFAULT_WAKE_BURST_MS) =
             instance?.takeIf { it::mqtt.isInitialized }?.mqtt?.requestWakeBurst(durationMs) ?: start(context, force = true)
-        fun publishToPairedTv(subTopic: String, payload: String): Boolean {
-            val s = instance ?: return false
-            val targetId = s.configStore.current.pairedTvDeviceId.trim().ifBlank { return false }
+        fun publishToTarget(targetDeviceId: String?, subTopic: String, payload: String): Boolean {
+            val s = instance?.takeIf { it::mqtt.isInitialized && it.mqtt.isConnected() } ?: return false
+            val targetId = targetDeviceId?.trim()?.ifBlank { null } ?: s.configStore.current.pairedTvDeviceId.trim().ifBlank { return false }
             return s.mqtt.publish("${HaMqttDiscovery.baseTopic(s.configStore.current.topicPrefix, targetId)}/$subTopic", payload, qos = 1, retained = false)
         }
+        fun publishToPairedTv(subTopic: String, payload: String): Boolean = publishToTarget(null, subTopic, payload)
+        fun dispatchLocalRemoteCommand(raw: String): Boolean { val s = instance ?: return false; s.scope.launch { s.handleRemoteCommand(raw) }; return true }
+        fun dispatchLocalMediaCommand(raw: String): Boolean { val s = instance ?: return false; s.handleMediaCommand(raw); return true }
         fun companionPairingJson(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.companionServer?.pairingSummaryJson()
         fun rotateCompanionPin(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.let { it.companionServer.auth.rotatePairingSession(); it.companionServer.pairingSummaryJson() }
         fun fleetUpdaterOrNull(): FleetUpdateOrchestrator? = instance?.takeIf { it::fleetUpdater.isInitialized }?.fleetUpdater

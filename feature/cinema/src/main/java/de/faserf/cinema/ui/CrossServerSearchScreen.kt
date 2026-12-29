@@ -174,7 +174,7 @@ fun CrossServerSearchScreen(
                     Text(stringResource(R.string.cinema_search_min_chars), color = CinemaColors.TextMuted, fontSize = 13.sp)
                     return@Column
                 }
-                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp)) {
                     if (current.items.isNotEmpty()) {
                         item {
                             Text("Titles (${current.items.size})", color = CinemaColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -215,7 +215,7 @@ fun CrossServerSearchScreen(
                 if (aiRecs.isEmpty()) {
                     Text(stringResource(R.string.cinema_ai_prompt_hint), color = CinemaColors.TextMuted, fontSize = 13.sp)
                 } else {
-                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = de.faserf.designsystem.components.LocalBottomBarInsetDp.current + 24.dp)) {
                         items(aiRecs, key = { it.itemId ?: "${it.title}_${it.year}" }) { rec ->
                             AiRecommendationCard(
                                 rec = rec,

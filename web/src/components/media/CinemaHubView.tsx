@@ -58,6 +58,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   const [seerrKind, setSeerrKind] = useState<"trending" | "movies" | "tv">("trending");
   const [seerrItems, setSeerrItems] = useState<SeerrDiscoverItem[]>([]);
   const [seerrRequests, setSeerrRequests] = useState<SeerrRequestItem[]>([]);
+  const [seerrError, setSeerrError] = useState<string | null>(null);
+  const [seerrConfigured, setSeerrConfigured] = useState<boolean | null>(null);
   const [dvrTimers, setDvrTimers] = useState<DvrTimer[]>([]);
   const [eveningPreset, setEveningPreset] = useState("all");
   const [eveningFeed, setEveningFeed] = useState<EveningFeedResponse | null>(null);
@@ -140,9 +142,10 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
   }, [activeServerId, eveningPreset, loadEveningFeed]);
 
   useEffect(() => {
+    setSeerrError(null);
     void fetchSeerrDiscover(seerrKind)
-      .then((res) => setSeerrItems(res.results ?? []))
-      .catch(() => setSeerrItems([]));
+      .then((res) => { setSeerrConfigured(res.configured); setSeerrItems(res.results ?? []); })
+      .catch((err) => { setSeerrItems([]); setSeerrError(err instanceof Error ? err.message : "Seerr discover failed."); });
   }, [seerrKind]);
 
   const openCinemaItem = async (item: CinemaItem, startMs = 0) => {
@@ -241,8 +244,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
       showNotice(`Requested "${item.title}" via Seerr.`);
       const reqs = await fetchSeerrRequests(12);
       setSeerrRequests(reqs.requests ?? []);
-    } catch {
-      showNotice("Seerr request failed.");
+    } catch (err) {
+      showNotice(err instanceof Error ? err.message : "Seerr request failed.");
     }
   };
 
@@ -421,6 +424,8 @@ export function CinemaHubView({ onHandoff, isTv = false }: CinemaHubViewProps = 
         seerrKind={seerrKind}
         seerrItems={seerrItems}
         seerrRequests={seerrRequests}
+        seerrError={seerrError}
+        seerrConfigured={seerrConfigured}
         hasServers={servers.length > 0}
         isTv={isTv}
         onPresetChange={setEveningPreset}

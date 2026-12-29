@@ -222,49 +222,52 @@ fun MusicStudioAndReplayTabView(controller: FaserfPlaybackController, modifier: 
     }
 }
 
-/** Compact Stats for Nerds + A-B Loop HUD for Now Playing overlays. */
+/** Compact Stats for Nerds + A-B Loop HUD for Signal Path / TV Now Playing overlays. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun MusicStatsForNerdsHud(controller: FaserfPlaybackController, modifier: Modifier = Modifier) {
     val ui by controller.uiState.collectAsState()
     val badge = PerDeviceAudioProfileStore.formatSpectralBadge(ui.spectralReport, ui.codecBadge)
     Column(
         modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.45f)).padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text("Stats for Nerds · $badge · Route: ${ui.activeAudioRoute.label}", color = Color.White.copy(alpha = 0.85f), fontSize = 10.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                "A ${ui.audioLab.abLoop.startMs?.div(1000)?.let { "${it}s" } ?: "-"}",
-                color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.setAbLoopPoint(startMs = ui.positionMs) }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "B ${ui.audioLab.abLoop.endMs?.div(1000)?.let { "${it}s" } ?: "-"}",
-                color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.setAbLoopPoint(endMs = ui.positionMs) }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "-50ms", color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.setLyricsOptions(offsetMs = ui.lyricsOffsetMs - 50L) }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "+50ms", color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.setLyricsOptions(offsetMs = ui.lyricsOffsetMs + 50L) }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "Trans", color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.translateCurrentLyrics() }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
-            Text(
-                "Related", color = Color.White, fontSize = 10.sp,
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = 0.14f))
-                    .clickable { controller.loadRelatedTracks() }.padding(horizontal = 8.dp, vertical = 4.dp),
-            )
+        Text(
+            "Stats for Nerds · $badge · Route: ${ui.activeAudioRoute.label}",
+            color = Color.White.copy(alpha = 0.85f),
+            fontSize = 11.sp,
+            maxLines = 2,
+        )
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            StatsChip("A ${ui.audioLab.abLoop.startMs?.div(1000)?.let { "${it}s" } ?: "-"}") {
+                controller.setAbLoopPoint(startMs = ui.positionMs)
+            }
+            StatsChip("B ${ui.audioLab.abLoop.endMs?.div(1000)?.let { "${it}s" } ?: "-"}") {
+                controller.setAbLoopPoint(endMs = ui.positionMs)
+            }
+            StatsChip("-50ms") { controller.setLyricsOptions(offsetMs = ui.lyricsOffsetMs - 50L) }
+            StatsChip("+50ms") { controller.setLyricsOptions(offsetMs = ui.lyricsOffsetMs + 50L) }
+            StatsChip("Trans") { controller.translateCurrentLyrics() }
+            StatsChip("Related") { controller.loadRelatedTracks() }
         }
     }
+}
+
+@Composable
+private fun StatsChip(label: String, onClick: () -> Unit) {
+    Text(
+        text = label,
+        color = Color.White,
+        fontSize = 11.sp,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color.White.copy(alpha = 0.14f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+    )
 }
