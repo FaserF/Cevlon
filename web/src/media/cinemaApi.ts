@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiJson } from "../lib/api";
 import { safeQuery as qs } from "../lib/webUtils";
-import type {
-  CinemaNewsletterPrefs,
-  EveningFeedResponse,
-  WeeklyDigestResponse,
+import {
+  normalizeEveningPresetId,
+  type CinemaNewsletterPrefs,
+  type EveningFeedResponse,
+  type WeeklyDigestResponse,
 } from "./cinemaRecommendationsTypes";
 
 export type {
@@ -303,7 +304,7 @@ export const fetchCinemaEveningFeed = (
 ) =>
   apiJson<EveningFeedResponse>(
     `/api/v1/cinema/evening-feed${qs({
-      preset: opts.preset ?? "all",
+      preset: normalizeEveningPresetId(opts.preset ?? "all"),
       limit: opts.limit ?? 24,
       force_refresh: opts.forceRefresh ? true : undefined,
       server_id: opts.serverId,

@@ -83,7 +83,11 @@
     "room_react": "Reagieren",
     "room_active": "Aktiver Raum",
     "room_participants": "{count} Personen hören mit",
-    "room_empty": "Keine aktiven Together-Räume. Erstelle einen Raum für synchrones Hören."
+    "room_empty": "Keine aktiven Together-Räume. Erstelle einen Raum für synchrones Hören.",
+    "evening_preset_anime": "Anime",
+    "evening_preset_surprise": "Überraschung",
+    "evening_match_pct": "{pct}% Match",
+    "evening_included_in": "Enthalten in {provider}"
   },
   "plugins": {
     "title": "Plugins & Audio-Erweiterungen",

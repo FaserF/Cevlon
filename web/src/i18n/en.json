@@ -83,7 +83,11 @@
     "room_react": "React",
     "room_active": "Active Room",
     "room_participants": "{count} listening",
-    "room_empty": "No active Together rooms. Create one to listen in sync."
+    "room_empty": "No active Together rooms. Create one to listen in sync.",
+    "evening_preset_anime": "Anime",
+    "evening_preset_surprise": "Surprise",
+    "evening_match_pct": "{pct}% Match",
+    "evening_included_in": "Included with {provider}"
   },
   "plugins": {
     "title": "Plugins & Audio Extensions",

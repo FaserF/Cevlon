@@ -3,9 +3,11 @@ import { Film, Mail, Newspaper, RefreshCw, Sparkles } from "lucide-react";
 import { ArtworkCard, HorizontalShelf } from "@faserf/addon-ui";
 import {
   EVENING_QUICK_PICKER_PRESETS,
+  normalizeEveningPresetId,
   type CatchUpEpisodeItem,
   type CinemaNewsletterPrefs,
   type EveningFeedResponse,
+  type EveningPreset,
   type EveningRecommendationItem,
   type WeeklyDigestResponse,
 } from "../../media/cinemaRecommendationsTypes";
@@ -57,12 +59,23 @@ export function CinemaEveningSection({
   onSeerrKindChange,
   onSeerrRequest,
 }: CinemaEveningSectionProps) {
-  const presets =
+  const rawPresets: readonly EveningPreset[] =
     eveningFeed?.availablePresets && eveningFeed.availablePresets.length > 0
       ? eveningFeed.availablePresets
       : EVENING_QUICK_PICKER_PRESETS;
+  const presets = rawPresets.reduce<EveningPreset[]>((acc, p) => {
+    const id = normalizeEveningPresetId(p.id);
+    if (!acc.some((x) => x.id === id)) acc.push({ ...p, id });
+    return acc;
+  }, []);
+  const activePresetId = normalizeEveningPresetId(presetId);
   const catchUpEpisodes = eveningFeed?.catchUpEpisodes ?? [];
-  const localPicks = (eveningFeed?.items ?? []).filter((item) => item.isLocalLibrary !== false);
+  const localPicks =
+    eveningFeed?.localLibraryPicks ??
+    (eveningFeed?.items ?? []).filter((item) => item.isLocalLibrary !== false);
+  const seerrPicks =
+    eveningFeed?.seerrDiscoveryPicks ??
+    (eveningFeed?.items ?? []).filter((item) => item.isLocalLibrary === false);
   const pluginOffline = eveningFeed?.plugin_available === false;
 
   return (
@@ -71,7 +84,7 @@ export function CinemaEveningSection({
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-1)] p-3.5 backdrop-blur-xl">
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Abendprogramm Quick-Picker">
           {presets.map((preset) => {
-            const active = presetId === preset.id;
+            const active = activePresetId === preset.id;
             return (
               <button
                 key={preset.id}
@@ -171,20 +184,43 @@ export function CinemaEveningSection({
               : "Keine Mediathek-Empfehlungen für diesen Filter gefunden."}
           </div>
         ) : (
-          localPicks.map((item) => (
-            <div key={`rec-${item.id}`} className="w-44 shrink-0">
-              <ArtworkCard
-                title={item.title}
-                subtitle={item.reason || (item.year ? String(item.year) : item.mediaType)}
-                artwork={item.posterUrl ?? undefined}
-                shape="video"
-                badge={item.bayesianRating ? `★ ${item.bayesianRating.toFixed(1)}` : item.isAnime ? "Anime" : undefined}
-                fallbackIcon={<Sparkles className="h-5 w-5" />}
-                onClick={() => onOpenRecommendation(item)}
-                onPlay={() => onOpenRecommendation(item)}
-              />
-            </div>
-          ))
+          localPicks.map((item) => {
+            const providers = item.streamingProviders ?? [];
+            const badge =
+              item.matchPercent != null
+                ? `${item.matchPercent}%`
+                : item.bayesianRating != null
+                  ? `★ ${item.bayesianRating.toFixed(1)}`
+                  : item.isAnime
+                    ? "Anime"
+                    : undefined;
+            return (
+              <div key={`rec-${item.id}`} className="w-44 shrink-0 space-y-1">
+                <ArtworkCard
+                  title={item.title}
+                  subtitle={item.reason || (item.year ? String(item.year) : item.mediaType)}
+                  artwork={item.posterUrl ?? undefined}
+                  shape="video"
+                  badge={badge}
+                  fallbackIcon={<Sparkles className="h-5 w-5" />}
+                  onClick={() => onOpenRecommendation(item)}
+                  onPlay={() => onOpenRecommendation(item)}
+                />
+                {providers.length > 0 && (
+                  <div className="flex flex-wrap gap-1 px-0.5">
+                    {providers.slice(0, 2).map((prov) => (
+                      <span
+                        key={prov}
+                        className="rounded-full bg-[var(--faserf-glass-surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--faserf-text-muted)]"
+                      >
+                        {prov}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </HorizontalShelf>
 
@@ -194,6 +230,7 @@ export function CinemaEveningSection({
         kind={seerrKind}
         items={seerrItems}
         requests={seerrRequests}
+        recommendedPicks={seerrPicks}
         onKindChange={onSeerrKindChange}
         onRequest={onSeerrRequest}
       />
