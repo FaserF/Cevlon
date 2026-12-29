@@ -10,7 +10,7 @@ import de.faserf.plugin.PluginPlatform
 
 /**
  * Canonical slug registry, legacy [FaserfRuntimeConfig] migrations, write-back mappings,
- * and health checks for all 69 official plugins in `plugins/repository.json`.
+ * and health checks for all 86 official plugins in `plugins/repository.json`.
  */
 object BuiltinPluginConfigMappings {
     const val SLUG_MEDIA_HUB = "media-hub"
@@ -83,6 +83,22 @@ object BuiltinPluginConfigMappings {
     const val SLUG_PROFILES = "profiles"
     const val SLUG_TV_STUDIO = "tv-studio"
     const val SLUG_WEATHER = "weather"
+    const val SLUG_CALENDAR_SYNC = "calendar-sync"
+    const val SLUG_CHAT_WEBHOOKS = "chat-webhooks"
+    const val SLUG_CLOUDFLARE = "cloudflare"
+    const val SLUG_COMPANION_ADB = "companion-adb"
+    const val SLUG_DEVICE_MESH = "device-mesh"
+    const val SLUG_DOCKER_HOST = "docker-host"
+    const val SLUG_FOCUS_DND = "focus-dnd"
+    const val SLUG_NEXTCLOUD = "nextcloud"
+    const val SLUG_RADIO_LYRICS = "radio-lyrics"
+    const val SLUG_SCRUM_BOARD = "scrum-board"
+    const val SLUG_SHARED_SESSIONS = "shared-sessions"
+    const val SLUG_SMTP_OUTBOUND = "smtp-outbound"
+    const val SLUG_TIMERS_ALARMS = "timers-alarms"
+    const val SLUG_VAULTWARDEN = "vaultwarden"
+    const val SLUG_WEBHOOK_GENERIC = "webhook-generic"
+    const val SLUG_WIKI_JS = "wiki-js"
 
     /** Fallback metadata used when binding runtime before bundled YAML assets finish parsing. */
     data class OfficialPluginFallback(
@@ -97,93 +113,16 @@ object BuiltinPluginConfigMappings {
         val engine: String? = null,
     )
 
-    private val WIN_WEB = listOf(PluginPlatform.WINDOWS, PluginPlatform.WEB)
-    private val TV_PHONE = listOf(PluginPlatform.ANDROID_TV, PluginPlatform.ANDROID_PHONE)
-    private val TV_PHONE_WIN = listOf(PluginPlatform.ANDROID_TV, PluginPlatform.ANDROID_PHONE, PluginPlatform.WINDOWS)
-    private val PHONE_WIN_WEB = listOf(PluginPlatform.ANDROID_PHONE, PluginPlatform.WINDOWS, PluginPlatform.WEB)
-    private val TV_WIN = listOf(PluginPlatform.ANDROID_TV, PluginPlatform.WINDOWS)
-
-    val ALL_OFFICIAL_PLUGINS: List<OfficialPluginFallback> = listOf(
-        OfficialPluginFallback(SLUG_MEDIA_HUB, "Media Hub", PluginKind.HYBRID, "media", virtualAppId = "music"),
-        OfficialPluginFallback(SLUG_JELLYFIN, "Jellyfin & Emby", PluginKind.HYBRID, "media", virtualAppId = "media"),
-        OfficialPluginFallback(SLUG_SEERR, "Seerr", PluginKind.VIRTUAL_APP, "media", virtualAppId = "media"),
-        OfficialPluginFallback(SLUG_HOME_ASSISTANT, "Home Assistant", PluginKind.HYBRID, "smart_home", virtualAppId = "home"),
-        OfficialPluginFallback(SLUG_ANTIGRAVITY, "Antigravity Agents", PluginKind.HYBRID, "ai", virtualAppId = "agents", defaultEnabled = false),
-        OfficialPluginFallback(SLUG_STREAMING_HUB, "Streaming Hub", PluginKind.HYBRID, "media", TV_PHONE_WIN, virtualAppId = "media"),
-        OfficialPluginFallback(SLUG_MESSAGING_HUB, "Messaging Hub", PluginKind.HYBRID, "communications", TV_PHONE_WIN, virtualAppId = "messages"),
-        OfficialPluginFallback(SLUG_APP_STORE, "Native App Store", PluginKind.VIRTUAL_APP, "store", coreProtected = true, virtualAppId = "store"),
-        OfficialPluginFallback(SLUG_GOOGLE_HOME, "Google Home & Gemini", PluginKind.HYBRID, "smart_home", TV_PHONE_WIN, virtualAppId = "google_home"),
-        OfficialPluginFallback(SLUG_VIDEO_HUB, "Video Hub", PluginKind.HYBRID, "media", virtualAppId = "media"),
-        OfficialPluginFallback(SLUG_SHORTS_HUB, "Shorts Hub", PluginKind.VIRTUAL_APP, "media", virtualAppId = "shorts"),
-        OfficialPluginFallback(SLUG_HERMES_AI, "Hermes AI", PluginKind.HYBRID, "ai", virtualAppId = "hermes"),
-        OfficialPluginFallback(SLUG_ROUTINES, "Routine Studio", PluginKind.VIRTUAL_APP, "smart_home", virtualAppId = "routines"),
-        OfficialPluginFallback(SLUG_TV_REMOTE, "TV Remote", PluginKind.VIRTUAL_APP, "control", PHONE_WIN_WEB, virtualAppId = "remote"),
-        OfficialPluginFallback(SLUG_PRIVATE_DNS, "Private DNS", PluginKind.HYBRID, "connectivity", TV_PHONE_WIN, virtualAppId = "private_dns"),
-        OfficialPluginFallback(SLUG_VIRTUAL_ANDROID, "Cloud Phone", PluginKind.VIRTUAL_APP, "cloud", virtualAppId = "virtual_android"),
-        OfficialPluginFallback(SLUG_INTEGRATIONS_HUB, "Integrations Hub", PluginKind.VIRTUAL_APP, "connectivity", virtualAppId = "integrations"),
-        OfficialPluginFallback(SLUG_UPDATES_HUB, "Updates Hub", PluginKind.VIRTUAL_APP, "system", virtualAppId = "updates"),
-        OfficialPluginFallback(SLUG_MQTT_BRIDGE, "MQTT Bridge", PluginKind.INTERFACE, "smart_home"),
-        OfficialPluginFallback(SLUG_TAILSCALE, "Tailscale", PluginKind.INTERFACE, "connectivity"),
-        OfficialPluginFallback(SLUG_PAPERLESS, "Paperless-ngx", PluginKind.INTERFACE, "productivity", PHONE_WIN_WEB),
-        OfficialPluginFallback(SLUG_SHIELDDNS, "ShieldDNS", PluginKind.INTERFACE, "connectivity"),
-        OfficialPluginFallback(SLUG_AEGISBOT, "AegisBot", PluginKind.INTERFACE, "automation", PHONE_WIN_WEB),
-        OfficialPluginFallback(SLUG_DBF_TRANSIT, "DBF Transit", PluginKind.HYBRID, "utilities", virtualAppId = "transit"),
-        OfficialPluginFallback(SLUG_BAHNVORHERSAGE, "Bahn-Vorhersage", PluginKind.HYBRID, "utilities", virtualAppId = "transit"),
-        OfficialPluginFallback(SLUG_FINANCE_HUB, "Finance Hub", PluginKind.INTERFACE, "finance", PHONE_WIN_WEB, virtualAppId = "finance"),
-        OfficialPluginFallback(SLUG_OPENWRT, "OpenWrt & WoL", PluginKind.INTERFACE, "connectivity"),
-        OfficialPluginFallback(SLUG_MORPHE, "Morphe", PluginKind.INTERFACE, "media", TV_PHONE),
-        OfficialPluginFallback(SLUG_OMNIROUTE, "OmniRoute", PluginKind.INTERFACE, "ai"),
-        OfficialPluginFallback(SLUG_PWA_APPS, "Web Apps (PWA)", PluginKind.SYSTEM_FEATURE, "apps", virtualAppId = "pwa_host"),
-        OfficialPluginFallback(SLUG_AMBILIGHT_SPATIAL, "Ambilight Spatial", PluginKind.SYSTEM_FEATURE, "smart_home", TV_WIN),
-        OfficialPluginFallback(SLUG_EYE_CARE_WELLBEING, "Eye Care & Wellbeing", PluginKind.SYSTEM_FEATURE, "wellbeing", TV_PHONE_WIN),
-        OfficialPluginFallback(SLUG_SOUNDSCAPES, "Soundscapes", PluginKind.SYSTEM_FEATURE, "wellbeing"),
-        OfficialPluginFallback(SLUG_CAST_HANDOFF, "Cast & Handoff", PluginKind.SYSTEM_FEATURE, "connectivity"),
-        OfficialPluginFallback(SLUG_NOTIFICATION_BLOCKER, "Notification Blocker", PluginKind.SYSTEM_FEATURE, "wellbeing", listOf(PluginPlatform.ANDROID_PHONE)),
-        OfficialPluginFallback(SLUG_KIDS_PROFILES, "Kids Profiles", PluginKind.SYSTEM_FEATURE, "system", TV_PHONE),
-        OfficialPluginFallback(SLUG_OMNIDESK_PERIPHERALS, "OmniDesk & Peripherals", PluginKind.SYSTEM_FEATURE, "peripherals", WIN_WEB, virtualAppId = "omnidesk"),
-        OfficialPluginFallback(SLUG_SWITCHCRAFT, "SwitchCraft", PluginKind.VIRTUAL_APP, "packaging", PHONE_WIN_WEB, virtualAppId = "switchcraft", defaultEnabled = false),
-        OfficialPluginFallback(SLUG_NEXSCORE, "NexScore", PluginKind.VIRTUAL_APP, "games", virtualAppId = "nexscore"),
-        OfficialPluginFallback(SLUG_SOURCE_ANDROID_OS, "Android OS Notifications", PluginKind.NOTIFICATION_SOURCE, "system", TV_PHONE),
-        OfficialPluginFallback(SLUG_SOURCE_WINDOWS_OS, "Windows OS Notifications", PluginKind.NOTIFICATION_SOURCE, "system", WIN_WEB),
-        OfficialPluginFallback(SLUG_SOURCE_REDROID, "Redroid Virtual Notifications", PluginKind.NOTIFICATION_SOURCE, "cloud"),
-        OfficialPluginFallback(SLUG_SOURCE_HA_NOTIFICATIONS, "Home Assistant Notifications", PluginKind.NOTIFICATION_SOURCE, "smart_home"),
-        OfficialPluginFallback(SLUG_SOURCE_WELLBEING, "Wellbeing & Eye Care Reminders", PluginKind.NOTIFICATION_SOURCE, "wellbeing"),
-        OfficialPluginFallback(SLUG_SOURCE_SYSTEM_LIVE, "System & Live Updates", PluginKind.NOTIFICATION_SOURCE, "system"),
-        OfficialPluginFallback(SLUG_HA_MYDEALZ_DEALS, "MyDealz Deals", PluginKind.NOTIFICATION_SOURCE, "deals"),
-        OfficialPluginFallback(SLUG_HA_FOODSHARING_ALERTS, "Foodsharing Alerts", PluginKind.NOTIFICATION_SOURCE, "community"),
-        OfficialPluginFallback(SLUG_HA_MAIL_HUB_NOTIFY, "Mail Hub Notifications", PluginKind.NOTIFICATION_SOURCE, "communications"),
-        OfficialPluginFallback(SLUG_HA_KADERMANAGER_EVENTS, "KaderManager Events", PluginKind.NOTIFICATION_SOURCE, "sports"),
-        OfficialPluginFallback(SLUG_UPDATE_LAUNCHER_OTA, "Launcher OTA Updates", PluginKind.UPDATE_SOURCE, "system_play"),
-        OfficialPluginFallback(SLUG_UPDATE_ANDROID_SYSTEM, "Android OS & Stores", PluginKind.UPDATE_SOURCE, "system_play", TV_PHONE),
-        OfficialPluginFallback(SLUG_UPDATE_LAUNCHER_PLUGINS, "Launcher & Audio Plugins", PluginKind.UPDATE_SOURCE, "plugins"),
-        OfficialPluginFallback(SLUG_UPDATE_APPS, "Apps & Stores Updater", PluginKind.UPDATE_SOURCE, "apps"),
-        OfficialPluginFallback(SLUG_UPDATE_MORPHE, "Morphe Updates", PluginKind.UPDATE_SOURCE, "morphe", TV_PHONE),
-        OfficialPluginFallback(SLUG_UPDATE_HOME_ASSISTANT, "Home Assistant Updates", PluginKind.UPDATE_SOURCE, "home_assistant"),
-        OfficialPluginFallback(SLUG_UPDATE_JELLYFIN, "Jellyfin Updates", PluginKind.UPDATE_SOURCE, "jellyfin"),
-        OfficialPluginFallback(SLUG_ACTION_LOOP_ASSISTANT, "Action Loop Assistant", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", engine = "js:action-loop-assistant"),
-        OfficialPluginFallback(SLUG_NOISE_JANITOR_DIGEST, "Noise Janitor & Digest", PluginKind.AUTONOMOUS_ASSISTANT, "wellbeing", engine = "js:noise-janitor-digest"),
-        OfficialPluginFallback(SLUG_OTP_PARCEL_EXTRACTOR, "OTP & Parcel Extractor", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", PHONE_WIN_WEB, engine = "js:otp-parcel-extractor"),
-        OfficialPluginFallback(SLUG_SMART_REPLY_DRAFTER, "Smart Reply Drafter", PluginKind.AUTONOMOUS_ASSISTANT, "assistant", PHONE_WIN_WEB, engine = "js:smart-reply-drafter"),
-        OfficialPluginFallback(SLUG_BACKUP, "Backup & Restore", PluginKind.SYSTEM_FEATURE, "system", coreProtected = true, engine = "native:backup"),
-        OfficialPluginFallback(SLUG_DIAGNOSTICS, "Diagnostics & Repairs", PluginKind.SYSTEM_FEATURE, "system", coreProtected = true, engine = "native:diagnostics"),
-        OfficialPluginFallback(SLUG_OIDC_ACCOUNT_SYNC, "OIDC Account Sync", PluginKind.SYSTEM_FEATURE, "connectivity", engine = "native:oidc-account-sync"),
-        OfficialPluginFallback(SLUG_PHONE_LINK, "Phone Link", PluginKind.SYSTEM_FEATURE, "connectivity", TV_PHONE_WIN, engine = "native:phone-link"),
-        OfficialPluginFallback(SLUG_PROFILES, "Profiles & Access", PluginKind.SYSTEM_FEATURE, "system", engine = "native:profiles"),
-        OfficialPluginFallback(SLUG_THEMES, "Themes & Palettes", PluginKind.SYSTEM_FEATURE, "personalization", engine = "native:themes"),
-        OfficialPluginFallback(SLUG_TV_STUDIO, "TV Studio", PluginKind.SYSTEM_FEATURE, "personalization", TV_WIN, engine = "native:tv-studio"),
-        OfficialPluginFallback(SLUG_UNIVERSAL_SEARCH, "Universal Search", PluginKind.SYSTEM_FEATURE, "system", engine = "native:universal-search"),
-        OfficialPluginFallback(SLUG_WALLPAPER_SCREENSAVER, "Wallpaper & Screensaver", PluginKind.SYSTEM_FEATURE, "personalization", TV_PHONE_WIN, engine = "native:wallpaper-screensaver"),
-        OfficialPluginFallback(SLUG_WEATHER, "Weather & Air Quality", PluginKind.SYSTEM_FEATURE, "utilities", engine = "native:weather"),
-    )
+    val ALL_OFFICIAL_PLUGINS: List<OfficialPluginFallback> = BuiltinPluginCatalogFallbacks.ALL
 
     val ALL_OFFICIAL_SLUGS: Set<String> = ALL_OFFICIAL_PLUGINS.map { it.slug }.toSet()
 
     /** Opt-in Home Assistant notification source plugins (also registered in [ALL_OFFICIAL_PLUGINS]). */
     val NOTIFICATION_SOURCE_PLUGINS: List<OfficialPluginFallback> = listOf(
-        OfficialPluginFallback(SLUG_HA_MYDEALZ_DEALS, "HA Mydealz Deals", PluginKind.NOTIFICATION_SOURCE, "notifications", TV_PHONE_WIN),
-        OfficialPluginFallback(SLUG_HA_FOODSHARING_ALERTS, "HA Foodsharing Alerts", PluginKind.NOTIFICATION_SOURCE, "notifications", TV_PHONE_WIN),
-        OfficialPluginFallback(SLUG_HA_MAIL_HUB_NOTIFY, "HA Mail Hub Notify", PluginKind.NOTIFICATION_SOURCE, "notifications", TV_PHONE_WIN),
-        OfficialPluginFallback(SLUG_HA_KADERMANAGER_EVENTS, "HA Kadermanager Events", PluginKind.NOTIFICATION_SOURCE, "notifications", TV_PHONE_WIN),
+        OfficialPluginFallback(SLUG_HA_MYDEALZ_DEALS, "HA Mydealz Deals", PluginKind.NOTIFICATION_SOURCE, "notifications", BuiltinPluginCatalogFallbacks.TV_PHONE_WIN),
+        OfficialPluginFallback(SLUG_HA_FOODSHARING_ALERTS, "HA Foodsharing Alerts", PluginKind.NOTIFICATION_SOURCE, "notifications", BuiltinPluginCatalogFallbacks.TV_PHONE_WIN),
+        OfficialPluginFallback(SLUG_HA_MAIL_HUB_NOTIFY, "HA Mail Hub Notify", PluginKind.NOTIFICATION_SOURCE, "notifications", BuiltinPluginCatalogFallbacks.TV_PHONE_WIN),
+        OfficialPluginFallback(SLUG_HA_KADERMANAGER_EVENTS, "HA Kadermanager Events", PluginKind.NOTIFICATION_SOURCE, "notifications", BuiltinPluginCatalogFallbacks.TV_PHONE_WIN),
     )
 
     fun fallbackManifest(entry: OfficialPluginFallback): PluginManifest = PluginManifest(

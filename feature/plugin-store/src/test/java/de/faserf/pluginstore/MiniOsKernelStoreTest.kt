@@ -51,7 +51,7 @@ class MiniOsKernelStoreTest {
     @Test
     fun loadsAll36V2PluginsAndReportsPlatformSupport() {
         val tv = createBootstrappedController(PluginPlatform.ANDROID_TV)
-        assertEquals(69, tv.uiState.value.officialPlugins.size)
+        assertEquals(86, tv.uiState.value.officialPlugins.size)
         assertTrue(tv.uiState.value.officialPlugins.all { it.manifest.schemaVersion == "2.1" })
 
         val omnideskTv = tv.uiState.value.officialPlugins.first { it.slug == "omnidesk-peripherals" }

@@ -66,6 +66,10 @@ class DesktopAppController(
     )
     val musicController: DesktopMusicController by lazy { createSharedMusicController() }
     val trackMemory = settingsStore.loadTrackMemory()
+    private val initialPrefs = settingsStore.loadPreferences()
+    private val initialVault = settingsStore.loadVault()
+    internal val _state = MutableStateFlow(DesktopUiState(preferences = initialPrefs, vault = initialVault))
+    val state: StateFlow<DesktopUiState> = _state.asStateFlow()
     val pluginHost = DesktopPluginHost()
     val pwaLauncher = DesktopPwaLauncher()
     val switchCraft = DesktopSwitchCraftController(
@@ -136,9 +140,6 @@ class DesktopAppController(
     }
     val videoController: DesktopVideoController by lazy { createVideoController(http, scope) }
 
-    private val initialPrefs = settingsStore.loadPreferences()
-    private val initialVault = settingsStore.loadVault()
-
     val haLightClient = SpatialHaLightClient(
         authProvider = {
             val url = _state.value.preferences.haUrl
@@ -172,9 +173,6 @@ class DesktopAppController(
             }
         },
     )
-
-    internal val _state = MutableStateFlow(DesktopUiState(preferences = initialPrefs, vault = initialVault))
-    val state: StateFlow<DesktopUiState> = _state.asStateFlow()
 
     val cast: DesktopCastCoordinator = DesktopCastCoordinator(
         receiverName = initialPrefs.receiverName,
