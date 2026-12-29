@@ -238,6 +238,8 @@ class FaserfPlaybackController(
         )
         drawSignal.invalidate()
         launchPaletteSample(track)
+        savePersistentQueueSnapshot()
+        enrichArtistMetadataIfNeeded(track.artist, track.id)
         StandbyDeckPreloader.prepareNextDeck(nextQueue, nextQueue.indexOfFirst { it.id == track.id }.coerceAtLeast(0))
         scope.launch {
             if (_uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
@@ -307,7 +309,7 @@ class FaserfPlaybackController(
         _uiState.value = _uiState.value.copy(isPlaying = next, positionMs = pos)
         drawSignal.invalidate()
         if (_uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
-            if (next) mediaController?.play() else mediaController?.pause()
+            if (next) mediaController?.play() else { mediaController?.pause(); savePersistentQueueSnapshot() }
         }
         scope.launch { socket.sendCommand(JSONObject().put("action", if (next) "play" else "pause")) }
         if (_uiState.value.togetherConnected) {
@@ -340,7 +342,8 @@ class FaserfPlaybackController(
     fun toggleShuffle() {
         val next = !_uiState.value.shuffle
         configStore.update { it.copy(shuffleEnabled = next) }
-        _uiState.value = _uiState.value.copy(shuffle = next)
+        if (next && _uiState.value.queue.size > 1) shuffleQueueBiasFree()
+        else _uiState.value = _uiState.value.copy(shuffle = next)
         mediaController?.shuffleModeEnabled = next
         scope.launch { socket.sendCommand(JSONObject().put("action", "shuffle").put("enabled", next)) }
     }
@@ -415,6 +418,7 @@ class FaserfPlaybackController(
             statusMessage = message ?: _uiState.value.statusMessage,
         )
         outbox.enqueue(OutboxMutation(kind = MutationKind.QUEUE_SAVE, payloadJson = JSONObject().put("ids", next.map { it.id }).toString(), timestampMs = System.currentTimeMillis()))
+        savePersistentQueueSnapshot()
         scope.launch { api.syncOutbox(outbox.toBatchRequestJson()) }
     }
 

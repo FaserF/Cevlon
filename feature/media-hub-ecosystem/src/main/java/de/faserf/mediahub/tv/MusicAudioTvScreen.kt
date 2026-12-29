@@ -79,6 +79,7 @@ import de.faserf.mediahub.controller.refreshHomeAndLibrary
 import de.faserf.mediahub.controller.refreshLocalAudio
 import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.refreshServerMusic
+import de.faserf.mediahub.controller.restoreLastQueueIfIdle
 import de.faserf.mediahub.controller.refreshTogetherRooms
 import de.faserf.mediahub.controller.startTunedRadio
 import de.faserf.mediahub.controller.searchCatalog
@@ -129,6 +130,7 @@ fun MusicAudioTvScreen(
     var activeTab by remember { mutableStateOf(MusicTvHubTab.HOME) }
     var showFullNowPlaying by remember { mutableStateOf(false) }
     var showCastPicker by remember { mutableStateOf(false) }
+    var showToolsSheet by remember { mutableStateOf(false) }
     var activeCollection by remember { mutableStateOf<MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
     val entryFocus = remember { FocusRequester() }
@@ -186,7 +188,9 @@ fun MusicAudioTvScreen(
         showFullNowPlaying = true
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
+        controller.restoreLastQueueIfIdle()
+    }
         runCatching { entryFocus.requestFocus() }
         launch {
             val rec = SmartMusicRecommendationEngine.fetchRecommendations(cfg, mood = initialAiMood)
@@ -345,6 +349,7 @@ fun MusicAudioTvScreen(
                 onClick = { activeTab = MusicTvHubTab.SEARCH },
             ),
             actions = {
+                ActionChip(label = "Tools", selected = showToolsSheet) { showToolsSheet = true }
                 ActionChip(
                     label = if (visualLook == FaserfMediaVisualLook.IMMERSIVE) "Immersive" else "Dark",
                     selected = visualLook == FaserfMediaVisualLook.IMMERSIVE,
@@ -443,6 +448,9 @@ fun MusicAudioTvScreen(
                 )
             }
         }
+        if (showToolsSheet) {
+            de.faserf.mediahub.phone.MusicLibraryToolsDialog(controller, isTv = true, onPlayStarted = { showFullNowPlaying = true }, onDismiss = { showToolsSheet = false })
+        }
     }
 }
 
@@ -479,6 +487,7 @@ private fun TvFloatingMiniPlayerPill(
             Text(track.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
+        de.faserf.designsystem.media.AnimatedPlayingEqIcon(isPlaying = isPlaying, color = M3ExpressiveTokens.AccentPrimary)
         IconButton(onClick = onTogglePlay, modifier = Modifier.size(TvPlayerHudTokens.FOCUS_TARGET_MIN_DP.dp)) {
             Icon(if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, "Play or pause", tint = Color.White)
         }

@@ -173,6 +173,14 @@ internal suspend fun FaserfPlaybackController.loadLyricsForTrack(track: Playback
     }
     if (_uiState.value.track?.id == track.id && lines.isNotEmpty()) {
         _uiState.value = _uiState.value.copy(lyrics = lines)
+        val lrcText = lines.joinToString("\n") { ln ->
+            val totalSec = (ln.startMs.coerceAtLeast(0L) / 1000L)
+            val mins = totalSec / 60L
+            val secs = totalSec % 60L
+            val centis = (ln.startMs.coerceAtLeast(0L) % 1000L) / 10L
+            "[%02d:%02d.%02d]%s".format(mins, secs, centis, ln.text)
+        }
+        parseAndStoreWordByWordLyrics(lrcText)
     }
 }
 

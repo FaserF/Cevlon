@@ -75,6 +75,8 @@ import de.faserf.designsystem.dpad.ProvideFaserfTvPivotScroll
 import de.faserf.designsystem.glass.TvAntiBandingBackdrop
 import de.faserf.designsystem.lyrics.SweptKaraokeLyricsView
 import de.faserf.designsystem.media.BeatSyncFluidBackdrop
+import de.faserf.designsystem.media.ExpressiveWavyScrubber
+import de.faserf.designsystem.media.MorphingPlayPauseButton
 import de.faserf.designsystem.media.SignalPathFidelityBadge
 import de.faserf.designsystem.media.WordByWordLyricsPanel
 import de.faserf.designsystem.tokens.FaserfTvTokens
@@ -242,11 +244,13 @@ fun TvNowPlayingScreen(
                 ) {
                     TvTransportBtn(Icons.Default.Shuffle, if (ui.shuffle) "Shuffle ON" else "Shuffle OFF", onClick = controller::toggleShuffle, primary = ui.shuffle)
                     TvTransportBtn(Icons.Default.SkipPrevious, "Previous", controller::skipPrevious)
-                    TvTransportBtn(
-                        if (ui.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                        "Play or pause",
-                        controller::togglePlayPause,
-                        primary = true,
+                    MorphingPlayPauseButton(
+                        isPlaying = ui.isPlaying,
+                        onClick = controller::togglePlayPause,
+                        size = 62.dp,
+                        accentColor = M3ExpressiveTokens.AccentPrimary,
+                        contentColor = M3ExpressiveTokens.SurfaceBase,
+                        isTv = true,
                     )
                     TvTransportBtn(Icons.Default.SkipNext, "Next", controller::skipNext)
                     TvTransportBtn(
@@ -416,14 +420,15 @@ private fun TvLiveElasticScrubber(
     seed: String,
     skipSegments: List<WaveformSkipSegment>,
 ) {
+    val ui by controller.uiState.collectAsState()
     val pos by controller.positionMsFlow.collectAsState()
-    FaserfWaveformScrubber(
+    ExpressiveWavyScrubber(
         positionMs = pos,
         durationMs = durationMs,
-        onSeek = controller::seekToMs,
-        seed = seed,
-        skipSegments = skipSegments,
+        isPlaying = ui.isPlaying,
+        onSeekMs = controller::seekToMs,
         accentColor = M3ExpressiveTokens.AccentPrimary,
+        isTv = true,
     )
 }
 

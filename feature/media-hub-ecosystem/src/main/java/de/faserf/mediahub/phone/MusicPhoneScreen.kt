@@ -92,6 +92,7 @@ import de.faserf.mediahub.controller.MusicProviderFilter
 import de.faserf.mediahub.controller.providerBadgeLabel
 import de.faserf.mediahub.controller.refreshHomeAndLibrary
 import de.faserf.mediahub.controller.refreshServerMusic
+import de.faserf.mediahub.controller.restoreLastQueueIfIdle
 import de.faserf.mediahub.controller.searchCatalog
 import de.faserf.mediahub.controller.setAmoledBlack
 import de.faserf.mediahub.controller.toPlaybackTrack
@@ -144,6 +145,7 @@ fun MusicPhoneScreen(
     var showCastPicker by remember { mutableStateOf(false) }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showPluginsSheet by remember { mutableStateOf(false) }
+    var showToolsSheet by remember { mutableStateOf(false) }
     var expandedPlayer by remember { mutableStateOf(false) }
     var activeCollection by remember { mutableStateOf<de.faserf.mediahub.ui.MusicCollectionDetail?>(null) }
     var activeArtist by remember { mutableStateOf<MusicArtistDetail?>(null) }
@@ -154,6 +156,9 @@ fun MusicPhoneScreen(
         controller.connect()
         controller.refreshHomeAndLibrary()
         controller.refreshServerMusic()
+    }
+    LaunchedEffect(ui.libraryTracks.size, ui.serverMusic.tracks.size) {
+        controller.restoreLastQueueIfIdle()
     }
 
     if (expandedPlayer) {
@@ -301,6 +306,11 @@ fun MusicPhoneScreen(
                     leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
                     text = { Text(if (ui.amoledBlack) "Look: Classic Dark" else "Look: Immersive") },
                     onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) },
+                )
+                DropdownMenuItem(
+                    leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) },
+                    text = { Text("Library Tools") },
+                    onClick = { dismiss(); showToolsSheet = true },
                 )
                 if (configStore != null) {
                     DropdownMenuItem(
@@ -465,6 +475,9 @@ fun MusicPhoneScreen(
             }
         }
 
+        if (showToolsSheet) {
+            MusicLibraryToolsDialog(controller, isTv = isTv, onPlayStarted = { expandedPlayer = true }, onDismiss = { showToolsSheet = false })
+        }
         if (showCastPicker) {
             Box(
                 Modifier.fillMaxSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.60f)).padding(20.dp),

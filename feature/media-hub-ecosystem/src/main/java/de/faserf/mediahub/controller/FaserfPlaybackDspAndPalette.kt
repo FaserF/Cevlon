@@ -364,6 +364,7 @@ internal fun FaserfPlaybackController.launchTickerLoop() = scope.launch {
 internal fun FaserfPlaybackController.handleTrackEndedInternal() {
     val ui = _uiState.value
     val cur = ui.track ?: return
+    recordPlayIfThresholdMet(ui.durationMs.coerceAtLeast(progressClock.currentPositionMs()))
     if (MediaHubDspEngine.sleepTimerEngine.onTrackEnded()) {
         _uiState.value = ui.copy(isPlaying = false, sleepTimerEndOfTrack = false, statusMessage = "Sleep timer paused at end of track.")
         return
