@@ -1,4 +1,5 @@
 import { apiJson, apiUrl } from "../lib/api";
+import { safeQuery } from "../lib/webUtils";
 import {
   DEFAULT_SPONSOR_ACTIONS,
   DEFAULT_VIDEO_SETTINGS,
@@ -16,15 +17,6 @@ import {
 
 const LOCAL_SETTINGS_KEY = "shl.video.settings.v1";
 const LOCAL_LIBRARY_KEY = "shl.video.library.v1";
-
-function safeQuery(params: Record<string, string | number | boolean | undefined>): string {
-  const qs = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== "") qs.set(k, String(v));
-  }
-  const s = qs.toString();
-  return s ? `?${s}` : "";
-}
 
 export function mergeVideoSettings(raw?: Partial<VideoSettingsConfig> | null): VideoSettingsConfig {
   const rawActions = (raw?.sponsorActions ?? {}) as Partial<Record<SponsorCategory, SponsorAction>>;

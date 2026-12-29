@@ -455,12 +455,4 @@ export const fetchSwitchCraftTickets = (provider = ""): Promise<{ ok: boolean; p
 export const createSwitchCraftTicket = (payload: { provider: string; title: string; description: string; project_key?: string }): Promise<{ ok: boolean; ticket_id?: string }> =>
   apiJson("/api/v1/switchcraft/tickets", { method: "POST", body: JSON.stringify(payload) });
 
-export function downloadTextFile(filename: string, content: string, mime = "text/plain;charset=utf-8"): void {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
+export { downloadTextFile } from "./webUtils";

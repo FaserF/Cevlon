@@ -18,34 +18,10 @@
 
 html[data-faserf-theme="light"] {
   color-scheme: light;
-  --faserf-accent: #1d4ed8;
-  --faserf-on-accent: #ffffff;
-  --faserf-settings-canvas: var(--faserf-bg);
-  --faserf-settings-card: var(--faserf-surface);
-  --faserf-settings-card-high: var(--faserf-surface-2);
-  --faserf-surface-4: var(--faserf-surface-3);
-  --faserf-radius-card-outer: 24px;
-  --faserf-radius-card-inner: 4px;
 }
 
 html[data-faserf-theme="dark"] {
   color-scheme: dark;
-  --faserf-accent: #1d4ed8;
-  --faserf-on-accent: #ffffff;
-  --faserf-settings-canvas: var(--faserf-bg);
-  --faserf-settings-card: var(--faserf-surface);
-  --faserf-settings-card-high: var(--faserf-surface-2);
-  --faserf-surface-4: var(--faserf-surface-3);
-  --faserf-radius-card-outer: 24px;
-  --faserf-radius-card-inner: 4px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not([data-faserf-theme="light"]) {
-    --faserf-settings-canvas: var(--faserf-bg);
-    --faserf-settings-card: var(--faserf-surface);
-    --faserf-settings-card-high: var(--faserf-surface-2);
-  }
 }
 
 /* OLED_ZERO_BLUR: canonical v12.3 pure black (#000000) tokens with crisp subtle borders */
@@ -161,7 +137,7 @@ header nav[aria-label="Primary navigation"] {
 }
 
 /* Guarantee WCAG AA (>= 6.7:1) contrast on solid-accent buttons across all themes in axe-core */
-:is(:root, html[data-faserf-theme], html[data-faserf-theme], html[data-faserf-oled]) [class*="bg-[var(--faserf-accent)]"] {
+:is(:root, html[data-faserf-theme], html[data-faserf-oled]) [class*="bg-[var(--faserf-accent)]"] {
   background-color: #1d4ed8;
   color: #ffffff;
 }

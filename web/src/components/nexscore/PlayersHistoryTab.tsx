@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Check, Pencil, Plus, RefreshCw, Trash2, Trophy, Users, X } from "lucide-react";
 import { useI18n } from "../../i18n";
 import { computeLeaderboards } from "../../lib/nexscore/engines";
+import { formatMinutesSeconds } from "../../lib/webUtils";
 import type { NexScoreGroup, NexScorePlayer, NexScoreSession } from "../../lib/nexscore/types";
 
 const COLORS = [
@@ -13,13 +14,6 @@ const COLORS = [
   "var(--faserf-err)",
   "var(--faserf-accent-400)",
 ];
-
-function formatDuration(sec?: number): string | null {
-  if (!sec || sec <= 0) return null;
-  const m = Math.floor(sec / 60);
-  const s = sec % 60;
-  return m > 0 ? `${m}m ${s}s` : `${s}s`;
-}
 
 export function PlayersHistoryTab({
   players,
@@ -206,7 +200,7 @@ export function PlayersHistoryTab({
               <p className="text-xs text-text-muted">No recorded sessions yet. Save a match from any scoreboard or bot table.</p>
             ) : (
               sessions.slice(0, 12).map((s) => {
-                const dur = formatDuration(s.durationSeconds);
+                const dur = formatMinutesSeconds(s.durationSeconds);
                 return (
                   <div key={s.id} className="rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs">
                     <div className="flex items-center justify-between gap-2">

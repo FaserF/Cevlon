@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { apiJson } from "../lib/api";
+import { safeQuery as qs } from "../lib/webUtils";
 import type {
   CinemaNewsletterPrefs,
   EveningFeedResponse,
@@ -14,15 +15,6 @@ export type {
   EveningRecommendationItem,
   WeeklyDigestResponse,
 } from "./cinemaRecommendationsTypes";
-
-function qs(params: Record<string, string | number | boolean | undefined>): string {
-  const sp = new URLSearchParams();
-  for (const [k, v] of Object.entries(params)) {
-    if (v !== undefined && v !== "") sp.set(k, String(v));
-  }
-  const s = sp.toString();
-  return s ? `?${s}` : "";
-}
 
 export interface CinemaServer {
   id: string;
