@@ -13,7 +13,13 @@ from urllib.parse import quote
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 from server.hermes_hub import media_gateway as mg
-from server.hermes_hub.media_gateway_helpers import ItemInfo, host_matches_suffix, validate_signed_media_path
+from server.hermes_hub.media_gateway_helpers import (
+    ItemInfo,
+    TokenValidationCache,
+    extract_jellyfin_token,
+    host_matches_suffix,
+    validate_signed_media_path,
+)
 
 
 def _sign(secret: str, rel_path: str, exp: int) -> str:
@@ -112,5 +118,123 @@ def test_stream_redirect_skips_strm_and_accel_routes_work() -> None:
                 assert resp_tail.headers["Location"].startswith(
                     "https://stream-ha.tailnet.example.test:8443/stream/"
                 )
+
+    asyncio.run(run())
+
+
+def test_extract_jellyfin_token() -> None:
+    assert extract_jellyfin_token("  abc123  ") == "abc123"
+    assert extract_jellyfin_token("Bearer tok_xyz") == "tok_xyz"
+    assert extract_jellyfin_token('MediaBrowser Client="Plezy", Token="sess_999"') == "sess_999"
+    assert extract_jellyfin_token("") == ""
+
+
+def test_token_validation_cache_ttl_and_bound() -> None:
+    cache = TokenValidationCache(pos_ttl=300.0, neg_ttl=30.0, max_entries=2)
+    cache.set("good", True, now=100.0)
+    assert cache.get("good", now=399.0) is True
+    assert cache.get("good", now=400.0) is None
+
+    cache.set("bad", False, now=100.0)
+    assert cache.get("bad", now=129.0) is False
+    assert cache.get("bad", now=130.0) is None
+
+    cache.set("t1", True, now=10.0)
+    cache.set("t2", True, now=20.0)
+    cache.set("t3", True, now=30.0)
+    assert cache.get("t1", now=35.0) is None
+    assert cache.get("t2", now=35.0) is True
+    assert cache.get("t3", now=35.0) is True
+
+
+def test_validate_jellyfin_user_token_header_and_caching() -> None:
+    class _FakeResp:
+        def __init__(self, status: int) -> None:
+            self.status = status
+
+        async def __aenter__(self) -> _FakeResp:
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+    class _FakeSession:
+        calls: list[tuple[str, dict[str, str]]] = []
+        next_status: int | Exception = 200
+
+        async def __aenter__(self) -> _FakeSession:
+            return self
+
+        async def __aexit__(self, *args: object) -> None:
+            return None
+
+        def get(self, url: str, headers: dict[str, str], timeout: object) -> _FakeResp:
+            _FakeSession.calls.append((url, headers))
+            if isinstance(_FakeSession.next_status, Exception):
+                raise _FakeSession.next_status
+            return _FakeResp(_FakeSession.next_status)
+
+    async def run() -> None:
+        mg._USER_TOKEN_CACHE.clear()
+        with (
+            patch.object(mg, "JELLYFIN_INTERNAL_URL", "http://jf.local:8096"),
+            patch.object(mg.aiohttp, "ClientSession", return_value=_FakeSession()),
+        ):
+            _FakeSession.calls = []
+            _FakeSession.next_status = 200
+            assert await mg._validate_jellyfin_user_token("user-tok-ok") is True
+            assert await mg._validate_jellyfin_user_token("user-tok-ok") is True
+            assert len(_FakeSession.calls) == 1
+            assert _FakeSession.calls[0][0] == "http://jf.local:8096/Users/Me"
+            assert _FakeSession.calls[0][1]["Authorization"] == 'MediaBrowser Token="user-tok-ok"'
+
+            _FakeSession.next_status = 401
+            assert await mg._validate_jellyfin_user_token("user-tok-bad") is False
+            assert await mg._validate_jellyfin_user_token("user-tok-bad") is False
+            assert len(_FakeSession.calls) == 2
+
+            _FakeSession.next_status = RuntimeError("connection refused")
+            assert await mg._validate_jellyfin_user_token("user-tok-err") is False
+            assert mg._USER_TOKEN_CACHE.get("user-tok-err") is None
+            assert len(_FakeSession.calls) == 3
+
+    asyncio.run(run())
+
+
+def test_stream_redirect_external_user_session_token() -> None:
+    async def run() -> None:
+        app = web.Application()
+        app.router.add_routes(mg.media_gateway_routes)
+        rel = "tv/Failure Frame (2024)/Season 01/Failure Frame - S01E04.mkv"
+        mkv_item = ItemInfo(path=f"/data/{rel}", codec="hevc")
+
+        async with TestClient(TestServer(app)) as client:
+            with (
+                patch.object(mg, "JELLYFIN_API_KEY", "admin-key-only"),
+                patch.object(mg, "CF_WORKER_ENABLED", True),
+                patch.object(mg, "CF_WORKER_URL", "https://direct.example.test"),
+                patch.object(mg, "HA_OFFLOAD_ENABLED", False),
+                patch.object(mg, "_get_jellyfin_item_info", new=AsyncMock(return_value=mkv_item)),
+                patch.object(mg, "_validate_jellyfin_user_token", new=AsyncMock(return_value=True)) as mock_val,
+            ):
+                resp = await client.get(
+                    "/api/media/stream_redirect?item_id=abc&ApiKey=plezy-user-token",
+                    headers={"X-Forwarded-For": "203.0.113.10", "Host": "stream.example.test"},
+                    allow_redirects=False,
+                )
+                assert resp.status == 302
+                assert resp.headers["Location"].startswith("https://direct.example.test/play?token=")
+                mock_val.assert_awaited_once_with("plezy-user-token")
+
+            with (
+                patch.object(mg, "JELLYFIN_API_KEY", "admin-key-only"),
+                patch.object(mg, "_validate_jellyfin_user_token", new=AsyncMock(return_value=False)),
+            ):
+                resp_bad = await client.get(
+                    "/api/media/stream_redirect?item_id=abc&ApiKey=bad-token",
+                    headers={"X-Forwarded-For": "203.0.113.10", "Host": "stream.example.test"},
+                    allow_redirects=False,
+                )
+                assert resp_bad.status == 401
 
     asyncio.run(run())

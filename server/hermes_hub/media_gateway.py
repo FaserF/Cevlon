@@ -26,14 +26,18 @@ from .media_gateway_helpers import (  # noqa: F401
     LAN_NETWORKS,
     TAILNET_NETWORKS,
     ItemInfo,
+    TokenValidationCache,
     _is_lan_client,
     _is_tailnet_client,
     build_tv_transcode_redirect,
     choose_ha_redirect_url,
+    extract_jellyfin_token,
     host_matches_suffix,
     is_tv_client_request,
     normalize_media_rel_path,
+    resolve_physical_path,
     select_next_episode,
+    trusted_proxy_networks,
     validate_signed_media_path,
 )
 
@@ -42,6 +46,7 @@ media_gateway_routes = web.RouteTableDef()
 
 _ITEM_CACHE: dict[str, ItemInfo] = {}
 _ITEM_CACHE_TTL = 3600.0  # 1 hour RAM cache
+_USER_TOKEN_CACHE = TokenValidationCache()
 
 JELLYFIN_INTERNAL_URL = os.environ.get("JELLYFIN_INTERNAL_URL") or os.environ.get("JELLYFIN_URL") or "http://jellyfin:8096"
 JELLYFIN_API_KEY = os.environ.get("JELLYFIN_API_KEY", "")
@@ -209,23 +214,35 @@ async def _find_next_media_item(item_id: str) -> tuple[str, str, str] | None:
     return None
 
 
-def _resolve_physical_path(path: str) -> str:
-    """Map Jellyfin container paths (/data/...) to host mount paths (/opt/docker/data/media/merged/...)."""
-    for prefix, target in (
-        ("/data/tv/", "/opt/docker/data/media/merged/tv/"),
-        ("/data/movies/", "/opt/docker/data/media/merged/movies/"),
-        ("/data/media/merged/", "/opt/docker/data/media/merged/"),
-        ("/data/media/cloud_pool/", "/opt/docker/data/media/cloud_pool/"),
-    ):
-        if path.startswith(prefix):
-            return target + path[len(prefix) :]
-    return path
+async def _validate_jellyfin_user_token(token: str) -> bool:
+    """Validate a Jellyfin user session token against /Users/Me with bounded TTL caching."""
+    cached = _USER_TOKEN_CACHE.get(token)
+    if cached is not None:
+        return cached
+    headers = {"Authorization": f'MediaBrowser Token="{token}"'}
+    try:
+        async with aiohttp.ClientSession() as session:
+            async with session.get(
+                f"{JELLYFIN_INTERNAL_URL}/Users/Me",
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=2.0),
+            ) as resp:
+                if resp.status == 200:
+                    _USER_TOKEN_CACHE.set(token, True)
+                    return True
+                if resp.status in (401, 403):
+                    _USER_TOKEN_CACHE.set(token, False)
+                    return False
+                log.debug("Unexpected Jellyfin /Users/Me status %d during token check", resp.status)
+    except Exception as exc:
+        log.debug("Jellyfin /Users/Me token validation failed: %s", exc)
+    return False
 
 
 def _read_initial_chunk(file_path: str, chunk_size: int = 16 * 1024 * 1024) -> int:
     """Read initial chunk of media file into host VFS/page cache."""
     try:
-        resolved = _resolve_physical_path(file_path)
+        resolved = resolve_physical_path(file_path)
         if os.path.exists(resolved):
             with open(resolved, "rb") as f:
                 return len(f.read(chunk_size))
@@ -309,26 +326,12 @@ async def _trigger_smart_prefetch(current_item_id: str) -> None:
         log.debug("Smart prefetch error for %s: %s", current_item_id, err)
 
 
-def _trusted_proxy_networks() -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
-    raw = os.environ.get("TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
-    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
-    for part in raw.split(","):
-        cidr = part.strip()
-        if not cidr:
-            continue
-        try:
-            nets.append(ipaddress.ip_network(cidr, strict=False))
-        except ValueError:
-            log.warning("Ignoring invalid TRUSTED_PROXY_CIDRS entry (len=%d)", len(cidr))
-    return tuple(nets)
-
-
 def _resolve_client_ip(request: web.Request) -> str:
     """Resolve client IP, trusting forwarded headers only from TRUSTED_PROXY_CIDRS peers."""
     peer = (request.remote or "127.0.0.1").strip().split("%")[0]
     try:
         peer_ip = ipaddress.ip_address(peer)
-        trusted = any(peer_ip in net for net in _trusted_proxy_networks())
+        trusted = any(peer_ip in net for net in trusted_proxy_networks(log))
     except ValueError:
         trusted = False
     if trusted:
@@ -392,17 +395,16 @@ async def stream_redirect(request: web.Request) -> web.Response:
     ).strip()
     is_lan = _is_lan_client(client_ip)
     is_tailnet_ip = _is_tailnet_client(client_ip)
+    candidate = extract_jellyfin_token(raw_token) if raw_token else ""
     is_authenticated = False
     if request_user(request):
         is_authenticated = True
-    elif raw_token and JELLYFIN_API_KEY:
-        candidate = raw_token.removeprefix("Bearer ").strip()
-        if "Token=\"" in candidate:
-            candidate = candidate.split('Token="', 1)[1].split('"', 1)[0]
-        is_authenticated = hmac.compare_digest(candidate, JELLYFIN_API_KEY)
-    elif raw_token:
-        # Without a configured server API key, require a non-empty Jellyfin token
-        # when coming from external clients.
+    elif candidate and JELLYFIN_API_KEY:
+        is_authenticated = (
+            hmac.compare_digest(candidate, JELLYFIN_API_KEY)
+            or await _validate_jellyfin_user_token(candidate)
+        )
+    elif candidate:
         is_authenticated = True
     if not is_authenticated and not (is_lan or is_tailnet_ip):
         log.warning("Unauthenticated media stream redirect request from %s for item %s", client_ip, item_id)

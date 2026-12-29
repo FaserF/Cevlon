@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import ipaddress
+import logging
 import os
 import posixpath
 import time
@@ -256,3 +257,92 @@ def choose_ha_redirect_url(
     if https_url and (is_lan or is_tailnet_ip or is_tailnet_host):
         return f"{https_url}/stream/{encoded}"
     return f"/stream-ha/{encoded}"
+
+
+def resolve_physical_path(path: str) -> str:
+    """Map Jellyfin container paths (/data/...) to host mount paths (/opt/docker/data/media/merged/...)."""
+    for prefix, target in (
+        ("/data/tv/", "/opt/docker/data/media/merged/tv/"),
+        ("/data/movies/", "/opt/docker/data/media/merged/movies/"),
+        ("/data/media/merged/", "/opt/docker/data/media/merged/"),
+        ("/data/media/cloud_pool/", "/opt/docker/data/media/cloud_pool/"),
+    ):
+        if path.startswith(prefix):
+            return target + path[len(prefix) :]
+    return path
+
+
+def trusted_proxy_networks(
+    logger: logging.Logger | None = None,
+) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+    """Parse TRUSTED_PROXY_CIDRS env var into IP network objects."""
+    raw = os.environ.get("TRUSTED_PROXY_CIDRS", "127.0.0.1/32,::1/128")
+    nets: list[ipaddress.IPv4Network | ipaddress.IPv6Network] = []
+    for part in raw.split(","):
+        cidr = part.strip()
+        if not cidr:
+            continue
+        try:
+            nets.append(ipaddress.ip_network(cidr, strict=False))
+        except ValueError:
+            if logger is not None:
+                logger.warning("Ignoring invalid TRUSTED_PROXY_CIDRS entry (len=%d)", len(cidr))
+    return tuple(nets)
+
+
+def extract_jellyfin_token(raw_token: str) -> str:
+    """Extract a bare Jellyfin API/session token from query, Bearer, or MediaBrowser header values."""
+    candidate = raw_token.strip().removeprefix("Bearer ").strip()
+    if 'Token="' in candidate:
+        candidate = candidate.split('Token="', 1)[1].split('"', 1)[0]
+    return candidate.strip()
+
+
+class TokenValidationCache:
+    """Bounded TTL cache for Jellyfin user session token validation results (keyed by SHA-256)."""
+
+    def __init__(self, *, pos_ttl: float = 300.0, neg_ttl: float = 30.0, max_entries: int = 1024) -> None:
+        self.pos_ttl = pos_ttl
+        self.neg_ttl = neg_ttl
+        self.max_entries = max_entries
+        self._entries: dict[str, tuple[bool, float]] = {}
+
+    @staticmethod
+    def _key(token: str) -> str:
+        return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+    def get(self, token: str, now: float | None = None) -> bool | None:
+        if not token:
+            return None
+        ts = time.time() if now is None else now
+        k = self._key(token)
+        entry = self._entries.get(k)
+        if entry is None:
+            return None
+        valid, cached_at = entry
+        ttl = self.pos_ttl if valid else self.neg_ttl
+        if (ts - cached_at) < ttl:
+            return valid
+        self._entries.pop(k, None)
+        return None
+
+    def set(self, token: str, valid: bool, now: float | None = None) -> None:
+        if not token:
+            return
+        ts = time.time() if now is None else now
+        k = self._key(token)
+        if k not in self._entries and len(self._entries) >= self.max_entries:
+            expired = [
+                ek
+                for ek, (ev, e_at) in self._entries.items()
+                if (ts - e_at) >= (self.pos_ttl if ev else self.neg_ttl)
+            ]
+            for ek in expired:
+                self._entries.pop(ek, None)
+            if len(self._entries) >= self.max_entries:
+                oldest = min(self._entries.items(), key=lambda item: item[1][1])[0]
+                self._entries.pop(oldest, None)
+        self._entries[k] = (valid, ts)
+
+    def clear(self) -> None:
+        self._entries.clear()
