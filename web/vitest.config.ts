@@ -1,14 +1,20 @@
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vitest/config";
 import { ensureStatsPlaceholders } from "./scripts/ensureStatsAssets.mjs";
 
-const faserfNotificationsEntry = resolve(import.meta.dirname, "src/lib/faserf-notifications/index.ts");
+const localNotificationsDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/notifications/dist/index.js");
+const useLocalNotifications = existsSync(localNotificationsDist);
 ensureStatsPlaceholders(resolve(import.meta.dirname, "src/assets"));
 
 export default defineConfig({
   resolve: {
     alias: {
-      "@faserf/notifications": faserfNotificationsEntry,
+      ...(useLocalNotifications
+        ? {
+            "@faserf/notifications": localNotificationsDist,
+          }
+        : {}),
     },
     dedupe: ["react", "react-dom", "lucide-react"],
   },

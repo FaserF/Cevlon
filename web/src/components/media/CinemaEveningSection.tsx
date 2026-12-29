@@ -8,7 +8,7 @@ import {
   type EveningFeedResponse,
   type EveningRecommendationItem,
   type WeeklyDigestResponse,
-} from "../../lib/faserfCoreBridge";
+} from "../../media/cinemaRecommendationsTypes";
 import type { CinemaItem, SeerrDiscoverItem, SeerrRequestItem } from "../../media/cinemaApi";
 import { CinemaSeerrShelf } from "./CinemaSeerrShelf";
 

@@ -45,7 +45,8 @@ const appIdentity = {
   version: appIdentityRaw.version || "",
 };
 
-const faserfNotificationsEntry = resolve(import.meta.dirname, "src/lib/faserf-notifications/index.ts");
+const localNotificationsDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/notifications/dist/index.js");
+const useLocalNotifications = existsSync(localNotificationsDist);
 const localAddonUiDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
 const localAddonUiCss = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
 const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiCss);
@@ -53,8 +54,13 @@ const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiC
 export default defineConfig({
   base: "./",
   resolve: {
+    dedupe: ["react", "react-dom", "lit", "@lit/reactive-element", "lucide-react"],
     alias: {
-      "@faserf/notifications": faserfNotificationsEntry,
+      ...(useLocalNotifications
+        ? {
+            "@faserf/notifications": localNotificationsDist,
+          }
+        : {}),
       ...(useLocalAddonUi
         ? {
             "@faserf/addon-ui/tailwind.css": localAddonUiCss,

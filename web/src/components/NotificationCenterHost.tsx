@@ -19,7 +19,6 @@ import {
   updateMeshNotificationState,
   type WebPushEnableStatus,
 } from "../lib/notificationsMesh";
-import { WebPushManager as NativePushBridge } from "../lib/faserf-notifications/webPush";
 import { hasSessionAuth } from "../lib/sessionAuth";
 
 const OVERLAY_TIERS = new Set(["nagging", "critical_overlay"]);
@@ -137,7 +136,7 @@ export function NotificationCenterHost() {
   );
 
   useEffect(() => {
-    void NativePushBridge.syncAppBadge(activeCount);
+    void WebPushManager.syncAppBadge(activeCount);
   }, [activeCount]);
 
   const nativePermissionGranted =
@@ -154,7 +153,7 @@ export function NotificationCenterHost() {
     if (shownNativeIds.current.has(overlayCandidate.id)) return;
     shownNativeIds.current.add(overlayCandidate.id);
     const actions = (overlayCandidate.actions ?? []).slice(0, 3).map((a) => ({ action: a.id, title: a.label }));
-    void NativePushBridge.showNativeNotification({
+    void WebPushManager.showNativeNotification({
       title: overlayCandidate.title ?? overlayCandidate.topic ?? "Notification",
       body: overlayCandidate.message ?? "",
       tag: overlayCandidate.id,
@@ -166,7 +165,7 @@ export function NotificationCenterHost() {
 
   const overlayEnvelope = useMemo(() => {
     if (!overlayCandidate) return null;
-    if (nativePermissionGranted && NativePushBridge.shouldSuppressInAppOverlay(Notification.permission)) {
+    if (nativePermissionGranted && WebPushManager.shouldSuppressInAppOverlay(Notification.permission)) {
       return null;
     }
     return overlayCandidate;

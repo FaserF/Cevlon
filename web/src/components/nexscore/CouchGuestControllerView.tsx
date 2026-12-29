@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useCallback, useEffect, useState } from "react";
-import { CouchGuestControllerShell, SmartAndroidJoinBanner, triggerCouchHaptic } from "../../lib/faserf-couch-ui";
+import { CouchGuestControllerShell, SmartAndroidJoinBanner, triggerCouchHaptic } from "@faserf/addon-ui";
 
 interface SeatInfo {
   seatId: string;

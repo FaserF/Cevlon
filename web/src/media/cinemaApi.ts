@@ -4,7 +4,7 @@ import type {
   CinemaNewsletterPrefs,
   EveningFeedResponse,
   WeeklyDigestResponse,
-} from "../lib/faserfCoreBridge";
+} from "./cinemaRecommendationsTypes";
 
 export type {
   CatchUpEpisodeItem,
@@ -13,7 +13,7 @@ export type {
   EveningPreset,
   EveningRecommendationItem,
   WeeklyDigestResponse,
-} from "../lib/faserfCoreBridge";
+} from "./cinemaRecommendationsTypes";
 
 function qs(params: Record<string, string | number | boolean | undefined>): string {
   const sp = new URLSearchParams();

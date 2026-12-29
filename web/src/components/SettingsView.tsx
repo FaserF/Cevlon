@@ -13,10 +13,10 @@ import { useI18n, type LangMode } from "../i18n";
 import type { HubHealth, PresetId } from "../lib/api";
 import { saveRuntimeFeatureFlag } from "../lib/ecosystemApi";
 import {
-  FaserfGithubLinks,
   UNIFIED_WEB_SETTINGS_GROUPS,
   type UnifiedSettingsGroupId,
-} from "../lib/faserfCoreBridge";
+} from "@faserf/ui-core";
+import { FaserfGithubLinks } from "@faserf/update-client";
 import { fetchPluginSyncState, pushPluginSync } from "../lib/pluginsApi";
 import { applySpatialDepth, applyTheme, readStoredSpatialDepth, readStoredTheme, type SpatialDepthMode, type ThemeMode } from "../lib/theme";
 import {
@@ -271,20 +271,21 @@ export function SettingsView({
         className="flex flex-wrap gap-2 rounded-full border border-[var(--faserf-border)] bg-[var(--faserf-surface-2)] p-1.5"
       >
         {UNIFIED_WEB_SETTINGS_GROUPS.map((pillar) => {
-          const active = activePillar === pillar.id;
+          const pillarId = pillar.id as UnifiedSettingsGroupId;
+          const active = activePillar === pillarId;
           return (
             <button
-              key={pillar.id}
+              key={pillarId}
               type="button"
               aria-current={active ? "true" : undefined}
-              onClick={() => jumpToPillar(pillar.id)}
+              onClick={() => jumpToPillar(pillarId)}
               className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
                 active
                   ? "bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)]"
                   : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-surface-3)] hover:text-[var(--faserf-text)]"
               }`}
             >
-              {pillarIcon(pillar.id)}
+              {pillarIcon(pillarId)}
               <span>{pillar.label}</span>
             </button>
           );

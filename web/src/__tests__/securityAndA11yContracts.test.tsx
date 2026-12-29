@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { buildApiHeaders } from "../lib/api";
-import { Android18NotificationOverlay } from "../lib/faserf-notifications/ui/Android18NotificationOverlay";
+import { Android18NotificationOverlay } from "@faserf/notifications";
 import { AntigravityView } from "../components/AntigravityView";
 
 describe("security and accessibility contract regressions", () => {

@@ -7,7 +7,7 @@ import {
   filterConfigSections,
   type ConfigSection,
   type LauncherConfigDocument,
-} from "./faserfConfigBackupBridge";
+} from "@faserf/ui-core";
 import {
   applySpatialDepth,
   applyTheme,
