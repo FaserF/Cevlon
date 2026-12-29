@@ -197,20 +197,26 @@ async def test_wellbeing_merge_escalation_suppression_ack_snooze() -> None:
     assert wellbeing.compute_escalation_tier(10, 20) is None
     assert wellbeing.compute_escalation_tier(20, 20, step_minutes=10) == "ambient"
     assert wellbeing.compute_escalation_tier(31, 20, step_minutes=10) == "standard"
-    assert wellbeing.compute_escalation_tier(42, 20, step_minutes=10) == "nagging"
-    assert wellbeing.compute_escalation_tier(55, 20, step_minutes=10) == "critical_overlay"
+    # Calm default caps at standard unless escalate_opt_in=True.
+    assert wellbeing.compute_escalation_tier(42, 20, step_minutes=10) == "standard"
+    assert wellbeing.compute_escalation_tier(42, 20, step_minutes=10, max_tier="critical_overlay", escalate_opt_in=True) == "nagging"
+    assert wellbeing.compute_escalation_tier(55, 20, step_minutes=10, max_tier="critical_overlay", escalate_opt_in=True) == "critical_overlay"
 
     with (
         patch.object(wellbeing, "_auth_uid", return_value=uid),
         patch.object(wellbeing, "publish_sync_event", AsyncMock()),
     ):
+        req_on = make_mocked_request("POST", "/api/v1/wellbeing/preset")
+        req_on.json = AsyncMock(return_value={"preset": "relaxed"})
+        await wellbeing.api_wellbeing_preset(req_on)
+
         req1 = make_mocked_request("POST", "/api/v1/wellbeing/heartbeat")
         req1.json = AsyncMock(
             return_value={
                 "device_id": "tv-living",
                 "platform": "tv",
-                "active_minutes_delta": 25,
-                "shorts_minutes_delta": 12,
+                "active_minutes_delta": 35,
+                "shorts_minutes_delta": 20,
             }
         )
         r1 = await wellbeing.api_wellbeing_heartbeat(req1)
@@ -221,16 +227,16 @@ async def test_wellbeing_merge_escalation_suppression_ack_snooze() -> None:
             return_value={
                 "device_id": "phone-1",
                 "platform": "phone",
-                "active_minutes_delta": 25,
-                "shorts_minutes_delta": 20,
+                "active_minutes_delta": 35,
+                "shorts_minutes_delta": 30,
             }
         )
         r2 = await wellbeing.api_wellbeing_heartbeat(req2)
         snap = json.loads(r2.text)
-        assert snap["total_screen_minutes"] == 50.0
-        assert snap["shorts_minutes"] == 32.0
-        assert snap["by_platform"]["tv"] == 25.0
-        assert snap["by_platform"]["phone"] == 25.0
+        assert snap["total_screen_minutes"] == 70.0
+        assert snap["shorts_minutes"] == 50.0
+        assert snap["by_platform"]["tv"] == 35.0
+        assert snap["by_platform"]["phone"] == 35.0
         assert snap["reminders"]["stand_up"]["due"] is True
         assert snap["reminders"]["shorts_limit"]["due"] is True
 
@@ -245,18 +251,18 @@ async def test_wellbeing_merge_escalation_suppression_ack_snooze() -> None:
         assert "cinema" in snap_sup["suppression_reasons"]
         assert snap_sup["reminders"]["stand_up"]["due"] is False
 
-        # Snooze & Ack
+        # Snooze & Ack (strict preset sets nagging opt-in; ack resets active_minutes while keeping totals)
         req_cfg = make_mocked_request("PATCH", "/api/v1/wellbeing/config")
         req_cfg.json = AsyncMock(return_value={"preset": "strict"})
         r_cfg = await wellbeing.api_wellbeing_patch_config(req_cfg)
-        assert json.loads(r_cfg.text)["config"]["max_tier"] == "critical_overlay"
+        assert json.loads(r_cfg.text)["config"]["max_tier"] == "nagging"
 
         req_ack = make_mocked_request("POST", "/api/v1/wellbeing/ack")
         req_ack.json = AsyncMock(return_value={"reminder_type": "all"})
         r_ack = await wellbeing.api_wellbeing_ack(req_ack)
         snap_ack = json.loads(r_ack.text)
-        assert snap_ack["total_screen_minutes"] == 0.0
-        assert snap_ack["shorts_minutes"] == 0.0
+        assert snap_ack["reminders"]["stand_up"]["active_minutes"] == 0.0
+        assert snap_ack["reminders"]["shorts_limit"]["active_minutes"] == 0.0
 
 
 @pytest.mark.asyncio
