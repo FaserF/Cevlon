@@ -242,11 +242,12 @@ fun PhoneBackupRestoreCard(modifier: Modifier = Modifier) {
                         }
                     }
                 }
+                val applyRestoreTitle = stringResource(R.string.backup_apply_restore)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = {
                         BiometricGateManager.authenticateIfSupported(
                             context = context,
-                            title = context.getString(R.string.backup_apply_restore),
+                            title = applyRestoreTitle,
                             onSuccess = {
                                 scope.launch {
                                     val res = adapter.importDocument(doc, selectedSections.ifEmpty { ConfigSection.ALL }, passphrase = passphrase.ifBlank { null })
