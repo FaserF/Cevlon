@@ -120,6 +120,7 @@ fun PhoneUniversalSearchDrawer(
     var shortcutMatches by remember { mutableStateOf<List<PhoneShortcutMatch>>(emptyList()) }
     var appSearchHits by remember { mutableStateOf<List<IndexedSearchHit>>(emptyList()) }
     var pluginHits by remember { mutableStateOf<List<PluginSearchHit>>(emptyList()) }
+    var activeChipScope by remember { mutableStateOf(de.faserf.search.SearchScope.ALL) }
 
     val capabilities by PhoneAppCategorizer.capabilities.collectAsState()
     val aiOverrides by PhoneAppAiCategorizer.overrides.collectAsState()
@@ -256,7 +257,6 @@ fun PhoneUniversalSearchDrawer(
     val searchIndex = remember(searchPool) { PhoneSearchIndex(searchPool) }
     val ecosystem = remember(context) { (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem }
     val prefsStore = remember(context) { PhoneLauncherPrefsStore.get(context) }
-    var activeChipScope by remember { mutableStateOf(de.faserf.search.SearchScope.ALL) }
     val usSession = app.flick.tv.phone.search.rememberUniversalSearchSession(
         context = context, scope = scope, ecosystem = ecosystem, prefsStore = prefsStore,
         ecoCfg = ecoCfg, searchQuery = searchQuery, activeChipScope = activeChipScope,
