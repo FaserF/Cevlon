@@ -6,8 +6,8 @@ import type { MediaTrack } from "../media/mediaTypes";
 describe("web handoff & seamless music takeover", () => {
   it("exports full queue and position and parses them back identically", () => {
     const q: MediaTrack[] = [
-      { id: "yt:K4DyBUG242c", title: "On & On", artist: "Cartoon", artwork_url: "https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg", stream_url: "", duration_s: 208, provider: "youtube_music" },
-      { id: "yt:J2X5mJ3HDYE", title: "Symbolism", artist: "Electro-Light", artwork_url: "", stream_url: "", duration_s: 291, provider: "youtube_music" },
+      { id: "yt:K4DyBUG242c", title: "On & On", artist: "Cartoon", artwork: "https://i.ytimg.com/vi/K4DyBUG242c/hqdefault.jpg", stream_url: "", duration_s: 208, provider: "youtube_music" },
+      { id: "yt:J2X5mJ3HDYE", title: "Symbolism", artist: "Electro-Light", artwork: "", stream_url: "", duration_s: 291, provider: "youtube_music" },
     ];
     const payload = buildMusicHandoffPayload("media", "Cevlon", {
       currentTrack: q[1],

@@ -468,7 +468,7 @@ export function ImmersivePlayerOverlay() {
       trackId={mp.currentTrack.id}
       trackTitle={mp.currentTrack.title}
       trackArtist={mp.currentTrack.artist}
-      artworkUrl={mp.currentTrack.artwork_url}
+      artworkUrl={mp.currentTrack.artwork}
       positionSec={positionSec}
       isPlaying={mp.isPlaying}
       onRemoteSync={(room) => {
@@ -480,7 +480,7 @@ export function ImmersivePlayerOverlay() {
             id: room.track_id,
             title: room.track_title || room.track_id,
             artist: room.track_artist || "",
-            artwork_url: room.artwork_url || "",
+            artwork: room.artwork_url || "",
           };
           void mp.playTrack(next, hit ? mp.queue : [next]);
         }
