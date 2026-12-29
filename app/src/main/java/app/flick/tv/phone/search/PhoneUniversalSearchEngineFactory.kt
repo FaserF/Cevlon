@@ -97,10 +97,6 @@ internal fun rememberUniversalSearchSession(
     val active = searchQuery.isNotBlank() || activeChipScope != SearchScope.ALL
     // Exclude haLiveSnap.lastUpdatedMs so live HA WebSocket ticks never cancel/restart an active search.
     LaunchedEffect(searchQuery, activeChipScope, contactMatches, shortcutMatches, pluginHits, appSearchHits) {
-        if (!active) {
-            state = UniversalSearchState()
-            return@LaunchedEffect
-        }
         engine.searchStream(searchQuery, activeChipScope).collect { next -> state = next }
     }
     return UniversalSearchSession(engine, personalizer, state, recentQueries, german) { recentQueries = it }
@@ -118,6 +114,39 @@ internal object PhoneUniversalSearchPersonalizerStore {
         prefs.getString(KEY_JSON, null)?.let { p.importJson(it) }
         return p
     }
+}
+
+internal fun recordSearchChoiceWithSkip(
+    personalizer: UniversalSearchPersonalizer,
+    state: UniversalSearchState,
+    item: de.faserf.search.UniversalSearchItem,
+    rawQuery: String,
+    onRecentsUpdated: (List<String>) -> Unit,
+) {
+    val shownTop = state.topHit
+    val clean = state.parsed.cleanQuery.trim()
+    if (shownTop != null && shownTop.id != item.id && clean.length >= 2) {
+        personalizer.recordImpressionSkip(shownTop.id, item.id, clean)
+    }
+    personalizer.recordSelection(item, rawQuery)
+    onRecentsUpdated(personalizer.recentQueries())
+}
+
+internal fun recordAppChoiceWithSkip(
+    personalizer: UniversalSearchPersonalizer,
+    state: UniversalSearchState,
+    entry: AppEntry,
+    rawQuery: String,
+    onRecentsUpdated: (List<String>) -> Unit,
+) {
+    val item = de.faserf.search.UniversalSearchItem(
+        id = "app:${entry.userSerial}:${entry.packageName}",
+        kind = de.faserf.search.SearchResultKind.APP,
+        scope = SearchScope.APPS,
+        title = entry.name,
+    )
+    recordSearchChoiceWithSkip(personalizer, state, item, rawQuery, onRecentsUpdated)
+}
 }
 
 internal fun buildPhoneUniversalSearchEngine(

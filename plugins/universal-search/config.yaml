@@ -1,9 +1,9 @@
 slug: universal-search
 name: Universal Search
-version: "1.0.0"
+version: "2.0.0"
 schema_version: "2.1"
 author: FaserF
-description: "Unified cross-surface search index spanning apps, virtual apps, media libraries, smart home entities, settings, and plugins."
+description: "Central HA-style system hub for unified Pixel-grade search across apps, companion search-source plugins, virtual apps, media libraries, smart home entities, local files, settings, and instant answers."
 url: "https://github.com/FaserF/Cevlon/tree/main/plugins/universal-search"
 kind: system_feature
 category: system
@@ -29,16 +29,30 @@ capabilities:
 permissions: []
 allowed_domains: []
 entities:
-  - "sensor.cevlon_search_providers: Count and list of active indexed search providers"
+  - "sensor.cevlon_search_providers: Count and list of active registered search-provider plugins"
+  - "sensor.cevlon_search_indexed_items: Total indexed local items available for instant search"
 actions:
-  search.query: "Execute a unified query across registered providers (fields: query: str, limit?: int)"
-  search.reindex: Rebuild local search indexes across apps, plugins, and settings
+  search.query: "Execute a unified query across registered providers (fields: query: str, scope?: str, limit?: int)"
+  search.reindex: Rebuild local search indexes across apps, plugins, routines, bookmarks, and settings
+  search.register_provider: "Dynamically register a search provider extension (fields: plugin_slug: str, display_name?: str, scopes?: list, priority?: int, synonyms?: dict)"
+  search.toggle_provider: "Enable or disable a registered search provider plugin (fields: plugin_slug: str, enabled: bool)"
+  search.clear_history: "Clear recent search queries for the current user"
 events:
   - cevlon.search_indexed
+  - cevlon.search_provider_registered
 options:
   enabled: true
   max_results_per_provider: 8
+  app_only_max_chars: 2
+  max_visible_sections: 4
+  default_section_cap: 4
+  enable_personalization_sync: true
+  disabled_providers: []
 schema:
   enabled: bool
   max_results_per_provider: "int(3,50)"
+  app_only_max_chars: "int(1,4)"
+  max_visible_sections: "int(2,12)"
+  default_section_cap: "int(2,20)"
+  enable_personalization_sync: bool
 secrets: []

@@ -170,6 +170,10 @@ fun TvGoogleSearchScreen(
     fun executeItem(item: UniversalSearchItem) {
         val clean = searchState.parsed.cleanQuery.trim()
         val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val shownTop = searchState.topHit
+        if (shownTop != null && shownTop.id != item.id && clean.length >= 2) {
+            personalizer.recordImpressionSkip(shownTop.id, item.id, clean, hour)
+        }
         personalizer.recordSelection(item, clean, hour)
         recentQueries = personalizer.recentQueries()
         item.onPrimaryAction()

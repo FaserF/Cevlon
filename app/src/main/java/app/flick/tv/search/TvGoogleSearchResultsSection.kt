@@ -40,7 +40,7 @@ import de.faserf.search.UniversalSearchState
 
 internal val TV_SEARCH_SCOPES = listOf(
     SearchScope.ALL, SearchScope.APPS, SearchScope.SMART_HOME, SearchScope.MEDIA, SearchScope.MUSIC,
-    SearchScope.SCRUM, SearchScope.HERMES, SearchScope.INTEGRATIONS, SearchScope.STORE, SearchScope.SETTINGS, SearchScope.AI,
+    SearchScope.FILES, SearchScope.SCRUM, SearchScope.HERMES, SearchScope.INTEGRATIONS, SearchScope.STORE, SearchScope.SETTINGS, SearchScope.AI,
 )
 
 internal val QUICK_SUGGESTIONS = listOf("YouTube", "Netflix", "Jellyfin", "Spotify", "Settings", "Lights")
@@ -106,7 +106,7 @@ internal fun LazyListScope.tvGoogleSearchResultsSection(
 
     items(searchState.sections, key = { it.scope.name }) { section ->
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SectionTitle(section.title, section.items.size)
+            SectionTitle(section.title, section.totalAvailableCount)
             if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
                 de.faserf.search.UniversalSearchMediaRail(
                     items = section.items,

@@ -16,6 +16,10 @@
       "@faserf/notifications": [
         "../../repo-template/frontend-template/notifications/dist/index.d.ts",
         "./node_modules/@faserf/notifications/dist/index.d.ts"
+      ],
+      "@faserf/universal-search": [
+        "../../repo-template/frontend-template/universal-search/dist/index.d.ts",
+        "./node_modules/@faserf/universal-search/dist/index.d.ts"
       ]
     }
   },

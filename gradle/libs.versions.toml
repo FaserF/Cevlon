@@ -3,7 +3,7 @@ agp = "9.5.3"
 kotlin = "2.4.21"
 composeMultiplatform = "1.13.0"
 composeBom = "2026.12.00"
-faserfRepoTemplate = "12.6.3"
+faserfRepoTemplate = "12.7.0"
 
 # AndroidX
 activityCompose = "1.13.1"

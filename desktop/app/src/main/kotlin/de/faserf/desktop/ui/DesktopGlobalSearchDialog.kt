@@ -24,6 +24,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -60,10 +61,12 @@ import de.faserf.search.UniversalSearchState
 private val DESKTOP_SCOPES = listOf(
     SearchScope.ALL,
     SearchScope.APPS,
+    SearchScope.FILES,
     SearchScope.MEDIA,
     SearchScope.MUSIC,
     SearchScope.INTEGRATIONS,
     SearchScope.SYSTEM,
+    SearchScope.SETTINGS,
     SearchScope.SCRUM,
     SearchScope.HERMES,
 )
@@ -89,27 +92,30 @@ fun DesktopGlobalSearchDialog(
     var activeScope by remember { mutableStateOf(SearchScope.ALL) }
     var searchState by remember { mutableStateOf(UniversalSearchState()) }
     var activeIndex by remember { mutableIntStateOf(0) }
+    val expandedSections = remember(query, activeScope) { mutableStateMapOf<String, Boolean>() }
+    var showHiddenSections by remember(query, activeScope) { mutableStateOf(false) }
     val motionMode = rememberEffectiveDesktopMotionMode()
     val shakeState = rememberDesktopRejectShakeState()
     val edgeBumpState = rememberDesktopEdgeBumpState()
 
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     LaunchedEffect(query, activeScope, state.cinemaItems.size, state.musicTracks.size) {
-        if (query.isBlank() && activeScope == SearchScope.ALL) {
-            searchState = UniversalSearchState()
-            activeIndex = 0
-            return@LaunchedEffect
-        }
         engine.searchStream(query, activeScope).collect { next ->
             searchState = next
             activeIndex = 0
         }
     }
 
-    val flatItems = remember(searchState) {
+    val renderedSections = remember(searchState, showHiddenSections) {
+        if (showHiddenSections) searchState.sections + searchState.hiddenSections else searchState.sections
+    }
+    val flatItems = remember(searchState, renderedSections, expandedSections.size) {
         buildList {
             searchState.topHit?.let(::add)
-            searchState.sections.forEach { addAll(it.items) }
+            renderedSections.forEach { sec ->
+                addAll(sec.items)
+                if (expandedSections[sec.scope.id] == true) addAll(sec.overflowItems)
+            }
         }
     }
     val actionRec = remember(query, searchState) {
@@ -125,7 +131,12 @@ fun DesktopGlobalSearchDialog(
 
     fun selectItem(item: UniversalSearchItem?) {
         item ?: return
-        personalizer.recordSelection(item, searchState.parsed.cleanQuery)
+        val clean = searchState.parsed.cleanQuery.trim()
+        val shownTop = searchState.topHit
+        if (shownTop != null && shownTop.id != item.id && clean.length >= 2) {
+            personalizer.recordImpressionSkip(shownTop.id, item.id, clean)
+        }
+        personalizer.recordSelection(item, clean)
         item.onPrimaryAction()
     }
 
@@ -209,38 +220,108 @@ fun DesktopGlobalSearchDialog(
                             }
                         }
                     }
+                } else if (query.isBlank() && activeScope == SearchScope.ALL) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (searchState.zeroQueryApps.isNotEmpty()) {
+                            Text("Suggested", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(searchState.zeroQueryApps, key = { it.id }) { app ->
+                                    ProviderPill(app.title, false) { selectItem(app) }
+                                }
+                            }
+                        }
+                        if (searchState.recentQueries.isNotEmpty()) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Recent searches", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                TextButton(onClick = { personalizer.clearRecentQueries(); searchState = searchState.copy(recentQueries = emptyList()) }) { Text("Clear") }
+                            }
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                items(searchState.recentQueries, key = { it }) { rq ->
+                                    ProviderPill(rq, false) { query = rq }
+                                }
+                            }
+                        }
+                        Text("Type 1–2 chars for Apps, 3+ for all local & files, 4+ for live/web, or /commands.", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                    }
                 } else if (flatItems.isEmpty()) {
                     Text(
-                        if (query.isBlank()) "Type to search locally or use /commands."
-                        else if (searchState.isLoadingLive) "Searching live backends…"
-                        else "No matching results.",
+                        if (searchState.isLoadingLive) "Searching live backends…" else "No matching results.",
                         color = DesktopColors.TextMuted,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
+                    if (searchState.isAppOnlyMode) {
+                        Text("Quick app search · 3+ chars for all categories", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                    }
                     LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        itemsIndexed(flatItems, key = { _, it -> it.id }) { idx, item ->
-                            val isTop = idx == 0 && searchState.topHit?.id == item.id
-                            GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { selectItem(item) }) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = if (isTop) "★ ${item.title}" else item.title,
-                                            color = DesktopColors.TextPrimary,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = if (idx == activeIndex || isTop) FontWeight.Bold else FontWeight.SemiBold,
-                                        )
-                                        Text(
-                                            text = listOfNotNull(item.badge, item.subtitle.takeIf { it.isNotBlank() }).joinToString(" · "),
-                                            color = DesktopColors.TextMuted,
-                                            style = MaterialTheme.typography.labelSmall,
-                                        )
+                        searchState.topHit?.let { top ->
+                            item(key = "top:${top.id}") {
+                                GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { selectItem(top) }) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text("★ ${top.title}", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                                            Text(
+                                                listOfNotNull(top.badge, top.subtitle.takeIf { it.isNotBlank() }).joinToString(" · "),
+                                                color = DesktopColors.TextMuted,
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        }
+                                        TextButton(onClick = { selectItem(top) }) { Text(tr("desk_ui_open")) }
                                     }
-                                    TextButton(onClick = { selectItem(item) }) { Text(tr("desk_ui_open")) }
+                                }
+                            }
+                        }
+                        renderedSections.forEach { section ->
+                            val isExp = expandedSections[section.scope.id] == true
+                            val secItems = if (isExp) section.items + section.overflowItems else section.items
+                            item(key = "hdr:${section.scope.id}") {
+                                Row(modifier = Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Text(section.title, color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                    if (section.overflowItems.isNotEmpty()) {
+                                        TextButton(onClick = { expandedSections[section.scope.id] = !isExp }) {
+                                            Text(if (isExp) "Less" else "+${section.overflowItems.size} more", style = MaterialTheme.typography.labelSmall)
+                                        }
+                                    }
+                                }
+                            }
+                            items(secItems, key = { it.id }) { item ->
+                                val idx = flatItems.indexOfFirst { it.id == item.id }
+                                GlassCard(modifier = Modifier.fillMaxWidth(), onClick = { selectItem(item) }) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = item.title,
+                                                color = DesktopColors.TextPrimary,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = if (idx == activeIndex) FontWeight.Bold else FontWeight.SemiBold,
+                                            )
+                                            Text(
+                                                text = listOfNotNull(item.badge, item.subtitle.takeIf { it.isNotBlank() }).joinToString(" · "),
+                                                color = DesktopColors.TextMuted,
+                                                style = MaterialTheme.typography.labelSmall,
+                                            )
+                                        }
+                                        if (item.kind == de.faserf.search.SearchResultKind.GOOGLE_SUGGESTION) {
+                                            TextButton(onClick = { query = item.title }) { Text("↖") }
+                                        } else {
+                                            TextButton(onClick = { selectItem(item) }) { Text(tr("desk_ui_open")) }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (searchState.hiddenSections.isNotEmpty()) {
+                            item(key = "hidden_sections_toggle") {
+                                TextButton(onClick = { showHiddenSections = !showHiddenSections }, modifier = Modifier.fillMaxWidth()) {
+                                    Text(if (showHiddenSections) "Hide extra categories" else "Show ${searchState.hiddenSections.size} more categories")
                                 }
                             }
                         }

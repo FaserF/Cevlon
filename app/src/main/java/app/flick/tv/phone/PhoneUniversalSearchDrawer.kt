@@ -292,7 +292,10 @@ fun PhoneUniversalSearchDrawer(
     val togglePrivateVault: () -> Unit = {
         handleTogglePrivateVault(context, privateProfile, privateUnlocked, { unlockLauncher.launch(it) }) { privateUnlocked = it }
     }
-    val vaultAllApps = remember(personalApps, workApps) { personalApps + workApps }; val (hiddenVaultCount, lockedVaultCount) = remember(vaultAllApps, config.hiddenPackages, config.lockedPackages) { computeVaultCounts(vaultAllApps, config.hiddenPackages, config.lockedPackages) }
+    val vaultAllApps = remember(personalApps, workApps) { personalApps + workApps }
+    val (hiddenVaultCount, lockedVaultCount) = remember(vaultAllApps, config.hiddenPackages, config.lockedPackages) {
+        computeVaultCounts(vaultAllApps, config.hiddenPackages, config.lockedPackages)
+    }
     val vaultAuth = rememberVaultAuthRequester()
     var openVaultKind by remember { mutableStateOf<de.faserf.designsystem.launcher.AppVaultKind?>(null) }
     val hiddenAuthTitle = stringResource(R.string.vault_hidden_title)
@@ -393,11 +396,6 @@ fun PhoneUniversalSearchDrawer(
                 modifier = Modifier.fillMaxWidth().weight(1f),
             ) { searching ->
                 if (searching) {
-                    val recordAndRun: (de.faserf.search.UniversalSearchItem) -> Unit = { item ->
-                        personalizer.recordSelection(item, searchQuery)
-                        usSession.onRecentsUpdated(personalizer.recentQueries())
-                        item.onPrimaryAction()
-                    }
                     app.flick.tv.phone.search.PhoneIntelligentSearchFeed(
                         context = context,
                         gridState = searchGridState,
@@ -412,18 +410,9 @@ fun PhoneUniversalSearchDrawer(
                         onSelectScope = { activeChipScope = it },
                         onPickQuery = { q -> onSearchChange(q) },
                         onClearRecents = { personalizer.clearRecentQueries(); usSession.onRecentsUpdated(emptyList()) },
-                        onSelectItem = recordAndRun,
+                        onSelectItem = { item -> app.flick.tv.phone.search.recordSearchChoiceWithSkip(personalizer, universalState, item, searchQuery, usSession.onRecentsUpdated); item.onPrimaryAction() },
                         onLaunchAppTile = { entry, rect ->
-                            personalizer.recordSelection(
-                                de.faserf.search.UniversalSearchItem(
-                                    id = "app:${entry.userSerial}:${entry.packageName}",
-                                    kind = de.faserf.search.SearchResultKind.APP,
-                                    scope = de.faserf.search.SearchScope.APPS,
-                                    title = entry.name,
-                                ),
-                                searchQuery,
-                            )
-                            usSession.onRecentsUpdated(personalizer.recentQueries())
+                            app.flick.tv.phone.search.recordAppChoiceWithSkip(personalizer, universalState, entry, searchQuery, usSession.onRecentsUpdated)
                             onLaunchApp(entry, rect)
                         },
                         onLongPressApp = onLongPressApp,

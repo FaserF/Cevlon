@@ -73,13 +73,25 @@ async def test_semantic_gate_and_fallback_roundtrip() -> None:
                 assert pjson["ok"] is True
                 assert pjson["backend"] == "json_fallback"
 
-                # Profile export roundtrip preserves context_buckets
+                # Profile export roundtrip preserves context_buckets, exact_queries, day_type
                 prof = await client.get("/api/v1/search/profile")
                 assert prof.status == 200
                 prof_json = await prof.json()
                 assert prof_json["records"][0]["id"] == "app:db_navigator"
                 assert prof_json["records"][0]["ctx"]["transit"] == 1
+                assert prof_json["records"][0]["eq"]["db nav"] == 1
                 assert "db nav" in prof_json["recents"]
+
+                # Skip signal records negative demotion feedback
+                skip = await client.post(
+                    "/api/v1/search/signals",
+                    json={"event_type": "skip", "item_id": "app:other", "query": "db nav", "day_type": "WEEKEND"},
+                )
+                assert skip.status == 200
+                assert (await skip.json())["event_type"] == "skip"
+                prof2 = await (await client.get("/api/v1/search/profile")).json()
+                skipped_rec = next(r for r in prof2["records"] if r["id"] == "app:other")
+                assert skipped_rec["sk"]["db nav"] == 1
 
                 # Semantic keyword recall finds DB Navigator at 4+ chars
                 sem = await client.get("/api/v1/search/semantic?q=navigator")

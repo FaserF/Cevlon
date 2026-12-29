@@ -50,6 +50,8 @@ const useLocalNotifications = existsSync(localNotificationsDist);
 const localAddonUiDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/dist/index.js");
 const localAddonUiCss = resolve(import.meta.dirname, "../../repo-template/frontend-template/addon-ui/tailwind.css");
 const useLocalAddonUi = existsSync(localAddonUiDist) && existsSync(localAddonUiCss);
+const localUniversalSearchDist = resolve(import.meta.dirname, "../../repo-template/frontend-template/universal-search/dist/index.js");
+const useLocalUniversalSearch = existsSync(localUniversalSearchDist);
 
 export default defineConfig({
   base: "./",
@@ -65,6 +67,11 @@ export default defineConfig({
         ? {
             "@faserf/addon-ui/tailwind.css": localAddonUiCss,
             "@faserf/addon-ui": localAddonUiDist,
+          }
+        : {}),
+      ...(useLocalUniversalSearch
+        ? {
+            "@faserf/universal-search": localUniversalSearchDist,
           }
         : {}),
     },

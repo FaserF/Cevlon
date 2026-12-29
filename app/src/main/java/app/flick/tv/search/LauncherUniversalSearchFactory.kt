@@ -12,6 +12,7 @@ import app.flick.tv.phone.PhoneLauncherPrefsStore
 import app.flick.tv.phone.PhoneSearchIndex
 import app.flick.tv.phone.PhoneShortcutMatch
 import app.flick.tv.phone.search.PhoneAppsSearchProvider
+import app.flick.tv.phone.search.PhoneFilesAndCalendarSearchProvider
 import app.flick.tv.phone.search.PhoneFinanceSearchProvider
 import app.flick.tv.phone.search.PhoneGoogleSearchProvider
 import app.flick.tv.phone.search.PhoneInlineAiSearchProvider
@@ -23,6 +24,7 @@ import app.flick.tv.phone.search.PhonePeopleAndShortcutsProvider
 import app.flick.tv.phone.search.PhoneSmartHomeSearchProvider
 import app.flick.tv.phone.search.PhoneStoreSearchProvider
 import app.flick.tv.phone.search.PhoneSystemAndCalcSearchProvider
+import app.flick.tv.phone.search.PhoneSystemSettingsSearchProvider
 import app.flick.tv.phone.search.PhoneVirtualAndroidSearchProvider
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.ecosystem.ha.HaLiveEntity
@@ -31,9 +33,16 @@ import de.faserf.plugin.PluginSearchHit
 import de.faserf.search.ConfiguredIntegrationsSearchProvider
 import de.faserf.search.HermesEcosystemSearchProvider
 import de.faserf.search.HermesSearchPersonalizationSync
+import de.faserf.search.InAppDeepSearchProvider
+import de.faserf.search.InstantAnswersProvider
 import de.faserf.search.ScrumBoardSearchProvider
+import de.faserf.search.SearchPluginExtension
+import de.faserf.search.SearchPluginRegistry
+import de.faserf.search.SearchResultKind
+import de.faserf.search.SearchScope
 import de.faserf.search.UniversalSearchEngine
 import de.faserf.search.UniversalSearchEngineConfig
+import de.faserf.search.UniversalSearchItem
 import de.faserf.search.UniversalSearchPersonalizer
 import de.faserf.search.UserContextMode
 import kotlinx.coroutines.CoroutineScope
@@ -208,8 +217,87 @@ object LauncherUniversalSearchFactory {
             )
         }
         val contextCoord = app.flick.tv.phone.search.PhoneContextAndAssistCoordinator(context, scope, ecoCfgProvider)
+        val registry = SearchPluginRegistry()
+        val copyFn: (String) -> Unit = { value ->
+            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            cm?.setPrimaryClip(ClipData.newPlainText("SearchResult", value))
+            Toast.makeText(context, "Copied: $value", Toast.LENGTH_SHORT).show()
+        }
+        val openUrlFn: (String) -> Unit = { url ->
+            onClose()
+            runCatching {
+                context.startActivity(
+                    android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                )
+            }
+        }
+        val installedPkgsProvider: () -> Set<String> = {
+            appsProvider().mapTo(HashSet()) { it.packageName }
+        }
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-google",
+                displayName = "Google & In-App Search",
+                priority = 85,
+                providers = listOf(
+                    InAppDeepSearchProvider(
+                        german = german,
+                        installedPackagesProvider = installedPkgsProvider,
+                        onLaunchDeepSearch = { target, url ->
+                            onClose()
+                            val launched = runCatching {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                if (target.androidPackage.isNotBlank() && target.androidPackage in installedPkgsProvider()) {
+                                    intent.setPackage(target.androidPackage)
+                                }
+                                context.startActivity(intent)
+                                true
+                            }.getOrDefault(false)
+                            if (!launched) openUrlFn(url)
+                        },
+                        extraTargetsProvider = { registry.activeDeepSearchTargets() },
+                    ),
+                ),
+            ),
+        )
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-instant-answers",
+                displayName = "Instant Answers",
+                priority = 95,
+                supportsInstantAnswers = true,
+                providers = listOf(
+                    InstantAnswersProvider(
+                        german = german,
+                        onCopyText = copyFn,
+                        onOpenUrl = openUrlFn,
+                    ),
+                ),
+            ),
+        )
+        registry.register(
+            SearchPluginExtension(
+                pluginSlug = "search-source-local-files",
+                displayName = "Files, Calendar & OS Settings",
+                priority = 80,
+                providers = listOf(
+                    PhoneFilesAndCalendarSearchProvider(context = context, german = german),
+                    PhoneSystemSettingsSearchProvider(context = context, german = german),
+                ),
+            ),
+        )
+        val localInstantProvider = InstantAnswersProvider(german = german, onCopyText = copyFn, onOpenUrl = openUrlFn)
+        val localSyncInstant = object : de.faserf.search.UniversalSearchProvider {
+            override val id: String = "instant_answers_local"
+            override val scope: SearchScope = SearchScope.SYSTEM
+            override val isAsync: Boolean = false
+            override suspend fun search(query: de.faserf.search.ParsedSearchQuery): List<UniversalSearchItem> =
+                listOfNotNull(localInstantProvider.tryLocalInstantAnswer(query.cleanQuery))
+        }
         return UniversalSearchEngine(
-            providers = providers,
+            providers = providers + localSyncInstant,
             personalizer = personalizer,
             germanLabels = german,
             contextModeProvider = { contextCoord.detectCurrentContext(haEntitiesProvider()) },
@@ -218,7 +306,27 @@ object LauncherUniversalSearchFactory {
                 externalDebounceMs = 280L,
                 explicitExternalMinQueryLength = 2,
                 explicitExternalDebounceMs = 200L,
+                appOnlyMaxQueryLength = 2,
+                maxVisibleSections = 4,
+                defaultSectionCap = 4,
+                appsSectionCap = 8,
             ),
+            zeroQueryAppsProvider = {
+                appsProvider()
+                    .filter { it.packageName !in excludedProvider() }
+                    .map { entry ->
+                        UniversalSearchItem(
+                            id = "app:${entry.packageName}",
+                            kind = SearchResultKind.APP,
+                            scope = SearchScope.APPS,
+                            title = entry.name,
+                            baseScore = 50.0,
+                            payload = entry,
+                            onPrimaryAction = { onLaunchApp(entry) },
+                        )
+                    }
+            },
+            pluginRegistry = registry,
         )
     }
 
