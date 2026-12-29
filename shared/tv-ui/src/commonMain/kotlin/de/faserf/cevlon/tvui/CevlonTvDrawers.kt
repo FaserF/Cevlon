@@ -54,6 +54,9 @@ fun CevlonTvSettingsDrawer(
     onTriggerUpdateCheck: () -> Unit,
     onSwitchToDesktop: () -> Unit,
     onBack: () -> Unit,
+    onOpenCecSettings: () -> Unit = onOpenDesktopSettings,
+    onOpenAboutInfo: () -> Unit = onOpenDesktopSettings,
+    onOpenCompanionApi: () -> Unit = onOpenDesktopSettings,
 ) {
     when (section) {
         "wallpapers" -> TvPanel(title = "Wallpapers", onBack = { onNavigateSection("root") }) {
@@ -105,7 +108,7 @@ fun CevlonTvSettingsDrawer(
                 )
             }
             TvSectionHeader("Power & HDMI-CEC")
-            TvSettingRow(title = "HDMI-CEC", subtitle = settings.cecStatus, icon = Icons.Default.Tv, onClick = {})
+            TvSettingRow(title = "HDMI-CEC", subtitle = settings.cecStatus, icon = Icons.Default.Tv, onClick = onOpenCecSettings)
             listOf(0 to "Never", 5 to "5 min", 15 to "15 min", 30 to "30 min").forEach { (mins, label) ->
                 TvSettingRow(
                     title = "Idle sleep: $label",
@@ -119,8 +122,8 @@ fun CevlonTvSettingsDrawer(
             }
         }
         "about" -> TvPanel(title = "About", onBack = { onNavigateSection("root") }) {
-            TvSettingRow(title = settings.platformLabel, subtitle = "Version ${settings.appVersion}", icon = Icons.Default.Info, onClick = {})
-            TvSettingRow(title = "Companion API", subtitle = "LAN Port :${settings.companionPort}", icon = Icons.Default.Hub, onClick = {})
+            TvSettingRow(title = settings.platformLabel, subtitle = "Version ${settings.appVersion}", icon = Icons.Default.Info, onClick = onOpenAboutInfo)
+            TvSettingRow(title = "Companion API", subtitle = "LAN Port :${settings.companionPort}", icon = Icons.Default.Hub, onClick = onOpenCompanionApi)
             TvSettingRow(title = "Updates", subtitle = settings.updateSummary, icon = Icons.Default.SystemUpdate, onClick = onTriggerUpdateCheck)
             TvSettingRow(title = "Full Desktop Settings", icon = Icons.Default.DesktopWindows, onClick = onOpenDesktopSettings)
         }
@@ -142,6 +145,7 @@ fun CevlonTvNotificationsDrawer(
     notifications: List<TvNotificationModel>,
     onClearAll: () -> Unit,
     onBack: () -> Unit,
+    onNotificationClick: (TvNotificationModel) -> Unit = {},
 ) {
     TvLazyPanel(title = "Notifications", onBack = onBack) {
         if (notifications.isEmpty()) {
@@ -156,7 +160,7 @@ fun CevlonTvNotificationsDrawer(
         } else {
             item { TvSettingRow("Clear all", icon = Icons.Default.Notifications, onClick = onClearAll) }
             items(notifications, key = { it.id }) { n ->
-                TvSettingRow(title = n.title, subtitle = "${n.source} · ${n.body}", icon = Icons.Default.Notifications, onClick = {})
+                TvSettingRow(title = n.title, subtitle = "${n.source} · ${n.body}", icon = Icons.Default.Notifications, onClick = { onNotificationClick(n) })
             }
         }
     }

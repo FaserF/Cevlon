@@ -36,10 +36,11 @@ class CevlonLiveUpdatesGlanceWidget : GlanceAppWidget() {
         val snap = WidgetSnapshotCache.loadAll(context)[WidgetSnapshotId.LIVE_UPDATES]
         val lines = snap?.extraLines?.filter(String::isNotBlank).orEmpty()
 
+        val title = GlanceWidgetTitleStore.load(context, appWidgetId).ifBlank { "Live Updates" }
         provideContent {
             FaserfGlanceCard(style = style, onClick = actionStartActivity<MainActivity>()) {
                 FaserfGlanceHeader(
-                    title = "Live Updates",
+                    title = title,
                     iconRes = android.R.drawable.ic_popup_reminder,
                     accent = Color(0xFFFB923C),
                     style = style,

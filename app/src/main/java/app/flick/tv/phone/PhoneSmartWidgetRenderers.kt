@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,12 +26,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.home.DbfWidgetState
 import app.flick.tv.home.SmartWidgetId
+import app.flick.tv.home.WidgetStructuredPersistence
+import app.flick.tv.home.loadDbfWidgetBoard
 import app.flick.tv.home.transitSeverityColor
 import app.flick.tv.home.walkAdviceColor
 import app.flick.tv.home.widgetFallbackSubtitle
 import app.flick.tv.home.widgetHealthAccent
 import app.flick.tv.home.widgetIconFor
+import app.flick.tv.weather.WeatherLocation
 import app.flick.tv.weather.WeatherReading
+import app.flick.tv.weather.WeatherRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.OsDateTimeFormat
 import de.faserf.common.widgets.ResolvedWidgetVisualConfig
@@ -87,16 +95,38 @@ internal fun LivePhoneSmartWidgetContent(
 
     when (id) {
         "WEATHER" -> {
-            val meta = resolveGenericWidgetMeta(id, eco, weather, german)
+            val customCity = dataBinding.weatherLocationName.trim()
+            val tileWeather by produceState<WeatherReading?>(initialValue = null, customCity) {
+                if (customCity.isBlank()) {
+                    value = null
+                    return@produceState
+                }
+                val cached = withContext(Dispatchers.IO) { WidgetStructuredPersistence.loadWeather(context, customCity)?.first }
+                if (cached != null) value = cached
+                val fresh = runCatching {
+                    val repo = WeatherRepository()
+                    try {
+                        val place = repo.search(customCity).firstOrNull() ?: return@runCatching null
+                        val r = repo.conditions(WeatherLocation(place.latitude, place.longitude, place.name, false))
+                        WidgetStructuredPersistence.saveWeather(context, customCity, r)
+                        r
+                    } finally {
+                        repo.close()
+                    }
+                }.getOrNull()
+                if (fresh != null) value = fresh
+            }
+            val effectiveWeather = if (customCity.isNotBlank()) tileWeather ?: weather else weather
+            val meta = resolveGenericWidgetMeta(id, eco, effectiveWeather, german)
             val haWeather = haEntities.firstOrNull { it.domain == "weather" && !it.state.equals("unavailable", true) }
-            val tempText = weather?.let { "${it.temperature}°" }
+            val tempText = effectiveWeather?.let { "${it.temperature}°" }
                 ?: haWeather?.currentTemp?.takeIf(String::isNotBlank)?.let { if (it.endsWith("°")) it else "$it°" }
-            val condText = weather?.condition?.label?.takeIf(String::isNotBlank)
+            val condText = effectiveWeather?.condition?.label?.takeIf(String::isNotBlank)
                 ?: haWeather?.state?.replace('_', ' ')?.replaceFirstChar(Char::uppercase)
-            val hiLo = weather?.takeIf { it.highTemp != null && it.lowTemp != null }
+            val hiLo = effectiveWeather?.takeIf { it.highTemp != null && it.lowTemp != null }
                 ?.let { "${it.highTemp}° / ${it.lowTemp}°" }
             val title = tile.titleOverride.ifBlank {
-                dataBinding.weatherLocationName.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
+                customCity.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
             }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (visual.showHeader) {
@@ -119,9 +149,9 @@ internal fun LivePhoneSmartWidgetContent(
                             Text(condText, color = cs.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 3.dp))
                         }
                     }
-                    if (tile.spanX >= 3 && weather?.hourlySlots?.isNotEmpty() == true) {
+                    if (tile.spanX >= 3 && effectiveWeather?.hourlySlots?.isNotEmpty() == true) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            weather.hourlySlots.take(4).forEach { slot ->
+                            effectiveWeather.hourlySlots.take(4).forEach { slot ->
                                 Column(
                                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.50f)).padding(vertical = 3.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -145,11 +175,36 @@ internal fun LivePhoneSmartWidgetContent(
             }
         }
         "DBF_DEPARTURES" -> {
+            val customStation = dataBinding.transitStation.trim()
+            val walkMin = dataBinding.transitWalkMinutes ?: dbfState?.walkMinutes ?: eco.dbfWalkTimeMinutes
+            val tileDbf by produceState<DbfWidgetState?>(initialValue = null, customStation, walkMin, eco.dbfBaseUrl, german) {
+                if (customStation.isBlank() || customStation.equals(dbfState?.board?.station, ignoreCase = true)) {
+                    value = null
+                    return@produceState
+                }
+                val cached = withContext(Dispatchers.IO) { WidgetStructuredPersistence.loadTransit(context, customStation)?.first }
+                if (!cached.isNullOrEmpty()) {
+                    value = DbfWidgetState(
+                        board = de.faserf.integration.transit.TransitStationBoard(customStation, cached),
+                        displayDepartures = cached,
+                        walkMinutes = walkMin,
+                    )
+                }
+                val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
+                val fresh = loadDbfWidgetBoard(baseUrl, customStation, walkMin, german)
+                if (fresh != null) {
+                    withContext(Dispatchers.IO) {
+                        WidgetStructuredPersistence.saveTransit(context, customStation, fresh.displayDepartures)
+                    }
+                    value = fresh
+                }
+            }
+            val effectiveDbf = if (customStation.isNotBlank() && !customStation.equals(dbfState?.board?.station, ignoreCase = true)) tileDbf else dbfState
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val deps = dbfState?.displayDepartures.orEmpty()
+            val deps = effectiveDbf?.displayDepartures.orEmpty()
             val accent = deps.firstOrNull()?.let { transitSeverityColor(it.severity) } ?: accentOverride ?: meta.accent
             val stationTitle = tile.titleOverride.ifBlank {
-                dataBinding.transitStation.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
+                customStation.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
             }
             Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (visual.showHeader) {
@@ -169,7 +224,6 @@ internal fun LivePhoneSmartWidgetContent(
                     deps.take(if (layout.isSingleRow) 2 else 3).forEach { dep ->
                         val summary = TransitDepartureFormatter.formatDeparture(dep, TransitDensity.WIDGET_ROW, german)
                         val rowAccent = transitSeverityColor(summary.severity)
-                        val walkMin = dataBinding.transitWalkMinutes ?: dbfState?.walkMinutes ?: eco.dbfWalkTimeMinutes
                         val walk = TransitLocationResolver.computeWalkAdvice(dep, walkMin, german)
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 8.dp, vertical = 3.dp),

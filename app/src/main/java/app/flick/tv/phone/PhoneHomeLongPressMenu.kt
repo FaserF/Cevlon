@@ -62,6 +62,7 @@ fun PhoneHomeLongPressMenu(
     onOpenHomeSettings: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenWidgetTheme: (() -> Unit)? = null,
 ) {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
@@ -156,6 +157,11 @@ fun PhoneHomeLongPressMenu(
             }
             HomeMenuActionRow(Icons.Rounded.Widgets, "Widgets") {
                 onDismiss(); onOpenWidgets()
+            }
+            if (onOpenWidgetTheme != null) {
+                HomeMenuActionRow(Icons.Rounded.GridView, "Widget style") {
+                    onDismiss(); onOpenWidgetTheme()
+                }
             }
             HomeMenuActionRow(Icons.Rounded.Apps, "Apps list") {
                 onDismiss(); onOpenAppsList()

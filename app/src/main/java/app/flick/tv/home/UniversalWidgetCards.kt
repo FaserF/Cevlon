@@ -376,6 +376,13 @@ fun UniversalWidgetsGrid(
                                     onClick = { openOverlayOr(EcosystemOverlay.DbfDepartures, onOpenHa) },
                                     customizeBar = customizeBar,
                                 )
+                                SmartWidgetId.CUSTOM_METRIC -> CustomMetricBentoCard(
+                                    snapshot = snap,
+                                    isLoading = isLoading,
+                                    german = german,
+                                    isPhone = isPhone,
+                                    customizeBar = customizeBar,
+                                )
                                 else -> RenderLiveIntegrationCard(
                                     id = id,
                                     snapshot = snap,
@@ -466,12 +473,8 @@ fun UniversalWidgetsGrid(
             isRefreshing = board.isRefreshing,
             onRefresh = { scope.launch { WidgetDataRepository.refresh(context, german, force = true) } },
             modifier = modifier.fillMaxSize(),
-        ) {
-            gridBody()
-        }
+        ) { gridBody() }
     } else {
-        Column(modifier = modifier.fillMaxSize()) {
-            gridBody()
-        }
+        Column(modifier = modifier.fillMaxSize()) { gridBody() }
     }
 }

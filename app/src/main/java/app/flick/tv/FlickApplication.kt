@@ -102,6 +102,9 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             }
             runCatching { bindAppFunctionsHost() }
             runCatching { LauncherAppFunctionsBridge.publishDynamicShortcuts(this@FlickApplication) }
+            if (!isTv && android.os.Build.VERSION.SDK_INT >= 35) {
+                runCatching { app.flick.tv.widgets.glance.GlanceWidgetPreviewWorker.scheduleStartup(this@FlickApplication) }
+            }
             if (BuildConfig.FULL_FLEET && !BuildConfig.TV_ONLY) {
                 runCatching {
                     val cls = Class.forName("app.flick.tv.audio.OnnxAudioSeparationBinding")

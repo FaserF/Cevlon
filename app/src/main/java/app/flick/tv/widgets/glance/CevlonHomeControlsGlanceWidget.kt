@@ -36,10 +36,11 @@ class CevlonHomeControlsGlanceWidget : GlanceAppWidget() {
         val snap = WidgetSnapshotCache.loadAll(context)[WidgetSnapshotId.HOME_CONTROLS]
         val lines = snap?.extraLines?.filter(String::isNotBlank).orEmpty()
 
+        val title = GlanceWidgetTitleStore.load(context, appWidgetId).ifBlank { "Home Controls" }
         provideContent {
             FaserfGlanceCard(style = style, onClick = actionStartActivity<MainActivity>()) {
                 FaserfGlanceHeader(
-                    title = "Home Controls",
+                    title = title,
                     iconRes = android.R.drawable.ic_menu_manage,
                     accent = Color(0xFF34D399),
                     style = style,

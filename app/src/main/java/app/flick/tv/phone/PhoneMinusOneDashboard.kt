@@ -123,6 +123,7 @@ fun PhoneMinusOneDashboard(
     val affinityProfile by personalizationStore.profile.collectAsStateWithLifecycle()
     val discoverCfg by store.discover.collectAsStateWithLifecycle()
     val phonePrefs by PhoneLauncherPrefsStore.get(context).state.collectAsStateWithLifecycle()
+    val widgetBoard by app.flick.tv.home.WidgetDataRepository.state.collectAsStateWithLifecycle()
     val liveUpdates by LauncherNotificationListenerService.liveUpdates.collectAsStateWithLifecycle()
 
     var showStudio by remember { mutableStateOf(false) }
@@ -161,15 +162,7 @@ fun PhoneMinusOneDashboard(
     }
 
     // Opt-in zero-leak fetches: disabled modules make 0 network requests.
-    LaunchedEffect(
-        refreshNonce,
-        discoverCfg.enabledModules,
-        discoverCfg.newsTopics,
-        discoverCfg.newsCustomQueries,
-        discoverCfg.customRssFeeds,
-        discoverCfg.mutedNewsSources,
-        discoverCfg.newsLanguageOverride,
-    ) {
+    LaunchedEffect(refreshNonce, discoverCfg.enabledModules, discoverCfg.newsTopics, discoverCfg.newsCustomQueries, discoverCfg.customRssFeeds, discoverCfg.mutedNewsSources, discoverCfg.newsLanguageOverride) {
         if (DiscoverModuleId.GOOGLE_NEWS in discoverCfg.enabledModules) {
             val cachedRaw = cachePrefs.getString(K_NEWS_CACHE, null)
             val cacheFresh = cachedRaw != null && refreshNonce == 0 &&
@@ -177,18 +170,11 @@ fun PhoneMinusOneDashboard(
             if (!cacheFresh || newsArticles.isEmpty()) {
                 newsLoading = true
                 val fetched = GoogleNewsRssEngine.fetchFeeds(
-                    topics = discoverCfg.newsTopics,
-                    customQueries = discoverCfg.newsCustomQueries,
-                    customFeeds = discoverCfg.customRssFeeds,
-                    mutedSources = discoverCfg.mutedNewsSources,
-                    locale = currentLocale,
-                    languageOverride = discoverCfg.newsLanguageOverride,
-                    ecoConfig = ecoConfig,
+                    topics = discoverCfg.newsTopics, customQueries = discoverCfg.newsCustomQueries,
+                    customFeeds = discoverCfg.customRssFeeds, mutedSources = discoverCfg.mutedNewsSources,
+                    locale = currentLocale, languageOverride = discoverCfg.newsLanguageOverride, ecoConfig = ecoConfig,
                 )
-                if (fetched.isNotEmpty()) {
-                    newsArticles = fetched
-                    cachePrefs.edit().putString(K_NEWS_CACHE, GoogleNewsRssEngine.encodeCacheJson(fetched)).apply()
-                }
+                if (fetched.isNotEmpty()) { newsArticles = fetched; cachePrefs.edit().putString(K_NEWS_CACHE, GoogleNewsRssEngine.encodeCacheJson(fetched)).apply() }
                 newsLoading = false
             }
         }
@@ -276,9 +262,13 @@ fun PhoneMinusOneDashboard(
 
             if (selectedTab == DiscoverHubTab.FOR_YOU) {
                 item(key = "cevlon_smart_briefing") {
+                    val nextDepLabel = widgetBoard.dbfState?.displayDepartures?.firstOrNull()?.let { dep ->
+                        val whenStr = dep.minutesUntilDeparture?.let { m -> "in ${m}m" } ?: dep.scheduledDeparture
+                        listOf(dep.train, whenStr).filter(String::isNotBlank).joinToString(" · ")
+                    }.orEmpty()
                     app.flick.tv.phone.discover.CevlonSmartBriefingCard(
                         weather = weather, haEntities = haEntities, topStory = forYouArticles.firstOrNull(),
-                        nextEventTitle = calendarEvents.firstOrNull()?.title.orEmpty(), nextDepartureLabel = "",
+                        nextEventTitle = calendarEvents.firstOrNull()?.title.orEmpty(), nextDepartureLabel = nextDepLabel,
                         german = german, calmMode = phonePrefs.minusOneCalmMode,
                         onOpenStory = { art -> personalizationStore.recordRead(art); readerArticle = art },
                         onOpenSmartHome = onOpenHomeAssistant,
@@ -417,21 +407,11 @@ fun PhoneMinusOneDashboard(
                         dislikedUrls = affinityProfile.dislikedUrls,
                         onToggleLike = { art ->
                             val liked = personalizationStore.toggleLike(art)
-                            Toast.makeText(
-                                context,
-                                if (liked) (if (german) "Mehr davon in Für dich" else "More like this in For You")
-                                else (if (german) "Bewertung entfernt" else "Feedback removed"),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            Toast.makeText(context, if (liked) (if (german) "Mehr davon in Für dich" else "More like this in For You") else (if (german) "Bewertung entfernt" else "Feedback removed"), Toast.LENGTH_SHORT).show()
                         },
                         onToggleDislike = { art ->
                             val disliked = personalizationStore.toggleDislike(art)
-                            Toast.makeText(
-                                context,
-                                if (disliked) (if (german) "Weniger davon in Für dich" else "Less like this in For You")
-                                else (if (german) "Bewertung entfernt" else "Feedback removed"),
-                                Toast.LENGTH_SHORT,
-                            ).show()
+                            Toast.makeText(context, if (disliked) (if (german) "Weniger davon in Für dich" else "Less like this in For You") else (if (german) "Bewertung entfernt" else "Feedback removed"), Toast.LENGTH_SHORT).show()
                         },
                         onOpenInterests = { showQuickInterests = true },
                     )
@@ -468,14 +448,10 @@ fun PhoneMinusOneDashboard(
     if (showStudio) {
         DiscoverStudioSheet(store = store, haEntities = haEntities, german = german, onDismiss = { showStudio = false })
     }
-    if (showQuickInterests) {
-        DiscoverQuickInterestsSheet(store = store, german = german, onDismiss = { showQuickInterests = false })
-    }
+    if (showQuickInterests) { DiscoverQuickInterestsSheet(store = store, german = german, onDismiss = { showQuickInterests = false }) }
     configurePrompt?.let { target ->
         app.flick.tv.ui.components.ConfigureFeaturePromptDialog(
-            availability = target,
-            isGerman = german,
-            isTv = false,
+            availability = target, isGerman = german, isTv = false,
             onConfigureNow = { sec -> onConfigureSection?.invoke(sec) ?: onOpenHomeAssistant() },
             onToggleHideUnavailable = { onHideUnavailable?.invoke() },
             onDismiss = { configurePrompt = null },

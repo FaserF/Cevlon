@@ -39,7 +39,7 @@ class CevlonAtAGlanceWidget : GlanceAppWidget() {
         val snaps = WidgetSnapshotCache.loadAll(context)
         val aag = snaps[WidgetSnapshotId.AT_A_GLANCE]
         val weather = snaps[WidgetSnapshotId.WEATHER]
-        val dateStr = OsDateTimeFormat.formatShortDate(context, Date())
+        val dateStr = GlanceWidgetTitleStore.load(context, appWidgetId).ifBlank { OsDateTimeFormat.formatShortDate(context, Date()) }
         val subtitle = aag?.headline?.ifBlank { aag.subtitle }
             ?: weather?.heroValue?.ifBlank { weather.subtitle }
             ?: "All clear"

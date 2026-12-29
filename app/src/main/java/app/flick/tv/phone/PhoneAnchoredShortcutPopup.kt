@@ -105,6 +105,8 @@ fun PhoneAnchoredShortcutPopup(
     onMoveToPage: (() -> Unit)? = null,
     onForceStop: (() -> Unit)? = null,
     onOpenStore: (() -> Unit)? = null,
+    selectedSwipeShortcutId: String? = null,
+    onSetSwipeShortcut: ((PhoneShortcutInfo?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -296,6 +298,15 @@ fun PhoneAnchoredShortcutPopup(
                     shortcuts = shortcuts,
                     onLaunchShortcut = { sc -> onLaunchShortcut(sc); onDismiss() },
                     onPinShortcut = { sc -> PhoneHaptics.confirm(view); onPinShortcut(sc); onDismiss() },
+                    selectedSwipeShortcutId = selectedSwipeShortcutId,
+                    onSetSwipeShortcut = if (isPinnedHome && onSetSwipeShortcut != null) {
+                        { sc ->
+                            PhoneHaptics.confirm(view)
+                            val next = if (sc.id == selectedSwipeShortcutId) null else sc
+                            onSetSwipeShortcut(next)
+                            onDismiss()
+                        }
+                    } else null,
                 )
             }
 

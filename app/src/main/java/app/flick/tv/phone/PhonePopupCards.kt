@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.material.icons.rounded.Close
@@ -224,6 +225,8 @@ internal fun PopupShortcutsCard(
     shortcuts: List<PhoneShortcutInfo>,
     onLaunchShortcut: (PhoneShortcutInfo) -> Unit,
     onPinShortcut: (PhoneShortcutInfo) -> Unit,
+    selectedSwipeShortcutId: String? = null,
+    onSetSwipeShortcut: ((PhoneShortcutInfo) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     ExpressivePopupCard {
@@ -272,6 +275,31 @@ internal fun PopupShortcutsCard(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    if (onSetSwipeShortcut != null) {
+                        val isSwipe = sc.id == selectedSwipeShortcutId
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .clickable { onSetSwipeShortcut(sc) },
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .clip(CircleShape)
+                                    .background(if (isSwipe) scheme.primary else scheme.surfaceContainerHighest),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.ArrowUpward,
+                                    contentDescription = if (isSwipe) "Clear swipe-up shortcut" else "Set as swipe-up shortcut",
+                                    tint = if (isSwipe) scheme.onPrimary else scheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+                    }
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier

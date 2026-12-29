@@ -205,7 +205,6 @@ composeCompiler {
 
 dependencies {
     implementation(libs.faserf.ambilight.core)
-    implementation(project(":shared:tv-ui-android"))
     implementation(libs.faserf.common)
     implementation(libs.faserf.widget.ui)
     implementation(libs.faserf.widget.glance)

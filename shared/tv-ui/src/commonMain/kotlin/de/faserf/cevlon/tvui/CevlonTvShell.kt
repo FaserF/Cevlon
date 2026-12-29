@@ -60,6 +60,10 @@ fun CevlonTvShell(
     onSwitchToDesktop: () -> Unit = {},
     onFinishOobe: () -> Unit = {},
     onUserActivity: () -> Unit = {},
+    onOpenCecSettings: () -> Unit = onOpenDesktopSettings,
+    onOpenAboutInfo: () -> Unit = onOpenDesktopSettings,
+    onOpenCompanionApi: () -> Unit = onOpenDesktopSettings,
+    onNotificationClick: (TvNotificationModel) -> Unit = {},
     hermesSlot: (@Composable () -> Unit)? = null,
     subTabOverrideSlot: (@Composable (TvLauncherTab) -> Unit)? = null,
 ) {
@@ -194,11 +198,15 @@ fun CevlonTvShell(
                         onTriggerUpdateCheck = onTriggerUpdateCheck,
                         onSwitchToDesktop = onSwitchToDesktop,
                         onBack = { drawer = drawer.copy(showSettings = false, settingsSection = "root") },
+                        onOpenCecSettings = onOpenCecSettings,
+                        onOpenAboutInfo = onOpenAboutInfo,
+                        onOpenCompanionApi = onOpenCompanionApi,
                     )
                     drawer.showNotifications -> CevlonTvNotificationsDrawer(
                         notifications = state.notifications,
                         onClearAll = onClearNotifications,
                         onBack = { drawer = drawer.copy(showNotifications = false) },
+                        onNotificationClick = onNotificationClick,
                     )
                     drawer.showAllApps -> CevlonTvAllAppsDrawer(
                         apps = state.allApps,

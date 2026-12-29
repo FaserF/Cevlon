@@ -361,6 +361,10 @@ fun PhoneFolderPreviewTile(
     cellMetrics: CellLayoutMetrics? = null,
     onClick: (Rect?) -> Unit,
     onSwipeUp: ((Rect?) -> Unit)? = null,
+    onLongClick: ((Rect?) -> Unit)? = null,
+    onDragStart: ((Offset) -> Unit)? = null,
+    onDragMove: ((Offset) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val view = LocalView.current
@@ -425,6 +429,17 @@ fun PhoneFolderPreviewTile(
         onDispose { swipeCoordinator?.unregister(key) }
     }
 
+    val dragModifier = if (!config.lockLayout && onDragStart != null && onDragMove != null && onDragEnd != null) {
+        Modifier.pointerInput(title, "folderDrag") {
+            detectDragGesturesAfterLongPress(
+                onDragStart = { off -> PhoneHaptics.longPress(view); onLongClick?.invoke(boundsHolder.rect); onDragStart(off) },
+                onDrag = { change, amount -> change.consume(); onDragMove(amount) },
+                onDragEnd = { onDragEnd() },
+                onDragCancel = { onDragEnd() },
+            )
+        }
+    } else Modifier
+
     ExpressiveFolderTile(
         label = title,
         metrics = resolvedMetrics,
@@ -436,7 +451,7 @@ fun PhoneFolderPreviewTile(
             PhoneHaptics.tick(view)
             onClick(boundsHolder.rect)
         },
-        modifier = modifier.then(swipeModifier),
+        modifier = modifier.then(dragModifier).then(swipeModifier),
     ) { _ ->
         ExpressiveFolderPreviewGrid(items = entries) { app ->
             val bmp = rememberCachedPhoneIcon(app, config.iconShape, config.themedIcons, config.iconPackPackage)

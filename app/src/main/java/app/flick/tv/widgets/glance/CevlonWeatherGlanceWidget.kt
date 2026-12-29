@@ -38,7 +38,9 @@ class CevlonWeatherGlanceWidget : GlanceAppWidget() {
         val city = tileCfg.data.weatherLocationName.ifBlank { "default" }
         val cachedWeather = WidgetStructuredPersistence.loadWeather(context, city)?.first
         val snap = WidgetSnapshotCache.loadAll(context)[WidgetSnapshotId.WEATHER]
-        val title = tileCfg.data.weatherLocationName.ifBlank { snap?.title?.ifBlank { "Weather" } ?: "Weather" }
+        val title = GlanceWidgetTitleStore.load(context, appWidgetId).ifBlank {
+            tileCfg.data.weatherLocationName.ifBlank { snap?.title?.ifBlank { "Weather" } ?: "Weather" }
+        }
 
         provideContent {
             FaserfGlanceCard(style = style, onClick = actionStartActivity<MainActivity>()) {

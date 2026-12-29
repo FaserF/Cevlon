@@ -206,6 +206,67 @@ fun PhoneWorkspaceGrid(
             val tileW = cellW * item.spanX
             val tileH = cellH * item.spanY
 
+            val handleDragMove: (Offset) -> Unit = { delta ->
+                dragOffset += delta
+                val absX = (item.cellX + 0.5f) * cellWPx + dragOffset.x
+                edgeHoverDelta = when {
+                    onRequestPageShift == null -> 0
+                    absX < edgeZonePx -> -1
+                    absX > maxWidthPx - edgeZonePx -> 1
+                    else -> 0
+                }
+                val cx = (item.cellX + (dragOffset.x / cellWPx).roundToInt()).coerceIn(0, config.gridColumns - 1)
+                val cy = (item.cellY + (dragOffset.y / cellHPx).roundToInt()).coerceIn(0, config.gridRows - 1)
+                if (hoverCell != cx to cy) {
+                    hoverCell = cx to cy
+                    PhoneHaptics.tick(view)
+                }
+            }
+            val handleDragEnd: () -> Unit = {
+                edgeHoverDelta = 0
+                val target = hoverCell
+                val releaseOffset = dragOffset
+                val droppedToDock = onDropToDock?.invoke(
+                    item.id,
+                    Offset(
+                        x = (item.cellX + 0.5f) * cellWPx + releaseOffset.x,
+                        y = (item.cellY + 0.5f) * cellHPx + releaseOffset.y,
+                    ),
+                ) == true
+                val moved = !droppedToDock && target != null && (target.first != item.cellX || target.second != item.cellY)
+                val startSettle = if (moved && target != null) {
+                    Offset(
+                        x = releaseOffset.x - (target.first - item.cellX) * cellWPx,
+                        y = releaseOffset.y - (target.second - item.cellY) * cellHPx,
+                    )
+                } else {
+                    releaseOffset
+                }
+                draggingId = null
+                dragOffset = Offset.Zero
+                hoverCell = null
+                onDragStateChanged(false)
+                if (!droppedToDock && moved && target != null) {
+                    onMoveOrMerge(item.id, pageIndex, target.first, target.second)
+                }
+                if (!droppedToDock) {
+                    settlingId = item.id
+                    scope.launch {
+                        settleAnim.snapTo(startSettle)
+                        settleAnim.animateTo(Offset.Zero, FaserfMotion.dragSettle())
+                        if (settlingId == item.id) settlingId = null
+                    }
+                }
+            }
+            val handleDragStart: (() -> Unit)? = if (config.lockLayout) null else {
+                {
+                    draggingId = item.id
+                    dragOffset = Offset.Zero
+                    hoverCell = item.cellX to item.cellY
+                    onDragStateChanged(true)
+                }
+            }
+
             Box(
                 modifier = Modifier
                     .offset(x = baseX, y = baseY)
@@ -240,66 +301,9 @@ fun PhoneWorkspaceGrid(
                                     else onLaunchApp(entry, rect)
                                 },
                                 onLongClick = { rect -> onLongPressApp(entry, item, rect) },
-                                onDragStart = if (config.lockLayout) null else {
-                                    {
-                                        draggingId = item.id
-                                        dragOffset = Offset.Zero
-                                        hoverCell = item.cellX to item.cellY
-                                        onDragStateChanged(true)
-                                    }
-                                },
-                                onDragMove = { delta ->
-                                    dragOffset += delta
-                                    val absX = (item.cellX + 0.5f) * cellWPx + dragOffset.x
-                                    edgeHoverDelta = when {
-                                        onRequestPageShift == null -> 0
-                                        absX < edgeZonePx -> -1
-                                        absX > maxWidthPx - edgeZonePx -> 1
-                                        else -> 0
-                                    }
-                                    val cx = (item.cellX + (dragOffset.x / cellWPx).roundToInt()).coerceIn(0, config.gridColumns - 1)
-                                    val cy = (item.cellY + (dragOffset.y / cellHPx).roundToInt()).coerceIn(0, config.gridRows - 1)
-                                    if (hoverCell != cx to cy) {
-                                        hoverCell = cx to cy
-                                        PhoneHaptics.tick(view)
-                                    }
-                                },
-                                onDragEnd = {
-                                    edgeHoverDelta = 0
-                                    val target = hoverCell
-                                    val releaseOffset = dragOffset
-                                    val droppedToDock = onDropToDock?.invoke(
-                                        item.id,
-                                        Offset(
-                                            x = (item.cellX + 0.5f) * cellWPx + releaseOffset.x,
-                                            y = (item.cellY + 0.5f) * cellHPx + releaseOffset.y,
-                                        ),
-                                    ) == true
-                                    val moved = !droppedToDock && target != null && (target.first != item.cellX || target.second != item.cellY)
-                                    val startSettle = if (moved && target != null) {
-                                        Offset(
-                                            x = releaseOffset.x - (target.first - item.cellX) * cellWPx,
-                                            y = releaseOffset.y - (target.second - item.cellY) * cellHPx,
-                                        )
-                                    } else {
-                                        releaseOffset
-                                    }
-                                    draggingId = null
-                                    dragOffset = Offset.Zero
-                                    hoverCell = null
-                                    onDragStateChanged(false)
-                                    if (!droppedToDock && moved && target != null) {
-                                        onMoveOrMerge(item.id, pageIndex, target.first, target.second)
-                                    }
-                                    if (!droppedToDock) {
-                                        settlingId = item.id
-                                        scope.launch {
-                                            settleAnim.snapTo(startSettle)
-                                            settleAnim.animateTo(Offset.Zero, FaserfMotion.dragSettle())
-                                            if (settlingId == item.id) settlingId = null
-                                        }
-                                    }
-                                },
+                                onDragStart = handleDragStart?.let { start -> { start() } },
+                                onDragMove = handleDragMove,
+                                onDragEnd = handleDragEnd,
                                 onSwipeUp = if (config.swipeOnIconEnabled && !item.swipeShortcutId.isNullOrBlank()) {
                                     { rect ->
                                         val sc = PhoneShortcuts.loadForPackage(context, entry.packageName)
@@ -335,6 +339,9 @@ fun PhoneWorkspaceGrid(
                             badgeCount = count,
                             cellMetrics = cellMetrics,
                             onClick = { rect -> onOpenFolder(item, rect) },
+                            onDragStart = handleDragStart?.let { start -> { start() } },
+                            onDragMove = handleDragMove,
+                            onDragEnd = handleDragEnd,
                             onSwipeUp = if (item.swipeFirstApp && entries.isNotEmpty()) {
                                 { rect -> onLaunchApp(entries.first(), rect) }
                             } else null,
@@ -425,21 +432,11 @@ fun PhoneWorkspaceGrid(
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             } else if (item.provider.isNotBlank()) {
-                                val autoBound = remember(item.id, item.provider) {
-                                    if (item.appWidgetId < 0) trySilentBindOsWidget(context, widgetHost, item.provider) else null
-                                }
-                                if (autoBound != null) {
-                                    LaunchedEffect(autoBound) {
-                                        PhoneWorkspaceStore.get(context).update { st ->
-                                            st.copy(items = st.items.map {
-                                                if (it.id == item.id && it is PhoneGridItem.WidgetTile) it.copy(appWidgetId = autoBound) else it
-                                            })
-                                        }
-                                    }
-                                }
-                                UnboundOsWidgetPlaceholder(
+                                UnboundOsWidgetBindSlot(
+                                    itemId = item.id,
+                                    appWidgetId = item.appWidgetId,
                                     provider = item.provider,
-                                    onTapBind = { launchInteractiveWidgetBind(context, widgetHost, item.provider) },
+                                    widgetHost = widgetHost,
                                     modifier = Modifier.align(Alignment.Center),
                                 )
                             } else {

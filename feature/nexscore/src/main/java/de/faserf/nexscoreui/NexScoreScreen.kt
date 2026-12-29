@@ -174,17 +174,21 @@ fun NexScoreScreen(
     }
     WinnerConfettiOverlay(trigger = state.confettiTrigger)
     state.pendingXpAward?.let { award ->
-        Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 16.dp, end = 16.dp)) {
-            FaserfAchievementPillToast(
-                toast = FaserfCareerToast(
-                    id = "${award.gameId}_${award.newLevel}_${award.breakdown.totalXp}",
-                    kind = if (award.leveledUp) FaserfToastKind.LEVEL_UP else FaserfToastKind.ACHIEVEMENT,
-                    title = if (award.leveledUp) "Level ${award.newLevel}!" else "Match Complete",
-                    subtitle = award.unlockedAchievements.firstOrNull()?.title ?: "Career XP Updated",
-                    xpReward = award.breakdown.totalXp,
-                ),
-                onDismiss = {},
-            )
+        val toastId = "${award.gameId}_${award.newLevel}_${award.breakdown.totalXp}"
+        var dismissedToastId by remember(toastId) { mutableStateOf<String?>(null) }
+        if (dismissedToastId != toastId) {
+            Box(modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp, start = 16.dp, end = 16.dp)) {
+                FaserfAchievementPillToast(
+                    toast = FaserfCareerToast(
+                        id = toastId,
+                        kind = if (award.leveledUp) FaserfToastKind.LEVEL_UP else FaserfToastKind.ACHIEVEMENT,
+                        title = if (award.leveledUp) "Level ${award.newLevel}!" else "Match Complete",
+                        subtitle = award.unlockedAchievements.firstOrNull()?.title ?: "Career XP Updated",
+                        xpReward = award.breakdown.totalXp,
+                    ),
+                    onDismiss = { dismissedToastId = toastId },
+                )
+            }
         }
         GameEndXpOverlay(award = award, isTv = isTv, onDismiss = controller::dismissXpAward)
     }

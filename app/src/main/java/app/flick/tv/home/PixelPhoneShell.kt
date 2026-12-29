@@ -286,7 +286,7 @@ fun PixelPhoneShell(
             onOpenHermes = { _ -> oneHandPulledDown = false; onOpenHermes() },
             onLongPressAi = { oneHandPulledDown = false; GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE) },
             modifier = if (isRail) Modifier else Modifier
-                .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity) { oneHandPulledDown = !oneHandPulledDown }
+                .oneHandPullDownTrigger(phoneCfg.oneHandReachability, phoneCfg.gestureSensitivity, dockRootRect) { oneHandPulledDown = !oneHandPulledDown }
                 .bottomPillQuickSwitch(enabled = !editMode && !draggingTile, sensitivity = phoneCfg.gestureSensitivity) { fwd -> triggerDockQuickSwitch(context, view, dockRootRect, fwd) },
         )
     }
@@ -480,7 +480,7 @@ fun PixelPhoneShell(
                         modifier = Modifier.pixelDrawerSheet(drawerMotion, screenHeightPx, { backTarget == PhoneBackTarget.DRAWER_OR_SEARCH }, { backProgress }),
                     )
                     PhoneShellOverlays(context, view, displayApps, appsByPkg, badges, effectivePhoneCfg, workspace, (pagerState.currentPage - minusOneOffset).coerceAtLeast(0), popupTarget, openFolder, showWidgetPicker, widgetFilterPkg, showLockOptIn, prefsStore, workspaceStore, { popupTarget = it }, { openFolder = it }, { widgetFilterPkg = it; showWidgetPicker = true }, { showWidgetPicker = false }, placeWidget, onOpenSettings, { showLockOptIn = false }, launchWithReveal, viewportMetrics.folderColumns, backTarget, { backProgress }, appsByRef, { id, page -> moveToPageTarget = id to page })
-                    if (showHomeMenu) app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { drawerMotion.open() } }, { onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false })
+                    if (showHomeMenu) app.flick.tv.phone.PhoneHomeLongPressMenu(remember(heroBrowse) { app.flick.tv.wallpaper.BuiltInWallpapers.items.take(5).map { it.drawable } }, 0, { _ -> onOpenWallpaperPicker?.invoke() }, { onOpenWallpaperPicker?.invoke() ?: onOpenSettings() }, { widgetFilterPkg = null; showWidgetPicker = true }, { scope.launch { drawerMotion.open() } }, { onOpenHomeSettings?.invoke() ?: onOpenSettings() }, { showHomeMenu = false }, onOpenWidgetTheme = { showGlobalWidgetTheme = true })
                     moveToPageTarget?.let { (itemId, curPage) ->
                         PhoneMoveToPageDialog(
                             pageCount = workspace.pageCount, currentItemPage = curPage, defaultHomePage = workspace.defaultHomePage,
@@ -489,7 +489,7 @@ fun PixelPhoneShell(
                         )
                     }
                     PixelPhoneSmartHomeAndCompanionOverlays(scope, ecosystem, cfg, haEntities, weather, dockRootRect?.height ?: 0f, showSmartHomeSheet, { if (backTarget == PhoneBackTarget.SHEET) backProgress else 0f }, { showSmartHomeSheet = true }, onOpenHermes, onOpenMediaHub, onOpenSettings, { showSmartHomeSheet = false })
-                    PixelPhoneWidgetStudioHost(studioTarget, showGlobalWidgetTheme, globalWidgetTheme, workspaceStore, prefsStore, isGerman, { studioTarget = null }, { showGlobalWidgetTheme = false })
+                    PixelPhoneWidgetStudioHost(studioTarget, showGlobalWidgetTheme, globalWidgetTheme, workspaceStore, prefsStore, isGerman, { studioTarget = null }, { showGlobalWidgetTheme = false }, haEntities = haEntities)
                 }
             },
             sheet = { if (playbackController != null) ImmersivePlayerOverlay(playbackController, glassTier, onCollapse = { playerExpanded = false }) },

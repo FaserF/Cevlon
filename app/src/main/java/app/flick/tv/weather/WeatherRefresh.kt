@@ -59,6 +59,7 @@ internal object WeatherReadingCache {
             .putLong(KEY_AT_MS, savedAtMs)
             .apply()
         app.flick.tv.home.WidgetStructuredPersistence.saveWeather(context, "default", reading, savedAtMs)
+        app.flick.tv.widgets.glance.requestGlanceWeatherUpdate(context)
     }
 
     fun load(context: Context): Pair<WeatherReading, Long>? = runCatching {

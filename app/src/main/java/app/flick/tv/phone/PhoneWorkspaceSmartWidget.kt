@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: MIT
 package app.flick.tv.phone
 
+import android.app.Activity
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -26,16 +29,22 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Widgets
-import de.faserf.common.widgets.WidgetTileConfigCodec
-import de.faserf.widgetui.FaserfWidgetStackHost
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import app.flick.tv.home.WidgetDataRepository
+import de.faserf.common.widgets.WidgetHealth
+import de.faserf.common.widgets.WidgetTileConfigCodec
+import de.faserf.widgetui.FaserfWidgetStackHost
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,12 +72,21 @@ fun SmartWidgetGridCard(
     onOpenStudio: ((Int) -> Unit)? = null,
 ) {
     val tileConfig = remember(tile.configJson) { WidgetTileConfigCodec.decode(tile.configJson) }
+    val board by WidgetDataRepository.state.collectAsState()
     if (tileConfig.stack.isStack) {
+        val healthByEntry = remember(tileConfig.stack.entries, board.snapshots) {
+            tileConfig.stack.entries.mapIndexedNotNull { idx, entry ->
+                val smartId = PhoneSmartWidgetHelpers.parseSmartWidgetId(entry.widgetId) ?: return@mapIndexedNotNull null
+                val snap = board.snapshots[smartId]
+                val health = snap?.health ?: WidgetHealth.OFFLINE
+                idx to health
+            }.toMap()
+        }
         FaserfWidgetStackHost(
             entries = tileConfig.stack.entries,
             smartRotate = tileConfig.stack.smartRotate && !isResizing,
             initialIndex = tileConfig.stack.activeIndex,
-            healthByEntryIndex = emptyMap(),
+            healthByEntryIndex = healthByEntry,
             modifier = modifier,
         ) { _, entry ->
             val subTile = tile.copy(
@@ -143,14 +161,63 @@ fun trySilentBindOsWidget(context: Context, host: AppWidgetHost, providerFlat: S
     }
 }
 
-fun launchInteractiveWidgetBind(context: Context, host: AppWidgetHost, providerFlat: String) {
-    val comp = ComponentName.unflattenFromString(providerFlat.trim()) ?: return
-    val id = runCatching { host.allocateAppWidgetId() }.getOrNull() ?: return
-    val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
-        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, comp)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    runCatching { context.startActivity(intent) }
+/**
+ * Interactive OS AppWidget bind slot using [ActivityResultContracts.StartActivityForResult].
+ * Persists the bound `appWidgetId` on `RESULT_OK` and deletes the allocated ID on cancel.
+ */
+@Composable
+fun UnboundOsWidgetBindSlot(
+    itemId: String,
+    appWidgetId: Int,
+    provider: String,
+    widgetHost: AppWidgetHost,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var pendingBindId by remember(itemId) { mutableStateOf<Int?>(null) }
+    val bindLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
+        val id = pendingBindId
+        pendingBindId = null
+        if (id != null) {
+            if (res.resultCode == Activity.RESULT_OK) {
+                PhoneWorkspaceStore.get(context).update { st ->
+                    st.copy(items = st.items.map {
+                        if (it.id == itemId && it is PhoneGridItem.WidgetTile) it.copy(appWidgetId = id) else it
+                    })
+                }
+            } else {
+                runCatching { widgetHost.deleteAppWidgetId(id) }
+            }
+        }
+    }
+    val autoBound = remember(itemId, provider, appWidgetId) {
+        if (appWidgetId < 0) trySilentBindOsWidget(context, widgetHost, provider) else null
+    }
+    if (autoBound != null) {
+        LaunchedEffect(autoBound) {
+            PhoneWorkspaceStore.get(context).update { st ->
+                st.copy(items = st.items.map {
+                    if (it.id == itemId && it is PhoneGridItem.WidgetTile) it.copy(appWidgetId = autoBound) else it
+                })
+            }
+        }
+    }
+    UnboundOsWidgetPlaceholder(
+        provider = provider,
+        onTapBind = {
+            val comp = ComponentName.unflattenFromString(provider.trim()) ?: return@UnboundOsWidgetPlaceholder
+            val id = runCatching { widgetHost.allocateAppWidgetId() }.getOrNull() ?: return@UnboundOsWidgetPlaceholder
+            pendingBindId = id
+            val intent = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, comp)
+            runCatching { bindLauncher.launch(intent) }.onFailure {
+                pendingBindId = null
+                runCatching { widgetHost.deleteAppWidgetId(id) }
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 /**

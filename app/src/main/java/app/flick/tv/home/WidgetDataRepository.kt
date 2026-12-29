@@ -104,6 +104,7 @@ internal object WidgetDataRepository {
 
                 val merged = LinkedHashMap(_state.value.snapshots)
                 merged.putAll(cleanedSnapshots)
+                merged.putAll(loadGlanceBaseSnapshots(appCtx, german, merged, now))
                 if (station.isNotBlank()) {
                     val previousDbf = _state.value.dbfState
                     val previousSnap = _state.value.snapshots[SmartWidgetId.DBF_DEPARTURES]
@@ -148,6 +149,7 @@ internal object WidgetDataRepository {
                 }
 
                 WidgetSnapshotCache.saveAll(appCtx, merged.mapKeys { it.key.toSnapshotId() }, now)
+                app.flick.tv.widgets.glance.updateAllCevlonGlanceWidgets(appCtx)
                 _state.update {
                     it.copy(
                         snapshots = merged,
