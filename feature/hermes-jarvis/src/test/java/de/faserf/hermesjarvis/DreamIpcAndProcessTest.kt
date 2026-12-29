@@ -22,6 +22,29 @@ class DreamIpcAndProcessTest {
         assertTrue("HermesTvDreamService declaration missing", idx >= 0)
         val block = xml.substring(idx, (idx + 350).coerceAtMost(xml.length))
         assertTrue("HermesTvDreamService must declare android:process=\":dream\"", block.contains("""android:process=":dream""""))
+
+        val actIdx = xml.indexOf("android.service.dreams.DreamActivity")
+        assertTrue("DreamActivity declaration missing", actIdx >= 0)
+        val actBlock = xml.substring(actIdx, (actIdx + 250).coerceAtMost(xml.length))
+        assertTrue("DreamActivity must declare android:process=\":dream\"", actBlock.contains("""android:process=":dream""""))
+
+        val chgIdx = xml.indexOf("de.faserf.hermesjarvis.HermesChargingAmbientDreamService")
+        assertTrue("HermesChargingAmbientDreamService declaration missing", chgIdx >= 0)
+        val chgBlock = xml.substring(chgIdx, (chgIdx + 300).coerceAtMost(xml.length))
+        assertTrue("HermesChargingAmbientDreamService must declare android:process=\":dream\"", chgBlock.contains("""android:process=":dream""""))
+    }
+
+    @Test
+    fun `manifest declares android speech metadata for HermesRecognitionService`() {
+        val manifest = File("src/main/AndroidManifest.xml")
+        if (!manifest.exists()) return
+        val xml = manifest.readText(Charsets.UTF_8)
+        val idx = xml.indexOf("de.faserf.hermesjarvis.assistant.HermesRecognitionService")
+        assertTrue("HermesRecognitionService declaration missing", idx >= 0)
+        val block = xml.substring(idx, (idx + 400).coerceAtMost(xml.length))
+        assertTrue("HermesRecognitionService must declare android.speech meta-data", block.contains("""android:name="android.speech""""))
+        assertTrue("HermesRecognitionService meta-data must point to @xml/hermes_recognition_service", block.contains("@xml/hermes_recognition_service"))
+        assertTrue("hermes_recognition_service.xml resource missing", File("src/main/res/xml/hermes_recognition_service.xml").exists())
     }
 
     @Test

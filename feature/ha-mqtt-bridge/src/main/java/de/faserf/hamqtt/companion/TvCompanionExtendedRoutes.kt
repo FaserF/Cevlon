@@ -181,6 +181,33 @@ object TvCompanionExtendedRoutes {
                 }
             }
 
+            method == "GET" && path == "/api/v1/logs" -> {
+                val limit = (query["limit"]?.toIntOrNull() ?: 100).coerceIn(1, 250)
+                val levelParam = query["level"]?.trim()?.lowercase().orEmpty()
+                val levelFilter = levelParam.takeIf { it.isNotEmpty() }?.let { raw ->
+                    de.faserf.common.FaserfLogger.Level.entries.firstOrNull { it.label.equals(raw, ignoreCase = true) }
+                }
+                JSONObject()
+                    .put("ok", true)
+                    .put("min_level", de.faserf.common.FaserfLogger.minLevel.label)
+                    .put("counts", de.faserf.common.FaserfLogger.countsJson())
+                    .put("entries", JSONArray(de.faserf.common.FaserfLogger.snapshotJson(limit, levelFilter)))
+            }
+
+            method == "POST" && path == "/api/v1/logs/level" -> {
+                val body = readBody()
+                val rawLevel = body.optString("level").trim().lowercase()
+                val target = de.faserf.common.FaserfLogger.Level.entries.firstOrNull {
+                    it.label.equals(rawLevel, ignoreCase = true) && it != de.faserf.common.FaserfLogger.Level.SILENT
+                }
+                if (target == null) {
+                    JSONObject().put("ok", false).put("error", "Invalid level '$rawLevel' (expected debug|info|warning|error|critical)")
+                } else {
+                    de.faserf.common.FaserfLogger.minLevel = target
+                    JSONObject().put("ok", true).put("min_level", target.label)
+                }
+            }
+
             method == "POST" && path == "/api/v1/phone/rpc" -> {
                 val body = readBody()
                 val rpcMethod = body.optString("method").trim()

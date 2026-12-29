@@ -390,6 +390,8 @@ class MainActivity : FragmentActivity() {
                     app.flick.tv.platform.TvLowRamInteractionGuard.awaitIdleWindow(this@MainActivity, 1_500L)
                     app.flick.tv.platform.TvIdlePowerController.awaitActive()
                     runCatching { ecosystem.startBridge() }
+                    runCatching { ecosystem.ensureBridgeRunning() }
+                    runCatching { ecosystem.resumeLanDiscovery() }
                     val nowMs = System.currentTimeMillis()
                     if (lastUpdatesRefreshAtMs <= 0L || (nowMs - lastUpdatesRefreshAtMs) !in 0L until UPDATES_REFRESH_COOLDOWN_MS) {
                         lastUpdatesRefreshAtMs = nowMs
@@ -424,6 +426,9 @@ class MainActivity : FragmentActivity() {
         if (ecosystem.isEyeCareInitialized.value) runCatching { ecosystem.eyeCare.setLauncherForeground(false) }
         if (::model.isInitialized) { model.setActive(false); runtime.pause(); runtime.homeAssistant.pause(); runtime.bridge.pause() }
         ecosystem.onForegroundChanged(false)
+        if (!runCatching { DeviceModeHelper.isTvHardware(this) }.getOrDefault(false)) {
+            ecosystem.pauseLanDiscovery()
+        }
         scheduleAliasSync()
         super.onStop()
     }
