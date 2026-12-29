@@ -19,6 +19,7 @@ import app.flick.tv.R
 import de.faserf.automation.AutomationPermissionId
 import de.faserf.automation.PermissionsHealthInspector
 import de.faserf.automation.PermissionsHealthSnapshot
+import de.faserf.automation.PrivilegeAutoDetector
 import de.faserf.hamqtt.AutomationDeviceAdminReceiver
 import de.faserf.hamqtt.AutomationRuntimeBridge
 import de.faserf.hamqtt.LauncherAccessibilityService
@@ -37,28 +38,18 @@ internal fun launcherDeviceAdminComponent(context: Context): String =
     "${context.packageName}/${AutomationDeviceAdminReceiver::class.java.name}"
 
 internal fun inspectLauncherPermissions(context: Context, isTv: Boolean): PermissionsHealthSnapshot {
-    val shizukuStatus = PrivilegeCommandExecutor.inspectShizukuStatus(context)
-    val base = PermissionsHealthInspector.inspect(
+    val priv = PrivilegeAutoDetector.detect(context)
+    return PermissionsHealthInspector.inspect(
         context = context,
         isFullFleet = BuildConfig.FULL_FLEET,
         accessibilityComponentName = launcherAccessibilityComponent(context),
         notificationListenerComponentName = launcherNotificationListenerComponent(context),
         deviceAdminComponentName = launcherDeviceAdminComponent(context),
-        shizukuAvailable = shizukuStatus == ShizukuBridgeStatus.GRANTED,
-        rootAvailable = PrivilegeCommandExecutor.isRootAvailable(),
+        shizukuAvailable = priv.shizukuReady,
+        rootAvailable = priv.rootAvailable,
         isTv = isTv,
         apiLevel = Build.VERSION.SDK_INT,
-    )
-    val shizukuDetail = when (shizukuStatus) {
-        ShizukuBridgeStatus.GRANTED -> "Ready"
-        ShizukuBridgeStatus.NEEDS_PERMISSION -> "Authorize Shizuku"
-        ShizukuBridgeStatus.INSTALLED_NOT_RUNNING -> "Start Shizuku service"
-        ShizukuBridgeStatus.NOT_INSTALLED -> "Install Shizuku"
-    }
-    return base.copy(
-        items = base.items.map { item ->
-            if (item.id == AutomationPermissionId.SHIZUKU_BRIDGE) item.copy(detail = shizukuDetail) else item
-        },
+        autoDetectPrivilege = true,
     )
 }
 
@@ -89,14 +80,19 @@ internal fun rememberAutoGrantLauncher(
             context = context,
         )
         val ok = res.values.count { it }
-        val msg = if (ok == 0 && res.isNotEmpty()) {
-            if (isDe) {
-                "Auto-Grant 0/${res.size}: Shizuku, Loopback-ADB oder Root nicht aktiv."
+        val priv = PrivilegeAutoDetector.detect(context).summaryLabel()
+        val msg = when {
+            res.isEmpty() -> if (isDe) {
+                "Auto-Grant: Keine Befehle verfügbar ($priv)."
             } else {
-                "Auto-Grant 0/${res.size}: Shizuku, Loopback ADB, or Root not active."
+                "Auto-Grant: No commands available ($priv)."
             }
-        } else {
-            resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)
+            ok == 0 -> if (isDe) {
+                "Auto-Grant 0/${res.size} ($priv): Shizuku starten/freigeben, Loopback-ADB oder Root aktivieren."
+            } else {
+                "Auto-Grant 0/${res.size} ($priv): Start/authorize Shizuku, enable Loopback ADB, or grant Root."
+            }
+            else -> "${resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)} ($priv)"
         }
         onStatusMessage(msg)
         onSnapshotUpdated(inspectLauncherPermissions(context, isTv))

@@ -3,11 +3,12 @@ package de.faserf.hamqtt
 
 import android.content.Context
 import android.content.pm.PackageManager
+import de.faserf.automation.PrivilegeAutoDetector
+import de.faserf.automation.ShizukuDetectionStatus
 import de.faserf.common.FaserfLogger
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
-import java.io.File
 
 enum class PrivilegeMode {
     AUTO,
@@ -35,46 +36,14 @@ data class PrivilegeResult(
  */
 object PrivilegeCommandExecutor {
     private const val TAG = "PrivilegeExec"
-    private val SHIZUKU_PACKAGES = listOf("moe.shizuku.privileged.api", "moe.shizuku.manager")
-    private val SU_PATHS = listOf(
-        "/system/bin/su",
-        "/system/xbin/su",
-        "/sbin/su",
-        "/vendor/bin/su",
-        "/su/bin/su",
-        "/data/adb/ksu/bin/su",
-        "/data/adb/ap/bin/su",
-        "/magisk/.core/bin/su",
-    )
 
-    fun inspectShizukuStatus(context: Context): ShizukuBridgeStatus {
-        val binderAlive = runCatching {
-            Shizuku.pingBinder() && !Shizuku.isPreV11()
-        }.getOrElse { err ->
-            FaserfLogger.w(TAG, "Shizuku binder check failed: ${err.message}", err)
-            false
+    fun inspectShizukuStatus(context: Context): ShizukuBridgeStatus =
+        when (PrivilegeAutoDetector.detectShizukuStatus(context)) {
+            ShizukuDetectionStatus.GRANTED -> ShizukuBridgeStatus.GRANTED
+            ShizukuDetectionStatus.NEEDS_PERMISSION -> ShizukuBridgeStatus.NEEDS_PERMISSION
+            ShizukuDetectionStatus.INSTALLED_NOT_RUNNING -> ShizukuBridgeStatus.INSTALLED_NOT_RUNNING
+            ShizukuDetectionStatus.NOT_INSTALLED -> ShizukuBridgeStatus.NOT_INSTALLED
         }
-        if (binderAlive) {
-            val granted = runCatching {
-                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
-            }.getOrElse { err ->
-                FaserfLogger.w(TAG, "Shizuku checkSelfPermission failed: ${err.message}", err)
-                false
-            }
-            return if (granted) ShizukuBridgeStatus.GRANTED else ShizukuBridgeStatus.NEEDS_PERMISSION
-        }
-        val installed = SHIZUKU_PACKAGES.any { pkg ->
-            runCatching { context.packageManager.getPackageInfo(pkg, 0) }.isSuccess
-        }
-        if (installed) {
-            runCatching {
-                rikka.shizuku.ShizukuProvider.requestBinderForNonProviderProcess(context.applicationContext)
-            }.onFailure { err ->
-                FaserfLogger.d(TAG, "requestBinderForNonProviderProcess skipped: ${err.message}")
-            }
-        }
-        return if (installed) ShizukuBridgeStatus.INSTALLED_NOT_RUNNING else ShizukuBridgeStatus.NOT_INSTALLED
-    }
 
     fun isShizukuAvailable(context: Context): Boolean =
         inspectShizukuStatus(context) == ShizukuBridgeStatus.GRANTED
@@ -118,23 +87,14 @@ object PrivilegeCommandExecutor {
         false
     }
 
-    fun isRootAvailable(): Boolean = runCatching {
-        if (SU_PATHS.any { File(it).exists() }) return true
-        val pathEnv = System.getenv("PATH").orEmpty()
-        pathEnv.split(File.pathSeparator).any { dir ->
-            dir.isNotBlank() && File(dir, "su").exists()
-        }
-    }.getOrDefault(false)
+    fun isRootAvailable(): Boolean = PrivilegeAutoDetector.isRootAvailable()
 
     /** Actively invokes `su -c id` on IO thread to trigger Magisk/KernelSU/APatch Superuser prompt. */
     suspend fun requestRootAccess(): Boolean = withContext(Dispatchers.IO) {
         if (!isRootAvailable()) return@withContext false
-        runCatching {
-            val proc = ProcessBuilder("su", "-c", "id").redirectErrorStream(true).start()
-            val out = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val exit = proc.waitFor()
-            exit == 0 && out.contains("uid=0")
-        }.getOrDefault(false)
+        PrivilegeAutoDetector.runRootCommand("id")
+            .map { it.contains("uid=0") }
+            .getOrDefault(false)
     }
 
     suspend fun execute(
@@ -167,30 +127,11 @@ object PrivilegeCommandExecutor {
         PrivilegeResult(false, lastError, preferredMode)
     }
 
-    private fun runShizuku(context: Context, command: String): Result<String> = runCatching {
-        if (!isShizukuAvailable(context)) error("Shizuku unavailable or permission denied")
-        val method = Shizuku::class.java.getDeclaredMethod(
-            "newProcess",
-            Array<String>::class.java,
-            Array<String>::class.java,
-            String::class.java,
-        ).apply { isAccessible = true }
-        val proc = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
-        val outBuf = StringBuilder()
-        val errBuf = StringBuilder()
-        val outThread = Thread {
-            outBuf.append(proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-        }.apply { isDaemon = true; start() }
-        val errThread = Thread {
-            errBuf.append(proc.errorStream.bufferedReader(Charsets.UTF_8).use { it.readText() })
-        }.apply { isDaemon = true; start() }
-        val exit = proc.waitFor()
-        outThread.join(2_000L)
-        errThread.join(2_000L)
-        val out = outBuf.toString()
-        val err = errBuf.toString()
-        if (exit != 0) error(err.ifBlank { out.ifBlank { "Shizuku exit $exit" } })
-        out.trim()
+    private fun runShizuku(context: Context, command: String): Result<String> {
+        if (!isShizukuAvailable(context)) {
+            return Result.failure(IllegalStateException("Shizuku unavailable or permission denied"))
+        }
+        return PrivilegeAutoDetector.runShizukuCommand(command)
     }
 
     private suspend fun runAdb(adb: LoopbackAdbClient?, command: String, host: String, port: Int): Result<String> {
@@ -198,12 +139,5 @@ object PrivilegeCommandExecutor {
         return adb.shell(command, host, port)
     }
 
-    private fun runRoot(command: String): Result<String> = runCatching {
-        if (!isRootAvailable()) error("su binary not found")
-        val proc = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
-        val out = proc.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val exit = proc.waitFor()
-        if (exit != 0) error(out.ifBlank { "su exit $exit" })
-        out.trim()
-    }
+    private fun runRoot(command: String): Result<String> = PrivilegeAutoDetector.runRootCommand(command)
 }
