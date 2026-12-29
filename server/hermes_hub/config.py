@@ -126,7 +126,14 @@ OMNIROUTE_KEY = (
     or ""
 )
 OMNIROUTE_ADMIN_KEY = os.getenv("OMNIROUTE_ADMIN_KEY") or os.getenv("PASEO_API_KEY") or OMNIROUTE_KEY
-SUMMARY_MODEL = os.getenv("HUB_SUMMARY_MODEL", "fast")
+def _normalize_summary_model(raw: str) -> str:
+    val = (raw or "").strip()
+    if not val or val == "fast":
+        return "auto/fast"
+    return val
+
+
+SUMMARY_MODEL = _normalize_summary_model(os.getenv("HUB_SUMMARY_MODEL", "auto/fast"))
 SUMMARY_TTL = int(os.getenv("HUB_SUMMARY_TTL", "300"))
 STT_MODEL = os.getenv("HUB_STT_MODEL", "stt-latest")
 TTS_MODEL = os.getenv("HUB_TTS_MODEL", "tts-latest")

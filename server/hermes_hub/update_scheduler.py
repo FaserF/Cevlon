@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import inspect
 import json
 import logging
 import os
@@ -258,8 +259,11 @@ async def _scheduler_loop(engine_getter: Any) -> None:
                 latest = str(data.get("latest_version") or "").lstrip("vV")
                 if snoozed or (skipped and latest.lower() == skipped):
                     continue
-                if hasattr(engine, "_emit"):
-                    engine._emit({"type": "update_available", "item": data, "channel": cfg["channel"]})
+                emit_fn = getattr(engine, "_emit", None)
+                if callable(emit_fn):
+                    res = emit_fn({"type": "update_available", "item": data, "channel": cfg["channel"]})
+                    if inspect.isawaitable(res):
+                        await res
         except asyncio.CancelledError:
             raise
         except (ClientError, OSError, RuntimeError, ValueError, TimeoutError) as exc:

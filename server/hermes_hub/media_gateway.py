@@ -1,10 +1,4 @@
-"""Media Stream Gateway & Failover Redirect Router for Jellyfin.
-
-Redirect streaming requests to:
-1. Tier 1: Home Assistant Gateway (127.0.0.1:8098) for Tailnet/LAN clients.
-2. Tier 2: Cloudflare Edge Worker (hub.example.com) for external clients.
-3. Tier 3: Falls back (404/502) so Nginx routes directly to local Jellyfin.
-"""
+"""Media Stream Gateway & Failover Redirect Router for Jellyfin (Tier1 HA, Tier2 CF, Tier3 Jellyfin)."""
 
 import asyncio
 import hmac
@@ -16,6 +10,8 @@ from urllib.parse import quote
 
 import aiohttp
 from aiohttp import web
+
+from server.common.log_utils import format_exception_detail
 
 from .auth import request_user
 from .media_gateway_helpers import (  # noqa: F401
@@ -224,7 +220,7 @@ async def _find_next_media_item(item_id: str) -> tuple[str, str, str] | None:
                     episodes = (await resp.json()).get("Items", [])
                     return select_next_episode(episodes, item_id, info.season_id, info.index_number or 0)
     except Exception as exc:
-        log.warning("Failed to query next episode via Jellyfin REST API for %s: %s", item_id, exc)
+        log.warning("Failed to query next episode via Jellyfin REST API for %s: %s", item_id, format_exception_detail(exc))
     return None
 
 
@@ -378,8 +374,6 @@ async def stream_redirect(request: web.Request) -> web.Response:
     if not item_id:
         raise web.HTTPNotFound()
 
-    asyncio.create_task(_trigger_smart_prefetch(item_id))
-
     client_ip = _resolve_client_ip(request)
     query_lower = {k.lower(): v for k, v in request.query.items()}
     raw_token = (
@@ -408,6 +402,8 @@ async def stream_redirect(request: web.Request) -> web.Response:
     if not is_authenticated and not (is_lan or is_tailnet_ip):
         log.warning("Unauthenticated media stream redirect request from %s for item %s", client_ip, item_id)
         raise web.HTTPUnauthorized(text="Unauthorized: Jellyfin authentication required")
+
+    asyncio.create_task(_trigger_smart_prefetch(item_id))
 
     if (
         any(k in query_lower for k in ("videocodec", "transcodingcontainer", "livestreamid"))

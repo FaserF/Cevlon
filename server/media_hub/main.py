@@ -133,14 +133,19 @@ class MediaHubState:
         self._bg_sync_task: asyncio.Task[None] | None = None
 
         priv_dir = Path(str(self.options.get("private_plugins_dir") or "/homeassistant/mediahub/private_plugins"))
+        private_dirs = list(
+            dict.fromkeys(
+                [
+                    priv_dir,
+                    Path("/homeassistant/mediahub/private_plugins"),
+                    Path("/config/mediahub/private_plugins"),
+                    DATA_DIR / "private_plugins",
+                ]
+            )
+        )
         self.extensions = ExtensionManager(
             DATA_DIR,
-            private_dirs=[
-                priv_dir,
-                Path("/homeassistant/mediahub/private_plugins"),
-                Path("/config/mediahub/private_plugins"),
-                DATA_DIR / "private_plugins",
-            ],
+            private_dirs=private_dirs,
             cdp_bridge=self.cdp,
             audio_controller=self.audio,
             local_cli_bridge_enabled=bool(self.options.get("local_cli_bridge_enabled", False)),

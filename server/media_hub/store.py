@@ -52,11 +52,16 @@ class ExtensionManager:
         self.data_dir = data_dir
         self.ext_root = data_dir / "extensions"
         self.state_file = data_dir / "extensions_state.json"
-        self.private_dirs = private_dirs or [
-            Path("/homeassistant/mediahub/private_plugins"),
-            Path("/config/mediahub/private_plugins"),
-            data_dir / "private_plugins",
-        ]
+        self.private_dirs = list(
+            dict.fromkeys(
+                private_dirs
+                or [
+                    Path("/homeassistant/mediahub/private_plugins"),
+                    Path("/config/mediahub/private_plugins"),
+                    data_dir / "private_plugins",
+                ]
+            )
+        )
         self.cdp_bridge = cdp_bridge
         self.audio_controller = audio_controller
         self.local_cli_bridge_enabled = local_cli_bridge_enabled

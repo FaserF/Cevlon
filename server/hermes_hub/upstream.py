@@ -47,6 +47,8 @@ class Upstream(OmniRouteMixin, CloudflareMemoryMixin):
     def __init__(self) -> None:
         self.http: aiohttp.ClientSession | None = None
         self._rpc_id = 0
+        self._paseo_404_until: dict[str, float] = {}
+        self._paseo_404_logged: set[str] = set()
 
     async def start(self) -> None:
         self.http = aiohttp.ClientSession(
@@ -225,6 +227,10 @@ class Upstream(OmniRouteMixin, CloudflareMemoryMixin):
             PASEO_TIMEOUT if timeout == 30.0 else aiohttp.ClientTimeout(total=timeout, connect=2, sock_read=timeout - 2)
         )
         base_url = await self.get_url("paseo", PASEO_URL)
+        now = time.monotonic()
+        if now < self._paseo_404_until.get(base_url, 0.0):
+            log.debug("Skipping Paseo %s on %s (404 negative cache active)", tool, base_url)
+            return {}
         t0 = time.perf_counter()
         payload = {
             "jsonrpc": "2.0",
@@ -241,9 +247,19 @@ class Upstream(OmniRouteMixin, CloudflareMemoryMixin):
             ) as resp:
                 raw = await resp.text()
                 dur = (time.perf_counter() - t0) * 1000
+                if resp.status == 404:
+                    self._paseo_404_until[base_url] = time.monotonic() + 300.0
+                    if base_url not in self._paseo_404_logged:
+                        self._paseo_404_logged.add(base_url)
+                        log.info("Paseo MCP endpoint unavailable on %s (HTTP 404); suppressing retries for 5m", base_url)
+                    else:
+                        log.debug("Paseo MCP endpoint returned HTTP 404 on %s", base_url)
+                    return {}
                 if resp.status >= 400:
                     record_upstream_call("paseo", tool, resp.status, dur, raw[:160])
                     raise UpstreamError(f"Paseo {tool} -> {resp.status}: {raw[:200]}")
+                self._paseo_404_until.pop(base_url, None)
+                self._paseo_404_logged.discard(base_url)
                 data = self._decode_paseo_raw(raw)
                 record_upstream_call("paseo", tool, resp.status, dur)
                 report_endpoint_success("paseo", base_url, dur)

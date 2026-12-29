@@ -8,6 +8,7 @@ import os
 from typing import Any
 
 from fastapi import FastAPI, Request
+from server.common.log_utils import prune_duplicate_stream_handlers, silence_noisy_loggers
 
 from .account_sync import AccountSyncStore
 
@@ -39,6 +40,8 @@ def attach_unified_observability(app: FastAPI, state: Any, get_media_user: Any) 
         access_logger.addFilter(RedactingAccessLogFilter())
 
     app_logger, log_buf, _cfg = setup_addon_logging("cevlon-media-hub", install_hooks=True)
+    prune_duplicate_stream_handlers(logging.getLogger())
+    silence_noisy_loggers(logging.getLogger().level)
     broadcaster = LogBroadcaster(max_queue_size=200)
     ws_handler = WebSocketLogHandler(broadcaster)
     root = logging.getLogger()

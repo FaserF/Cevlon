@@ -5,12 +5,16 @@ import logging
 import time
 from datetime import datetime
 
+from server.common.log_utils import format_exception_detail
+
 from .config import SUMMARY_MODEL, SUMMARY_TTL
 from .upstream import upstream
 
 log = logging.getLogger("hub.summary")
 _cache: dict = {"ts": 0.0, "data": None}
 _lock = asyncio.Lock()
+_SOURCE_TIMEOUT_S = 4.0
+_bg_refresh_task: asyncio.Task[None] | None = None
 
 SYSTEM = (
     "You are Hermes' operations analyst. Summarize the recent activity of Owner's AI agent platform "
@@ -40,9 +44,9 @@ async def collect_activity() -> dict:
 
     async def safe(coro, default):
         try:
-            return await coro
+            return await asyncio.wait_for(coro, timeout=_SOURCE_TIMEOUT_S)
         except Exception as exc:
-            log.warning("activity source failed: %s", exc)
+            log.warning("activity source failed: %s", format_exception_detail(exc))
             return default
 
     from .mobile_link import get_all_devices
@@ -103,7 +107,46 @@ def _digest(act: dict) -> str:
     return "\n".join(lines)
 
 
+async def _refresh_summary_cache() -> dict:
+    act = await collect_activity()
+    digest = _digest(act)
+    try:
+        text = await asyncio.wait_for(upstream.llm(SUMMARY_MODEL, SYSTEM, digest), timeout=8.0)
+    except Exception as exc:
+        detail = format_exception_detail(exc)
+        log.warning("summary LLM failed: %s", detail)
+        text = f"⚠️ Summary not available ({detail}).\n\n```\n{digest[:1500]}\n```"
+    bad = [c for c in act["containers"] if str(c.get("state")).lower() != "running"]
+    cached = {
+        "summary": text,
+        "generated_at": time.time(),
+        "stats": {
+            "hermes_sessions_24h": len(act["sessions"]),
+            "cron_jobs": len([j for j in act["jobs"] if j.get("enabled", True)]),
+            "cron_failing": len([j for j in act["jobs"] if j.get("last_error")]),
+            "paseo_agents": len(act["agents"]),
+            "paseo_running": len([a for a in act["agents"] if a.get("status") in ("running", "initializing")]),
+            "containers": len(act["containers"]),
+            "containers_down": len(bad),
+            "devices_count": len(act.get("devices", [])),
+            "devices_online": len([d for d in act.get("devices", []) if d.get("ws_connected")]),
+        },
+        "_raw_act": act,
+    }
+    _cache.update(ts=time.time(), data=cached)
+    return cached
+
+
+async def _bg_refresh_runner() -> None:
+    async with _lock:
+        try:
+            await _refresh_summary_cache()
+        except Exception as exc:
+            log.debug("Background summary refresh failed: %s", format_exception_detail(exc))
+
+
 async def get_summary(force: bool = False, user_id: str = "") -> dict:
+    global _bg_refresh_task
     from .config import ALLOWED_USER_ID
     from .users import build_dynamic_context, get_user_profile
 
@@ -112,36 +155,21 @@ async def get_summary(force: bool = False, user_id: str = "") -> dict:
     perms = profile["permissions"]
     role = profile["role"]
 
-    async with _lock:
-        if not force and _cache["data"] and time.time() - _cache["ts"] < SUMMARY_TTL:
-            cached = _cache["data"]
-            act = cached.get("_raw_act") or await collect_activity()
-        else:
-            act = await collect_activity()
-            digest = _digest(act)
-            try:
-                text = await upstream.llm(SUMMARY_MODEL, SYSTEM, digest)
-            except Exception as exc:
-                log.warning("summary LLM failed: %s", exc)
-                text = f"⚠️ Summary not available ({exc}).\n\n```\n{digest[:1500]}\n```"
-            bad = [c for c in act["containers"] if str(c.get("state")).lower() != "running"]
-            cached = {
-                "summary": text,
-                "generated_at": time.time(),
-                "stats": {
-                    "hermes_sessions_24h": len(act["sessions"]),
-                    "cron_jobs": len([j for j in act["jobs"] if j.get("enabled", True)]),
-                    "cron_failing": len([j for j in act["jobs"] if j.get("last_error")]),
-                    "paseo_agents": len(act["agents"]),
-                    "paseo_running": len([a for a in act["agents"] if a.get("status") in ("running", "initializing")]),
-                    "containers": len(act["containers"]),
-                    "containers_down": len(bad),
-                    "devices_count": len(act.get("devices", [])),
-                    "devices_online": len([d for d in act.get("devices", []) if d.get("ws_connected")]),
-                },
-                "_raw_act": act,
-            }
-            _cache.update(ts=time.time(), data=cached)
+    cached = _cache["data"]
+    if not force and cached is not None:
+        if (time.time() - _cache["ts"]) >= SUMMARY_TTL and (
+            _bg_refresh_task is None or _bg_refresh_task.done()
+        ):
+            _bg_refresh_task = asyncio.create_task(_bg_refresh_runner())
+        act = cached.get("_raw_act") or await collect_activity()
+    else:
+        async with _lock:
+            if not force and _cache["data"] and time.time() - _cache["ts"] < SUMMARY_TTL:
+                cached = _cache["data"]
+                act = cached.get("_raw_act") or await collect_activity()
+            else:
+                cached = await _refresh_summary_cache()
+                act = cached["_raw_act"]
 
     ha_status = {}
     autopilot_info = {}
