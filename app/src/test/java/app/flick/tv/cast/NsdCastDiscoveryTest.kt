@@ -66,7 +66,7 @@ class NsdCastDiscoveryTest {
         assertTrue(text.contains("fun newRegistrationListener()"))
         assertTrue(text.contains("activeDiscoveryListener"))
         assertTrue(text.contains("activeRegistrationListener"))
-        assertTrue(text.contains("AUTO_STOP_TIMEOUT_MS = 15_000L"))
+        assertTrue(text.contains("AUTO_STOP_TIMEOUT_MS = 120_000L"))
         assertTrue(text.contains("fun refreshNow()"))
         assertTrue(text.contains("deviceType"))
         assertTrue(text.contains("room"))

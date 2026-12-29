@@ -10,14 +10,16 @@ class SetupWizardModelsTest {
         assertEquals(SetupStep.PRESET, resolveNextSetupStep(SetupStep.WELCOME))
         assertEquals(SetupStep.PERMISSIONS, resolveNextSetupStep(SetupStep.PRESET))
         assertEquals(SetupStep.PAIR_HUB, resolveNextSetupStep(SetupStep.PERMISSIONS))
-        assertEquals(SetupStep.READY, resolveNextSetupStep(SetupStep.PAIR_HUB))
+        assertEquals(SetupStep.MODE_CHOICE, resolveNextSetupStep(SetupStep.PAIR_HUB))
+        assertEquals(SetupStep.READY, resolveNextSetupStep(SetupStep.MODE_CHOICE))
         assertEquals(SetupStep.READY, resolveNextSetupStep(SetupStep.READY))
 
         assertEquals(SetupStep.WELCOME, resolveBackSetupStep(SetupStep.WELCOME))
         assertEquals(SetupStep.WELCOME, resolveBackSetupStep(SetupStep.PRESET))
         assertEquals(SetupStep.PRESET, resolveBackSetupStep(SetupStep.PERMISSIONS))
         assertEquals(SetupStep.PERMISSIONS, resolveBackSetupStep(SetupStep.PAIR_HUB))
-        assertEquals(SetupStep.PAIR_HUB, resolveBackSetupStep(SetupStep.READY))
+        assertEquals(SetupStep.PAIR_HUB, resolveBackSetupStep(SetupStep.MODE_CHOICE))
+        assertEquals(SetupStep.MODE_CHOICE, resolveBackSetupStep(SetupStep.READY))
     }
 
     @Test fun computeSetupProgressSeparatesEssentialAndOptional() {

@@ -2,6 +2,9 @@
 package app.flick.tv
 
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ImageBitmapConfig
+import androidx.compose.ui.graphics.colorspace.ColorSpace
+import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import app.flick.tv.home.SMART_FEED_TTL_MS
 import app.flick.tv.home.computeSmartFeedDelayMs
 import app.flick.tv.wallpaper.ActiveHomeBackdropHolder
@@ -51,7 +54,23 @@ class TvResumePerformanceTest {
         ActiveHomeBackdropHolder.clear()
         val key = ActiveHomeBackdropHolder.keyFor("https://example.invalid/bg.jpg", 960, 540, 1018)
         assertNull(ActiveHomeBackdropHolder.peek(key))
-        val bmp = ImageBitmap(4, 4)
+        val bmp = object : ImageBitmap {
+            override val width: Int = 4
+            override val height: Int = 4
+            override val config: ImageBitmapConfig = ImageBitmapConfig.Argb8888
+            override val colorSpace: ColorSpace = ColorSpaces.Srgb
+            override val hasAlpha: Boolean = true
+            override fun readPixels(
+                buffer: IntArray,
+                startX: Int,
+                startY: Int,
+                width: Int,
+                height: Int,
+                bufferOffset: Int,
+                stride: Int,
+            ) = Unit
+            override fun prepareToDraw() = Unit
+        }
         ActiveHomeBackdropHolder.store(key, bmp)
         assertNotNull(ActiveHomeBackdropHolder.peek(key))
         assertNull(ActiveHomeBackdropHolder.peek("other|960x540|1018"))

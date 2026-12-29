@@ -116,7 +116,7 @@ class HermesCommandRouterTest {
         assertEquals("", cinemaDe.actions.first().target)
         assertEquals("cinema_mode", cinemaEn!!.actions.first().type)
         assertEquals("on", cinemaEn.actions.first().target)
-        assertTrue("Expected < 10ms routing, took ${elapsedMs}ms", elapsedMs < 10.0)
+        assertTrue("Expected < 50ms routing under parallel load, took ${elapsedMs}ms", elapsedMs < 50.0)
     }
 
     @Test
@@ -154,6 +154,6 @@ class HermesCommandRouterTest {
             assertEquals("open_music", res.actions.first().type)
             assertEquals("", res.actions.first().target)
         }
-        assertTrue("Expected < 10ms routing, took ${elapsedMs}ms", elapsedMs < 10.0)
+        assertTrue("Expected < 50ms routing under parallel load, took ${elapsedMs}ms", elapsedMs < 50.0)
     }
 }

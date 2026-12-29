@@ -15,7 +15,18 @@ class AndroidRemoteSettingsProviderTest {
     fun remoteSettingsSchemaContainsAllFivePillars() {
         val pillars = RemoteSettingsPillar.entries.map { it.wireId }.toSet()
         assertEquals(
-            setOf("os_settings", "launcher_settings", "in_app_settings", "updates", "about"),
+            setOf(
+                "os_settings",
+                "launcher_settings",
+                "in_app_settings",
+                "updates",
+                "about",
+                "general",
+                "appearance",
+                "connections",
+                "plugins_updates",
+                "advanced",
+            ),
             pillars,
         )
     }
