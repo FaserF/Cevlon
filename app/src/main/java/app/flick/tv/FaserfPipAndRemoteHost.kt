@@ -146,6 +146,12 @@ internal fun FaserfHoistedPipAndRemoteCluster(
     val dockedPipId by TvRemoteSessionCoordinator.dockedVideoId.collectAsStateWithLifecycle()
     val activePipPlayer by TvRemoteSessionCoordinator.activePipPlayer.collectAsStateWithLifecycle()
     val floatingRemoteOpen by TvRemoteSessionCoordinator.floatingRemoteVisible.collectAsStateWithLifecycle()
+    val remoteAllowed = ecoOverlay.allowsFloatingRemote
+    androidx.compose.runtime.LaunchedEffect(remoteAllowed) {
+        if (!remoteAllowed && floatingRemoteOpen) {
+            TvRemoteSessionCoordinator.closeFloatingRemote()
+        }
+    }
     if (isTv && dockedPip != null && dockedPip!!.visible && ecoOverlay !is EcosystemOverlay.Video) {
         FaserfHoistedTvPipHost(
             dockedVideoPip = dockedPip!!,
@@ -161,7 +167,7 @@ internal fun FaserfHoistedPipAndRemoteCluster(
         )
     }
     FaserfFloatingRemoteOverlay(
-        visible = floatingRemoteOpen,
+        visible = floatingRemoteOpen && remoteAllowed,
         isTv = isTv,
         onDismiss = TvRemoteSessionCoordinator::closeFloatingRemote,
         onOpenFullTvRemote = { ecosystem.openOverlay(EcosystemOverlay.TvRemote) },

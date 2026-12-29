@@ -60,24 +60,30 @@ sealed interface EcosystemOverlay {
     data class SwitchCraft(val initialQuery: String? = null, val initialRoute: String? = null) : EcosystemOverlay
     data class VirtualApp(val appId: String) : EcosystemOverlay
 
+    /**
+     * Only show the Launcher's floating media mini-player on lightweight launcher utility/settings
+     * panels — never inside Media, Music, Video, or standalone virtual apps.
+     */
     val showsFloatingMiniPlayer: Boolean
         get() = when (this) {
-            None,
-            Music,
-            is Media,
-            is Cinema,
-            is Video,
-            is Shorts,
-            is AppUpdated,
-            UpdateAvailable,
-            SetupWizard,
-            QrSsoLogin,
-            Updates,
-            LauncherThreeWay,
-            TvRemote,
-            is PcRemote,
-            IssueReporter,
-            -> false
-            else -> true
+            is LauncherSettings,
+            WallpaperAndStyle,
+            is HomeChannelsManager,
+            IntegrationsHub,
+            PrivateDns,
+            Tailscale,
+            NotificationBlocker,
+            is AiNotificationHub,
+            PwaManager,
+            HaAppBuilder,
+            -> true
+            else -> false
         }
+
+    /**
+     * Suppress the Launcher's hoisted floating quick-remote overlay inside full media/music/app
+     * overlays where the app itself owns playback & controls.
+     */
+    val allowsFloatingRemote: Boolean
+        get() = this == None || showsFloatingMiniPlayer
 }
