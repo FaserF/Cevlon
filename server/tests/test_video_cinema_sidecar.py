@@ -325,10 +325,29 @@ def test_video_sync_methods_auth_actions_and_config_schema(tmp_path: Path, monke
     cfg_res = client.get("/api/v1/video/settings").json()
     assert cfg_res["deArrowEnabled"] is False and cfg_res["settings"]["hideShorts"] is True
 
-    # Auth status & actions: start, poll, sync, sign_out
+    # Auth status & actions: start (unconfigured -> 400), configured start, poll, sync, sign_out
     assert client.get("/api/v1/video/auth/status").json()["authenticated"] is False
-    started = client.post("/api/v1/video/auth/sync", json={"action": "start"}).json()
-    assert started["user_code"] and started["verification_url"] == "https://www.google.com/device"
+    unconf = client.post("/api/v1/video/auth/sync", json={"action": "start"})
+    assert unconf.status_code == 400 and unconf.json()["detail"]["code"] == "oauth_not_configured"
+    with (
+        patch(
+            "server.media_hub.routes_accounts_helpers.get_oauth_config_store",
+            return_value=type("_Cfg", (), {"get": staticmethod(lambda: {"google_oauth_client_id": "test-client-id"})})(),
+        ),
+        patch(
+            "server.media_hub.provider_auth_verifier.start_google_device_flow",
+            new=AsyncMock(
+                return_value={
+                    "user_code": "ABCD-EFGH",
+                    "device_code": "dev-123",
+                    "verification_url": "https://www.google.com/device",
+                    "expires_in": 600,
+                }
+            ),
+        ),
+    ):
+        started = client.post("/api/v1/video/auth/sync", json={"action": "start"}).json()
+    assert started["user_code"] == "ABCD-EFGH" and started["verification_url"] == "https://www.google.com/device"
     polled = client.post("/api/v1/video/auth/sync", json={"action": "poll"}).json()
     assert polled["authenticated"] is False and polled["user_code"] == started["user_code"]
     saved = client.post(

@@ -41,6 +41,8 @@ PUBLIC_API_ALLOWLIST: tuple[str, ...] = (
     "/api/v1/auth/tv-qr/poll",
     "/api/v1/auth/tv/pair/start",
     "/api/v1/auth/tv/pair/poll",
+    "/api/v1/accounts/hub/status",  # Optional-auth capability summary (no secrets when unauthenticated)
+    "/api/v1/accounts/sync/spotify/oauth/callback",  # OAuth redirect validated by single-use PKCE state
     "/api/v1/cast/stream",
     "/api/v1/plugins/{slug}/icon",
     "/api/v1/handoff/file/{token}",
