@@ -36,9 +36,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.faserf.cinema.R
 
 /**
  * Netflix-style Up-Next overlay with circular countdown ring, Play Next Now CTA,
@@ -76,7 +78,7 @@ fun NetflixUpNextOverlay(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    text = "UP NEXT",
+                    text = stringResource(R.string.cinema_up_next),
                     color = Color(0xFF7DD3FC),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
@@ -139,7 +141,7 @@ fun NetflixUpNextOverlay(
                     ) {
                         Icon(Icons.Default.Close, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Watch Credits", color = Color.White)
+                        Text(stringResource(R.string.cinema_watch_credits), color = Color.White)
                     }
                 }
             }

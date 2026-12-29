@@ -282,7 +282,7 @@ demo:
   routes: [/demo/]
   scenarios: [living_room, cinema_night, kids_mode]
   expected_api_endpoints: [/api/health, /api/smarthome/ecosystem, /api/v1/cinema/continue-watching, /api/v1/home, /api/v1/video/feed]
-  interactive_selectors: ["[data-testid=\"ui-mode-tv\"]", "[data-testid=\"demo-reset-btn\"]"]
+  interactive_selectors: ["[data-testid=\"demo-reset-btn\"]", "[data-testid=\"ui-mode-tv\"]"]
 docs:
   enabled: true
   dir: docs

@@ -175,4 +175,6 @@
     <string name="desk_ui_surround_downmix">5.1 / 7.1 Surround Downmix</string>
     <string name="desk_ui_replaygain_mode">ReplayGain Mode</string>
     <string name="desk_ui_sample_rate_cap">Sample-Rate Cap</string>
+    <string name="desk_ui_up_next">UP NEXT</string>
+    <string name="desk_ui_watch_credits">Watch Credits</string>
 </resources>

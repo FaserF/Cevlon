@@ -107,4 +107,6 @@
     <string name="cinema_seerr_request_4k">In 4K anfragen</string>
     <string name="cinema_seerr_search_hint">TMDb / Seerr suchen...</string>
     <string name="cinema_seerr_configure_hint">Seerr konfigurieren oder Cevlon Hub in den Einstellungen koppeln, um Filme &amp; Serien zu entdecken und anzufragen.</string>
+    <string name="cinema_up_next">ALS NÄCHSTES</string>
+    <string name="cinema_watch_credits">Abspann ansehen</string>
 </resources>

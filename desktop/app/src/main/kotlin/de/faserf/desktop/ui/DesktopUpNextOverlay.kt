@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import de.faserf.desktop.i18n.tr
 
 /** Netflix-style Up-Next countdown overlay for Windows Desktop Cinema & Video playback. */
 @Composable
@@ -64,7 +65,7 @@ fun DesktopUpNextOverlay(
                 modifier = Modifier.align(Alignment.BottomStart),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text("UP NEXT", color = Color(0xFF7DD3FC), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                Text(tr("desk_ui_up_next"), color = Color(0xFF7DD3FC), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text(
                     text = nextTitle,
                     color = Color.White,
@@ -92,7 +93,7 @@ fun DesktopUpNextOverlay(
                     OutlinedButton(onClick = onWatchCredits, shape = RoundedCornerShape(999.dp)) {
                         Icon(Icons.Default.Close, null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Watch Credits", color = Color.White)
+                        Text(tr("desk_ui_watch_credits"), color = Color.White)
                     }
                 }
             }
