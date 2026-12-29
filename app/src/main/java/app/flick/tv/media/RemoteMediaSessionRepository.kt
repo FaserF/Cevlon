@@ -101,10 +101,11 @@ object RemoteMediaSessionRepository {
         }
         for (la in liveActivities) {
             if (la.deviceId == localDeviceId || la.deviceId in seenRemoteIds || la.title.isBlank()) continue
-            val isDesktop = la.deviceType.contains("desktop", true) || la.deviceType.contains("pc", true)
-            val appLabel = friendlyAppLabel(la.appId, la.deviceName)
+            val isDesktop = la.deviceName.contains("desktop", true) || la.deviceName.contains("pc", true)
+            val appPkg = la.payload?.virtualAppId.orEmpty()
+            val appLabel = friendlyAppLabel(appPkg, la.deviceName)
             val kind = classifyMediaControlKind(
-                packageName = la.appId,
+                packageName = appPkg,
                 source = NowPlayingSource.REMOTE_DEVICE,
                 title = la.title,
                 subtitle = la.subtitle,
@@ -115,12 +116,12 @@ object RemoteMediaSessionRepository {
                     source = NowPlayingSource.REMOTE_DEVICE,
                     title = la.title,
                     subtitle = listOf(la.subtitle, appLabel).filter { it.isNotBlank() }.joinToString(" · "),
-                    artworkUrl = la.artworkUrl,
+                    artworkUrl = la.artworkUrl.orEmpty(),
                     isPlaying = la.isPlaying,
                     positionMs = la.positionMs.coerceAtLeast(0L),
                     durationMs = la.durationMs.coerceAtLeast(0L),
-                    mediaId = la.itemId,
-                    packageName = la.appId,
+                    mediaId = la.payload?.itemId.orEmpty(),
+                    packageName = appPkg,
                     canSkipPrev = true,
                     canSkipNext = true,
                     sessionFingerprint = "la:${la.deviceId}:${la.title}",
@@ -196,7 +197,7 @@ object RemoteMediaSessionRepository {
         when (env.source) {
             NowPlayingSource.MUSIC -> {
                 val cur = ecosystem.playbackController.uiState.value.positionMs
-                ecosystem.playbackController.seekTo((cur + deltaMs).coerceAtLeast(0L))
+                ecosystem.playbackController.seekToMs((cur + deltaMs).coerceAtLeast(0L))
             }
             NowPlayingSource.VIDEO -> LauncherNotificationListenerService.seekByDelta(context, deltaMs)
             NowPlayingSource.CINEMA, NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.seekByDelta(context, deltaMs)

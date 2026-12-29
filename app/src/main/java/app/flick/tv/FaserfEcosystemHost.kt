@@ -118,12 +118,7 @@ class FaserfEcosystemHost(private val context: Context) {
             openVideoOrBridge(videoId, finishOnEnded = true, nativeOnly = true)
         }
         ioScope.launch {
-            configStore.state.collect {
-                de.faserf.integrations.virtualandroid.VirtualAndroidNotificationBridge.syncFromConfig(
-                    context.applicationContext,
-                    configStore,
-                )
-            }
+            configStore.state.collect { de.faserf.integrations.virtualandroid.VirtualAndroidNotificationBridge.syncFromConfig(context.applicationContext, configStore) }
         }
         ioScope.launch {
             tuning.state.collect { t ->
@@ -132,6 +127,7 @@ class FaserfEcosystemHost(private val context: Context) {
                 haLiveRepo.setExclusionConfig(combined, includeHidden = t.haShowHidden)
             }
         }
+        runCatching { app.flick.tv.cast.AndroidExternalCastHost.attachToHost(this, ioScope) }
     }
     val googleCastBridge: GoogleCastNsdBridge by lazy { GoogleCastNsdBridge(context.applicationContext) }
     val meshWsClient: de.faserf.hamqtt.HaRemoteSettingsWsClient by lazy {
@@ -155,7 +151,7 @@ class FaserfEcosystemHost(private val context: Context) {
             de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = coord
             coord.onIncomingMediaHandoff = { p ->
                 when (p.kind) {
-                    de.faserf.cast.handoff.HandoffContentKind.VIDEO_CINEMA -> openOverlay(EcosystemOverlay.Cinema(initialItemId = p.itemId))
+                    de.faserf.cast.handoff.HandoffContentKind.CINEMA_VIDEO -> openOverlay(EcosystemOverlay.Cinema(initialItemId = p.itemId))
                     de.faserf.cast.handoff.HandoffContentKind.VIDEO_YOUTUBE -> openVideoOrBridge(p.videoId ?: p.webUrl ?: p.title)
                     else -> openMusicWithPayload(p.itemId ?: p.title)
                 }

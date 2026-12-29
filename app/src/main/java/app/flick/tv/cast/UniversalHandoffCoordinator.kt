@@ -390,7 +390,7 @@ class UniversalHandoffCoordinator(
                             )
                         } else {
                             val resolvedKind = when (kindRaw) {
-                                "video_cinema", "cinema", "movie", "episode" -> HandoffContentKind.VIDEO_CINEMA
+                                "video_cinema", "cinema_video", "cinema", "movie", "episode" -> HandoffContentKind.CINEMA_VIDEO
                                 "video_youtube", "youtube", "video" -> HandoffContentKind.VIDEO_YOUTUBE
                                 "live_tv" -> HandoffContentKind.LIVE_TV
                                 "web_url" -> HandoffContentKind.WEB_URL
@@ -408,8 +408,7 @@ class UniversalHandoffCoordinator(
                                 durationMs = nested.optLong("duration_ms", 0L),
                                 isPlaying = nested.optBoolean("is_playing", true),
                                 webUrl = nested.optString("web_url").takeIf { it.isNotBlank() },
-                                sourceDeviceId = event.raw.optString("source_device"),
-                                sourceDeviceName = event.raw.optString("source_device_name"),
+                                pullFromDeviceId = event.raw.optString("source_device").takeIf { it.isNotBlank() },
                             )
                             onIncomingMediaHandoff?.invoke(payload)
                         }

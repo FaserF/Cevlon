@@ -181,7 +181,7 @@ class ServerHandoffClient(
     suspend fun postLiveActivity(payload: JSONObject): Boolean {
         runCatching {
             val wsMsg = JSONObject(payload.toString()).put("type", "live_activity")
-            ws?.send(wsMsg.toString())
+            socket?.send(wsMsg.toString())
         }
         return postJsonResult("/api/v1/handoff/live-activities", payload).isSuccess
     }

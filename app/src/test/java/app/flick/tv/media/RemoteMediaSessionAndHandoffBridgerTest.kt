@@ -78,7 +78,7 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             sessionFingerprint = "peer:tv-living:Dune",
         )
         val payload = HandoffMediaBridger.buildPayloadFromEnvelope(cinemaEnv, "tv-living", "Wohnzimmer TV")
-        assertEquals(HandoffContentKind.VIDEO_CINEMA, payload.kind)
+        assertEquals(HandoffContentKind.CINEMA_VIDEO, payload.kind)
         assertTrue(payload.pauseSourceOnSuccess)
 
         val pullSug = HandoffMediaBridger.computeProactiveSuggestion(

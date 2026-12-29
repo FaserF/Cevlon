@@ -42,7 +42,7 @@ object HandoffMediaBridger {
             pkg.startsWith("org.smarttube") || pkg.startsWith("com.google.android.youtube") && !pkg.contains("music") ->
                 HandoffContentKind.VIDEO_YOUTUBE
             env.source == NowPlayingSource.CINEMA || env.controlKind == MediaControlKind.MOVIE_SERIES || pkg.startsWith("org.jellyfin") ->
-                HandoffContentKind.VIDEO_CINEMA
+                HandoffContentKind.CINEMA_VIDEO
             pkg.startsWith("com.spotify") || pkg.contains("youtube.music") || pkg.contains("tvmusic") ->
                 HandoffContentKind.MUSIC_AUDIO
             env.source == NowPlayingSource.VIDEO || env.controlKind == MediaControlKind.VIDEO_YT ->
@@ -75,8 +75,7 @@ object HandoffMediaBridger {
             durationMs = env.durationMs.coerceAtLeast(0L),
             isPlaying = env.isPlaying,
             webUrl = resolvedWebUrl,
-            sourceDeviceId = sourceDeviceId,
-            sourceDeviceName = sourceDeviceName,
+            pullFromDeviceId = sourceDeviceId.ifBlank { null },
             pauseSourceOnSuccess = true,
         )
     }
@@ -146,18 +145,15 @@ object HandoffMediaBridger {
                     targetName = otherLive.deviceName.ifBlank { otherLive.deviceId },
                     direction = HandoffDirection.PULL,
                     chipLabel = "Von ${otherLive.deviceName.take(12)} übernehmen",
-                    payload = UniversalHandoffPayload(
-                        kind = when (otherLive.kind.lowercase()) {
-                            "video_cinema" -> HandoffContentKind.VIDEO_CINEMA
-                            "video_youtube" -> HandoffContentKind.VIDEO_YOUTUBE
-                            else -> HandoffContentKind.MUSIC_AUDIO
-                        },
+                    payload = otherLive.payload ?: UniversalHandoffPayload(
+                        kind = otherLive.kind,
                         title = otherLive.title,
-                        itemId = otherLive.itemId.ifBlank { null },
+                        subtitle = otherLive.subtitle,
+                        artworkUrl = otherLive.artworkUrl.orEmpty(),
                         positionMs = otherLive.positionMs,
+                        durationMs = otherLive.durationMs,
                         isPlaying = true,
-                        sourceDeviceId = otherLive.deviceId,
-                        sourceDeviceName = otherLive.deviceName,
+                        pullFromDeviceId = otherLive.deviceId,
                         pauseSourceOnSuccess = true,
                     ),
                     sessionFingerprint = "${otherLive.deviceId}:${otherLive.title}",

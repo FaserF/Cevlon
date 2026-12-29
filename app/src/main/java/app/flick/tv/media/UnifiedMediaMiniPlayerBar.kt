@@ -179,6 +179,7 @@ internal fun rememberUnifiedMediaActions(
                     NowPlayingSource.CINEMA -> ecosystem.openOverlay(
                         EcosystemOverlay.Cinema(initialItemId = envelope.mediaId.ifBlank { null }),
                     )
+                    NowPlayingSource.REMOTE_DEVICE -> ecosystem.openOverlay(EcosystemOverlay.TvRemote)
                     NowPlayingSource.SYSTEM_MEDIA, NowPlayingSource.NONE -> {
                         if (!LauncherNotificationListenerService.openActiveApp(context)) {
                             ecosystem.openOverlay(EcosystemOverlay.Music)
@@ -227,6 +228,7 @@ internal fun rememberUnifiedMediaActions(
                     NowPlayingSource.CINEMA -> CinemaPlaybackBroadcastReceiver.clear()
                     NowPlayingSource.VIDEO -> ecosystem.videoHubController.dismissPlayer()
                     NowPlayingSource.SYSTEM_MEDIA -> LauncherNotificationListenerService.dismissCurrentMedia()
+                    NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(envelope)
                     NowPlayingSource.NONE -> Unit
                 }
             },
