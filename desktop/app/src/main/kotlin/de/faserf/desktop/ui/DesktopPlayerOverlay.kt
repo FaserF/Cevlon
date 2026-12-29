@@ -327,6 +327,13 @@ fun DesktopPlayerOverlay(
                         }
                         Text(tr("desk_volume_pct", playback.volume.toInt()), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.labelMedium)
                         Spacer(Modifier.weight(1f))
+                        if (playback.statsSummary.isNotBlank()) {
+                            Text(
+                                playback.statsSummary.take(48),
+                                color = DesktopColors.AccentSecondary,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                         if (playback.abLoopStartSec != null) {
                             Text(
                                 "A-B: ${formatVideoTimestamp(playback.abLoopStartSec)}–${playback.abLoopEndSec?.let(::formatVideoTimestamp) ?: "…"}",
