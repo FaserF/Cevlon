@@ -303,6 +303,8 @@ class FaserfEcosystemHost(internal val context: Context) {
     @Volatile private var lastContinueReturnRefreshMs = 0L
 
     fun startBridge() {
+        FaserfLogger.minLevel = FaserfLogger.Level.INFO
+        configStore.current.let { c -> c.hermesHubUrl.ifBlank { c.mediaHubUrl }.trim().takeIf { it.isNotBlank() }?.let { u -> FaserfLogger.configureCentralSink(u, c.hermesToken.ifBlank { c.mediaHubToken }.trim(), appVersion = BuildConfig.VERSION_NAME) } }
         runCatching { app.flick.tv.audio.OnnxAudioSeparationBinding.register() }
         de.faserf.common.handoff.UniversalHandoffBridgeHost.instance = universalHandoff
         de.faserf.hamqtt.RemoteSettingsSyncBridge.phonePrefsExporter = { app.flick.tv.phone.PhoneLauncherPrefsStore.get(context).exportSyncJson() }
@@ -312,7 +314,7 @@ class FaserfEcosystemHost(internal val context: Context) {
                 .filter { it.kind == de.faserf.cinemaproto.vault.MediaServerKind.JELLYFIN && it.isAuthenticated && it.primaryBaseUrl.isNotBlank() && !it.token.isNullOrBlank() }
                 .map { de.faserf.updater.JellyfinServerEndpoint(it.id, it.name.ifBlank { "Jellyfin" }, it.primaryBaseUrl, it.token.orEmpty()) }
         }
-        if (!bridgeStarted) {
+        if (!bridgeStarted || !HaMqttBridgeService.isRunning()) {
             bridgeStarted = true
             FaserfLogger.i("EcosystemHost", "Starting HA MQTT bridge & centralized Cast receiver")
             runCatching { HaMqttBridgeService.start(context) }.onFailure { bridgeStarted = false; FaserfLogger.w("EcosystemHost", "Bridge start skipped: ${it.message}", it) }
@@ -326,6 +328,10 @@ class FaserfEcosystemHost(internal val context: Context) {
         runCatching { app.flick.tv.cast.CevlonMediaRoute2Binder.bind(this, ioScope) }
         if (!meshStarted) { meshStarted = true; EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge) }
     }
+
+    fun ensureBridgeRunning() { if (!HaMqttBridgeService.isRunning() && HaMqttBridgeService.shouldRunOnDevice(context)) runCatching { HaMqttBridgeService.start(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Bridge retry skipped: ${it.message}", it) } }
+    fun pauseLanDiscovery() { if (castHost.isRunning) { runCatching { castDiscovery.stop() }; runCatching { universalHandoff.stopDiscovery() } } }
+    fun resumeLanDiscovery() { if (castHost.isRunning) { runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } } }
 
     fun startCastReceiver() {
         if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start()

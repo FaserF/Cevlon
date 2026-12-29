@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Phone Link telephony, SMS & photo access enabled across all flavors; optional features preserve TV support. -->
@@ -43,6 +44,13 @@
                 <action android:name="android.intent.action.PHONE_STATE" />
             </intent-filter>
         </receiver>
+        <activity
+            android:name="android.service.dreams.DreamActivity"
+            android:process=":dream"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:node="merge" />
+
         <service
             android:name="de.faserf.hermesjarvis.HermesTvDreamService"
             android:process=":dream"
@@ -80,6 +88,9 @@
             android:name="de.faserf.hermesjarvis.assistant.HermesRecognitionService"
             android:exported="true"
             android:label="Hermes Speech Recognition">
+            <meta-data
+                android:name="android.speech"
+                android:resource="@xml/hermes_recognition_service" />
             <intent-filter>
                 <action android:name="android.speech.RecognitionService" />
             </intent-filter>
@@ -87,6 +98,7 @@
 
         <service
             android:name="de.faserf.hermesjarvis.HermesChargingAmbientDreamService"
+            android:process=":dream"
             android:exported="true"
             android:label="@string/dream_charging_ambient_label"
             android:permission="android.permission.BIND_DREAM_SERVICE">

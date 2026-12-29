@@ -32,3 +32,7 @@
 -keep class moe.shizuku.** { *; }
 -dontwarn rikka.shizuku.**
 -dontwarn moe.shizuku.**
+# Keep notification rotation/feed & logger classes referenced across modules (Virtual Android crash fix).
+-keep class de.faserf.notify.** { *; }
+-keep class de.faserf.common.notify.** { *; }
+-keep class de.faserf.common.FaserfLogger { *; }

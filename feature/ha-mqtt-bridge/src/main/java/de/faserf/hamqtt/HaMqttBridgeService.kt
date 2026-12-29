@@ -139,7 +139,7 @@ class HaMqttBridgeService : Service() {
             remoteSettings = remoteSettings,
             onConfigPatched = { registerMqttHandlers() },
         )
-        if (isTv || configStore.current.alwaysOnFleetBridge) {
+        if (shouldRunOnDevice(this)) {
             companionServer.start()
             scope.launch { safeCheck("fleet update") { fleetUpdater.checkAll() } }
         }
@@ -396,44 +396,30 @@ class HaMqttBridgeService : Service() {
     private fun registerSystemEventObservers() {
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
         val cb = object : android.net.ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: android.net.Network) {
-                HomePresenceMonitor.onNetworkChanged(this@HaMqttBridgeService, cm, network, configStore.current, scope)
-            }
-            override fun onLost(network: android.net.Network) {
-                HomePresenceMonitor.onNetworkChanged(this@HaMqttBridgeService, cm, cm?.activeNetwork, configStore.current, scope)
-            }
+            override fun onAvailable(network: android.net.Network) = HomePresenceMonitor.onNetworkChanged(this@HaMqttBridgeService, cm, network, configStore.current, scope)
+            override fun onLost(network: android.net.Network) = HomePresenceMonitor.onNetworkChanged(this@HaMqttBridgeService, cm, cm?.activeNetwork, configStore.current, scope)
         }
         networkCallback = cb
-        runCatching { cm?.registerDefaultNetworkCallback(cb) }
-            .onFailure { de.faserf.common.FaserfLogger.w("BridgeService", "NetworkCallback registration failed", it) }
-
+        runCatching { cm?.registerDefaultNetworkCallback(cb) }.onFailure { de.faserf.common.FaserfLogger.w("BridgeService", "NetworkCallback registration failed", it) }
         val rx = object : android.content.BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 when (intent.action) {
                     Intent.ACTION_SCREEN_ON -> {
-                        AutomationRuntimeBridge.dispatchScreenState(true)
-                        AutomationRuntimeBridge.dispatchBootOrWake("wake")
-                        registerBatteryReceiver()
-                        scope.launch { publishTelemetry() }
+                        AutomationRuntimeBridge.dispatchScreenState(true); AutomationRuntimeBridge.dispatchBootOrWake("wake")
+                        registerBatteryReceiver(); scope.launch { publishTelemetry() }
                         AutomationSystemMonitors.checkWatchedHaNumericRules(this@HaMqttBridgeService, configStore.current, scope)
                     }
                     Intent.ACTION_SCREEN_OFF -> {
-                        AutomationRuntimeBridge.dispatchScreenState(false)
-                        AutomationRuntimeBridge.notifyUserInteraction("screen_off")
+                        AutomationRuntimeBridge.dispatchScreenState(false); AutomationRuntimeBridge.notifyUserInteraction("screen_off")
                         unregisterBatteryReceiver()
                     }
                 }
             }
         }
         deviceEventReceiver = rx
-        val filter = android.content.IntentFilter().apply {
-            addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
-        }
-        runCatching { registerReceiver(rx, filter) }
-            .onFailure { de.faserf.common.FaserfLogger.w("BridgeService", "Device event receiver registration failed", it) }
-        if ((getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true) {
-            registerBatteryReceiver()
-        }
+        val filter = android.content.IntentFilter().apply { addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF) }
+        runCatching { registerReceiver(rx, filter) }.onFailure { de.faserf.common.FaserfLogger.w("BridgeService", "Device event receiver registration failed", it) }
+        if ((getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isInteractive == true) registerBatteryReceiver()
     }
 
     private fun unregisterSystemEventObservers() {
@@ -476,8 +462,15 @@ class HaMqttBridgeService : Service() {
         const val ACTION_SET_BANNER = "de.faserf.launcher.SET_BANNER"
         const val ACTION_BACKUP_REQUEST = "de.faserf.launcher.BACKUP_REQUEST"
         const val ACTION_RESTORE_REQUEST = "de.faserf.launcher.RESTORE_REQUEST"
-        fun shouldRunOnDevice(context: Context): Boolean =
-            context.packageManager.hasSystemFeature("android.software.leanback") || EcosystemConfigStore.readFastBootstrap(context).alwaysOnFleetBridge
+        fun isRunning(): Boolean = instance != null
+        fun shouldRunOnDevice(context: Context): Boolean {
+            if (context.packageManager.hasSystemFeature("android.software.leanback")) return true
+            if (EcosystemConfigStore.readFastBootstrap(context).alwaysOnFleetBridge) return true
+            val pairedCount = runCatching { de.faserf.hamqtt.companion.CompanionAuthStore(context).deviceCount() }.getOrDefault(0)
+            if (pairedCount > 0) return true
+            val cfg = runCatching { EcosystemConfigStore.get(context).current }.getOrNull() ?: return false
+            return cfg.mqttHost.isNotBlank() || cfg.haUrl.isNotBlank()
+        }
 
         fun start(context: Context, configPatchJson: String? = null, force: Boolean = false) {
             if (!force && !shouldRunOnDevice(context)) return
@@ -485,10 +478,14 @@ class HaMqttBridgeService : Service() {
             val intent = Intent(context, HaMqttBridgeService::class.java).apply {
                 if (!configPatchJson.isNullOrBlank()) putExtra("config_patch_json", configPatchJson)
             }
-            runCatching {
+            try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
                 else context.startService(intent)
-            }.onFailure { err ->
+            } catch (err: IllegalStateException) {
+                de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start (FGS blocked): ${err.message}", err)
+            } catch (err: SecurityException) {
+                de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start (security block): ${err.message}", err)
+            } catch (err: RuntimeException) {
                 de.faserf.common.FaserfLogger.w("BridgeService", "Deferred HaMqttBridgeService start: ${err.message}", err)
             }
         }

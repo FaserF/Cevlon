@@ -12,9 +12,14 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import de.faserf.common.FaserfLogger
 import de.faserf.notify.redroid.RedroidNotificationTranslator
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 data class ActiveMediaSnapshot(
     val state: String = "idle",
@@ -55,16 +60,22 @@ data class PhoneNotificationBadge(
  */
 class LauncherNotificationListenerService : NotificationListenerService() {
     private var sessionsListener: MediaSessionManager.OnActiveSessionsChangedListener? = null
+    private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
-        NotificationHiderEngine.sweepActiveNotifications(this)
-        de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this).sweepActiveNotifications(this)
         registerSessionsListener()
-        refreshMediaSession(this)
-        refreshBadges(this)
-        MessagingNotificationBridge.refreshFrom(this)
+        // Offload active-notification sweeps & IPC off the main looper to prevent TV frame stalls.
+        ioScope.launch {
+            runCatching {
+                NotificationHiderEngine.sweepActiveNotifications(this@LauncherNotificationListenerService)
+                de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this@LauncherNotificationListenerService).sweepActiveNotifications(this@LauncherNotificationListenerService)
+                refreshMediaSession(this@LauncherNotificationListenerService)
+                refreshBadges(this@LauncherNotificationListenerService)
+                MessagingNotificationBridge.refreshFrom(this@LauncherNotificationListenerService)
+            }.onFailure { FaserfLogger.d("NotifListener", "Listener connect sweep skipped: ${it.message}") }
+        }
     }
 
     override fun onListenerDisconnected() {
@@ -95,22 +106,28 @@ class LauncherNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (sbn != null) {
-            de.faserf.notify.android.FaserfNotificationIntegrityGuard.inspectLiveOwnNotification(sbn, packageName) { finding ->
-                FaserfLogger.anomaly(
-                    anomalyType = finding.anomalyType,
-                    source = "NotificationIntegrity",
-                    message = finding.detail,
-                    details = mapOf("channel" to finding.channelId, "id" to finding.notificationId.toString()),
-                )
-                if (finding.isGroupSummary) {
-                    runCatching { cancelNotification(sbn.key) }
-                }
+        val posted = sbn ?: return
+        ioScope.launch {
+            runCatching { handleNotificationPosted(posted) }
+                .onFailure { FaserfLogger.d("NotifListener", "Notification posted handling skipped: ${it.message}") }
+        }
+    }
+
+    private fun handleNotificationPosted(sbn: StatusBarNotification) {
+        de.faserf.notify.android.FaserfNotificationIntegrityGuard.inspectLiveOwnNotification(sbn, packageName) { finding ->
+            FaserfLogger.anomaly(
+                anomalyType = finding.anomalyType,
+                source = "NotificationIntegrity",
+                message = finding.detail,
+                details = mapOf("channel" to finding.channelId, "id" to finding.notificationId.toString()),
+            )
+            if (finding.isGroupSummary) {
+                runCatching { cancelNotification(sbn.key) }
             }
         }
-        if (sbn != null && NotificationHiderEngine.evaluateAndSuppress(this, sbn)) return
-        val digestSuppressed = sbn != null && de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this).processPosted(this, sbn)
-        val pkg = sbn?.packageName ?: return
+        if (NotificationHiderEngine.evaluateAndSuppress(this, sbn)) return
+        val digestSuppressed = de.faserf.hamqtt.digest.NotificationDigestCoordinator.get(this).processPosted(this, sbn)
+        val pkg = sbn.packageName ?: return
         if (pkg == "com.android.vending") {
             val extras = sbn.notification?.extras
             val title = extras?.getCharSequence("android.title")?.toString().orEmpty()
@@ -157,18 +174,22 @@ class LauncherNotificationListenerService : NotificationListenerService() {
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        if (sbn != null) {
-            GoogleClockAlarmMonitor.onNotificationRemoved(sbn)
-            val title = sbn.notification?.extras?.getCharSequence("android.title")?.toString().orEmpty()
-            AutomationSystemMonitors.onNotificationEvent(sbn.packageName.orEmpty(), title, posted = false)
-            CallSynergyDetector.onNotificationRemoved(sbn)
-            MessagingNotificationBridge.onNotificationRemoved(sbn.key)
-            de.faserf.hamqtt.phonelink.PhoneLinkEventBus.emit(
-                "notification_removed",
-                org.json.JSONObject().put("key", sbn.key).put("pkg", sbn.packageName.orEmpty()),
-            )
+        ioScope.launch {
+            runCatching {
+                if (sbn != null) {
+                    GoogleClockAlarmMonitor.onNotificationRemoved(sbn)
+                    val title = sbn.notification?.extras?.getCharSequence("android.title")?.toString().orEmpty()
+                    AutomationSystemMonitors.onNotificationEvent(sbn.packageName.orEmpty(), title, posted = false)
+                    CallSynergyDetector.onNotificationRemoved(sbn)
+                    MessagingNotificationBridge.onNotificationRemoved(sbn.key)
+                    de.faserf.hamqtt.phonelink.PhoneLinkEventBus.emit(
+                        "notification_removed",
+                        org.json.JSONObject().put("key", sbn.key).put("pkg", sbn.packageName.orEmpty()),
+                    )
+                }
+                refreshBadges(this@LauncherNotificationListenerService)
+            }.onFailure { FaserfLogger.d("NotifListener", "Notification removed handling skipped: ${it.message}") }
         }
-        refreshBadges(this)
     }
 
     private fun maybeForwardToTv(sbn: android.service.notification.StatusBarNotification) {
@@ -202,6 +223,7 @@ class LauncherNotificationListenerService : NotificationListenerService() {
 
     override fun onDestroy() {
         unregisterSessionsListener()
+        ioScope.cancel()
         if (instance === this) instance = null
         super.onDestroy()
     }
