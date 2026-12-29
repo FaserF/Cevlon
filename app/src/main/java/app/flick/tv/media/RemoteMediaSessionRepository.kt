@@ -82,6 +82,7 @@ object RemoteMediaSessionRepository {
                     source = NowPlayingSource.REMOTE_DEVICE,
                     title = peer.mediaTitle.ifBlank { appLabel.ifBlank { peer.deviceName } },
                     subtitle = listOf(peer.mediaArtist, appLabel).filter { it.isNotBlank() }.joinToString(" · "),
+                    artworkUrl = peer.mediaArtworkUrl,
                     isPlaying = peer.mediaState == "playing",
                     packageName = peer.mediaPackage,
                     canSkipPrev = true,

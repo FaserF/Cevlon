@@ -39,6 +39,7 @@ data class PeerDeviceState(
     val mediaTitle: String,
     val mediaArtist: String,
     val mediaPackage: String,
+    val mediaArtworkUrl: String = "",
     val isMusic: Boolean,
     val updatedAtMs: Long,
 )
@@ -100,6 +101,7 @@ object SynergyRules {
             mediaTitle = json.optString("media_title", ""),
             mediaArtist = json.optString("media_artist", ""),
             mediaPackage = json.optString("media_package", ""),
+            mediaArtworkUrl = json.optString("media_artwork_url", ""),
             isMusic = json.optBoolean("is_music", false),
             updatedAtMs = json.optLong("updated_at_ms", 0L),
         )
@@ -310,6 +312,7 @@ class CrossDeviceSynergyBus(
             .put("media_title", snap.title)
             .put("media_artist", snap.artist)
             .put("media_package", snap.packageName)
+            .put("media_artwork_url", snap.artworkUri)
             .put("is_music", SynergyRules.isMusicPlayback(snap.packageName, snap.mediaHubActive))
             .put("updated_at_ms", System.currentTimeMillis())
         mqtt.publish("$prefix/synergy/peers/${cfg.deviceId}", json.toString(), qos = 0, retained = true)

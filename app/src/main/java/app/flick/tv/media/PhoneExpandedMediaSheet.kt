@@ -76,6 +76,7 @@ import de.faserf.designsystem.media.MediaControlKind
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.TargetDeviceKind
 import de.faserf.designsystem.media.formatPlaybackSpeed
+import de.faserf.designsystem.media.isWidescreenArtwork
 
 /**
  * Expanded adaptive media control sheet opened from the Phone bottom Media Control pill.
@@ -99,6 +100,7 @@ fun PhoneExpandedMediaSheet(
     onOpenHandoff: () -> Unit,
     onPullHere: () -> Unit,
     onDismiss: () -> Unit,
+    resolvedArtwork: ResolvedMediaArtwork? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val isRemoteTv = active.targetDeviceKind == TargetDeviceKind.TV
@@ -158,22 +160,27 @@ fun PhoneExpandedMediaSheet(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) {
+                val isWide = active.controlKind.isWidescreenArtwork()
                 Box(
                     modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(14.dp))
+                        .width(if (isWide) 88.dp else 64.dp)
+                        .height(if (isWide) 52.dp else 64.dp)
+                        .clip(RoundedCornerShape(if (isWide) 11.dp else 14.dp))
                         .background(cs.surfaceContainerHighest),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (active.artworkUrl.isNotBlank()) {
-                        AsyncImage(
+                    when {
+                        resolvedArtwork?.hasArtwork == true -> SmartMediaArtworkImage(
+                            artwork = resolvedArtwork,
+                            contentDescription = active.title,
+                        )
+                        active.artworkUrl.isNotBlank() -> AsyncImage(
                             model = active.artworkUrl,
                             contentDescription = active.title,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(64.dp),
+                            modifier = Modifier.width(if (isWide) 88.dp else 64.dp).height(if (isWide) 52.dp else 64.dp),
                         )
-                    } else {
-                        Icon(
+                        else -> Icon(
                             imageVector = if (isRemoteTv) Icons.Rounded.Tv else Icons.Rounded.MusicNote,
                             contentDescription = null,
                             tint = cs.primary,

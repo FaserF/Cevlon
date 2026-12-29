@@ -21,10 +21,13 @@ import app.flick.tv.TvRemoteSessionCoordinator
 import app.flick.tv.cast.HandoffMediaBridger
 import coil.compose.AsyncImage
 import de.faserf.designsystem.media.FaserfOmnipresentMiniPlayer
+import de.faserf.designsystem.media.MediaControlKind
 import de.faserf.designsystem.media.MiniPlayerPresentation
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
 import de.faserf.designsystem.media.TargetDeviceKind
+import de.faserf.designsystem.media.classifyMediaControlKind
+import de.faserf.designsystem.media.friendlyAppLabel
 import de.faserf.designsystem.media.resolveNowPlayingEnvelope
 import de.faserf.hamqtt.ActiveMediaSnapshot
 import de.faserf.hamqtt.CrossDeviceSynergyBus
@@ -43,6 +46,13 @@ internal fun buildUnifiedNowPlayingEnvelope(
     systemMedia: ActiveMediaSnapshot,
 ): NowPlayingEnvelope {
     val musicEnv = musicUi?.track?.let { track ->
+        val kind = classifyMediaControlKind(
+            packageName = "",
+            source = NowPlayingSource.MUSIC,
+            title = track.title,
+            subtitle = track.artist,
+            durationMs = musicUi.durationMs.coerceAtLeast(track.durationMs),
+        )
         NowPlayingEnvelope(
             source = NowPlayingSource.MUSIC,
             title = track.title,
@@ -58,6 +68,10 @@ internal fun buildUnifiedNowPlayingEnvelope(
             isRetained = !musicUi.isPlaying,
             canDismiss = true,
             sessionFingerprint = "music:${track.id}:${track.title}",
+            controlKind = kind,
+            appLabel = "Music",
+            canSeek = true,
+            canHandoff = true,
         )
     }
     val videoEnv = videoUi?.activePlayingItem?.let { vid ->
@@ -65,6 +79,14 @@ internal fun buildUnifiedNowPlayingEnvelope(
         val resolvedPlaying = snap?.isPlaying ?: (videoUi.activePlayback != null && !videoUi.isPlayerMinimized)
         val resolvedPos = (snap?.positionMs ?: videoUi.activePositionMs).coerceAtLeast(0L)
         val resolvedDur = (snap?.durationMs ?: vid.durationMs).coerceAtLeast(0L)
+        val vidId = vid.videoId.ifBlank { vid.id }
+        val kind = classifyMediaControlKind(
+            packageName = snap?.packageName.orEmpty(),
+            source = NowPlayingSource.VIDEO,
+            title = vid.title.ifBlank { snap?.title.orEmpty() },
+            subtitle = vid.channelName.ifBlank { snap?.channelName.orEmpty() },
+            durationMs = resolvedDur,
+        )
         NowPlayingEnvelope(
             source = NowPlayingSource.VIDEO,
             title = vid.title.ifBlank { snap?.title.orEmpty() },
@@ -75,16 +97,28 @@ internal fun buildUnifiedNowPlayingEnvelope(
             isPlaying = resolvedPlaying,
             positionMs = resolvedPos,
             durationMs = resolvedDur,
-            mediaId = vid.videoId.ifBlank { vid.id },
+            mediaId = vidId,
             streamUrl = vid.watchUrl,
+            packageName = snap?.packageName.orEmpty(),
             canSwitchAudioVideo = true,
             canSkipPrev = false,
             canSkipNext = false,
             isRetained = !resolvedPlaying,
             canDismiss = true,
-            sessionFingerprint = "video:${vid.videoId.ifBlank { vid.id }}",
+            sessionFingerprint = "video:$vidId",
+            controlKind = kind,
+            appLabel = friendlyAppLabel(snap?.packageName.orEmpty(), "Video"),
+            canSeek = true,
+            canHandoff = true,
         )
     } ?: videoUi?.nowPlayingSnapshot?.takeIf { it.title.isNotBlank() }?.let { snap ->
+        val kind = classifyMediaControlKind(
+            packageName = snap.packageName,
+            source = NowPlayingSource.VIDEO,
+            title = snap.title,
+            subtitle = snap.channelName,
+            durationMs = snap.durationMs,
+        )
         NowPlayingEnvelope(
             source = NowPlayingSource.VIDEO,
             title = snap.title,
@@ -95,17 +129,31 @@ internal fun buildUnifiedNowPlayingEnvelope(
             durationMs = snap.durationMs.coerceAtLeast(0L),
             packageName = snap.packageName,
             canSwitchAudioVideo = false,
+            isRetained = !snap.isPlaying,
+            canDismiss = true,
+            controlKind = kind,
+            appLabel = friendlyAppLabel(snap.packageName, "Video"),
+            canSeek = true,
+            canHandoff = true,
+            sessionFingerprint = "video:${snap.packageName}:${snap.title}",
         )
     }
     val cinemaEnv = cinema.toEnvelope()
     val systemEnv = if (systemMedia.isActive) {
+        val sysKind = classifyMediaControlKind(
+            packageName = systemMedia.packageName,
+            source = NowPlayingSource.SYSTEM_MEDIA,
+            title = systemMedia.title,
+            subtitle = listOf(systemMedia.artist, systemMedia.album).filter { it.isNotBlank() }.joinToString(" "),
+            durationMs = systemMedia.durationMs,
+        )
         NowPlayingEnvelope(
             source = NowPlayingSource.SYSTEM_MEDIA,
             title = systemMedia.title.ifBlank { "Now Playing" },
             subtitle = listOf(systemMedia.artist, systemMedia.album)
                 .filter { it.isNotBlank() }
                 .joinToString(" · ")
-                .ifBlank { "Media" },
+                .ifBlank { friendlyAppLabel(systemMedia.packageName, "Media") },
             artworkUrl = systemMedia.artworkUri,
             isPlaying = systemMedia.state == "playing",
             positionMs = systemMedia.positionMs.coerceAtLeast(0L),
@@ -119,6 +167,10 @@ internal fun buildUnifiedNowPlayingEnvelope(
             sessionFingerprint = systemMedia.sessionFingerprint.ifBlank {
                 "sys:${systemMedia.packageName}:${systemMedia.title}"
             },
+            controlKind = sysKind,
+            appLabel = friendlyAppLabel(systemMedia.packageName, "Media"),
+            canSeek = sysKind != MediaControlKind.LIVE_TV,
+            canHandoff = true,
         )
     } else null
 
@@ -160,6 +212,9 @@ data class UnifiedMediaActions(
     val onSkipNext: () -> Unit,
     val onSwitchAudioVideo: () -> Unit,
     val onDismiss: () -> Unit,
+    val onSeekDelta: (Long) -> Unit = {},
+    val onCycleSpeed: () -> Unit = {},
+    val onOpenHandoff: () -> Unit = {},
 )
 
 @Composable
@@ -190,18 +245,36 @@ internal fun rememberUnifiedMediaActions(
             onTogglePlayPause = {
                 when (envelope.source) {
                     NowPlayingSource.MUSIC -> ecosystem.playbackController.togglePlayPause()
+                    NowPlayingSource.VIDEO -> {
+                        if (!ecosystem.videoHubController.togglePlayPause()) {
+                            LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
+                        }
+                    }
+                    NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteTogglePlayPause(envelope)
                     else -> LauncherNotificationListenerService.sendTransportCommand(context, "play_pause")
                 }
             },
             onSkipPrevious = {
                 when (envelope.source) {
                     NowPlayingSource.MUSIC -> ecosystem.playbackController.skipPrevious()
+                    NowPlayingSource.VIDEO -> {
+                        if (!ecosystem.videoHubController.skipPrevious()) {
+                            LauncherNotificationListenerService.sendTransportCommand(context, "previous")
+                        }
+                    }
+                    NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteSkip("previous")
                     else -> LauncherNotificationListenerService.sendTransportCommand(context, "previous")
                 }
             },
             onSkipNext = {
                 when (envelope.source) {
                     NowPlayingSource.MUSIC -> ecosystem.playbackController.skipNext()
+                    NowPlayingSource.VIDEO -> {
+                        if (!ecosystem.videoHubController.skipNext()) {
+                            LauncherNotificationListenerService.sendTransportCommand(context, "next")
+                        }
+                    }
+                    NowPlayingSource.REMOTE_DEVICE -> RemoteMediaSessionRepository.dispatchRemoteSkip("next")
                     else -> LauncherNotificationListenerService.sendTransportCommand(context, "next")
                 }
             },
@@ -232,6 +305,9 @@ internal fun rememberUnifiedMediaActions(
                     NowPlayingSource.NONE -> Unit
                 }
             },
+            onSeekDelta = { delta -> RemoteMediaSessionRepository.dispatchSeekDelta(context, ecosystem, envelope, delta) },
+            onCycleSpeed = { RemoteMediaSessionRepository.dispatchCycleSpeed(context, envelope) },
+            onOpenHandoff = { RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, envelope) },
         )
     }
 }
@@ -250,6 +326,7 @@ fun UnifiedMediaMiniPlayerBar(
 ) {
     val context = LocalContext.current
     val localEnvelope = rememberActiveNowPlayingEnvelope(ecosystem)
+    val systemMedia by LauncherNotificationListenerService.media.collectAsStateWithLifecycle()
     val remotePeers by CrossDeviceSynergyBus.remotePeers.collectAsStateWithLifecycle()
     val liveActivities by ecosystem.universalHandoff.liveActivities.collectAsStateWithLifecycle()
     val handoffTargets by ecosystem.universalHandoff.allTargets.collectAsStateWithLifecycle()
@@ -272,6 +349,16 @@ fun UnifiedMediaMiniPlayerBar(
     val activeEnvelope = remember(allTargets, selectedDeviceId) {
         RemoteMediaSessionRepository.selectActiveEnvelope(allTargets, selectedDeviceId)
     }
+    val resolvedArtwork = rememberSmartMediaArtwork(
+        envelope = activeEnvelope,
+        cfg = cfg,
+        systemBitmap = systemMedia.artworkBitmap,
+    )
+    val localArtwork = rememberSmartMediaArtwork(
+        envelope = localEnvelope,
+        cfg = cfg,
+        systemBitmap = systemMedia.artworkBitmap,
+    )
     val computedSuggestion = remember(localEnvelope, activeEnvelope, handoffTargets, liveActivities, cfg.deviceId, cfg.deviceName, isTvLocal) {
         HandoffMediaBridger.computeProactiveSuggestion(
             localEnv = localEnvelope,
@@ -287,7 +374,7 @@ fun UnifiedMediaMiniPlayerBar(
     androidx.compose.runtime.LaunchedEffect(computedSuggestion?.id) {
         ecosystem.universalHandoff.publishProactiveSuggestion(computedSuggestion)
     }
-    androidx.compose.runtime.LaunchedEffect(localEnvelope.sessionFingerprint, localEnvelope.isPlaying, localEnvelope.isActive) {
+    androidx.compose.runtime.LaunchedEffect(localEnvelope.sessionFingerprint, localEnvelope.isPlaying, localEnvelope.isActive, localArtwork.url) {
         if (localEnvelope.source != NowPlayingSource.REMOTE_DEVICE && cfg.deviceId.isNotBlank()) {
             val payload = org.json.JSONObject()
                 .put("activity_id", "media:${cfg.deviceId}")
@@ -298,6 +385,7 @@ fun UnifiedMediaMiniPlayerBar(
                 .put("app_id", localEnvelope.packageName.ifBlank { "de.fabiseitz.launcher" })
                 .put("title", localEnvelope.title)
                 .put("subtitle", localEnvelope.subtitle)
+                .put("artwork_url", localArtwork.url.orEmpty())
                 .put("position_ms", localEnvelope.positionMs.coerceAtLeast(0L))
                 .put("duration_ms", localEnvelope.durationMs.coerceAtLeast(0L))
                 .put("is_playing", localEnvelope.isPlaying)
@@ -325,13 +413,11 @@ fun UnifiedMediaMiniPlayerBar(
         if (isRemote) RemoteMediaSessionRepository.dispatchRemoteSkip("next")
         else actions.onSkipNext()
     }
-    val artworkSlot: (@Composable () -> Unit)? = if (activeEnvelope.artworkUrl.isNotBlank()) {
+    val artworkSlot: (@Composable () -> Unit)? = if (resolvedArtwork.hasArtwork) {
         {
-            AsyncImage(
-                model = activeEnvelope.artworkUrl,
+            SmartMediaArtworkImage(
+                artwork = resolvedArtwork,
                 contentDescription = activeEnvelope.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
             )
         }
     } else null
@@ -372,6 +458,7 @@ fun UnifiedMediaMiniPlayerBar(
             onOpenHandoff = { RemoteMediaSessionRepository.triggerHandoffPicker(ecosystem, activeEnvelope) },
             onPullHere = { ecosystem.universalHandoff.requestPull(activeEnvelope.targetDeviceId) },
             onDismiss = { showExpandedSheet = false },
+            resolvedArtwork = resolvedArtwork,
         )
     }
 }
