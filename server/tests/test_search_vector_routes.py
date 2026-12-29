@@ -4,14 +4,20 @@
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from aiohttp import web
 from aiohttp.test_utils import TestClient, TestServer
 
-from hermes_hub import search_vector_routes as mod
+_SERVER_ROOT = str(Path(__file__).resolve().parents[1])
+if _SERVER_ROOT not in sys.path:
+    sys.path.insert(0, _SERVER_ROOT)
+
+from hermes_hub import search_vector_routes as mod  # noqa: E402
 
 
 def _make_app() -> web.Application:
