@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
@@ -31,7 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +57,9 @@ import app.flick.tv.R
 import app.flick.tv.homeassistant.HaControl
 import de.faserf.common.M3ExpressiveTokens
 import de.faserf.designsystem.motion.FaserfMotion
+import de.faserf.designsystem.motion.rejectShake
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.designsystem.motion.rememberRejectShakeState
 import de.faserf.plugin.PluginSearchHit
 
 @Composable
@@ -99,6 +109,8 @@ internal fun PrivateSpaceHeaderCard(
     onToggle: () -> Unit,
 ) {
     val view = LocalView.current
+    val motionMode = rememberEffectiveMotionMode()
+    val shakeState = rememberRejectShakeState()
     val borderColor by animateColorAsState(
         targetValue = if (unlocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.55f) else Color(0x2EFFFFFF),
         animationSpec = if (reducedMotion) snap() else FaserfMotion.fastTween(),
@@ -108,12 +120,13 @@ internal fun PrivateSpaceHeaderCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
+            .rejectShake(shakeState, motionMode)
             .pressScaleBounce(reducedMotion = reducedMotion)
             .clip(RoundedCornerShape(20.dp))
             .background(Color(0x521E293B))
             .border(1.dp, borderColor, RoundedCornerShape(20.dp))
             .clickable {
-                PhoneHaptics.tick(view)
+                if (!unlocked) { shakeState.trigger(motionMode); PhoneHaptics.reject(view) } else PhoneHaptics.tick(view)
                 onToggle()
             }
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -185,6 +198,8 @@ internal fun PhoneDrawerSearchExtras(
 
     AnimatedVisibility(visible = searchResults.mathResult != null, enter = enterAnim, exit = exitAnim) {
         searchResults.mathResult?.let { res ->
+            var copied by remember(res) { mutableStateOf(false) }
+            LaunchedEffect(copied) { if (copied) { delay(1400L); copied = false } }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -193,6 +208,7 @@ internal fun PhoneDrawerSearchExtras(
                     .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f))
                     .clickable {
                         clipboard.setText(AnnotatedString(res))
+                        copied = true
                         PhoneHaptics.confirm(view)
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -201,7 +217,14 @@ internal fun PhoneDrawerSearchExtras(
             ) {
                 Icon(Icons.Rounded.Calculate, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                 Text("= $res", color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                Text(stringResource(R.string.phone_search_tap_copy), color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f), fontSize = 11.sp)
+                de.faserf.designsystem.motion.ConfirmActionIcon(
+                    confirmed = copied,
+                    defaultIcon = Icons.Rounded.ContentCopy,
+                    confirmedIcon = Icons.Rounded.Check,
+                    contentDescription = stringResource(R.string.phone_search_tap_copy),
+                    defaultTint = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.72f),
+                    size = 16.dp,
+                )
             }
         }
     }

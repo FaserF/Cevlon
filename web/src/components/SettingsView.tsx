@@ -36,6 +36,8 @@ import { DiagnosticsAndGithubCard } from "./DiagnosticsAndGithubCard";
 import { HaExclusionsCard } from "./HaExclusionsCard";
 import { MediaHubSettingsSection } from "./media/MediaHubSettingsSection";
 import { PermissionsCapabilitiesPanel } from "./pwa/PermissionsCapabilitiesPanel";
+import { MotionModeCard } from "./MotionModeCard";
+import { UiModeAndCastCard } from "./UiModeAndCastCard";
 import { SettingsPluginCards, SettingsUpdatesAboutSections } from "./SettingsViewSections";
 
 const APP_VERSION = "1.0.0";
@@ -298,6 +300,7 @@ export function SettingsView({
           <Sliders className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" />
           General
         </h2>
+        <UiModeAndCastCard />
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="rounded-[24px] bg-[var(--faserf-surface-2)] p-5">
             <h3 className="mb-3 text-base font-normal text-[var(--faserf-text)]">{t("settings.language")}</h3>
@@ -439,6 +442,7 @@ export function SettingsView({
               ))}
             </div>
           </div>
+          <MotionModeCard />
         </div>
       </section>
 

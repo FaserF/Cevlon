@@ -200,7 +200,7 @@ internal fun PhoneDrawerGridPage(
         }
     }
 
-    val itemAnimMod: Modifier = if (reducedMotion) Modifier else Modifier
+    val itemAnimMod: Modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween())
 
     Column(modifier = modifier.fillMaxSize()) {
     Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

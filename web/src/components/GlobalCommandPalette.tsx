@@ -8,6 +8,7 @@ import { searchVideos } from "../media/videoApi";
 import type { MediaTrack } from "../media/mediaTypes";
 import { apiFetch } from "../lib/api";
 import { useDialogA11y } from "../lib/useDialogA11y";
+import { shouldTriggerEmptyBackspace, useEdgeBump, useRejectShake } from "../lib/useQolMotion";
 import type { MediaSuiteTab } from "../lib/routeResolver";
 import {
   cleanMediaSubtitle,
@@ -82,6 +83,8 @@ export function GlobalCommandPalette({
   const recognitionRef = useRef<{ stop: () => void } | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useDialogA11y({ open, onClose, initialFocusRef: inputRef });
+  const rejectShake = useRejectShake();
+  const edgeBump = useEdgeBump();
 
   const parsed = useMemo(() => parseSearchQuery(query), [query]);
   const speechSupported =
@@ -281,21 +284,39 @@ export function GlobalCommandPalette({
       role="dialog" aria-modal="true" aria-label="Global Command Palette"
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div ref={dialogRef} className="w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] shadow-2xl">
-        <div className="flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3">
+      <div ref={dialogRef} className={`w-full max-w-xl overflow-hidden rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] shadow-2xl ${edgeBump.className}`.trim()}>
+        <div className={`flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3 ${rejectShake.className}`.trim()}>
           <Search className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
           <input
             ref={inputRef} type="search" role="combobox" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={items[activeIdx]?.id}
             value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();
-              else if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx((i) => Math.min(items.length - 1, i + 1)); }
-              else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx((i) => Math.max(0, i - 1)); }
-              else if (e.key === "Enter") { e.preventDefault(); choose(items[activeIdx]); }
+              else if (shouldTriggerEmptyBackspace(e.key, query)) { rejectShake.trigger(true); }
+              else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                if (items.length === 0 || activeIdx >= items.length - 1) edgeBump.bump("down");
+                else setActiveIdx((i) => Math.min(items.length - 1, i + 1));
+              }
+              else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                if (items.length === 0 || activeIdx <= 0) edgeBump.bump("up");
+                else setActiveIdx((i) => Math.max(0, i - 1));
+              }
+              else if (e.key === "Enter") {
+                e.preventDefault();
+                if (!items[activeIdx]) rejectShake.trigger();
+                else choose(items[activeIdx]);
+              }
             }}
             placeholder="Search apps, /ha, /scrum, /hermes, /med, or navigate…"
             className="w-full rounded-md bg-transparent text-sm text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]"
           />
+          {query && (
+            <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); inputRef.current?.focus(); }} className="faserf-pressable grid h-7 w-7 shrink-0 place-items-center rounded-full text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]">
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
           {speechSupported && (
             <button type="button" aria-label={listening ? "Stop voice search" : "Start voice search"} onClick={toggleVoiceSearch} className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition ${listening ? "bg-err/20 text-err ring-2 ring-err/50" : "text-[var(--faserf-text-muted)] hover:bg-[var(--faserf-glass-surface-2)]"}`}>
               {listening ? <MicOff className="h-4 w-4" aria-hidden="true" /> : <Mic className="h-4 w-4" aria-hidden="true" />}

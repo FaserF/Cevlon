@@ -7,20 +7,29 @@ import { I18nProvider } from "./i18n";
 import { App } from "./App";
 import { cevlonLogger, installWebObservability } from "./lib/logger";
 import { migrateAllLegacyStorageKeys } from "./lib/legacyStorage";
+import { applyMotionModeToDocument, readStoredMotionMode, useMotionMode } from "./lib/useQolMotion";
 
 migrateAllLegacyStorageKeys();
 installWebObservability();
+applyMotionModeToDocument(readStoredMotionMode());
+
+function RootShell() {
+  const { effective } = useMotionMode();
+  return (
+    <MotionConfig reducedMotion={effective === "reduced" ? "always" : "user"}>
+      <I18nProvider>
+        <App />
+      </I18nProvider>
+    </MotionConfig>
+  );
+}
 
 const rootEl = document.getElementById("root");
 if (rootEl) {
   createRoot(rootEl).render(
     <React.StrictMode>
       <ErrorBoundary name="CevlonWeb" logger={cevlonLogger}>
-        <MotionConfig reducedMotion="user">
-          <I18nProvider>
-            <App />
-          </I18nProvider>
-        </MotionConfig>
+        <RootShell />
       </ErrorBoundary>
     </React.StrictMode>,
   );

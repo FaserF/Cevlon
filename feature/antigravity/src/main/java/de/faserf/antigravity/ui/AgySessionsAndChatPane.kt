@@ -49,8 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import android.view.HapticFeedbackConstants
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
+import de.faserf.designsystem.motion.EmptyBackspaceImeInterceptor
+import de.faserf.designsystem.motion.emptyBackspaceKeyDetector
+import de.faserf.designsystem.motion.rejectShake
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.designsystem.motion.rememberRejectShakeState
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -300,6 +307,13 @@ private fun AgyFocusedChatPane(
         }
 
         Row(modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val view = LocalView.current
+            val motionMode = rememberEffectiveMotionMode()
+            val shakeState = rememberRejectShakeState()
+            val triggerReject: () -> Unit = {
+                shakeState.trigger(motionMode)
+                view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+            }
             IconButton(onClick = {
                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -307,14 +321,25 @@ private fun AgyFocusedChatPane(
                 }
                 runCatching { voiceLauncher.launch(intent) }
             }) { Icon(Icons.Rounded.Mic, contentDescription = "Voice Input", tint = cs.primary) }
-            OutlinedTextField(
-                value = draft,
-                onValueChange = { draft = it },
-                placeholder = { Text(if (de) "Nachricht oder Task…" else "Message or task…", maxLines = 1) },
-                shape = RoundedCornerShape(20.dp),
-                modifier = Modifier.weight(1f),
-                maxLines = if (isTv) 3 else 2,
-            )
+            EmptyBackspaceImeInterceptor(
+                isEmpty = { draft.isEmpty() },
+                onEmptyBackspace = triggerReject,
+            ) {
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it },
+                    placeholder = { Text(if (de) "Nachricht oder Task…" else "Message or task…", maxLines = 1) },
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .rejectShake(shakeState, motionMode)
+                        .emptyBackspaceKeyDetector(
+                            isEmpty = { draft.isEmpty() },
+                            onEmptyBackspace = triggerReject,
+                        ),
+                    maxLines = if (isTv) 3 else 2,
+                )
+            }
             Button(
                 onClick = {
                     val clean = draft.trim()
@@ -322,6 +347,8 @@ private fun AgyFocusedChatPane(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         draft = ""
                         onSendPrompt(clean)
+                    } else {
+                        triggerReject()
                     }
                 },
                 enabled = draft.isNotBlank() && !isSending,

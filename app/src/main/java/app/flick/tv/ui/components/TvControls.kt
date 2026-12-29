@@ -1,10 +1,14 @@
 package app.flick.tv.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.size
@@ -35,6 +39,8 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.LocalContentColor
 import app.flick.tv.ui.theme.FlickColors
 import app.flick.tv.ui.theme.TvLayout
+import de.faserf.designsystem.motion.rememberEffectiveMotionMode
+import de.faserf.tokens.FaserfMotionMode
 
 /**
  * Projectivy-grade zero-FBO focus surface:
@@ -60,17 +66,33 @@ fun TvFocusSurface(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val interactions = interactionSource ?: remember { MutableInteractionSource() }
+    val motionMode = rememberEffectiveMotionMode()
     var isFocused by remember { mutableStateOf(false) }
+    val isPressed by interactions.collectIsPressedAsState()
     val bgColor = if (isFocused) FlickColors.FocusBackground else containerColor
     val contentColor = if (isFocused) FlickColors.FocusForeground else FlickColors.Foreground
+    val targetScale = when {
+        !isFocused -> 1f
+        isPressed && FaserfMotionMode.allowsFunctionalFeedback(motionMode) -> focusedScale * 0.96f
+        else -> focusedScale
+    }
+    val animScale by animateFloatAsState(
+        targetValue = targetScale,
+        animationSpec = when (motionMode) {
+            FaserfMotionMode.FULL -> spring(dampingRatio = 0.68f, stiffness = 560f)
+            FaserfMotionMode.SUBTLE -> spring(dampingRatio = 0.85f, stiffness = 480f)
+            FaserfMotionMode.REDUCED -> snap()
+        },
+        label = "tv_focus_scale",
+    )
 
     val focusMod = modifier
         .let { m ->
             if (isFocused) {
                 m.zIndex(10f)
                     .graphicsLayer {
-                        scaleX = focusedScale
-                        scaleY = focusedScale
+                        scaleX = animScale
+                        scaleY = animScale
                     }
                     .clip(shape)
                     .background(bgColor)
