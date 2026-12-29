@@ -173,7 +173,7 @@ export function DiagnosticsAndGithubCard() {
     }
   };
 
-  const providers = ["github", "spotify", "youtube"] as const;
+  const providers = ["github", "spotify", "youtube_music", "youtube"] as const;
 
   return (
     <div className="space-y-4">

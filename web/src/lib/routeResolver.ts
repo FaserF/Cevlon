@@ -28,6 +28,7 @@ export type MediaSuiteTab =
   | "search"
   | "library"
   | "radio"
+  | "accounts"
   | "vault"
   | "tv_studio";
 export type ShellMode = "music" | "hub";
@@ -86,6 +87,7 @@ const MEDIA_TABS: ReadonlySet<string> = new Set([
   "search",
   "library",
   "radio",
+  "accounts",
   "vault",
 ]);
 

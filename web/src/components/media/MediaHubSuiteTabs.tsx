@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import { useEffect, useState } from "react";
-import { Clapperboard, Compass, Disc3, KeyRound, Library, PlaySquare, Radio, Search, Shield, Sliders, Tv } from "lucide-react";
+import { Clapperboard, Compass, Disc3, KeyRound, Library, PlaySquare, Radio, Search, Sliders, Tv } from "lucide-react";
 import { useOptionalMediaPlayer } from "../../media/MediaPlayerContext";
 import { deleteVaultEntry, fetchVaultEntries, saveVaultEntry } from "../../media/mediaHubApi";
 import type { MediaTrack, VaultEntryView } from "../../media/mediaTypes";
@@ -16,6 +16,8 @@ import { LiveRadioView } from "./LiveRadioView";
 import { MusicSamplesView } from "./MusicSamplesView";
 import { PodcastsView } from "./PodcastsView";
 import { RadioTunerPanel } from "./RadioTunerPanel";
+import { fetchAccountsHubStatus, type AccountProviderId, type AccountsHubStatus } from "../../media/accountSyncApi";
+import { ConnectedAccountsHub } from "./ConnectedAccountsHub";
 import { ProviderVaultPanel } from "./ProviderVaultPanel";
 import { ProviderLoginModal } from "./ProviderLoginModal";
 import { MediaContextMenuModal } from "./MediaContextMenuModal";
@@ -32,7 +34,7 @@ const TABS = [
   ["live_offline", "Live & Offline", Radio],
   ["search", "Search", Search],
   ["library", "Library", Library],
-  ["vault", "Provider Vault", Shield],
+  ["accounts", "Accounts", KeyRound],
 ] as const;
 
 export function MediaHubSuiteTabs({
@@ -47,7 +49,7 @@ export function MediaHubSuiteTabs({
   const mp = useOptionalMediaPlayer();
   const [internalTab, setInternalTab] = useState<MediaSuiteTab>("discover");
   const rawTab = activeTab ?? internalTab;
-  const tab: MediaSuiteTab = rawTab === "radio" ? "live_offline" : rawTab;
+  const tab: MediaSuiteTab = rawTab === "radio" ? "live_offline" : rawTab === "vault" ? "accounts" : rawTab;
   const setTab = (next: MediaSuiteTab) => {
     setInternalTab(next);
     onTabChange?.(next);
@@ -57,6 +59,21 @@ export function MediaHubSuiteTabs({
   const [contextItem, setContextItem] = useState<MediaTrack | null>(null);
   const [vaultEntries, setVaultEntries] = useState<VaultEntryView[]>([]);
   const [loginOpen, setLoginOpen] = useState(false);
+  const [focusProvider, setFocusProvider] = useState<AccountProviderId | null>(null);
+  const [accountsStatus, setAccountsStatus] = useState<AccountsHubStatus | null>(null);
+
+  useEffect(() => {
+    void fetchAccountsHubStatus().then(setAccountsStatus).catch(() => undefined);
+    const params = new URLSearchParams(window.location.search);
+    const hashQs = window.location.hash.includes("?") ? window.location.hash.split("?")[1] : "";
+    const hashParams = new URLSearchParams(hashQs);
+    const connect = (hashParams.get("connect") ?? params.get("connect") ?? "").toLowerCase();
+    if (connect === "spotify" || connect === "youtube_music" || connect === "youtube" || connect === "github") {
+      setFocusProvider(connect);
+      setInternalTab("accounts");
+      onTabChange?.("accounts");
+    }
+  }, [onTabChange]);
 
   useEffect(() => {
     const onSwitch = (ev: Event) => {
@@ -72,7 +89,7 @@ export function MediaHubSuiteTabs({
   }, [onTabChange]);
 
   useEffect(() => {
-    if (tab !== "vault" && tab !== "streaming") return;
+    if (tab !== "accounts" && tab !== "streaming") return;
     void fetchVaultEntries().then((r) => setVaultEntries(r.entries ?? [])).catch(() => undefined);
   }, [tab]);
 
@@ -135,13 +152,55 @@ export function MediaHubSuiteTabs({
           </button>
           <button
             type="button"
-            onClick={() => setLoginOpen(true)}
+            onClick={() => {
+              setFocusProvider(null);
+              setLoginOpen(true);
+            }}
             className="flex min-h-[40px] items-center gap-1.5 rounded-full border border-[var(--faserf-accent)]/35 bg-[color-mix(in_oklch,var(--faserf-accent)_14%,transparent)] px-3.5 font-semibold text-[var(--faserf-text)] backdrop-blur-xl transition hover:brightness-110"
           >
-            <KeyRound className="h-3.5 w-3.5 text-[var(--faserf-accent)]" /> Connect Account
+            <KeyRound className="h-3.5 w-3.5 text-[var(--faserf-accent)]" />
+            {accountsStatus ? `Accounts · ${accountsStatus.connected_count}/${accountsStatus.total_providers}` : "Accounts"}
           </button>
         </div>
       </div>
+
+      {accountsStatus && accountsStatus.connected_count === 0 && tab !== "accounts" && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--faserf-accent)]/40 bg-[color-mix(in_oklch,var(--faserf-accent)_12%,transparent)] px-4 py-3 text-xs"
+        >
+          <div className="flex items-center gap-2 font-medium text-[var(--faserf-text)]">
+            <KeyRound className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" />
+            <span>No accounts linked yet — connect Spotify, YouTube Music, YouTube, or GitHub to sync across all devices.</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(["spotify", "youtube_music", "youtube", "github"] as const).map((prov) => (
+              <button
+                key={prov}
+                type="button"
+                onClick={() => {
+                  setFocusProvider(prov);
+                  setCollection(null);
+                  setTab("accounts");
+                }}
+                className="rounded-full border border-border-strong bg-overlay/50 px-2.5 py-1 text-[11px] font-semibold text-text hover:bg-surface-2"
+              >
+                {prov === "youtube_music" ? "YT Music" : prov.charAt(0).toUpperCase() + prov.slice(1)}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => {
+                setCollection(null);
+                setTab("accounts");
+              }}
+              className="rounded-full bg-[var(--faserf-accent)] px-3 py-1 text-[11px] font-semibold text-on-accent"
+            >
+              Open Accounts
+            </button>
+          </div>
+        </div>
+      )}
 
       {collection ? (
         <MediaCollectionView item={collection} onBack={() => setCollection(null)} />
@@ -185,14 +244,16 @@ export function MediaHubSuiteTabs({
           <MediaLibraryView />
         </div>
       ) : (
-        <ProviderVaultPanel
-          entries={vaultEntries}
-          onSave={async (provider, value) => {
+        <ConnectedAccountsHub
+          initialProvider={focusProvider}
+          onAccountsChanged={setAccountsStatus}
+          vaultEntries={vaultEntries}
+          onSaveVault={async (provider, value) => {
             await saveVaultEntry(provider, value);
             const r = await fetchVaultEntries();
             setVaultEntries(r.entries ?? []);
           }}
-          onDelete={async (provider) => {
+          onDeleteVault={async (provider) => {
             await deleteVaultEntry(provider);
             const r = await fetchVaultEntries();
             setVaultEntries(r.entries ?? []);
@@ -200,7 +261,12 @@ export function MediaHubSuiteTabs({
         />
       )}
 
-      <ProviderLoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
+      <ProviderLoginModal
+        open={loginOpen}
+        initialProvider={focusProvider}
+        onClose={() => setLoginOpen(false)}
+        onAccountsChanged={setAccountsStatus}
+      />
       <MediaContextMenuModal
         item={contextItem}
         onClose={() => setContextItem(null)}

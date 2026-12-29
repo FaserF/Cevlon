@@ -26,6 +26,7 @@ import {
 import { BackupRestoreCard } from "./BackupRestoreCard";
 import { DiagnosticsAndGithubCard } from "./DiagnosticsAndGithubCard";
 import { HaExclusionsCard } from "./HaExclusionsCard";
+import { ConnectedAccountsHub } from "./media/ConnectedAccountsHub";
 import { MediaHubSettingsSection } from "./media/MediaHubSettingsSection";
 import { MotionModeCard } from "./MotionModeCard";
 import { PluginsAndUpdatesHub } from "./PluginsAndUpdatesHub";
@@ -420,6 +421,7 @@ export function SettingsView({
             <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
               <ArrowUpCircle className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" /> Connections
             </h2>
+            <ConnectedAccountsHub compact />
             <HaExclusionsCard />
             <SettingsRuntimeFlagsCard features={features} onToggleFeature={(id) => void handleToggleFeature(id)} t={t} />
             <SettingsDynamicPluginGroup groupId="connections" contributions={pluginContributions} />
