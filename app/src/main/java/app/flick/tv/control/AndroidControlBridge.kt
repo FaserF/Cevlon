@@ -351,5 +351,42 @@ internal object AndroidControlBridge {
             val savedPath = writeControlArtifact(id, "json", stateJson)
             return JSONObject().put("ok", true).put("path", savedPath).put("requestedPath", path ?: JSONObject.NULL)
         }
+
+        override fun handlesExtendedSetting(key: String): Boolean =
+            AndroidExtendedStoresBridge.handlesKey(key)
+
+        override fun getExtendedSetting(key: String): Any? =
+            AndroidExtendedStoresBridge.getSetting(context, app, key)
+
+        override fun setExtendedSetting(key: String, rawValue: String): Result<Any?> =
+            AndroidExtendedStoresBridge.setSetting(context, app, key, rawValue)
+
+        override fun resetExtendedSetting(key: String): Result<Any?> =
+            AndroidExtendedStoresBridge.resetSetting(context, app, key)
+
+        override fun listExtendedSettings(): JSONArray =
+            AndroidExtendedStoresBridge.listSpecsWithValues(context, app)
+
+        override fun extendedStoreSnapshot(store: String): JSONObject =
+            AndroidExtendedStoresBridge.storeSnapshot(context, app, store)
+
+        override fun invokeExtendedAction(id: String, args: JSONObject): JSONObject? =
+            AndroidExtendedStoresBridge.invokeAction(context, app, id, args)
+
+        override fun uiPingState(): JSONObject = ControlTelemetryTracker.pingState(
+            overlay = currentOverlayName,
+            tab = currentTabName(),
+            isPhone = isPhoneMode,
+            topActivity = UpdateForegroundCoordinator.currentActivity()?.componentName?.className,
+        )
+
+        override fun uiTelemetrySnapshot(): JSONObject = ControlTelemetryTracker.snapshot(
+            overlay = currentOverlayName,
+            tab = currentTabName(),
+            isPhone = isPhoneMode,
+            topActivity = UpdateForegroundCoordinator.currentActivity()?.componentName?.className,
+        )
+
+        override fun uiTelemetryReset(): JSONObject = ControlTelemetryTracker.resetBaseline()
     }
 }

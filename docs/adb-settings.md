@@ -1,16 +1,34 @@
 ---
-title: "ADB Settings Reference"
-description: "FaserfConfigReceiver broadcast commands and runtime tuning keys."
+title: "ADB Settings & UI Crawler Reference"
+description: "FaserfConfigReceiver broadcast commands, full store parity, telemetry, and exhaustive UI crawler."
 group: "Operations & Reference"
 order: 70
 ---
 
-# ADB Settings Reference
+# ADB Settings & UI Crawler Reference
 
-Every launcher, tuning, and ecosystem setting can be inspected, modified, or reset over ADB using `FaserfConfigReceiver`.
-The receiver requires `android.permission.DUMP`, so only ADB shell or system callers can invoke it.
+Every launcher, tuning, ecosystem, OTA, dream/screensaver, cinema/MPV, phone-link, private-DNS, appearance, and plugin setting can be inspected, modified, reset, exported, or tested over ADB via `FaserfConfigReceiver` (protected by `android.permission.DUMP`).
 
-## Base Command
+## Quick CLI (`scripts/adb_ctl.py`)
+
+```bash
+python3 scripts/adb_ctl.py ping
+python3 scripts/adb_ctl.py telemetry
+python3 scripts/adb_ctl.py manifest
+python3 scripts/adb_ctl.py routes
+python3 scripts/adb_ctl.py list-settings
+python3 scripts/adb_ctl.py get ota_channel
+python3 scripts/adb_ctl.py set ota_channel dev
+python3 scripts/adb_ctl.py reset ota_channel
+python3 scripts/adb_ctl.py navigate settings --sub section_cinema
+python3 scripts/adb_ctl.py action plugins.list
+python3 scripts/adb_ctl.py state telemetry
+python3 scripts/adb_ctl.py export-config --path /sdcard/cevlon-export.json
+python3 scripts/adb_ctl.py import-config --path /sdcard/cevlon-export.json --mode replace
+python3 scripts/adb_ctl.py crawl --profile auto --mode exhaustive --destructive-phase --out .e2e-out-crawl
+```
+
+## Base Broadcast Command
 
 ```bash
 adb shell am broadcast \
@@ -19,94 +37,58 @@ adb shell am broadcast \
   --es cmd <command> [extras...]
 ```
 
-Responses are returned inline in `data="..."` via `setResultData(json)` (`result=1` means success, `result=0` means error). Secret keys (`*_token`, `*_password`, `*_api_key`) can be set, and are redacted as `[REDACTED]` on read.
+Responses are returned inline in `data="..."` (`result=1` = success, `result=0` = error). Secret keys (`*_token`, `*_password`, `*_api_key`) are redacted as `[REDACTED]` on read.
 
-## Commands
+## Direct Commands
 
 | `cmd` | Extras | Description |
 |---|---|---|
-| `set` | `--es key <k> --es value <v>` | Validate and apply a single setting across tuning, launcher, or ecosystem stores |
-| `get` | `--es key <k>` | Return the current (redacted) value for a key |
-| `reset` | `--es key <k>` | Reset a single key to its default value |
-| `list_settings` | — | List every setting spec with store, type, range, default, and current value |
-| `apply_json` | `--es json '{...}'` | Batch-update keys across all three stores in one call |
-| `dump_config` | — | Redacted ecosystem config summary |
-| `dump_logs` | — | Last 40 structured log entries |
-| `dump_log_counts` | — | Log counts by severity |
-| `dump_errors` | — | Last 40 warning/error entries |
-| `ambilight_status` | — | Current ambilight mode, running state, daily budget, and last error |
-| `ambilight_calibrate` | — | Cycle each configured segment red (3 s each) to verify physical placement |
-| `ambilight_restore` | — | Stop ambilight capture and restore saved pre-sync light states |
-| `eye_care_status` | — | Live eye-care stage, Kelvin, dim %, driver mode, session minutes, bias-light & snoozes |
-| `eye_care_test_break` | — | Display gentle break reminder overlay (`[OK]` + snooze actions for rest of day or 7 days) |
-| `eye_care_cinema_pause` | — | Toggle 2-hour HDR/cinema pause (restores original colors automatically) |
-| `snooze_list` | — | List active rest-of-day / 7-day alert topic snoozes |
-| `snooze_clear` | `--es topic <name>` | Clear one or all alert snoozes (empty = all) |
-| `insights_flush` | — | Flush distilled high-signal launcher insights to Hermes Hub PG18 `pgvector` |
-| `open_overlay` | `--es target <name>` | Open `launcher`, `hermes`, `media_hub`, `settings`, `qr_login`, `wizard`, `tv_remote`, or close |
+| `set` / `get` / `reset` | `--es key <k> [--es value <v>]` | Manage any key across tuning, launcher, ecosystem, phone_prefs, wallpaper, ota, dream, cinema, phone_link, private_dns, appearance |
+| `apply_json` | `--es json '{...}'` | Batch-update keys across all stores |
+| `list_settings` | — | List every setting spec with store, type, range, default, and live value |
+| `control` | `--es json '<base64-or-json>'` | Dispatch structured `ControlRequest` (`navigate`, `action`, `state`, `manifest`, `settings.*`, `logs`) |
+| `telemetry_ping` | — | Fast `<50ms` state delta ping (`eventSeq`, `overlay`, `tab`, `topActivity`, `deltaErrors`, `deltaWarns`) |
+| `telemetry_snapshot` | — | Full telemetry ring buffer + recent warnings/errors |
+| `telemetry_reset` | — | Reset telemetry delta baseline counters |
+| `open_overlay` | `--es target <route> [--es sub <s>]` | Open any registered `EcosystemOverlay` route (or close) |
+| `export_full_config` | `--es path <p> [--es format json\|zip]` | Export complete launcher configuration bundle |
+| `import_full_config` | `--es path <p> [--es mode merge\|replace]` | Restore complete launcher configuration bundle |
+| `setup_status` / `setup_show` / `setup_step` / `setup_skip` / `setup_complete` / `setup_reset` | `--es step <s>` / `--ez permanent true` | Control first-run setup wizard |
+| `ambilight_status` / `ambilight_calibrate` / `ambilight_restore` | — | Ambilight diagnostics & calibration |
+| `eye_care_status` / `eye_care_test_break` / `eye_care_cinema_pause` / `snooze_list` / `snooze_clear` | `--es topic <t>` | Eye-care & snooze controls |
+| `dump_config` / `dump_logs` / `dump_log_counts` / `dump_errors` | — | Redacted config and structured log dumps |
 
-## Examples
+## Extended Stores (`store=...`)
 
-```bash
-# Scale UI text globally (+25%)
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd set --es key ui_text_scale --es value 1.25
+| Store | Keys |
+|---|---|
+| `tuning` | `ambilight_*`, `smart_feed_*`, `ui_text_scale`, `ui_compact` |
+| `launcher` | `navigation_sound`, `large_text`, `compact_tiles`, `show_*`, `clock24` |
+| `ecosystem` | HA/MQTT/Media Hub URLs, layout, `apps_only_mode`, `form_factor_override`, etc. |
+| `phone_prefs` | `phone_icon_shape`, `phone_themed_icons`, `phone_grid_cols`, `phone_grid_rows`, `phone_auto_dpi_grid`, `phone_dock_slots`, ... |
+| `wallpaper` | `wallpaper_source_mode`, `wallpaper_interval_seconds` |
+| `ota` | `ota_channel`, `ota_check_interval_hours`, `ota_auto_update_policy`, `ota_silent_install`, `ota_notify_mode`, `ota_defer_during_playback` |
+| `dream` | `dream_ken_burns`, `dream_oled_shift`, `dream_layout_mode`, `dream_reddit_subs`, `dream_show_*`, `dream_energy_saver`, `dream_calendar_lookahead_hours` |
+| `cinema` | `cinema_dolby_vision_enabled`, `cinema_hdr_to_sdr`, `cinema_match_frame_rate`, `cinema_match_resolution`, `cinema_audio_passthrough`, `cinema_max_volume`, `cinema_subtitle_scale`, `cinema_shader_preset`, `cinema_ambient_lighting`, `cinema_debug_logging`, `cinema_trailer_backend` |
+| `phone_link` | `phone_link_enabled`, `phone_link_auto_clipboard`, `phone_link_hub_url` |
+| `private_dns` | `pdns_tile_mode` (`OFF_ON`, `OFF_ON_AUTO`, `CYCLE_ALL`) |
+| `appearance` | `selected_theme_id`, `active_profile_id`, `language` (`system`/`en`/`de`), `theme` (`dark`/`light`/`system`) |
 
-# Disable launcher navigation sounds (opt-in) and Android TV system click effects
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd set --es key navigation_sound --es value off
-adb shell settings put system sound_effects_enabled 0
+## Extended `cmd=control` Actions & State Scopes
 
-# Enable Ambilight & check live status
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd set --es key ambilight_enabled --es value true
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd ambilight_status
+- **Telemetry**: `ui.ping_state`, `ui.telemetry.snapshot`, `ui.telemetry.reset` (state scope: `telemetry`)
+- **Plugins**: `plugins.list`, `plugins.set_enabled`, `plugins.set_platform_enabled`, `plugins.configure`, `plugins.reset`, `plugins.uninstall` (state scope: `plugins`)
+- **Notifications & Keys**: `notif_hide.list/add/remove/sweep`, `button_mapper.status/set_enabled/reset`, `pdns.toggle/set_tile_mode`, `aod.toggle`
+- **Wellbeing, Profiles & Wizard**: `eye_care.status/test_break/cinema_pause`, `snooze.list/clear`, `profiles.list/select`, `setup.status/show/step/skip/complete/reset`
+- **Backup**: `config.export_full`, `config.import_full`, `config.backup_now`, `config.backup_status`
 
-# Calibrate segment order, then update layout if needed
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd ambilight_calibrate
-adb shell am broadcast -n de.fabiseitz.launcher/app.flick.tv.FaserfConfigReceiver \
-  -a de.fabiseitz.launcher.CONFIG_CMD --es cmd set --es key ambilight_layout \
-  --es value "start=bottom_left,dir=cw,left=3,top=5,right=3,bottom=0"
-```
+## Multi-Signal Android Phone & TV UI Crawler
 
-## Tuning Keys (`store=tuning`)
+`scripts/android_ui_crawler.py` (and upstream `faserf-ctl crawl`) clicks/activates routes, tabs, settings sections, and unique controls while deduplicating repeated list items.
 
-| Key | Type | Default | Range | Description |
-|---|---|---|---|---|
-| `ambilight_enabled` | bool | `false` | — | Opt-in screen-to-HA ambilight sync |
-| `ambilight_segment_entities` | string | Configurable TV LED segments | — | Comma-separated HA segment entities |
-| `ambilight_parent_entity` | string | `light.tv_backlight` | — | Whole-strip fallback entity when budget is low |
-| `ambilight_whole_entities` | string | `light.floor_lamp` | — | Dominant-color HA lights |
-| `ambilight_layout` | string | `start=bottom_left,dir=cw,left=3,top=5,right=3,bottom=0` | — | Segment-to-edge mapping |
-| `ambilight_min_interval_ms` | int | `4000` | `1000..60000` | Min interval between segment sends |
-| `ambilight_whole_min_interval_ms` | int | `1500` | `500..60000` | Min interval between whole-light sends |
-| `ambilight_delta_e` | float | `12.0` | `1..60` | Color-change ΔE threshold |
-| `ambilight_merge_delta_e` | float | `8.0` | `0..40` | Merge adjacent segments below ΔE |
-| `ambilight_daily_budget` | int | `8000` | `0..100000` | Daily HA segment command cap |
-| `ambilight_capture_fps` | int | `4` | `1..15` | Capture analysis frame rate |
-| `ambilight_smoothing` | float | `0.35` | `0..0.95` | EMA smoothing factor |
-| `ambilight_saturation_boost` | float | `1.15` | `0.5..2.0` | Saturation multiplier |
-| `smart_feed_rotate_seconds` | int | `8` | `0..120` | Hero rotation interval (`0` disables) |
-| `smart_feed_inline_qr` | bool | `true` | — | Show inline QR code inside Smart Feed hero |
-| `ui_text_scale` | float | `1.2` | `0.8..1.6` | Global text scale multiplier |
-| `ui_compact` | bool | `true` | — | Compact layout density |
-
-## Launcher Keys (`store=launcher`)
-
-| Key | Type | Default | Values |
-|---|---|---|---|
-| `navigation_sound` | enum | `off` | `soft`, `system`, `off` |
-| `large_text` | bool | `false` | `true`, `false` |
-| `compact_tiles` | bool | `true` | `true`, `false` |
-| `show_home_assistant` | bool | `true` | `true`, `false` |
-| `show_settings` | bool | `true` | `true`, `false` |
-| `show_wallpaper` | bool | `true` | `true`, `false` |
-| `show_weather` | bool | `true` | `true`, `false` |
-| `clock24` | bool | `true` | `true`, `false` |
-| `show_continue` | bool | `true` | `true`, `false` |
-
-## Ecosystem Keys (`store=ecosystem`)
-
-Run `--es cmd list_settings` for the full live list including `home_row_order`, `hidden_home_rows`, `home_top_spacer_dp`, `idle_fade_seconds`, `apps_only_mode`, `dynamic_color_enabled`, `form_factor_override`, `ai_assistant_provider`, `launcher_tile_hidden`, and HA/MQTT/Media Hub connection keys.
+- **Phone (`--profile phone`)**: taps each unique clickable/checkable node.
+- **TV (`--profile tv`)**: sweeps D-pad to detect `FOCUS_TRAP` and presses `DPAD_CENTER`.
+- **Signals**: `CRASH`, `ANR`, `ERROR_LOG`, `STUB`, `NO_OP`, `FOCUS_TRAP`, plus `EXTERNAL_INTENT` (auto-returns to app).
+- **Destructive phase (`--destructive-phase`)**: snapshots via `export_full_config`, exercises deferred destructive controls last, and restores via `import_full_config` in `finally`.
+- **Allowlist**: `e2e/crawl_allowlist.json`.
+- **CI integration**: `.github/workflows/e2e.yml` invokes `scripts/verify_android_e2e.sh` for both `android-phone-e2e` and `android-tv-e2e` (`smoke` ~90s on PR/main; `exhaustive` ~270s + destructive restore + strict fail on `crash,anr,stub,no_op` on release tags).

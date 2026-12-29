@@ -4,6 +4,10 @@ import app.flick.tv.backup.AutoBackupScheduler
 import app.flick.tv.backup.AutoBackupWorker
 import app.flick.tv.backup.UnifiedLauncherConfigAdapter
 import app.flick.tv.control.AndroidControlBridge
+import app.flick.tv.control.AndroidControlSpecs
+import app.flick.tv.control.AndroidExtendedStoresBridge
+import app.flick.tv.control.ControlTelemetryTracker
+import app.flick.tv.updates.UpdateForegroundCoordinator
 import app.flick.tv.home.SetupStep
 import app.flick.tv.home.parseSetupStep
 
@@ -93,7 +97,22 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                 }
                 "apply_json" -> {
                     val raw = intent.getStringExtra("json").orEmpty()
-                    ConfigCommandRouter.applyJson(adapter, JSONObject(raw))
+                    val obj = JSONObject(raw)
+                    val base = ConfigCommandRouter.applyJson(adapter, obj)
+                    val errors = base.optJSONArray("errors") ?: JSONArray()
+                    val applied = base.optJSONArray("applied") ?: JSONArray()
+                    val remainingErrors = JSONArray()
+                    for (i in 0 until errors.length()) {
+                        val msg = errors.optString(i)
+                        val key = msg.substringBefore(":").trim()
+                        if (msg.endsWith("unknown key") && AndroidExtendedStoresBridge.handlesKey(key)) {
+                            AndroidExtendedStoresBridge.setSetting(context, app, key, obj.opt(key)?.toString().orEmpty()).fold(
+                                onSuccess = { applied.put(key) },
+                                onFailure = { remainingErrors.put("$key: ${it.message}") },
+                            )
+                        } else remainingErrors.put(msg)
+                    }
+                    base.put("applied", applied).put("errors", remainingErrors).put("ok", remainingErrors.length() == 0)
                 }
                 "set" -> {
                     val key = intent.getStringExtra("key").orEmpty()
@@ -124,7 +143,15 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                             JSONObject().put("ok", true).put("store", "phone_prefs").put("key", key)
                                 .put("value", prefs.exportSyncJson().opt(normKey))
                         }
-                        else -> ConfigCommandRouter.set(adapter, key, value)
+                        else -> if (AndroidExtendedStoresBridge.handlesKey(key)) {
+                            AndroidExtendedStoresBridge.setSetting(context, app, key, value).fold(
+                                onSuccess = {
+                                    val st = AndroidExtendedStoresBridge.specFor(key)?.store ?: "extended"
+                                    JSONObject().put("ok", true).put("store", st).put("key", key).put("value", it ?: JSONObject.NULL)
+                                },
+                                onFailure = { JSONObject().put("ok", false).put("error", it.message ?: "Invalid value for $key") },
+                            )
+                        } else ConfigCommandRouter.set(adapter, key, value)
                     }
                 }
                 "wallpaper_status" -> {
@@ -140,10 +167,44 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                     if (normKey in setOf("phone_icon_shape", "phone_themed_icons", "phone_grid_cols", "phone_grid_rows", "phone_auto_dpi_grid", "phone_dock_slots")) {
                         val v = PhoneLauncherPrefsStore.get(context).exportSyncJson().opt(normKey)
                         JSONObject().put("ok", true).put("store", "phone_prefs").put("key", key).put("value", v)
+                    } else if (AndroidExtendedStoresBridge.handlesKey(key)) {
+                        val st = AndroidExtendedStoresBridge.specFor(key)?.store ?: "extended"
+                        JSONObject().put("ok", true).put("store", st).put("key", key)
+                            .put("value", AndroidExtendedStoresBridge.getSetting(context, app, key) ?: JSONObject.NULL)
                     } else ConfigCommandRouter.get(adapter, key)
                 }
-                "reset" -> ConfigCommandRouter.reset(adapter, intent.getStringExtra("key").orEmpty())
-                "list_settings" -> ConfigCommandRouter.listSettings(adapter)
+                "reset" -> {
+                    val key = intent.getStringExtra("key").orEmpty()
+                    if (AndroidExtendedStoresBridge.handlesKey(key)) {
+                        AndroidExtendedStoresBridge.resetSetting(context, app, key).fold(
+                            onSuccess = {
+                                val st = AndroidExtendedStoresBridge.specFor(key)?.store ?: "extended"
+                                JSONObject().put("ok", true).put("store", st).put("key", key).put("value", it ?: JSONObject.NULL)
+                            },
+                            onFailure = { JSONObject().put("ok", false).put("error", it.message ?: "Reset failed for $key") },
+                        )
+                    } else ConfigCommandRouter.reset(adapter, key)
+                }
+                "list_settings" -> {
+                    val base = ConfigCommandRouter.listSettings(adapter)
+                    val merged = base.optJSONArray("settings") ?: JSONArray()
+                    val ext = AndroidExtendedStoresBridge.listSpecsWithValues(context, app)
+                    for (i in 0 until ext.length()) merged.put(ext.get(i))
+                    base.put("settings", merged).put("count", merged.length())
+                }
+                "telemetry_ping" -> ControlTelemetryTracker.pingState(
+                    overlay = host.overlay.value::class.simpleName ?: "None",
+                    tab = host.requestedTab.value?.name ?: "ForYou",
+                    isPhone = !BuildConfig.TV_ONLY && de.faserf.common.DeviceModeHelper.isPhoneMode(context, host.configStore.current.formFactorOverride),
+                    topActivity = UpdateForegroundCoordinator.currentActivity()?.componentName?.className,
+                )
+                "telemetry_snapshot" -> ControlTelemetryTracker.snapshot(
+                    overlay = host.overlay.value::class.simpleName ?: "None",
+                    tab = host.requestedTab.value?.name ?: "ForYou",
+                    isPhone = !BuildConfig.TV_ONLY && de.faserf.common.DeviceModeHelper.isPhoneMode(context, host.configStore.current.formFactorOverride),
+                    topActivity = UpdateForegroundCoordinator.currentActivity()?.componentName?.className,
+                )
+                "telemetry_reset" -> ControlTelemetryTracker.resetBaseline()
                 "dump_config" -> JSONObject().put("ok", true).put("config", host.configStore.redactedSummaryJson())
                 "dump_logs" -> JSONObject().put("ok", true).put("logs", JSONArray(FaserfLogger.snapshotJson(40)))
                 "dump_log_counts" -> JSONObject().put("ok", true).put("counts", FaserfLogger.countsJson())
@@ -183,21 +244,15 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                 }
                 "open_overlay" -> {
                     val target = intent.getStringExtra("target").orEmpty()
-                    when (target) {
-                        "launcher" -> host.openOverlay(EcosystemOverlay.LauncherThreeWay)
-                        "hermes" -> host.openOverlay(EcosystemOverlay.HermesAgent)
-                        "media_hub" -> host.openOverlay(EcosystemOverlay.MediaHub)
-                        "settings" -> host.openOverlay(EcosystemOverlay.LauncherSettings())
-                        "qr_login" -> host.openOverlay(EcosystemOverlay.QrSsoLogin)
-                        "wizard" -> host.openSetupWizard(SetupStep.WELCOME)
-                        "tv_remote" -> host.openOverlay(EcosystemOverlay.TvRemote)
-                        "private_dns", "dns" -> host.openOverlay(EcosystemOverlay.PrivateDns)
-                        "integrations" -> host.openOverlay(EcosystemOverlay.IntegrationsHub)
-                        "tailscale" -> host.openOverlay(EcosystemOverlay.Tailscale)
-                        "dbf" -> host.openOverlay(EcosystemOverlay.DbfDepartures)
-                        else -> host.closeOverlay()
+                    val sub = intent.getStringExtra("sub")
+                    val resolved = AndroidControlSpecs.overlayForRoute(target, sub)
+                    if (resolved != null) {
+                        host.openOverlay(resolved)
+                    } else {
+                        host.closeOverlay()
                     }
                     JSONObject().put("ok", true).put("overlay", target.ifBlank { "none" })
+                        .put("resolved", resolved?.let { it::class.simpleName } ?: "None")
                 }
                 "setup_status" -> {
                     val updatePrefs = de.faserf.updater.UpdatePreferencesStore(context)

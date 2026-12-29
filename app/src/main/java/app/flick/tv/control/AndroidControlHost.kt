@@ -62,4 +62,23 @@ internal interface AndroidControlHost {
     fun readLogs(tail: Int, level: String?): JSONArray
     fun writeControlArtifact(id: String, extension: String, content: String): String
     fun snapshotToFile(id: String, path: String?): JSONObject
+
+    fun handlesExtendedSetting(key: String): Boolean = false
+    fun getExtendedSetting(key: String): Any? = null
+    fun setExtendedSetting(key: String, rawValue: String): Result<Any?> =
+        Result.failure(IllegalArgumentException("Unknown extended setting '$key'"))
+    fun resetExtendedSetting(key: String): Result<Any?> =
+        Result.failure(IllegalArgumentException("Unknown extended setting '$key'"))
+    fun listExtendedSettings(): JSONArray = JSONArray()
+    fun extendedStoreSnapshot(store: String): JSONObject =
+        JSONObject().put("ok", true).put("store", store).put("settings", JSONArray())
+    fun invokeExtendedAction(id: String, args: JSONObject): JSONObject? = null
+    fun uiPingState(): JSONObject = JSONObject()
+        .put("ok", true)
+        .put("eventSeq", ControlTelemetryTracker.currentSeq())
+        .put("overlay", currentOverlayName)
+        .put("tab", currentTabName())
+        .put("isPhone", isPhoneMode)
+    fun uiTelemetrySnapshot(): JSONObject = uiPingState().put("events", JSONArray())
+    fun uiTelemetryReset(): JSONObject = ControlTelemetryTracker.resetBaseline()
 }

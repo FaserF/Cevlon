@@ -129,6 +129,31 @@ class AndroidControlTargetTest {
         override fun readLogs(tail: Int, level: String?) = JSONArray().put(JSONObject().put("msg", "ok"))
         override fun writeControlArtifact(id: String, extension: String, content: String) = "/tmp/$id.$extension"
         override fun snapshotToFile(id: String, path: String?) = JSONObject().put("ok", true).put("path", "/tmp/$id.json")
+
+        val extValues = mutableMapOf<String, Any>("ota_channel" to "stable", "cinema_max_volume" to 150)
+        override fun handlesExtendedSetting(key: String) = AndroidExtendedStoresBridge.handlesKey(key)
+        override fun getExtendedSetting(key: String): Any? = extValues[key] ?: AndroidExtendedStoresBridge.specFor(key)?.defaultValue
+        override fun setExtendedSetting(key: String, rawValue: String): Result<Any?> = runCatching {
+            extValues[key] = rawValue
+            rawValue
+        }
+        override fun resetExtendedSetting(key: String): Result<Any?> = runCatching {
+            val def = AndroidExtendedStoresBridge.specFor(key)?.defaultValue ?: ""
+            extValues[key] = def
+            def
+        }
+        override fun listExtendedSettings(): JSONArray = JSONArray().apply {
+            AndroidExtendedStoresBridge.SPECS.forEach { put(it.toJson(getExtendedSetting(it.key))) }
+        }
+        override fun extendedStoreSnapshot(store: String): JSONObject =
+            JSONObject().put("ok", true).put("store", store).put("settings", listExtendedSettings())
+        override fun invokeExtendedAction(id: String, args: JSONObject): JSONObject? {
+            if (id in setOf("plugins.list", "profiles.list", "setup.status", "eye_care.status", "notif_hide.list", "button_mapper.status")) {
+                actionsInvoked.add(id)
+                return JSONObject().put("ok", true).put("action", id)
+            }
+            return null
+        }
     }
 
     @Test
@@ -212,5 +237,32 @@ class AndroidControlTargetTest {
             file.writeText(manifest.toString(2), Charsets.UTF_8)
             assertNotNull(file.takeIf { it.exists() && it.length() > 0 })
         }
+    }
+
+    @Test
+    fun allRegisteredRoutesResolveAndExtendedStoresAndTelemetryWork() {
+        val host = FakeHost()
+        val dispatcher = ControlDispatcher(AndroidControlTarget(host))
+
+        for (r in AndroidControlSpecs.ROUTES) {
+            if (r.id == "home" || r.id == "phone.home") continue
+            val isTab = AndroidControlSpecs.tabForRoute(r.id) != null
+            val isOverlay = AndroidControlSpecs.overlayForRoute(r.id, r.subRoutes.firstOrNull()) != null
+            assertTrue("Unresolved route '${r.id}'", isTab || isOverlay)
+        }
+
+        assertTrue(dispatcher.dispatch(ControlRequest("e1", "settings.set", JSONObject().put("key", "ota_channel").put("value", "dev"))).ok)
+        assertEquals("dev", host.extValues["ota_channel"])
+        assertTrue(dispatcher.dispatch(ControlRequest("e2", "settings.reset", JSONObject().put("key", "ota_channel"))).ok)
+        assertEquals("stable", host.extValues["ota_channel"])
+
+        val ping = dispatcher.dispatch(ControlRequest("t1", "action", JSONObject().put("id", "ui.ping_state")))
+        assertTrue(ping.ok)
+        val reset = dispatcher.dispatch(ControlRequest("t2", "action", JSONObject().put("id", "ui.telemetry.reset")))
+        assertTrue(reset.ok)
+        assertTrue(dispatcher.dispatch(ControlRequest("p1", "action", JSONObject().put("id", "plugins.list"))).ok)
+        assertTrue(host.actionsInvoked.contains("plugins.list"))
+        assertTrue(dispatcher.dispatch(ControlRequest("st2", "state", JSONObject().put("scope", "telemetry"))).ok)
+        assertTrue(dispatcher.dispatch(ControlRequest("st3", "state", JSONObject().put("scope", "ota"))).ok)
     }
 }

@@ -194,6 +194,19 @@ fi
 # Clean temporary scan XMLs so artifact stays compact.
 rm -f "$OUT_DIR"/*-scan.xml
 
+if [ "${TV_E2E_RUN_CRAWLER:-true}" = "true" ] && [ -f "$(dirname "${BASH_SOURCE[0]}")/android_ui_crawler.py" ]; then
+  echo "[verify-tv] Running TV UI crawler (mode=${E2E_CRAWL_MODE:-smoke})..."
+  python3 "$(dirname "${BASH_SOURCE[0]}")/android_ui_crawler.py" \
+    --serial "$ADB_TARGET" \
+    --package "$PACKAGE_NAME" \
+    --activity "$MAIN_ACTIVITY" \
+    --profile tv \
+    --mode "${E2E_CRAWL_MODE:-smoke}" \
+    --out "$OUT_DIR/crawl" \
+    --junit "$OUT_DIR/tv-crawl-junit.xml" \
+    --allowlist "$(dirname "${BASH_SOURCE[0]}")/../e2e/crawl_allowlist.json" || FAIL_REASONS+=("ui_crawler_failed")
+fi
+
 if [ "${#FAIL_REASONS[@]}" -gt 0 ]; then
   echo "ERROR: TV E2E verification failed: ${FAIL_REASONS[*]}" >&2
   exit 1

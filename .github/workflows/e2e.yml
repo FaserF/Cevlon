@@ -215,6 +215,7 @@ jobs:
       package_name: de.fabiseitz.launcher
       main_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"
+      verify_script: "scripts/verify_android_e2e.sh"
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "phone"
@@ -237,7 +238,7 @@ jobs:
       set_home_launcher: true
       home_activity: de.fabiseitz.launcher/app.flick.tv.MainActivity
       dpad_smoke_keys: "22 20 19 4"
-      verify_script: "scripts/verify_tv_media_e2e.sh"
+      verify_script: "scripts/verify_android_e2e.sh"
       ctl_flows_dir: "e2e/flows/android"
       common_flows_dir: "e2e/flows/common"
       device_profile: "tv"

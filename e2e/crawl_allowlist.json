@@ -1,0 +1,23 @@
+{
+  "description": "Allowlisted benign controls skipped or excluded from NO_OP failure gating during Android Phone & TV UI crawling.",
+  "exact_labels": [
+    "OK",
+    "Version",
+    "Build"
+  ],
+  "label_patterns": [
+    "^v?\\d+\\.\\d+\\.\\d+",
+    "^\\d{1,2}:\\d{2}(\\s*[AP]M)?$",
+    "^Copyright\\b"
+  ],
+  "resource_id_patterns": [
+    "scrollbar",
+    "navigationBarBackground",
+    "statusBarBackground"
+  ],
+  "ignore_classes": [
+    "android.widget.ScrollView",
+    "android.widget.HorizontalScrollView",
+    "androidx.recyclerview.widget.RecyclerView"
+  ]
+}

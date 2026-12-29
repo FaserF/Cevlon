@@ -142,7 +142,9 @@ if command -v faserf-ctl >/dev/null 2>&1 && [ -d "$REPO_ROOT/e2e/flows/android" 
     --out "$OUT_DIR/ctl" --junit "$OUT_DIR/tv-ctl-junit.xml"
 fi
 
-if [ -z "$VERIFY_SCRIPT" ] && [ -f "$REPO_ROOT/scripts/verify_tv_media_e2e.sh" ]; then
+if [ -z "$VERIFY_SCRIPT" ] && [ -f "$REPO_ROOT/scripts/verify_android_e2e.sh" ]; then
+  VERIFY_SCRIPT="$REPO_ROOT/scripts/verify_android_e2e.sh"
+elif [ -z "$VERIFY_SCRIPT" ] && [ -f "$REPO_ROOT/scripts/verify_tv_media_e2e.sh" ]; then
   VERIFY_SCRIPT="$REPO_ROOT/scripts/verify_tv_media_e2e.sh"
 fi
 

@@ -45,7 +45,8 @@ internal class AndroidControlTarget(
         val allSpecs = TuningConfig.SPECS +
             LauncherSettingKeys.SPECS +
             EcosystemConfigKeys.SPECS +
-            AndroidControlSpecs.EXTRA_SETTING_SPECS
+            AndroidControlSpecs.EXTRA_SETTING_SPECS +
+            AndroidExtendedStoresBridge.SPECS
         allSpecs.forEach { s ->
             reg.registerSetting(
                 ControlSettingSpec(
@@ -110,6 +111,7 @@ internal class AndroidControlTarget(
     override fun getSetting(key: String): Any? {
         val norm = normalizeSettingKey(key)
         return when {
+            host.handlesExtendedSetting(norm) -> host.getExtendedSetting(norm)
             norm == "language" -> androidLanguage
             norm == "theme" -> androidTheme
             norm in WALLPAPER_KEYS -> host.getWallpaperSetting(norm)
@@ -126,6 +128,7 @@ internal class AndroidControlTarget(
         val norm = normalizeSettingKey(key)
         val raw = value?.toString().orEmpty()
         return when {
+            host.handlesExtendedSetting(norm) -> host.setExtendedSetting(norm, raw).getOrThrow()
             norm == "language" -> {
                 val next = raw.trim().lowercase().ifBlank { "system" }
                 require(next in setOf("system", "en", "de")) { "Unsupported language '$next'" }
@@ -160,6 +163,10 @@ internal class AndroidControlTarget(
         }
         val norm = normalizeSettingKey(key)
         return when {
+            host.handlesExtendedSetting(norm) -> {
+                val v = host.resetExtendedSetting(norm).getOrThrow()
+                JSONObject().put("ok", true).put("key", norm).put("value", v ?: JSONObject.NULL)
+            }
             norm == "language" -> {
                 androidLanguage = "system"
                 JSONObject().put("ok", true).put("key", norm).put("value", androidLanguage)
@@ -256,7 +263,10 @@ internal class AndroidControlTarget(
         "companion.rotate_pin" -> host.companionRotatePin()
         "debug.hud" -> host.setDebugHud(args.optBoolean("enabled", true))
         "hermes.query" -> host.hermesQuery(args.optString("query"))
-        else -> throw IllegalArgumentException("Unknown action '$id'")
+        "ui.ping_state" -> host.uiPingState()
+        "ui.telemetry.snapshot" -> host.uiTelemetrySnapshot()
+        "ui.telemetry.reset" -> host.uiTelemetryReset()
+        else -> host.invokeExtendedAction(id, args) ?: throw IllegalArgumentException("Unknown action '$id'")
     }
 
     override fun state(scope: String): JSONObject = when (scope.trim().lowercase()) {
@@ -283,9 +293,22 @@ internal class AndroidControlTarget(
         "wallpaper" -> host.wallpaperStatus()
         "mqtt", "ha" -> host.mqttBridgeStatus().put("bridge_ready", true)
         "config", "ecosystem" -> host.configAdapter.ecosystemSummary()
-        "settings" -> ConfigCommandRouter.listSettings(host.configAdapter)
-            .put("language", androidLanguage)
-            .put("theme", androidTheme)
+        "settings" -> ConfigCommandRouter.listSettings(host.configAdapter).apply {
+            val merged = optJSONArray("settings") ?: JSONArray()
+            val ext = host.listExtendedSettings()
+            for (i in 0 until ext.length()) merged.put(ext.get(i))
+            put("settings", merged).put("count", merged.length())
+            put("language", if (host.handlesExtendedSetting("language")) host.getExtendedSetting("language") else androidLanguage)
+            put("theme", if (host.handlesExtendedSetting("theme")) host.getExtendedSetting("theme") else androidTheme)
+        }
+        "telemetry", "ui" -> host.uiTelemetrySnapshot()
+        "plugins" -> host.invokeExtendedAction("plugins.list", JSONObject()) ?: JSONObject().put("ok", false)
+        "ota", "dream", "cinema", "phone_link", "private_dns", "appearance" -> host.extendedStoreSnapshot(scope.trim().lowercase())
+        "profiles" -> host.invokeExtendedAction("profiles.list", JSONObject()) ?: JSONObject().put("ok", false)
+        "setup" -> host.invokeExtendedAction("setup.status", JSONObject()) ?: JSONObject().put("ok", false)
+        "eye_care" -> host.invokeExtendedAction("eye_care.status", JSONObject()) ?: JSONObject().put("ok", false)
+        "button_mapper" -> host.invokeExtendedAction("button_mapper.status", JSONObject()) ?: JSONObject().put("ok", false)
+        "notif_hide" -> host.invokeExtendedAction("notif_hide.list", JSONObject()) ?: JSONObject().put("ok", false)
         "updater", "updates" -> host.updateStatus()
         "ambilight" -> host.ambilightStatus()
         "virtual_apps" -> JSONObject().put("available", true).put("apps", host.listVirtualApps())

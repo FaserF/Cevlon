@@ -31,6 +31,7 @@ import de.faserf.cinema.state.CinemaVaultManager
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.common.TuningConfigStore
+import de.faserf.mediahub.controller.openDeepLinkPreview
 import de.faserf.mediahub.controller.searchCatalog
 import de.faserf.ecosystem.ha.HaLiveStateRepository
 import de.faserf.ecosystem.hermes.HermesDomainClient
@@ -276,7 +277,7 @@ class FaserfEcosystemHost(internal val context: Context) {
     val setupWizardStep: StateFlow<app.flick.tv.home.SetupStep> = _setupWizardStep.asStateFlow()
     private val _requestedTab = MutableStateFlow<app.flick.tv.home.LauncherTab?>(null)
     val requestedTab: StateFlow<app.flick.tv.home.LauncherTab?> = _requestedTab.asStateFlow()
-    fun requestTab(tab: app.flick.tv.home.LauncherTab) { _requestedTab.value = tab }
+    fun requestTab(tab: app.flick.tv.home.LauncherTab) { _requestedTab.value = tab; app.flick.tv.control.ControlTelemetryTracker.record("tab", tab.name) }
     fun clearRequestedTab() { _requestedTab.value = null }
 
     fun setSetupWizardStep(step: app.flick.tv.home.SetupStep) {
@@ -364,12 +365,7 @@ class FaserfEcosystemHost(internal val context: Context) {
 
     fun openOverlay(target: EcosystemOverlay, standalone: Boolean = launchedStandalone, pushToBackStack: Boolean = false) {
         val isTv = BuildConfig.TV_ONLY || !de.faserf.common.DeviceModeHelper.isPhoneMode(context, configStore.current.formFactorOverride)
-        val shouldUseStandalone = de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(
-            isTv = isTv,
-            tvStandaloneEnabled = configStore.current.tvStandaloneVirtualAppsEnabled,
-            isFromSystemEntry = standalone,
-        )
-        if (shouldUseStandalone) {
+        if (de.faserf.virtualapps.VirtualAppTaskLauncher.shouldLaunchStandaloneTask(isTv, configStore.current.tvStandaloneVirtualAppsEnabled, standalone)) {
             val spec = VirtualAppOverlayCodec.toLaunchSpec(target)
             if (spec != null && VirtualAppHostActivity.launch(context, spec.surfaceId, spec.sectionId, extras = spec.extras.takeIf { it.isNotEmpty() }?.let { spec.toBundle() })) {
                 universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
@@ -386,20 +382,29 @@ class FaserfEcosystemHost(internal val context: Context) {
         launchedStandalone = standalone
         _previousOverlay.value = overlayBackStack.lastOrNull() ?: EcosystemOverlay.None
         _overlay.value = target
+        app.flick.tv.control.ControlTelemetryTracker.record("overlay_open", target::class.simpleName.orEmpty())
         universalHandoff.reportActiveContext(target::class.simpleName.orEmpty(), target::class.simpleName.orEmpty())
     }
 
     fun closeOverlay() {
         if (shortsInitializedFlag) shortsHubController.pauseActivePlayback()
-        _overlay.value = overlayBackStack.removeLastOrNull() ?: EcosystemOverlay.None
-        _previousOverlay.value = overlayBackStack.lastOrNull() ?: EcosystemOverlay.None
+        val next = overlayBackStack.removeLastOrNull() ?: EcosystemOverlay.None
+        _overlay.value = next; _previousOverlay.value = overlayBackStack.lastOrNull() ?: EcosystemOverlay.None
+        app.flick.tv.control.ControlTelemetryTracker.record("overlay_close", next::class.simpleName.orEmpty())
     }
 
     fun openMusicWithPayload(trackIdOrQuery: String, standalone: Boolean = launchedStandalone) {
         val clean = trackIdOrQuery.trim()
         if (clean.isNotBlank()) {
             playbackController.connect()
-            playbackController.searchCatalog(clean)
+            if (clean == "action:recognize") {
+                playbackController.searchCatalog(clean)
+            } else if (de.faserf.mediahub.deeplink.MusicDeepLinkParser.isSupportedMusicUrl(clean)) {
+                // Always show resolved preview sheet without auto-starting audio (A2)
+                playbackController.openDeepLinkPreview(clean)
+            } else {
+                playbackController.searchCatalog(clean)
+            }
         }
         openOverlay(EcosystemOverlay.Music, standalone)
     }
