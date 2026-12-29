@@ -190,8 +190,10 @@ internal fun LivePhoneSmartWidgetContent(
                         walkMinutes = walkMin,
                     )
                 }
-                val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
-                val fresh = loadDbfWidgetBoard(baseUrl, customStation, walkMin, german)
+                val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/')
+                val fresh = if (baseUrl.isNotBlank()) {
+                    loadDbfWidgetBoard(baseUrl, customStation, walkMin, german, eco.dbfDataSource)
+                } else null
                 if (fresh != null) {
                     withContext(Dispatchers.IO) {
                         WidgetStructuredPersistence.saveTransit(context, customStation, fresh.displayDepartures)

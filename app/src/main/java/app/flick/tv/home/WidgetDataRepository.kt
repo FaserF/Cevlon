@@ -99,8 +99,10 @@ internal object WidgetDataRepository {
                     .firstOrNull()
                 val station = stationEntry?.name.orEmpty()
                 val walkMinutes = stationEntry?.walkMinutes ?: ecoCfg.dbfWalkTimeMinutes
-                val baseUrl = ecoCfg.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
-                val freshDbf = if (station.isNotBlank()) loadDbfWidgetBoard(baseUrl, station, walkMinutes, german) else null
+                val baseUrl = ecoCfg.dbfBaseUrl.trim().trimEnd('/')
+                val freshDbf = if (station.isNotBlank() && baseUrl.isNotBlank()) {
+                    loadDbfWidgetBoard(baseUrl, station, walkMinutes, german, ecoCfg.dbfDataSource)
+                } else null
 
                 val merged = LinkedHashMap(_state.value.snapshots)
                 merged.putAll(cleanedSnapshots)

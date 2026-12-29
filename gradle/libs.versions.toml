@@ -194,6 +194,7 @@ faserf-video-engine = { module = "de.faserf:video-engine", version.ref = "faserf
 faserf-virtual-apps-core = { module = "de.faserf:virtual-apps-core", version.ref = "faserfRepoTemplate" }
 faserf-virtual-apps-model = { module = "de.faserf:virtual-apps-model", version.ref = "faserfRepoTemplate" }
 faserf-wallpaper-style-core = { module = "de.faserf:wallpaper-style-core", version.ref = "faserfRepoTemplate" }
+faserf-transit-core = { module = "de.faserf:transit-core", version.ref = "faserfRepoTemplate" }
 faserf-weather-core = { module = "de.faserf:weather-core", version.ref = "faserfRepoTemplate" }
 faserf-widget-glance = { module = "de.faserf:widget-glance", version.ref = "faserfRepoTemplate" }
 faserf-widget-ui = { module = "de.faserf:widget-ui", version.ref = "faserfRepoTemplate" }

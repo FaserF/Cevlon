@@ -33,7 +33,10 @@ object IntegrationsRegistryFactory {
             haTokenProvider = { cfgProvider().haToken },
         )
         val dnsCtrl = runCatching { PrivateDnsController.create(context) }.getOrNull()
-        val dbfClient = DbfApiClient(baseUrlProvider = { cfgProvider().dbfBaseUrl })
+        val dbfClient = DbfApiClient(
+            baseUrlProvider = { cfgProvider().dbfBaseUrl },
+            dataSourceProvider = { cfgProvider().dbfDataSource },
+        )
         val paperlessClient = PaperlessClient({ cfgProvider().paperlessUrl }, { cfgProvider().paperlessToken })
         val tailscaleApi = TailscaleApiClient({ cfgProvider().tailscaleApiUrl }, { cfgProvider().tailscaleApiKey })
         val tailscaleMonitor = TailscaleMonitor(context)

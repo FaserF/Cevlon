@@ -43,7 +43,8 @@ import kotlinx.coroutines.launch
 class VirtualAppHostActivity : ComponentActivity() {
     private var currentSurfaceId by mutableStateOf(VirtualAppRegistry.CORE_SETTINGS)
     private var currentSectionId by mutableStateOf<String?>(null)
-    private var currentIntentState by mutableStateOf<Intent?>(null)
+    private var currentExtras by mutableStateOf<Bundle?>(null)
+    private var launchNonce by mutableStateOf(0)
     private var showSubAppInfo by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +62,9 @@ class VirtualAppHostActivity : ComponentActivity() {
             ?: resolveSurfaceId(intent)
         val initialSection = VirtualAppTaskLauncher.restoreSectionId(savedInstanceState)
             ?: intent?.getStringExtra(EXTRA_SECTION)
-        applyActiveSurface(initialSurface, initialSection, intent)
+        val initialExtras = savedInstanceState?.getBundle(STATE_EXTRAS)?.let { Bundle(it) }
+            ?: intent?.extras?.let { Bundle(it) }
+        applyActiveSurface(initialSurface, initialSection, initialExtras)
 
         val app = application as FlickApplication
         val ecosystem = app.ecosystem
@@ -80,8 +83,8 @@ class VirtualAppHostActivity : ComponentActivity() {
             val scaledDensity = remember(baseDensity, tuning.uiTextScale) {
                 Density(baseDensity.density, baseDensity.fontScale * tuning.uiTextScale.coerceIn(0.8f, 1.6f))
             }
-            val activeOverlay = remember(currentSurfaceId, currentSectionId, currentIntentState) {
-                overlayForSurface(currentSurfaceId, currentSectionId, currentIntentState)
+            val activeOverlay = remember(currentSurfaceId, currentSectionId, currentExtras, launchNonce) {
+                VirtualAppOverlayCodec.overlayForSurface(currentSurfaceId, currentSectionId, currentExtras)
             }
             val isTv = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this@VirtualAppHostActivity)
 
@@ -169,19 +172,22 @@ class VirtualAppHostActivity : ComponentActivity() {
         setIntent(intent)
         val surfaceId = resolveSurfaceId(intent)
         val sectionId = intent.getStringExtra(EXTRA_SECTION)
-        applyActiveSurface(surfaceId, sectionId, intent)
+        val extras = intent.extras?.let { Bundle(it) }
+        applyActiveSurface(surfaceId, sectionId, extras)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         VirtualAppTaskLauncher.saveState(outState, currentSurfaceId, currentSectionId)
+        currentExtras?.let { outState.putBundle(STATE_EXTRAS, Bundle(it)) }
     }
 
-    private fun applyActiveSurface(surfaceId: String, sectionId: String?, targetIntent: Intent?) {
+    private fun applyActiveSurface(surfaceId: String, sectionId: String?, extras: Bundle?) {
         val canonicalId = VirtualAppRegistry.findById(surfaceId)?.id ?: surfaceId
         currentSurfaceId = surfaceId
         currentSectionId = sectionId
-        currentIntentState = targetIntent
+        currentExtras = extras
+        launchNonce += 1
         LauncherAppFunctionsBridge.setLocusContext(this, "locus:vapp_$canonicalId")
         VirtualAppNotificationRegistry.clearBadge(canonicalId)
         Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
@@ -212,6 +218,7 @@ class VirtualAppHostActivity : ComponentActivity() {
             "issue_reporter", "diagnostics" -> "Issue Reporter"
             "nexscore" -> "NexScore"
             "switchcraft" -> "SwitchCraft"
+            "transit", "dbf", "dbf_transit", "dbf-transit", "bahnvorhersage" -> "Transit"
             else -> manifest?.title ?: getString(R.string.app_name)
         }
         val iconRes = AliasIconManager.iconResFor(rawId)
@@ -229,6 +236,7 @@ class VirtualAppHostActivity : ComponentActivity() {
         const val SCHEME = VirtualAppTaskLauncher.SCHEME
         const val EXTRA_SURFACE = VirtualAppTaskLauncher.EXTRA_SURFACE
         const val EXTRA_SECTION = VirtualAppTaskLauncher.EXTRA_SECTION
+        private const val STATE_EXTRAS = "vapp_state_extras"
 
         /**
          * Launches any Virtual App surface as its own deduplicated document task in Android Recents.
@@ -237,56 +245,15 @@ class VirtualAppHostActivity : ComponentActivity() {
             context: Context,
             surfaceId: String,
             sectionId: String? = null,
+            extras: Bundle? = null,
             preferFreeform: Boolean = false,
         ): Boolean = VirtualAppTaskLauncher.launch(
             context = context,
             hostActivityClass = VirtualAppHostActivity::class.java,
             surfaceId = surfaceId,
             sectionId = sectionId,
+            extras = extras,
             preferFreeform = preferFreeform,
         )
-
-        private fun overlayForSurface(
-            rawId: String,
-            sectionId: String?,
-            intent: Intent?,
-        ): EcosystemOverlay = when (rawId.lowercase()) {
-            VirtualAppRegistry.CORE_MUSIC -> EcosystemOverlay.Music
-            VirtualAppRegistry.CORE_SHORTS, "shorts", "shorts_hub", "reels" -> EcosystemOverlay.Shorts()
-            VirtualAppRegistry.CORE_MEDIA -> EcosystemOverlay.Media()
-            VirtualAppRegistry.CORE_CINEMA, "media_hub", "mediahub" -> EcosystemOverlay.Media(initialTab = "cinema")
-            VirtualAppRegistry.CORE_VIDEO, "video" -> EcosystemOverlay.Media(initialTab = "videos")
-            VirtualAppRegistry.CORE_TV_REMOTE, "remote" -> EcosystemOverlay.TvRemote
-            "pc-remote", "pc_remote", "pcremote", "windows-remote", "windows_remote" -> EcosystemOverlay.PcRemote(
-                host = intent?.getStringExtra("host"),
-            )
-            VirtualAppRegistry.CORE_HERMES -> EcosystemOverlay.HermesAgent
-            VirtualAppRegistry.CORE_SETTINGS, "central_settings", "launcher_settings" ->
-                EcosystemOverlay.LauncherSettings(sectionId ?: intent?.getStringExtra(EXTRA_SECTION))
-            "store", "plugins", "plugin_store", "integrations" -> EcosystemOverlay.StoreAndPlugins()
-            "streaming_hub", "streaming" -> EcosystemOverlay.Media(initialTab = "discover")
-            "messaging_hub", "messaging", "messages" -> EcosystemOverlay.MessagingHub()
-            "google_home", "googlehome" -> EcosystemOverlay.GoogleHome()
-            VirtualAppRegistry.CORE_VIRTUAL_ANDROID, "virtual-android", "cloud_android", "cloud-android" ->
-                EcosystemOverlay.VirtualAndroid(
-                    initialPackage = intent?.getStringExtra("pkg"),
-                    initialTab = intent?.getStringExtra("tab"),
-                )
-            "agents", "agy", "antigravity", "agy_headless", "coding_fleet" -> EcosystemOverlay.Agents()
-            "notification_blocker", "notif_blocker" -> EcosystemOverlay.NotificationBlocker
-            "ai_notifications", "ai-notifications", "notif_hub", "notification_hub" -> EcosystemOverlay.AiNotificationHub()
-            "private_dns", "privatedns", "dns" -> EcosystemOverlay.PrivateDns
-            "issue_reporter", "diagnostics" -> EcosystemOverlay.IssueReporter
-            "updates", "fleet_updates", "self-update", "self_update" -> EcosystemOverlay.Updates
-            "nexscore" -> EcosystemOverlay.NexScore(
-                initialGameId = intent?.getStringExtra("game"),
-                initialRoomCode = intent?.getStringExtra("room"),
-            )
-            "switchcraft" -> EcosystemOverlay.SwitchCraft(
-                initialQuery = intent?.getStringExtra("q"),
-                initialRoute = intent?.getStringExtra("route"),
-            )
-            else -> EcosystemOverlay.VirtualApp(rawId)
-        }
     }
 }

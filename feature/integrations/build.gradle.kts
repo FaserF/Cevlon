@@ -8,6 +8,7 @@ android {
 dependencies {
     api(libs.faserf.common)
     api(libs.faserf.integration.core)
+    api(libs.faserf.transit.core)
     api(libs.faserf.integration.android.ui)
     api(libs.faserf.privatedns.core)
     implementation(libs.faserf.compose.designsystem)

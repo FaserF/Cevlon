@@ -32,6 +32,12 @@ sealed interface EcosystemOverlay {
     data object IntegrationsHub : EcosystemOverlay
     data object Tailscale : EcosystemOverlay
     data object DbfDepartures : EcosystemOverlay
+    data class Transit(
+        val initialTab: String? = null,
+        val initialStation: String? = null,
+        val initialFrom: String? = null,
+        val initialTo: String? = null,
+    ) : EcosystemOverlay
     data object NotificationBlocker : EcosystemOverlay
     data class AiNotificationHub(val initialClusterKey: String? = null) : EcosystemOverlay
     data object RoutineStudio : EcosystemOverlay

@@ -186,7 +186,7 @@ object LauncherUniversalSearchFactory {
                         put(de.faserf.integration.IntegrationId.PAPERLESS_NGX, de.faserf.integration.IntegrationEndpointConfig(cfg.paperlessUrl, cfg.paperlessToken))
                         put(de.faserf.integration.IntegrationId.SEERR, de.faserf.integration.IntegrationEndpointConfig(cfg.seerrUrl, cfg.seerrApiKey))
                         put(de.faserf.integration.IntegrationId.JELLYFIN, de.faserf.integration.IntegrationEndpointConfig(cfg.jellyfinUrl, cfg.jellyfinApiKey))
-                        put(de.faserf.integration.IntegrationId.DBF, de.faserf.integration.IntegrationEndpointConfig(cfg.dbfBaseUrl))
+                        put(de.faserf.integration.IntegrationId.DBF, de.faserf.integration.IntegrationEndpointConfig(cfg.dbfBaseUrl.ifBlank { cfg.bahnvorhersageBaseUrl }))
                         put(de.faserf.integration.IntegrationId.VIRTUAL_ANDROID, de.faserf.integration.IntegrationEndpointConfig(cfg.virtualAndroidUrl, cfg.virtualAndroidApiToken))
                     }
                     de.faserf.integration.UnifiedIntegrationsFactory.buildRegistry(

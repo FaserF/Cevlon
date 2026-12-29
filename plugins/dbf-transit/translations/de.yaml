@@ -1,10 +1,19 @@
 configuration:
   enabled:
     name: DBF-Abfahrten aktivieren
-    description: Konfiguriere DBF-Abfahrten aktivieren für DBF-Abfahrten.
+    description: Live-Abfahrtstafeln und GPS-Haltestellenerkennung aktivieren.
   api_base_url:
-    name: ÖPNV-API-URL
-    description: Konfiguriere ÖPNV-API-URL für DBF-Abfahrten.
+    name: Selbstgehostete DBF-Server-URL
+    description: Erforderliche Basis-URL deines eigenen DBF-Servers (kein automatischer Public-Fallback).
+  data_source:
+    name: Datenquelle
+    description: „auto“ für IRIS mit Kandidaten-Auflösung oder z. B. efa=MVV / hafas=BVG.
   favorite_stations:
     name: Favorisierte Stationen
-    description: Konfiguriere Favorisierte Stationen für DBF-Abfahrten.
+    description: Kommagetrennte Stationsnamen (optional mit :Gehzeit-Suffix).
+  walk_time_minutes:
+    name: Standard-Gehzeit (min)
+    description: Standard-Fußweg zum Bahnhof für Aufbruch-Hinweise.
+  auto_location_enabled:
+    name: Nächste Station automatisch erkennen
+    description: Nutzt Geräte-GPS über POST /_geolocation für die nächste Haltestelle.

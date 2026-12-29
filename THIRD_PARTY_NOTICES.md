@@ -132,3 +132,17 @@ SmartHome Launcher is licensed under the **GNU General Public License v3.0 only 
 - **Commit SHA:** 6e0e1de633eec601fb527aadb602abe3bc817541
 
 The Cevlon TV theme and overlay for uLaunch are built on top of XorTroll/uLaunch and are licensed under GPL-2.0.
+
+## Public Transit Integrations & Credits
+
+- **DBF / DB-Infoscreen (`db-fakedisplay`)** by **Daniel Friesel (derf)** —
+  [finalrewind.org/projects/db-fakedisplay](https://finalrewind.org/projects/db-fakedisplay/) ·
+  [dbf.finalrewind.org](https://dbf.finalrewind.org).
+  Provides departure-board JSON schemas, IRIS/EFA/HAFAS adapters, and station geolocation endpoints used by the self-hosted `dbf-transit` plugin.
+- **Bahn-Vorhersage** —
+  [bahnvorhersage.de](https://bahnvorhersage.de) ·
+  [gitlab.com/bahnvorhersage](https://gitlab.com/bahnvorhersage).
+  Provides the open-source routing/ML architecture, delay probability distributions, and transfer reliability scores used by the self-hosted `bahnvorhersage` plugin.
+- **ha-db_infoscreen** — [faserf.github.io/ha-db_infoscreen](https://faserf.github.io/ha-db_infoscreen/).
+  Home Assistant transit integration patterns and EFA/IRIS station handling.
+- **Google Maps** — Transit and walking directions deep-links are opened externally in Google Maps when explicitly tapped by the user.

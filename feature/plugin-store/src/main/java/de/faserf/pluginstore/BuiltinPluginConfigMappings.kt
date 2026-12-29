@@ -37,6 +37,7 @@ object BuiltinPluginConfigMappings {
     const val SLUG_SHIELDDNS = "shielddns"
     const val SLUG_AEGISBOT = "aegisbot"
     const val SLUG_DBF_TRANSIT = "dbf-transit"
+    const val SLUG_BAHNVORHERSAGE = "bahnvorhersage"
     const val SLUG_FINANCE_HUB = "finance-hub"
     const val SLUG_OPENWRT = "openwrt"
     const val SLUG_MORPHE = "morphe"
@@ -126,7 +127,8 @@ object BuiltinPluginConfigMappings {
         OfficialPluginFallback(SLUG_PAPERLESS, "Paperless-ngx", PluginKind.INTERFACE, "productivity", PHONE_WIN_WEB),
         OfficialPluginFallback(SLUG_SHIELDDNS, "ShieldDNS", PluginKind.INTERFACE, "connectivity"),
         OfficialPluginFallback(SLUG_AEGISBOT, "AegisBot", PluginKind.INTERFACE, "automation", PHONE_WIN_WEB),
-        OfficialPluginFallback(SLUG_DBF_TRANSIT, "DBF Transit", PluginKind.INTERFACE, "utilities"),
+        OfficialPluginFallback(SLUG_DBF_TRANSIT, "DBF Transit", PluginKind.HYBRID, "utilities", virtualAppId = "transit"),
+        OfficialPluginFallback(SLUG_BAHNVORHERSAGE, "Bahn-Vorhersage", PluginKind.HYBRID, "utilities", virtualAppId = "transit"),
         OfficialPluginFallback(SLUG_FINANCE_HUB, "Finance Hub", PluginKind.INTERFACE, "finance", PHONE_WIN_WEB, virtualAppId = "finance"),
         OfficialPluginFallback(SLUG_OPENWRT, "OpenWrt & WoL", PluginKind.INTERFACE, "connectivity"),
         OfficialPluginFallback(SLUG_MORPHE, "Morphe", PluginKind.INTERFACE, "media", TV_PHONE),
@@ -287,8 +289,17 @@ object BuiltinPluginConfigMappings {
                 aegisBotToken = secrets["api_token"] ?: current.aegisBotToken,
             )
             SLUG_DBF_TRANSIT -> current.copy(
-                dbfBaseUrl = cleanUrl(options["base_url"]) ?: current.dbfBaseUrl,
+                dbfBaseUrl = cleanUrl(options["api_base_url"] ?: options["base_url"]) ?: current.dbfBaseUrl,
+                dbfDataSource = cleanStr(options["data_source"]) ?: current.dbfDataSource,
                 dbfFavoriteStations = cleanStr(options["favorite_stations"]) ?: current.dbfFavoriteStations,
+                dbfWalkTimeMinutes = (options["walk_time_minutes"] as? Number)?.toInt()?.coerceIn(1, 45)
+                    ?: current.dbfWalkTimeMinutes,
+                dbfAutoLocationEnabled = (options["auto_location_enabled"] as? Boolean)
+                    ?: current.dbfAutoLocationEnabled,
+            )
+            SLUG_BAHNVORHERSAGE -> current.copy(
+                bahnvorhersageBaseUrl = cleanUrl(options["api_base_url"] ?: options["base_url"])
+                    ?: current.bahnvorhersageBaseUrl,
             )
             SLUG_OPENWRT -> current.copy(
                 wolMac = cleanStr(options["wol_mac"]) ?: current.wolMac,
@@ -389,8 +400,14 @@ object BuiltinPluginConfigMappings {
         SLUG_AEGISBOT -> mapOf("server_url" to runtime.aegisBotUrl) to
             mapOf("api_token" to runtime.aegisBotToken.ifBlank { null })
         SLUG_DBF_TRANSIT -> mapOf(
-            "base_url" to runtime.dbfBaseUrl,
+            "api_base_url" to runtime.dbfBaseUrl,
+            "data_source" to runtime.dbfDataSource,
             "favorite_stations" to runtime.dbfFavoriteStations,
+            "walk_time_minutes" to runtime.dbfWalkTimeMinutes,
+            "auto_location_enabled" to runtime.dbfAutoLocationEnabled,
+        ) to emptyMap()
+        SLUG_BAHNVORHERSAGE -> mapOf(
+            "api_base_url" to runtime.bahnvorhersageBaseUrl,
         ) to emptyMap()
         SLUG_OPENWRT -> mapOf("wol_mac" to runtime.wolMac) to emptyMap()
         SLUG_OMNIROUTE -> mapOf(
@@ -427,6 +444,8 @@ object BuiltinPluginConfigMappings {
             SLUG_PAPERLESS -> configured(runtime.paperlessUrl.isNotBlank(), "Paperless configured", "Paperless URL not configured")
             SLUG_SHIELDDNS -> configured(runtime.shieldDnsUrl.isNotBlank() || runtime.shieldDnsDotHost.isNotBlank(), "ShieldDNS configured", "ShieldDNS not configured")
             SLUG_AEGISBOT -> configured(runtime.aegisBotUrl.isNotBlank(), "AegisBot configured", "AegisBot not configured")
+            SLUG_DBF_TRANSIT -> configured(runtime.dbfBaseUrl.isNotBlank(), "Self-hosted DBF server configured", "Configure self-hosted DBF server URL")
+            SLUG_BAHNVORHERSAGE -> configured(runtime.bahnvorhersageBaseUrl.isNotBlank(), "Bahn-Vorhersage server configured", "Configure self-hosted Bahn-Vorhersage URL")
             SLUG_OMNIROUTE -> configured(runtime.omniRouteUrl.isNotBlank(), "OmniRoute configured", "OmniRoute URL not configured")
             SLUG_VIRTUAL_ANDROID -> configured(runtime.virtualAndroidUrl.isNotBlank(), "Cloud Phone configured", "Cloud Phone URL not configured")
             SLUG_OMNIDESK_PERIPHERALS -> PluginHealthStatus.HEALTHY to "Windows Desktop plugin"

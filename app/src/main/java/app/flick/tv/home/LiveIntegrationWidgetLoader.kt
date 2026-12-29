@@ -378,48 +378,47 @@ internal suspend fun loadDbfWidgetBoard(
     station: String,
     walkMinutes: Int,
     german: Boolean,
+    dataSource: String = "auto",
 ): DbfWidgetState? = withContext(Dispatchers.IO) {
-    if (station.isBlank()) return@withContext null
+    val cleanBase = baseUrl.trim().trimEnd('/')
+    if (cleanBase.isBlank() || station.isBlank()) return@withContext null
     runCatching {
-        val encoded = URLEncoder.encode(station, StandardCharsets.UTF_8.name()).replace("+", "%20")
-        val req = Request.Builder()
-            .url("$baseUrl/$encoded.json")
-            .header("Accept", "application/json")
-            .build()
-        liveWidgetHttpClient.newCall(req).execute().use { resp ->
-            if (!resp.isSuccessful) return@use null
-            val raw = normalizeDbfCancelFlags(resp.body?.string().orEmpty())
-            val board = TransitDepartureFormatter.parseDbfJson(station, raw, limit = 8)
-                .takeIf { it.departures.isNotEmpty() } ?: return@use null
-            val groups = TransitLocationResolver.groupByDirection(board.departures, german)
-            val reachableByDir = groups.mapNotNull { group ->
-                group.departures.firstOrNull { dep ->
-                    val reach = TransitLocationResolver.computeWalkAdvice(dep, walkMinutes, german).reachability
-                    reach != TransitReachability.UNREACHABLE
-                }
-            }.take(3)
-            val display = reachableByDir.ifEmpty { board.departures.take(3) }
-            DbfWidgetState(board = board, displayDepartures = display, walkMinutes = walkMinutes)
-        }
-    }.getOrNull()
-}
-
-private fun normalizeDbfCancelFlags(json: String): String {
-    if (!json.contains("\"isCancelled\"") && !json.contains("\"cancelled\"")) return json
-    return runCatching {
-        val normalize: (JSONArray) -> Unit = { arr ->
-            for (i in 0 until arr.length()) {
-                val obj = arr.optJSONObject(i) ?: continue
-                for (k in arrayOf("isCancelled", "cancelled")) {
-                    val v = obj.opt(k)
-                    if (v is Number) obj.put(k, v.toInt() == 1)
-                }
+        val board = de.faserf.transit.DbfTransitClient(
+            baseUrlProvider = { cleanBase },
+            defaultDataSourceProvider = { dataSource.ifBlank { "auto" } },
+        ).fetchDepartures(station, limit = 8).getOrNull()
+            ?.takeIf { it.departures.isNotEmpty() } ?: return@use null
+        val legacyBoard = de.faserf.integration.transit.TransitStationBoard(
+            station = board.station,
+            departures = board.departures.map { dep ->
+                TransitDeparture(
+                    train = dep.train,
+                    destination = dep.destination,
+                    platform = dep.platform,
+                    scheduledPlatform = dep.scheduledPlatform,
+                    scheduledDeparture = dep.scheduledDeparture,
+                    scheduledArrival = dep.scheduledArrival,
+                    delayDepartureMinutes = dep.delayDepartureMinutes,
+                    delayArrivalMinutes = dep.delayArrivalMinutes,
+                    minutesUntilDeparture = dep.minutesUntilDeparture,
+                    isCancelled = dep.isCancelled,
+                    via = dep.via,
+                    messages = dep.messages,
+                    occupancy = dep.occupancy,
+                )
+            },
+            fetchedAtMs = board.fetchedAtMs,
+        )
+        val groups = TransitLocationResolver.groupByDirection(legacyBoard.departures, german)
+        val reachableByDir = groups.mapNotNull { group ->
+            group.departures.firstOrNull { dep ->
+                val reach = TransitLocationResolver.computeWalkAdvice(dep, walkMinutes, german).reachability
+                reach != TransitReachability.UNREACHABLE
             }
-        }
-        val trimmed = json.trim()
-        if (trimmed.startsWith("[")) JSONArray(trimmed).also(normalize).toString()
-        else JSONObject(trimmed).also { it.optJSONArray("departures")?.let(normalize) }.toString()
-    }.getOrDefault(json)
+        }.take(3)
+        val display = reachableByDir.ifEmpty { legacyBoard.departures.take(3) }
+        DbfWidgetState(board = legacyBoard, displayDepartures = display, walkMinutes = walkMinutes)
+    }.getOrNull()
 }
 
 internal fun widgetFallbackTitle(id: SmartWidgetId, german: Boolean = false): String = when (id) {

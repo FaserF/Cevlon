@@ -1,0 +1,55 @@
+slug: bahnvorhersage
+name: Bahn-Vorhersage
+version: "1.0.0"
+schema_version: "2.1"
+author: FaserF
+description: "Self-hosted Bahn-Vorhersage A-to-B journey planner with ML transfer reliability scores and delay probability distributions inside the unified Transit Virtual App."
+url: "https://github.com/FaserF/Cevlon/tree/main/plugins/bahnvorhersage"
+kind: hybrid
+category: utilities
+virtual_app_id: transit
+integration_type: service
+iot_class: local_polling
+quality_scale: gold
+builtin: true
+default_enabled: true
+core_protected: false
+removable: true
+availability: default_on
+engine: "native:bahnvorhersage"
+platforms:
+  - android_tv
+  - android_phone
+  - windows
+  - web
+facets:
+  - virtual_app
+  - connector_interface
+  - search_provider
+capabilities:
+  - virtual_app
+  - connector_interface
+  - search_provider
+  - settings_panel
+permissions:
+  - network
+allowed_domains: []
+entities:
+  - "binary_sensor.bahnvorhersage_connected: Reachability status of the configured Bahn-Vorhersage server"
+actions:
+  bahnvorhersage.refresh_stations: Refresh cached station directory for A-to-B search
+events:
+  - cevlon.bahnvorhersage_status_changed
+options:
+  enabled: true
+  api_base_url: ""
+  only_regional: false
+  bike_carriage: false
+  min_transfer_minutes: 0
+schema:
+  enabled: bool
+  api_base_url: url
+  only_regional: bool
+  bike_carriage: bool
+  min_transfer_minutes: "int(0,60)"
+secrets: []

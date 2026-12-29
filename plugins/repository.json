@@ -759,12 +759,13 @@
     {
       "slug": "dbf-transit",
       "name": "DBF Transit",
-      "version": "1.0.0",
-      "description": "Live public transit departure boards, favorite station shelves, and Glance widget provider.",
+      "version": "2.0.0",
+      "description": "Self-hosted DBF live departure boards, GPS nearby station discovery, platform alerts, and unified Transit Virtual App provider.",
       "path": "dbf-transit",
       "engine": "native:dbf-transit",
-      "kind": "interface",
+      "kind": "hybrid",
       "category": "utilities",
+      "virtual_app_id": "transit",
       "platforms": [
         "android_tv",
         "android_phone",
@@ -772,8 +773,10 @@
         "web"
       ],
       "facets": [
+        "virtual_app",
         "connector_interface",
-        "home_shelves"
+        "home_shelves",
+        "search_provider"
       ],
       "builtin": true,
       "default_enabled": true,
@@ -782,7 +785,40 @@
       "channel": "stable",
       "availability": "default_on",
       "integration_type": "service",
-      "iot_class": "cloud_polling",
+      "iot_class": "local_polling",
+      "quality_scale": "gold",
+      "quality_score": 96,
+      "computed_quality_scale": "platinum"
+    },
+    {
+      "slug": "bahnvorhersage",
+      "name": "Bahn-Vorhersage",
+      "version": "1.0.0",
+      "description": "Self-hosted Bahn-Vorhersage A-to-B journey planner with ML transfer reliability scores and delay probability distributions inside the unified Transit Virtual App.",
+      "path": "bahnvorhersage",
+      "engine": "native:bahnvorhersage",
+      "kind": "hybrid",
+      "category": "utilities",
+      "virtual_app_id": "transit",
+      "platforms": [
+        "android_tv",
+        "android_phone",
+        "windows",
+        "web"
+      ],
+      "facets": [
+        "virtual_app",
+        "connector_interface",
+        "search_provider"
+      ],
+      "builtin": true,
+      "default_enabled": true,
+      "core_protected": false,
+      "removable": true,
+      "channel": "stable",
+      "availability": "default_on",
+      "integration_type": "service",
+      "iot_class": "local_polling",
       "quality_scale": "gold",
       "quality_score": 96,
       "computed_quality_scale": "platinum"

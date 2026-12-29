@@ -15,6 +15,7 @@ dependencies {
     implementation(project(":feature:ha-mqtt-bridge"))
     implementation(libs.faserf.automation.core)
     implementation(libs.faserf.integration.core)
+    implementation(libs.faserf.transit.core)
     implementation(libs.faserf.privatedns.core)
     implementation(libs.faserf.virtual.apps.core)
     implementation(libs.faserf.hermes.virtual.apps)

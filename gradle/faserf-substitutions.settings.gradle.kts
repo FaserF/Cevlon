@@ -68,6 +68,7 @@ val androidPackagesModules = listOf(
     "switchcraft-core",
     "profiles-core",
     "weather-core",
+    "transit-core",
     "phone-link-core",
     "ambilight-core",
     "faserf-common",

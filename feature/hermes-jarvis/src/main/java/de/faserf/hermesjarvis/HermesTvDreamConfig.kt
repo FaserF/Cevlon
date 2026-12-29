@@ -328,19 +328,30 @@ object HermesTvDreamConfig {
 
     private fun fetchLiveDbfBoard(context: Context): DbfLiveSnapshot? {
         val eco = EcosystemConfigStore.get(context).current
+        val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/')
+        if (baseUrl.isBlank()) return null
         val entry = TransitLocationResolver.parseStationConfigs(eco.dbfFavoriteStations, eco.dbfWalkTimeMinutes)
             .firstOrNull() ?: return null
-        val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/').ifEmpty { "https://dbf.finalrewind.org" }
         return runCatching {
-            val encoded = URLEncoder.encode(entry.name, StandardCharsets.UTF_8.name()).replace("+", "%20")
-            val req = Request.Builder().url("$baseUrl/$encoded.json").header("Accept", "application/json").build()
-            dbfHttpClient.newCall(req).execute().use { resp ->
-                if (!resp.isSuccessful) return@use null
-                val raw = HermesTvDreamLiveHelper.normalizeDbfCancelFlags(resp.body?.string().orEmpty())
-                val board = TransitDepartureFormatter.parseDbfJson(entry.name, raw, limit = 8)
-                    .takeIf { it.departures.isNotEmpty() } ?: return@use null
-                DbfLiveSnapshot(board = board, walkMinutes = entry.walkMinutes)
-            }
+            val board = kotlinx.coroutines.runBlocking {
+                de.faserf.transit.DbfTransitClient(
+                    baseUrlProvider = { baseUrl },
+                    defaultDataSourceProvider = { eco.dbfDataSource.ifBlank { "auto" } },
+                ).fetchDepartures(entry.name, limit = 8).getOrNull()
+            }?.takeIf { it.departures.isNotEmpty() } ?: return null
+            val legacyBoard = de.faserf.integration.transit.TransitStationBoard(
+                station = board.station,
+                departures = board.departures.map { d ->
+                    de.faserf.integration.transit.TransitDeparture(
+                        d.train, d.destination, d.platform, d.scheduledPlatform,
+                        d.scheduledDeparture, d.scheduledArrival, d.delayDepartureMinutes,
+                        d.delayArrivalMinutes, d.minutesUntilDeparture, d.isCancelled,
+                        d.via, d.messages, d.occupancy,
+                    )
+                },
+                fetchedAtMs = board.fetchedAtMs,
+            )
+            DbfLiveSnapshot(board = legacyBoard, walkMinutes = entry.walkMinutes)
         }.onFailure { FaserfLogger.d("DreamConfig", "DBF live fetch unavailable: ${it.message}") }.getOrNull()
     }
 

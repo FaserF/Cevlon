@@ -1,0 +1,16 @@
+configuration:
+  enabled:
+    name: Enable Bahn-Vorhersage
+    description: Enable A-to-B connection planning and ML delay/transfer predictions.
+  api_base_url:
+    name: Bahn-Vorhersage Server URL
+    description: Required base URL of your self-hosted instance (no automatic public fallback).
+  only_regional:
+    name: Regional Trains Only
+    description: Prefer regional services (S-Bahn, RE, RB) by default.
+  bike_carriage:
+    name: Bicycle Carriage
+    description: Filter journeys for bike transport by default.
+  min_transfer_minutes:
+    name: Minimum Transfer Time (min)
+    description: Minimum transfer buffer in minutes (0 uses server default).
