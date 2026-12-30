@@ -46,13 +46,14 @@ export function isSupportedMusicDeepLink(raw: string): boolean {
   const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
   if (SPOTIFY_SHORT_HOSTS.has(host)) return parsed.pathname.length > 1;
   if (SPOTIFY_HOST_RE.test(host)) {
-    return /^\/(?:intl-[a-z]{2}\/)?(?:track|album|playlist|artist|show|episode|jam|socialsession|blend)(?:\/|$)/i.test(
+    return /^\/(?:intl-[a-z]{2}(?:-[a-z0-9]{2,4})?\/)?(?:track|album|playlist|artist|show|episode|jam|socialsession|blend)(?:\/|$)/i.test(
       parsed.pathname,
     );
   }
   if (YT_HOSTS.has(host)) {
     if (host === "youtu.be") return parsed.pathname.length > 1;
     if (parsed.searchParams.has("v") || parsed.searchParams.has("list")) return true;
+    if (/^\/(?:shorts|live|embed)\/[A-Za-z0-9_-]{11}(?:\/|$)/.test(parsed.pathname)) return true;
     return host === "music.youtube.com" && /^\/(?:browse|channel|podcast|playlist)(?:\/|$)/i.test(parsed.pathname);
   }
   return false;
@@ -120,7 +121,7 @@ export function deepLinkTracks(preview: ResolvedDeepLink): MediaTrack[] {
   return [
     {
       id:
-        preview.provider === "youtube_music"
+        preview.provider === "youtube_music" || preview.provider === "youtube"
           ? preview.id
           : `spotify:${preview.kind}:${preview.id}`,
       title: preview.title,

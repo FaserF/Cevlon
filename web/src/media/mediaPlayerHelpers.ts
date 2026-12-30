@@ -53,7 +53,8 @@ export function useMediaSessionSync(opts: {
 }
 
 export function useMediaKeyboardShortcuts(opts: {
-  positionSec: number;
+  positionSec?: number;
+  getPositionSec?: () => number;
   onTogglePlayPause: () => void;
   onSeekTo: (sec: number) => void;
   onNext: () => void;
@@ -62,8 +63,9 @@ export function useMediaKeyboardShortcuts(opts: {
   onToggleImmersive: () => void;
   onToggleShortcuts: () => void;
 }): void {
-  const { positionSec, onTogglePlayPause, onSeekTo, onNext, onPrev, onToggleMute, onToggleImmersive, onToggleShortcuts } = opts;
+  const { positionSec = 0, getPositionSec, onTogglePlayPause, onSeekTo, onNext, onPrev, onToggleMute, onToggleImmersive, onToggleShortcuts } = opts;
   useEffect(() => {
+    const readPos = () => (getPositionSec ? getPositionSec() : positionSec);
     const onKeyDown = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select") return;
@@ -71,9 +73,9 @@ export function useMediaKeyboardShortcuts(opts: {
         e.preventDefault();
         onTogglePlayPause();
       } else if (e.key === "j" || e.key === "J") {
-        onSeekTo(positionSec - 10);
+        onSeekTo(readPos() - 10);
       } else if (e.key === "l" || e.key === "L") {
-        onSeekTo(positionSec + 10);
+        onSeekTo(readPos() + 10);
       } else if (e.key === "n" || e.key === "N") {
         onNext();
       } else if (e.key === "p" || e.key === "P") {
@@ -88,5 +90,5 @@ export function useMediaKeyboardShortcuts(opts: {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [positionSec, onTogglePlayPause, onSeekTo, onNext, onPrev, onToggleMute, onToggleImmersive, onToggleShortcuts]);
+  }, [positionSec, getPositionSec, onTogglePlayPause, onSeekTo, onNext, onPrev, onToggleMute, onToggleImmersive, onToggleShortcuts]);
 }

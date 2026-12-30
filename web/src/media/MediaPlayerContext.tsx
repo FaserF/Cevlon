@@ -10,6 +10,7 @@ import { usePlaybackSocketSync } from "./usePlaybackSocketSync";
 import { WebAudioDspGraph } from "./webAudioGraph";
 import { readMediaStorage, useMediaKeyboardShortcuts, useMediaSessionSync, writeMediaStorage } from "./mediaPlayerHelpers";
 import { useMediaLookahead } from "./useMediaLookahead";
+import { sharedPreloadManager } from "./seamlessTransitionEngine";
 import { MediaPlaybackTimeProvider } from "./MediaPlaybackTimeContext";
 import type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
 export type { MediaPlayerContextValue, PendingVideoSwitch } from "./mediaPlayerTypes";
@@ -28,6 +29,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const dspRef = useRef(new WebAudioDspGraph());
   const playReqGenRef = useRef(0);
   const metaReqGenRef = useRef(0);
+  const crossfadePauseTimerRef = useRef<number | null>(null);
   const consecutiveSkipRef = useRef(0);
 
   const getActiveAudio = () => (activeDeckRef.current === "A" ? deckARef.current : deckBRef.current);
@@ -74,7 +76,10 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     const dsp = dspRef.current;
-    return () => dsp.dispose();
+    return () => {
+      if (crossfadePauseTimerRef.current !== null) { window.clearTimeout(crossfadePauseTimerRef.current); crossfadePauseTimerRef.current = null; }
+      dsp.dispose();
+    };
   }, []);
 
   useEffect(() => {
@@ -153,6 +158,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const playTrack = useCallback(
     async (track: MediaTrack, newQueue?: MediaTrack[], startSec = 0) => {
       const reqGen = ++playReqGenRef.current;
+      if (crossfadePauseTimerRef.current !== null) { window.clearTimeout(crossfadePauseTimerRef.current); crossfadePauseTimerRef.current = null; }
       setCurrentTrack(track);
       setLiveFft(null);
       if (newQueue && newQueue.length > 0) {
@@ -178,6 +184,10 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
         void dspRef.current.resume();
 
         let streamUrl = track.stream_url ? proxiedStreamUrl(track.stream_url) : "";
+        if (!streamUrl) {
+          const cachedUrl = sharedPreloadManager.get(track.id)?.streamUrl;
+          streamUrl = cachedUrl ? proxiedStreamUrl(cachedUrl) : "";
+        }
         if (!streamUrl) {
           const resolved = await resolveAudioStream(track);
           if (playReqGenRef.current !== reqGen) return;
@@ -207,7 +217,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
             const nextDeck: DeckId = activeDeckRef.current === "A" ? "B" : "A";
             dspRef.current.crossfadeTo(nextDeck, effectiveCrossfadeSec);
             activeDeckRef.current = sm.completeSwap();
-            window.setTimeout(() => curEl.pause(), Math.max(150, effectiveCrossfadeSec * 1000));
+            crossfadePauseTimerRef.current = window.setTimeout(() => { crossfadePauseTimerRef.current = null; curEl.pause(); }, Math.max(150, effectiveCrossfadeSec * 1000));
           } else {
             deckMachineRef.current.loadActive({ id: track.id, title: track.title, artist: track.artist, album: track.album, durationSec: track.duration_s ?? 180 });
             dspRef.current.crossfadeTo(activeDeckRef.current, 0);
@@ -411,26 +421,9 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     currentTrack, queue, queueIndex, isPlaying, positionSec, durationSec, getStandbyAudio,
     onDemoTick: setPositionSec, onDemoEnded: nextTrack,
   });
-  useMediaSessionSync({
-    track: currentTrack,
-    isPlaying,
-    onTogglePlayPause: togglePlayPause,
-    onNext: nextTrack,
-    onPrev: prevTrack,
-    onSeekBackward: () => seekTo(positionSec - 10),
-    onSeekForward: () => seekTo(positionSec + 10),
-  });
-
-  useMediaKeyboardShortcuts({
-    positionSec,
-    onTogglePlayPause: togglePlayPause,
-    onSeekTo: seekTo,
-    onNext: nextTrack,
-    onPrev: prevTrack,
-    onToggleMute: toggleMute,
-    onToggleImmersive: () => setImmersiveOpen((v) => !v),
-    onToggleShortcuts: () => setShortcutsOpen((v) => !v),
-  });
+  const getPosSec = useCallback(() => positionSecRef.current, []);
+  useMediaSessionSync({ track: currentTrack, isPlaying, onTogglePlayPause: togglePlayPause, onNext: nextTrack, onPrev: prevTrack, onSeekBackward: () => seekTo(positionSecRef.current - 10), onSeekForward: () => seekTo(positionSecRef.current + 10) });
+  useMediaKeyboardShortcuts({ getPositionSec: getPosSec, onTogglePlayPause: togglePlayPause, onSeekTo: seekTo, onNext: nextTrack, onPrev: prevTrack, onToggleMute: toggleMute, onToggleImmersive: () => setImmersiveOpen((v) => !v), onToggleShortcuts: () => setShortcutsOpen((v) => !v) });
 
   const signalPath = useMemo(
     () =>
