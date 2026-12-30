@@ -33,6 +33,7 @@ internal data class ResolvedPlayback(
     val url: String,
     val headers: Map<String, String> = emptyMap(),
     val tier: de.faserf.mediacore.resolvers.StreamSourceTier = de.faserf.mediacore.resolvers.StreamSourceTier.OFFLINE_CACHE,
+    val mimeType: String = "",
 )
 
 internal fun buildEqPreset(name: String, gains: DoubleArray, preampDb: Double = 0.0): EqPreset = EqPreset(

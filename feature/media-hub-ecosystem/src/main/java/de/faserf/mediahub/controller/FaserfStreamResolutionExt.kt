@@ -91,12 +91,28 @@ private suspend fun FaserfPlaybackController.hedgedJellyfinOrInnerTube(
     other?.takeIf { it.url.isNotBlank() }
 }
 
+private val NON_DIRECT_WEB_HOSTS = listOf(
+    "youtube.com/",
+    "youtu.be/",
+    "open.spotify.com/",
+    "spotify.com/",
+)
+
+internal fun isDirectPlayableMediaUri(raw: String): Boolean {
+    if (raw.isBlank()) return false
+    val lower = raw.lowercase()
+    if (lower.startsWith("file://") || lower.startsWith("content://")) return true
+    if (!lower.startsWith("http://") && !lower.startsWith("https://")) return false
+    return NON_DIRECT_WEB_HOSTS.none { lower.contains(it) }
+}
+
 private fun resolveOfflineDirectTier(enriched: PlaybackTrack): ResolvedPlayback? {
     val direct = enriched.streamUrl.ifBlank { enriched.uri }
-    return if (
-        direct.startsWith("http://") || direct.startsWith("https://") ||
-        direct.startsWith("file://") || direct.startsWith("content://")
-    ) ResolvedPlayback(direct, tier = StreamSourceTier.OFFLINE_CACHE) else null
+    return if (isDirectPlayableMediaUri(direct)) {
+        ResolvedPlayback(direct, tier = StreamSourceTier.OFFLINE_CACHE)
+    } else {
+        null
+    }
 }
 
 private suspend fun FaserfPlaybackController.resolveJellyfinTier(
@@ -137,7 +153,7 @@ private suspend fun FaserfPlaybackController.resolveHubTier(
         val url = resolved?.url?.takeIf { it.isNotBlank() }
             ?: resolved?.proxyFallbackUrl?.takeIf { it.isNotBlank() }
             ?: return@runCatching null
-        ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = StreamSourceTier.MEDIA_HUB_SERVER)
+        ResolvedPlayback(url = url, headers = resolved?.headers.orEmpty(), tier = StreamSourceTier.MEDIA_HUB_SERVER, mimeType = resolved?.mimeType.orEmpty())
     }.getOrNull()
 }
 
@@ -147,7 +163,7 @@ private suspend fun FaserfPlaybackController.resolveInnerTubeTier(enriched: Play
         artist = enriched.artist,
         title = enriched.title,
         targetDurationMs = enriched.durationMs,
-    )?.let { yt -> ResolvedPlayback(url = yt.url, headers = yt.headers, tier = StreamSourceTier.INNERTUBE_DIRECT) }
+    )?.let { yt -> ResolvedPlayback(url = yt.url, headers = yt.headers, tier = StreamSourceTier.INNERTUBE_DIRECT, mimeType = yt.mimeType) }
 
 internal fun FaserfPlaybackController.loadTrackIntoMediaController(
     track: PlaybackTrack,
@@ -171,6 +187,7 @@ internal fun FaserfPlaybackController.loadTrackIntoMediaController(
     val item = MediaItem.Builder()
         .setMediaId(track.id)
         .setUri(resolved.url)
+        .apply { if (resolved.mimeType.isNotBlank()) setMimeType(resolved.mimeType) }
         .setCustomCacheKey(cacheKey)
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setExtras(extras).build())
         .setMediaMetadata(

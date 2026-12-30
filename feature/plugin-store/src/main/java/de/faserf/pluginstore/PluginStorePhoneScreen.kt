@@ -308,10 +308,25 @@ fun PluginStorePhoneScreen(
                             }
                         }
                         items(state.audioCatalog, key = { "cat_${it.id}" }) { cat ->
+                            val liveMatch = state.liveAudioExtensions.firstOrNull {
+                                it.id.contains(cat.id, ignoreCase = true) || (cat.provider.isNotBlank() && it.id.contains(cat.provider, ignoreCase = true))
+                            }
                             Surface(color = M3ExpressiveTokens.SurfaceContainer, shape = RoundedCornerShape(M3ExpressiveTokens.RadiusMd), modifier = Modifier.fillMaxWidth()) {
-                                Column(modifier = Modifier.padding(12.dp)) {
-                                    Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                    Text(cat.description, color = M3ExpressiveTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall)
+                                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                        Text(cat.description, color = M3ExpressiveTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    }
+                                    if (liveMatch != null) {
+                                        Switch(checked = liveMatch.enabled, onCheckedChange = { onToggleAudioExtension(liveMatch.id, it) })
+                                    } else {
+                                        AssistChip(
+                                            onClick = onRefreshAudioExtensions,
+                                            colors = pluginGlassChipColors(),
+                                            border = pluginGlassChipBorder(),
+                                            label = { Text("Sync") },
+                                        )
+                                    }
                                 }
                             }
                         }

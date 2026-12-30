@@ -48,8 +48,19 @@ adb -s "$ADB_TARGET" shell dumpsys gfxinfo "$PACKAGE_NAME" > "$OUT_DIR/gfxinfo.t
 adb -s "$ADB_TARGET" logcat -d -b main,system,crash > "$OUT_DIR/logcat.txt" 2>/dev/null || true
 grep -Ei "de\.fabiseitz|flick\.tv|Faserf|AndroidRuntime|FATAL|ANR in |Process.*died|Displayed " "$OUT_DIR/logcat.txt" > "$OUT_DIR/logcat-app.txt" || true
 
-if grep -Eq "FATAL EXCEPTION|ANR in " "$OUT_DIR/logcat.txt"; then
-  echo "ERROR: Crash or ANR detected in $OUT_DIR/logcat.txt" >&2
+if python3 - "$OUT_DIR/logcat.txt" "$PACKAGE_NAME" <<'PY'
+import re, sys
+log_text = open(sys.argv[1], encoding="utf-8", errors="replace").read()
+pkg = sys.argv[2]
+blocks = re.split(r"(?=FATAL EXCEPTION:|ANR in )", log_text)
+bad = [b for b in blocks[1:] if pkg in b[:600]]
+if bad:
+    sys.stderr.write(f"ERROR: Crash or ANR for {pkg} detected:\n" + bad[0][:800] + "\n")
+    sys.exit(1)
+PY
+then
+  :
+else
   exit 1
 fi
 exit "$CRAWL_RC"

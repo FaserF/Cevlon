@@ -124,6 +124,7 @@ fun SpeedDialGrid(
                     Row(
                         modifier = Modifier
                             .weight(1f)
+                            .height(56.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f))
                             .clickable { onPlay(track, tracks) }
@@ -131,7 +132,7 @@ fun SpeedDialGrid(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Box(Modifier.size(48.dp)) {
+                        Box(Modifier.size(56.dp)) {
                             if (track.artworkUrl.isNotBlank()) {
                                 AsyncImage(
                                     model = remember(track.artworkUrl, ctx) {

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.PauseCircle
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -73,7 +73,7 @@ fun WellbeingQuickControlsRow(
             border = BorderStroke(1.dp, if (paused) Color(0x88F59E0B) else Color(0x26FFFFFF)),
         ) {
             Row(modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Movie, contentDescription = null, tint = if (paused) Color(0xFFFBBF24) else Color(0xB8CBD5E1), modifier = Modifier.size(15.dp))
+                Icon(Icons.Rounded.PauseCircle, contentDescription = null, tint = if (paused) Color(0xFFFBBF24) else Color(0xB8CBD5E1), modifier = Modifier.size(15.dp))
                 Text(if (paused) "End Pause" else "2h Pause", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Medium)
             }
         }

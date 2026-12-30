@@ -103,6 +103,8 @@ fun ImmersiveMiniPlayer(
                 .fillMaxWidth()
                 .height(56.dp)
                 .graphicsLayer { translationX = swipeAnimX.value * 0.35f }
+                .clip(RoundedCornerShape(999.dp))
+                .background(M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.96f), RoundedCornerShape(999.dp))
                 .faserfLiquidGlass(tier = tier, depthDp = 64f, shape = RoundedCornerShape(999.dp))
                 .pointerInput(track.id) {
                     detectDragGestures(

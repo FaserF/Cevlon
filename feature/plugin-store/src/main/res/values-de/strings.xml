@@ -5,11 +5,11 @@
     <string name="plugin_store_back">Zurück</string>
     <string name="plugin_store_sync_now">Jetzt synchronisieren</string>
     <string name="plugin_store_syncing">Synchronisiere…</string>
-    <string name="plugin_store_tab_apps">Apps &amp; Updates</string>
-    <string name="plugin_store_tab_launcher_plugins">Launcher-Plugins</string>
-    <string name="plugin_store_tab_official">Offizielle Plugins</string>
-    <string name="plugin_store_tab_audio">Audio-Erweiterungen</string>
-    <string name="plugin_store_tab_github">GitHub-Plugins</string>
+    <string name="plugin_store_tab_apps">Apps</string>
+    <string name="plugin_store_tab_launcher_plugins">Plugins</string>
+    <string name="plugin_store_tab_official">Offiziell</string>
+    <string name="plugin_store_tab_audio">Audio</string>
+    <string name="plugin_store_tab_github">GitHub</string>
     <string name="plugin_store_tab_ai">KI-Studio</string>
     <string name="plugin_store_approve_permissions">Berechtigungen freigeben: %1$s</string>
     <string name="plugin_store_permission_escalation">Berechtigungserweiterung: %1$s</string>
