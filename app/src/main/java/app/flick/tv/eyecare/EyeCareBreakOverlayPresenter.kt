@@ -10,6 +10,7 @@ import android.view.WindowManager
 import de.faserf.notify.NotificationEnvelope
 import de.faserf.notify.NotificationSurfacePlatform
 import de.faserf.notify.NotificationSurfacePolicy
+import de.faserf.notify.android.Android18StyleBuilder
 import de.faserf.notify.android.GoogleTv16OverlayViews
 import de.faserf.notify.android.OverlayCallbacks
 import de.faserf.notify.android.RichNotificationDispatcher
@@ -157,17 +158,19 @@ internal class EyeCareBreakOverlayPresenter(
                 WellbeingReminderEngine.UNIFIED_NOTIFICATION_ID,
                 WellbeingReminderEngine.UNIFIED_REPLACE_TAG,
             )
-            val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager ?: return
-            for (sbn in nm.activeNotifications) {
-                val t = sbn.tag.orEmpty()
-                if (t == WellbeingReminderEngine.UNIFIED_REPLACE_TAG ||
-                    t == "eye_care_break" ||
-                    t.startsWith("wellbeing_")
-                ) {
-                    RichNotificationDispatcher.cancel(appContext, sbn.id, sbn.tag)
+            val nm = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            if (nm != null) {
+                for (sbn in nm.activeNotifications) {
+                    val t = sbn.tag.orEmpty()
+                    if (t == WellbeingReminderEngine.UNIFIED_REPLACE_TAG ||
+                        t == "eye_care_break" ||
+                        t.startsWith("wellbeing_")
+                    ) {
+                        RichNotificationDispatcher.cancel(appContext, sbn.id, sbn.tag)
+                    }
                 }
             }
-            Android18StyleBuilder.cancelGroupSummaryIfOrphaned(appContext, "wellbeing")
+            de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(appContext, "wellbeing")
         }
     }
 

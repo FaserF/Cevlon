@@ -127,11 +127,13 @@ internal fun sendStartCrossfadeCommand(
     mediaController: MediaController?,
     durationMs: Long,
     style: TransitionStyle,
+    curveName: String = "EQUAL_POWER",
 ) {
     val mc = mediaController ?: return
     val args = Bundle().apply {
         putLong(FaserfMediaLibraryService.EXTRA_CROSSFADE_MS, durationMs)
         putString(FaserfMediaLibraryService.EXTRA_TRANSITION_STYLE, style.name)
+        putString(FaserfMediaLibraryService.EXTRA_CROSSFADE_CURVE, curveName)
     }
     runCatching { mc.sendCustomCommand(SessionCommand(FaserfMediaLibraryService.CMD_START_CROSSFADE, Bundle.EMPTY), args) }
         .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending crossfade command", it) }
@@ -278,8 +280,13 @@ internal fun FaserfPlaybackController.startSocketObserver() {
     }
 }
 
+private data class PodcastTickKey(val trackId: String, val uri: String, val base: String, val token: String)
+
 internal fun FaserfPlaybackController.launchTickerLoop() = scope.launch {
     var crossfadeTriggeredForId = ""
+    var lastPodKey: PodcastTickKey? = null
+    var lastPodReportedMs = -1L
+    var lastPodReportedDone = false
     while (_uiState.value.isPlaying) {
         val ui = _uiState.value
         val isLocal = ui.outputMode == PlaybackOutputMode.LOCAL_MEDIA3
@@ -306,12 +313,33 @@ internal fun FaserfPlaybackController.launchTickerLoop() = scope.launch {
         }
         val cfMs = deckStateMachine.config.crossfadeSeconds.coerceIn(0, 12) * 1000L
         val curId = ui.track?.id.orEmpty()
+        if (!curId.startsWith("pod:") || dur <= 0L || (isLocal && (mc == null || mc.currentMediaItem?.mediaId != curId))) {
+            lastPodKey = null
+            lastPodReportedMs = -1L
+            lastPodReportedDone = false
+        } else {
+            val cfg = configStore.current
+            val hubBase = cfg.mediaHubUrl.trim().trimEnd('/')
+            val hubToken = cfg.mediaHubToken.trim()
+            val podKey = PodcastTickKey(curId, ui.track?.uri.orEmpty(), hubBase, hubToken)
+            val isNowDone = de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(pos, dur)
+            if (podKey != lastPodKey) {
+                lastPodKey = podKey
+                lastPodReportedMs = pos.coerceAtLeast(0L)
+                lastPodReportedDone = if (isNowDone) reportPodcastProgress(curId.removePrefix("pod:"), pos, dur, ui.track?.uri.orEmpty(), hubBase, hubToken) else false
+            } else if (pos > 0L && (kotlin.math.abs(pos - lastPodReportedMs) >= 10_000L || (isNowDone && !lastPodReportedDone))) {
+                if (reportPodcastProgress(curId.removePrefix("pod:"), pos, dur, ui.track?.uri.orEmpty(), hubBase, hubToken)) {
+                    lastPodReportedMs = pos
+                    lastPodReportedDone = isNowDone
+                }
+            }
+        }
         if (isLocal && cfMs > 0L && dur > cfMs + 2_000L && ui.sleepTimerRemainingSec == 0 && curId != crossfadeTriggeredForId) {
             val remaining = dur - pos
             val deckSnap = deckStateMachine.tick(pos, dur, System.currentTimeMillis())
             if (deckSnap.isCrossfading && remaining in 1L..cfMs) {
                 crossfadeTriggeredForId = curId
-                sendStartCrossfadeCommand(mc, cfMs, ui.transitionStyle)
+                sendStartCrossfadeCommand(mc, cfMs, ui.transitionStyle, ui.crossfadeCurveName)
             }
         }
         delay(if (uiTickerForeground) 100L else 1_000L)
@@ -322,6 +350,12 @@ internal fun FaserfPlaybackController.handleTrackEndedInternal() {
     val ui = _uiState.value
     val cur = ui.track ?: return
     recordPlayIfThresholdMet(ui.durationMs.coerceAtLeast(progressClock.currentPositionMs()))
+    if (cur.id.startsWith("pod:")) {
+        val mc = mediaController
+        val mcDur = if (ui.outputMode == PlaybackOutputMode.LOCAL_MEDIA3 && mc != null && mc.currentMediaItem?.mediaId == cur.id) mc.duration else 0L
+        val metaDur = mcDur.takeIf { it > 0L } ?: cur.durationMs.takeIf { it > 0L } ?: ui.durationMs
+        if (metaDur > 0L) reportPodcastProgress(cur.id.removePrefix("pod:"), metaDur, metaDur, cur.uri)
+    }
     if (MediaHubDspEngine.sleepTimerEngine.onTrackEnded()) {
         _uiState.value = ui.copy(isPlaying = false, sleepTimerEndOfTrack = false, statusMessage = "Sleep timer paused at end of track.")
         return

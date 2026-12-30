@@ -13,6 +13,8 @@ import de.faserf.mediacore.sync.PlaybackTrack
 enum class PlayerVisualMode { AUDIO, VIDEO, CANVAS }
 enum class LyricsDisplayStyle { CLASSIC, SPICY, KARAOKE }
 
+data class PodcastHubScope(val base: String = "", val token: String = "")
+
 data class NativePlayerUiState(
     val track: PlaybackTrack? = null,
     val isPlaying: Boolean = false,
@@ -24,6 +26,7 @@ data class NativePlayerUiState(
     val visualMode: PlayerVisualMode = PlayerVisualMode.AUDIO,
     val outputMode: PlaybackOutputMode = PlaybackOutputMode.LOCAL_MEDIA3,
     val transitionStyle: TransitionStyle = TransitionStyle.SMART,
+    val crossfadeCurveName: String = "EQUAL_POWER",
     val eqPreset: EqPreset = BiquadFilterMath.flat10Band(),
     val playbackSpeed: Float = 1.0f,
     val playbackPitch: Float = 1.0f,
@@ -68,6 +71,8 @@ data class NativePlayerUiState(
     val relatedCredits: String = "",
     val samplesFeed: List<PlaybackTrack> = emptyList(),
     val podcastEpisodes: List<de.faserf.mediacore.podcast.PodcastEpisode> = emptyList(),
+    val podcastFeedHubScope: PodcastHubScope = PodcastHubScope(),
+    val podcastFeedLoadGen: Long = 0L,
     val replaySummary: String = "",
     val aiDjCommentary: String = "",
     val askMusicAnswer: String = "",
@@ -95,4 +100,6 @@ data class NativePlayerUiState(
     val isResolvingDeepLink: Boolean = false,
     val directPlaylists: List<de.faserf.mediacore.providers.DirectPlaylistSummary> = emptyList(),
     val suggestEmergencyPwa: Boolean = false,
+    val diagnosticsRows: List<Pair<String, String>> = emptyList(),
+    val diagnosticsGen: Long = 0L,
 )

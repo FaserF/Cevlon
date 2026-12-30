@@ -56,8 +56,8 @@ Cinema is built on the native V3 `libmpv` stack (`edde746/mpv-build`, pinned in
 
 ### Playback Engine & Video Pipeline
 
-- **Pinned native artifacts:** `mpv-android-10c39b0c58d9.aar` (SHA-256 verified, 16 KB ELF LOAD
-  alignment preserved on extraction) and `mpv-subtitle-fonts-1.0.0.aar` (Go Noto Current & Hangul,
+- **Pinned native artifacts:** `mpv-android-d0534983a5f7.aar` (SHA-256 verified, 16 KB ELF LOAD
+  alignment preserved on extraction, `binaries-be4bf0d39b61`) and `mpv-subtitle-fonts-1.0.0.aar` (Go Noto Current & Hangul,
   `OFL-1.1`). Bundled `assets/licenses/` entries are validated via CRC-32 by `checkLicenseTexts`.
 - **Automatic Frame Rate (AFR) & TV resolution matching:** Pre-open `OutputPolicy.preOpenVideo` and
   `DecoderHoldGate` switch HDMI modes before the decoder opens. `DisplayModeSelector` supports exact
@@ -189,3 +189,5 @@ scanned with `python3 scripts/check-branding.py`, and published with `SHA256SUMS
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Native Android Capabilities](native-android-capabilities.md)
 - [ADR-012: Centralized Media/Music Deep Links, InnerTube VISIONOS, Stream Auth & Handoff Sync](adr/ADR-012-centralized-media-music-deeplinks-and-handoff-sync.md)
+- [ADR-013: Standalone Music, Media, Shorts, Emergency PWA & Cross-Platform `pgvector`](adr/ADR-013-standalone-music-media-shorts-pwa-and-pgvector.md)
+- [ADR-014: Unified Multi-Surface Media Parity v3](adr/ADR-014-unified-media-parity-v3.md)

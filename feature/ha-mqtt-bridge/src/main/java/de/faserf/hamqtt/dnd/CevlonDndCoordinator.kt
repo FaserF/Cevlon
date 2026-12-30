@@ -68,6 +68,7 @@ object CevlonDndCoordinator {
     @Volatile private var configStore: EcosystemConfigStore? = null
     @Volatile private var osDriver: AndroidOsDndDriver? = null
     @Volatile private var filterReceiver: BroadcastReceiver? = null
+    @Volatile private var suppressOsEchoUntilMs: Long = 0L
     @Volatile private var tickJob: Job? = null
     @Volatile private var lastDeliveredSummarySlot: String? = null
     @Volatile private var pendingDigestCount: Int = 0
@@ -130,7 +131,10 @@ object CevlonDndCoordinator {
     fun hasNotificationPolicyAccess(): Boolean = osDriver?.isNotificationPolicyAccessGranted() == true
 
     /** Suppresses spurious OS interruption-filter echo broadcasts when this app toggles silent ringer mode. */
-    fun suppressOsEcho() { osDriver?.markExternalSelfWrite() }
+    fun suppressOsEcho(windowMs: Long = 2_500L) {
+        suppressOsEchoUntilMs = System.currentTimeMillis() + windowMs
+        osDriver?.markExternalSelfWrite()
+    }
 
     fun openPolicyAccessSettings() {
         val ctx = appContext ?: return
@@ -285,6 +289,7 @@ object CevlonDndCoordinator {
         if (filterReceiver != null) return
         val driver = osDriver ?: return
         val receiver = driver.createFilterChangedReceiver { userDndOn ->
+            if (System.currentTimeMillis() < suppressOsEchoUntilMs) return@createFilterChangedReceiver
             val cfg = _config.value
             if (!cfg.enabled || !cfg.bidirectionalOsSync || deviceId() in cfg.optedOutDevices) return@createFilterChangedReceiver
             val cur = _status.value

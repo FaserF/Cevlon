@@ -111,10 +111,15 @@ def validate_python_ast(code: str) -> tuple[bool, str]:
             for alias in node.names:
                 if alias.name not in ALLOWED_PY_MODULES:
                     return False, f"import '{alias.name}' is not allowed"
+                if alias.asname and alias.asname.startswith("__"):
+                    return False, f"dunder alias '{alias.asname}' is blocked"
         elif isinstance(node, ast.ImportFrom):
             mod = node.module or ""
             if mod not in ALLOWED_PY_MODULES:
                 return False, f"import from '{mod}' is not allowed"
+            for alias in node.names:
+                if alias.name.startswith("__") or (alias.asname and alias.asname.startswith("__")):
+                    return False, f"dunder import '{alias.name}' is blocked"
         elif isinstance(node, ast.Attribute) and node.attr.startswith("__"):
             return False, f"dunder attribute '{node.attr}' is blocked"
         elif isinstance(node, ast.Name) and node.id.startswith("__"):
@@ -125,11 +130,14 @@ def validate_python_ast(code: str) -> tuple[bool, str]:
 
 
 async def _run_subprocess_json(cmd: list[str], payload: dict[str, Any], timeout_s: float) -> dict[str, Any]:
+    # Strip parent environment secrets so sandboxed subprocesses cannot read tokens or credentials.
+    safe_env = {"PATH": os.environ.get("PATH", ""), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
     proc = await asyncio.create_subprocess_exec(
         *cmd,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
+        env=safe_env,
     )
     raw = json.dumps(payload, default=str).encode("utf-8")
     try:

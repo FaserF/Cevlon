@@ -409,8 +409,10 @@ async def agy_node_action(request: web.Request) -> web.Response:
             )
             stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=45)
             if proc.returncode != 0:
+                detail = (stderr or stdout).decode("utf-8", errors="replace")[-300:]
+                log.warning("Account rotation failed for %s (rc=%s): %s", node, proc.returncode, detail)
                 return web.json_response(
-                    {"ok": False, "error": (stderr or stdout).decode("utf-8", errors="replace")[-300:]},
+                    {"ok": False, "error": "account_rotation_failed"},
                     status=500,
                 )
             if target_account:

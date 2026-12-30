@@ -172,9 +172,9 @@ class CrossDeviceSynergyBus(
                     return
                 }
                 val candidate = SynergyRules.parseHandoff(obj)
-                if (SynergyRules.isHandoffValid(candidate, System.currentTimeMillis())) {
+                if (candidate != null && SynergyRules.isHandoffValid(candidate, System.currentTimeMillis())) {
                     _eveningHandoff.value = candidate
-                    val valid = candidate!!
+                    val valid = candidate
                     val bridge = UniversalHandoffBridgeHost.instance
                     if (bridge != null) {
                         val isMusic = SynergyRules.isMusicPlayback(valid.packageName)

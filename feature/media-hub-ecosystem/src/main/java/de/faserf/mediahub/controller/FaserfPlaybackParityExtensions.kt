@@ -138,6 +138,13 @@ fun FaserfPlaybackController.setAmoledBlack(enabled: Boolean) {
     _uiState.value = _uiState.value.copy(amoledBlack = enabled)
 }
 
+fun FaserfPlaybackController.setCrossfadeCurve(curveName: String) {
+    val normalized = curveName.trim().uppercase().takeIf {
+        it in setOf("LINEAR", "EQUAL_POWER", "S_CURVE", "EXPONENTIAL_DIP")
+    } ?: "EQUAL_POWER"
+    _uiState.value = _uiState.value.copy(crossfadeCurveName = normalized)
+}
+
 fun FaserfPlaybackController.setLyricsOptions(
     offsetMs: Long? = null,
     romanization: Boolean? = null,

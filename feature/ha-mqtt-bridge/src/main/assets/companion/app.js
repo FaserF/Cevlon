@@ -1,7 +1,25 @@
 (() => {
   const $ = (s) => document.querySelector(s);
   const $$ = (s) => Array.from(document.querySelectorAll(s));
-  const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  const mk = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'className') node.className = v;
+      else if (k === 'onclick') node.onclick = v;
+      else if (k === 'selected') node.selected = Boolean(v);
+      else node.setAttribute(k, String(v));
+    }
+    for (const c of children) {
+      if (c !== null && c !== undefined && c !== false) node.append(typeof c === 'string' ? c : c);
+    }
+    return node;
+  };
+  const renderList = (sel, items, emptyText) => {
+    const host = $(sel);
+    if (!host) return;
+    host.replaceChildren(...(items.length ? items : [mk('div', { className: 'muted' }, emptyText)]));
+  };
   let token = localStorage.getItem('tv_companion_token') || '';
   let ws = null;
   let wsRetryMs = 2500;
@@ -95,51 +113,89 @@
 
   const loadVitals = () => api('/api/v1/vitals').then(renderVitals).catch((err) => notifyError('Vitals error', err));
   const loadProcs = () => api('/api/v1/processes').then((d) => {
-    $('#proc-list').innerHTML = (d.processes || []).map((p) =>
-      `<div class="item"><div class="item-meta"><div class="item-title">${esc(p.label)}</div><div class="item-sub">${esc(p.package)} · ${esc(p.rss_mb)} MB</div></div>` +
-      `<button class="chip-btn" aria-label="Stop ${esc(p.label)}" data-stop="${esc(p.package)}">Stop</button></div>`).join('') || '<div class="muted">No processes</div>';
-    $$('[data-stop]').forEach((b) => b.onclick = async () => { await api('/api/v1/processes/stop', { method: 'POST', json: { package: b.dataset.stop } }).catch((err) => notifyError('Stop error', err)); loadProcs(); });
+    const items = (d.processes || []).map((p) =>
+      mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, String(p.label ?? '')),
+          mk('div', { className: 'item-sub' }, `${p.package ?? ''} · ${p.rss_mb ?? ''} MB`),
+        ),
+        mk('button', {
+          className: 'chip-btn',
+          'aria-label': `Stop ${p.label ?? ''}`,
+          onclick: async () => { await api('/api/v1/processes/stop', { method: 'POST', json: { package: p.package } }).catch((err) => notifyError('Stop error', err)); loadProcs(); },
+        }, 'Stop'),
+      ));
+    renderList('#proc-list', items, 'No processes');
   }).catch((err) => notifyError('Processes error', err));
 
   const loadApps = () => api('/api/v1/apps').then((d) => {
-    $('#app-list').innerHTML = (d.apps || []).map((a) =>
-      `<div class="item"><div class="item-meta"><div class="item-title">${esc(a.label)}</div><div class="item-sub">${esc(a.package)} · ${esc(a.version || '')}</div></div>` +
-      `<button class="chip-btn" aria-label="Open ${esc(a.label)}" data-launch="${esc(a.package)}">Open</button></div>`).join('') || '<div class="muted">No apps</div>';
-    $$('[data-launch]').forEach((b) => b.onclick = () => api('/api/v1/apps/launch', { method: 'POST', json: { package: b.dataset.launch } }).catch((err) => notifyError('Launch error', err)));
+    const items = (d.apps || []).map((a) =>
+      mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, String(a.label ?? '')),
+          mk('div', { className: 'item-sub' }, `${a.package ?? ''} · ${a.version || ''}`),
+        ),
+        mk('button', {
+          className: 'chip-btn',
+          'aria-label': `Open ${a.label ?? ''}`,
+          onclick: () => api('/api/v1/apps/launch', { method: 'POST', json: { package: a.package } }).catch((err) => notifyError('Launch error', err)),
+        }, 'Open'),
+      ));
+    renderList('#app-list', items, 'No apps');
   }).catch((err) => notifyError('Apps error', err));
 
   const loadFiles = () => api(`/api/v1/files?path=${encodeURIComponent(curDir)}`).then((d) => {
     curDir = d.path || '';
     $('#files-path').textContent = `/sdcard/${curDir}`;
-    $('#file-list').innerHTML = (d.files || []).map((f) => {
+    const items = (d.files || []).map((f) => {
       const actions = f.dir
-        ? `<button class="chip-btn" aria-label="Open folder ${esc(f.name)}" data-cd="${esc(f.path)}">Open</button>`
-        : `${f.is_apk ? `<button class="chip-btn" aria-label="Install ${esc(f.name)}" data-inst="${esc(f.path)}">Install</button>` : ''}` +
-          `<a class="chip-btn" aria-label="Download ${esc(f.name)}" href="/api/v1/files/download?path=${encodeURIComponent(f.path)}&token=${encodeURIComponent(token)}">↓</a>`;
-      return `<div class="item"><div class="item-meta"><div class="item-title">${f.dir ? '📁 ' : ''}${esc(f.name)}</div><div class="item-sub">${f.dir ? 'Folder' : `${(f.size / 1048576).toFixed(1)} MB`}</div></div><div class="row gap-sm">${actions}</div></div>`;
-    }).join('') || '<div class="muted">Empty folder</div>';
-    $$('[data-cd]').forEach((b) => b.onclick = () => { curDir = b.dataset.cd; loadFiles(); });
-    $$('[data-inst]').forEach((b) => b.onclick = async () => {
-      $('#install-status').textContent = 'Installing…';
-      try {
-        const r = await api('/api/v1/install/from_path', { method: 'POST', json: { path: b.dataset.inst } });
-        $('#install-status').textContent = r.ok ? `Installed (${r.via})` : (r.error || 'Failed');
-      } catch (err) {
-        $('#install-status').textContent = err?.message || 'Install failed';
-        notifyError('Install error', err);
-      }
+        ? [mk('button', { className: 'chip-btn', 'aria-label': `Open folder ${f.name ?? ''}`, onclick: () => { curDir = f.path; loadFiles(); } }, 'Open')]
+        : [
+            f.is_apk ? mk('button', {
+              className: 'chip-btn',
+              'aria-label': `Install ${f.name ?? ''}`,
+              onclick: async () => {
+                $('#install-status').textContent = 'Installing…';
+                try {
+                  const r = await api('/api/v1/install/from_path', { method: 'POST', json: { path: f.path } });
+                  $('#install-status').textContent = r.ok ? `Installed (${r.via})` : (r.error || 'Failed');
+                } catch (err) {
+                  $('#install-status').textContent = err?.message || 'Install failed';
+                  notifyError('Install error', err);
+                }
+              },
+            }, 'Install') : null,
+            mk('a', { className: 'chip-btn', 'aria-label': `Download ${f.name ?? ''}`, href: `/api/v1/files/download?path=${encodeURIComponent(f.path)}&token=${encodeURIComponent(token)}` }, '↓'),
+          ];
+      return mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, `${f.dir ? '📁 ' : ''}${f.name ?? ''}`),
+          mk('div', { className: 'item-sub' }, f.dir ? 'Folder' : `${(f.size / 1048576).toFixed(1)} MB`),
+        ),
+        mk('div', { className: 'row gap-sm' }, ...actions),
+      );
     });
+    renderList('#file-list', items, 'Empty folder');
   }).catch((err) => notifyError('Files error', err));
 
   const loadDebloat = () => api('/api/v1/debloat').then((d) => {
-    $('#debloat-list').innerHTML = (d.items || []).map((i) =>
-      `<div class="item"><div class="item-meta"><div class="item-title">${esc(i.label)}</div><div class="item-sub">${esc(i.vendor)} · ${esc(i.reason)}</div></div>` +
-      `<button class="chip-btn" aria-label="${i.disabled ? 'Undo' : 'Disable'} ${esc(i.label)}" data-deb="${esc(i.package)}" data-dis="${esc(i.disabled)}">${i.disabled ? 'Undo' : 'Disable'}</button></div>`).join('') || '<div class="muted">No bloatware detected</div>';
-    $$('[data-deb]').forEach((b) => b.onclick = async () => {
-      const ep = b.dataset.dis === 'true' ? '/api/v1/debloat/undo' : '/api/v1/debloat/apply';
-      await api(ep, { method: 'POST', json: { packages: [b.dataset.deb] } }).catch((err) => notifyError('Debloat error', err));
-      loadDebloat();
-    });
+    const items = (d.items || []).map((i) =>
+      mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, String(i.label ?? '')),
+          mk('div', { className: 'item-sub' }, `${i.vendor ?? ''} · ${i.reason ?? ''}`),
+        ),
+        mk('button', {
+          className: 'chip-btn',
+          'aria-label': `${i.disabled ? 'Undo' : 'Disable'} ${i.label ?? ''}`,
+          onclick: async () => {
+            const ep = i.disabled ? '/api/v1/debloat/undo' : '/api/v1/debloat/apply';
+            await api(ep, { method: 'POST', json: { packages: [i.package] } }).catch((err) => notifyError('Debloat error', err));
+            loadDebloat();
+          },
+        }, i.disabled ? 'Undo' : 'Disable'),
+      ));
+    renderList('#debloat-list', items, 'No bloatware detected');
   }).catch((err) => notifyError('Debloat error', err));
 
   const loadTweaks = () => api('/api/v1/tweaks').then((d) => {
@@ -154,28 +210,46 @@
     $('#tcl-audio-only-btn').textContent = d.audio_only ? 'ON (Screen Off)' : 'OFF';
     const sel = $('#tcl-audio-output-sel');
     if (sel && Array.isArray(d.audio_output_catalog)) {
-      sel.innerHTML = d.audio_output_catalog.map((o) =>
-        `<option value="${esc(o.id)}"${o.id === d.audio_output ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+      sel.replaceChildren(...d.audio_output_catalog.map((o) =>
+        mk('option', { value: o.id, selected: o.id === d.audio_output }, String(o.label ?? ''))));
     }
   }).catch((err) => notifyError('TV state error', err));
 
   const loadTclAudit = () => api('/api/v1/tv/tcl/audit').then((d) => {
-    const list = $('#tcl-audit-list'); if (!list) return;
-    list.innerHTML = (d.items || []).map((i) =>
-      `<div class="item"><div class="item-meta"><div class="item-title">${esc(i.title)}</div><div class="item-sub">${esc(i.current)} → ${esc(i.recommended)}</div></div>` +
-      (i.is_optimal ? '<span>OK</span>' : (i.can_auto_apply ? `<button class="chip-btn" aria-label="Fix ${esc(i.title)}" data-tcl-fix="${esc(i.id)}">Fix</button>` : '<span>Manual</span>')) +
-      '</div>').join('');
-    $$('[data-tcl-fix]').forEach((b) => b.onclick = async () => {
-      await api('/api/v1/tv/tcl/optimize', { method: 'POST', json: { id: b.dataset.tclFix } }).catch((err) => notifyError('Optimize error', err));
-      loadTclAudit();
-    });
+    const items = (d.items || []).map((i) =>
+      mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, String(i.title ?? '')),
+          mk('div', { className: 'item-sub' }, `${i.current ?? ''} → ${i.recommended ?? ''}`),
+        ),
+        i.is_optimal
+          ? mk('span', {}, 'OK')
+          : (i.can_auto_apply
+            ? mk('button', {
+              className: 'chip-btn',
+              'aria-label': `Fix ${i.title ?? ''}`,
+              onclick: async () => { await api('/api/v1/tv/tcl/optimize', { method: 'POST', json: { id: i.id } }).catch((err) => notifyError('Optimize error', err)); loadTclAudit(); },
+            }, 'Fix')
+            : mk('span', {}, 'Manual')),
+      ));
+    const list = $('#tcl-audit-list');
+    if (list) list.replaceChildren(...items);
   }).catch((err) => notifyError('Audit error', err));
 
   const loadAccess = () => api('/api/v1/access').then((d) => {
-    $('#access-list').innerHTML = (d.devices || []).map((dev) =>
-      `<div class="item"><div class="item-meta"><div class="item-title">${esc(dev.name)}</div><div class="item-sub">${esc(dev.ip)}</div></div>` +
-      `<button class="chip-btn" aria-label="Revoke ${esc(dev.name)}" data-rev="${esc(dev.id)}">Revoke</button></div>`).join('') || '<div class="muted">No paired devices</div>';
-    $$('[data-rev]').forEach((b) => b.onclick = async () => { await api('/api/v1/access/revoke', { method: 'POST', json: { id: b.dataset.rev } }).catch((err) => notifyError('Revoke error', err)); loadAccess(); });
+    const items = (d.devices || []).map((dev) =>
+      mk('div', { className: 'item' },
+        mk('div', { className: 'item-meta' },
+          mk('div', { className: 'item-title' }, String(dev.name ?? '')),
+          mk('div', { className: 'item-sub' }, String(dev.ip ?? '')),
+        ),
+        mk('button', {
+          className: 'chip-btn',
+          'aria-label': `Revoke ${dev.name ?? ''}`,
+          onclick: async () => { await api('/api/v1/access/revoke', { method: 'POST', json: { id: dev.id } }).catch((err) => notifyError('Revoke error', err)); loadAccess(); },
+        }, 'Revoke'),
+      ));
+    renderList('#access-list', items, 'No paired devices');
   }).catch((err) => notifyError('Access error', err));
 
   // Wire UI

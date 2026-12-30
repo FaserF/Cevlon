@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -71,6 +72,8 @@ fun DesktopVideoView(controller: DesktopAppController) {
     val ui by videoController.state.collectAsState()
     val appState by controller.state.collectAsState()
     var query by remember { mutableStateOf(ui.searchQuery) }
+    var gridView by remember { mutableStateOf(true) }
+    var selectedChannel by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         if (ui.feedItems.isEmpty()) videoController.refreshAll()
@@ -109,6 +112,10 @@ fun DesktopVideoView(controller: DesktopAppController) {
                     else -> ""
                 }
                 ProviderPill("${tabLabel(tab)}$countSuffix", ui.activeTab == tab) { videoController.selectTab(tab) }
+            }
+            ProviderPill(if (gridView) "Grid 16:9" else "List", gridView) { gridView = !gridView }
+            if (selectedChannel != null) {
+                ProviderPill("Channel: $selectedChannel ×", true) { selectedChannel = null }
             }
         }
 
@@ -204,7 +211,7 @@ fun DesktopVideoView(controller: DesktopAppController) {
             }
         }
 
-        val visibleItems = when (ui.activeTab) {
+        val baseVisibleItems = when (ui.activeTab) {
             DesktopVideoTab.FOR_YOU -> filterVideos(ui.feedItems, ui.settings)
             DesktopVideoTab.SUBSCRIPTIONS -> filterVideos(ui.library.subscriptions, ui.settings)
             DesktopVideoTab.WATCH_LATER -> filterVideos(ui.library.watchLater, ui.settings)
@@ -212,6 +219,10 @@ fun DesktopVideoView(controller: DesktopAppController) {
             DesktopVideoTab.SEARCH -> filterVideos(ui.searchResults, ui.settings)
             DesktopVideoTab.QUEUE -> ui.queue
             DesktopVideoTab.BOOKMARKS -> emptyList()
+        }
+        val visibleItems = remember(baseVisibleItems, selectedChannel) {
+            val ch = selectedChannel
+            if (ch.isNullOrBlank()) baseVisibleItems else baseVisibleItems.filter { it.channelName == ch }
         }
 
         if (ui.activeTab == DesktopVideoTab.BOOKMARKS) {
@@ -234,6 +245,32 @@ fun DesktopVideoView(controller: DesktopAppController) {
                     actionLabel = tr("desk_refresh"),
                     onAction = { videoController.refreshAll() },
                 )
+            } else if (gridView) {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(minSize = 280.dp),
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    items(visibleItems.size, key = { idx -> "${ui.activeTab.name}_g_${visibleItems[idx].videoId}" }) { idx ->
+                        val item = visibleItems[idx]
+                        VideoRowCard(
+                            item = item,
+                            useDeArrow = ui.settings.deArrowEnabled,
+                            showRyd = ui.settings.rydEnabled,
+                            inWatchLater = ui.library.watchLater.any { it.videoId == item.videoId },
+                            isQueueTab = ui.activeTab == DesktopVideoTab.QUEUE,
+                            onPlay = { videoController.playItem(item) },
+                            onToggleWatchLater = { videoController.toggleWatchLater(item) },
+                            onQueueOrRemove = {
+                                if (ui.activeTab == DesktopVideoTab.QUEUE) videoController.removeFromQueue(item.videoId)
+                                else videoController.addToQueue(item)
+                            },
+                            onBookmark = { videoController.addBookmark(item.videoId, item.displayTitle(ui.settings.deArrowEnabled), 0.0) },
+                            onSelectChannel = { ch -> if (ch.isNotBlank()) selectedChannel = ch },
+                        )
+                    }
+                }
             } else {
                 FaserfScrollableLazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visibleItems, key = { "${ui.activeTab.name}_${it.videoId}" }) { item ->
@@ -262,6 +299,7 @@ fun DesktopVideoView(controller: DesktopAppController) {
                                 else videoController.addToQueue(item)
                             },
                             onBookmark = { videoController.addBookmark(item.videoId, item.displayTitle(ui.settings.deArrowEnabled), 0.0) },
+                            onSelectChannel = { ch -> if (ch.isNotBlank()) selectedChannel = ch },
                         )
                         }
                     }
@@ -290,6 +328,7 @@ private fun VideoRowCard(
     onToggleWatchLater: () -> Unit,
     onQueueOrRemove: () -> Unit,
     onBookmark: () -> Unit,
+    onSelectChannel: (String) -> Unit = {},
 ) {
     GlassCard(modifier = Modifier.fillMaxWidth(), onClick = onPlay) {
         Row(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -304,7 +343,13 @@ private fun VideoRowCard(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (item.channelName.isNotBlank()) {
-                        Text(item.channelName, style = MaterialTheme.typography.bodySmall, color = DesktopColors.TextMuted, maxLines = 1)
+                        Text(
+                            item.channelName,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = DesktopColors.TextMuted,
+                            maxLines = 1,
+                            modifier = Modifier.clickable { onSelectChannel(item.channelName) },
+                        )
                     }
                     if (item.durationMs > 0L && !item.isLive) {
                         Text(formatVideoTimestamp(item.durationMs / 1000.0), style = MaterialTheme.typography.labelSmall, color = DesktopColors.TextMuted)

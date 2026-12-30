@@ -133,6 +133,18 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     if (deckBRef.current) deckBRef.current.playbackRate = rate;
   }, [audioLab.speedRate]);
 
+  useEffect(() => {
+    const base = clampPlaybackSpeed(audioLab.speedRate);
+    if (!isPlaying || !audioLab.silenceTrimmerEnabled || currentTrack?.type === "radio") { dspRef.current.evaluateSilenceSkip(false, 0); return; }
+    let lastTs = performance.now();
+    const id = window.setInterval(() => {
+      const now = performance.now(), rate = dspRef.current.evaluateSilenceSkip(true, Math.min(500, Math.max(0, now - lastTs))) ? Math.max(base, 1.75) : base;
+      lastTs = now;
+      if (deckARef.current) deckARef.current.playbackRate = rate; if (deckBRef.current) deckBRef.current.playbackRate = rate;
+    }, 150);
+    return () => { window.clearInterval(id); dspRef.current.evaluateSilenceSkip(false, 0); if (deckARef.current) deckARef.current.playbackRate = base; if (deckBRef.current) deckBRef.current.playbackRate = base; };
+  }, [audioLab.silenceTrimmerEnabled, audioLab.speedRate, currentTrack?.type, isPlaying]);
+
   const loadMetadata = useCallback(async (track: MediaTrack) => {
     const reqGen = ++metaReqGenRef.current;
     if (track.type === "radio") {

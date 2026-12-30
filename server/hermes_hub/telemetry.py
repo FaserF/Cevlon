@@ -209,6 +209,11 @@ def get_diagnostics_report() -> dict:
     return build_diagnostics_report(_ring_logs, _client_errors, _metrics, _boot_ts)
 
 
+_TRACE_ID_KEY = web.RequestKey("trace_id", str)
+_SPAN_ID_KEY = web.RequestKey("span_id", str)
+_TRACEPARENT_KEY = web.RequestKey("traceparent", str)
+
+
 @web.middleware
 async def request_trace_middleware(request: web.Request, handler):
     """Assign X-Trace-Id, measure request duration, and log non-trivial API requests and unhandled exceptions."""
@@ -218,11 +223,11 @@ async def request_trace_middleware(request: web.Request, handler):
         trace_id = parts[1]
     else:
         trace_id = request.headers.get("X-Trace-Id") or uuid.uuid4().hex
-    request["trace_id"] = trace_id
+    request[_TRACE_ID_KEY] = trace_id
     span_id = uuid.uuid4().hex[:16]
-    request["span_id"] = span_id
+    request[_SPAN_ID_KEY] = span_id
     traceparent = f"00-{trace_id[:32].ljust(32, '0')}-{span_id}-01"
-    request["traceparent"] = traceparent
+    request[_TRACEPARENT_KEY] = traceparent
     t0 = time.perf_counter()
     path = request.path
     method = request.method
@@ -310,7 +315,7 @@ async def request_trace_middleware(request: web.Request, handler):
                 "client_ip": client_ip,
             },
         )
-        return web.json_response({"error": f"Internal server error (trace={trace_id}): {exc}"}, status=500)
+        return web.json_response({"error": f"Internal server error (trace={trace_id})"}, status=500)
 
 
 async def get_telemetry_snapshot() -> dict:

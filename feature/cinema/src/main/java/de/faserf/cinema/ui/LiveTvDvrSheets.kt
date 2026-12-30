@@ -263,8 +263,8 @@ fun WhatsOnAndScheduleSheet(
         },
         text = {
             Column(modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (selectedChannel != null) {
-                    val ch = selectedChannel!!
+                val ch = selectedChannel
+                if (ch != null) {
                     TextButton(onClick = { selectedChannel = null }) { Text(stringResource(R.string.cinema_back_all_channels), color = CinemaColors.Accent) }
                     val schedule = programsByChannel[ch.id].orEmpty()
                     if (schedule.isEmpty()) {

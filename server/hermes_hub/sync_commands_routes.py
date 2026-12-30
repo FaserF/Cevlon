@@ -85,7 +85,10 @@ async def _apply_single_command(mini_app: str, payload: dict[str, Any]) -> tuple
 @sync_commands_routes.post("/api/v1/sync/commands")
 async def process_sync_commands(request: web.Request) -> web.Response:
     """Replay queued offline client commands idempotently and return acked IDs."""
-    body = await request.json() if request.can_read_body else {}
+    try:
+        body = await request.json() if request.can_read_body else {}
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
     commands = body.get("commands") if isinstance(body, dict) else []
     if not isinstance(commands, list):
         return web.json_response({"error": "commands must be a list"}, status=400)

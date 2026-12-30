@@ -97,6 +97,10 @@ class DesktopMpvHost(
         private set
     @Volatile var audioOnlyMode: Boolean = false
         private set
+    private val passthroughLock = Any()
+    @Volatile private var passthroughGen: Long = 0L
+    private var passthroughProbeAppliedGen: Long = 0L
+    @Volatile private var passthroughEnabled: Boolean = false
 
     val isInitialized: Boolean get() = handle != null
 
@@ -332,18 +336,52 @@ class DesktopMpvHost(
     }
 
     override fun setAudioPassthrough(enabled: Boolean) {
-        val codecs = if (enabled) "ac3,eac3,dts,dts-hd,truehd" else ""
-        setProperty("audio-spdif", codecs)
+        val gen: Long
+        synchronized(passthroughLock) {
+            passthroughEnabled = enabled
+            gen = ++passthroughGen
+            if (!enabled || !de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
+                if (handle != null) {
+                    setProperty("audio-spdif", if (!enabled) "" else "ac3,eac3,dts,dts-hd,truehd")
+                }
+                return
+            }
+        }
+        val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { list ->
+            synchronized(passthroughLock) {
+                if (passthroughEnabled && passthroughGen == gen && handle != null) {
+                    passthroughProbeAppliedGen = gen
+                    setProperty("audio-spdif", list.joinToString(","))
+                }
+            }
+        }
+        synchronized(passthroughLock) {
+            if (passthroughEnabled && passthroughGen == gen && handle != null && passthroughProbeAppliedGen != gen) {
+                setProperty("audio-spdif", probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd")
+            }
+        }
     }
 
     override fun close() {
-        val ctx = handle ?: return
-        val lib = api ?: return
-        handle = null
-        api = null
+        val ctx: Pointer?
+        val lib: LibMpvApi?
+        synchronized(passthroughLock) {
+            passthroughEnabled = false
+            passthroughGen++
+            ctx = handle
+            lib = api
+            handle = null
+            api = null
+        }
+        if (ctx == null || lib == null) return
         attachedHwnd = 0L
         audioOnlyMode = false
         lib.mpv_terminate_destroy(ctx)
+    }
+
+    fun runCommand(args: List<String>) {
+        if (args.isEmpty()) return
+        command(Array(args.size + 1) { i -> if (i < args.size) args[i] else null })
     }
 
     private fun command(args: Array<String?>) {

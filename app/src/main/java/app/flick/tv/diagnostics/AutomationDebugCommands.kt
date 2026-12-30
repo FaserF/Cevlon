@@ -14,6 +14,7 @@ import de.faserf.automation.SmartAutomationPresets
 import de.faserf.automation.SmartAutomationPresetsExtra
 import de.faserf.automation.SmartAutomationPresetsPower
 import de.faserf.automation.TriggerSpec
+import de.faserf.hamqtt.AutoRotatePolicyHelper
 import de.faserf.hamqtt.AutomationRuntimeBridge
 import de.faserf.hamqtt.DevAccessPresenceCoordinator
 import de.faserf.hamqtt.DistinctChimePlayer
@@ -247,7 +248,7 @@ internal object AutomationDebugCommands {
             }
             SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST -> {
                 val pkgs = intent.getStringExtra("packages").orEmpty().split(",").map { it.trim() }.filter { it.isNotEmpty() }
-                    .ifEmpty { SmartAutomationPresetsPower.DEFAULT_AUTO_ROTATE_PACKAGES }
+                    .ifEmpty { AutoRotatePolicyHelper.DEFAULT_AUTO_ROTATE_PACKAGES }
                 existing.copy(
                     enabled = enabled,
                     triggers = listOf(TriggerSpec.ForegroundApp(pkgs)),

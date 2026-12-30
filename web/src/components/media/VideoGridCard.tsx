@@ -15,6 +15,7 @@ export interface VideoGridCardProps {
   settings: VideoSettingsConfig;
   saved: boolean;
   isTv?: boolean;
+  watchedRatio?: number;
   tvPreviewEnabled?: boolean;
   tvPreviewDwellMode?: TvPreviewDwellMode;
   tvPreviewMaxHeight?: number;
@@ -29,6 +30,7 @@ export function VideoGridCard({
   settings,
   saved,
   isTv = false,
+  watchedRatio = 0,
   tvPreviewEnabled = true,
   tvPreviewDwellMode = "normal",
   tvPreviewMaxHeight = 720,
@@ -40,7 +42,7 @@ export function VideoGridCard({
   const title = getDisplayVideoTitle(item, settings);
   const thumb = getDisplayVideoThumbnail(item, settings);
   const thumbnailButton = (
-    <button type="button" onClick={() => onOpen(item)} className="relative aspect-video w-full overflow-hidden bg-surface-2 text-left">
+    <button type="button" onClick={() => onOpen(item)} aria-label={`Play ${title}`} className="relative aspect-video w-full overflow-hidden bg-surface-2 text-left">
       {thumb && <img src={thumb} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
       <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
         {item.is_live ? "LIVE" : item.is_short ? "SHORT" : formatDurationSec(item.duration_ms / 1000)}
@@ -48,6 +50,11 @@ export function VideoGridCard({
       {settings.deArrowEnabled && item.dearrow?.title && (
         <span className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded bg-accent/85 px-1.5 py-0.5 text-[9px] font-semibold text-on-accent">
           <Sparkles className="h-2.5 w-2.5" /> DeArrow
+        </span>
+      )}
+      {watchedRatio > 0.02 && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+          <span className="block h-full bg-err" style={{ width: `${Math.min(100, Math.round(watchedRatio * 100))}%` }} />
         </span>
       )}
     </button>
@@ -85,8 +92,8 @@ export function VideoGridCard({
           <button type="button" onClick={() => onOpen(item)} className="flex items-center gap-1 rounded-lg bg-ok px-2 py-1 font-semibold text-on-accent">
             <Play className="h-3 w-3" /> Play
           </button>
-          <button type="button" onClick={() => onToggleWatchLater(item)} className={`rounded-lg px-2 py-1 ${saved ? "bg-ok-soft text-ok" : "bg-surface-2 text-text hover:bg-surface-3"}`}>
-            <Clock className="h-3 w-3" />
+          <button type="button" onClick={() => onToggleWatchLater(item)} aria-label={saved ? `Remove ${title} from Watch Later` : `Save ${title} to Watch Later`} aria-pressed={saved} className={`rounded-lg px-2 py-1 ${saved ? "bg-ok-soft text-ok" : "bg-surface-2 text-text hover:bg-surface-3"}`}>
+            <Clock className="h-3 w-3" aria-hidden="true" />
           </button>
           <button type="button" onClick={() => onEnqueue(item)} aria-label={`Queue ${title}`} className="rounded-lg bg-surface-2 px-2 py-1 text-text hover:bg-surface-3">
             <Plus className="h-3 w-3" />

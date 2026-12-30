@@ -165,10 +165,12 @@ async def fetch_and_select_lyrics(
     artist: str = "",
     duration_s: float = 0.0,
     offset_store: LyricsOffsetStore | None = None,
+    preferred_provider: str | None = None,
 ) -> LyricsBundle:
     """Resolve custom LRC, LRCLIB, and NetEase YRC/LRC, returning the richest romanized bundle."""
     offset_ms = offset_store.get_offset(track_id) if offset_store else 0
-    if offset_store:
+    pref = (preferred_provider or "").strip().lower()
+    if offset_store and pref in ("", "custom"):
         custom_lrc = offset_store.get_custom_lrc(track_id)
         if custom_lrc:
             return LyricsBundle(
@@ -179,26 +181,34 @@ async def fetch_and_select_lyrics(
             )
 
     candidates: list[LyricsBundle] = []
-    lrc_res = await lrclib_fetch(title, artist, duration_s)
-    if lrc_res:
-        candidates.append(
-            LyricsBundle(
-                track_id=track_id,
-                provider="lrclib",
-                lines=_dict_lines_to_models(lrc_res.get("lines") or []),
-                plain=str(lrc_res.get("plain") or ""),
-            )
-        )
-    if not candidates or not any(c.lines for c in candidates):
-        ne_res = await netease_fetch(title, artist)
-        if ne_res:
+    if pref in ("", "lrclib"):
+        lrc_res = await lrclib_fetch(title, artist, duration_s)
+        if lrc_res:
             candidates.append(
                 LyricsBundle(
                     track_id=track_id,
-                    provider="netease",
-                    lines=_dict_lines_to_models(ne_res.get("lines") or []),
-                    plain=str(ne_res.get("plain") or ""),
+                    provider="lrclib",
+                    lines=_dict_lines_to_models(lrc_res.get("lines") or []),
+                    plain=str(lrc_res.get("plain") or ""),
                 )
             )
+    if pref == "netease" or not candidates or not any(c.lines for c in candidates):
+        if pref != "lrclib":
+            ne_res = await netease_fetch(title, artist)
+            if ne_res:
+                candidates.append(
+                    LyricsBundle(
+                        track_id=track_id,
+                        provider="netease",
+                        lines=_dict_lines_to_models(ne_res.get("lines") or []),
+                        plain=str(ne_res.get("plain") or ""),
+                    )
+                )
+    if pref in ("lrclib", "netease"):
+        preferred = [c for c in candidates if c.provider == pref]
+        if preferred:
+            best = preferred[0]
+            best.offset_ms = offset_ms
+            return best
     best = select_best_lyrics(candidates, offset_ms=offset_ms)
     return best or LyricsBundle(track_id=track_id, provider="none", offset_ms=offset_ms)

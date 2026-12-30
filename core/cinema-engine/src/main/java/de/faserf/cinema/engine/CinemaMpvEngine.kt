@@ -110,6 +110,9 @@ class CinemaMpvEngine private constructor(
             dolbyVisionOutput = !config.disableDolbyVision
             dolbyVisionConversion = config.dolbyVisionConversion
             hdrToSdr = config.hdrToSdrConversion
+            audioPassthrough = config.audioPassthroughEnabled(
+                if (tv) de.faserf.cinema.engine.output.DeviceFormFactor.TV else de.faserf.cinema.engine.output.DeviceFormFactor.PHONE,
+            )
             volumeMax = CinemaMpvStartup.volumeMax(config)
             logLevel = CinemaMpvStartup.logLevel(config.debugLogging)
             userConfig = CinemaMpvStartup.userConfig(config, log)

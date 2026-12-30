@@ -16,7 +16,7 @@ import de.faserf.notify.eyecare.ManualOverrideGuard
  * - writing directly via `Settings.System` when `WRITE_SETTINGS` is granted (Shizuku/ADB fallback),
  * - yielding to manual Quick Settings toggles on the current allowlist boundary via [ManualOverrideGuard].
  */
-internal object AutoRotatePolicyHelper {
+object AutoRotatePolicyHelper {
     const val CHANNEL = "auto_rotate"
     const val BOUNDARY_ALLOWLIST = "auto_rotate:allowlist"
     const val BOUNDARY_DEFAULT = "auto_rotate:default"
@@ -25,6 +25,7 @@ internal object AutoRotatePolicyHelper {
         "com.google.android.apps.photos",
         "app.morphe.android.apps.photos",
     )
+    val DEFAULT_AUTO_ROTATE_PACKAGES: List<String> = DEFAULT_PHOTOS_PACKAGES
 
     val TRANSIENT_OVERLAY_PACKAGES: Set<String> = setOf(
         "com.android.systemui",

@@ -236,12 +236,13 @@ class UnifiedLauncherConfigAdapter(private val context: Context) {
         val filtered = LauncherConfigCodec.filterSections(doc, sections)
 
         // Optional encrypted secrets decryption
-        val decryptedSecrets: JSONObject? = if (doc.secretsEnc != null && !passphrase.isNullOrBlank()) {
-            runCatching { SecretCrypto.decryptSecrets(doc.secretsEnc!!, passphrase) }
+        val secretsEnc = doc.secretsEnc
+        val decryptedSecrets: JSONObject? = if (secretsEnc != null && !passphrase.isNullOrBlank()) {
+            runCatching { SecretCrypto.decryptSecrets(secretsEnc, passphrase) }
                 .onFailure { warnings.put("Could not decrypt secretsEnc: ${it.message}") }
                 .getOrNull()
         } else {
-            if (doc.secretsEnc != null) warnings.put("Encrypted secrets skipped (no passphrase provided).")
+            if (secretsEnc != null) warnings.put("Encrypted secrets skipped (no passphrase provided).")
             null
         }
 

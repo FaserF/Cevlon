@@ -119,7 +119,8 @@ internal class NexScoreSudokuOps {
     }
 
     fun findHint(b: SudokuBoardState): SudokuHintResult? {
-        val sel = if (b.selectedRow != null && b.selectedCol != null) b.selectedRow!! * b.variant.size + b.selectedCol!! else null
+        val r = b.selectedRow; val c = b.selectedCol
+        val sel = if (r != null && c != null) r * b.variant.size + c else null
         return SudokuSolverAndAnalyzer.findHint(b.grid, b.variant, sel)
     }
 

@@ -263,6 +263,13 @@ class PodcastOpmlImportPayload(BaseModel):
     opml: str
 
 
+class PodcastDaiDetectPayload(BaseModel):
+    episode_a_url: str
+    episode_b_url: str
+    chunk_size: int = 2048
+    min_run_chunks: int = 4
+
+
 def build_podcasts_router(get_user: Any) -> APIRouter:
     router = APIRouter(prefix="/api/v1/podcasts", tags=["podcasts"])
     user_auth = [Depends(get_user)]
@@ -342,7 +349,7 @@ def build_podcasts_router(get_user: Any) -> APIRouter:
         data = raw if isinstance(raw, dict) else {}
         pos = max(0, payload.position_ms)
         dur = max(0, payload.duration_ms)
-        completed = payload.completed if payload.completed is not None else (dur > 0 and pos >= int(dur * 0.95))
+        completed = payload.completed if payload.completed is not None else (dur > 0 and pos >= int(dur * 0.97))
         entry = {"feed_url": payload.feed_url, "position_ms": pos, "duration_ms": dur, "completed": completed}
         data[payload.episode_id] = entry
         _write_json(path, data)
@@ -369,6 +376,57 @@ def build_podcasts_router(get_user: Any) -> APIRouter:
         subs = list(by_url.values())
         _write_json(path, subs)
         return {"ok": True, "imported": len(safe), "subscriptions": subs}
+
+    @router.post("/dai/detect", dependencies=user_auth)
+    async def detect_dai_ads(payload: PodcastDaiDetectPayload) -> dict[str, Any]:
+        from .podcast_dai_matcher import detect_repeated_ad_spans
+
+        if not _is_safe_https_url(payload.episode_a_url) or not _is_safe_https_url(payload.episode_b_url):
+            raise HTTPException(status_code=400, detail="Only public HTTPS episode URLs are permitted")
+        max_bytes = 6 * 1024 * 1024  # Cap sampling to first 6 MB per episode
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
+            async def _fetch_sample(url: str) -> bytes:
+                from urllib.parse import urljoin
+
+                cur = url.strip()
+                for _ in range(5):
+                    if not _is_safe_https_url(cur):
+                        raise HTTPException(status_code=400, detail="Redirect to disallowed episode URL blocked")
+                    async with client.stream("GET", cur, headers={"Range": f"bytes=0-{max_bytes - 1}"}) as resp:
+                        if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                            cur = urljoin(cur, resp.headers["location"].strip())
+                            continue
+                        resp.raise_for_status()
+                        chunks: list[bytes] = []
+                        total = 0
+                        async for chunk in resp.aiter_bytes():
+                            chunks.append(chunk)
+                            total += len(chunk)
+                            if total >= max_bytes:
+                                break
+                        return b"".join(chunks)[:max_bytes]
+                raise HTTPException(status_code=502, detail="Too many redirects while sampling episode")
+
+            try:
+                sample_a = await _fetch_sample(payload.episode_a_url)
+                sample_b = await _fetch_sample(payload.episode_b_url)
+            except httpx.HTTPError as exc:
+                raise HTTPException(status_code=502, detail=f"Failed to sample episodes: {type(exc).__name__}") from exc
+
+        spans = detect_repeated_ad_spans(
+            sample_a,
+            sample_b,
+            chunk_size=max(256, min(16384, payload.chunk_size)),
+            min_run_chunks=max(2, min(64, payload.min_run_chunks)),
+        )
+        return {
+            "spans": [
+                {"start_byte": s.start_byte, "end_byte": s.end_byte, "frame_count": s.frame_count}
+                for s in spans
+            ],
+            "sampled_bytes_a": len(sample_a),
+            "sampled_bytes_b": len(sample_b),
+        }
 
     @router.get("/opml/export", dependencies=user_auth)
     async def export_opml_route() -> PlainTextResponse:

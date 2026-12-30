@@ -152,9 +152,10 @@ internal fun FaserfHoistedPipAndRemoteCluster(
             TvRemoteSessionCoordinator.closeFloatingRemote()
         }
     }
-    if (isTv && dockedPip != null && dockedPip!!.visible && ecoOverlay !is EcosystemOverlay.Video) {
+    val currentPip = dockedPip
+    if (isTv && currentPip != null && currentPip.visible && ecoOverlay !is EcosystemOverlay.Video) {
         FaserfHoistedTvPipHost(
-            dockedVideoPip = dockedPip!!,
+            dockedVideoPip = currentPip,
             dockedVideoId = dockedPipId,
             activePlayer = activePipPlayer,
             tvTier = de.faserf.designsystem.tv.rememberTvGraphicsCapabilityTier(),

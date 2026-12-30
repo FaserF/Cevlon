@@ -306,7 +306,7 @@ export function MediaView({
                   <div className="text-[11px] text-info">{t("media.room_participants", { count: activeRoom.participant_count ?? 1 })}</div>
                 </div>
                 <div className="flex gap-1.5">
-                  <button type="button" onClick={() => void reactTogetherRoom(activeRoom.room_id, "❤️").catch(() => {})} aria-label={t("media.room_react")} className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2.5 py-1 text-info hover:bg-info/35">
+                  <button type="button" onClick={() => void reactTogetherRoom(activeRoom.room_id, "❤️").catch((err: unknown) => console.warn("Room reaction failed", err))} aria-label={t("media.room_react")} className="inline-flex items-center gap-1 rounded-full bg-info-soft px-2.5 py-1 text-info hover:bg-info/35">
                     <Heart className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <button type="button" onClick={() => setActiveRoom(null)} className="inline-flex items-center gap-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-2.5 py-1 text-[var(--faserf-text)]">
@@ -322,6 +322,7 @@ export function MediaView({
                 value={roomName}
                 onChange={(e) => setRoomName(e.target.value)}
                 placeholder={t("media.room_name_placeholder")}
+                aria-label={t("media.room_name_placeholder")}
                 className="flex-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)]/70 px-4 py-2 text-xs text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)]"
               />
               <button type="submit" className="inline-flex items-center gap-1 rounded-full bg-info px-4 py-2 text-xs font-semibold text-on-info transition hover:bg-info/90">
@@ -335,6 +336,7 @@ export function MediaView({
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 placeholder={t("media.room_code_placeholder")}
+                aria-label={t("media.room_code_placeholder")}
                 className="flex-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)]/70 px-4 py-2 font-mono text-xs uppercase text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)]"
               />
               <button type="button" onClick={() => void handleJoinRoom(joinCode)} className="rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-4 py-2 text-xs font-medium text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)]">

@@ -56,8 +56,10 @@ import de.faserf.designsystem.tv.tvAdaptiveGlass
 
 internal enum class TvDrawerSection(val label: String) {
     AUDIO("Audio"),
-    SUBTITLES("Subtitles"),
-    QUALITY("Quality"),
+    SUBTITLES("Subs"),
+    QUALITY("Video"),
+    SHADERS("Shaders"),
+    SYNC("Sync"),
     CHAPTERS("Chapters"),
     INFO("Info"),
 }
@@ -195,8 +197,35 @@ internal fun TvCinemaSideDrawer(
                                 }
                                 TvDrawerOptionRow("Sub Delay -100ms", "${state.subtitleOffsetMs} ms", false) { callbacks.onAdjustSubtitleOffset(-100) }
                                 TvDrawerOptionRow("Sub Delay +100ms", "${state.subtitleOffsetMs} ms", false) { callbacks.onAdjustSubtitleOffset(100) }
+                                TvDrawerOptionRow("Secondary Sub Off", "Dual subtitles", state.secondarySubtitleId == null) { callbacks.onSelectSecondarySubtitle(null) }
+                                state.subtitleTracks.take(6).forEach { track ->
+                                    TvDrawerOptionRow(
+                                        title = "2nd: ${track.title ?: track.language ?: "Sub ${track.id}"}",
+                                        detail = "Secondary track",
+                                        selected = state.secondarySubtitleId == track.id,
+                                        onClick = { callbacks.onSelectSecondarySubtitle(track.id) },
+                                    )
+                                }
+                                TvDrawerOptionRow(
+                                    title = if (state.isSearchingSubtitles) "Searching…" else "Search Online Subtitles",
+                                    detail = "OpenSubtitles / Server plugin",
+                                    selected = false,
+                                    onClick = { callbacks.onSearchRemoteSubtitles("en") },
+                                )
+                                state.remoteSubtitles.take(5).forEach { remote ->
+                                    TvDrawerOptionRow(
+                                        title = "DL: ${remote.name}",
+                                        detail = listOfNotNull(remote.language, remote.format).joinToString(" · "),
+                                        selected = false,
+                                        onClick = { callbacks.onDownloadRemoteSubtitle(remote.id) },
+                                    )
+                                }
                             }
                             TvDrawerSection.QUALITY -> {
+                                listOf("direct" to "Direct Play", "1080p_20" to "1080p · 20 Mbps", "1080p_10" to "1080p · 10 Mbps", "720p_4" to "720p · 4 Mbps").forEach { (id, lbl) ->
+                                    TvDrawerOptionRow(lbl, "Stream quality", state.activeQualityId == id) { callbacks.onSelectQuality(id) }
+                                }
+                                TvDrawerOptionRow("Sleep at End of Media", if (state.sleepAtEndOfMedia) "Active" else "Off", state.sleepAtEndOfMedia) { callbacks.onSleepAtEndOfMedia() }
                                 CinemaPlayerStateLogic.SPEED_PRESETS.forEach { spd ->
                                     TvDrawerOptionRow(
                                         title = "Speed ${spd}x",
@@ -233,6 +262,24 @@ internal fun TvCinemaSideDrawer(
                                         onClick = { callbacks.onSetSleepTimer(min) },
                                     )
                                 }
+                            }
+                            TvDrawerSection.SHADERS -> {
+                                de.faserf.cinemaproto.settings.ShaderPreset.entries.forEach { preset ->
+                                    TvDrawerOptionRow(preset.label, "GLSL upscaler/enhancer", state.activeShader == preset) { callbacks.onSelectShader(preset) }
+                                }
+                                TvDrawerOptionRow("Import Custom Shader", "Load .glsl file", false) { callbacks.onImportCustomShader() }
+                                TvDrawerOptionRow("Import Subtitle Font", "Load .ttf/.otf file", false) { callbacks.onImportCustomFont() }
+                            }
+                            TvDrawerSection.SYNC -> {
+                                SyncOffsetScope.entries.forEach { scopeOpt ->
+                                    TvDrawerOptionRow("Scope: ${scopeOpt.name}", "Offset memory scope", state.syncScope == scopeOpt) { callbacks.onSetSyncScope(scopeOpt) }
+                                }
+                                TvDrawerOptionRow("Audio -50ms", "${state.audioOffsetMs} ms", false) { callbacks.onAdjustAudioOffset(-50) }
+                                TvDrawerOptionRow("Audio +50ms", "${state.audioOffsetMs} ms", false) { callbacks.onAdjustAudioOffset(50) }
+                                TvDrawerOptionRow("Audio Reset", "0 ms", state.audioOffsetMs == 0) { callbacks.onSetAudioOffsetMs(0) }
+                                TvDrawerOptionRow("Sub -100ms", "${state.subtitleOffsetMs} ms", false) { callbacks.onAdjustSubtitleOffset(-100) }
+                                TvDrawerOptionRow("Sub +100ms", "${state.subtitleOffsetMs} ms", false) { callbacks.onAdjustSubtitleOffset(100) }
+                                TvDrawerOptionRow("Sub Reset", "0 ms", state.subtitleOffsetMs == 0) { callbacks.onSetSubtitleOffsetMs(0) }
                             }
                             TvDrawerSection.CHAPTERS -> {
                                 if (state.chapters.isEmpty()) {

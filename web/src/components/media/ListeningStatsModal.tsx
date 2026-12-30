@@ -1,8 +1,82 @@
 import { useEffect, useId, useState } from "react";
 import { createPortal } from "react-dom";
-import { BarChart3, Clock, X } from "lucide-react";
+import { BarChart3, Clock, Download, X } from "lucide-react";
 import { fetchListeningStats, type ListeningStatsSummary, type StatsRangeKey } from "../../media/mediaProApi";
 import { formatHoursMinutes } from "../../lib/webUtils";
+import { useDialogA11y } from "../../lib/useDialogA11y";
+
+export function buildReplayPosterLines(stats: ListeningStatsSummary, periodLabel: string): string[] {
+  const mins = Math.round((stats.total_seconds ?? 0) / 60);
+  const topTracks = (stats.top_tracks ?? []).slice(0, 5).map((t, i) => `${i + 1}. ${t.title} — ${t.artist}`);
+  const topArtists = (stats.top_artists ?? []).slice(0, 5).map((a, i) => `${i + 1}. ${a.artist}`);
+  return [
+    periodLabel.toUpperCase(),
+    "Your Replay",
+    `${mins} min · ${stats.play_count} plays`,
+    "TOP TRACKS",
+    ...topTracks,
+    "TOP ARTISTS",
+    ...topArtists,
+  ];
+}
+
+function downloadReplayPoster(stats: ListeningStatsSummary, periodLabel: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1920;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
+  grad.addColorStop(0, "#0b1220");
+  grad.addColorStop(0.5, "#1d2a4a");
+  grad.addColorStop(1, "#090e1a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1080, 1920);
+
+  let y = 180;
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold 44px system-ui, sans-serif";
+  ctx.fillText(periodLabel.toUpperCase(), 84, y);
+  y += 110;
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 96px system-ui, sans-serif";
+  ctx.fillText("Your Replay", 84, y);
+  y += 96;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "40px system-ui, sans-serif";
+  ctx.fillText(`${Math.round((stats.total_seconds ?? 0) / 60)} min · ${stats.play_count} plays`, 84, y);
+  y += 120;
+
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold 42px system-ui, sans-serif";
+  ctx.fillText("TOP TRACKS", 84, y);
+  y += 64;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "36px system-ui, sans-serif";
+  (stats.top_tracks ?? []).slice(0, 5).forEach((t, i) => {
+    ctx.fillText(`${i + 1}. ${t.title}`.slice(0, 38), 84, y);
+    y += 60;
+  });
+  y += 70;
+  ctx.fillStyle = "#7dd3fc";
+  ctx.font = "bold 42px system-ui, sans-serif";
+  ctx.fillText("TOP ARTISTS", 84, y);
+  y += 64;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "36px system-ui, sans-serif";
+  (stats.top_artists ?? []).slice(0, 5).forEach((a, i) => {
+    ctx.fillText(`${i + 1}. ${a.artist}`.slice(0, 38), 84, y);
+    y += 60;
+  });
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "32px system-ui, sans-serif";
+  ctx.fillText("Cevlon Music Hub", 84, 1824);
+
+  const link = document.createElement("a");
+  link.href = canvas.toDataURL("image/png");
+  link.download = `cevlon-replay-${periodLabel.toLowerCase().replace(/\s+/g, "-")}.png`;
+  link.click();
+}
 
 const RANGES: Array<{ key: StatsRangeKey; label: string }> = [
   { key: "today", label: "Today" },
@@ -24,19 +98,14 @@ export function ListeningStatsModal({ open, onClose }: { open: boolean; onClose:
       .catch(() => setStats(null));
   }, [open, range]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -52,9 +121,20 @@ export function ListeningStatsModal({ open, onClose }: { open: boolean; onClose:
             <BarChart3 className="h-5 w-5 text-[var(--faserf-accent)]" />
             <h2 id={titleId} className="text-lg font-bold">Listening Stats</h2>
           </div>
-          <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-[var(--faserf-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]" aria-label="Close stats">
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            {stats && (
+              <button
+                type="button"
+                onClick={() => downloadReplayPoster(stats, RANGES.find((r) => r.key === range)?.label ?? range)}
+                className="flex items-center gap-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-3 py-1.5 text-xs font-semibold hover:bg-[var(--faserf-surface-2)]"
+              >
+                <Download className="h-3.5 w-3.5" /> Poster
+              </button>
+            )}
+            <button type="button" onClick={onClose} className="rounded-full p-2 hover:bg-[var(--faserf-surface-2)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--faserf-accent)]" aria-label="Close stats">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="mb-5 flex flex-wrap gap-2">

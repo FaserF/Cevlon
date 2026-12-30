@@ -333,12 +333,12 @@ object HermesTvDreamConfig {
         val entry = TransitLocationResolver.parseStationConfigs(eco.dbfFavoriteStations, eco.dbfWalkTimeMinutes)
             .firstOrNull() ?: return null
         return runCatching {
-            val board = kotlinx.coroutines.runBlocking {
+            val board = kotlinx.coroutines.runBlocking { kotlinx.coroutines.withTimeoutOrNull(8_000L) {
                 de.faserf.transit.DbfTransitClient(
                     baseUrlProvider = { baseUrl },
                     defaultDataSourceProvider = { eco.dbfDataSource.ifBlank { "auto" } },
                 ).fetchDepartures(entry.name, limit = 8).getOrNull()
-            }?.takeIf { it.departures.isNotEmpty() } ?: return null
+            } }?.takeIf { it.departures.isNotEmpty() } ?: return null
             val legacyBoard = de.faserf.integration.transit.TransitStationBoard(
                 station = board.station,
                 departures = board.departures.map { d ->

@@ -13,6 +13,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -105,7 +106,7 @@ fun ImmersiveMiniPlayer(
                 .graphicsLayer { translationX = swipeAnimX.value * 0.35f }
                 .clip(RoundedCornerShape(999.dp))
                 .background(M3ExpressiveTokens.SurfaceContainerHigh.copy(alpha = 0.96f), RoundedCornerShape(999.dp))
-                .faserfLiquidGlass(tier = tier, depthDp = 64f, shape = RoundedCornerShape(999.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(999.dp))
                 .pointerInput(track.id) {
                     detectDragGestures(
                         onDragEnd = {

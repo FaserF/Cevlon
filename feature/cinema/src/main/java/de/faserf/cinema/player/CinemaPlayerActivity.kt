@@ -1,12 +1,10 @@
 package de.faserf.cinema.player
 
-import android.app.PictureInPictureParams
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
-import android.util.Rational
 import android.view.KeyEvent
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -38,8 +36,6 @@ import de.faserf.common.FaserfLogger
 import de.faserf.designsystem.dpad.ProvideFaserfTvPivotScroll
 import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
 import de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier
-import de.faserf.designsystem.tv.TvPipConfig
-import de.faserf.designsystem.tv.TvPipController
 import de.faserf.designsystem.tv.rememberTvGraphicsCapabilityTier
 import de.faserf.ecosystem.platform.Android18PlatformCompat
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +50,8 @@ import org.json.JSONObject
 class CinemaPlayerActivity : ComponentActivity() {
     private lateinit var controller: CinemaPlayerController
     private lateinit var mediaSessionBridge: CinemaMediaSessionBridge
+    private lateinit var pipController: CinemaPictureInPicture
+    private val hiddenSeekBurst = CinemaSeekBurst()
     private val uiState = MutableStateFlow(CinemaPlayerUiState())
     private var isTvMode: Boolean = false
     private var systemBackObserver: AutoCloseable? = null
@@ -70,12 +68,16 @@ class CinemaPlayerActivity : ComponentActivity() {
 
     private val importFontLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
-        runCatching {
-            val outDir = java.io.File(filesDir, "custom_fonts").apply { mkdirs() }
-            val dest = java.io.File(outDir, "imported_${System.currentTimeMillis()}.ttf")
-            contentResolver.openInputStream(uri)?.use { inp -> dest.outputStream().use { inp.copyTo(it) } }
-            controller.mpvEngine?.setProperty("sub-fonts-dir", outDir.absolutePath)
-        }.onFailure { FaserfLogger.w(TAG, "Font import failed", it) }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val fileName = uri.lastPathSegment?.substringAfterLast('/')
+                    ?.takeIf { it.endsWith(".ttf", true) || it.endsWith(".otf", true) }
+                    ?: "imported_${System.currentTimeMillis()}.ttf"
+                val bytes = CinemaSubtitleFontImport.readBoundedFontBytes(contentResolver, uri) ?: return@runCatching
+                controller.mpvEngine?.mpv?.importSubtitleFont(fileName, bytes)
+                    ?.onFailure { FaserfLogger.w(TAG, "Font import rejected: $fileName", it) }
+            }.onFailure { FaserfLogger.w(TAG, "Font import failed", it) }
+        }
     }
 
     private val externalPlayerLauncher = registerForActivityResult(
@@ -112,6 +114,13 @@ class CinemaPlayerActivity : ComponentActivity() {
         }
 
         applyCutoutAndOrientation(s.extendIntoDisplayCutout)
+        pipController = CinemaPictureInPicture(
+            activity = this,
+            onTogglePlayPause = { controller.togglePlayPause() },
+            onSeekByMs = { controller.seekByMs(it) },
+            seekBackwardMs = { controller.settingsStore.current.seekBackwardSeconds * 1000L },
+            seekForwardMs = { controller.settingsStore.current.seekForwardSeconds * 1000L },
+        ).also { it.register() }
         mediaSessionBridge = CinemaMediaSessionBridge(
             context = this,
             onPlay = { controller.setPaused(false) },
@@ -239,9 +248,20 @@ class CinemaPlayerActivity : ComponentActivity() {
                             uiState.update {
                                 val next = !it.isOsdVisible
                                 controller.applySubtitleLift(next)
-                                it.copy(isOsdVisible = next)
+                                it.copy(isOsdVisible = next, osdInteractionSeq = it.osdInteractionSeq + 1L)
                             }
                         },
+                        onHideOsd = {
+                            controller.applySubtitleLift(false)
+                            uiState.update { it.copy(isOsdVisible = false) }
+                        },
+                        onUserInteract = { controller.markOsdInteraction() },
+                        onControlsHeightChanged = { frac ->
+                            if (uiState.value.isOsdVisible) controller.applySubtitleLiftFraction(frac) else controller.applySubtitleLift(false)
+                        },
+                        onSetTvDrawerOpen = { open -> uiState.update { it.copy(tvDrawerOpen = open, osdInteractionSeq = it.osdInteractionSeq + 1L) } },
+                        onSetTvSplitTracksOpen = { open -> uiState.update { it.copy(tvSplitTracksOpen = open, osdInteractionSeq = it.osdInteractionSeq + 1L) } },
+                        seekStepSeconds = s.seekForwardSeconds,
                         onCastCurrent = {
                             if (de.faserf.common.handoff.UniversalHandoffBridgeHost.instance != null) {
                                 controller.openCastHandoff()
@@ -302,12 +322,24 @@ class CinemaPlayerActivity : ComponentActivity() {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         if (::controller.isInitialized) {
             if (isInPictureInPictureMode) controller.ambientLightingOrNull()?.enterPictureInPicture()
-            else controller.ambientLightingOrNull()?.exitPictureInPicture()
+            else {
+                controller.ambientLightingOrNull()?.exitPictureInPicture()
+                if (lifecycle.currentState == androidx.lifecycle.Lifecycle.State.CREATED) controller.setPaused(true)
+            }
         }
         uiState.update { it.copy(isInPip = isInPictureInPictureMode, isOsdVisible = !isInPictureInPictureMode) }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!::controller.isInitialized) return super.dispatchKeyEvent(event)
+        if (isTvMode && event.action == KeyEvent.ACTION_UP && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            hiddenSeekBurst.flush()?.let { targetMs -> controller.seekToMs(targetMs); uiState.update { it.copy(scrubPreviewMs = null) }; return true }
+        }
+        val canHandleShortcut = event.action == KeyEvent.ACTION_DOWN && currentFocus !is android.widget.EditText && (isTvMode || (!uiState.value.tvDrawerOpen && !uiState.value.tvSplitTracksOpen))
+        if (canHandleShortcut) {
+            val s = controller.settingsStore.current
+            if (handleRemappedCinemaKey(event.keyCode, CinemaShortcutPrefs.load(this), s.seekForwardSeconds, s.seekBackwardSeconds, uiState.value.isLive, controller::togglePlayPause, controller::seekByMs, { uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } }, { if (uiState.value.isLive) controller.stepLiveChannel(1) else controller.advanceToNextEpisode() }, { if (uiState.value.isLive) controller.stepLiveChannel(-1) else controller.seekToMs(0L) }, { uiState.update { it.copy(statsVisible = !it.statsVisible) } }, { if (isTvMode) uiState.update { it.copy(tvSplitTracksOpen = !it.tvSplitTracksOpen) } else uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } }, isRepeat = event.repeatCount > 0)) return true
+        }
         if (isTvMode && event.action == KeyEvent.ACTION_DOWN) {
             val s = controller.settingsStore.current
             when (event.keyCode) {
@@ -341,16 +373,20 @@ class CinemaPlayerActivity : ComponentActivity() {
                         return true
                     }
                 }
-                KeyEvent.KEYCODE_DPAD_LEFT -> if (!uiState.value.isOsdVisible) {
-                    controller.seekByMs(-s.seekBackwardSeconds * 1000L)
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT -> if (!uiState.value.isOsdVisible && !uiState.value.isLive && uiState.value.durationMs > 0L) {
+                    val forward = event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                    val stepSec = if (forward) s.seekForwardSeconds else s.seekBackwardSeconds
+                    val targetMs = hiddenSeekBurst.step(
+                        forward = forward,
+                        repeatCount = event.repeatCount,
+                        baseStepSeconds = stepSec,
+                        currentPosMs = uiState.value.positionMs,
+                        durationMs = uiState.value.durationMs,
+                        nowMs = event.eventTime,
+                    )
+                    controller.updateScrubPreview(targetMs)
                     controller.applySubtitleLift(true)
-                    uiState.update { it.copy(isOsdVisible = true) }
-                    return true
-                }
-                KeyEvent.KEYCODE_DPAD_RIGHT -> if (!uiState.value.isOsdVisible) {
-                    controller.seekByMs(s.seekForwardSeconds * 1000L)
-                    controller.applySubtitleLift(true)
-                    uiState.update { it.copy(isOsdVisible = true) }
+                    uiState.update { it.copy(isOsdVisible = true, osdInteractionSeq = it.osdInteractionSeq + 1L) }
                     return true
                 }
                 KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> if (!uiState.value.isOsdVisible) {
@@ -361,11 +397,15 @@ class CinemaPlayerActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_CHANNEL_UP -> if (uiState.value.isLive) { controller.stepLiveChannel(1); return true }
                 KeyEvent.KEYCODE_CHANNEL_DOWN -> if (uiState.value.isLive) { controller.stepLiveChannel(-1); return true }
                 KeyEvent.KEYCODE_BACK -> {
-                    if (uiState.value.isOsdVisible) {
-                        controller.applySubtitleLift(false)
-                        uiState.update { it.copy(isOsdVisible = false) }
-                    } else {
-                        exitPlayer()
+                    val st = uiState.value
+                    when {
+                        st.tvDrawerOpen -> uiState.update { it.copy(tvDrawerOpen = false) }
+                        st.tvSplitTracksOpen -> uiState.update { it.copy(tvSplitTracksOpen = false) }
+                        st.isOsdVisible -> {
+                            controller.applySubtitleLift(false)
+                            uiState.update { it.copy(isOsdVisible = false) }
+                        }
+                        else -> exitPlayer()
                     }
                     return true
                 }
@@ -374,9 +414,17 @@ class CinemaPlayerActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (isTvMode && !isInPictureInPictureMode && ::controller.isInitialized) {
+            controller.stopLiveOnBackground()
+        }
+    }
+
     override fun onDestroy() {
         runCatching { systemBackObserver?.close() }
         systemBackObserver = null
+        if (::pipController.isInitialized) pipController.unregister()
         CinemaWatchNextSyncWorker.triggerNow(this)
         if (::mediaSessionBridge.isInitialized) {
             mediaSessionBridge.updatePlaybackState(false, false, uiState.value.positionMs, isStopped = true)
@@ -420,24 +468,20 @@ class CinemaPlayerActivity : ComponentActivity() {
     }
 
     private fun tryEnterPip() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            runCatching {
-                TvPipController.enterPip(
-                    activity = this,
-                    config = TvPipConfig(
-                        aspectWidth = 16,
-                        aspectHeight = 9,
-                        autoEnterEnabled = controller.settingsStore.current.autoPipOnLeave,
-                        seamlessResizeEnabled = true,
-                        title = uiState.value.title,
-                        isPlaying = !uiState.value.isPaused,
-                    ),
-                )
-            }.onFailure { FaserfLogger.w(TAG, "Unable to enter Picture-in-Picture", it) }
+        if (!::pipController.isInitialized) return
+        val st = uiState.value
+        pipController.updateVideoGeometry(st.videoWidth, st.videoHeight)
+        pipController.updatePlaybackState(
+            isPaused = st.isPaused,
+            autoEnterAllowed = controller.settingsStore.current.autoPipOnLeave && !st.isPaused && st.error == null,
+        )
+        if (!pipController.enterPip()) {
+            FaserfLogger.w(TAG, "Unable to enter Picture-in-Picture (permission or API check)")
         }
     }
 
     private fun exitPlayer() {
+        if (isInPictureInPictureMode) { moveTaskToBack(false); return }
         lifecycleScope.launch {
             controller.reportPlayState(stopped = true)
             CinemaWatchNextSyncWorker.triggerNow(this@CinemaPlayerActivity)

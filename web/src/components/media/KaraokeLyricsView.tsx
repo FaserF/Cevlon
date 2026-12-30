@@ -28,6 +28,8 @@ export interface KaraokeLyricsViewProps {
   showTranslation?: boolean;
   duetMode?: boolean;
   exportHref?: string;
+  sourceProvider?: string;
+  onChangeSource?: (provider: string) => void;
   onOffsetChange?: (nextOffsetMs: number) => void;
   onStyleChange?: (next: LyricsDisplayStyle) => void;
   onSeekMs?: (ms: number) => void;
@@ -46,23 +48,39 @@ export function KaraokeLyricsView({
   showTranslation = true,
   duetMode = false,
   exportHref,
+  sourceProvider = "auto",
+  onChangeSource,
   onOffsetChange,
   onStyleChange,
   onSeekMs,
 }: KaraokeLyricsViewProps) {
   const [localStyle, setLocalStyle] = useState<LyricsDisplayStyle>(styleMode);
+  const [userScrolling, setUserScrolling] = useState(false);
+  const scrollTimerRef = useRef<number | null>(null);
   const effectiveStyle = onStyleChange ? styleMode : localStyle;
   const effectivePos = positionMs + offsetMs;
   const activeIdx = lines.findIndex((line) => effectivePos >= line.start_ms && effectivePos < line.end_ms);
   const activeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
-    if (activeIdx < 0) return;
+    if (activeIdx < 0 || userScrolling) return;
     const el = activeRef.current;
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ block: "center", behavior: "smooth" });
     }
-  }, [activeIdx]);
+  }, [activeIdx, userScrolling]);
+
+  useEffect(() => {
+    return () => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    };
+  }, []);
+
+  const markManualScroll = () => {
+    setUserScrolling(true);
+    if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current);
+    scrollTimerRef.current = window.setTimeout(() => setUserScrolling(false), 3500);
+  };
 
   const selectStyle = (next: LyricsDisplayStyle) => {
     setLocalStyle(next);
@@ -88,7 +106,20 @@ export function KaraokeLyricsView({
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {onChangeSource && (
+            <select
+              aria-label="Lyrics source"
+              value={sourceProvider}
+              onChange={(e) => onChangeSource(e.target.value)}
+              className="rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-2 py-0.5 text-[10px] text-[var(--faserf-text)]"
+            >
+              <option value="auto">Auto</option>
+              <option value="lrclib">LRCLIB</option>
+              <option value="netease">NetEase</option>
+              <option value="custom">Custom</option>
+            </select>
+          )}
           {onOffsetChange && (
             <>
               <button
@@ -130,7 +161,11 @@ export function KaraokeLyricsView({
           No synced lyrics available for this track.
         </div>
       ) : (
-        <div className="flex flex-col gap-4 py-2">
+        <div
+          onWheel={markManualScroll}
+          onTouchMove={markManualScroll}
+          className="flex flex-col gap-4 py-2"
+        >
           {lines.map((line, idx) => {
             const active = idx === activeIdx;
             const distance = activeIdx >= 0 ? Math.abs(idx - activeIdx) : 1;
@@ -144,9 +179,9 @@ export function KaraokeLyricsView({
                   : "text-[var(--faserf-text-muted)] opacity-55"
                 : active
                   ? "scale-[1.02] text-[var(--faserf-text)] opacity-100 blur-0"
-                  : distance >= 3
+                  : distance >= 3 && !userScrolling
                     ? "text-[var(--faserf-text-muted)] opacity-35 blur-[0.6px] hover:opacity-80 hover:blur-0"
-                    : "text-[var(--faserf-text-muted)] opacity-55 hover:opacity-90";
+                    : "text-[var(--faserf-text-muted)] opacity-60 hover:opacity-90";
 
             return (
               <button
@@ -168,13 +203,18 @@ export function KaraokeLyricsView({
                   {effectiveStyle === "karaoke" && line.syllables && line.syllables.length > 0 ? (
                     <span className="inline-flex flex-wrap gap-x-1.5">
                       {line.syllables.map((s, si) => {
-                        const lit = effectivePos >= s.start_ms;
+                        const sEnd = s.end_ms > s.start_ms ? s.end_ms : s.start_ms + 320;
+                        const pct = Math.max(0, Math.min(100, ((effectivePos - s.start_ms) / Math.max(1, sEnd - s.start_ms)) * 100));
+                        const edge = Math.min(100, pct + 14);
                         return (
                           <span
                             key={`${s.start_ms}-${si}`}
-                            className={`transition-colors duration-150 ${
-                              lit ? "text-[var(--faserf-accent)]" : "text-[var(--faserf-text-muted)]/60"
-                            }`}
+                            style={{
+                              backgroundImage: `linear-gradient(90deg, var(--faserf-accent) 0%, var(--faserf-accent) ${pct}%, color-mix(in oklch, var(--faserf-text-muted) 58%, transparent) ${edge}%, color-mix(in oklch, var(--faserf-text-muted) 58%, transparent) 100%)`,
+                              WebkitBackgroundClip: "text",
+                              backgroundClip: "text",
+                              color: "transparent",
+                            }}
                           >
                             {s.text}
                           </span>

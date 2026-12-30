@@ -39,6 +39,7 @@ class RhythmDspAudioProcessor(
 
     private val drc = AdaptiveDynamicRangeProcessor(48_000)
     private val hapticsAnalyzer = MusicHapticsAnalyzer(48_000)
+    private var peakLimiter = LookAheadPeakLimiter()
     private var sampleBuffer = FloatArray(0)
     private var hapticsFrameCounter = 0
     private var energyFrameCounter = 0
@@ -62,6 +63,7 @@ class RhythmDspAudioProcessor(
         val sr = inputAudioFormat.sampleRate.coerceAtLeast(8_000)
         drc.setSampleRate(sr)
         hapticsAnalyzer.configureFilters(sr)
+        peakLimiter = LookAheadPeakLimiter(sampleRateHz = sr, channels = inputAudioFormat.channelCount.coerceAtLeast(1))
         cachedShelfDb = Float.NaN
         return inputAudioFormat
     }
@@ -69,6 +71,7 @@ class RhythmDspAudioProcessor(
     override fun onFlush() {
         drc.reset()
         hapticsAnalyzer.reset()
+        peakLimiter.reset()
         shelfX1.fill(0f); shelfX2.fill(0f); shelfY1.fill(0f); shelfY2.fill(0f)
         hapticsFrameCounter = 0
         energyFrameCounter = 0
@@ -195,6 +198,7 @@ class RhythmDspAudioProcessor(
             }
         }
 
+        peakLimiter.processInPlace(sampleBuffer, frameCount)
         val out = replaceOutputBuffer(sampleCount * bytesPerSample)
         if (isFloat) {
             for (i in 0 until sampleCount) out.putFloat(sampleBuffer[i].coerceIn(-1f, 1f))

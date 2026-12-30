@@ -1,10 +1,11 @@
-import { useEffect } from "react";
 import { X, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 import { useMediaPlaybackTime, useMediaPlayer } from "../../media/MediaPlayerContext";
 import type { DrawerTab } from "../../media/mediaTypes";
 import { AudioLabPanel } from "./AudioLabPanel";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { CodecBadge } from "./CodecBadge";
 import { KaraokeLyricsView } from "./KaraokeLyricsView";
+import { transformUpcomingQueue } from "./mediaParityHelpers";
 import { QueueHistoryDrawerSection } from "./QueueHistoryDrawerSection";
 
 const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
@@ -17,18 +18,13 @@ const TABS: ReadonlyArray<{ id: DrawerTab; label: string }> = [
 export function MediaRightDrawer() {
   const mp = useMediaPlayer();
   const { positionSec } = useMediaPlaybackTime();
-  useEffect(() => {
-    if (!mp.drawerOpen) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") mp.setDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mp.drawerOpen, mp.setDrawerOpen]);
+  const dialogRef = useDialogA11y({ open: mp.drawerOpen, onClose: () => mp.setDrawerOpen(false) });
   if (!mp.drawerOpen) return null;
 
   return (
     <aside
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Media drawer"
@@ -53,11 +49,27 @@ export function MediaRightDrawer() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {mp.drawerTab === "queue" && (
+        {mp.drawerTab === "queue" && (() => {
+          const applyQueueTransform = (fn: (q: typeof mp.queue, activeIdx: number) => typeof mp.queue) => {
+            const next = fn(mp.queue, mp.queueIndex);
+            const anchor = mp.currentTrack ?? next[0];
+            if (anchor) void mp.playTrack(anchor, next);
+          };
+          return (
           <div className="space-y-2 p-3">
-            <div className="flex items-center justify-between text-xs text-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted">
               <span>{mp.queue.length} track(s)</span>
-              <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear Queue</button>
+              <div className="flex flex-wrap gap-1">
+                {(["dedupe", "sort", "reverse", "shuffle"] as const).map((op) => (
+                  <button
+                    key={op}
+                    type="button"
+                    onClick={() => applyQueueTransform((q, idx) => transformUpcomingQueue(q, idx, op))}
+                    className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                  >{op === "shuffle" ? "Shuffle Next" : op[0].toUpperCase() + op.slice(1)}</button>
+                ))}
+                <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear</button>
+              </div>
             </div>
             {mp.queue.map((track, idx) => (
               <div key={`${track.id}-${idx}`} className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs ${idx === mp.queueIndex ? "border-ok/40 bg-ok-soft" : "border-border bg-surface-2/70"}`}>
@@ -72,7 +84,8 @@ export function MediaRightDrawer() {
             ))}
             <QueueHistoryDrawerSection onApplyQueue={(tracks) => { if (tracks[0]) void mp.playTrack(tracks[0], tracks); }} />
           </div>
-        )}
+          );
+        })()}
 
         {mp.drawerTab === "lyrics" && (
           <KaraokeLyricsView

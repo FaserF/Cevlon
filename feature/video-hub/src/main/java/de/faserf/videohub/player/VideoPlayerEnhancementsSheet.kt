@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,7 @@ import de.faserf.videohub.VideoHubDesign
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToLong
 
 /**
  * In-player enhancements drawer: Sleep timer (incl. End of video), Loop / A-B repeat,
@@ -71,6 +73,13 @@ internal fun VideoPlayerEnhancementsSheet(
     sleepRemainingMin: Int?,
     sleepAtEndOfVideo: Boolean,
     whitelist: SponsorBlockChannelWhitelist,
+    oledDimAlpha: Float = 0f,
+    onOledDimAlphaChanged: (Float) -> Unit = {},
+    audioDelayMs: Long = 0L,
+    onAudioDelayMsChanged: (Long) -> Unit = {},
+    showAudioDelayControl: Boolean = false,
+    zoomMode: VideoZoomMode = VideoZoomMode.FIT,
+    onZoomModeChanged: (VideoZoomMode) -> Unit = {},
     onToggleLoop: (Boolean) -> Unit,
     onSetAbStart: (Long?) -> Unit,
     onSetAbEnd: (Long?) -> Unit,
@@ -104,7 +113,15 @@ internal fun VideoPlayerEnhancementsSheet(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.video_loop_mode), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Column {
+                Text(stringResource(R.string.video_loop_mode), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                if (durationMs > positionMs) {
+                    val eta = remember(positionMs / 15_000L, durationMs) {
+                        VideoPlayerP2Helpers.formatFinishEta(System.currentTimeMillis(), durationMs - positionMs)
+                    }
+                    Text("Ends ~ $eta", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                }
+            }
             IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.video_close), tint = Color.White) }
         }
 
@@ -145,6 +162,36 @@ internal fun VideoPlayerEnhancementsSheet(
                 onClick = { onStartSleepTimer(null); onToggleSleepAtEnd(!sleepAtEndOfVideo) },
                 label = { Text(stringResource(R.string.video_sleep_end_of_video), fontSize = 11.sp) },
             )
+        }
+        val clampedDim = VideoPlayerP2Helpers.clampOledDimAlpha(oledDimAlpha)
+        Text("OLED Dim (${(clampedDim * 100).toInt()}%)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = clampedDim,
+            onValueChange = { onOledDimAlphaChanged(VideoPlayerP2Helpers.clampOledDimAlpha(it)) },
+            valueRange = 0f..0.75f,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (showAudioDelayControl) {
+            val clampedDelay = VideoPlayerP2Helpers.clampAudioDelayMs(audioDelayMs)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("Audio Delay (${clampedDelay} ms)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (clampedDelay != 0L) {
+                    OutlinedButton(onClick = { onAudioDelayMsChanged(0L) }) { Text(stringResource(R.string.videohub_reset), fontSize = 10.sp) }
+                }
+            }
+            Slider(
+                value = clampedDelay.toFloat(),
+                onValueChange = { onAudioDelayMsChanged(VideoPlayerP2Helpers.clampAudioDelayMs(it.roundToLong())) },
+                valueRange = -500f..500f,
+                steps = 19,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        Text(stringResource(R.string.videohub_zoom_mode), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            VideoZoomMode.entries.forEach { mode ->
+                FilterChip(selected = zoomMode == mode, onClick = { onZoomModeChanged(mode) }, label = { Text(mode.label, fontSize = 11.sp) })
+            }
         }
 
         HorizontalDivider(color = VideoHubDesign.CardBorder)
@@ -187,7 +234,17 @@ internal fun VideoPlayerEnhancementsSheet(
             }
         }
 
+        var submitCategory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SponsorBlockCategory.SPONSOR) }
         Text(stringResource(R.string.video_sb_submit_segment), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(SponsorBlockCategory.SPONSOR, SponsorBlockCategory.INTRO, SponsorBlockCategory.OUTRO, SponsorBlockCategory.SELF_PROMO).forEach { cat ->
+                androidx.compose.material3.FilterChip(
+                    selected = submitCategory == cat,
+                    onClick = { submitCategory = cat },
+                    label = { Text(cat.name.take(6), fontSize = 10.sp) },
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(value = submitStartSec, onValueChange = { submitStartSec = it }, label = { Text(stringResource(R.string.video_sb_mark_start)) }, singleLine = true, modifier = Modifier.weight(1f))
             OutlinedTextField(value = submitEndSec, onValueChange = { submitEndSec = it }, label = { Text(stringResource(R.string.video_sb_mark_end)) }, singleLine = true, modifier = Modifier.weight(1f))
@@ -201,7 +258,7 @@ internal fun VideoPlayerEnhancementsSheet(
                     val res = sbWriteClient.submitSegments(
                         videoId = videoId,
                         localUserId = localUserId,
-                        segments = listOf(SponsorBlockSegmentSubmission(start, end, SponsorBlockCategory.SPONSOR)),
+                        segments = listOf(SponsorBlockSegmentSubmission(start, end, submitCategory)),
                         videoDurationSec = (durationMs / 1000.0).takeIf { it > 0.0 },
                     )
                     withContext(Dispatchers.Main) { statusMsg = "Submitted: ${res::class.simpleName}" }

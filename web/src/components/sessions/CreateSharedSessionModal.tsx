@@ -23,6 +23,7 @@ import {
   type SharedSessionState,
 } from "../../lib/sharedSessionTypes";
 import { SessionHostActivePanel } from "./SessionHostActivePanel";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function CreateSharedSessionModal({
   open,
@@ -53,6 +54,7 @@ export function CreateSharedSessionModal({
   const [permissions, setPermissions] = useState<SharedSessionPermissions>({ ...DEFAULT_GUEST_PERMISSIONS });
   const [session, setSession] = useState<SharedSessionState | null>(initialSession ?? null);
   const [busy, setBusy] = useState(false);
+  const dialogRef = useDialogA11y({ open, onClose });
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,7 +145,7 @@ export function CreateSharedSessionModal({
       aria-label={session ? "Manage Shared Session" : "Start Shared Session"}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border bg-bg shadow-2xl">
+      <div ref={dialogRef} tabIndex={-1} className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border bg-bg shadow-2xl">
         <div className="flex items-center justify-between border-b border-border bg-surface/80 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-2xl bg-[var(--faserf-accent-soft)] text-accent-text">

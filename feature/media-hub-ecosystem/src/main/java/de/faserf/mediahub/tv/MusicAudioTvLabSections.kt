@@ -22,6 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import de.faserf.mediahub.service.MusicOfflineCacheProvider
+import de.faserf.mediahub.service.OfflineStorageSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -195,6 +200,26 @@ internal fun AudioLabSection(
                     ActionChip("${spd}x", selected = ui.playbackSpeed == spd) { controller.setSpeedAndPitch(spd, ui.playbackPitch) }
                 }
                 ActionChip(if (ui.skipSilence) "Skip Silence: ON" else "Skip Silence: OFF", selected = ui.skipSilence) { controller.setSkipSilence(!ui.skipSilence) }
+        }
+        val tvCtx = LocalContext.current
+        var cacheSnap by remember { mutableStateOf<OfflineStorageSnapshot?>(null) }
+        var cacheSeq by remember { mutableStateOf(0) }
+        LaunchedEffect(cacheSeq) {
+            cacheSnap = withContext(Dispatchers.IO) { MusicOfflineCacheProvider.inspectStorageSnapshot(tvCtx) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                cacheSnap?.let { "Offline Cache: ${OfflineStorageSnapshot.formatMb(it.usedBytes)} / ${OfflineStorageSnapshot.formatMb(it.budgetBytes)}" } ?: "Offline Cache: …",
+                color = M3ExpressiveTokens.OnSurfaceSubtle,
+                fontSize = 12.sp,
+            )
+            ActionChip("Clear Unpinned") {
+                scope.launch {
+                    val removed = withContext(Dispatchers.IO) { MusicOfflineCacheProvider.clearUnpinnedCache(tvCtx) }
+                    syncNote = "Cleared $removed unpinned item(s)"
+                    cacheSeq++
+                }
+            }
         }
         TvAudioLabParityRow(controller = controller)
     }

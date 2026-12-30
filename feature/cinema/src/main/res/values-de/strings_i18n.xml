@@ -66,4 +66,8 @@
     <string name="cinema_chat">Chat</string>
     <string name="cinema_end">Beenden</string>
     <string name="cinema_leave">Verlassen</string>
+    <string name="cinema_shortcuts_title">Tastatur- / Fernbedienungs-Kürzel</string>
+    <string name="cinema_reset_defaults">Standard wiederherstellen</string>
+    <string name="cinema_resume_playback_title">Wiedergabe fortsetzen?</string>
+    <string name="cinema_start_over">Von vorne starten</string>
 </resources>

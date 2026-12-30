@@ -133,9 +133,10 @@ object AutomationHaExecutor {
                         if (resp.isSuccessful) {
                             return@withContext Result.success(resp.code)
                         }
-                        lastErr = IllegalStateException("HTTP ${resp.code}")
+                        val err = IllegalStateException("HTTP ${resp.code}")
+                        lastErr = err
                         if (resp.code in 400..499 && resp.code != 408 && resp.code != 429) {
-                            return@withContext Result.failure(lastErr!!)
+                            return@withContext Result.failure(err)
                         }
                     }
                 } catch (io: IOException) {

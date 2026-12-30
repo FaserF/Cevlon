@@ -289,7 +289,12 @@ async def api_toggle_repo(request: web.Request) -> web.Response:
     if not uid:
         return web.json_response({"error": "unauthorized"}, status=401)
     rid = request.match_info["repo_id"]
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
     repos = await asyncio.to_thread(load_custom_repos, uid)
     updated = None
     for r in repos:

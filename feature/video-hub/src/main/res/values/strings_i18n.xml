@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="videohub_shorts_arrow">Shorts →</string>
+    <string name="videohub_reset">Reset</string>
+    <string name="videohub_zoom_mode">Zoom Mode</string>
+    <string name="videohub_play_now">Play Now</string>
+    <string name="videohub_add_to_queue">Add to Queue</string>
 </resources>

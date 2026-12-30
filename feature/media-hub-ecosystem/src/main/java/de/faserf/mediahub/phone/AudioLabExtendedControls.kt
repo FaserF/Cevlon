@@ -36,6 +36,7 @@ import de.faserf.mediahub.controller.applyDspScene
 import de.faserf.mediahub.controller.importAutoEqText
 import de.faserf.mediahub.controller.setAbLoopPoint
 import de.faserf.mediahub.controller.setAmoledBlack
+import de.faserf.mediahub.controller.setCrossfadeCurve
 import de.faserf.mediahub.controller.setEndOfTrackSleepTimer
 import de.faserf.mediahub.controller.setPureMusicMode
 import de.faserf.mediahub.controller.updateAudioLab
@@ -142,6 +143,23 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.media_sponsorblock_skip), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.sponsorBlockEnabled, onCheckedChange = { v -> controller.updateAudioLab { it.copy(sponsorBlockEnabled = v) } })
+        }
+        Text(stringResource(R.string.mediahub_crossfade_curve), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            val curves = listOf("LINEAR" to "Linear", "EQUAL_POWER" to "Equal Power", "S_CURVE" to "S-Curve", "EXPONENTIAL_DIP" to "Exp Dip")
+            items(curves.size) { idx ->
+                val (id, label) = curves[idx]
+                val sel = ui.crossfadeCurveName.equals(id, ignoreCase = true)
+                Text(
+                    label,
+                    color = if (sel) M3ExpressiveTokens.SurfaceBase else Color.White,
+                    fontSize = 11.sp,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                        .background(if (sel) M3ExpressiveTokens.AccentPositive else M3ExpressiveTokens.SurfaceContainerHigh)
+                        .clickable { controller.setCrossfadeCurve(id) }
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                )
+            }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Pitch: ${"%.0f".format(cfg.pitchSemitones)} st (Link Speed)", color = Color.White, fontSize = 12.sp)

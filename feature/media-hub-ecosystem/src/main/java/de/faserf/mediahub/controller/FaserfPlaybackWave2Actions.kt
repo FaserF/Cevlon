@@ -16,6 +16,8 @@ import de.faserf.mediacore.radio.RadioTunerConfig
 import de.faserf.mediacore.radio.RadioVariety
 import de.faserf.mediacore.sync.PlaybackTrack
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -246,33 +248,175 @@ fun FaserfPlaybackController.scrobbleEvent(track: PlaybackTrack, completed: Bool
     }
 }
 
+private val podcastQueueCache = java.util.Collections.synchronizedMap(
+    java.util.WeakHashMap<FaserfPlaybackController, PodcastProgressQueue>(),
+)
+
+internal fun FaserfPlaybackController.podcastProgressQueue(): PodcastProgressQueue =
+    synchronized(podcastQueueCache) { podcastQueueCache.getOrPut(this) { PodcastProgressQueue() } }
+
 fun FaserfPlaybackController.loadPodcastFeed(feedUrl: String) {
-    val base = configStore.current.mediaHubUrl.trimEnd('/')
+    val cfg = configStore.current
+    val base = cfg.mediaHubUrl.trim().trimEnd('/')
     if (base.isBlank() || !feedUrl.startsWith("https://")) return
-    val token = configStore.current.mediaHubToken.trim()
+    val token = cfg.mediaHubToken.trim()
+    val hubScope = PodcastHubScope(base, token)
+    val reqGen = _uiState.updateAndGet { it.copy(podcastFeedLoadGen = it.podcastFeedLoadGen + 1L) }.podcastFeedLoadGen
     scope.launch(Dispatchers.IO) {
-        runCatching {
+        try {
             val res = httpGetJson("$base/api/v1/podcasts/feed?url=${enc(feedUrl)}", token)
             val arr = res.optJSONArray("episodes") ?: JSONArray()
             val eps = buildList {
                 for (i in 0 until arr.length()) {
                     val o = arr.optJSONObject(i) ?: continue
-                    add(
-                        de.faserf.mediacore.podcast.PodcastEpisode(
-                            id = o.optString("id"),
-                            feedUrl = feedUrl,
-                            title = o.optString("title"),
-                            audioUrl = o.optString("audio_url"),
-                            durationSec = o.optLong("duration_s", 0L),
-                            artworkUrl = o.optString("artwork_url"),
-                            completed = o.optBoolean("completed", false),
-                        ),
-                    )
+                    val rawPosMs = if (o.has("position_ms")) o.optLong("position_ms", -1L) else -1L
+                    val posMs = if (rawPosMs >= 0L) rawPosMs
+                    else o.optLong("position_s", 0L).coerceIn(0L, Long.MAX_VALUE / 1000L) * 1000L
+                    add(de.faserf.mediacore.podcast.PodcastEpisode(
+                        id = o.optString("id"), feedUrl = feedUrl, title = o.optString("title"),
+                        audioUrl = o.optString("audio_url"), durationSec = o.optLong("duration_s", 0L).coerceIn(0L, Long.MAX_VALUE / 1000L),
+                        artworkUrl = o.optString("artwork_url"), positionMs = posMs, completed = o.optBoolean("completed", false),
+                    ))
                 }
             }
-            _uiState.value = _uiState.value.copy(podcastEpisodes = eps)
-        }.onFailure { de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadPodcastFeed failed", it) }
+            _uiState.update { cur ->
+                if (cur.podcastFeedLoadGen != reqGen) cur else {
+                    val merged = if (cur.podcastFeedHubScope == hubScope) {
+                        val locByKey = cur.podcastEpisodes.filter { it.feedUrl == feedUrl }.associateBy { it.id to it.audioUrl }
+                        eps.map { ep -> locByKey[ep.id to ep.audioUrl]?.let { l -> ep.copy(positionMs = maxOf(ep.positionMs, l.positionMs), completed = ep.completed || l.completed) } ?: ep }
+                    } else eps
+                    cur.copy(podcastEpisodes = merged, podcastFeedHubScope = hubScope)
+                }
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "loadPodcastFeed failed", e)
+        }
     }
+}
+
+internal data class PodcastUploadKey(val base: String, val authToken: String, val episodeId: String, val discriminator: String)
+
+internal data class QueuedPodcastProgress(
+    val base: String, val token: String, val episodeId: String, val feedUrl: String,
+    val positionMs: Long, val durationMs: Long, val completed: Boolean,
+) {
+    fun toJson(): JSONObject = JSONObject().put("episode_id", episodeId).put("feed_url", feedUrl)
+        .put("position_ms", positionMs).put("duration_ms", durationMs).put("completed", completed)
+}
+
+internal class PodcastProgressQueue {
+    private val lock = Any()
+    private val pending = lruMap<QueuedPodcastProgress>()
+    private val active = HashMap<PodcastUploadKey, Long>()
+    private val completedKeys = lruMap<Boolean>()
+    private var nextOwnerId = 0L
+
+    private fun <V> lruMap() = object : LinkedHashMap<PodcastUploadKey, V>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<PodcastUploadKey, V>?): Boolean = size > MAX_LATCHED_KEYS
+    }
+
+    fun enqueue(
+        base: String, token: String, episodeId: String, feedUrl: String,
+        positionMs: Long, durationMs: Long, completed: Boolean, audioUrl: String = "",
+    ): Triple<PodcastUploadKey, Long, Boolean> = synchronized(lock) {
+        val key = PodcastUploadKey(base, token, episodeId, audioUrl.ifBlank { feedUrl })
+        val old = pending[key]
+        val mergedCompleted = (completedKeys[key] == true) || (old?.completed == true) || completed
+        val mergedFeedUrl = feedUrl.ifBlank { old?.feedUrl.orEmpty() }
+        if (mergedCompleted) completedKeys[key] = true
+        pending[key] = QueuedPodcastProgress(base, token, episodeId, mergedFeedUrl, positionMs, durationMs, mergedCompleted)
+        if (active.containsKey(key)) return@synchronized Triple(key, 0L, false)
+        val ownerId = ++nextOwnerId
+        active[key] = ownerId
+        Triple(key, ownerId, true)
+    }
+
+    fun hasPending(key: PodcastUploadKey): Boolean = synchronized(lock) { pending.containsKey(key) }
+
+    fun pollNextOrRelease(key: PodcastUploadKey, ownerId: Long): QueuedPodcastProgress? = synchronized(lock) {
+        if (active[key] != ownerId) return@synchronized null
+        val item = pending.remove(key)
+        if (item == null) active.remove(key)
+        item
+    }
+
+    fun releaseOnAbort(key: PodcastUploadKey, ownerId: Long, clearPending: Boolean = false) {
+        synchronized(lock) {
+            if (active[key] == ownerId) {
+                active.remove(key)
+                if (clearPending) pending.remove(key)
+            }
+        }
+    }
+
+    private companion object { const val MAX_LATCHED_KEYS = 256 }
+}
+
+fun FaserfPlaybackController.reportPodcastProgress(
+    episodeId: String, positionMs: Long, durationMs: Long, audioUrl: String = "",
+    hubBaseOverride: String? = null, hubTokenOverride: String? = null,
+): Boolean {
+    if (episodeId.isBlank() || scope.coroutineContext[kotlinx.coroutines.Job]?.isActive == false) return false
+    val safeDur = durationMs.coerceAtLeast(0L)
+    val safePos = if (safeDur > 0L) positionMs.coerceIn(0L, safeDur) else positionMs.coerceAtLeast(0L)
+    val done = de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(safePos, safeDur)
+    val cfg = configStore.current
+    val base = (hubBaseOverride ?: cfg.mediaHubUrl).trim().trimEnd('/')
+    if (base.isBlank()) return false
+    val token = (hubTokenOverride ?: cfg.mediaHubToken).trim()
+    val hubScope = PodcastHubScope(base, token)
+    fun matchFn(list: List<de.faserf.mediacore.podcast.PodcastEpisode>): (de.faserf.mediacore.podcast.PodcastEpisode) -> Boolean =
+        if (audioUrl.isNotBlank()) { ep -> ep.id == episodeId && ep.audioUrl == audioUrl }
+        else { val n = list.count { it.id == episodeId }; { ep -> n == 1 && ep.id == episodeId } }
+    val updated = _uiState.updateAndGet { cur ->
+        if (cur.podcastFeedHubScope != hubScope) cur else {
+            val isMatch = matchFn(cur.podcastEpisodes)
+            if (cur.podcastEpisodes.none(isMatch)) cur
+            else cur.copy(podcastEpisodes = cur.podcastEpisodes.map { ep -> if (isMatch(ep)) ep.copy(positionMs = safePos, completed = ep.completed || done) else ep })
+        }
+    }
+    val matched = if (updated.podcastFeedHubScope == hubScope) updated.podcastEpisodes.firstOrNull(matchFn(updated.podcastEpisodes)) else null
+    val feedUrl = matched?.feedUrl.orEmpty()
+    val effectiveCompleted = (matched?.completed == true) || done
+    val queue = podcastProgressQueue()
+    val (key, ownerId, shouldLaunch) = queue.enqueue(base, token, episodeId, feedUrl, safePos, safeDur, effectiveCompleted, audioUrl)
+    if (!shouldLaunch) return true
+    try {
+        val job = scope.launch(Dispatchers.IO) {
+            try {
+                while (true) {
+                    val next = queue.pollNextOrRelease(key, ownerId) ?: break
+                    try {
+                        httpPostJson("${next.base}/api/v1/podcasts/progress", next.toJson(), next.token)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "reportPodcastProgress failed", e)
+                        if (next.completed && !queue.hasPending(key)) {
+                            try {
+                                kotlinx.coroutines.delay(500L)
+                                if (!queue.hasPending(key)) httpPostJson("${next.base}/api/v1/podcasts/progress", next.toJson(), next.token)
+                            } catch (ce: kotlinx.coroutines.CancellationException) {
+                                throw ce
+                            } catch (retryErr: Exception) {
+                                de.faserf.common.FaserfLogger.w(FaserfPlaybackController.TAG, "reportPodcastProgress retry failed", retryErr)
+                            }
+                        }
+                    }
+                }
+            } finally {
+                queue.releaseOnAbort(key, ownerId)
+            }
+        }
+        job.invokeOnCompletion { cause -> queue.releaseOnAbort(key, ownerId, clearPending = cause is kotlinx.coroutines.CancellationException) }
+        if (job.isCancelled) { queue.releaseOnAbort(key, ownerId, clearPending = true); return false }
+    } catch (t: Throwable) {
+        queue.releaseOnAbort(key, ownerId, clearPending = true)
+        throw t
+    }
+    return true
 }
 
 fun FaserfPlaybackController.appendExtensionLog(entry: String) {
@@ -291,10 +435,22 @@ fun FaserfPlaybackController.planUpcomingCacheTracks(): List<PlaybackTrack> {
         val tier = if (idx == 0) PrefetchTier.NEXT else PrefetchTier.QUEUE_HEAD
         PrefetchRequest(trackId = track.id, tier = tier, estimatedBytes = 8L * 1024L * 1024L)
     }
+    val thermalStatus = runCatching {
+        de.faserf.mediahub.service.MediaThermalAndPowerGuard(appContext).currentThermalStatus()
+    }.getOrDefault(0)
+    val powerBudget = de.faserf.mediahub.service.MediaThermalAndPowerGuard.computeBudget(
+        powerMode = de.faserf.mediahub.service.MediaPowerMode.STANDARD,
+        thermalStatus = thermalStatus,
+        isBatterySaver = runCatching {
+            de.faserf.mediahub.service.MediaThermalAndPowerGuard(appContext).isPowerSaveMode()
+        }.getOrDefault(false),
+        isMetered = false,
+    )
+    if (!powerBudget.allowPrefetch) return emptyList()
     return PredictiveCachePlanner().plan(
         candidates = candidates,
         budget = BackgroundBudget(),
-        thermalStatus = 0,
+        thermalStatus = thermalStatus,
         nowMs = System.currentTimeMillis(),
-    ).mapNotNull { byId[it.trackId] }
+    ).take(powerBudget.maxPrefetchTracks).mapNotNull { byId[it.trackId] }
 }

@@ -336,8 +336,9 @@ fun PhoneWidgetPickerSheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            if (previewBmp != null) {
-                                Image(bitmap = previewBmp!!, contentDescription = label, modifier = Modifier.size(width = 72.dp, height = 44.dp).clip(RoundedCornerShape(10.dp)))
+                            val bmp = previewBmp
+                            if (bmp != null) {
+                                Image(bitmap = bmp, contentDescription = label, modifier = Modifier.size(width = 72.dp, height = 44.dp).clip(RoundedCornerShape(10.dp)))
                             } else {
                                 Box(modifier = Modifier.size(width = 48.dp, height = 44.dp).clip(RoundedCornerShape(10.dp)).background(scheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
                                     Icon(Icons.Rounded.Widgets, null, tint = scheme.primary, modifier = Modifier.size(20.dp))

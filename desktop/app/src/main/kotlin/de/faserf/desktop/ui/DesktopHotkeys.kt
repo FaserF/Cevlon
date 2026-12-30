@@ -17,11 +17,30 @@ import de.faserf.desktop.state.DesktopHotkeyConfig
  */
 fun formatKeyCombo(event: KeyEvent): String? {
     if (event.type != KeyEventType.KeyDown) return null
-    val keyName = keyToName(event.key) ?: return null
+    val nativeAwt = event.nativeKeyEvent as? java.awt.event.KeyEvent
+    val cp = nativeAwt?.takeIf { it.keyChar != java.awt.event.KeyEvent.CHAR_UNDEFINED }?.keyChar
+    return formatKeyComboParts(event.isCtrlPressed, event.isAltPressed, event.isShiftPressed, cp, event.key, nativeAwt?.isAltGraphDown == true)
+}
+
+internal fun formatKeyComboParts(
+    isCtrl: Boolean,
+    isAlt: Boolean,
+    isShift: Boolean,
+    keyChar: Char?,
+    key: Key,
+    isAltGraph: Boolean = false,
+): String? {
+    if ((isAltGraph || (isCtrl && isAlt)) && (keyChar == '{' || keyChar == '}')) return null
+    val isAltGr = (isAltGraph || (isCtrl && isAlt)) && (keyChar == '[' || keyChar == ']')
+    val keyName = when (keyChar) {
+        '[' -> "LEFT_BRACKET"
+        ']' -> "RIGHT_BRACKET"
+        else -> keyToName(key)
+    } ?: return null
     return buildString {
-        if (event.isCtrlPressed) append("CTRL+")
-        if (event.isAltPressed) append("ALT+")
-        if (event.isShiftPressed) append("SHIFT+")
+        if (!isAltGr && isCtrl) append("CTRL+")
+        if (!isAltGr && isAlt) append("ALT+")
+        if (isShift && keyChar != '[' && keyChar != ']') append("SHIFT+")
         append(keyName)
     }
 }

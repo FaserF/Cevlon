@@ -245,6 +245,7 @@ export function BackupRestoreCard({
         value={passphrase}
         onChange={(e) => setPassphrase(e.target.value)}
         placeholder="Optional AES-256 passphrase for secrets"
+        aria-label="Optional AES-256 passphrase for secrets"
         className="w-full rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs text-text"
       />
 
@@ -297,6 +298,7 @@ export function BackupRestoreCard({
               value={unlockPassphrase}
               onChange={(e) => setUnlockPassphrase(e.target.value)}
               placeholder="Backup password"
+              aria-label="Backup password"
               className="min-w-[180px] flex-1 rounded-xl border border-border bg-bg/60 px-3 py-1.5 text-xs text-text"
             />
             <button

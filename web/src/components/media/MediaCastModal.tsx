@@ -1,8 +1,9 @@
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { createPortal } from "react-dom";
 import { X, Cast, Link2, QrCode, Tv } from "lucide-react";
 import { approveTvQrCode, createPassQr, mintSignedCastUrl } from "../../media/mediaHubApi";
 import { useMediaPlayer } from "../../media/MediaPlayerContext";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function MediaCastModal() {
   const mp = useMediaPlayer();
@@ -13,14 +14,7 @@ export function MediaCastModal() {
   const titleId = useId();
   const [feedback, setFeedback] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!mp.castModalOpen) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") mp.setCastModalOpen(false);
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mp.castModalOpen, mp.setCastModalOpen]);
+  const dialogRef = useDialogA11y({ open: mp.castModalOpen, onClose: () => mp.setCastModalOpen(false) });
 
   if (!mp.castModalOpen) return null;
 
@@ -64,6 +58,8 @@ export function MediaCastModal() {
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
@@ -111,6 +107,7 @@ export function MediaCastModal() {
               value={tvCode}
               onChange={(e) => setTvCode(e.target.value.toUpperCase())}
               placeholder="Enter TV code (e.g. ABCD-1234)"
+              aria-label="TV sign-in pairing code"
               className="flex-1 rounded-lg border border-border bg-overlay/60 px-2.5 py-1.5 font-mono text-xs"
             />
             <button type="button" onClick={() => void handleApproveTv()} className="rounded-lg bg-ok px-3 py-1.5 font-semibold text-on-accent">

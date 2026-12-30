@@ -235,6 +235,7 @@ class LyricsLiveWallpaperService : WallpaperService() {
             if (snap == null || !snap.isPlaying) {
                 return intArrayOf(0xFF090A0D.toInt(), 0xFF111827.toInt(), 0xFF1E293B.toInt())
             }
+            externalPaletteOverride?.takeIf { it.size >= 3 }?.let { return it }
             val seed = abs("${snap.title}|${snap.artist}|${snap.artworkUrl}".hashCode())
             val hue1 = (seed % 360).toFloat()
             val hue2 = ((hue1 + 48f) % 360f)
@@ -250,5 +251,6 @@ class LyricsLiveWallpaperService : WallpaperService() {
         private const val FRAME_IDLE_MS = 15_000L
 
         @Volatile var externalPlaying: Boolean = false
+        @Volatile var externalPaletteOverride: IntArray? = null
     }
 }

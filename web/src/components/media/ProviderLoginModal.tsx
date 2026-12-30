@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import { useEffect, useId } from "react";
+import { useId } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import type { AccountProviderId, AccountsHubStatus } from "../../media/accountSyncApi";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { ConnectedAccountsHub } from "./ConnectedAccountsHub";
 
 export function ProviderLoginModal({
@@ -18,19 +19,14 @@ export function ProviderLoginModal({
 }) {
   const titleId = useId();
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}

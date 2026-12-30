@@ -8,6 +8,7 @@ import de.faserf.common.news.CustomRssFeed
 import de.faserf.common.news.GoogleNewsRssEngine
 import de.faserf.common.news.NewsTopic
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import java.io.File
 import java.util.Calendar
@@ -106,12 +107,14 @@ internal object HermesTvDreamAutonomousEnricher {
             }
             val fetched = runCatching {
                 runBlocking {
-                    GoogleNewsRssEngine.fetchFeeds(
-                        topics = topics.take(3),
-                        customFeeds = feeds,
-                        locale = Locale.getDefault(),
-                        maxPerSource = 5,
-                    )
+                    withTimeoutOrNull(8_000L) {
+                        GoogleNewsRssEngine.fetchFeeds(
+                            topics = topics.take(3),
+                            customFeeds = feeds,
+                            locale = Locale.getDefault(),
+                            maxPerSource = 5,
+                        )
+                    }.orEmpty()
                 }
             }.getOrDefault(emptyList())
             if (fetched.isNotEmpty()) {

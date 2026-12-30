@@ -97,7 +97,9 @@ class AuthManager:
 
     def _save_devices(self) -> None:
         self.devices_file.parent.mkdir(parents=True, exist_ok=True)
-        self.devices_file.write_text(json.dumps(self._devices, indent=2), encoding="utf-8")
+        fd = os.open(self.devices_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(self._devices, indent=2))
 
     def issue_device_token(self, principal: AuthPrincipal, device_name: str = "TV/Mobile") -> str:
         token_id = secrets.token_hex(12)
@@ -140,11 +142,9 @@ class AuthManager:
                 return raw.encode("utf-8")
         self.secret_file.parent.mkdir(parents=True, exist_ok=True)
         generated = secrets.token_hex(32)
-        self.secret_file.write_text(generated, encoding="utf-8")
-        try:
-            os.chmod(self.secret_file, 0o600)
-        except OSError as exc:
-            _ = exc  # expected fallback
+        fd = os.open(self.secret_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated)
         return generated.encode("utf-8")
 
     def sign_payload(self, payload: dict[str, Any], ttl_seconds: int = SESSION_TTL_SECONDS) -> str:
@@ -245,13 +245,32 @@ class AuthManager:
                 addon_api_token = self.api_token_file.read_text(encoding="utf-8").strip()
             except OSError:
                 addon_api_token = ""
-        if addon_api_token:
+        internal_tokens = [
+            t
+            for t in (
+                addon_api_token,
+                os.environ.get("CEVLON_MCP_TOKEN", "").strip(),
+                os.environ.get("CEVLON_VIRTUAL_ANDROID_TOKEN", "").strip(),
+                os.environ.get("MCP_TOKEN_MEDIA_HUB", "").strip(),
+                os.environ.get("MCP_TOKEN_SMARTHOME_LAUNCHER", "").strip(),
+            )
+            if t
+        ]
+        if internal_tokens:
             qp = getattr(request, "query_params", None)
             query_tok = (qp.get("token", "") if qp is not None else "").strip()
             candidate = x_auth_tok or bearer_tok or query_tok
-            if candidate and hmac.compare_digest(candidate, addon_api_token):
+            if candidate and any(
+                hmac.compare_digest(candidate, tok) for tok in internal_tokens
+            ):
+                owner_uid = (
+                    os.environ.get("PRIMARY_OWNER_ID", "").strip()
+                    or os.environ.get("ALLOWED_USER_ID", "").split(",")[0].strip()
+                    or os.environ.get("TELEGRAM_ALLOWED_USER_ID", "").split(",")[0].strip()
+                    or "owner"
+                )
                 return AuthPrincipal(
-                    user_id="owner",
+                    user_id=owner_uid,
                     role="owner",
                     display_name="Home Assistant API",
                     via_ingress=True,

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Check, Layers, Server, Sliders, X } from "lucide-react";
 import { useI18n } from "../i18n";
 import { saveSetupConfig, type PresetId, type SetupConfig } from "../lib/api";
+import { useDialogA11y } from "../lib/useDialogA11y";
 
 interface SetupWizardModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ const PRESET_OPTIONS: Array<{ id: PresetId; titleKey: string; descKey: string }>
 
 export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: SetupWizardModalProps) {
   const { t } = useI18n();
+  const dialogRef = useDialogA11y({ open, onClose });
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const [preset, setPreset] = useState<PresetId>(initialConfig?.preset ?? "default");
   const [instanceName, setInstanceName] = useState(initialConfig?.instance_name ?? "Cevlon Hub");
@@ -101,7 +103,7 @@ export function SetupWizardModal({ open, initialConfig, onClose, onCompleted }: 
       aria-labelledby="setup-wizard-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
     >
-      <div className="max-h-[90dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-5 shadow-2xl sm:p-6">
+      <div ref={dialogRef} tabIndex={-1} className="max-h-[90dvh] w-full max-w-xl space-y-5 overflow-y-auto rounded-3xl border border-[var(--faserf-glass-border)] bg-[var(--faserf-surface)] p-5 shadow-2xl sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="setup-wizard-title" className="text-lg font-bold text-[var(--faserf-text)]">

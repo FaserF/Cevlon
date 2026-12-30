@@ -92,3 +92,12 @@ async def test_jules_adapter_failover_when_disabled():
     assert session["status"] == "queued"
     cancelled = await adapter.cancel_session(session["id"])
     assert cancelled["status"] == "cancelled"
+
+
+@pytest.mark.asyncio
+async def test_openwiki_and_sync_commands_reject_malformed_json(tmp_path):
+    app = _build_app(tmp_path)
+    async with TestClient(TestServer(app)) as client:
+        for path in ("/api/v1/memory/wiki/synthesize", "/api/v1/sync/commands", "/api/v1/memory/notes"):
+            r = await client.post(path, data=b"{not-json", headers={"Content-Type": "application/json"})
+            assert r.status == 400

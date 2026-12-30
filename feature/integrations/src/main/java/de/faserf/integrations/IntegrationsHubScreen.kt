@@ -220,12 +220,13 @@ fun IntegrationsHubScreen(
                             Text(if (isDe) "Jetzt konfigurieren" else "Configure Now")
                         }
                     }
-                    if (!snap?.metrics.isNullOrEmpty()) {
+                    val metrics = snap?.metrics
+                    if (!metrics.isNullOrEmpty()) {
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            snap!!.metrics.forEach { metric ->
+                            metrics.forEach { metric ->
                                 Surface(
                                     color = if (metric.isAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     shape = RoundedCornerShape(10.dp),

@@ -34,14 +34,19 @@ describe("Media Hub Web Audio Engine", () => {
     expect(computeSleepFadeMultiplier(7.5, 15)).toBeLessThan(1);
   });
 
-  it("classifies lossless vs upsampled lossy spectrum shelves", () => {
+  it("classifies lossless vs lossy and quiet frames across spectrum shelves", () => {
     const lossless = new Array(256).fill(-100);
+    for (let i = 20; i <= 110; i += 1) lossless[i] = -38;
     lossless[250] = -40;
     expect(analyzeSpectralShelf(lossless, 48_000).verdict).toBe("lossless_verified");
 
     const lossy = new Array(256).fill(-100);
+    for (let i = 20; i <= 110; i += 1) lossy[i] = -38;
     lossy[160] = -40;
-    expect(analyzeSpectralShelf(lossy, 44_100).verdict).toBe("upsampled_lossy_warning");
+    expect(analyzeSpectralShelf(lossy, 44_100).verdict).toBe("lossy_source");
+
+    const quiet = new Array(256).fill(-90);
+    expect(analyzeSpectralShelf(quiet, 44_100).verdict).toBe("checking");
   });
 
   it("computes Together Mode RTT offset and smooth drift correction", () => {

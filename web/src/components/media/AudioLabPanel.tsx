@@ -9,19 +9,28 @@ import {
   type LoudnessTargetLufs,
 } from "../../media/audioLabEngine";
 import type { SignalPathReport } from "../../media/spectralCheck";
+import type { CrossfadeCurve } from "../../media/audioCrossfade";
+import { getSleepTimerPhase } from "../../media/sleepAndWatchParty";
 
 export interface AudioLabPanelProps {
   config: AudioLabConfig;
   signalPath: SignalPathReport;
   positionSec: number;
-  sleepRemainingSec: number | null;
+  sleepRemainingSec: number | null | undefined;
   onChange: (next: AudioLabConfig) => void;
+  onExtendSleepTimer?: (minutes: number) => void;
 }
 
 const LUFS_OPTIONS: ReadonlyArray<LoudnessTargetLufs> = [-18, -14, -11];
 const SLEEP_OPTIONS: ReadonlyArray<number | null> = [null, 15, 30, 45, 60];
+const CROSSFADE_CURVES: ReadonlyArray<{ id: CrossfadeCurve; label: string }> = [
+  { id: "linear", label: "Linear" },
+  { id: "equal_power", label: "Equal Power" },
+  { id: "s_curve", label: "S-Curve" },
+  { id: "exponential_dip", label: "Exp Dip" },
+];
 
-export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingSec, onChange }: AudioLabPanelProps) {
+export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingSec, onChange, onExtendSleepTimer }: AudioLabPanelProps) {
   const [autoEqText, setAutoEqText] = useState("");
   const [autoEqMsg, setAutoEqMsg] = useState<string | null>(null);
 
@@ -41,7 +50,13 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
     setAutoEqMsg(`Applied ${parsed.length} AutoEQ bands.`);
   };
 
-  const isWarning = signalPath.verdict === "upsampled_lossy_warning";
+  const isWarning = signalPath.verdict === "upsampled" || signalPath.verdict === "lossy_source";
+  const sleepPhase = getSleepTimerPhase({
+    remainingSec: sleepRemainingSec ?? 0,
+    warningThresholdSec: 30,
+    extendBySec: 900,
+    active: sleepRemainingSec != null,
+  });
 
   return (
     <div className="flex flex-col gap-4 p-3 text-xs text-text">
@@ -130,6 +145,25 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
             <input type="checkbox" checked={config.silenceTrimmerEnabled} onChange={(e) => onChange({ ...config, silenceTrimmerEnabled: e.target.checked })} />
             <span>Skip Silence</span>
           </label>
+          <div className="space-y-1 pt-1">
+            <div className="text-[11px] font-medium text-text-muted">Crossfade Curve</div>
+            <div className="flex flex-wrap gap-1">
+              {CROSSFADE_CURVES.map((c) => {
+                const active = (config.crossfadeCurve ?? "equal_power") === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChange({ ...config, crossfadeCurve: c.id })}
+                    className={`rounded-lg px-2 py-0.5 text-[11px] ${active ? "bg-ok text-on-accent font-medium" : "bg-surface-2 text-text"}`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="space-y-2 rounded-xl bg-surface-2/70 p-2.5">
@@ -166,7 +200,7 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
         <div className="space-y-2 rounded-xl bg-surface-2/70 p-2.5">
           <div className="flex items-center justify-between font-semibold">
             <span className="flex items-center gap-1.5"><Moon className="h-3.5 w-3.5" /> Sleep Timer</span>
-            {sleepRemainingSec !== null && <span className="text-ok">{Math.ceil(sleepRemainingSec / 60)}m left</span>}
+            {sleepRemainingSec != null && <span className="text-ok">{Math.ceil(sleepRemainingSec / 60)}m left</span>}
           </div>
           <div className="flex flex-wrap gap-1">
             {SLEEP_OPTIONS.map((mins) => (
@@ -180,6 +214,15 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
               </button>
             ))}
           </div>
+          {sleepPhase === "warn_still_watching" && sleepRemainingSec != null && (
+            <div role="alert" className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn-soft px-2 py-1 text-[11px] text-warn">
+              <span>Still watching? ({sleepRemainingSec}s)</span>
+              <span className="flex gap-1">
+                <button type="button" onClick={() => (onExtendSleepTimer ? onExtendSleepTimer(15) : onChange({ ...config, sleepTimerMinutes: 15 }))} className="rounded bg-ok px-1.5 py-0.5 font-medium text-on-accent">+15m</button>
+                <button type="button" onClick={() => onChange({ ...config, sleepTimerMinutes: null })} className="rounded bg-surface-2 px-1.5 py-0.5 text-text">Cancel</button>
+              </span>
+            </div>
+          )}
         </div>
       </section>
 

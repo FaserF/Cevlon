@@ -187,10 +187,11 @@ fun VirtualAndroidScreen(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        if (mailBadge != null && onOpenMailHub != null) {
+                        val currentMailBadge = mailBadge
+                        if (currentMailBadge != null && onOpenMailHub != null) {
                             Surface(
                                 shape = RoundedCornerShape(10.dp),
-                                color = if (mailBadge!!.keepaliveAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                color = if (currentMailBadge.keepaliveAlert) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                                 modifier = Modifier.clickable { onOpenMailHub() },
                             ) {
                                 Row(
@@ -199,7 +200,7 @@ fun VirtualAndroidScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Icon(Icons.Rounded.Mail, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
-                                    Text(mailBadge!!.label, style = MaterialTheme.typography.labelSmall, color = Color.White)
+                                    Text(currentMailBadge.label, style = MaterialTheme.typography.labelSmall, color = Color.White)
                                 }
                             }
                         }

@@ -329,7 +329,7 @@ async def send_teams_activity_notification(request: web.Request) -> web.Response
             return web.json_response({"ok": False, "status": g_resp.status, "detail": text}, status=g_resp.status)
     except Exception as exc:
         log.warning("failed to send teams activity notification: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        return web.json_response({"ok": False, "error": "teams_notification_failed"}, status=500)
 
 
 @teams_routes.get("/api/teams/package")

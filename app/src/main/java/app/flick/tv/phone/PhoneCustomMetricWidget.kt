@@ -101,6 +101,7 @@ internal fun CustomMetricWidgetContent(
             )
         }
 
+        val currentMetricResult = metricResult
         when {
             pinnedEntities.isNotEmpty() -> {
                 val maxShow = if (layout.isSingleRow) 2 else 4
@@ -132,8 +133,8 @@ internal fun CustomMetricWidgetContent(
                     }
                 }
             }
-            metricResult != null -> {
-                val r = metricResult!!
+            currentMetricResult != null -> {
+                val r = currentMetricResult
                 Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(r.value, color = cs.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     if (r.unit.isNotBlank()) {

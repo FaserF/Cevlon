@@ -72,8 +72,9 @@ private fun RenderNode(
 
         is PluginUiNode.CardGrid -> {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (!node.title.isNullOrBlank()) {
-                    Text(node.title!!, color = Color.White, fontWeight = FontWeight.SemiBold)
+                val nodeTitle = node.title
+                if (!nodeTitle.isNullOrBlank()) {
+                    Text(nodeTitle, color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
                 node.items.chunked(node.columns.coerceIn(1, 3)).forEach { rowCards ->
                     Row(
@@ -193,11 +194,13 @@ private fun DslCardTile(
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(card.title, color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!card.subtitle.isNullOrBlank()) {
-                Text(card.subtitle!!, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            val cardSubtitle = card.subtitle
+            if (!cardSubtitle.isNullOrBlank()) {
+                Text(cardSubtitle, color = Color.White.copy(alpha = 0.72f), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            if (!card.badge.isNullOrBlank()) {
-                Text(card.badge!!, color = PluginStoreDesign.AccentPrimary, style = MaterialTheme.typography.labelSmall)
+            val cardBadge = card.badge
+            if (!cardBadge.isNullOrBlank()) {
+                Text(cardBadge, color = PluginStoreDesign.AccentPrimary, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

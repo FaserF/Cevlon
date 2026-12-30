@@ -2,6 +2,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { TvLivePreviewCanvas } from "./TvLivePreviewCanvas";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import * as TvStudioTypes from "./tvStudioTypes";
 import { fetchDevices, fetchDeviceState, applyDeviceUpdates, captureDeviceScreenshot, toggleChannelVisibility } from "./tvStudioTypes";
 
@@ -17,6 +18,7 @@ export const TvStudioView = ({
   const [deviceState, setDeviceState] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
+  const [newPinnedApp, setNewPinnedApp] = useState("");
   const [appearance, setAppearance] = useState<TvStudioTypes.TVAppearance>(TvStudioTypes.DEFAULT_APPEARANCE);
   const [wallpaper, setWallpaper] = useState<TvStudioTypes.TVWallpaper>(TvStudioTypes.DEFAULT_WALLPAPER);
   const [maxItems, setMaxItems] = useState(10);
@@ -26,6 +28,8 @@ export const TvStudioView = ({
   const [autoSync, setAutoSync] = useState(false);
   const [showScreenshot, setShowScreenshot] = useState(false);
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const screenshotDialogRef = useDialogA11y({ open: showScreenshot, onClose: () => setShowScreenshot(false) });
 
   // Load devices when component mounts
   useEffect(() => {
@@ -75,45 +79,45 @@ export const TvStudioView = ({
     return () => { mounted = false; };
   }, [deviceId]);
 
-  const handleApply = useCallback(async (updates: any) => {
+  const handleApply = useCallback(async (_updates: any) => {
+    if (!deviceId) return;
     setIsPushingLive(true);
+    setActionError(null);
     try {
-      const result = await applyDeviceUpdates(deviceId!, {
+      const result = await applyDeviceUpdates(deviceId, {
         channels,
         pinned_apps: pinnedApps,
         wallpaper,
         appearance,
       });
-      // Refresh device state after apply
-      if (deviceId) {
-        await fetchDeviceState(deviceId);
-      }
+      await fetchDeviceState(deviceId);
       return result;
     } catch (err) {
-      console.error("Apply failed:", err);
-      throw err;
+      setActionError(err instanceof Error ? err.message : "Failed to apply TV updates");
+      return null;
     } finally {
       setIsPushingLive(false);
     }
   }, [deviceId, channels, pinnedApps, appearance, wallpaper]);
 
   const handleCaptureScreenshot = useCallback(async () => {
+    if (!deviceId) return;
+    setActionError(null);
     try {
-      const result = await captureDeviceScreenshot(deviceId!);
+      const result = await captureDeviceScreenshot(deviceId);
       setScreenshotUrl(result.url);
       setShowScreenshot(true);
     } catch (err) {
-      console.error("Screenshot failed:", err);
+      setActionError(err instanceof Error ? err.message : "Failed to capture screenshot");
     }
   }, [deviceId]);
 
   // Auto-sync effect
   useEffect(() => {
     if (autoSync && deviceId && deviceState) {
-      // Periodically apply changes
       const interval = setInterval(() => {
-        handleApply({});
-      }, 30000); // every 30 seconds
+        void handleApply({});
+      }, 30000);
       return () => clearInterval(interval);
     }
   }, [autoSync, deviceId, deviceState, handleApply]);
@@ -125,6 +129,7 @@ export const TvStudioView = ({
         <p>Select a device to begin</p>
         {devices.length > 0 ? (
           <select
+            aria-label="Select TV device"
             onChange={(e) => setDeviceId(e.target.value)}
             className="mt-2 p-2 border rounded"
           >
@@ -218,6 +223,7 @@ export const TvStudioView = ({
             <div className="mt-2 p-2 rounded bg-[var(--faserf-surface-1)]">
               <label className="text-xs">Card Size:</label>
               <select
+                aria-label="Card size"
                 value={cardSize}
                 onChange={(e) => setCardSize(e.target.value as TvStudioTypes.CardSize)}
                 className="mt-1 p-1 border rounded"
@@ -230,6 +236,7 @@ export const TvStudioView = ({
               </select>
               <label className="text-xs ml-2">Layout:</label>
               <select
+                aria-label="Layout"
                 value={layout}
                 onChange={(e) => setLayout(e.target.value as "row" | "grid")}
                 className="mt-1 p-1 border rounded"
@@ -239,6 +246,7 @@ export const TvStudioView = ({
               </select>
               <label className="text-xs ml-2">Max Items:</label>
               <select
+                aria-label="Max items"
                 value={maxItems}
                 onChange={(e) => setMaxItems(parseInt(e.target.value))}
                 className="mt-1 p-1 border rounded"
@@ -273,10 +281,30 @@ export const TvStudioView = ({
               <label className="text-xs">Add Pinned App:</label>
               <input
                 type="text"
+                aria-label="Add pinned app name"
+                value={newPinnedApp}
+                onChange={(e) => setNewPinnedApp(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newPinnedApp.trim()) {
+                    const name = newPinnedApp.trim();
+                    setPinnedApps((prev) => [...prev, { id: `${Date.now()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name }]);
+                    setNewPinnedApp("");
+                  }
+                }}
                 placeholder="App name"
                 className="mt-1 p-1 border rounded w-full"
               />
-              <button className="mt-1 px-2 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] text-sm">
+              <button
+                type="button"
+                disabled={!newPinnedApp.trim()}
+                onClick={() => {
+                  const name = newPinnedApp.trim();
+                  if (!name) return;
+                  setPinnedApps((prev) => [...prev, { id: `${Date.now()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name }]);
+                  setNewPinnedApp("");
+                }}
+                className="mt-1 px-2 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] text-sm disabled:opacity-50"
+              >
                 Pin
               </button>
             </div>
@@ -288,6 +316,7 @@ export const TvStudioView = ({
             <div>
               <label className="text-xs">Mode:</label>
               <select
+                aria-label="Wallpaper mode"
                 value={wallpaper.mode}
                 onChange={(e) => setWallpaper({ ...wallpaper, mode: e.target.value as TvStudioTypes.TVWallpaper["mode"] })}
                 className="mt-1 p-1 border rounded w-full"
@@ -312,6 +341,7 @@ export const TvStudioView = ({
             <div className="mt-2 space-y-2">
               <label className="text-xs">Theme:</label>
               <select
+                aria-label="Theme"
                 value={appearance.theme}
                 onChange={(e) => setAppearance({ ...appearance, theme: e.target.value as TvStudioTypes.TVAppearance["theme"] })}
                 className="mt-1 p-1 border rounded w-full"
@@ -384,12 +414,18 @@ export const TvStudioView = ({
               <span>Auto-sync</span>
             </label>
             <button
+              type="button"
               onClick={handleCaptureScreenshot}
               disabled={isPushingLive}
               className="w-full py-2 px-4 rounded mt-2 bg-[var(--faserf-surface-2)] text-[var(--faserf-text)] border border-[var(--faserf-border)] font-medium hover:bg-[var(--faserf-surface-3)] transition-colors"
             >
               {deviceState.online ? "Capture Real TV Screenshot" : "Companion Offline (503)"}
             </button>
+            {actionError && (
+              <p role="alert" className="mt-2 rounded border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300">
+                {actionError}
+              </p>
+            )}
           </div>
         </div>
       </main>
@@ -397,13 +433,24 @@ export const TvStudioView = ({
       {/* Screenshot Modal */}
       {showScreenshot &&
         createPortal(
-          <div className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center">
+          <div
+            ref={screenshotDialogRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+            aria-label="TV Screenshot"
+            onClick={() => setShowScreenshot(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur z-50 flex items-center justify-center"
+          >
             <img
               src={screenshotUrl ?? undefined}
               alt="TV Screenshot"
+              onClick={(e) => e.stopPropagation()}
               className="max-w-full max-h-[80vh] rounded bg-white"
             />
             <button
+              type="button"
+              aria-label="Close screenshot"
               onClick={() => setShowScreenshot(false)}
               className="absolute top-4 right-4 text-[var(--faserf-text)] hover:text-[var(--faserf-accent)]"
             >

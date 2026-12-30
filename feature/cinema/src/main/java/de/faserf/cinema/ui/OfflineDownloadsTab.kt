@@ -183,9 +183,10 @@ fun OfflineDownloadsTab(
                                 Text(displayTitle, color = CinemaColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                                 Text(subtitleLine, color = CinemaColors.TextMuted, fontSize = 11.sp)
                             }
-                            if (rec.state == OfflineDownloadState.COMPLETED && rec.localPath != null) {
+                            val offlinePath = rec.localPath
+                            if (rec.state == OfflineDownloadState.COMPLETED && offlinePath != null) {
                                 IconButton(onClick = {
-                                    context.startActivity(CinemaPlayerIntentBuilder.playOfflineFile(context, rec.localPath!!, displayTitle, rec.serverId, rec.itemId))
+                                    context.startActivity(CinemaPlayerIntentBuilder.playOfflineFile(context, offlinePath, displayTitle, rec.serverId, rec.itemId))
                                 }) { Icon(Icons.Rounded.PlayArrow, "Play Offline", tint = CinemaColors.Accent) }
                             } else if (rec.state == OfflineDownloadState.DOWNLOADING) {
                                 IconButton(onClick = { CinemaDownloadWorker.pauseOrCancel(context, rec.serverId, rec.itemId) }) {

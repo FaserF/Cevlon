@@ -13,10 +13,10 @@ licensed under **GPL-3.0-only**.
 License text: `app/src/main/assets/licenses/gpl/GPL-3.0.txt`.
 
 ### mpv-build (`edde746/mpv-build`, GPL-3.0-only)
-Native Android AAR (`mpv-android-0575ae542b23.aar`), Windows & Linux libmpv binaries, subtitle fonts AAR
+Native Android AAR (`mpv-android-d0534983a5f7.aar`), Windows & Linux libmpv binaries (`binaries-be4bf0d39b61`), subtitle fonts AAR
 (`mpv-subtitle-fonts-1.0.0.aar`), JNI glue (`com.edde746.mpv.*`), and Kotlin engine core/Android
 sources are sourced from [edde746/mpv-build](https://github.com/edde746/mpv-build)
-(commit `ccd64e7aa14aa76b1c2d41ccf8d708aa56ac1484`), licensed under **GPL-3.0-only**.
+(commit `cc05e90614359716ee779b6b5aadb95a5b8aa6c4`), licensed under **GPL-3.0-only**.
 Complete per-library licenses are extracted from the pinned AAR into `assets/licenses/` at build time
 and mirrored under `app/src/main/assets/licenses/mpv-stack/`.
 
@@ -86,6 +86,8 @@ inspired by the following open-source projects (zero `AGPL-3.0` code copied):
   resolution, Live TV tuner open/heartbeat/close, `SubtitleLift`, preview-commit scrubbing, `UpNextPrompt`
   input-interrupt, 15s subtitle polling, Video Zoom (`50–200%`), File Info sheet, `Show Link` QR, SAF
   downloads, 4-scope sync rules, and desktop refresh-rate matching.
+- **SmartTube** (`yuliskov/SmartTube`, MIT): architectural patterns for InnerTube client fallback ladders,
+  captions/storyboard crop metadata, SponsorBlock/DeArrow/RYD overlays, playback resilience, and TV/desktop video grids.
 - **Tellyscope** (`man15h/tellyscope`, GPL-3.0): hybrid `:8765` Companion + Android 11+ Wireless ADB
   TLS/SPAKE2 pairing, MD5 fingerprint, 330+ offline `tellyscope-devices` `reports` matcher, 7 Safety
   Rules, `AXML` sideload inspector, Home launcher switcher, 2-sample CPU delta, DoT DNS rollback, and
@@ -116,11 +118,8 @@ Guava, and JmDNS retain their respective Apache-2.0 / MPL-2.0 / MIT licenses.
 ### OmniDesk Sidecar (`desktop/omnidesk/`, MIT)
 The bundled Windows desktop hardware sidecar (`gamakay-daemon`, `gamakay-protocol`, and
 `ry-firmware-tools`) is sourced from the archived `FaserF/OmniDesk` project under the **MIT License**.
-Copyright (c) 2026 Gamakey-OpenSoft Contributors.
+Copyright (c) 2026 GamaKay-OpenSoft Contributors.
 License texts: `desktop/omnidesk/LICENSE` and `desktop/app/licenses/windows/omnidesk-MIT.txt`.
-# Third-party notices
-
-SmartHome Launcher is licensed under the **GNU General Public License v3.0 only (`GPL-3.0-only`)**.
 
 ## Cevlon TV uLaunch & Nintendo Switch CFW
 

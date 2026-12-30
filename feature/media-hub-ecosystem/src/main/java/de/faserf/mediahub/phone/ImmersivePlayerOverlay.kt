@@ -132,6 +132,17 @@ fun ImmersivePlayerOverlay(
     val view = LocalView.current
     var activeSheet by remember { mutableStateOf(ActivePlayerSheet.NONE) }
     var showCreatePlaylist by remember { mutableStateOf(false) }
+    var abStartMs by remember(ui.track?.id) { mutableStateOf<Long?>(null) }
+    var abEndMs by remember(ui.track?.id) { mutableStateOf<Long?>(null) }
+    val sharePoster = rememberReplayPosterSharer(
+        de.faserf.mediahub.ui.ReplayPosterData(
+            title = ui.track?.title ?: "Your Replay",
+            periodLabel = "NOW PLAYING",
+            totalPlays = ui.queue.size,
+            topTracks = ui.queue.take(5).map { "${it.title} — ${it.artist}" },
+            topArtists = ui.queue.map { it.artist }.filter { it.isNotBlank() }.distinct().take(5),
+        ),
+    )
     val sheetBackProgress = remember { Animatable(0f) }
     val liked = ui.track?.id?.let { it in ui.likedTrackIds } == true
     val likeScale by animateFloatAsState(
@@ -148,10 +159,15 @@ fun ImmersivePlayerOverlay(
     )
 
     LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
-
-    PredictiveBackSlideHandler(progress = sheetBackProgress, enabled = activeSheet != ActivePlayerSheet.NONE) {
-        activeSheet = ActivePlayerSheet.NONE
+    LaunchedEffect(abStartMs, abEndMs) {
+        val a = abStartMs ?: return@LaunchedEffect; val b = abEndMs ?: return@LaunchedEffect; if (b <= a) return@LaunchedEffect
+        var lastSeekNs = 0L
+        controller.positionMsFlow.collect { pos ->
+            val nowNs = System.nanoTime()
+            if (pos >= b && (nowNs - lastSeekNs) > 800_000_000L) { lastSeekNs = nowNs; controller.seekToMs(a) }
+        }
     }
+    PredictiveBackSlideHandler(progress = sheetBackProgress, enabled = activeSheet != ActivePlayerSheet.NONE) { activeSheet = ActivePlayerSheet.NONE }
 
     PullDownPlayerHost(
         onDismiss = onCollapse,
@@ -332,6 +348,12 @@ fun ImmersivePlayerOverlay(
                             WaveformSkipSegment(startMs = it.startMs, endMs = it.endMs, label = it.category)
                         },
                     )
+                    val curPosMs by controller.positionMsFlow.collectAsState()
+                    if (ui.track?.source?.equals("podcast", ignoreCase = true) == true) {
+                        PodcastSkipTransportRow(curPosMs, ui.durationMs, de.faserf.mediahub.state.BedtimeSchedulePolicy(), controller::seekToMs)
+                    } else {
+                        ImmersivePlayerParityControlsRow(ui.lyrics, curPosMs, ui.durationMs, abStartMs, abEndMs, controller::seekToMs, { abStartMs = it }, { abEndMs = it }, sharePoster)
+                    }
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -419,7 +441,7 @@ fun ImmersivePlayerOverlay(
                                 adaptiveDrcEnabled = ui.adaptiveDrcEnabled, musicHapticsEnabled = ui.musicHapticsEnabled,
                                 usbBitPerfectPreferred = ui.usbBitPerfectPreferred, surroundDownmixEnabled = ui.surroundDownmixEnabled,
                                 sampleRateCapHz = ui.sampleRateCapHz, bookmarks = ui.activeTrackBookmarks,
-                                currentPositionMs = pos, isTv = false,
+                                currentPositionMs = pos, isTv = false, diagnosticsRows = ui.diagnosticsRows,
                                 onSetReplayGainMode = controller::setReplayGainMode, onToggleAdaptiveDrc = controller::setAdaptiveDrcEnabled,
                                 onToggleMusicHaptics = controller::setMusicHapticsEnabled, onToggleUsbBitPerfect = controller::setUsbBitPerfectPreferred,
                                 onToggleSurroundDownmix = controller::setSurroundDownmixEnabled, onSetSampleRateCapHz = controller::setSampleRateCapHz,

@@ -48,6 +48,8 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.text.CueGroup
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector
 import de.faserf.cinema.engine.AmbientLightingController
@@ -124,81 +126,53 @@ fun NativeVideoPlayerScreen(
     var showControls by remember { mutableStateOf(true) }
     var showEnhancements by remember { mutableStateOf(false) }
     var scrubPreviewMs by remember { mutableStateOf<Long?>(null) }
-    var zoomToFill by remember { mutableStateOf(false) }
+    var zoomMode by remember { mutableStateOf(VideoZoomMode.FIT) }; val zoomToFill = zoomMode != VideoZoomMode.FIT
     var drcNormalization by remember { mutableStateOf(false) }
     var volumeBoostDb by remember { mutableIntStateOf(0) }
     var loopEnabled by remember { mutableStateOf(false) }
-    var abStartMs by remember { mutableStateOf<Long?>(null) }
-    var abEndMs by remember { mutableStateOf<Long?>(null) }
-    var sleepRemainingMin by remember { mutableStateOf<Int?>(null) }
-    var sleepAtEndOfVideo by remember { mutableStateOf(false) }
-    var holdSpeedBoost by remember { mutableFloatStateOf(1.0f) }
-    var whitelistVersion by remember { mutableIntStateOf(0) }
-    var translateToLang by remember { mutableStateOf("") }
-    var lastTranslateToLang by remember(bundle.videoId) { mutableStateOf("") }
+    var abStartMs by remember { mutableStateOf<Long?>(null) }; var abEndMs by remember { mutableStateOf<Long?>(null) }
+    var sleepRemainingMin by remember { mutableStateOf<Int?>(null) }; var sleepAtEndOfVideo by remember { mutableStateOf(false) }
+    var oledDimAlpha by remember { mutableFloatStateOf(0f) }; var audioDelayMs by remember(bundle.videoId) { mutableLongStateOf(0L) }; var upNextCountdownSec by remember(bundle.videoId) { mutableStateOf<Int?>(null) }
+    var floatingLiveChat by remember(bundle.videoId) { mutableStateOf(false) }
+    var holdSpeedBoost by remember { mutableFloatStateOf(1.0f) }; var whitelistVersion by remember { mutableIntStateOf(0) }
+    var translateToLang by remember { mutableStateOf("") }; var lastTranslateToLang by remember(bundle.videoId) { mutableStateOf("") }
     var transcriptCues by remember(bundle.videoId) { mutableStateOf<List<TranscriptCue>>(emptyList()) }
     var selectedAudioTrack by remember(bundle.videoId) { mutableStateOf<VideoAudioTrack?>(VideoStreamSelector.selectPreferredAudioTrack(activeBundle, settings, runCatching { TvSpatialAudioBridge.probe(context).tier }.getOrNull())) }
     var selectedCaption by remember(bundle.videoId) { mutableStateOf<VideoCaptionTrack?>(null) }
-    val skippedUuids = remember(bundle.videoId) { mutableSetOf<String>() }
-    var lastSkipOriginMs by remember(bundle.videoId) { mutableStateOf<Long?>(null) }
-    var gestureHudText by remember { mutableStateOf<String?>(null) }
-    var loadedSourcePlan by remember(bundle.videoId) { mutableStateOf<VideoSourcePlan?>(null) }
-    var media3SurfaceView by remember { mutableStateOf<SurfaceView?>(null) }
-    var loudnessEnhancer by remember { mutableStateOf<LoudnessEnhancer?>(null) }
+    val skippedUuids = remember(bundle.videoId) { mutableSetOf<String>() }; var lastSkipOriginMs by remember(bundle.videoId) { mutableStateOf<Long?>(null) }
+    var gestureHudText by remember { mutableStateOf<String?>(null) }; var loadedSourcePlan by remember(bundle.videoId) { mutableStateOf<VideoSourcePlan?>(null) }
+    var media3SurfaceView by remember { mutableStateOf<SurfaceView?>(null) }; var media3CueLines by remember(bundle.videoId) { mutableStateOf<List<String>>(emptyList()) }
+    var isBufferingState by remember(bundle.videoId) { mutableStateOf(false) }; var lastInteractionSeq by remember { mutableIntStateOf(0) }
+    val stallWatchdog = remember(bundle.videoId) { VideoBufferingStallWatchdog(15_000L) }; var loudnessEnhancer by remember { mutableStateOf<LoudnessEnhancer?>(null) }
 
-    val sourcePlan = remember(activeBundle, settings.maxResolution, settings.preferredCodec, selectedAudioTrack) {
-        VideoStreamSelector.selectSourcePlan(activeBundle, settings, selectedAudioTrack)
-    }
+    val sourcePlan = remember(activeBundle, settings.maxResolution, settings.preferredCodec, selectedAudioTrack) { VideoStreamSelector.selectSourcePlan(activeBundle, settings, selectedAudioTrack) }
     val mpdCacheFile = remember(activeBundle.videoId, activeBundle.dashManifestXml) {
-        if (activeBundle.dashManifestXml.isNotBlank() && activeBundle.dashManifestXml.contains("<MPD")) {
-            File(context.cacheDir, "dash_${activeBundle.videoId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }}.mpd")
-        } else null
+        if (activeBundle.dashManifestXml.isNotBlank() && activeBundle.dashManifestXml.contains("<MPD")) File(context.cacheDir, "dash_${activeBundle.videoId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }}.mpd") else null
     }
     val primaryUrl = remember(sourcePlan, activeBundle, mpdCacheFile) {
-        when (sourcePlan) {
-            is VideoSourcePlan.Hls -> sourcePlan.manifestUrl
-            is VideoSourcePlan.Progressive -> sourcePlan.url
-            is VideoSourcePlan.MergingAdaptive -> sourcePlan.video.url
-            is VideoSourcePlan.SyntheticDash -> mpdCacheFile?.toURI()?.toString() ?: activeBundle.hlsManifestUrl
-            VideoSourcePlan.None -> activeBundle.hlsManifestUrl
-        }
+        when (sourcePlan) { is VideoSourcePlan.Hls -> sourcePlan.manifestUrl; is VideoSourcePlan.Progressive -> sourcePlan.url; is VideoSourcePlan.MergingAdaptive -> sourcePlan.video.url; is VideoSourcePlan.SyntheticDash -> mpdCacheFile?.toURI()?.toString() ?: activeBundle.hlsManifestUrl; VideoSourcePlan.None -> activeBundle.hlsManifestUrl }
     }
-
     val trackSelector = remember { DefaultTrackSelector(context) }
     val exoPlayer = remember(useLibMpv) {
-        if (useLibMpv) null else ExoPlayer.Builder(context)
-            .setTrackSelector(trackSelector)
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true)
-            .setHandleAudioBecomingNoisy(true).build()
+        if (useLibMpv) null else ExoPlayer.Builder(context).setRenderersFactory(DefaultRenderersFactory(context).setEnableDecoderFallback(true)).setLoadControl(VideoLoadControlFactory.create(VideoBufferPreset.MEDIUM)).setTrackSelector(trackSelector).setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MOVIE).build(), true).setHandleAudioBecomingNoisy(true).build()
     }
-    val mpvEngine = remember(useLibMpv) {
-        if (!useLibMpv) null else CinemaMpvEngine(
-            context, CinemaEngineConfig(hdrEnabled = settings.forceHdr, matchFrameRate = settings.afrEnabled, ambientLightingEnabled = settings.ambientGlow), isTv,
-        )
-    }
-
-    fun seekToMs(targetMs: Long) {
-        val clamped = targetMs.coerceAtLeast(0L).let { if (durationMs > 0L) it.coerceAtMost(durationMs) else it }
-        positionMs = clamped; exoPlayer?.seekTo(clamped); mpvEngine?.seek(clamped / 1000.0, exact = true)
-    }
-    fun togglePlayPause() {
-        if (exoPlayer != null) { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() } else mpvEngine?.setPaused(isPlaying)
-    }
-
-    val enterPip: (() -> Unit)? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity != null) {
-        { if (TvPipController.enterPip(activity, TvPipConfig(16, 9, settings.pipAutoEnter, true, activeBundle.title, isPlaying)) == TvPipMode.IN_APP_CORNER_DOCK) onMinimize?.invoke(positionMs) }
-    } else null
+    val mpvEngine = remember(useLibMpv) { if (!useLibMpv) null else CinemaMpvEngine(context, CinemaEngineConfig(hdrEnabled = settings.forceHdr, matchFrameRate = settings.afrEnabled, ambientLightingEnabled = settings.ambientGlow), isTv) }
+    fun seekToMs(targetMs: Long) { val c = targetMs.coerceAtLeast(0L).let { if (durationMs > 0L) it.coerceAtMost(durationMs) else it }; positionMs = c; exoPlayer?.seekTo(c); mpvEngine?.seek(c / 1000.0, exact = true) }
+    fun togglePlayPause() { if (exoPlayer != null) { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() } else mpvEngine?.setPaused(isPlaying) }
+    val enterPip: (() -> Unit)? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && activity != null) { { if (TvPipController.enterPip(activity, TvPipConfig(16, 9, settings.pipAutoEnter, true, activeBundle.title, isPlaying)) == TvPipMode.IN_APP_CORNER_DOCK) onMinimize?.invoke(positionMs) } } else null
     val listenInMusic: () -> Unit = {
         val uri = VideoStreamSelector.buildMusicHandoffUri(activeBundle.videoId, positionMs, activeBundle.title, state.queue.mapNotNull { it.videoId.ifBlank { it.id }.takeIf(String::isNotBlank) })
         if (onSwitchToMusic != null) onSwitchToMusic(activeBundle.videoId, positionMs, uri)
-        else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            .onFailure { onPlayAudioOnly?.invoke(activeBundle.videoId, activeBundle.title, selectedAudioTrack?.url.orEmpty().ifBlank { primaryUrl }) }
+        else runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)).setPackage(context.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { onPlayAudioOnly?.invoke(activeBundle.videoId, activeBundle.title, selectedAudioTrack?.url.orEmpty().ifBlank { primaryUrl }) }
     }
 
     val backState = rememberPredictiveBackScrubState(enabled = showEnhancements || state.showQuickDrawer || state.activeSocialSheet != null || handleBack) {
         when { showEnhancements -> showEnhancements = false; state.showQuickDrawer -> controller.setShowQuickDrawer(false); state.activeSocialSheet != null -> controller.setActiveSocialSheet(null); isPlaying && onMinimize != null -> onMinimize(positionMs); !isTv && isPlaying && enterPip != null -> enterPip(); else -> onBack() }
     }
 
+    LaunchedEffect(showControls, isPlaying, lastInteractionSeq, state.showQuickDrawer, showEnhancements, state.activeSocialSheet != null) {
+        if (showControls && isPlaying && !state.showQuickDrawer && !showEnhancements && state.activeSocialSheet == null) { delay(if (isTv) 4_000L else 3_500L); showControls = false }
+    }
     LaunchedEffect(exoPlayer, selectedAudioTrack, selectedCaption, settings.maxResolution, settings.preferredCodec) {
         if (exoPlayer != null) VideoPlayerMedia3Binding.applyTrackSelectorParameters(trackSelector, settings, selectedAudioTrack, selectedCaption)
     }
@@ -222,6 +196,7 @@ fun NativeVideoPlayerScreen(
         mpvEngine?.setSpeed(spd.toDouble())
     }
     LaunchedEffect(exoPlayer, loopEnabled) { exoPlayer?.repeatMode = if (loopEnabled) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF }
+    LaunchedEffect(mpvEngine, audioDelayMs) { mpvEngine?.setAudioDelay(VideoPlayerP2Helpers.clampAudioDelayMs(audioDelayMs) / 1000.0) }
     LaunchedEffect(exoPlayer, mpvEngine, zoomToFill) {
         exoPlayer?.videoScalingMode = if (zoomToFill) C.VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING else C.VIDEO_SCALING_MODE_SCALE_TO_FIT
         mpvEngine?.setVideoLayout(VideoLayout(mode = if (zoomToFill) VideoLayout.Mode.FILL else VideoLayout.Mode.FIT))
@@ -265,19 +240,13 @@ fun NativeVideoPlayerScreen(
             (selectedCaption ?: bundle.captions.firstOrNull())?.let { transcriptCues = TranscriptParser.fetchTranscript(it, translateToLang) }
         }
     }
-    LaunchedEffect(state.activeSocialSheet) {
-        if (state.activeSocialSheet != VideoSocialTab.LIVE_CHAT) return@LaunchedEffect
-        while (true) { controller.loadLiveChat(); delay(4_000L) }
-    }
+    LaunchedEffect(state.activeSocialSheet, floatingLiveChat, isPlaying) { if (state.activeSocialSheet == VideoSocialTab.LIVE_CHAT || (floatingLiveChat && isPlaying)) while (true) { controller.loadLiveChat(); delay(4_000L) } }
     LaunchedEffect(sleepRemainingMin) {
         val mins = sleepRemainingMin ?: return@LaunchedEffect
         if (mins <= 0) { exoPlayer?.pause(); mpvEngine?.setPaused(true); isPlaying = false; sleepRemainingMin = null; return@LaunchedEffect }
         delay(60_000L); sleepRemainingMin = mins - 1
     }
-
-    DisposableEffect(mpvEngine) {
-        onDispose { mpvEngine?.release() }
-    }
+    DisposableEffect(mpvEngine) { onDispose { mpvEngine?.release() } }
     DisposableEffect(mpvEngine, primaryUrl, selectedAudioTrack) {
         val mpv = mpvEngine ?: return@DisposableEffect onDispose {}
         val ambient = AmbientLightingController(mpv, ShaderPresetManager.forAndroid(context).shaderFiles, { on -> controller.updateSettings { it.copy(ambientGlow = on) } }, scope).apply { saved = settings.ambientGlow }
@@ -293,6 +262,7 @@ fun NativeVideoPlayerScreen(
             if (s.eof) when {
                 sleepAtEndOfVideo -> { mpv.setPaused(true); isPlaying = false; sleepAtEndOfVideo = false }
                 loopEnabled -> seekToMs(0L)
+                state.queue.isNotEmpty() -> upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
                 state.activeFinishOnEnded -> onVideoEnded?.invoke()
             }
         })
@@ -324,25 +294,25 @@ fun NativeVideoPlayerScreen(
         val player = exoPlayer ?: return@DisposableEffect onDispose {}
         VideoPlaybackService.attachPlayer(context, player, settings.backgroundAudioEnabled)
         val listener = object : Player.Listener {
-            override fun onIsPlayingChanged(playing: Boolean) {
-                isPlaying = playing
-                if (!playing) scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, activeBundle, player.currentPosition, startPositionMs, durationMs, "paused", state.incognitoMode) }
-            }
+            override fun onIsPlayingChanged(playing: Boolean) { isPlaying = playing; if (!playing) scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, activeBundle, player.currentPosition, startPositionMs, durationMs, "paused", state.incognitoMode) } }
             override fun onPlaybackStateChanged(playbackState: Int) {
+                isBufferingState = playbackState == Player.STATE_BUFFERING
                 if (playbackState == Player.STATE_ENDED) {
                     scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, activeBundle, durationMs, startPositionMs, durationMs, "ended", state.incognitoMode) }
                     if (sleepAtEndOfVideo) { player.pause(); isPlaying = false; sleepAtEndOfVideo = false }
-                    else if (!loopEnabled && state.activeFinishOnEnded) onVideoEnded?.invoke()
+                    else if (!loopEnabled && state.queue.isNotEmpty()) upNextCountdownSec = VideoAutoplayCountdown.DEFAULT_TOTAL_SEC
+                    else if (!loopEnabled) onVideoEnded?.invoke()
                 }
             }
+            override fun onCues(cueGroup: CueGroup) { media3CueLines = cueGroup.cues.mapNotNull { it.text?.toString() } }
             override fun onVideoSizeChanged(size: VideoSize) { videoWidth = size.width; videoHeight = size.height }
             override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
                 val resumePos = player.currentPosition.takeIf { it > 0L } ?: positionMs
                 if (VideoHubPolicyHelper.isUrlExpiryPlaybackError(error) && urlRecoveryAttempts < VideoPlayerSessionHelper.MAX_URL_RECOVERY_ATTEMPTS) {
-                    val attempt = urlRecoveryAttempts; urlRecoveryAttempts += 1; positionMs = resumePos
+                    val attempt = urlRecoveryAttempts++; positionMs = resumePos
                     scope.launch {
-                        val refreshed = VideoPlayerSessionHelper.recoverExpiredUrl(controller, activeBundle.videoId, settings, attempt)
-                        if (refreshed != null) { activeBundle = refreshed; loadedSourcePlan = null; controller.setActiveSponsorNotice("Refreshing stream…") }
+                        val ref = VideoPlayerSessionHelper.recoverExpiredUrl(controller, activeBundle.videoId, settings, attempt)
+                        if (ref != null) { activeBundle = ref; loadedSourcePlan = null; controller.setActiveSponsorNotice("Refreshing stream…") }
                         else { isPlaying = false; playbackErrorActive = true; controller.recordNativePlaybackFailure(); controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}") }
                     }
                 } else { isPlaying = false; playbackErrorActive = true; controller.recordNativePlaybackFailure(); controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}") }
@@ -351,19 +321,35 @@ fun NativeVideoPlayerScreen(
         player.addListener(listener); onDispose { player.removeListener(listener) }
     }
 
-    LaunchedEffect(activeBundle.videoId, activeBundle.sponsorSegments, settings.sponsorBlockEnabled, settings.sponsorPolicy, exoPlayer, mpvEngine, whitelistVersion, abStartMs, abEndMs, isPlaying) {
-        if (!isPlaying) return@LaunchedEffect
-        while (isPlaying) {
+    LaunchedEffect(activeBundle.videoId, primaryUrl, activeBundle.sponsorSegments, settings.sponsorBlockEnabled, settings.sponsorPolicy, exoPlayer, mpvEngine, whitelistVersion, abStartMs, abEndMs, isPlaying) {
+        var refreshInFlight = false
+        while (true) {
+            if (!isPlaying && mpvEngine == null) { delay(500L); continue }
             exoPlayer?.let { positionMs = it.currentPosition.coerceAtLeast(0L); if (it.duration > 0L) durationMs = it.duration }
-            controller.updatePlaybackPosition(positionMs)
-            val a = abStartMs; val b = abEndMs
-            if (a != null && b != null && b > a && positionMs >= b) seekToMs(a)
-            if (mpvEngine != null && settings.sponsorBlockEnabled && !controller.sponsorWhitelist.isWhitelisted(activeBundle.channelId, activeBundle.channelName) && activeBundle.sponsorSegments.isNotEmpty()) {
-                val active = SponsorBlockClient.findActiveSegment(activeBundle.sponsorSegments, positionMs / 1000.0, settings.sponsorPolicy)
-                if (active != null && skippedUuids.add(active.first.uuid)) {
-                    val (seg, action) = active; val label = context.getString(sponsorCategoryLabelRes(seg.category))
-                    if (action == SponsorAction.AUTO_SKIP) { lastSkipOriginMs = positionMs; seekToMs((seg.endSec * 1000.0).toLong()); controller.setActiveSponsorNotice(context.getString(R.string.video_sponsorblock_skipped, label)) }
-                    else if (action == SponsorAction.TOAST) controller.setActiveSponsorNotice(context.getString(R.string.video_sponsorblock_notice, label))
+            val shouldRefreshStall = stallWatchdog.onState(isBufferingState, isPlaying, android.os.SystemClock.uptimeMillis())
+            val shouldRefreshExpiry = isPlaying && VideoStreamExpiryMonitor.shouldRefreshSoon(primaryUrl, System.currentTimeMillis() / 1000L)
+            if (!refreshInFlight && (shouldRefreshStall || shouldRefreshExpiry) && urlRecoveryAttempts < VideoPlayerSessionHelper.MAX_URL_RECOVERY_ATTEMPTS) {
+                refreshInFlight = true
+                val attempt = urlRecoveryAttempts++; val reqVideoId = activeBundle.videoId
+                scope.launch {
+                    try {
+                        VideoPlayerSessionHelper.recoverExpiredUrl(controller, reqVideoId, settings, attempt)?.let {
+                            if (activeBundle.videoId == reqVideoId) { activeBundle = it; loadedSourcePlan = null }
+                        }
+                    } finally { refreshInFlight = false }
+                }
+            }
+            if (isPlaying) {
+                controller.updatePlaybackPosition(positionMs)
+                val a = abStartMs; val b = abEndMs
+                if (a != null && b != null && b > a && positionMs >= b) seekToMs(a)
+                if (mpvEngine != null && settings.sponsorBlockEnabled && !controller.sponsorWhitelist.isWhitelisted(activeBundle.channelId, activeBundle.channelName) && activeBundle.sponsorSegments.isNotEmpty()) {
+                    val active = SponsorBlockClient.findActiveSegment(activeBundle.sponsorSegments, positionMs / 1000.0, settings.sponsorPolicy)
+                    if (active != null && skippedUuids.add(active.first.uuid)) {
+                        val (seg, action) = active; val label = context.getString(sponsorCategoryLabelRes(seg.category))
+                        if (action == SponsorAction.AUTO_SKIP) { lastSkipOriginMs = positionMs; seekToMs((seg.endSec * 1000.0).toLong()); controller.setActiveSponsorNotice(context.getString(R.string.video_sponsorblock_skipped, label)) }
+                        else if (action == SponsorAction.TOAST) controller.setActiveSponsorNotice(context.getString(R.string.video_sponsorblock_notice, label))
+                    }
                 }
             }
             delay(250L)
@@ -371,6 +357,11 @@ fun NativeVideoPlayerScreen(
     }
     LaunchedEffect(state.activeSponsorNotice) { if (!state.activeSponsorNotice.isNullOrBlank()) { delay(4500L); controller.setActiveSponsorNotice(null) } }
     LaunchedEffect(gestureHudText) { if (!gestureHudText.isNullOrBlank() && holdSpeedBoost <= 1f) { delay(900L); gestureHudText = null } }
+    LaunchedEffect(upNextCountdownSec) {
+        val sec = upNextCountdownSec ?: return@LaunchedEffect
+        if (sec <= 0) { upNextCountdownSec = null; if (state.queue.isNotEmpty()) controller.playNextInQueue() }
+        else { delay(1_000L); if (upNextCountdownSec == sec) upNextCountdownSec = sec - 1 }
+    }
 
     val loopBadge = when {
         abStartMs != null && abEndMs != null -> "A-B"
@@ -425,21 +416,30 @@ fun NativeVideoPlayerScreen(
     ) {
         when {
             useLibMpv && mpvEngine != null -> AndroidView(factory = { MpvVideoView(it).also(mpvEngine::attach) }, onRelease = { mpvEngine.detach(it) }, modifier = Modifier.fillMaxSize())
-            exoPlayer != null -> AndroidView(
-                factory = { SurfaceView(it).also { sv -> media3SurfaceView = sv; exoPlayer.setVideoSurfaceView(sv) } },
-                modifier = Modifier.fillMaxSize().graphicsLayer { val s = if (zoomToFill) 1.18f else 1f; scaleX = s; scaleY = s },
-            )
+            exoPlayer != null -> {
+                AndroidView(
+                    factory = { SurfaceView(it).also { sv -> media3SurfaceView = sv; exoPlayer.setVideoSurfaceView(sv) } },
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        val tf = VideoZoomMath.computeScale(zoomMode, videoWidth, videoHeight, size.width.toInt(), size.height.toInt())
+                        scaleX = tf.scaleX; scaleY = tf.scaleY
+                    },
+                )
+                VideoSubtitleOverlay(cueLines = media3CueLines, controlsVisible = showControls, isTv = isTv)
+            }
             else -> Text(stringResource(R.string.video_resolving_stream), color = Color.White, fontSize = 14.sp, modifier = Modifier.align(Alignment.Center))
         }
+        VideoOledDimScrim(alpha = oledDimAlpha)
+        VideoFloatingLiveChatOverlay(state.liveChat, floatingLiveChat && state.activeSocialSheet == null, Modifier.align(Alignment.CenterStart))
 
         VideoPlayerOverlay(
             bundle = activeBundle, engineLabel = stringResource(if (useLibMpv) R.string.video_libmpv_active else R.string.video_engine_media3),
             videoWidth = videoWidth, videoHeight = videoHeight, isPlaying = isPlaying, positionMs = positionMs, durationMs = durationMs,
             showControls = showControls, zoomToFill = zoomToFill, sponsorNotice = state.activeSponsorNotice, canUndoSkip = lastSkipOriginMs != null,
             gestureHudText = gestureHudText, showStats = settings.statsForNerds,
-            onBack = { if (isPlaying && onMinimize != null) onMinimize(positionMs) else onBack() },
-            onTogglePlayPause = ::togglePlayPause, onSeekToMs = ::seekToMs, onSeekRelativeMs = { seekToMs(positionMs + it) },
-            onToggleZoomFill = { zoomToFill = !zoomToFill },
+            onBack = { if (showControls && isTv) showControls = false else if (isPlaying && onMinimize != null) onMinimize(positionMs) else onBack() },
+            onTogglePlayPause = { lastInteractionSeq++; togglePlayPause() }, onSeekToMs = { lastInteractionSeq++; seekToMs(it) }, onSeekRelativeMs = { lastInteractionSeq++; seekToMs(positionMs + it) },
+            onSkipNext = if (state.queue.isNotEmpty()) { { scope.launch { controller.playNextInQueue() } } } else null,
+            onToggleZoomFill = { zoomMode = if (zoomMode == VideoZoomMode.FIT) VideoZoomMode.FILL_CROP else VideoZoomMode.FIT }, onJumpToHighlight = ::seekToMs,
             onUndoSkip = { lastSkipOriginMs?.let(::seekToMs); lastSkipOriginMs = null; controller.setActiveSponsorNotice(null) },
             onOpenQuickDrawer = { controller.setShowQuickDrawer(true) }, onOpenSocialSheet = { controller.setActiveSocialSheet(VideoSocialTab.CHAPTERS) },
             onOpenEnhancements = { showEnhancements = true }, onOpenChannel = channelOpener,
@@ -454,23 +454,24 @@ fun NativeVideoPlayerScreen(
                 settings = settings, audioTracks = bundle.audioTracks, captionTracks = bundle.captions,
                 selectedAudioTrackId = selectedAudioTrack?.id, selectedCaptionLang = selectedCaption?.languageCode,
                 translateToLang = translateToLang, zoomToFill = zoomToFill, drcNormalization = drcNormalization, volumeBoostDb = volumeBoostDb,
+                floatingLiveChat = floatingLiveChat, onToggleFloatingLiveChat = { floatingLiveChat = it },
                 onUpdateSettings = { controller.updateSettings(it) }, onSelectAudioTrack = { selectedAudioTrack = it },
                 onSelectCaption = { selectedCaption = it }, onSelectTranslateLang = { translateToLang = it },
-                onToggleZoomFill = { zoomToFill = it }, onToggleDrcNormalization = { drcNormalization = it }, onSelectVolumeBoostDb = { volumeBoostDb = it },
+                onToggleZoomFill = { zoomMode = if (it) VideoZoomMode.FILL_CROP else VideoZoomMode.FIT }, onToggleDrcNormalization = { drcNormalization = it }, onSelectVolumeBoostDb = { volumeBoostDb = it },
                 onAddBookmark = { controller.addBookmark(bundle.videoId, bundle.title, positionMs); controller.setActiveSponsorNotice(context.getString(R.string.video_bookmark_added)) },
                 onAudioOnlyHandoff = audioHandoff, onDismiss = { controller.setShowQuickDrawer(false) }, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }
         if (showEnhancements) {
             VideoPlayerEnhancementsSheet(
-                videoId = bundle.videoId, channelId = bundle.channelId, channelName = bundle.channelName,
-                positionMs = positionMs, durationMs = durationMs, segments = bundle.sponsorSegments,
-                loopEnabled = loopEnabled, abStartMs = abStartMs, abEndMs = abEndMs, sleepRemainingMin = sleepRemainingMin,
-                sleepAtEndOfVideo = sleepAtEndOfVideo, whitelist = controller.sponsorWhitelist,
-                onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
-                onStartSleepTimer = { sleepRemainingMin = it }, onToggleSleepAtEnd = { sleepAtEndOfVideo = it },
-                onWhitelistChanged = { whitelistVersion++ }, onDismiss = { showEnhancements = false }, modifier = Modifier.align(Alignment.CenterEnd),
+                videoId = bundle.videoId, channelId = bundle.channelId, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, segments = bundle.sponsorSegments,
+                loopEnabled = loopEnabled, abStartMs = abStartMs, abEndMs = abEndMs, sleepRemainingMin = sleepRemainingMin, sleepAtEndOfVideo = sleepAtEndOfVideo, whitelist = controller.sponsorWhitelist,
+                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, audioDelayMs = audioDelayMs, onAudioDelayMsChanged = { audioDelayMs = VideoPlayerP2Helpers.clampAudioDelayMs(it) }, showAudioDelayControl = useLibMpv && mpvEngine != null, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
+                onStartSleepTimer = { sleepRemainingMin = it }, onToggleSleepAtEnd = { sleepAtEndOfVideo = it }, onWhitelistChanged = { whitelistVersion++ }, onDismiss = { showEnhancements = false }, modifier = Modifier.align(Alignment.CenterEnd),
             )
+        }
+        upNextCountdownSec?.let { secs ->
+            VideoUpNextCountdownPill(state.queue.firstOrNull()?.title.orEmpty(), secs, { upNextCountdownSec = null; scope.launch { controller.playNextInQueue() } }, { upNextCountdownSec = null }, Modifier.align(Alignment.BottomEnd))
         }
         state.activeSocialSheet?.let { sheet ->
             VideoSocialSheets(
@@ -493,7 +494,5 @@ fun NativeVideoPlayerScreen(
 }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
+    is Activity -> this; is ContextWrapper -> baseContext.findActivity(); else -> null
 }

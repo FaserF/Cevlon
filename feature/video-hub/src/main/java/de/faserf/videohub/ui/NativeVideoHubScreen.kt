@@ -201,7 +201,8 @@ fun NativeVideoHubScreen(
                 }
             }
         } else if (embedded) {
-            val sectionLabels = VideoHubSection.PRIMARY_SECTIONS.associateWith { stringResource(sectionLabelRes(it)) }
+            val embeddedSections = remember { VideoHubSection.PRIMARY_SECTIONS + VideoHubSection.LIVE }
+            val sectionLabels = embeddedSections.associateWith { stringResource(sectionLabelRes(it)) }
             Column(modifier = Modifier.fillMaxSize()) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
@@ -221,12 +222,23 @@ fun NativeVideoHubScreen(
                     }
                 }
                 FaserfGlassChipRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)) {
-                    VideoHubSection.PRIMARY_SECTIONS.forEach { sec ->
-                        FaserfGlassChip(label = sectionLabels[sec].orEmpty(), selected = sec == activePrimary, onClick = { onSelectPrimary(sec) }, icon = sectionIcon(sec), accentColor = VideoHubDesign.AccentBrand)
+                    embeddedSections.forEach { sec ->
+                        val isSelected = when (sec) {
+                            VideoHubSection.RECOMMENDED -> state.activeFilter == VideoHubSection.RECOMMENDED
+                            VideoHubSection.LIVE -> state.activeFilter == VideoHubSection.LIVE
+                            else -> sec == activePrimary
+                        }
+                        FaserfGlassChip(
+                            label = sectionLabels[sec].orEmpty(),
+                            selected = isSelected,
+                            onClick = { if (sec == VideoHubSection.LIVE) controller.selectSection(VideoHubSection.LIVE) else onSelectPrimary(sec) },
+                            icon = sectionIcon(sec),
+                            accentColor = VideoHubDesign.AccentBrand,
+                        )
                     }
                 }
                 if (state.suggestEmergencyPwa) EmergencyPwaBanner(controller::openEmergencyPwa, controller::dismissEmergencyPwaSuggestion)
-                VideoSubSectionBar(state.activeFilter, controller::selectSection)
+                if (activePrimary == VideoHubSection.LIBRARY) VideoSubSectionBar(state.activeFilter, controller::selectSection)
                 if (state.activeFilter == VideoHubSection.SEARCH) {
                     VideoHubSearchBar(state.searchQuery, state.isSearching, controller::updateSearchQuery) {
                         scope.launch { controller.search(state.searchQuery) }
@@ -355,7 +367,13 @@ fun NativeVideoHubScreen(
                 controller, state, playback, isTv,
                 onBack = { controller.dismissPlayer(); if (finishOnEnded) onVideoEnded?.invoke() },
                 onMinimize = if (finishOnEnded) null else { posMs -> controller.minimizePlayer(posMs) },
-                onVideoEnded = { controller.dismissPlayer(); onVideoEnded?.invoke() },
+                onVideoEnded = {
+                    if (state.queue.isNotEmpty() && !finishOnEnded) {
+                        scope.launch { if (!controller.playNextInQueue()) { controller.dismissPlayer(); onVideoEnded?.invoke() } }
+                    } else {
+                        controller.dismissPlayer(); onVideoEnded?.invoke()
+                    }
+                },
                 onPlayAudioOnly = onPlayAudioOnly, onSwitchToMusic = onSwitchToMusic,
                 onOpenChannel = { chId, chName -> scope.launch { controller.openChannel(chId, chName) } }, handleBack = false,
             ) else if (activeChannelId != null) VideoChannelPageScreen(

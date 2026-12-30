@@ -66,4 +66,8 @@
     <string name="cinema_chat">Chat</string>
     <string name="cinema_end">End</string>
     <string name="cinema_leave">Leave</string>
+    <string name="cinema_shortcuts_title">Keyboard / Remote Shortcuts</string>
+    <string name="cinema_reset_defaults">Reset Defaults</string>
+    <string name="cinema_resume_playback_title">Resume playback?</string>
+    <string name="cinema_start_over">Start Over</string>
 </resources>

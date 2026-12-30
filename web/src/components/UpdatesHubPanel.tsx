@@ -375,6 +375,7 @@ export function UpdatesHubPanel() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Filter sources…"
+                  aria-label="Filter update sources"
                   className="flex-1 min-w-[160px] rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs text-text"
                 />
                 <button

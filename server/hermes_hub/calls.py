@@ -312,7 +312,7 @@ async def voice_stt(request: web.Request):
         return web.json_response({"error": str(exc)}, status=502)
     except Exception as exc:
         log.warning("voice stt error: %s", exc)
-        return web.json_response({"error": str(exc)}, status=500)
+        return web.json_response({"error": "Speech transcription failed"}, status=500)
 
 
 @voice_routes.post("/api/voice/tts")

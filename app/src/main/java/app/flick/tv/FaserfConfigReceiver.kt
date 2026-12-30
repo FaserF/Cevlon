@@ -58,6 +58,7 @@ class FaserfConfigReceiver : BroadcastReceiver() {
             override fun ecosystemApplyPatch(patch: JSONObject) {
                 host.configStore.applyJsonPatch(patch)
                 runCatching { HaMqttBridgeService.start(context, patch.toString()) }
+                runtime.scope.launch { runCatching { host.syncCinemaVault() } }
             }
 
             override fun ecosystemList() = de.faserf.common.EcosystemConfigKeys.listSpecsWithValues(host.configStore.current)
@@ -138,7 +139,7 @@ class FaserfConfigReceiver : BroadcastReceiver() {
                                 "phone_themed_icons", "phone_auto_dpi_grid" -> patch.put(normKey, value.equals("true", true) || value == "1")
                                 else -> {
                                     val parsedInt = value.toIntOrNull()
-                                        ?: return JSONObject().put("ok", false).put("error", "Invalid integer for $key: $value")
+                                        ?: return@runCatching JSONObject().put("ok", false).put("error", "Invalid integer for $key: $value")
                                     patch.put(normKey, parsedInt)
                                 }
                             }

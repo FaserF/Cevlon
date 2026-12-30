@@ -77,7 +77,7 @@ async def cloudplow_webhook(request: web.Request) -> web.Response:
         return web.json_response({"ok": True, "service": "cloudplow-instant-trigger", "timestamp": time.time()})
     except Exception as exc:
         log.warning("Could not write cloudplow trigger: %s", exc)
-        return web.json_response({"ok": False, "error": str(exc)}, status=500)
+        return web.json_response({"ok": False, "error": "trigger_write_failed"}, status=500)
 
 
 @extra_webhook_routes.get("/api/webhook/whatsapp")

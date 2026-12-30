@@ -16,6 +16,7 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
   const isLiked = mp.likedIds.has(mp.currentTrack.id);
   const isRadio = mp.currentTrack.type === "radio";
   const progressRatio = isRadio ? 0 : durationSec > 0 ? positionSec / durationSec : 0;
+  const glowColor = mp.artworkPalette?.vibrant || mp.artworkPalette?.dominant || "";
 
   return (
     <motion.div
@@ -23,6 +24,8 @@ export function MediaPlayerBar({ variant = "pill" }: { variant?: "pill" | "bar" 
       initial={{ opacity: 0.85, y: 3 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      style={glowColor ? { boxShadow: `0 0 28px -8px ${glowColor}` } : undefined}
+      className="rounded-full"
     >
     <FloatingMiniPlayer
       dataTestId="media-player-bar"

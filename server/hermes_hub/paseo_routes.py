@@ -169,7 +169,12 @@ async def paseo_agent(request: web.Request):
 async def paseo_prompt(request: web.Request):
     _require_perm(request, "manage_paseo")
     aid = _id(request, "aid")
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
     prompt = str(body.get("prompt", "")).strip()
     if not prompt:
         return web.json_response({"error": "empty prompt"}, status=400)
@@ -284,7 +289,12 @@ async def paseo_action(request: web.Request):
 @routes.post("/api/paseo/agents")
 async def paseo_create(request: web.Request):
     _require_perm(request, "manage_paseo")
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "invalid json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"error": "json object required"}, status=400)
     prompt = str(body.get("prompt", "")).strip()
     repo = re.sub(r"[^A-Za-z0-9_.-]", "", str(body.get("repo") or "Jarvis"))
     if not prompt:

@@ -151,7 +151,7 @@ internal class FleetUpdateCheckers(
 
     suspend fun checkLauncherSelf(channel: UpdateChannel, bypassCooldown: Boolean = true): ManagedUpdateItem {
         val cfg = configStore.current
-        val spec = BuiltInUpdateCatalog.byId(BuiltInUpdateCatalog.ID_LAUNCHER)!!.copy(sourceRef = cfg.launcherRepo)
+        val spec = requireNotNull(BuiltInUpdateCatalog.byId(BuiltInUpdateCatalog.ID_LAUNCHER)) { "Missing built-in launcher update spec" }.copy(sourceRef = cfg.launcherRepo)
         val inst = appVersion()
         val res = runCatching {
             updateRepo.check(

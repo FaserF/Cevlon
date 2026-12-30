@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Keyboard, X } from "lucide-react";
 import { ShortcutRegistry, formatShortcutKeycaps, type ShortcutDefinition } from "@faserf/pwa-core";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export const DEFAULT_PWA_SHORTCUTS: ShortcutDefinition[] = [
   { id: "help", category: "Global", label: "Keyboard Shortcuts", combo: "?", description: "Toggle this cheat sheet" },
@@ -39,19 +40,14 @@ export function GlobalShortcutsModal({
     return out;
   }, [extraShortcuts, query]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   if (!open || typeof document === "undefined") return null;
 
   return createPortal(
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Keyboard Shortcuts"

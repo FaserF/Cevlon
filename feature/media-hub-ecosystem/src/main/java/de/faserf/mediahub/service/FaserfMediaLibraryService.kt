@@ -24,6 +24,7 @@ import de.faserf.mediacore.engine.TransitionStyle
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.MediaHubDspEngine
 import de.faserf.mediahub.controller.updateBeatEnergy
+import de.faserf.mediahub.controller.updateDiagnosticsRows
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +45,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     private var dualDeck: DualDeckPlayerEngine? = null
     private var standbyController: FaserfMediaSessionController? = null
     private var standbyListenerPlayer: Player? = null
+    private var diagnosticsJob: kotlinx.coroutines.Job? = null
     private val standbyPlayerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             standbyController?.notifyPlaybackState(isPlaying)
@@ -131,6 +133,8 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         )
         engine.initFlatIfNeeded()
         dualDeck = engine
+        claimDiagnosticsOwner(this)
+        bindActiveDiagnostics(engine)
         serviceScope.launch {
             runCatching {
                 MusicOfflineCacheProvider.pruneCacheWithAdaptiveEvictor(applicationContext)
@@ -254,9 +258,11 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             },
             onSetVolume = { vol -> engine.setMasterVolume(vol) },
             onPreloadNext = { item, speed, pitch -> engine.preloadStandby(item, speed, pitch) },
-            onStartCrossfade = { durationMs, styleName, outBpm, outKey, inBpm, inKey ->
+            onStartCrossfade = { durationMs, styleName, curveName, outBpm, outKey, inBpm, inKey ->
                 val style = runCatching { TransitionStyle.valueOf(styleName) }.getOrDefault(TransitionStyle.SMART)
-                engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey)
+                val curve = runCatching { CrossfadeCurve.valueOf(curveName) }.getOrDefault(CrossfadeCurve.EQUAL_POWER)
+                engine.crossfadeCurve = curve
+                engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey, curveOverride = curve)
             },
         )
 
@@ -264,6 +270,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             .setSessionActivity(sessionActivityIntent)
             .build()
         engine.onActivePlayerChanged = { nextPlayer ->
+            bindActiveDiagnostics(engine)
             standbyListenerPlayer?.removeListener(standbyPlayerListener)
             standbyListenerPlayer = nextPlayer
             nextPlayer.addListener(standbyPlayerListener)
@@ -307,7 +314,19 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaLibrarySession
 
+    private fun bindActiveDiagnostics(engine: DualDeckPlayerEngine) {
+        diagnosticsJob?.cancel()
+        diagnosticsJob = serviceScope.launch(Dispatchers.Main.immediate) {
+            engine.activeDiagnostics.snapshot.collect { snap ->
+                publishDiagnostics(this@FaserfMediaLibraryService, snap.toDisplayRows())
+            }
+        }
+    }
+
     override fun onDestroy() {
+        diagnosticsJob?.cancel()
+        diagnosticsJob = null
+        clearDiagnostics(this)
         serviceScope.cancel()
         standbyListenerPlayer?.removeListener(standbyPlayerListener)
         standbyListenerPlayer = null
@@ -325,6 +344,42 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         private const val TAG = "FaserfMediaLibSvc"
         private const val MAX_CACHED_URL_HEADERS = 64
         const val ROOT_ID = "faserf_media_root"
+        private val diagnosticsLock = Any()
+        private var diagnosticsOwner: FaserfMediaLibraryService? = null
+        private var diagnosticsGen: Long = 0L
+        private var latestDiagnosticsRows: List<Pair<String, String>> = emptyList()
+
+        internal fun claimDiagnosticsOwner(owner: FaserfMediaLibraryService) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner === owner) return
+                diagnosticsOwner = owner
+                latestDiagnosticsRows = emptyList()
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(emptyList(), gen)
+        }
+
+        internal fun publishDiagnostics(owner: FaserfMediaLibraryService, rows: List<Pair<String, String>>) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner !== owner) return
+                latestDiagnosticsRows = rows
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(rows, gen)
+        }
+
+        internal fun clearDiagnostics(owner: FaserfMediaLibraryService) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner !== owner) return
+                diagnosticsOwner = null
+                latestDiagnosticsRows = emptyList()
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(emptyList(), gen)
+        }
+
+        internal fun currentDiagnosticsSnapshot(): Pair<Long, List<Pair<String, String>>> =
+            synchronized(diagnosticsLock) { diagnosticsGen to latestDiagnosticsRows }
 
         const val CMD_SET_DSP = "de.faserf.mediahub.CMD_SET_DSP"
         const val CMD_SET_RHYTHM_DSP = "de.faserf.mediahub.CMD_SET_RHYTHM_DSP"
@@ -364,6 +419,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         const val CMD_START_CROSSFADE = "de.faserf.mediahub.CMD_START_CROSSFADE"
         const val EXTRA_CROSSFADE_MS = "crossfade_ms"
         const val EXTRA_TRANSITION_STYLE = "transition_style"
+        const val EXTRA_CROSSFADE_CURVE = "crossfade_curve"
         const val EXTRA_OUTGOING_BPM = "outgoing_bpm"
         const val EXTRA_INCOMING_BPM = "incoming_bpm"
         const val EXTRA_OUTGOING_KEY = "outgoing_key"

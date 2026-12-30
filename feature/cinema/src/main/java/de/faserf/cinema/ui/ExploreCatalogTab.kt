@@ -95,8 +95,10 @@ fun ExploreCatalogTab(
                                     modifier = Modifier
                                         .width(148.dp)
                                         .clickable {
-                                            if (item.isAvailableLocally && item.matchedServerId != null && item.matchedLocalItemId != null) {
-                                                onOpenLocalItem(item.matchedServerId!!, item.matchedLocalItemId!!)
+                                            val srvId = item.matchedServerId
+                                            val locId = item.matchedLocalItemId
+                                            if (item.isAvailableLocally && srvId != null && locId != null) {
+                                                onOpenLocalItem(srvId, locId)
                                             } else {
                                                 onRequestExternal(item)
                                             }

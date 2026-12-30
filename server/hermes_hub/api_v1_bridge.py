@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import os
 from typing import Any
@@ -114,9 +115,21 @@ async def v1_get_news(request: web.Request) -> web.Response:
     return web.json_response({"articles": articles, "bookmarks": list(bms.keys()) if isinstance(bms, dict) else []})
 
 
+async def _read_json_dict(request: web.Request) -> dict[str, Any]:
+    if not request.can_read_body:
+        return {}
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise web.HTTPBadRequest(text=json.dumps({"error": "invalid json"}), content_type="application/json") from exc
+    if not isinstance(body, dict):
+        raise web.HTTPBadRequest(text=json.dumps({"error": "json object required"}), content_type="application/json")
+    return body
+
+
 @api_v1_routes.post("/api/v1/news/bookmarks")
 async def v1_set_news_bookmark(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     aid = str(body.get("article_id", "")).strip()
     if not aid:
         return web.json_response({"error": "article_id required"}, status=400)
@@ -135,7 +148,7 @@ async def v1_coding_sessions(_request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/coding/dispatch")
 async def v1_coding_dispatch(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     prompt = str(body.get("prompt", "")).strip()
     if not prompt:
         return web.json_response({"error": "prompt required"}, status=400)
@@ -163,7 +176,7 @@ async def v1_coding_cancel(request: web.Request) -> web.Response:
 @api_v1_routes.post("/api/v1/coding/sessions/{session_id}/prompt")
 async def v1_coding_prompt(request: web.Request) -> web.Response:
     sid = request.match_info["session_id"]
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     receipt = record_receipt(
         "coding.prompt", f"Sent follow-up prompt to {sid}", actor="coding", parameters={"session_id": sid}
     )
@@ -180,7 +193,7 @@ async def v1_agora_threads(_request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/agora/cycles")
 async def v1_agora_cycle(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     topic = str(body.get("topic", "General review")).strip()
     receipt = record_receipt(
         "agora.cycle", f"Started Agora council cycle: {topic}", actor="agora", parameters={"topic": topic}
@@ -190,7 +203,7 @@ async def v1_agora_cycle(request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/memory/search")
 async def v1_memory_search(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     q = str(body.get("query", "")).strip().lower()
     notes = _read_json(_NOTES_FILE, [])
     if not isinstance(notes, list):
@@ -204,7 +217,7 @@ async def v1_memory_search(request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/memory/notes")
 async def v1_memory_add_note(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     content = str(body.get("content", "")).strip()
     if not content:
         return web.json_response({"error": "content required"}, status=400)
@@ -220,7 +233,7 @@ async def v1_memory_add_note(request: web.Request) -> web.Response:
 @api_v1_routes.post("/api/v1/memory/notes/{note_id}/pin")
 async def v1_memory_pin_note(request: web.Request) -> web.Response:
     nid = request.match_info["note_id"]
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     entry = set_memory_note_pin_local(nid, bool(body.get("pinned", True)))
     if entry is None:
         return web.json_response({"error": "note not found"}, status=404)
@@ -268,7 +281,7 @@ async def v1_finance_sync(_request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/finance/ocr-ingest")
 async def v1_finance_ocr_ingest(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     doc_id = body.get("document_id")
     if doc_id is None:
         return web.json_response({"error": "document_id required"}, status=400)
@@ -337,7 +350,7 @@ async def v1_omnidesk_state(_request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/omnidesk/command")
 async def v1_omnidesk_command(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     state = save_omnidesk_state_local(body if isinstance(body, dict) else {})
     return web.json_response({"ok": True, "state": state})
 
@@ -362,7 +375,7 @@ async def v1_ha_automations(_request: web.Request) -> web.Response:
 @api_v1_routes.post("/api/v1/ha/automations/{action}")
 async def v1_ha_automation_action(request: web.Request) -> web.Response:
     action = request.match_info["action"]
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     eid = str(body.get("entity_id", ""))
     receipt = record_receipt(
         f"ha.automation.{action}",
@@ -382,7 +395,7 @@ async def v1_windows_automations(_request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/windows/automations/{action}")
 async def v1_windows_automation_action(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     return web.json_response(
         {"ok": True, "action": request.match_info["action"], "rule_id": str(body.get("rule_id", ""))}
     )
@@ -390,7 +403,7 @@ async def v1_windows_automation_action(request: web.Request) -> web.Response:
 
 @api_v1_routes.post("/api/v1/automations/import-xml")
 async def v1_import_xml(request: web.Request) -> web.Response:
-    body = await request.json() if request.can_read_body else {}
+    body = await _read_json_dict(request)
     receipt = record_receipt(
         "automations.import_xml", f"Imported automation XML {body.get('filename', 'import.xml')}", actor="automations"
     )

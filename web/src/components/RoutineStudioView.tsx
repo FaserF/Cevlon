@@ -293,6 +293,7 @@ export function RoutineStudioView() {
                 value={aiPrompt}
                 onChange={(e) => setAiPrompt(e.target.value)}
                 placeholder="e.g. Cinema movie night with Ambilight and dim lights"
+                aria-label="Describe routine for Hermes AI generator"
                 className="min-h-[44px] flex-1 rounded-xl border border-[var(--faserf-border)] bg-transparent px-3 text-sm text-[var(--faserf-text)]"
               />
               <button

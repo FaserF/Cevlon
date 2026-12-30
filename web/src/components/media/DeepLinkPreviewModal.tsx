@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Disc3, ExternalLink, ListPlus, Loader2, Play, Shuffle, Users, X } from "lucide-react";
 import { useMediaPlayer } from "../../media/MediaPlayerContext";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import {
   deepLinkTracks,
   isCollectionKind,
@@ -57,14 +58,7 @@ export function DeepLinkPreviewModal({ rawUrl, onClose, onJoinedTogether }: Deep
     };
   }, [rawUrl]);
 
-  useEffect(() => {
-    if (!rawUrl) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [rawUrl, onClose]);
+  const dialogRef = useDialogA11y({ open: Boolean(rawUrl), onClose });
 
   if (!rawUrl) return null;
 
@@ -115,6 +109,8 @@ export function DeepLinkPreviewModal({ rawUrl, onClose, onJoinedTogether }: Deep
 
   return (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       // @allow-inline-overlay — deep-link preview modal overlay scoped inside media hub
       className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-md"
       role="dialog"

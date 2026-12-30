@@ -492,9 +492,7 @@ class ProviderOAuthConfigStore:
                 else:
                     cur.pop(key, None)
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(cur, indent=2), encoding="utf-8")
-        try:
-            os.chmod(self.path, 0o600)
-        except OSError as exc:
-            _LOGGER.debug("Skipping chmod on %s: %s", self.path.name, exc)
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(cur, indent=2))
         return self.get()

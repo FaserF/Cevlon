@@ -43,6 +43,7 @@ import de.faserf.updater.UpdatePreferencesStore
 import java.io.File
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -394,19 +395,26 @@ internal object AndroidExtendedStoresBridge {
             }
             "setup.reset" -> { host.configStore.update { it.copy(setupCompleted = false) }; host.openSetupWizard(SetupStep.WELCOME); JSONObject().put("ok", true).put("setupCompleted", false) }
             "config.export_full" -> runBlocking {
-                val adapter = UnifiedLauncherConfigAdapter(app)
-                val defaultFile = File(context.getExternalFilesDir(null) ?: context.filesDir, "launcher-export.json")
-                val outPath = args.optString("path").takeIf { it.isNotBlank() }?.let(::File) ?: defaultFile
-                val (doc, bytes) = adapter.exportBytes(false, args.optBoolean("includeSecrets", false), args.optString("passphrase").ifBlank { null }, ConfigSection.parseCsv(args.optString("sections").ifBlank { null }))
-                outPath.parentFile?.mkdirs(); outPath.writeBytes(bytes)
-                JSONObject().put("ok", true).put("path", outPath.absolutePath).put("sha256", doc.meta.contentSha256).put("bytes", bytes.size)
+                withTimeoutOrNull(30_000L) {
+                    val adapter = UnifiedLauncherConfigAdapter(app)
+                    val defaultFile = File(context.getExternalFilesDir(null) ?: context.filesDir, "launcher-export.json")
+                    val outPath = args.optString("path").takeIf { it.isNotBlank() }?.let(::File) ?: defaultFile
+                    val (doc, bytes) = adapter.exportBytes(false, args.optBoolean("includeSecrets", false), args.optString("passphrase").ifBlank { null }, ConfigSection.parseCsv(args.optString("sections").ifBlank { null }))
+                    outPath.parentFile?.mkdirs(); outPath.writeBytes(bytes)
+                    JSONObject().put("ok", true).put("path", outPath.absolutePath).put("sha256", doc.meta.contentSha256).put("bytes", bytes.size)
+                } ?: JSONObject().put("ok", false).put("error", "export_timeout")
             }
             "config.import_full" -> runBlocking {
-                val path = args.optString("path").ifBlank { throw IllegalArgumentException("Missing 'path'") }
-                val bundle = LauncherConfigBundle.read(File(path).readBytes())
-                UnifiedLauncherConfigAdapter(app).importDocument(bundle.document, ConfigSection.parseCsv(args.optString("sections").ifBlank { null }), ImportMode.fromWire(args.optString("mode").ifBlank { null }), args.optString("passphrase").ifBlank { null })
+                withTimeoutOrNull(30_000L) {
+                    val path = args.optString("path").ifBlank { throw IllegalArgumentException("Missing 'path'") }
+                    val bundle = LauncherConfigBundle.read(File(path).readBytes())
+                    UnifiedLauncherConfigAdapter(app).importDocument(bundle.document, ConfigSection.parseCsv(args.optString("sections").ifBlank { null }), ImportMode.fromWire(args.optString("mode").ifBlank { null }), args.optString("passphrase").ifBlank { null })
+                } ?: JSONObject().put("ok", false).put("error", "import_timeout")
             }
-            "config.backup_now" -> runBlocking { AutoBackupWorker.runBackupNow(context, auto = false, force = true) }
+            "config.backup_now" -> runBlocking {
+                withTimeoutOrNull(30_000L) { AutoBackupWorker.runBackupNow(context, auto = false, force = true) }
+                    ?: JSONObject().put("ok", false).put("error", "backup_timeout")
+            }
             "config.backup_status" -> JSONObject().put("ok", true)
                 .put("autoBackupEnabled", host.configStore.current.autoBackupEnabled)
                 .put("lastUploadedAt", AutoBackupScheduler.lastUploadedAt(context))

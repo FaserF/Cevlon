@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Download, Share2, X } from "lucide-react";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function ShareableScorecard({
   open,
@@ -17,14 +18,7 @@ export function ShareableScorecard({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open, onClose });
 
   useEffect(() => {
     if (!open || !canvasRef.current) return;
@@ -98,6 +92,8 @@ export function ShareableScorecard({
 
   const content = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Shareable scorecard"

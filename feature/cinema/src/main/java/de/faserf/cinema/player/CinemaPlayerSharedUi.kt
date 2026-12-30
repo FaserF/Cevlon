@@ -70,12 +70,16 @@ internal fun CinemaChapterSeekBar(
     onSeekByMs: (Long) -> Unit,
     onScrubPreviewMs: (Long?) -> Unit,
     onSeekToMs: ((Long) -> Unit)? = null,
+    cacheEndMs: Long = 0L,
+    seekStepSeconds: Int = 10,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
     var pendingPreviewMs by remember { mutableStateOf<Long?>(null) }
+    val seekBurst = remember { CinemaSeekBurst() }
     val displayPosMs = pendingPreviewMs ?: positionMs
     val progress = if (durationMs > 0L) (displayPosMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f
+    val bufferedProgress = if (durationMs > 0L && cacheEndMs > 0L) (cacheEndMs.toFloat() / durationMs.toFloat()).coerceIn(progress, 1f) else progress
 
     Box(
         modifier = modifier
@@ -85,29 +89,37 @@ internal fun CinemaChapterSeekBar(
             .onFocusChanged {
                 focused = it.isFocused
                 if (!it.isFocused && pendingPreviewMs != null) {
+                    seekBurst.cancel()
                     pendingPreviewMs = null
                     onScrubPreviewMs(null)
                 }
             }
             .onPreviewKeyEvent { ev ->
-                if (ev.type != KeyEventType.KeyDown || durationMs <= 0L) return@onPreviewKeyEvent false
+                if (durationMs <= 0L) return@onPreviewKeyEvent false
+                if (ev.type == KeyEventType.KeyUp && (ev.key == Key.DirectionLeft || ev.key == Key.DirectionRight)) {
+                    val flushed = seekBurst.flush() ?: return@onPreviewKeyEvent false
+                    pendingPreviewMs = null
+                    onScrubPreviewMs(null)
+                    if (onSeekToMs != null) onSeekToMs(flushed) else onSeekByMs(flushed - positionMs)
+                    return@onPreviewKeyEvent true
+                }
+                if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 when (ev.key) {
-                    Key.DirectionLeft -> {
-                        val base = pendingPreviewMs ?: positionMs
-                        val next = (base - 10_000L).coerceAtLeast(0L)
-                        pendingPreviewMs = next
-                        onScrubPreviewMs(next)
-                        true
-                    }
-                    Key.DirectionRight -> {
-                        val base = pendingPreviewMs ?: positionMs
-                        val next = (base + 10_000L).coerceAtMost(durationMs)
+                    Key.DirectionLeft, Key.DirectionRight -> {
+                        val next = seekBurst.step(
+                            forward = ev.key == Key.DirectionRight,
+                            repeatCount = ev.nativeKeyEvent.repeatCount,
+                            baseStepSeconds = seekStepSeconds,
+                            currentPosMs = pendingPreviewMs ?: positionMs,
+                            durationMs = durationMs,
+                            nowMs = android.os.SystemClock.uptimeMillis(),
+                        )
                         pendingPreviewMs = next
                         onScrubPreviewMs(next)
                         true
                     }
                     Key.DirectionCenter, Key.Enter -> {
-                        val commitMs = pendingPreviewMs ?: return@onPreviewKeyEvent false
+                        val commitMs = seekBurst.flush() ?: pendingPreviewMs ?: return@onPreviewKeyEvent false
                         pendingPreviewMs = null
                         onScrubPreviewMs(null)
                         if (onSeekToMs != null) onSeekToMs(commitMs) else onSeekByMs(commitMs - positionMs)
@@ -115,6 +127,7 @@ internal fun CinemaChapterSeekBar(
                     }
                     Key.Back -> {
                         if (pendingPreviewMs != null) {
+                            seekBurst.cancel()
                             pendingPreviewMs = null
                             onScrubPreviewMs(null)
                             true
@@ -127,7 +140,8 @@ internal fun CinemaChapterSeekBar(
             },
         contentAlignment = Alignment.Center,
     ) {
-        val trackBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.33f)
+        val trackBg = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f)
+        val bufferedBar = Color.White.copy(alpha = 0.36f)
         val activeBar = if (focused) MaterialTheme.colorScheme.primary else Color.White
         val chapterMarker = MaterialTheme.colorScheme.tertiary
         val thumbColor = if (focused) MaterialTheme.colorScheme.primary else Color.White
@@ -139,6 +153,13 @@ internal fun CinemaChapterSeekBar(
                 size = Size(w, h),
                 cornerRadius = CornerRadius(h / 2f, h / 2f),
             )
+            if (bufferedProgress > progress) {
+                drawRoundRect(
+                    color = bufferedBar,
+                    size = Size(w * bufferedProgress, h),
+                    cornerRadius = CornerRadius(h / 2f, h / 2f),
+                )
+            }
             drawRoundRect(
                 color = activeBar,
                 size = Size(w * progress, h),
@@ -442,6 +463,7 @@ internal fun CinemaPlayerSettingsDrawer(
                         FilterChip(selected = state.sleepTimerRemainingMin == min, onClick = { callbacks.onSetSleepTimer(min) }, label = { Text("${min}m") })
                     }
                 }
+                CinemaPersistedShortcutSection()
             }
         }
     }

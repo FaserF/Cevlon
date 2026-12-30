@@ -131,10 +131,16 @@ def test_podcast_routes_ssrf_and_crud(tmp_path, monkeypatch: pytest.MonkeyPatch)
     )
     assert yt_sub.status_code == 200
 
-    # Progress sync auto-completes at >= 95%
-    prog = client.post(
+    # Progress sync auto-completes at >= 97%
+    prog_96 = client.post(
         "/api/v1/podcasts/progress",
         json={"episode_id": "ep1", "position_ms": 96_000, "duration_ms": 100_000},
+    )
+    assert prog_96.status_code == 200
+    assert prog_96.json()["completed"] is False
+    prog = client.post(
+        "/api/v1/podcasts/progress",
+        json={"episode_id": "ep1", "position_ms": 97_000, "duration_ms": 100_000},
     )
     assert prog.status_code == 200
     assert prog.json()["completed"] is True

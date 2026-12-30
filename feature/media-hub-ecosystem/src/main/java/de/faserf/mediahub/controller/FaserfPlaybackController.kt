@@ -50,6 +50,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import kotlin.math.pow
@@ -69,6 +71,8 @@ class FaserfPlaybackController(
     castPairedPeerStore: CastPairedPeerStore? = null,
 ) {
     internal val appContext = context.applicationContext
+    internal val outputLagEstimator = de.faserf.mediahub.service.OutputLagEstimator(appContext)
+    fun effectiveLyricsClockMs(rawPositionMs: Long): Long = (rawPositionMs - outputLagEstimator.currentLagMs() + _uiState.value.lyricsOffsetMs).coerceAtLeast(0L)
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     val progressClock = PlaybackProgressClock()
@@ -299,20 +303,17 @@ class FaserfPlaybackController(
         loadTrackIntoMediaController(track, resolved)
 
     fun togglePlayPause() {
-        val next = !_uiState.value.isPlaying
-        val pos = mediaController?.currentPosition?.takeIf { _uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3 }
-            ?: progressClock.currentPositionMs()
-        progressClock.update(pos, _uiState.value.durationMs, next, _uiState.value.playbackSpeed)
-        _positionMsFlow.value = pos
-        _uiState.value = _uiState.value.copy(isPlaying = next, positionMs = pos)
-        drawSignal.invalidate()
-        if (_uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
-            if (next) mediaController?.play() else { mediaController?.pause(); savePersistentQueueSnapshot() }
+        val prev = _uiState.value; val isLocal = prev.outputMode == PlaybackOutputMode.LOCAL_MEDIA3
+        val mc = if (isLocal) mediaController else null; val item = mc?.currentMediaItem
+        val mid = item?.mediaId; val mcUri = item?.localConfiguration?.uri?.toString().orEmpty(); val mcDur = mc?.duration ?: 0L
+        val pos = if (isLocal && mc != null) mc.currentPosition else progressClock.currentPositionMs()
+        val curUi = _uiState.updateAndGet { it.copy(isPlaying = !it.isPlaying, positionMs = pos) }; val next = curUi.isPlaying
+        progressClock.update(pos, curUi.durationMs, next, curUi.playbackSpeed); _positionMsFlow.value = pos; drawSignal.invalidate()
+        if (curUi.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) {
+            if (next) mc?.play() else { mc?.pause(); savePersistentQueueSnapshot(); curUi.track?.takeIf { it.id.startsWith("pod:") && mid == it.id && (it.uri.isBlank() || mcUri.isBlank() || mcUri == it.uri) && pos > 0L }?.let { val d = mcDur.takeIf { v -> v > 0L } ?: curUi.durationMs.takeIf { v -> v > 0L } ?: it.durationMs; if (d > 0L) reportPodcastProgress(it.id.removePrefix("pod:"), pos, d, it.uri) } }
         }
         scope.launch { socket.sendCommand(JSONObject().put("action", if (next) "play" else "pause")) }
-        if (_uiState.value.togetherConnected) {
-            _uiState.value.track?.id?.let { togetherClient.sendSync(it, pos, next) }
-        }
+        if (curUi.togetherConnected) curUi.track?.id?.let { togetherClient.sendSync(it, pos, next) }
     }
 
     fun seekToFraction(fraction: Float) =
@@ -480,13 +481,9 @@ class FaserfPlaybackController(
 
     companion object {
         internal const val TAG = "FaserfPlaybackCtrl"
-
         val EQ_PRESETS = MediaHubDspEngine.EQ_PRESETS
-
         @Volatile private var instance: FaserfPlaybackController? = null
-
         fun peekInstance(): FaserfPlaybackController? = instance
-
         fun getOrCreate(
             context: Context,
             configStore: EcosystemConfigStore,

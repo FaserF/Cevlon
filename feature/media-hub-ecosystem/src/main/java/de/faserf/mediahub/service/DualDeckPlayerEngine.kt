@@ -51,17 +51,30 @@ internal class DualDeckPlayerEngine(
     private val dspB = CrossfadeFilterAudioProcessor()
     private val rhythmA = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
     private val rhythmB = RhythmDspAudioProcessor(isTvDevice = isTvDevice, onHapticFrame = onHapticFrame, onBeatEnergy = onBeatEnergy)
+    val visualizerA = BeatVisualizerAudioProcessor()
+    val visualizerB = BeatVisualizerAudioProcessor()
+    private val widenerA = PcmBitDepthWidenerAudioProcessor()
+    private val widenerB = PcmBitDepthWidenerAudioProcessor()
+    val diagnosticsA = ExoPlayerDiagnosticsCollector()
+    val diagnosticsB = ExoPlayerDiagnosticsCollector()
+    val usbBitPerfectController = UsbBitPerfectMixerController(context)
     private val stateMachine = DualDeckStateMachine()
     private val focusPolicy = AudioFocusResumePolicy()
     private val handler = Handler(Looper.getMainLooper())
     private var crossfadeJob: Runnable? = null
+    private var pendingOffloadEnable = false
+    private var playAlongsideOtherAudio = false
     var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
+    var crossfadeCurve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER
 
-    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, mediaSourceFactory, audioAttributes)
-    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, mediaSourceFactory, audioAttributes)
+    val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, diagnosticsA, mediaSourceFactory, audioAttributes)
+    val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, diagnosticsB, mediaSourceFactory, audioAttributes)
 
     private var masterVolume: Float = 1.0f
     private var currentActiveSlot: DeckSlot = DeckSlot.A
+
+    val activeDiagnostics: ExoPlayerDiagnosticsCollector
+        get() = if (currentActiveSlot == DeckSlot.A) diagnosticsA else diagnosticsB
 
     val activePlayer: ExoPlayer
         get() = if (currentActiveSlot == DeckSlot.A) playerA else playerB
@@ -85,6 +98,9 @@ internal class DualDeckPlayerEngine(
         context: Context,
         dsp: CrossfadeFilterAudioProcessor,
         rhythm: RhythmDspAudioProcessor,
+        visualizer: BeatVisualizerAudioProcessor,
+        widener: PcmBitDepthWidenerAudioProcessor,
+        diagnostics: ExoPlayerDiagnosticsCollector,
         mediaSourceFactory: DefaultMediaSourceFactory,
         audioAttributes: AudioAttributes,
     ): ExoPlayer {
@@ -94,14 +110,52 @@ internal class DualDeckPlayerEngine(
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
             ): AudioSink = DefaultAudioSink.Builder(ctx)
-                .setAudioProcessors(arrayOf(rhythm, dsp))
+                .setAudioProcessors(arrayOf(rhythm, dsp, visualizer, widener))
                 .build()
         }
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(mediaSourceFactory)
             .setAudioAttributes(audioAttributes, true)
             .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+            .also { it.addAnalyticsListener(diagnostics) }
+    }
+
+    fun setVisualizerVisible(visible: Boolean) {
+        visualizerA.visualizerVisible = visible
+        visualizerB.visualizerVisible = visible
+    }
+
+    fun setPlayAlongsideOtherAudio(enabled: Boolean, audioAttributes: AudioAttributes) {
+        playAlongsideOtherAudio = enabled
+        listOf(playerA, playerB).forEach { it.setAudioAttributes(audioAttributes, !enabled) }
+    }
+
+    fun configureBitPerfectUsb(
+        requested: Boolean,
+        dspActive: Boolean,
+        sampleRateHz: Int,
+        channelCount: Int,
+        sourceEncoding: Int = C.ENCODING_PCM_16BIT,
+    ): BitPerfectMixerState {
+        val res = usbBitPerfectController.configureForTrack(
+            players = listOf(playerA, playerB),
+            requested = requested,
+            dspBypassed = !dspActive,
+            sourceEncoding = sourceEncoding,
+            sampleRateHz = sampleRateHz,
+            channelCount = channelCount,
+        )
+        if (widenerA.targetEncoding != res.widenerTargetEncoding) {
+            widenerA.targetEncoding = res.widenerTargetEncoding
+            widenerA.flush()
+        }
+        if (widenerB.targetEncoding != res.widenerTargetEncoding) {
+            widenerB.targetEncoding = res.widenerTargetEncoding
+            widenerB.flush()
+        }
+        return res
     }
 
     fun applyRhythmDsp(
@@ -202,9 +256,15 @@ internal class DualDeckPlayerEngine(
                 sampleRateCapHz = activeRhythm.sampleRateCapHz,
             ),
         )
+        val canSwitchOffloadNow = !offloadDecision.allowOffload || !activeP.playWhenReady
+        if (offloadDecision.allowOffload && activeP.playWhenReady) {
+            pendingOffloadEnable = true
+        }
+        val effectiveOffload = offloadDecision.allowOffload && canSwitchOffloadNow
+        if (canSwitchOffloadNow) pendingOffloadEnable = false
         val offloadPrefs = androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.Builder()
             .setAudioOffloadMode(
-                if (offloadDecision.allowOffload) {
+                if (effectiveOffload) {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
                 } else {
                     androidx.media3.common.TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
@@ -254,8 +314,10 @@ internal class DualDeckPlayerEngine(
         outgoingKey: String? = null,
         incomingBpm: Double? = null,
         incomingKey: String? = null,
+        curveOverride: CrossfadeCurve? = null,
         onComplete: () -> Unit = {},
     ) {
+        val activeCurve = curveOverride ?: crossfadeCurve
         cancelCrossfade()
         val outgoing = activePlayer
         val incoming = standbyPlayer
@@ -265,6 +327,11 @@ internal class DualDeckPlayerEngine(
         val inRhythm = standbyRhythm
         if (incoming.mediaItemCount == 0) return
 
+        val beatPlan = TrackEnvelopeAndBeatPlanner.planTransition(
+            outgoing = TrackMixShape(trackId = "out", estimatedBpm = (outgoingBpm ?: 0.0).toFloat()),
+            incoming = TrackMixShape(trackId = "in", estimatedBpm = (incomingBpm ?: 0.0).toFloat()),
+            userCrossfadeMs = durationMs,
+        )
         val plan = SmartTransitionPlanner.plan(
             outgoingBpm = outgoingBpm,
             outgoingKey = outgoingKey,
@@ -272,17 +339,19 @@ internal class DualDeckPlayerEngine(
             incomingKey = incomingKey,
             baseCrossfadeSec = (durationMs / 1000L).toInt().coerceIn(2, 16),
         )
+        if (!beatPlan.bypassCrossfade && kotlin.math.abs(beatPlan.incomingTempoRatio - 1f) > 0.005f) {
+            val curParams = incoming.playbackParameters
+            incoming.playbackParameters = PlaybackParameters(
+                (curParams.speed * beatPlan.incomingTempoRatio).coerceIn(0.85f, 1.15f),
+                curParams.pitch,
+            )
+        }
         val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
-        val usePcmRamp = outDsp.enabled && inDsp.enabled
-        if (usePcmRamp) {
-            outDsp.startGainRamp(1.0, 0.0, safeDur)
-            inDsp.startGainRamp(0.0, 1.0, safeDur)
-            outgoing.volume = masterVolume
-            incoming.volume = masterVolume
-        } else {
-            incoming.volume = 0f
-        }
+        // Drive fade envelope from activeCurve.gains() once (avoid double-fading with a linear PCM ramp).
+        outDsp.clearGainRamp()
+        inDsp.clearGainRamp()
+        incoming.volume = 0f
         incoming.playWhenReady = true
         incoming.play()
 
@@ -290,10 +359,9 @@ internal class DualDeckPlayerEngine(
             override fun run() {
                 val progress = ((System.currentTimeMillis() - startedAt).toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
                 val frame = TransitionEngine.evaluate(style, progress)
-                if (!usePcmRamp) {
-                    outgoing.volume = (frame.gainOut * masterVolume).coerceIn(0f, 1f)
-                    incoming.volume = (frame.gainIn * masterVolume).coerceIn(0f, 1f)
-                }
+                val (curveOut, curveIn) = activeCurve.gains(progress)
+                outgoing.volume = (curveOut * masterVolume).coerceIn(0f, 1f)
+                incoming.volume = (curveIn * masterVolume).coerceIn(0f, 1f)
                 outDsp.dynamicLowPassHz = frame.lowPassOutHz.toDouble()
                 inDsp.dynamicHighPassHz = frame.highPassInHz.toDouble()
                 if (style == TransitionStyle.SMART) {

@@ -114,9 +114,10 @@ class StandardPlayStoreDriver(
         val cfg = configProvider()
         val installed = auditInstalledPackages().firstOrNull { it.packageName == appId }
         val curated = CuratedStoreCatalog.findById(appId)
+        val curatedRepo = curated?.githubRepo
         val enriched = when {
-            curated?.githubRepo != null && cfg.enableGithubReleases -> {
-                githubClient.latestRelease(curated.githubRepo!!, platform, curated.id)
+            curated != null && curatedRepo != null && cfg.enableGithubReleases -> {
+                githubClient.latestRelease(curatedRepo, platform, curated.id)
                     .onFailure { err ->
                         FaserfLogger.d(TAG, "GitHub details fallback for ${curated.id}: ${err.message}")
                     }
@@ -179,9 +180,10 @@ class StandardPlayStoreDriver(
         val byPkg = installed.associateBy { it.packageName }
         for (item in CuratedStoreCatalog.forPlatform(platform)) {
             val local = byPkg[item.id] ?: continue
+            val itemRepo = item.githubRepo
             when {
-                item.githubRepo != null && cfg.enableGithubReleases -> {
-                    githubClient.latestRelease(item.githubRepo!!, platform, item.id)
+                itemRepo != null && cfg.enableGithubReleases -> {
+                    githubClient.latestRelease(itemRepo, platform, item.id)
                         .onSuccess { release ->
                             if (release != null && release.versionName.isNotBlank() &&
                                 isNewerVersion(release.versionName, local.versionName)
@@ -231,14 +233,15 @@ class StandardPlayStoreDriver(
 
     override suspend fun requestInstall(request: InstallRequest): InstallStatus {
         val cfg = configProvider()
-        if (!request.downloadUrl.isNullOrBlank() &&
+        val downloadUrl = request.downloadUrl
+        if (!downloadUrl.isNullOrBlank() &&
             (request.backend == StoreBackend.FDROID || request.backend == StoreBackend.GITHUB_RELEASES)
         ) {
             val bridge = installerBridge
             if (bridge != null) {
                 return bridge.downloadAndInstall(
                     request = request.copy(preferSilent = cfg.preferSilentInstaller && request.preferSilent),
-                    downloadUrl = request.downloadUrl!!,
+                    downloadUrl = downloadUrl,
                 )
             }
         }

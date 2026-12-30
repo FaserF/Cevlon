@@ -101,7 +101,12 @@ def _decode_json_field(raw: Any, default: Any) -> Any:
 async def sync_shorts_library(request: web.Request) -> web.Response:
     """Persist synced Shorts likes, bookmarks, subscribed creators, and feed mix config."""
     auth_uid = _require_auth(request)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     profile_id = _clean_slug(str(body.get("profile_id") or auth_uid), auth_uid)
     liked = _clean_str_list(body.get("liked_ids"), 1000)
     saved = _clean_str_list(body.get("saved_ids"), 1000)
@@ -196,7 +201,12 @@ async def get_shorts_library(request: web.Request) -> web.Response:
 async def ingest_taste_signal(request: web.Request) -> web.Response:
     """Ingest a cross-platform taste signal (music/video/shorts/cinema) into `unified_taste_vectors`."""
     auth_uid = _require_auth(request)
-    body = await request.json()
+    try:
+        body = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"ok": False, "error": "invalid_json"}, status=400)
+    if not isinstance(body, dict):
+        return web.json_response({"ok": False, "error": "json_object_required"}, status=400)
     profile_id = _clean_slug(str(body.get("profile_id") or auth_uid), auth_uid)
     domain = str(body.get("domain") or "shorts").strip().lower()
     if domain not in _ALLOWED_DOMAINS:

@@ -199,8 +199,30 @@ fun CinemaDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    var showResumeDialog by remember { mutableStateOf(false) }
+                    if (showResumeDialog) {
+                        CinemaResumePromptDialog(
+                            title = detail.name,
+                            positionMs = detail.playbackPositionMs,
+                            onResume = {
+                                showResumeDialog = false
+                                onPlay(detail, selectedSourceId, detail.playbackPositionMs)
+                            },
+                            onStartOver = {
+                                showResumeDialog = false
+                                onPlay(detail, selectedSourceId, 0L)
+                            },
+                            onDismiss = { showResumeDialog = false },
+                        )
+                    }
                     Button(
-                        onClick = { onPlay(detail, selectedSourceId, detail.playbackPositionMs) },
+                        onClick = {
+                            if (CinemaResumePolicy.shouldPrompt(detail.playbackPositionMs, detail.runTimeMs ?: 0L)) {
+                                showResumeDialog = true
+                            } else {
+                                onPlay(detail, selectedSourceId, detail.playbackPositionMs)
+                            }
+                        },
                         modifier = Modifier.focusRequester(playFocus),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, null)

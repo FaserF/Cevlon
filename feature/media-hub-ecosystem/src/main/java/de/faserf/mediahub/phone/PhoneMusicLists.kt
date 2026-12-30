@@ -26,10 +26,12 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.QueuePlayNext
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import de.faserf.mediahub.controller.applyQueueTransform
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -87,6 +89,16 @@ internal fun QueueList(
         Triple("${t.id}#$n", i, t)
     }
     val latestQueue by androidx.compose.runtime.rememberUpdatedState(queue)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            AssistChip(onClick = { controller.applyQueueTransform("dedupe") }, label = { Text(stringResource(R.string.mediahub_queue_dedupe), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("sort_title") }, label = { Text(stringResource(R.string.mediahub_queue_sort), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("reverse") }, label = { Text(stringResource(R.string.mediahub_queue_reverse), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("shuffle_upcoming") }, label = { Text(stringResource(R.string.media_shuffle), fontSize = 11.sp) })
+        }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         itemsIndexed(keyedQueue, key = { _, (k, _, _) -> k }) { idx, (entryKey, _, track) ->
             val isActive = track.id == activeId
@@ -147,6 +159,7 @@ internal fun QueueList(
                 }
             }
         }
+    }
     }
 }
 

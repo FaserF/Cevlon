@@ -192,14 +192,16 @@ internal object CinemaSubtitleAndQualityOps {
     ) {
         val remembered = settingsStore.resolveTrackSelection(serverId, itemId, seriesId)
         val s = settingsStore.current
-        if (remembered?.audioStreamIndex != null) {
-            onSelectAudio(remembered.audioStreamIndex!!.toLong())
+        val audioIdx = remembered?.audioStreamIndex
+        if (audioIdx != null) {
+            onSelectAudio(audioIdx.toLong())
         } else if (s.audioPreferredLanguage.isNotBlank()) {
             tracks.firstOrNull { it.type == "audio" && it.language.equals(s.audioPreferredLanguage, ignoreCase = true) }
                 ?.let { onSelectAudio(it.id) }
         }
-        if (remembered?.subtitleStreamIndex != null) {
-            onSelectSubtitle(remembered.subtitleStreamIndex!!.toLong())
+        val subIdx = remembered?.subtitleStreamIndex
+        if (subIdx != null) {
+            onSelectSubtitle(subIdx.toLong())
         } else if (s.subtitlePreferredLanguage.isNotBlank()) {
             tracks.firstOrNull { it.type == "sub" && it.language.equals(s.subtitlePreferredLanguage, ignoreCase = true) }
                 ?.let { onSelectSubtitle(it.id) }
