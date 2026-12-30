@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import app.flick.tv.FaserfEcosystemHost
+import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
 import app.flick.tv.phone.PhoneContactMatch
 import app.flick.tv.phone.PhoneLauncherPrefsStore
@@ -115,7 +116,7 @@ object LauncherUniversalSearchFactory {
                 onCopyText = { value ->
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     cm?.setPrimaryClip(ClipData.newPlainText("SearchResult", value))
-                    Toast.makeText(context, "Copied: $value", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.search_copied_value, value), Toast.LENGTH_SHORT).show()
                 },
             ),
             PhonePeopleAndShortcutsProvider(
@@ -221,7 +222,7 @@ object LauncherUniversalSearchFactory {
         val copyFn: (String) -> Unit = { value ->
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             cm?.setPrimaryClip(ClipData.newPlainText("SearchResult", value))
-            Toast.makeText(context, "Copied: $value", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.search_copied_value, value), Toast.LENGTH_SHORT).show()
         }
         val openUrlFn: (String) -> Unit = { url ->
             onClose()
