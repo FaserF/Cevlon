@@ -121,7 +121,7 @@ fun HaAppBuilderSheet(
                     onClick = {
                         val cleanTitle = title.trim()
                         if (cleanTitle.isEmpty()) {
-                            Toast.makeText(context, "Enter an app title", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.ha_builder_enter_title), Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         val slug = cleanTitle.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
@@ -143,7 +143,7 @@ fun HaAppBuilderSheet(
                         title = ""
                         panelOrSlug = ""
                         entityPrefix = ""
-                        Toast.makeText(context, "Saved $cleanTitle", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.ha_builder_saved_title, cleanTitle), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {

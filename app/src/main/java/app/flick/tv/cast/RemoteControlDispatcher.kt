@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.Toast
+import app.flick.tv.R
 import app.flick.tv.TvRemoteSessionCoordinator
 import de.faserf.cast.handoff.HandoffProtocol
 import de.faserf.cast.handoff.HandoffTarget
@@ -50,7 +51,7 @@ internal class RemoteControlDispatcher(
             if (!ok) {
                 FaserfLogger.w(TAG, "All transports failed for target=$cleanId action=$action key=$key")
                 mainHandler.post {
-                    Toast.makeText(context, "Device unreachable — check TV/Hub connection", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.remote_device_unreachable), Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -112,4 +112,11 @@
     <string name="phone_app_locked">%1$s locked</string>
     <string name="phone_swipe_up_set">Swipe up → %1$s</string>
     <string name="phone_swipe_up_cleared">Swipe-up shortcut cleared</string>
+    <string name="remote_device_unreachable">Device unreachable — check TV/Hub connection</string>
+    <string name="ha_builder_enter_title">Enter an app title</string>
+    <string name="ha_builder_saved_title">Saved %1$s</string>
+    <string name="phone_web_cache_cleared">Web cache cleared</string>
+    <string name="phone_notifs_muted_for">Muted notifications from %1$s</string>
+    <string name="phone_notif_settings_unavailable">Notification settings unavailable</string>
+    <string name="phone_bubble_settings_unavailable">Bubble settings unavailable for this app</string>
 </resources>

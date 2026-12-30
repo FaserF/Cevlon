@@ -112,4 +112,11 @@
     <string name="phone_app_locked">%1$s gesperrt</string>
     <string name="phone_swipe_up_set">Nach oben wischen → %1$s</string>
     <string name="phone_swipe_up_cleared">Wisch-Verknüpfung entfernt</string>
+    <string name="remote_device_unreachable">Gerät nicht erreichbar — TV-/Hub-Verbindung prüfen</string>
+    <string name="ha_builder_enter_title">Bitte einen App-Titel eingeben</string>
+    <string name="ha_builder_saved_title">%1$s gespeichert</string>
+    <string name="phone_web_cache_cleared">Web-Cache geleert</string>
+    <string name="phone_notifs_muted_for">Benachrichtigungen von %1$s stummgeschaltet</string>
+    <string name="phone_notif_settings_unavailable">Benachrichtigungseinstellungen nicht verfügbar</string>
+    <string name="phone_bubble_settings_unavailable">Bubble-Einstellungen für diese App nicht verfügbar</string>
 </resources>

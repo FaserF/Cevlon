@@ -420,7 +420,7 @@ internal fun openAppNotificationSettings(context: Context, packageName: String) 
             .setData(Uri.fromParts("package", packageName, null))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!runCatching { context.startActivity(fallback); true }.getOrDefault(false)) {
-            Toast.makeText(context, "Notification settings unavailable", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.phone_notif_settings_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -445,7 +445,7 @@ internal fun openPauseOrWellbeing(
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         runCatching { context.startActivity(details) }
     }
-    Toast.makeText(context, "Notifications muted for ${app.name}", Toast.LENGTH_SHORT).show()
+    Toast.makeText(context, context.getString(R.string.phone_notifs_muted_for, app.name), Toast.LENGTH_SHORT).show()
 }
 
 internal fun openAppBubbleSettings(context: Context, packageName: String) {
@@ -465,7 +465,7 @@ internal fun openAppBubbleSettings(context: Context, packageName: String) {
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!runCatching { context.startActivity(fallback); true }.getOrDefault(false)) {
-            Toast.makeText(context, "Bubble settings unavailable for this app", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(R.string.phone_bubble_settings_unavailable), Toast.LENGTH_SHORT).show()
         }
     }
 }
