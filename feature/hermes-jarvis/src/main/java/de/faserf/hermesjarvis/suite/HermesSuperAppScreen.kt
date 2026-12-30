@@ -60,6 +60,9 @@ fun HermesSuperAppScreen(
     initialVirtualAppId: String? = null,
     isFullFleet: Boolean = false,
     onOpenCoreSurface: ((String) -> Unit)? = null,
+    onOpenHaHybridApp: ((String) -> Unit)? = null,
+    haPanelSlot: (@Composable (panelPath: String, title: String) -> Unit)? = null,
+    externalAppSlot: (@Composable (appId: String, title: String) -> Unit)? = null,
     onExitHost: (() -> Unit)? = null,
     sharedDomainClient: HermesDomainClient? = null,
 ) {
@@ -101,9 +104,22 @@ fun HermesSuperAppScreen(
     }
 
     val UNIFIED_AGY_IDS = remember { setOf("agy_headless", "coding_fleet", "agents", "agy", "antigravity") }
+    val DELEGATED_HYBRID_MAP = remember {
+        mapOf(
+            "finance" to "finance_hub",
+            "wealth_finance" to "finance_hub",
+            "monitor" to "komodo_pwa",
+            "control_center" to "komodo_pwa",
+            "knowledge_memory" to "wikijs_pwa",
+            "memory" to "wikijs_pwa",
+        )
+    }
     LaunchedEffect(initialVirtualAppId) {
         val clean = initialVirtualAppId?.trim()?.lowercase()
-        if (clean != null && clean in UNIFIED_AGY_IDS && onOpenCoreSurface != null) {
+        val delegatedHybrid = clean?.let { DELEGATED_HYBRID_MAP[it] }
+        if (delegatedHybrid != null && onOpenHaHybridApp != null) {
+            onOpenHaHybridApp(delegatedHybrid)
+        } else if (clean != null && clean in UNIFIED_AGY_IDS && onOpenCoreSurface != null) {
             onOpenCoreSurface("agents")
         }
     }
@@ -111,7 +127,9 @@ fun HermesSuperAppScreen(
         mutableStateOf(
             initialVirtualAppId?.takeIf {
                 val clean = it.trim().lowercase()
-                clean !in UNIFIED_AGY_IDS && (it == "remote_devices" || it == "phone_link" || HermesVirtualAppId.fromId(it) != null)
+                clean !in UNIFIED_AGY_IDS &&
+                    clean !in DELEGATED_HYBRID_MAP &&
+                    (it == "remote_devices" || it == "phone_link" || HermesVirtualAppId.fromId(it) != null)
             },
         )
     }
@@ -178,6 +196,10 @@ fun HermesSuperAppScreen(
                             VirtualAppRegistry.CORE_VIDEO,
                             VirtualAppRegistry.CORE_HERMES -> onOpenCoreSurface?.invoke(manifest.id)
                             "agy_headless", "coding_fleet", "agents", "agy", "antigravity" -> onOpenCoreSurface?.invoke("agents")
+                            in DELEGATED_HYBRID_MAP -> {
+                                val target = DELEGATED_HYBRID_MAP.getValue(manifest.id)
+                                if (onOpenHaHybridApp != null) onOpenHaHybridApp(target) else activeAppId = manifest.id
+                            }
                             else -> activeAppId = manifest.id
                         }
                     },
@@ -227,6 +249,8 @@ fun HermesSuperAppScreen(
                         automationStore = automationStore,
                         launcherToggleBridge = launcherToggleBridge,
                         liveEventStream = liveEventStream,
+                        haPanelSlot = haPanelSlot,
+                        externalAppSlot = externalAppSlot,
                         onCopyText = { text ->
                             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                             cm?.setPrimaryClip(ClipData.newPlainText("Hermes", text))

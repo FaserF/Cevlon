@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.sp
 import app.flick.tv.FlickApplication
 import app.flick.tv.R
 import de.faserf.integration.HaPanelAuthBridge
+import de.faserf.integration.PwaLaunchSpec
 import de.faserf.integration.haapps.HaAppBlueprint
 import de.faserf.integration.haapps.HaAppBlueprintCatalog
 import de.faserf.integration.haapps.HaAppBlueprintStore
@@ -94,9 +94,29 @@ fun HaHybridAppScreen(
         mutableStateOf(merged.firstOrNull { it.id == appId } ?: HaAppBlueprintCatalog.findBuiltIn(appId))
     }
     var snapshot by remember(appId) { mutableStateOf<HaAppLiveSnapshot?>(null) }
-    var activeTab by remember(appId) { mutableIntStateOf(0) } // 0 = Native, 1 = Web UI / Ingress
     var refreshTick by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
+
+    val launchSpec = remember(blueprint, configStore?.current?.haUrl) { blueprint?.let { engine.buildLaunchSpec(it) } }
+    val matchingPwa = remember(blueprint) {
+        val bp = blueprint ?: return@remember null
+        val keywords = bp.pwaKeywords
+        if (keywords.isEmpty()) return@remember null
+        runCatching {
+            PwaRegistryStore.ensureLoaded(context)
+            val apps = PwaRegistryStore.apps.value
+            fun findBy(kws: List<String>) = apps.firstOrNull { pwa ->
+                val hay = "${pwa.id} ${pwa.name} ${pwa.startUrl}".lowercase()
+                kws.any { kw -> kw.isNotBlank() && hay.contains(kw.lowercase()) }
+            }
+            findBy(keywords)
+                ?: if (bp.id == "wikijs_pwa") findBy(listOf("paperless", "paperless-ngx")) else null
+        }.getOrNull()
+    }
+    val effectiveLaunchSpec: PwaLaunchSpec? = launchSpec ?: matchingPwa?.let {
+        PwaLaunchSpec(url = it.startUrl, title = it.name)
+    }
+    val isDirectWebApp = blueprint?.source != HaAppSource.HA_NATIVE_ONLY && effectiveLaunchSpec != null
 
     LaunchedEffect(appId, refreshTick) {
         loading = true
@@ -107,25 +127,26 @@ fun HaHybridAppScreen(
         )
         val bp = merged.firstOrNull { it.id == appId } ?: blueprint
         blueprint = bp
-        if (bp != null) {
+        val hasDirectWeb = bp != null &&
+            bp.source != HaAppSource.HA_NATIVE_ONLY &&
+            (engine.buildLaunchSpec(bp) != null || matchingPwa != null)
+        if (bp != null && !hasDirectWeb) {
             snapshot = engine.loadLiveSnapshot(bp)
         }
         loading = false
     }
 
-    val bp = blueprint
-    val launchSpec = remember(bp, configStore?.current?.haUrl) { bp?.let { engine.buildLaunchSpec(it) } }
-    val matchingPwa = remember(bp) {
-        if (bp == null || bp.pwaKeywords.isEmpty()) null
-        else runCatching {
-            PwaRegistryStore.ensureLoaded(context)
-            PwaRegistryStore.apps.value.firstOrNull { pwa ->
-                val hay = "${pwa.id} ${pwa.name} ${pwa.startUrl}".lowercase()
-                bp.pwaKeywords.any { kw -> kw.isNotBlank() && hay.contains(kw.lowercase()) }
-            }
-        }.getOrNull()
+    if (isDirectWebApp && effectiveLaunchSpec != null) {
+        HaAuthenticatedPwaView(
+            spec = effectiveLaunchSpec,
+            modifier = modifier.fillMaxSize(),
+            onClose = onClose,
+            interceptClose = true,
+        )
+        return
     }
 
+    val bp = blueprint
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -161,43 +182,13 @@ fun HaHybridAppScreen(
             }
         }
 
-        val hasWebTab = launchSpec != null || matchingPwa != null
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 152.dp),
+            contentPadding = PaddingValues(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.fillMaxSize(),
         ) {
-            FilterChip(
-                selected = activeTab == 0,
-                onClick = { activeTab = 0 },
-                label = { Text(stringResource(R.string.ha_hybrid_native_overview)) },
-            )
-            if (hasWebTab) {
-                FilterChip(
-                    selected = activeTab == 1,
-                    onClick = {
-                        if (matchingPwa != null && launchSpec == null) {
-                            PhoneCompanionBridge.launchPwaPath(context, matchingPwa.id, null)
-                        } else {
-                            activeTab = 1
-                        }
-                    },
-                    label = { Text(if (bp?.source == HaAppSource.HA_INGRESS) "Ingress Web UI" else "Web UI / Panel") },
-                )
-            }
-        }
-
-        if (activeTab == 1 && launchSpec != null) {
-            HaAuthenticatedPwaView(spec = launchSpec, modifier = Modifier.fillMaxSize(), onClose = { activeTab = 0 }, interceptClose = true)
-        } else {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 152.dp),
-                contentPadding = PaddingValues(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxSize(),
-            ) {
                 val kpis = snapshot?.kpis.orEmpty()
                 if (kpis.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -282,7 +273,6 @@ fun HaHybridAppScreen(
                         }
                     }
                 }
-            }
         }
     }
 }

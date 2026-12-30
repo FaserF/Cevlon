@@ -3,10 +3,8 @@ import { ArrowLeft } from "lucide-react";
 import { HandoffActionButton } from "../handoff/HandoffActionButton";
 import type { UniversalHandoffPayload } from "../../lib/handoffTypes";
 import type { RouteId } from "../../App";
-import { MonitorFleetPanel } from "./MonitorFleetPanel";
 import { NewsReaderPanel } from "./NewsReaderPanel";
-import { MemoryWikiPanel } from "./MemoryWikiPanel";
-import { FinanceTaxPanel } from "./FinanceTaxPanel";
+import { ExternalPanelEmbed } from "./ExternalPanelEmbed";
 import { OmniDeskPanel } from "./OmniDeskPanel";
 import { IntegrationsHubPanel } from "./IntegrationsHubPanel";
 
@@ -19,7 +17,7 @@ interface MiniAppDef {
 
 export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
   { id: "chats", title: "Chats", subtitle: "Telegram-synced main & specialist threads", route: "hermes" },
-  { id: "monitor", title: "Monitor & Cron", subtitle: "Live services, watchdogs & scheduled jobs" },
+  { id: "monitor", title: "Monitor (Komodo)", subtitle: "Opens Komodo stacks, servers & alerts" },
   { id: "remote_devices", title: "Remote & Phone Link", subtitle: "Notifications, SMS, calls, photos, files & screen", route: "comms" },
   { id: "agy_headless", title: "Agents", subtitle: "Unified fleet, Paseo/Jules Coding & Agora Kanban", route: "antigravity" },
   { id: "automations", title: "Automations", subtitle: "Cross-device flows, scenes & schedules", route: "routines" },
@@ -28,9 +26,9 @@ export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
   { id: "smart_home_media", title: "Home & Media", subtitle: "Rooms, TV, music & media requests", route: "smarthome" },
   { id: "coding_fleet", title: "Code Agents", subtitle: "Opens unified Agents app (Paseo & Jules)", route: "antigravity" },
   { id: "team_agora", title: "Team Agora", subtitle: "Specialists, Kanban board & motions", route: "antigravity" },
-  { id: "knowledge_memory", title: "Memory & OpenWiki", subtitle: "Hybrid notes, OpenWiki & action receipts" },
-  { id: "openwiki", title: "OpenWiki", subtitle: "Living repository architecture wikis & synthesis" },
-  { id: "finance", title: "Finance & Tax", subtitle: "Net worth, Beleg-OCR & trading alerts" },
+  { id: "knowledge_memory", title: "Knowledge", subtitle: "Opens Wiki.js (fallback: Paperless)" },
+  { id: "openwiki", title: "OpenWiki", subtitle: "Opens Wiki.js (fallback: Paperless)" },
+  { id: "finance", title: "Finance Hub", subtitle: "Opens Home Assistant /finance-hub panel" },
   { id: "integrations", title: "Integrations (13)", subtitle: "Tailscale, DBF, Paperless, OpenWrt & more" },
   { id: "nexscore", title: "NexScore", subtitle: "Games, couch boards, party decks, discovery & career", route: "nexscore" },
   { id: "omnidesk", title: "OmniDesk", subtitle: "Keyboard, GPU Ambilight & Desk Glow" },
@@ -39,14 +37,14 @@ export const ALL_JARVIS_MINI_APPS: MiniAppDef[] = [
 function renderMiniAppPanel(id: string) {
   switch (id) {
     case "monitor":
-      return <MonitorFleetPanel />;
+      return <ExternalPanelEmbed kind="monitor" />;
     case "briefings_news":
       return <NewsReaderPanel />;
     case "knowledge_memory":
     case "openwiki":
-      return <MemoryWikiPanel />;
+      return <ExternalPanelEmbed kind="knowledge" />;
     case "finance":
-      return <FinanceTaxPanel />;
+      return <ExternalPanelEmbed kind="finance" />;
     case "integrations":
       return <IntegrationsHubPanel />;
     case "omnidesk":

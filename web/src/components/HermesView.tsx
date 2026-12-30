@@ -3,7 +3,7 @@ import { Mic, Pin, RefreshCw, RotateCcw, Send } from "lucide-react";
 import { useI18n } from "../i18n";
 import { apiJson, fetchAgents, fetchTopology } from "../lib/api";
 import { hasSessionAuth } from "../lib/sessionAuth";
-import { MonitorFleetPanel } from "./miniapps/MonitorFleetPanel";
+import { ExternalPanelEmbed } from "./miniapps/ExternalPanelEmbed";
 import {
   fetchChatThreads,
   fetchThreadMessages,
@@ -398,7 +398,7 @@ export function HermesView({
 
       {showFleet && (
         <div className="rounded-2xl border border-border bg-surface/50 p-4">
-          <MonitorFleetPanel />
+          <ExternalPanelEmbed kind="monitor" />
         </div>
       )}
     </div>

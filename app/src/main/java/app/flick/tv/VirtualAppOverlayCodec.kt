@@ -189,6 +189,7 @@ internal object VirtualAppOverlayCodec {
         EcosystemOverlay.HermesAgent -> VirtualAppLaunchSpec(surfaceId = VirtualAppRegistry.CORE_HERMES)
         EcosystemOverlay.Updates -> VirtualAppLaunchSpec(surfaceId = "updates")
         EcosystemOverlay.NotificationBlocker -> VirtualAppLaunchSpec(surfaceId = "notification_blocker")
+        EcosystemOverlay.NotificationChannels -> VirtualAppLaunchSpec(surfaceId = "notification_channels")
         EcosystemOverlay.PrivateDns -> VirtualAppLaunchSpec(surfaceId = "private_dns")
         EcosystemOverlay.IssueReporter -> VirtualAppLaunchSpec(surfaceId = "issue_reporter")
         EcosystemOverlay.RoutineStudio -> VirtualAppLaunchSpec(surfaceId = "routines")
@@ -273,7 +274,11 @@ internal object VirtualAppOverlayCodec {
                 entryId = str(EXTRA_ENTRY_ID),
                 sessionId = str(EXTRA_SESSION_ID),
             )
+            "finance", "wealth_finance", "finance_hub" -> EcosystemOverlay.HaHybridApp("finance_hub")
+            "monitor", "control_center", "komodo_pwa" -> EcosystemOverlay.HaHybridApp("komodo_pwa")
+            "knowledge_memory", "memory", "wikijs_pwa" -> EcosystemOverlay.HaHybridApp("wikijs_pwa")
             "notification_blocker", "notif_blocker" -> EcosystemOverlay.NotificationBlocker
+            "notification_channels", "notif_channels" -> EcosystemOverlay.NotificationChannels
             "ai_notifications", "ai-notifications", "notif_hub", "notification_hub" -> EcosystemOverlay.AiNotificationHub(
                 initialClusterKey = str(EXTRA_CLUSTER),
             )

@@ -20,7 +20,7 @@ describe("Jarvis parity Web surfaces", () => {
     expect(agy?.route).toBe("antigravity");
     expect(coding?.route).toBe("antigravity");
     render(<SuiteAppsView />);
-    expect(screen.getByText("Finance & Tax")).toBeTruthy();
+    expect(screen.getByText("Finance Hub")).toBeTruthy();
     expect(screen.getByText("NexScore")).toBeTruthy();
     expect(screen.getByText("Integrations (13)")).toBeTruthy();
     expect(screen.getByText("OpenWiki")).toBeTruthy();

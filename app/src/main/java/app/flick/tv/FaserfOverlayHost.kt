@@ -312,28 +312,53 @@ internal fun FaserfOverlayHost(
                         onBack = dismissOverlay,
                         onMessage = onMessage,
                     )
-                EcosystemOverlay.HermesAgent -> de.faserf.hermesjarvis.suite.HermesSuperAppScreen(
-                    configStore = ecosystem.configStore,
-                    onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
-                    onConfigureSection = { sectionId -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId)) },
-                    isFullFleet = BuildConfig.FULL_FLEET,
-                    onOpenCoreSurface = { id -> ecosystem.openSurfaceById(id, standalone = false) },
-                    onExitHost = dismissOverlay,
-                    sharedDomainClient = ecosystem.hermesDomainClient,
-                )
-                is EcosystemOverlay.VirtualApp -> if (target.appId.lowercase() in setOf("agy", "agy_headless", "coding_fleet", "agents", "antigravity")) {
-                    AgyControlCenterOverlay(ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv, onBack = dismissOverlay)
-                } else {
-                    de.faserf.hermesjarvis.suite.HermesSuperAppScreen(
-                        configStore = ecosystem.configStore,
-                        onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
-                    onConfigureSection = { sectionId -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId)) },
-                        initialVirtualAppId = target.appId,
-                        isFullFleet = BuildConfig.FULL_FLEET,
-                        onOpenCoreSurface = { id -> ecosystem.openSurfaceById(id, standalone = false) },
-                        onExitHost = dismissOverlay,
-                        sharedDomainClient = ecosystem.hermesDomainClient,
-                    )
+                EcosystemOverlay.HermesAgent,
+                is EcosystemOverlay.VirtualApp -> {
+                    val normalizedId = (target as? EcosystemOverlay.VirtualApp)?.appId?.lowercase()
+                    when (normalizedId) {
+                        in setOf("agy", "agy_headless", "coding_fleet", "agents", "antigravity") ->
+                            AgyControlCenterOverlay(ecosystem = ecosystem, ecoCfg = ecoCfg, isTv = isTv, onBack = dismissOverlay)
+                        "finance", "wealth_finance", "finance_hub" ->
+                            app.flick.tv.phone.HaHybridAppScreen(appId = "finance_hub", onClose = dismissOverlay)
+                        "monitor", "control_center", "komodo_pwa" ->
+                            app.flick.tv.phone.HaHybridAppScreen(appId = "komodo_pwa", onClose = dismissOverlay)
+                        "knowledge_memory", "memory", "wikijs_pwa" ->
+                            app.flick.tv.phone.HaHybridAppScreen(appId = "wikijs_pwa", onClose = dismissOverlay)
+                        else -> {
+                            val haPanelSlot: @Composable (String, String) -> Unit = { panelPath, title ->
+                                val spec = remember(panelPath, title, ecoCfg.haUrl, ecoCfg.haPublicUrl, ecoCfg.haToken) {
+                                    de.faserf.integration.HaPanelAuthBridge(
+                                        haBaseUrlProvider = { ecoCfg.haUrl.ifBlank { ecoCfg.haPublicUrl } },
+                                        haTokenProvider = { ecoCfg.haToken },
+                                    ).buildPanelLaunchSpec(panelPath, title)
+                                }
+                                if (spec != null) {
+                                    de.faserf.integrations.HaAuthenticatedPwaView(
+                                        spec = spec,
+                                        modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                                        onClose = dismissOverlay,
+                                        interceptClose = false,
+                                    )
+                                }
+                            }
+                            val externalAppSlot: @Composable (String, String) -> Unit = { appId, _ ->
+                                app.flick.tv.phone.HaHybridAppScreen(appId = appId, onClose = dismissOverlay)
+                            }
+                            de.faserf.hermesjarvis.suite.HermesSuperAppScreen(
+                                configStore = ecosystem.configStore,
+                                onOpenSettings = { ecosystem.openOverlay(EcosystemOverlay.LauncherSettings()) },
+                                onConfigureSection = { sectionId -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sectionId)) },
+                                initialVirtualAppId = (target as? EcosystemOverlay.VirtualApp)?.appId,
+                                isFullFleet = BuildConfig.FULL_FLEET,
+                                onOpenCoreSurface = { id -> ecosystem.openSurfaceById(id, standalone = false) },
+                                onOpenHaHybridApp = { id -> ecosystem.openOverlay(EcosystemOverlay.HaHybridApp(id)) },
+                                haPanelSlot = haPanelSlot,
+                                externalAppSlot = externalAppSlot,
+                                onExitHost = dismissOverlay,
+                                sharedDomainClient = ecosystem.hermesDomainClient,
+                            )
+                        }
+                    }
                 }
                 EcosystemOverlay.QrSsoLogin -> app.flick.tv.home.QrSsoLoginDialog(
                     configStore = ecosystem.configStore,
