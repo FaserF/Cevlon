@@ -361,7 +361,7 @@ def test_video_sync_methods_auth_actions_and_config_schema(tmp_path: Path, monke
     # /config payload + profiles + SHA-256 compatibility
     vcfg = client.get("/api/v1/video/config").json()
     assert hashlib.sha256(vcfg["payload"].encode("utf-8")).hexdigest() == vcfg["sha256"]
-    assert [p["id"] for p in vcfg["profiles"]] == ["TVHTML5", "IOS", "ANDROID_VR", "WEB_REMIX", "WEB"]
+    assert [p["id"] for p in vcfg["profiles"]] == ["VISIONOS", "ANDROID_VR", "TVHTML5", "IOS", "WEB_REMIX", "WEB"]
 
 
 def test_ytdlp_feed_curated_and_subscriptions_rss_bridge() -> None:
