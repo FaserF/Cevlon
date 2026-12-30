@@ -10,6 +10,7 @@ import {
 } from "../../media/audioLabEngine";
 import type { SignalPathReport } from "../../media/spectralCheck";
 import type { CrossfadeCurve } from "../../media/audioCrossfade";
+import { getSleepTimerPhase } from "../../media/sleepAndWatchParty";
 
 export interface AudioLabPanelProps {
   config: AudioLabConfig;
@@ -49,6 +50,12 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
   };
 
   const isWarning = signalPath.verdict === "upsampled" || signalPath.verdict === "lossy_source";
+  const sleepPhase = getSleepTimerPhase({
+    remainingSec: sleepRemainingSec ?? 0,
+    warningThresholdSec: 30,
+    extendBySec: 900,
+    active: sleepRemainingSec !== null,
+  });
 
   return (
     <div className="flex flex-col gap-4 p-3 text-xs text-text">
@@ -206,6 +213,15 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
               </button>
             ))}
           </div>
+          {sleepPhase === "warn_still_watching" && sleepRemainingSec !== null && (
+            <div role="alert" className="mt-1 flex items-center justify-between gap-2 rounded-lg border border-warn/40 bg-warn-soft px-2 py-1 text-[11px] text-warn">
+              <span>Still watching? ({sleepRemainingSec}s)</span>
+              <span className="flex gap-1">
+                <button type="button" onClick={() => onChange({ ...config, sleepTimerMinutes: 15 })} className="rounded bg-ok px-1.5 py-0.5 font-medium text-on-accent">+15m</button>
+                <button type="button" onClick={() => onChange({ ...config, sleepTimerMinutes: null })} className="rounded bg-surface-2 px-1.5 py-0.5 text-text">Cancel</button>
+              </span>
+            </div>
+          )}
         </div>
       </section>
 

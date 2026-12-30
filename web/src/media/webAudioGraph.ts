@@ -6,6 +6,7 @@ import {
   type AudioLabConfig,
 } from "./audioLabEngine";
 import type { DeckId } from "./deckStateMachine";
+import { computeCrossfadeGains, PodcastSilenceDetector, type CrossfadeCurve } from "./audioCrossfade";
 
 /**
  * WebAudio DSP graph supporting dual-deck crossfade, 10-band BiquadFilterNode EQ,
@@ -28,6 +29,9 @@ export class WebAudioDspGraph {
   private masterGain: GainNode | null = null;
   private connectedElements = new WeakSet<HTMLAudioElement>();
   private fftBuffer: Float32Array<ArrayBuffer> | null = null;
+  private timeDomainBuffer: Float32Array<ArrayBuffer> | null = null;
+  private crossfadeCurve: CrossfadeCurve = "equal_power";
+  private silenceDetector = new PodcastSilenceDetector(-42, 600);
 
   private ensureContext(): AudioContext | null {
     if (this.ctx) return this.ctx;
@@ -196,6 +200,7 @@ export class WebAudioDspGraph {
       this.masterGain.connect(ctx.destination);
 
       this.fftBuffer = new Float32Array(new ArrayBuffer(this.analyser.frequencyBinCount * 4));
+      this.timeDomainBuffer = new Float32Array(new ArrayBuffer(this.analyser.fftSize * 4));
       return ctx;
     } catch {
       return null;
@@ -246,8 +251,10 @@ export class WebAudioDspGraph {
       const wet = Math.max(0, Math.min(0.85, cfg.reverbMix ?? 0));
       this.reverbSend.gain.setTargetAtTime(wet, now, 0.05);
     }
+    this.crossfadeCurve = cfg.crossfadeCurve ?? "equal_power";
+    if (!cfg.silenceTrimmerEnabled) this.silenceDetector.reset();
     if (this.crossfeedGain) {
-      const xf = cfg.crossfeed ? 0.18 : 0;
+      const xf = Math.max(0, Math.min(1, cfg.crossfeed ?? 0)) * 0.25;
       this.crossfeedGain.gain.setTargetAtTime(xf, now, 0.05);
     }
     if (this.stereoWidthSide) {
@@ -298,8 +305,8 @@ export class WebAudioDspGraph {
     this.crossfadeBeatAware(targetDeck, durationSec, true);
   }
 
-  /** Beat-aware bass-swap crossfade using equal-power gain ramps + low-shelf bass swap. */
-  crossfadeBeatAware(targetDeck: DeckId, durationSec: number, bassSwap = true): void {
+  /** Beat-aware bass-swap crossfade using the active curve + low-shelf bass swap. */
+  crossfadeBeatAware(targetDeck: DeckId, durationSec: number, bassSwap = true, curve?: CrossfadeCurve): void {
     const ctx = this.ctx;
     if (!ctx || !this.deckGainA || !this.deckGainB) {
       if (targetDeck === "A") this.setDeckGains(1, 0, durationSec);
@@ -314,12 +321,14 @@ export class WebAudioDspGraph {
     const inBass = targetDeck === "A" ? this.deckBassA : this.deckBassB;
 
     const steps = 16;
+    const activeCurve = curve ?? this.crossfadeCurve;
     const outCurve = new Float32Array(steps);
     const inCurve = new Float32Array(steps);
     for (let i = 0; i < steps; i += 1) {
       const p = i / (steps - 1);
-      outCurve[i] = Math.cos(p * Math.PI * 0.5);
-      inCurve[i] = Math.sin(p * Math.PI * 0.5);
+      const [outG, inG] = computeCrossfadeGains(activeCurve, p);
+      outCurve[i] = outG;
+      inCurve[i] = inG;
     }
     outGain.gain.cancelScheduledValues(now);
     inGain.gain.cancelScheduledValues(now);
@@ -339,6 +348,28 @@ export class WebAudioDspGraph {
       inBass.gain.linearRampToValueAtTime(0, swapEnd);
       outBass.gain.setValueAtTime(0, now + dur + 0.05);
     }
+  }
+
+  readRmsDbfs(): number | null {
+    if (!this.analyser || !this.timeDomainBuffer) return null;
+    this.analyser.getFloatTimeDomainData(this.timeDomainBuffer);
+    let sumSq = 0;
+    for (let i = 0; i < this.timeDomainBuffer.length; i += 1) {
+      const s = this.timeDomainBuffer[i];
+      sumSq += s * s;
+    }
+    const rms = Math.sqrt(sumSq / this.timeDomainBuffer.length);
+    return 20 * Math.log10(Math.max(rms, 1e-6));
+  }
+
+  evaluateSilenceSkip(enabled: boolean, frameMs: number): boolean {
+    if (!enabled) {
+      this.silenceDetector.reset();
+      return false;
+    }
+    const rms = this.readRmsDbfs();
+    if (rms === null) return false;
+    return this.silenceDetector.feedFrame(rms, frameMs);
   }
 
   readSpectrum(): { fftMagnitudesDb: Float32Array; sampleRateHz: number } | null {

@@ -5,6 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { computeCrossfadeGains, PodcastSilenceDetector } from "../media/audioCrossfade";
 import { buildDefaultAudioLabConfig } from "../media/audioLabEngine";
 import { AudioLabPanel } from "../components/media/AudioLabPanel";
+import { WebAudioDspGraph } from "../media/webAudioGraph";
 
 describe("Crossfade curves and podcast silence detector", () => {
   it("preserves equal-power unity sum at midpoint", () => {
@@ -50,5 +51,41 @@ describe("Crossfade curves and podcast silence detector", () => {
     expect(screen.getByRole("button", { name: "Exp Dip" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "S-Curve" }));
     expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ crossfadeCurve: "s_curve" }));
+  });
+
+  it("shows Still watching warning banner when sleepRemainingSec <= 30 and extends +15m", () => {
+    const cfg = buildDefaultAudioLabConfig();
+    const onChange = vi.fn();
+    render(
+      createElement(AudioLabPanel, {
+        config: cfg,
+        signalPath: {
+          codec: "FLAC",
+          sampleRateHz: 44100,
+          bitDepth: 16,
+          bitrateKbps: 1411,
+          spectralCutoffHz: 22050,
+          verdict: "lossless_verified",
+          label: "Lossless",
+        },
+        positionSec: 12,
+        sleepRemainingSec: 20,
+        onChange,
+      }),
+    );
+    expect(screen.getByText(/Still watching\? \(20s\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "+15m" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sleepTimerMinutes: 15 }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sleepTimerMinutes: null }));
+  });
+
+  it("handles silence skip and crossfadeCurve safely on unattached WebAudioDspGraph", () => {
+    const graph = new WebAudioDspGraph();
+    expect(graph.readRmsDbfs()).toBeNull();
+    expect(graph.evaluateSilenceSkip(false, 150)).toBe(false);
+    expect(graph.evaluateSilenceSkip(true, 150)).toBe(false);
+    expect(() => graph.crossfadeBeatAware("B", 2, true, "s_curve")).not.toThrow();
+    graph.dispose();
   });
 });
