@@ -152,6 +152,14 @@ fun PhoneWidgetPickerSheet(
                 it.provider.packageName.contains(q, ignoreCase = true)
         }
     }
+    val filteredConsolidated = remember(query, german) {
+        val q = query.trim()
+        if (q.isBlank()) CONSOLIDATED_WIDGET_CATALOG
+        else CONSOLIDATED_WIDGET_CATALOG.filter {
+            (if (german) it.titleDe else it.titleEn).contains(q, ignoreCase = true) ||
+                it.id.contains(q, ignoreCase = true)
+        }
+    }
     val filteredSmart = remember(query, german) {
         val q = query.trim()
         if (q.isBlank()) SmartWidgetId.entries
@@ -216,6 +224,30 @@ fun PhoneWidgetPickerSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (activeTab == 0 && onPickSmartWidget != null) {
+                    items(filteredConsolidated, key = { "cons_${it.id}" }) { meta ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(scheme.primaryContainer.copy(alpha = 0.28f))
+                                .border(1.dp, meta.accent.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+                                .clickable { onPickSmartWidget(meta.id, meta.defaultSpanX.coerceIn(1, gridColumns), meta.defaultSpanY); onDismiss() }
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Box(
+                                modifier = Modifier.size(40.dp).clip(CircleShape).background(meta.accent.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(meta.icon, null, tint = meta.accent, modifier = Modifier.size(20.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(if (german) meta.titleDe else meta.titleEn, color = scheme.onSurface, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (german) meta.subtitleDe else meta.subtitleEn, color = scheme.onSurfaceVariant, fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
                     items(filteredSmart, key = { "smart_${it.name}" }) { id ->
                         val snap = board.snapshots[id]
                         val accent = snap?.let { widgetHealthAccent(it.health) } ?: scheme.primary

@@ -98,12 +98,12 @@ internal fun DiscoverHubTabBar(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(999.dp),
-        color = cs.surfaceContainerHigh.copy(alpha = 0.86f),
-        border = BorderStroke(1.dp, cs.outlineVariant.copy(alpha = 0.28f)),
+        color = cs.surfaceContainerHigh.copy(alpha = 0.52f),
+        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HubTabPill(
@@ -111,28 +111,24 @@ internal fun DiscoverHubTabBar(
                 icon = Icons.Rounded.AutoAwesome,
                 selected = selected == DiscoverHubTab.FOR_YOU,
                 onClick = { onSelect(DiscoverHubTab.FOR_YOU) },
-                modifier = Modifier.weight(1f),
             )
             HubTabPill(
                 label = "News",
                 icon = Icons.Rounded.Newspaper,
                 selected = selected == DiscoverHubTab.NEWS,
                 onClick = { onSelect(DiscoverHubTab.NEWS) },
-                modifier = Modifier.weight(1f),
             )
             HubTabPill(
                 label = if (german) "Home & KI" else "Home & AI",
                 icon = Icons.Rounded.Home,
                 selected = selected == DiscoverHubTab.HOME_AI,
                 onClick = { onSelect(DiscoverHubTab.HOME_AI) },
-                modifier = Modifier.weight(1f),
             )
             HubTabPill(
                 label = "Tools",
                 icon = Icons.Rounded.Widgets,
                 selected = selected == DiscoverHubTab.TOOLS,
                 onClick = { onSelect(DiscoverHubTab.TOOLS) },
-                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -147,7 +143,7 @@ private fun HubTabPill(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    val bg = if (selected) cs.primaryContainer else cs.surfaceContainerHigh.copy(alpha = 0f)
+    val bg = if (selected) cs.primaryContainer.copy(alpha = 0.86f) else cs.surfaceContainerHigh.copy(alpha = 0f)
     val fg = if (selected) cs.onPrimaryContainer else cs.onSurfaceVariant
     Surface(
         modifier = modifier
@@ -157,19 +153,20 @@ private fun HubTabPill(
         color = bg,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(15.dp))
-            Spacer(modifier = Modifier.width(5.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = label,
                 color = fg,
-                fontSize = 12.sp,
+                fontSize = 11.5.sp,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                softWrap = false,
+                overflow = TextOverflow.Clip,
             )
         }
     }

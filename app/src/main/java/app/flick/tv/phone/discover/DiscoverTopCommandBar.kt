@@ -94,8 +94,8 @@ internal fun DiscoverTopCommandBar(
                 Surface(
                     onClick = onOpenStudio,
                     shape = RoundedCornerShape(999.dp),
-                    color = cs.surfaceContainerHigh.copy(alpha = 0.62f),
-                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
+                    color = cs.surfaceContainerHigh.copy(alpha = 0.52f),
+                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),

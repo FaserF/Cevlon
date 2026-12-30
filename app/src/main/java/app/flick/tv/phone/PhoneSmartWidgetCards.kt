@@ -178,6 +178,23 @@ fun SmartWidgetM3Card(
                     onOpenSmartHome = widgetContext.onOpenSmartHome,
                     onOpenFleet = { widgetContext.onOpenOverlay(EcosystemOverlay.Agents()) },
                 )
+                "WEATHER_TRANSIT" -> WeatherTransitConsolidatedCard(
+                    tile = tile, weather = widgetContext.weather, dbfState = board.dbfState,
+                    visual = visual, layout = layout, german = german,
+                    onOpenDiscover = widgetContext.onOpenDiscover,
+                    onOpenTransit = { widgetContext.onOpenOverlay(EcosystemOverlay.DbfDepartures) },
+                )
+                "INFRA_STATUS" -> InfraStatusConsolidatedCard(
+                    tile = tile, eco = eco, snapshots = board.snapshots,
+                    visual = visual, layout = layout, german = german,
+                    onOpenOverlay = widgetContext.onOpenOverlay,
+                )
+                "DOCS_FINANCE" -> DocsFinanceConsolidatedCard(
+                    tile = tile, snapshots = board.snapshots,
+                    visual = visual, layout = layout, german = german,
+                    onOpenDiscover = widgetContext.onOpenDiscover,
+                    onOpenIntegrations = { widgetContext.onOpenOverlay(EcosystemOverlay.IntegrationsHub) },
+                )
                 "CUSTOM_METRIC" -> CustomMetricWidgetContent(
                     tileId = tile.id,
                     titleOverride = tile.titleOverride,

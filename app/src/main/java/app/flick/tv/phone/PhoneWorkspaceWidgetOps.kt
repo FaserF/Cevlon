@@ -156,4 +156,56 @@ object PhoneWorkspaceWidgetOps {
         }
         return if (changed) state.copy(items = updated).normalized() else state
     }
+
+    private val INFRA_MERGE_IDS = setOf("SHIELD_DNS", "PRIVATE_DNS", "OPENWRT", "FLEET_STATUS")
+    private val DOCS_MERGE_IDS = setOf("CALENDAR", "PAPERLESS_NGX", "FINANCE_HUB")
+
+    /**
+     * Non-destructively consolidates redundant pairs/triples on Home pages into denser unified
+     * Liquid Glass cards (`WEATHER_TRANSIT`, `INFRA_STATUS`, `DOCS_FINANCE`), and drops
+     * `MEDIA_NOW_PLAYING` when the dock Mini Media Player is active.
+     * Individual widgets remain selectable anytime in the Widget Picker.
+     */
+    fun consolidateRedundantWidgets(
+        state: PhoneWorkspaceState,
+        cols: Int,
+        miniPlayerActive: Boolean = false,
+    ): PhoneWorkspaceState {
+        val items = state.items.toMutableList()
+        var changed = false
+
+        if (miniPlayerActive) {
+            val removed = items.removeAll {
+                it is PhoneGridItem.SmartWidgetTile && it.widgetId.equals("MEDIA_NOW_PLAYING", ignoreCase = true)
+            }
+            if (removed) changed = true
+        }
+
+        fun mergeGroup(targetId: String, sourceIds: Set<String>, minCount: Int = 2) {
+            if (items.any { it is PhoneGridItem.SmartWidgetTile && it.widgetId.equals(targetId, true) }) return
+            val matches = items.filter {
+                it is PhoneGridItem.SmartWidgetTile && it.widgetId.uppercase() in sourceIds
+            }.map { it as PhoneGridItem.SmartWidgetTile }
+            if (matches.size < minCount) return
+            val anchor = matches.minWith(compareBy<PhoneGridItem.SmartWidgetTile> { it.page }.thenBy { it.cellY }.thenBy { it.cellX })
+            val dropIds = matches.map { it.id }.toSet()
+            items.removeAll { it.id in dropIds }
+            items.add(
+                anchor.copy(
+                    widgetId = targetId,
+                    titleOverride = "",
+                    cellX = 0,
+                    spanX = cols.coerceIn(2, 4),
+                    spanY = 1,
+                ),
+            )
+            changed = true
+        }
+
+        mergeGroup("WEATHER_TRANSIT", setOf("WEATHER", "DBF_DEPARTURES"), minCount = 2)
+        mergeGroup("INFRA_STATUS", INFRA_MERGE_IDS, minCount = 2)
+        mergeGroup("DOCS_FINANCE", DOCS_MERGE_IDS, minCount = 2)
+
+        return if (changed) state.copy(items = items).normalized() else state
+    }
 }

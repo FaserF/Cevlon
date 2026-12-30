@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -268,12 +270,7 @@ fun PhoneMinusOneDashboard(
 
     val cs = MaterialTheme.colorScheme
     val hubBackdrop = remember(cs) {
-        Brush.verticalGradient(
-            listOf(
-                cs.surfaceContainerLowest.copy(alpha = 0.80f),
-                cs.surface.copy(alpha = 0.76f),
-            ),
-        )
+        Brush.verticalGradient(listOf(cs.surfaceContainerLowest.copy(alpha = 0.44f), cs.surface.copy(alpha = 0.58f)))
     }
     PullToRefreshBox(
         isRefreshing = isRefreshing,
@@ -289,7 +286,7 @@ fun PhoneMinusOneDashboard(
             state = listState,
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = if (compact) 10.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 14.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         ) {
             item(key = "discover_top_bar") {
                 DiscoverTopCommandBar(

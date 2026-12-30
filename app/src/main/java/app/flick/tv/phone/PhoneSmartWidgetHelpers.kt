@@ -98,8 +98,8 @@ object PhoneSmartWidgetHelpers {
         "PRIVATE_DNS" -> "private_dns"
         "TAILSCALE" -> "tailscale"
         "DBF_DEPARTURES" -> "dbf"
-        "WEATHER", "CALENDAR" -> "discover"
-        "FLEET_STATUS" -> "agents"
+        "WEATHER", "CALENDAR", "WEATHER_TRANSIT", "DOCS_FINANCE" -> "discover"
+        "FLEET_STATUS", "INFRA_STATUS" -> "agents"
         "FINANCE_HUB", "PAPERLESS_NGX", "SHIELD_DNS", "OPENWRT", "AEGIS_BOT" -> "integrations"
         else -> "discover"
     }

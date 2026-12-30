@@ -339,7 +339,7 @@ fun PixelPhoneShell(
                                 homeReturn.scale.value * editScaleAnim * (1f - editBack - pageBack)
                             },
                             reachOffsetPx = { reachOffsetPx }, alphaProvider = { homeReturn.alpha.value },
-                        ).statusBarsPadding().displayCutoutPadding().navigationBarsPadding(),
+                        ).displayCutoutPadding(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         val showHomeChromeLocal = showHomeChrome
@@ -362,7 +362,7 @@ fun PixelPhoneShell(
                                 } else {
                                     val wsPage = pageIdx - minusOneOffset
                                     Column(
-                                        modifier = Modifier.fillMaxSize().faserfGyroParallax(parallaxState, depthScale = 0.85f).padding(start = homeHPad, end = homeHPad, top = homeVPad, bottom = homeVPad + with(density) { footerHeightPx.toDp() }),
+                                        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().faserfGyroParallax(parallaxState, depthScale = 0.85f).padding(start = homeHPad, end = homeHPad, top = homeVPad, bottom = homeVPad + with(density) { footerHeightPx.toDp() }),
                                         verticalArrangement = Arrangement.SpaceBetween,
                                     ) {
                                         val phoneHeader: @Composable () -> Unit = {
@@ -443,7 +443,7 @@ fun PixelPhoneShell(
                                         onMovePage = { from, to -> workspaceStore.update { PhoneWorkspaceOps.movePage(it, from, to) }; pendingScrollPagerPage = to + minusOneOffset },
                                         onSetDefaultHome = { idx -> workspaceStore.update { PhoneWorkspaceOps.setDefaultHomePage(it, idx) } },
                                         onDeletePage = { idx, move -> workspaceStore.update { PhoneWorkspaceOps.removePage(it, idx, effectiveCols, effectiveRows, move) } },
-                                        onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { PhoneWorkspaceOps.compactPage(app.flick.tv.phone.PhoneWorkspaceWidgetOps.optimizeCompactWidgetSpans(it), p, effectiveCols, effectiveRows) } },
+                                        onCompactPage = { val p = (pagerState.currentPage - minusOneOffset).coerceAtLeast(0); workspaceStore.update { s -> PhoneWorkspaceOps.compactPage(app.flick.tv.phone.PhoneWorkspaceWidgetOps.optimizeCompactWidgetSpans(app.flick.tv.phone.PhoneWorkspaceWidgetOps.consolidateRedundantWidgets(s, effectiveCols, true)), p, effectiveCols, effectiveRows) } },
                                         onWallpapers = { editMode = false; onOpenWallpaperPicker?.invoke() ?: onOpenSettings() },
                                         onWidgets = { editMode = false; widgetFilterPkg = null; showWidgetPicker = true },
                                         onHomeSettings = { editMode = false; onOpenHomeSettings?.invoke() ?: onOpenSettings() },
@@ -457,7 +457,7 @@ fun PixelPhoneShell(
                                 PixelPhoneMinusOneHost(context, scope, ecosystem, cfg, viewportMetrics, playbackController, haEntities, onOpenCinemaItem, { showSmartHomeSheet = true }, weather, onOpenHermes)
                             }
                         }
-                        if (viewportMetrics.useSideDockRail && !isBubble) dockBlock(true)
+                        if (viewportMetrics.useSideDockRail && !isBubble) Box(Modifier.statusBarsPadding().navigationBarsPadding()) { dockBlock(true) }
                     }
 
                     Box(
