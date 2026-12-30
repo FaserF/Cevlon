@@ -88,9 +88,9 @@ object AutomationRuntimeBridge {
         if (existing.isEmpty()) {
             eng.setRules(defaults)
         } else {
-            val existingIds = existing.map { it.id }.toSet()
-            val missing = defaults.filter { it.id !in existingIds }
-            if (missing.isNotEmpty()) eng.setRules(existing + missing)
+            val merged = existing + defaults.filter { it.id !in existing.mapTo(HashSet()) { r -> r.id } }
+            val upgraded = AutoRotatePolicyHelper.upgradeLegacyPhotosRuleIfNeeded(merged) ?: merged
+            if (upgraded != existing) eng.setRules(upgraded)
         }
         engine = eng
         runCatching { AutomationSensorMonitor.syncWithRules(ctx, eng.rules.value) }
@@ -121,8 +121,12 @@ object AutomationRuntimeBridge {
     }
 
     fun dispatchForegroundApp(packageName: String) {
-        if (packageName.isBlank()) return
-        appContext?.let { ctx -> TailscaleSmartVpnCoordinator.onForegroundPackageChanged(ctx, packageName, activeScope, isRuleEnabled(TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE)) }
+        if (packageName.isBlank() || AutoRotatePolicyHelper.isTransientOverlayPackage(packageName)) return
+        appContext?.let { ctx ->
+            TailscaleSmartVpnCoordinator.onForegroundPackageChanged(ctx, packageName, activeScope, isRuleEnabled(TailscaleSmartVpnCoordinator.RULE_ID_TAILSCALE_APP_EXIT_NODE))
+            val rotateRule = engine?.rules?.value?.firstOrNull { it.id == de.faserf.automation.SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST }
+            activeScope.launch { AutoRotatePolicyHelper.enforceBaselineIfNeeded(ctx, packageName, rotateRule, AutomationPowerSimExecutor.overrideGuard, configStore, adbClient) }
+        }
         evaluateAsync(AutomationEvent(foregroundPackage = packageName, hourOfDay = currentHour()))
     }
 
@@ -142,18 +146,9 @@ object AutomationRuntimeBridge {
             AutomationEvent(networkTransport = transport, wifiSsid = ssid, isAtHomeWifi = atHome, tailscaleConnected = HomePresenceMonitor.lastTailnetActive, hourOfDay = currentHour()),
         )
 
-    fun dispatchBatteryState(percent: Int, isCharging: Boolean) {
-        evaluateAsync(AutomationEvent(batteryPercent = percent, isCharging = isCharging, hourOfDay = currentHour()))
-    }
-
-    fun dispatchScreenState(screenOn: Boolean) {
-        evaluateAsync(AutomationEvent(screenOn = screenOn, hourOfDay = currentHour()))
-    }
-
-    fun dispatchBootCompleted() {
-        evaluateAsync(AutomationEvent(isBoot = true, hourOfDay = currentHour()))
-        dispatchBootOrWake("boot")
-    }
+    fun dispatchBatteryState(percent: Int, isCharging: Boolean) = evaluateAsync(AutomationEvent(batteryPercent = percent, isCharging = isCharging, hourOfDay = currentHour()))
+    fun dispatchScreenState(screenOn: Boolean) = evaluateAsync(AutomationEvent(screenOn = screenOn, hourOfDay = currentHour()))
+    fun dispatchBootCompleted() { evaluateAsync(AutomationEvent(isBoot = true, hourOfDay = currentHour())); dispatchBootOrWake("boot") }
 
     fun dispatchBootOrWake(kind: String) {
         val eng = engine ?: return

@@ -23,4 +23,5 @@
     <string name="routine_v10_all_presets_section">Alle Vorlagen</string>
     <string name="routine_v10_no_runs">Noch keine Ausführungen protokolliert.</string>
     <string name="routine_v10_pro_short">Pro</string>
+    <string name="auto_wizard_rotate_packages">Auto-Rotate-Pakete (kommagetrennt)</string>
 </resources>

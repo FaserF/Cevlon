@@ -51,6 +51,7 @@ import de.faserf.automation.DeviceControlKind
 import de.faserf.automation.SmartAutomationPresetsExtra
 import de.faserf.automation.SmartAutomationPresetsPower
 import de.faserf.automation.TriggerSpec
+import de.faserf.hamqtt.AutoRotatePolicyHelper
 import de.faserf.hamqtt.DistinctChimePlayer
 import de.faserf.hamqtt.HomePresenceMonitor
 import de.faserf.hamqtt.TailscaleSmartVpnCoordinator
@@ -97,6 +98,7 @@ fun AutomationPresetWizardContent(
     var tsExitNode by remember { mutableStateOf(initialTsCfg.exitNodeName) }
     var tsAllowLan by remember { mutableStateOf(initialTsCfg.allowLanAccess) }
     var tsExitCooldown by remember { mutableFloatStateOf(initialTsCfg.exitNodeCooldownSec.toFloat()) }
+    var rotatePackages by remember(rule.id) { mutableStateOf(rule.triggers.filterIsInstance<TriggerSpec.ForegroundApp>().flatMap { it.packages }.ifEmpty { AutoRotatePolicyHelper.DEFAULT_AUTO_ROTATE_PACKAGES }.joinToString(", ")) }
 
     val ringtonePicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         if (res.resultCode == Activity.RESULT_OK) {
@@ -281,6 +283,9 @@ fun AutomationPresetWizardContent(
                         )
                     }
                 }
+                SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST -> {
+                    item { OutlinedTextField(value = rotatePackages, onValueChange = { rotatePackages = it }, label = { Text(stringResource(R.string.auto_wizard_rotate_packages)) }, modifier = Modifier.fillMaxWidth()) }
+                }
                 SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA -> {
                     item {
                         OutlinedTextField(
@@ -392,6 +397,10 @@ fun AutomationPresetWizardContent(
                                     add(ActionSpec.HaEventFire("smarthome_launcher_alarm_wakeup", mapOf("source" to "google_clock", "phase" to evKind.name.lowercase())))
                                 },
                             )
+                        }
+                        SmartAutomationPresetsPower.PRESET_AUTO_ROTATE_ALLOWLIST -> {
+                            val pkgs = rotatePackages.split(",").map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { AutoRotatePolicyHelper.DEFAULT_AUTO_ROTATE_PACKAGES }
+                            rule.copy(enabled = true, triggers = listOf(TriggerSpec.ForegroundApp(pkgs)))
                         }
                         SmartAutomationPresetsPower.PRESET_TAILSCALE_ONDEMAND_PWA -> {
                             val domains = tsDomains.split(",").map { it.trim() }.filter { it.isNotEmpty() }
