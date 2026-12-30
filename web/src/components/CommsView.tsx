@@ -310,6 +310,7 @@ export function CommsView({
               value={quickMsg}
               onChange={(e) => setQuickMsg(e.target.value)}
               placeholder={t("comms.telegram_placeholder")}
+              aria-label={t("comms.telegram_placeholder")}
               className="flex-1 rounded-xl border border-border bg-bg/70 px-3 py-2 text-xs text-text placeholder-text-subtle focus:border-accent/50 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
             />
             <button

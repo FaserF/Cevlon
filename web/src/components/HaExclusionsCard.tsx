@@ -113,6 +113,7 @@ export function HaExclusionsCard() {
             if (e.key === "Enter") handleAdd();
           }}
           placeholder="switch.*_route_* or switch.noisy_entity"
+          aria-label="Home Assistant entity or pattern to exclude"
           className="flex-1 rounded-xl border border-border bg-bg/60 px-3 py-2 text-xs text-text placeholder:text-text-muted"
         />
         <button

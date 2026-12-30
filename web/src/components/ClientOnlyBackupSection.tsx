@@ -349,6 +349,7 @@ export function ClientOnlyBackupSection({
                   value={patInput}
                   onChange={(e) => setPatInput(e.target.value)}
                   placeholder={t("backup.gist_pat_placeholder")}
+                  aria-label={t("backup.gist_pat_placeholder")}
                   className="min-w-[180px] flex-1 rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs text-text"
                 />
                 <button type="button" disabled={busy || !patInput.trim()} onClick={() => void handleConnectPat()} className="rounded-xl border border-border bg-bg/70 px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-2 disabled:opacity-50">
