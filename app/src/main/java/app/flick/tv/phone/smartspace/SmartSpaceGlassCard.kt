@@ -55,11 +55,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -68,8 +74,13 @@ import app.flick.tv.phone.AtAGlanceCard
 import app.flick.tv.phone.AtAGlanceCardKind
 import app.flick.tv.phone.LauncherShapeTokens
 import app.flick.tv.phone.PhoneClockStyle
+import app.flick.tv.phone.ai.AiProvenanceBadge
+import app.flick.tv.phone.ai.OnDeviceAiSummaryCoordinator
 import app.flick.tv.weather.WeatherReading
 import app.flick.tv.weather.icon
+import de.faserf.hamqtt.digest.NotificationDigestCoordinator
+import de.faserf.pixelai.AiSummaryResult
+import java.util.Locale
 
 /**
  * Full-width Liquid Glass Smart Card for At a Glance (SmartSpace Pro):
@@ -117,6 +128,30 @@ internal fun SmartSpaceGlassCard(
         ?: MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.72f)
     val borderColor = palette.borderColor.takeIf { it != Color.Transparent }
         ?: palette.primaryText.copy(alpha = 0.18f)
+    val ctx = LocalContext.current
+    var nanoDigest by remember(card.id, card.headline) { mutableStateOf<AiSummaryResult?>(null) }
+    val isGermanLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)
+        ?.language.equals("de", ignoreCase = true)
+    if (card.kind == AtAGlanceCardKind.AI_DIGEST && card.id == "unread_messages") {
+        LaunchedEffect(card.id, card.headline, isGermanLocale) {
+            val coordinator = OnDeviceAiSummaryCoordinator.get(ctx)
+            val lines = runCatching {
+                NotificationDigestCoordinator.get(ctx).clusters.value
+                    .take(5)
+                    .map { c ->
+                        val header = if (c.itemCount > 1) "${c.appLabel} (${c.itemCount})" else c.appLabel
+                        val body = c.previewBody.ifBlank { c.summaryText }.trim()
+                        if (body.isNotBlank() && !body.equals(c.appLabel, ignoreCase = true)) "$header: $body" else header
+                    }
+            }.getOrDefault(emptyList())
+            val ecoCfg = (ctx.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.configStore?.current
+            nanoDigest = coordinator.summarizeUnreadNotifications(
+                messages = lines,
+                german = isGermanLocale,
+                ecoConfig = ecoCfg,
+            )
+        }
+    }
 
     de.faserf.widgetui.FaserfWidgetSurface(
         modifier = modifier
@@ -164,6 +199,21 @@ internal fun SmartSpaceGlassCard(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                    }
+                    nanoDigest?.takeIf { it.text.isNotBlank() }?.let { digest ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            AiProvenanceBadge(digest.tier)
+                            Text(
+                                text = digest.text,
+                                color = palette.secondaryText,
+                                fontSize = (11.0f * fontScale).sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     if (dedupSubtitle.isNotBlank() || card.chipLabel.isNotBlank()) {
                         Row(

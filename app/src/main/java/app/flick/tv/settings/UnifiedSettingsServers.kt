@@ -18,6 +18,7 @@ internal fun buildServersAndCastSection(
     onOpenQrLogin: () -> Unit,
     onEditVirtualAndroid: () -> Unit = {},
     onOpenVirtualAndroid: () -> Unit = {},
+    onOpenPixelAiSettings: () -> Unit = {},
 ): SettingsSection {
     val cfg = configStore.current
     val castStatus = if (castBoundPort > 0) "Listening on TCP :$castBoundPort" else "Stopped"
@@ -131,12 +132,14 @@ internal fun buildServersAndCastSection(
                         statusLabel = if (cfg.haConfigured) "HA" else "Unset",
                         tone = if (cfg.haConfigured) SettingsTone.SUCCESS else SettingsTone.INFO,
                     ),
-                    SettingsEntry.StatusPill(
+                    SettingsEntry.Action(
                         id = "int_pixel_ai",
-                        title = "Pixel AI & Gemini",
-                        summary = if (cfg.pixelAiPreferLocal) "Local-first (AICore/Nano)" else "Cloud-assisted",
-                        statusLabel = if (cfg.omniRouteFallbackEnabled) "Fallback ON" else "Local Only",
-                        tone = SettingsTone.INFO,
+                        title = "Pixel AI & Gemini Nano",
+                        summary = "${if (cfg.pixelAiPreferLocal) "On-Device first (AICore/Nano)" else "Cloud-assisted"} · ${if (cfg.omniRouteFallbackEnabled) "Cloud fallback ON" else "Local Only"}",
+                        iconKey = "sparkles",
+                        iconTint = SettingsTone.PURPLE,
+                        keywords = listOf("pixel", "ai", "gemini", "nano", "aicore", "on-device", "summary", "tldr", "offline"),
+                        onClick = onOpenPixelAiSettings,
                     ),
                 ),
             ),

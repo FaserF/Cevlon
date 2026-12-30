@@ -56,6 +56,7 @@ object ServersAndCastSettingsPluginFacet : PluginSettingsProvider {
         onEditVirtualAndroid: () -> Unit,
         onOpenVirtualAndroid: () -> Unit,
         onMessage: (String) -> Unit,
+        onOpenPixelAiSettings: () -> Unit = {},
     ): SettingsEntry.SubPage {
         val servers = buildServersAndCastSection(
             configStore = configStore,
@@ -66,6 +67,7 @@ object ServersAndCastSettingsPluginFacet : PluginSettingsProvider {
             onOpenQrLogin = onOpenQrLogin,
             onEditVirtualAndroid = onEditVirtualAndroid,
             onOpenVirtualAndroid = onOpenVirtualAndroid,
+            onOpenPixelAiSettings = onOpenPixelAiSettings,
         )
         val castGroups = buildCastConnectCardGroups(
             context = context,

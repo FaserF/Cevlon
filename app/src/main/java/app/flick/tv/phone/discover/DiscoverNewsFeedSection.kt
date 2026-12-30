@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.news.DirectPublisherRssCatalog
 import de.faserf.common.news.GoogleNewsRssEngine
 import de.faserf.common.news.NewsArticle
@@ -90,6 +91,7 @@ internal fun DiscoverNewsFeedSection(
     onToggleLike: ((NewsArticle) -> Unit)? = null,
     onToggleDislike: ((NewsArticle) -> Unit)? = null,
     onOpenInterests: (() -> Unit)? = null,
+    ecoConfig: FaserfRuntimeConfig? = null,
 ) {
     val cs = MaterialTheme.colorScheme
     val bookmarkedUrls = remember(bookmarkedArticles) { bookmarkedArticles.map { it.url }.toSet() }
@@ -165,6 +167,7 @@ internal fun DiscoverNewsFeedSection(
             onToggleLike = onToggleLike?.let { cb -> { cb(hero) } },
             onToggleDislike = onToggleDislike?.let { cb -> { cb(hero) } },
             onMute = { onMuteSource(hero.sourceName) },
+            ecoConfig = ecoConfig,
         )
 
         filtered.drop(1).take(if (compact) 6 else 12).forEach { art ->
@@ -178,6 +181,7 @@ internal fun DiscoverNewsFeedSection(
                 onToggleLike = onToggleLike?.let { cb -> { cb(art) } },
                 onToggleDislike = onToggleDislike?.let { cb -> { cb(art) } },
                 onMute = { onMuteSource(art.sourceName) },
+                ecoConfig = ecoConfig,
             )
         }
     }
@@ -195,6 +199,7 @@ private fun EditorialHeroStoryCard(
     onToggleLike: (() -> Unit)?,
     onToggleDislike: (() -> Unit)?,
     onMute: () -> Unit,
+    ecoConfig: FaserfRuntimeConfig? = null,
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -288,6 +293,7 @@ private fun EditorialHeroStoryCard(
         if (article.summary.isNotBlank()) {
             Text(article.summary, color = cs.onSurfaceVariant, fontSize = 12.5.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
+        HeroAutoSummaryPreview(article = article, german = german, ecoConfig = ecoConfig)
         StoryMetaFooter(
             article = article,
             isBookmarked = isBookmarked,
@@ -313,6 +319,7 @@ private fun MagazineStoryCard(
     onToggleLike: (() -> Unit)?,
     onToggleDislike: (() -> Unit)?,
     onMute: () -> Unit,
+    ecoConfig: FaserfRuntimeConfig? = null,
 ) {
     val ctx = LocalContext.current
     val cs = MaterialTheme.colorScheme
@@ -360,6 +367,7 @@ private fun MagazineStoryCard(
                 }
             }
         }
+        MagazineInlineTldrRow(article = article, german = german, ecoConfig = ecoConfig)
         StoryMetaFooter(
             article = article,
             isBookmarked = isBookmarked,

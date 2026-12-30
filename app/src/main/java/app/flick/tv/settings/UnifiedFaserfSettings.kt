@@ -118,6 +118,7 @@ fun UnifiedFaserfSettingsHost(
     var showPresetPicker by remember { mutableStateOf(false) }
     var editingMpvConf by remember { mutableStateOf(false) }
     var editingVirtualAndroid by remember { mutableStateOf(false) }
+    var editingPixelAi by remember { mutableStateOf(false) }
     var editingLibraryBadges by remember { mutableStateOf(false) }
     var editingRecFilter by remember { mutableStateOf<RecFilterField?>(null) }
     var editingVideoFilter by remember { mutableStateOf<VideoFilterField?>(null) }
@@ -275,7 +276,7 @@ fun UnifiedFaserfSettingsHost(
                 SettingsCardGroup(
                     id = "connections_facets_group", title = "Connected Services & Facets",
                     entries = listOf(
-                        ServersAndCastSettingsPluginFacet.buildSubPage(context, configStore, castBoundPort, pairedCastPeers, onUnpairCastPeer, onOpenCinema, onOpenQrLogin, { editingVirtualAndroid = true }, { onOpenDocsUrl("faserf-app://virtual-android") }, onMessage),
+                        ServersAndCastSettingsPluginFacet.buildSubPage(context, configStore, castBoundPort, pairedCastPeers, onUnpairCastPeer, onOpenCinema, onOpenQrLogin, { editingVirtualAndroid = true }, { onOpenDocsUrl("faserf-app://virtual-android") }, onMessage, onOpenPixelAiSettings = { editingPixelAi = true }),
                         MediaHubSettingsPluginFacet.buildSubPage(context, configStore, tuningStore, ambilightStatusText, newsletterPrefs, newsletterStatus, scope, { newsletterPrefs = it }, { newsletterStatus = it }, { editingNewsletterEmail = true }, onOpenRemote, onOpenMediaHub, onAmbilightCalibrate, onAmbilightRestore, onMessage),
                         CinemaSettingsPluginFacet.buildSubPage(cinemaSettings, cfg.jellyfinLibraryBadgeMappings, onUpdateCinemaSettings, onOpenCinema, exportCinemaJson, importCinemaJson, { editingMpvConf = true }, { editingLibraryBadges = true }),
                         VideoSettingsPluginFacet.buildSubPage(context, configStore, scope, onOpenVideo, { editingVideoFilter = it }, onMessage),
@@ -417,4 +418,11 @@ fun UnifiedFaserfSettingsHost(
         editingVirtualAndroid = editingVirtualAndroid, onDismissVirtualAndroid = { editingVirtualAndroid = false },
         onMessage = onMessage,
     )
+    if (editingPixelAi) {
+        PixelAiSettingsDialog(
+            cfg = cfg,
+            configStore = configStore,
+            onDismiss = { editingPixelAi = false },
+        )
+    }
 }

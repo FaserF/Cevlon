@@ -67,11 +67,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.phone.LauncherShapeTokens
+import app.flick.tv.phone.ai.OnDeviceAiSummaryCoordinator
+import app.flick.tv.phone.ai.SummarySourceBadge
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.news.ArticleReaderExtractor
-import de.faserf.common.news.ArticleSummaryEngine
 import de.faserf.common.news.ArticleSummaryResult
 import de.faserf.common.news.ExtractedArticleContent
 import de.faserf.common.news.NewsArticle
@@ -117,16 +118,18 @@ fun NewsArticleReaderSheet(
     }
     var aiLoading by remember(article.url) { mutableStateOf(false) }
 
+    val coordinator = remember(ctx) { OnDeviceAiSummaryCoordinator.get(ctx) }
     val runSummary: () -> Unit = {
         scope.launch {
             aiLoading = true
             val paragraphs = content?.paragraphs.orEmpty()
-            aiResult = ArticleSummaryEngine.summarize(
-                cfg = ecoConfig,
+            aiResult = coordinator.summarizeArticle(
                 title = content?.title?.ifBlank { article.title } ?: article.title,
                 paragraphs = paragraphs,
                 fallbackSummary = article.summary,
                 german = german,
+                ecoConfig = ecoConfig,
+                bulletCount = 3,
             )
             aiLoading = false
         }
@@ -287,21 +290,8 @@ fun NewsArticleReaderSheet(
                             Icon(Icons.Rounded.AutoAwesome, null, tint = cs.primary, modifier = Modifier.size(16.dp))
                             Text(if (german) "KI-Kurzfassung (TL;DR)" else "AI Summary (TL;DR)", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = cs.primary)
                         }
-                        val badgeLabel = when (aiResult?.source) {
-                            SummarySource.OMNIROUTE_AI -> "AI · OmniRoute"
-                            SummarySource.HERMES_AI -> "AI · Hermes"
-                            SummarySource.EXTRACTIVE_LOCAL -> if (german) "Kurz-Extrakt" else "Quick extract"
-                            else -> null
-                        }
-                        if (badgeLabel != null) {
-                            Surface(shape = RoundedCornerShape(999.dp), color = cs.primary.copy(alpha = 0.14f)) {
-                                Text(
-                                    text = badgeLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = cs.primary,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
+                        aiResult?.source?.takeIf { it != SummarySource.FAILED }?.let { src ->
+                            SummarySourceBadge(src)
                         }
                     }
                     when {
