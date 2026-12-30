@@ -30,6 +30,7 @@ class AccumulatingSpectralVerifier(
     private val powerSum = DoubleArray(fftSize / 2)
     private var accumulatedWindows = 0
     private var observedNonZeroLowByte = false
+    private var lowByteChecked = false
     private var sampleRateHz = 44_100
     private var containerBitDepth = 16
     private var skippedIntroSamples = 0L
@@ -40,11 +41,13 @@ class AccumulatingSpectralVerifier(
         powerSum.fill(0.0)
         accumulatedWindows = 0
         observedNonZeroLowByte = false
+        lowByteChecked = false
         skippedIntroSamples = 0L
     }
 
     /** Optional 24-bit raw sample LSB check (pass `(sample24 and 0xFF) != 0`). */
     fun observeLowByteActivity(nonZero: Boolean) {
+        lowByteChecked = true
         if (nonZero) observedNonZeroLowByte = true
     }
 
@@ -99,13 +102,13 @@ class AccumulatingSpectralVerifier(
         val cutoffHz = estimateCutoffHz(avgDb, midPeakDb, binHz)
         return when {
             sampleRateHz > 48_000 && cutoffHz > 24_000.0 -> {
-                if (containerBitDepth >= 24 && !observedNonZeroLowByte) LosslessIntegrityVerdict.BIT_DEPTH_16_ONLY
+                if (containerBitDepth >= 24 && lowByteChecked && !observedNonZeroLowByte) LosslessIntegrityVerdict.BIT_DEPTH_16_ONLY
                 else LosslessIntegrityVerdict.HI_RES_VERIFIED
             }
             sampleRateHz > 48_000 && cutoffHz < 22_500.0 -> LosslessIntegrityVerdict.UPSAMPLED
             cutoffHz < 19_600.0 -> LosslessIntegrityVerdict.LOSSY_SOURCE
             cutoffHz < 21_200.0 -> LosslessIntegrityVerdict.NOT_CONFIRMED
-            containerBitDepth >= 24 && !observedNonZeroLowByte -> LosslessIntegrityVerdict.BIT_DEPTH_16_ONLY
+            containerBitDepth >= 24 && lowByteChecked && !observedNonZeroLowByte -> LosslessIntegrityVerdict.BIT_DEPTH_16_ONLY
             else -> LosslessIntegrityVerdict.LOSSLESS_VERIFIED
         }
     }

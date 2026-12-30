@@ -90,8 +90,10 @@ class BeatVisualizerAudioProcessor(
         }
     }
 
+    private val hann = DoubleArray(fftSize) { i -> 0.5 * (1.0 - kotlin.math.cos(2.0 * kotlin.math.PI * i / (fftSize - 1))) }
+
     private fun computeAndEmit(sampleRateHz: Int) {
-        val real = DoubleArray(fftSize) { i -> ring[(ringIdx + i) % fftSize].toDouble() }
+        val real = DoubleArray(fftSize) { i -> ring[(ringIdx + i) % fftSize].toDouble() * hann[i] }
         val imag = DoubleArray(fftSize)
         Radix2Fft.transformInPlace(real, imag)
         val next = computeLogBands(real, imag, sampleRateHz, bandCount)

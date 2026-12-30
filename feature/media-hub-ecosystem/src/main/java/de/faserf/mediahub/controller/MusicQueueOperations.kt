@@ -53,16 +53,22 @@ object MusicQueueOperations {
     fun trackAt(queue: List<PlaybackTrack>, index: Int): PlaybackTrack? =
         queue.getOrNull(index)
 
-    /** Removes duplicate tracks while keeping the active item and preserving first-occurrence order. */
+    /** Removes duplicate tracks while keeping a single copy of the active item and preserving order. */
     fun deduplicate(
         queue: List<PlaybackTrack>,
         activeTrackId: String?,
     ): List<PlaybackTrack> {
         val seen = linkedSetOf<String>()
-        if (!activeTrackId.isNullOrBlank()) seen += activeTrackId
+        val activeKey = activeTrackId?.takeIf { it.isNotBlank() }
+        var activeKept = false
         return queue.filter { track ->
             val key = track.id.ifBlank { "${track.title}|${track.artist}" }
-            if (track.id.isNotBlank() && track.id == activeTrackId) return@filter true
+            if (activeKey != null && track.id == activeKey) {
+                if (activeKept) return@filter false
+                activeKept = true
+                seen.add(key)
+                return@filter true
+            }
             seen.add(key)
         }
     }

@@ -25,18 +25,29 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import de.faserf.mediahub.service.MusicOfflineCacheProvider
+import de.faserf.mediahub.service.OfflineStoragePolicy
+import de.faserf.mediahub.service.OfflineStorageSnapshot
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
 import de.faserf.mediahub.R
 import androidx.compose.ui.text.AnnotatedString
@@ -62,6 +73,7 @@ private enum class MusicToolTab(val label: String) {
     SMART("Smart"),
     DUPES("Duplicates"),
     FOLDERS("Folders"),
+    STORAGE("Storage"),
     BACKUP("Backup"),
 }
 
@@ -76,7 +88,16 @@ fun MusicLibraryToolsDialog(
     var tab by remember { mutableStateOf(MusicToolTab.MIX) }
     var status by remember { mutableStateOf("") }
     var backupPreview by remember { mutableStateOf("") }
+    var storageSeq by remember { mutableIntStateOf(0) }
+    var storageSnap by remember { mutableStateOf<OfflineStorageSnapshot?>(null) }
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
+    LaunchedEffect(tab, storageSeq) {
+        if (tab == MusicToolTab.STORAGE) {
+            storageSnap = withContext(Dispatchers.IO) { MusicOfflineCacheProvider.inspectStorageSnapshot(ctx) }
+        }
+    }
 
     Dialog(onDismissRequest = onDismiss) {
         Column(
@@ -221,6 +242,58 @@ fun MusicLibraryToolsDialog(
                                         Text("${node.totalTrackCount} tracks · ${node.path}", color = Color(0xFF94A3B8), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
+                            }
+                        }
+                    }
+                    MusicToolTab.STORAGE -> {
+                        val snap = storageSnap
+                        item {
+                            Column(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                                    .background(Color.White.copy(alpha = 0.06f)).padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Text(
+                                    if (snap == null) "Calculating cache usage…"
+                                    else "Used ${OfflineStorageSnapshot.formatMb(snap.usedBytes)} / ${OfflineStorageSnapshot.formatMb(snap.budgetBytes)}",
+                                    color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                                )
+                                if (snap != null) {
+                                    LinearProgressIndicator(progress = { snap.usageFraction }, modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(999.dp)))
+                                    Text(
+                                        "Pinned: ${OfflineStorageSnapshot.formatMb(snap.pinnedBytes)} · Evictable: ${OfflineStorageSnapshot.formatMb(snap.evictableBytes)} (${snap.entryCount} items)",
+                                        color = Color(0xFF94A3B8), fontSize = 11.sp,
+                                    )
+                                }
+                                Text("Cache Budget", color = Color(0xFFE2E8F0), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OfflineStoragePolicy.BUDGET_PRESETS_MB.forEach { mb ->
+                                        val bytes = mb.toLong() * 1024L * 1024L
+                                        val label = if (mb >= 1024) "${mb / 1024} GB" else "$mb MB"
+                                        FilterChip(
+                                            selected = (snap?.budgetBytes ?: MusicOfflineCacheProvider.getCacheBudgetBytes()) == bytes,
+                                            onClick = {
+                                                scope.launch {
+                                                    val evicted = withContext(Dispatchers.IO) { MusicOfflineCacheProvider.setCacheBudgetBytes(ctx, bytes) }
+                                                    status = "Budget set to $label (evicted $evicted item(s))"
+                                                    storageSeq++
+                                                }
+                                            },
+                                            label = { Text(label, fontSize = 11.sp) },
+                                            modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(10.dp), accent = Color.White) else it },
+                                        )
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        scope.launch {
+                                            val removed = withContext(Dispatchers.IO) { MusicOfflineCacheProvider.clearUnpinnedCache(ctx) }
+                                            status = "Cleared $removed unpinned cache entry/entries"
+                                            storageSeq++
+                                        }
+                                    },
+                                    modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
+                                ) { Text("Clear Unpinned Cache", fontSize = 12.sp) }
                             }
                         }
                     }

@@ -92,15 +92,23 @@ class Wave5MusicParityTest {
         fun tr(id: String, title: String, artist: String = "Art", dur: Long = 1000L) =
             PlaybackTrack(id, "http://x/$id", title, artist, "Alb", "", dur, "jellyfin")
 
-        val q = listOf(tr("h", "History"), tr("c", "Current"), tr("z", "Zulu", "B", 3000L), tr("a", "Alpha", "A", 1000L), tr("a", "Alpha", "A", 1000L))
-        assertEquals(listOf("h", "c", "z", "a"), MusicQueueOperations.deduplicate(q, "c").map { it.id })
-        assertEquals(listOf("h", "c", "a", "a", "z"), MusicQueueOperations.sortUpcoming(q, 1, "title").map { it.id })
-        assertEquals(listOf("h", "c", "a", "a", "z"), MusicQueueOperations.sortUpcoming(q, 1, "artist").map { it.id })
-        assertEquals(listOf("h", "c", "a", "a", "z"), MusicQueueOperations.sortUpcoming(q, 1, "duration").map { it.id })
-        assertEquals(listOf("h", "c", "a", "a", "z"), MusicQueueOperations.reverseUpcoming(q, 1).map { it.id })
+        val q = listOf(
+            tr("h", "History"),
+            tr("c", "Current"),
+            tr("c", "Current Dup"),
+            tr("b", "Bravo", "Zed", 2000L),
+            tr("z", "Zulu", "Ana", 4000L),
+            tr("a", "Alpha", "Mid", 1000L),
+            tr("a", "Alpha", "Mid", 1000L),
+        )
+        assertEquals(listOf("h", "c", "b", "z", "a"), MusicQueueOperations.deduplicate(q, "c").map { it.id })
+        assertEquals(listOf("h", "c", "a", "a", "b", "c", "z"), MusicQueueOperations.sortUpcoming(q, 1, "title").map { it.id })
+        assertEquals(listOf("h", "c", "z", "c", "a", "a", "b"), MusicQueueOperations.sortUpcoming(q, 1, "artist").map { it.id })
+        assertEquals(listOf("h", "c", "c", "a", "a", "b", "z"), MusicQueueOperations.sortUpcoming(q, 1, "duration").map { it.id })
+        assertEquals(listOf("h", "c", "a", "a", "z", "b", "c"), MusicQueueOperations.reverseUpcoming(q, 1).map { it.id })
         val shuffled = MusicQueueOperations.shuffleUpcomingOnly(q, 1, Random(42))
         assertEquals(listOf("h", "c"), shuffled.take(2).map { it.id })
-        assertEquals(3, shuffled.drop(2).size)
-        assertEquals(listOf("z", "a", "a"), MusicQueueOperations.extractUpcoming(q, 1).map { it.id })
+        assertEquals(5, shuffled.drop(2).size)
+        assertEquals(listOf("c", "b", "z", "a", "a"), MusicQueueOperations.extractUpcoming(q, 1).map { it.id })
     }
 }

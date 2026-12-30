@@ -254,9 +254,11 @@ class FaserfMediaLibraryService : MediaLibraryService() {
             },
             onSetVolume = { vol -> engine.setMasterVolume(vol) },
             onPreloadNext = { item, speed, pitch -> engine.preloadStandby(item, speed, pitch) },
-            onStartCrossfade = { durationMs, styleName, outBpm, outKey, inBpm, inKey ->
+            onStartCrossfade = { durationMs, styleName, curveName, outBpm, outKey, inBpm, inKey ->
                 val style = runCatching { TransitionStyle.valueOf(styleName) }.getOrDefault(TransitionStyle.SMART)
-                engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey)
+                val curve = runCatching { CrossfadeCurve.valueOf(curveName) }.getOrDefault(CrossfadeCurve.EQUAL_POWER)
+                engine.crossfadeCurve = curve
+                engine.startCrossfade(durationMs, style, outBpm, outKey, inBpm, inKey, curveOverride = curve)
             },
         )
 
@@ -364,6 +366,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         const val CMD_START_CROSSFADE = "de.faserf.mediahub.CMD_START_CROSSFADE"
         const val EXTRA_CROSSFADE_MS = "crossfade_ms"
         const val EXTRA_TRANSITION_STYLE = "transition_style"
+        const val EXTRA_CROSSFADE_CURVE = "crossfade_curve"
         const val EXTRA_OUTGOING_BPM = "outgoing_bpm"
         const val EXTRA_INCOMING_BPM = "incoming_bpm"
         const val EXTRA_OUTGOING_KEY = "outgoing_key"

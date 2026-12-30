@@ -25,9 +25,12 @@ class LazyResolvingDataSource(
         return try {
             delegate.open(dataSpec)
         } catch (error: Exception) {
+            val statusCode = (error as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.responseCode
+            if (!isRetryableExpiry(statusCode)) throw error
             val refresher = urlRefresher ?: throw error
             if (refreshedOnce) throw error
             refreshedOnce = true
+            runCatching { delegate.close() }
             val nextUri = refresher(dataSpec.uri) ?: throw error
             delegate.open(dataSpec.buildUpon().setUri(nextUri).build())
         }

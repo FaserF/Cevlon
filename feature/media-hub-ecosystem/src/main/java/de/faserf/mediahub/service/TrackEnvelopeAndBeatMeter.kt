@@ -47,12 +47,15 @@ object TrackEnvelopeAndBeatPlanner {
         var bestLag = 0
         var bestScore = -1.0
         for (lag in minLag..maxLag) {
+            val count = onsets.size - lag
+            if (count <= 0) continue
             var corr = 0.0
-            for (i in 0 until onsets.size - lag) {
+            for (i in 0 until count) {
                 corr += onsets[i] * onsets[i + lag]
             }
-            if (corr > bestScore) {
-                bestScore = corr
+            val normCorr = corr / count.toDouble()
+            if (normCorr > bestScore) {
+                bestScore = normCorr
                 bestLag = lag
             }
         }

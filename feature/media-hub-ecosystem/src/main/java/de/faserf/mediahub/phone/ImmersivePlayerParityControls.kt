@@ -20,6 +20,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -112,7 +116,7 @@ fun PodcastSkipTransportRow(
     onSeekMs: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cal = remember { Calendar.getInstance() }
+    val cal = Calendar.getInstance()
     val minuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
     val bedtimeActive = bedtime.isActive(minuteOfDay)
     Row(
@@ -130,7 +134,10 @@ fun PodcastSkipTransportRow(
             label = { Text("-15s", fontSize = 11.sp) },
         )
         AssistChip(
-            onClick = { onSeekMs((positionMs + 30_000L).coerceAtMost(durationMs.coerceAtLeast(positionMs + 30_000L))) },
+            onClick = {
+                val target = if (durationMs > 0L) (positionMs + 30_000L).coerceAtMost(durationMs) else positionMs + 30_000L
+                onSeekMs(target)
+            },
             leadingIcon = { Icon(Icons.Rounded.Forward30, null, modifier = Modifier.size(14.dp)) },
             label = { Text("+30s", fontSize = 11.sp) },
         )
@@ -147,19 +154,29 @@ fun PodcastSkipTransportRow(
 @Composable
 fun rememberReplayPosterSharer(data: ReplayPosterData): () -> Unit {
     val context = LocalContext.current
-    return remember(context, data) {
+    val scope = rememberCoroutineScope()
+    return remember(context, data, scope) {
         {
-            runCatching {
-                val bytes = ReplayPosterRenderer.renderPngBytes(data)
-                val outDir = File(context.cacheDir, "share").apply { mkdirs() }
-                val file = File(outDir, "cevlon-replay.png").apply { writeBytes(bytes) }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "image/png"
-                    putExtra(Intent.EXTRA_STREAM, uri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            scope.launch {
+                runCatching {
+                    val file = withContext(Dispatchers.IO) {
+                        val bytes = ReplayPosterRenderer.renderPngBytes(data)
+                        val outDir = File(context.cacheDir, "share").apply { mkdirs() }
+                        File(outDir, "cevlon-replay.png").apply { writeBytes(bytes) }
+                    }
+                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    val chooser = Intent.createChooser(intent, "Share Replay Poster").apply {
+                        if (context !is android.app.Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(chooser)
+                }.onFailure { err ->
+                    de.faserf.common.FaserfLogger.w("ReplayPoster", "Failed sharing replay poster", err)
                 }
-                context.startActivity(Intent.createChooser(intent, "Share Replay Poster"))
             }
         }
     }

@@ -184,6 +184,13 @@ fun PodcastPlayerView(
                             label = { Text(if (mins == 0) "Off" else "${mins}m", fontSize = 11.sp) },
                         )
                     }
+                    item {
+                        FilterChip(
+                            selected = ui.skipSilence,
+                            onClick = { controller.setSkipSilence(!ui.skipSilence) },
+                            label = { Text("Trim Silence", fontSize = 11.sp) },
+                        )
+                    }
                 }
             }
         }

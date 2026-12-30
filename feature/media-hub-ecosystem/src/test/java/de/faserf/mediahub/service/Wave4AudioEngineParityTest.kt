@@ -70,6 +70,11 @@ class Wave4AudioEngineParityTest {
         repeat(5) { verdict = verifier.feedMonoWindow(hiRes, skipIntroCheck = true) }
         assertEquals(LosslessIntegrityVerdict.HI_RES_VERIFIED, verdict)
 
+        // Without calling observeLowByteActivity, 24-bit hi-res must NOT falsely report BIT_DEPTH_16_ONLY
+        verifier.reset(sampleRateHz = 96_000, bitDepth = 24)
+        repeat(5) { verdict = verifier.feedMonoWindow(hiRes, skipIntroCheck = true) }
+        assertEquals(LosslessIntegrityVerdict.HI_RES_VERIFIED, verdict)
+
         verifier.reset(sampleRateHz = 96_000, bitDepth = 24)
         verifier.observeLowByteActivity(false)
         repeat(5) { verdict = verifier.feedMonoWindow(hiRes, skipIntroCheck = true) }
@@ -126,5 +131,22 @@ class Wave4AudioEngineParityTest {
         val bands = BeatVisualizerAudioProcessor.computeLogBands(real, imag, sr, 32)
         val maxBand = bands.indices.maxByOrNull { bands[it] } ?: -1
         assertTrue("Expected 440 Hz tone in low-mid band (8..18), got $maxBand", maxBand in 8..18)
+    }
+
+    @Test
+    fun bpmAutocorrelationDetects100BpmWithoutShortLagBias() {
+        // 20 Hz onset rate => 100 BPM = 12 frames per beat
+        val onsets = FloatArray(160) { i -> if (i % 12 == 0) 1.0f else 0.0f }
+        val bpm = TrackEnvelopeAndBeatPlanner.estimateBpmFromOnsets(onsets, frameRateHz = 20f)
+        assertTrue("Expected ~100 BPM, got $bpm", bpm in 95f..105f)
+    }
+
+    @Test
+    fun compactReverbAllpassTailWorksAt192kHz() {
+        val rev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = 192_000, rt60Sec = 1.2f)
+        val buf = FloatArray(16_000)
+        buf[0] = 0.8f; buf[1] = 0.8f
+        rev.processStereoInPlace(buf, 8_000, wetMix = 0.5f)
+        assertTrue("Expected reverberant tail energy", buf.drop(2000).any { abs(it) > 1e-4f })
     }
 }

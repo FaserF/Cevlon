@@ -127,11 +127,13 @@ internal fun sendStartCrossfadeCommand(
     mediaController: MediaController?,
     durationMs: Long,
     style: TransitionStyle,
+    curveName: String = "EQUAL_POWER",
 ) {
     val mc = mediaController ?: return
     val args = Bundle().apply {
         putLong(FaserfMediaLibraryService.EXTRA_CROSSFADE_MS, durationMs)
         putString(FaserfMediaLibraryService.EXTRA_TRANSITION_STYLE, style.name)
+        putString(FaserfMediaLibraryService.EXTRA_CROSSFADE_CURVE, curveName)
     }
     runCatching { mc.sendCustomCommand(SessionCommand(FaserfMediaLibraryService.CMD_START_CROSSFADE, Bundle.EMPTY), args) }
         .onFailure { FaserfLogger.w(FaserfPlaybackController.TAG, "Failed sending crossfade command", it) }
@@ -311,7 +313,7 @@ internal fun FaserfPlaybackController.launchTickerLoop() = scope.launch {
             val deckSnap = deckStateMachine.tick(pos, dur, System.currentTimeMillis())
             if (deckSnap.isCrossfading && remaining in 1L..cfMs) {
                 crossfadeTriggeredForId = curId
-                sendStartCrossfadeCommand(mc, cfMs, ui.transitionStyle)
+                sendStartCrossfadeCommand(mc, cfMs, ui.transitionStyle, ui.crossfadeCurveName)
             }
         }
         delay(if (uiTickerForeground) 100L else 1_000L)

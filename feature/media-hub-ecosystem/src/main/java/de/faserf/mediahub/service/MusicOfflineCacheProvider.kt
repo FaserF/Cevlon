@@ -12,8 +12,11 @@ import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.datasource.cache.CacheSpan
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import androidx.media3.exoplayer.offline.DefaultDownloadIndex
+import androidx.media3.exoplayer.offline.Download
 import androidx.media3.exoplayer.offline.DownloadManager
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper
+import de.faserf.common.FaserfLogger
 import de.faserf.mediacore.cache.TrackCacheKeyPolicy
 import java.io.File
 import java.util.concurrent.Executors
@@ -27,7 +30,52 @@ import java.util.concurrent.Executors
 object MusicOfflineCacheProvider {
     private const val MAX_CACHE_BYTES = 256L * 1024L * 1024L
     private const val CACHE_DIR_NAME = "faserf_music_media_cache"
+    private const val PREFS_NAME = "faserf_music_cache_prefs"
+    private const val KEY_BUDGET_BYTES = "budget_bytes"
+    private const val TAG = "MusicOfflineCache"
     const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "faserf_media_downloads"
+
+    @Volatile
+    private var budgetLoaded = false
+
+    @Volatile
+    private var configuredBudgetBytes: Long = MAX_CACHE_BYTES
+
+    private fun ensureBudgetLoaded(context: Context): Long {
+        if (!budgetLoaded) {
+            synchronized(this) {
+                if (!budgetLoaded) {
+                    val saved = runCatching {
+                        context.applicationContext
+                            .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                            .getLong(KEY_BUDGET_BYTES, MAX_CACHE_BYTES)
+                    }.onFailure { FaserfLogger.w(TAG, "Failed loading cache budget", it) }
+                        .getOrDefault(MAX_CACHE_BYTES)
+                    configuredBudgetBytes = OfflineStoragePolicy.clampBudgetBytes(saved)
+                    budgetLoaded = true
+                }
+            }
+        }
+        return configuredBudgetBytes
+    }
+
+    /** Reads Media3 DownloadManager index so pinned offline tracks are never evicted or cleared. */
+    fun resolvePinnedKeys(context: Context): Set<String> = runCatching {
+        val index = DefaultDownloadIndex(getDatabaseProvider(context.applicationContext))
+        val pinned = mutableSetOf<String>()
+        index.getDownloads().use { cursor ->
+            while (cursor.moveToNext()) {
+                val dl = cursor.download
+                if (dl.state != Download.STATE_FAILED && dl.state != Download.STATE_REMOVING) {
+                    val key = dl.request.customCacheKey?.takeIf { it.isNotBlank() }
+                        ?: TrackCacheKeyPolicy.fallbackKeyForUri(dl.request.uri.toString())
+                    pinned += key
+                }
+            }
+        }
+        pinned
+    }.onFailure { FaserfLogger.w(TAG, "Failed resolving pinned download keys", it) }
+        .getOrDefault(emptySet())
 
     val cacheMirror = TrackCacheKeyPolicy.ThreadSafeCacheMirror()
 
@@ -197,10 +245,15 @@ object MusicOfflineCacheProvider {
     fun pruneCacheWithAdaptiveEvictor(
         context: Context,
         pinnedKeys: Set<String> = emptySet(),
-        maxBudgetBytes: Long = MAX_CACHE_BYTES,
+        maxBudgetBytes: Long = ensureBudgetLoaded(context),
     ): Int {
-        val simpleCache = runCatching { getOrCreateCache(context) }.getOrNull() ?: return 0
-        val keys = runCatching { simpleCache.keys.toList() }.getOrDefault(emptyList())
+        val effectivePinned = pinnedKeys + resolvePinnedKeys(context)
+        val simpleCache = runCatching { getOrCreateCache(context) }
+            .onFailure { FaserfLogger.w(TAG, "Cache unavailable during prune", it) }
+            .getOrNull() ?: return 0
+        val keys = runCatching { simpleCache.keys.toList() }
+            .onFailure { FaserfLogger.w(TAG, "Failed listing cache keys", it) }
+            .getOrDefault(emptyList())
         val meta = keys.map { key ->
             val spans = runCatching { simpleCache.getCachedSpans(key) }.getOrDefault(emptySet())
             val size = spans.sumOf { it.length.coerceAtLeast(0L) }
@@ -210,14 +263,72 @@ object MusicOfflineCacheProvider {
                 sizeBytes = size,
                 lastAccessEpochMs = lastTouch,
                 playCount = 1,
-                pinned = key in pinnedKeys,
+                pinned = key in effectivePinned,
             )
         }
         val toEvict = de.faserf.mediacore.queue.AdaptiveCacheEvictor.selectEvictionCandidates(meta, maxBudgetBytes)
         toEvict.forEach { key ->
             runCatching { simpleCache.removeResource(key) }
+                .onFailure { FaserfLogger.w(TAG, "Failed evicting cache key $key", it) }
             cacheMirror.seedKey(key, 0L)
         }
         return toEvict.size
+    }
+
+    fun getCacheBudgetBytes(context: Context? = null): Long =
+        if (context != null) ensureBudgetLoaded(context) else configuredBudgetBytes
+
+    /** Updates configured cache budget (clamped 64 MB..4 GB, persisted) and prunes unpinned overflow. */
+    fun setCacheBudgetBytes(
+        context: Context,
+        budgetBytes: Long,
+        pinnedKeys: Set<String> = emptySet(),
+    ): Int {
+        val clamped = OfflineStoragePolicy.clampBudgetBytes(budgetBytes)
+        configuredBudgetBytes = clamped
+        budgetLoaded = true
+        runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit().putLong(KEY_BUDGET_BYTES, clamped).apply()
+        }.onFailure { FaserfLogger.w(TAG, "Failed persisting cache budget", it) }
+        return pruneCacheWithAdaptiveEvictor(context, pinnedKeys, clamped)
+    }
+
+    /** Computes current used, pinned, and evictable cache bytes off the UI thread. */
+    fun inspectStorageSnapshot(
+        context: Context,
+        pinnedKeys: Set<String> = emptySet(),
+    ): OfflineStorageSnapshot {
+        val budget = ensureBudgetLoaded(context)
+        val effectivePinned = pinnedKeys + resolvePinnedKeys(context)
+        val simpleCache = runCatching { getOrCreateCache(context) }
+            .onFailure { FaserfLogger.w(TAG, "Cache unavailable during snapshot", it) }
+            .getOrNull()
+            ?: return OfflineStoragePolicy.summarizeEntries(emptyList(), effectivePinned, budget)
+        val keys = runCatching { simpleCache.keys.toList() }.getOrDefault(emptyList())
+        val entries = keys.map { key ->
+            val bytes = runCatching { simpleCache.getCachedSpans(key).sumOf { it.length.coerceAtLeast(0L) } }.getOrDefault(0L)
+            key to bytes
+        }
+        return OfflineStoragePolicy.summarizeEntries(entries, effectivePinned, budget)
+    }
+
+    /** Removes every unpinned cache resource while keeping offline downloads intact. */
+    fun clearUnpinnedCache(
+        context: Context,
+        pinnedKeys: Set<String> = emptySet(),
+    ): Int {
+        val effectivePinned = pinnedKeys + resolvePinnedKeys(context)
+        val simpleCache = runCatching { getOrCreateCache(context) }
+            .onFailure { FaserfLogger.w(TAG, "Cache unavailable during clear", it) }
+            .getOrNull() ?: return 0
+        val keys = runCatching { simpleCache.keys.toList() }.getOrDefault(emptyList()).filterNot { it in effectivePinned }
+        keys.forEach { key ->
+            runCatching { simpleCache.removeResource(key) }
+                .onFailure { FaserfLogger.w(TAG, "Failed removing cache key $key", it) }
+            cacheMirror.seedKey(key, 0L)
+        }
+        return keys.size
     }
 }

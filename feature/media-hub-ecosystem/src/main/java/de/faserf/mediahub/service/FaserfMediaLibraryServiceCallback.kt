@@ -66,11 +66,12 @@ internal class FaserfLibraryCallback(
     private val onStartCrossfade: (
         durationMs: Long,
         styleName: String,
+        curveName: String,
         outgoingBpm: Double?,
         outgoingKey: String?,
         incomingBpm: Double?,
         incomingKey: String?,
-    ) -> Unit = { _, _, _, _, _, _ -> },
+    ) -> Unit = { _, _, _, _, _, _, _ -> },
 ) : MediaLibraryService.MediaLibrarySession.Callback {
 
     private val rootItem = MediaItem.Builder()
@@ -208,6 +209,7 @@ internal class FaserfLibraryCallback(
             FaserfMediaLibraryService.CMD_START_CROSSFADE -> onStartCrossfade(
                 args.getLong(FaserfMediaLibraryService.EXTRA_CROSSFADE_MS, 4_000L),
                 args.getString(FaserfMediaLibraryService.EXTRA_TRANSITION_STYLE).orEmpty(),
+                args.getString(FaserfMediaLibraryService.EXTRA_CROSSFADE_CURVE).orEmpty().ifBlank { "EQUAL_POWER" },
                 args.getDouble(FaserfMediaLibraryService.EXTRA_OUTGOING_BPM, -1.0).takeIf { it > 0.0 },
                 args.getString(FaserfMediaLibraryService.EXTRA_OUTGOING_KEY)?.takeIf { it.isNotBlank() },
                 args.getDouble(FaserfMediaLibraryService.EXTRA_INCOMING_BPM, -1.0).takeIf { it > 0.0 },

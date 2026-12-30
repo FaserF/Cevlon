@@ -24,6 +24,7 @@ data class NativePlayerUiState(
     val visualMode: PlayerVisualMode = PlayerVisualMode.AUDIO,
     val outputMode: PlaybackOutputMode = PlaybackOutputMode.LOCAL_MEDIA3,
     val transitionStyle: TransitionStyle = TransitionStyle.SMART,
+    val crossfadeCurveName: String = "EQUAL_POWER",
     val eqPreset: EqPreset = BiquadFilterMath.flat10Band(),
     val playbackSpeed: Float = 1.0f,
     val playbackPitch: Float = 1.0f,

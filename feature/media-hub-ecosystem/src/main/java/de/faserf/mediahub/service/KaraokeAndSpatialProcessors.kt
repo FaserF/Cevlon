@@ -75,19 +75,27 @@ object KaraokeAndSpatialDsp {
         }
     }
 
-    /** Lightweight stereo comb/allpass reverb with dry/wet mix and zero-copy bypass when `wet <= 0.001`. */
-    class CompactReverb(sampleRateHz: Int = 48_000) {
-        private val scale = sampleRateHz.coerceAtLeast(8_000) / 44_100f
+    /** Schroeder 4-comb + 2-allpass reverb with sample-rate-scaled RT60 decay and zero-copy bypass. */
+    class CompactReverb(sampleRateHz: Int = 48_000, rt60Sec: Float = 1.4f) {
+        private val sr = sampleRateHz.coerceAtLeast(8_000)
+        private val scale = sr / 44_100f
         private val combDelays = intArrayOf(1116, 1188, 1277, 1356).map { (it * scale).toInt().coerceAtLeast(16) }
         private val combBufs = combDelays.map { FloatArray(it) }
         private val combIdx = IntArray(combDelays.size)
         private val combLp = FloatArray(combDelays.size)
-        private val feedback = exp(-0.08).toFloat().coerceIn(0.6f, 0.88f)
+        private val combFeedback = combDelays.map { d ->
+            exp(-3.0 * d.toDouble() / (rt60Sec.coerceIn(0.3f, 5.0f) * sr.toDouble())).toFloat().coerceIn(0.3f, 0.92f)
+        }.toFloatArray()
+        private val allpassDelays = intArrayOf(556, 441).map { (it * scale).toInt().coerceAtLeast(8) }
+        private val allpassBufs = allpassDelays.map { FloatArray(it) }
+        private val allpassIdx = IntArray(allpassDelays.size)
 
         fun reset() {
             combBufs.forEach { it.fill(0f) }
             combIdx.fill(0)
             combLp.fill(0f)
+            allpassBufs.forEach { it.fill(0f) }
+            allpassIdx.fill(0)
         }
 
         fun processStereoInPlace(interleaved: FloatArray, frameCount: Int, wetMix: Float) {
@@ -104,11 +112,20 @@ object KaraokeAndSpatialDsp {
                     val idx = combIdx[c]
                     val out = buf[idx]
                     combLp[c] = out * 0.7f + combLp[c] * 0.3f
-                    buf[idx] = monoIn + combLp[c] * feedback
+                    buf[idx] = monoIn + combLp[c] * combFeedback[c]
                     combIdx[c] = (idx + 1) % buf.size
                     acc += out
                 }
-                val rev = acc * 0.25f
+                var rev = acc * 0.25f
+                for (a in allpassBufs.indices) {
+                    val buf = allpassBufs[a]
+                    val idx = allpassIdx[a]
+                    val bufOut = buf[idx]
+                    val y = -rev * 0.5f + bufOut
+                    buf[idx] = rev + bufOut * 0.5f
+                    allpassIdx[a] = (idx + 1) % buf.size
+                    rev = y
+                }
                 interleaved[i] = (interleaved[i] * dry + rev * wet).coerceIn(-1f, 1f)
                 interleaved[i + 1] = (interleaved[i + 1] * dry + rev * wet).coerceIn(-1f, 1f)
                 i += 2

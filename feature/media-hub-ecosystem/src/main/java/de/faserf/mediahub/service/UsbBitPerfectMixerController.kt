@@ -85,7 +85,7 @@ class UsbBitPerfectMixerController(
             activeDevice = usb
             activeAttrs = mediaAttrs
             val widener = if (sourceEncoding == C.ENCODING_PCM_16BIT && match.format.encoding != AudioFormat.ENCODING_PCM_16BIT) {
-                match.format.encoding
+                toMedia3PcmEncoding(match.format.encoding)
             } else {
                 C.ENCODING_INVALID
             }
@@ -143,6 +143,17 @@ class UsbBitPerfectMixerController(
                     AudioFormat.ENCODING_PCM_32BIT,
                     AudioFormat.ENCODING_PCM_FLOAT,
                 )
+        }
+    }
+
+    companion object {
+        /** Maps Android [AudioFormat] encoding constants to Media3 [C] PCM encoding constants. */
+        fun toMedia3PcmEncoding(androidEncoding: Int): Int = when (androidEncoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> C.ENCODING_PCM_16BIT
+            AudioFormat.ENCODING_PCM_24BIT_PACKED -> C.ENCODING_PCM_24BIT
+            AudioFormat.ENCODING_PCM_32BIT -> C.ENCODING_PCM_32BIT
+            AudioFormat.ENCODING_PCM_FLOAT -> C.ENCODING_PCM_FLOAT
+            else -> C.ENCODING_INVALID
         }
     }
 }

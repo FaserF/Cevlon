@@ -50,7 +50,7 @@ class LookAheadPeakLimiter(
             }
             val targetGain = if (windowPeak > ceiling) ceiling / windowPeak else 1.0f
             currentGain = if (targetGain < currentGain) {
-                max(targetGain, currentGain - (1.0f - targetGain) * attackCoeff).coerceAtMost(targetGain.coerceAtLeast(0.01f))
+                max(targetGain, currentGain - (1.0f - targetGain) * attackCoeff)
             } else {
                 releaseCoeff * currentGain + (1f - releaseCoeff) * 1.0f
             }

@@ -63,6 +63,7 @@ internal class DualDeckPlayerEngine(
     private var pendingOffloadEnable = false
     private var playAlongsideOtherAudio = false
     var onActivePlayerChanged: ((androidx.media3.common.Player) -> Unit)? = null
+    var crossfadeCurve: CrossfadeCurve = CrossfadeCurve.EQUAL_POWER
 
     val playerA: ExoPlayer = buildPlayer(context, dspA, rhythmA, visualizerA, widenerA, mediaSourceFactory, audioAttributes)
     val playerB: ExoPlayer = buildPlayer(context, dspB, rhythmB, visualizerB, widenerB, mediaSourceFactory, audioAttributes)
@@ -124,17 +125,29 @@ internal class DualDeckPlayerEngine(
         listOf(playerA, playerB).forEach { it.setAudioAttributes(audioAttributes, !enabled) }
     }
 
-    fun configureBitPerfectUsb(requested: Boolean, dspActive: Boolean, sampleRateHz: Int, channelCount: Int): BitPerfectMixerState {
+    fun configureBitPerfectUsb(
+        requested: Boolean,
+        dspActive: Boolean,
+        sampleRateHz: Int,
+        channelCount: Int,
+        sourceEncoding: Int = C.ENCODING_PCM_16BIT,
+    ): BitPerfectMixerState {
         val res = usbBitPerfectController.configureForTrack(
             players = listOf(playerA, playerB),
             requested = requested,
             dspBypassed = !dspActive,
-            sourceEncoding = C.ENCODING_PCM_16BIT,
+            sourceEncoding = sourceEncoding,
             sampleRateHz = sampleRateHz,
             channelCount = channelCount,
         )
-        widenerA.targetEncoding = res.widenerTargetEncoding
-        widenerB.targetEncoding = res.widenerTargetEncoding
+        if (widenerA.targetEncoding != res.widenerTargetEncoding) {
+            widenerA.targetEncoding = res.widenerTargetEncoding
+            widenerA.flush()
+        }
+        if (widenerB.targetEncoding != res.widenerTargetEncoding) {
+            widenerB.targetEncoding = res.widenerTargetEncoding
+            widenerB.flush()
+        }
         return res
     }
 
@@ -294,8 +307,10 @@ internal class DualDeckPlayerEngine(
         outgoingKey: String? = null,
         incomingBpm: Double? = null,
         incomingKey: String? = null,
+        curveOverride: CrossfadeCurve? = null,
         onComplete: () -> Unit = {},
     ) {
+        val activeCurve = curveOverride ?: crossfadeCurve
         cancelCrossfade()
         val outgoing = activePlayer
         val incoming = standbyPlayer
@@ -326,15 +341,10 @@ internal class DualDeckPlayerEngine(
         }
         val safeDur = (if (style == TransitionStyle.SMART) plan.crossfadeMs else durationMs).coerceIn(250L, 16_000L)
         val startedAt = System.currentTimeMillis()
-        val usePcmRamp = outDsp.enabled && inDsp.enabled
-        if (usePcmRamp) {
-            outDsp.startGainRamp(1.0, 0.0, safeDur)
-            inDsp.startGainRamp(0.0, 1.0, safeDur)
-            outgoing.volume = masterVolume
-            incoming.volume = masterVolume
-        } else {
-            incoming.volume = 0f
-        }
+        // Drive fade envelope from activeCurve.gains() once (avoid double-fading with a linear PCM ramp).
+        outDsp.clearGainRamp()
+        inDsp.clearGainRamp()
+        incoming.volume = 0f
         incoming.playWhenReady = true
         incoming.play()
 
@@ -342,10 +352,9 @@ internal class DualDeckPlayerEngine(
             override fun run() {
                 val progress = ((System.currentTimeMillis() - startedAt).toFloat() / safeDur.toFloat()).coerceIn(0f, 1f)
                 val frame = TransitionEngine.evaluate(style, progress)
-                if (!usePcmRamp) {
-                    outgoing.volume = (frame.gainOut * masterVolume).coerceIn(0f, 1f)
-                    incoming.volume = (frame.gainIn * masterVolume).coerceIn(0f, 1f)
-                }
+                val (curveOut, curveIn) = activeCurve.gains(progress)
+                outgoing.volume = (curveOut * masterVolume).coerceIn(0f, 1f)
+                incoming.volume = (curveIn * masterVolume).coerceIn(0f, 1f)
                 outDsp.dynamicLowPassHz = frame.lowPassOutHz.toDouble()
                 inDsp.dynamicHighPassHz = frame.highPassInHz.toDouble()
                 if (style == TransitionStyle.SMART) {

@@ -159,10 +159,15 @@ fun ImmersivePlayerOverlay(
     )
 
     LaunchedEffect(ui.track?.id) { controller.refreshSignalPath() }
-
-    PredictiveBackSlideHandler(progress = sheetBackProgress, enabled = activeSheet != ActivePlayerSheet.NONE) {
-        activeSheet = ActivePlayerSheet.NONE
+    LaunchedEffect(abStartMs, abEndMs) {
+        val a = abStartMs ?: return@LaunchedEffect; val b = abEndMs ?: return@LaunchedEffect; if (b <= a) return@LaunchedEffect
+        var lastSeekNs = 0L
+        controller.positionMsFlow.collect { pos ->
+            val nowNs = System.nanoTime()
+            if (pos >= b && (nowNs - lastSeekNs) > 800_000_000L) { lastSeekNs = nowNs; controller.seekToMs(a) }
+        }
     }
+    PredictiveBackSlideHandler(progress = sheetBackProgress, enabled = activeSheet != ActivePlayerSheet.NONE) { activeSheet = ActivePlayerSheet.NONE }
 
     PullDownPlayerHost(
         onDismiss = onCollapse,
