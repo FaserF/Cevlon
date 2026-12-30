@@ -259,7 +259,7 @@ fun PixelPhoneShell(
     val bottomPx = maxOf(maxOf(WindowInsets.mandatorySystemGestures.getBottom(density).toFloat(), WindowInsets.navigationBars.getBottom(density).toFloat()) + with(density) { 18.dp.toPx() }, with(density) { 48.dp.toPx() })
     val expandedMediaOpen by app.flick.tv.media.RemoteMediaSessionRepository.expandedSheetOpen.collectAsStateWithLifecycle()
     val handoffPickerOpen by (ecosystem?.universalHandoff?.activeRequest ?: remember { kotlinx.coroutines.flow.MutableStateFlow(null) }).collectAsStateWithLifecycle()
-    val canStartHomeGesture = { !expandedMediaOpen && handoffPickerOpen == null && !drawerMotion.isSettledOpen && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet && !showHomeMenu && !showGlobalWidgetTheme && !showLockOptIn && studioTarget == null && moveToPageTarget == null }
+    val canStartHomeGesture = { !expandedMediaOpen && handoffPickerOpen == null && drawerMotion.isClosedForHomeGestures() && !pagerState.isScrollInProgress && popupTarget == null && openFolder == null && !draggingTile && !editMode && !showWidgetPicker && !showSmartHomeSheet && !showHomeMenu && !showGlobalWidgetTheme && !showLockOptIn && studioTarget == null && moveToPageTarget == null }
     val dockBlock: @Composable (Boolean) -> Unit = { isRail ->
         PhoneBottomDockAndQsb(
             dockSlots = workspace.dock, appsByPkg = appsByPkg, predictedApps = predictedApps, badges = badges,
@@ -319,7 +319,7 @@ fun PixelPhoneShell(
                         onDrawerDragStart = { Android18PlatformCompat.requestHighRefreshSpringBurst(view) },
                         canTriggerRecentsHold = { PhoneSystemActions.isAccessibilityEnabled() },
                         sensitivity = phoneCfg.gestureSensitivity,
-                        allowSwipeDown = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
+                        allowSwipeDown = { drawerMotion.isClosedForHomeGestures() && pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
                         allowSwipeUp = { pagerState.currentPage >= minusOneOffset && !pagerState.isScrollInProgress },
                         tileSwipeCoordinator = tileSwipeCoordinator,
                     ),
