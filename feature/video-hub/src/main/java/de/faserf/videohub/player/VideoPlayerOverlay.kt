@@ -349,8 +349,9 @@ internal fun VideoPlayerOverlay(
 @Composable
 private fun HeatmapBar(heatmap: MostReplayedHeatmap?, modifier: Modifier = Modifier) {
     val pts = heatmap?.points.orEmpty()
-    if (pts.size < 2 || (heatmap?.durationMs ?: 0L) <= 0L) return
-    val dur = heatmap!!.durationMs.toFloat().coerceAtLeast(1f)
+    val durationMs = heatmap?.durationMs ?: 0L
+    if (pts.size < 2 || durationMs <= 0L) return
+    val dur = durationMs.toFloat().coerceAtLeast(1f)
     Canvas(modifier = modifier) {
         val path = Path().apply {
             moveTo(0f, size.height)
