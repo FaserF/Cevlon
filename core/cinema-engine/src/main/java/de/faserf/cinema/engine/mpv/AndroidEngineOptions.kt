@@ -17,6 +17,9 @@ class AndroidEngineOptions private constructor(builder: Builder) {
     val dolbyVisionOutput: Boolean = builder.dolbyVisionOutput
     val dolbyVisionConversion: DolbyVisionConversion = builder.dolbyVisionConversion
     val hdrToSdr: HdrToSdr = builder.hdrToSdr
+    val audioPassthrough: Boolean = builder.audioPassthrough
+    val audioNormalization: Boolean = builder.audioNormalization
+    val audioChannels: AudioChannels = builder.audioChannels
     val volumeMax: Double = builder.volumeMax
     val logLevel: String? = builder.logLevel
     val userConfig: MpvUserConfig = builder.userConfig
@@ -42,6 +45,9 @@ class AndroidEngineOptions private constructor(builder: Builder) {
         var dolbyVisionOutput: Boolean = true
         var dolbyVisionConversion: DolbyVisionConversion = DolbyVisionConversion.AUTO
         var hdrToSdr: HdrToSdr = HdrToSdr.PLAYER
+        var audioPassthrough: Boolean = false
+        var audioNormalization: Boolean = false
+        var audioChannels: AudioChannels = AudioChannels.AUTO
         var volumeMax: Double = MPV_VOLUME_MAX
         var logLevel: String? = null
         var userConfig: MpvUserConfig = MpvUserConfig.EMPTY

@@ -8,6 +8,8 @@ interface MpvEngineEvents {
     fun onFileOpened(loadId: Long) {}
     fun onPlaying() {}
     fun onAudioState(state: AudioState) {}
+    fun onDecodeStallFail() {}
+    fun onLogError(prefix: String, redactedText: String) {}
     fun onReleased() {}
     fun onTerminate() {}
 }

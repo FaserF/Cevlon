@@ -21,7 +21,32 @@ data class LockedArtifact(
 @Suppress("UNCHECKED_CAST")
 fun readLockArtifacts(lockFile: File): Map<String, LockedArtifact> {
     val parsed = JsonSlurper().parse(lockFile) as Map<String, Any>
+    val version = (parsed["formatVersion"] as? Number)?.toInt() ?: 1
     val artifacts = parsed["artifacts"] as Map<String, Map<String, Any>>
+    if (version >= 2) {
+        val androidEntry = artifacts.getValue("android")
+        val aar = androidEntry["aar"] as Map<String, Any>
+        val aarAsset = aar["asset"] as String
+        val aarUrl = (aar["url"] as? String) ?: "${aar["assetBase"]}/$aarAsset"
+        val aarSha = ((aar["sha256"] ?: aar["checksum"]) as String).lowercase()
+        val aarAbis = (aar["abis"] as? List<String>) ?: listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        val fonts = artifacts.getValue("subtitleFontsAar")
+        return mapOf(
+            "androidAar" to LockedArtifact(
+                asset = aarAsset,
+                url = aarUrl,
+                sha256 = aarSha,
+                abis = aarAbis,
+            ),
+            "subtitleFontsAar" to LockedArtifact(
+                asset = fonts["asset"] as String,
+                url = fonts["url"] as String,
+                sha256 = (fonts["sha256"] as String).lowercase(),
+                abis = (fonts["abis"] as? List<String>) ?: emptyList(),
+                assetsPrefix = (fonts["assetsPrefix"] as? String) ?: "",
+            ),
+        )
+    }
     return artifacts.mapValues { (_, entry) ->
         LockedArtifact(
             asset = entry["asset"] as String,

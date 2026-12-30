@@ -71,10 +71,12 @@ class CinemaPlayerActivity : ComponentActivity() {
     private val importFontLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
         runCatching {
-            val outDir = java.io.File(filesDir, "custom_fonts").apply { mkdirs() }
-            val dest = java.io.File(outDir, "imported_${System.currentTimeMillis()}.ttf")
-            contentResolver.openInputStream(uri)?.use { inp -> dest.outputStream().use { inp.copyTo(it) } }
-            controller.mpvEngine?.setProperty("sub-fonts-dir", outDir.absolutePath)
+            val fileName = uri.lastPathSegment?.substringAfterLast('/')
+                ?.takeIf { it.endsWith(".ttf", true) || it.endsWith(".otf", true) }
+                ?: "imported_${System.currentTimeMillis()}.ttf"
+            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
+            controller.mpvEngine?.mpv?.importSubtitleFont(fileName, bytes)
+                ?.onFailure { FaserfLogger.w(TAG, "Font import rejected: $fileName", it) }
         }.onFailure { FaserfLogger.w(TAG, "Font import failed", it) }
     }
 
@@ -372,6 +374,13 @@ class CinemaPlayerActivity : ComponentActivity() {
             }
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isTvMode && !isInPictureInPictureMode && ::controller.isInitialized) {
+            controller.stopLiveOnBackground()
+        }
     }
 
     override fun onDestroy() {

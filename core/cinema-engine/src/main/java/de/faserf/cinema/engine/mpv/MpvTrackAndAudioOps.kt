@@ -69,6 +69,10 @@ internal class MpvTrackAndAudioOps(
     fun setAudioNormalization(player: MpvPlayer, enabled: Boolean) {
         audioState = audioState.copy(normalization = enabled)
         applyAudioFilters(player)
+        if (enabled && audioState.passthrough) {
+            player.setProperty("audio-spdif", "")
+            audioState = audioState.copy(passthrough = false)
+        }
         events?.onAudioState(audioState)
     }
 
@@ -79,7 +83,13 @@ internal class MpvTrackAndAudioOps(
 
     fun setAudioChannels(player: MpvPlayer, channels: AudioChannels, downmix: Downmix) {
         player.setProperty("audio-channels", channels.mpvValue)
-        audioState = audioState.copy(channels = channels, downmix = downmix)
+        val disablePassthrough = channels == AudioChannels.STEREO && audioState.passthrough
+        if (disablePassthrough) player.setProperty("audio-spdif", "")
+        audioState = audioState.copy(
+            channels = channels,
+            downmix = downmix,
+            passthrough = if (disablePassthrough) false else audioState.passthrough,
+        )
         events?.onAudioState(audioState)
     }
 
@@ -88,10 +98,16 @@ internal class MpvTrackAndAudioOps(
         codecs: List<String>,
         observer: MpvPropertyObserver,
     ) {
-        val value = codecs.filter(String::isNotBlank).joinToString(",")
+        val allowed = isPassthroughAllowed(
+            requested = codecs.any(String::isNotBlank),
+            normalization = audioState.normalization,
+            channels = audioState.channels,
+        )
+        val effective = if (allowed) codecs.filter(String::isNotBlank) else emptyList()
+        val value = effective.joinToString(",")
         player.setProperty("audio-spdif", value)
         val active = value.isNotEmpty()
-        audioState = audioState.copy(passthrough = active, passthroughCodecs = codecs)
+        audioState = audioState.copy(passthrough = active, passthroughCodecs = effective)
         observer.update { it.copy(audioPassthrough = active) }
         events?.onAudioState(audioState)
     }
@@ -129,7 +145,7 @@ internal class MpvTrackAndAudioOps(
         val video = state.video
         val gamma = if (video?.dynamicRange == DynamicRange.HLG) "hlg" else "pq"
         val isHdr = video?.dynamicRange != null && video.dynamicRange != DynamicRange.SDR
-        voController.updateToneMappingReason(if (isHdr) gamma else null, video?.dolbyVisionProfile != null)
+        voController.updateToneMappingReason(if (isHdr) gamma else null, video?.dolbyVisionProfile != null, state.hwdec)
         voController.applyVoTarget(player, video?.codec, state.hwdec)
     }
 
@@ -142,6 +158,10 @@ internal class MpvTrackAndAudioOps(
     }
 
     companion object {
+        /** Mutual exclusion: bitstreaming cannot run alongside PCM loudness normalization or stereo downmix. */
+        fun isPassthroughAllowed(requested: Boolean, normalization: Boolean, channels: AudioChannels): Boolean =
+            requested && !normalization && channels != AudioChannels.STEREO
+
         /** Builds the ffmpeg lavfi audio filter graph for center-channel boost and loudness normalization. */
         fun buildAudioFilterGraph(normalization: Boolean, centerChannelBoostDb: Double): String {
             val filters = buildList {
@@ -217,6 +237,14 @@ internal class MpvTrackAndAudioOps(
             val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else null
             startup.putAll(osdPlaneOptions(soc, Build.HARDWARE.orEmpty(), Build.MANUFACTURER.orEmpty(), options.tv))
             startup["volume-max"] = options.volumeMax.toString()
+            if (isPassthroughAllowed(options.audioPassthrough, options.audioNormalization, options.audioChannels) &&
+                !activeUserConfig.overrides("audio-spdif")
+            ) {
+                val codecs = runCatching { supportedPassthroughCodecs(appContext) }.getOrDefault(emptyList())
+                if (codecs.isNotEmpty()) {
+                    startup["audio-spdif"] = codecs.joinToString(",")
+                }
+            }
 
             val subFontsDir = resolveActiveSubFontsDir(options.subtitleFonts, userSubtitleFontStore)
             if (subFontsDir != null) {

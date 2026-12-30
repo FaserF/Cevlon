@@ -2,13 +2,14 @@ package de.faserf.cinema.engine.mpv
 
 import android.content.Context
 import android.os.Build
+import com.edde746.mpv.GlCapabilities
 import com.edde746.mpv.GpuVoPolicy
 import com.edde746.mpv.MediaCodecQuery
 import com.edde746.mpv.MpvPlayer
 
 /**
  * Controls video output (`mediacodec` plane vs `gpu` / `gpu-next`), HDR-to-SDR tone mapping,
- * Dolby Vision Profile 5/7/8 routing, and user/ambient shader chains.
+ * Dolby Vision Profile 5/7/8 routing, cheap GL render tier, SW decode fallback, and shaders.
  */
 internal class MpvVoController(
     private val context: Context,
@@ -19,16 +20,27 @@ internal class MpvVoController(
 ) {
     private val reasons = linkedSetOf<String>()
     private var hdrOutput: Boolean = true
+    private var hdrSeen: Boolean = false
+    private var ambientOverrodeKeepAspect: Boolean = false
+    private var cheapRenderApplied: Boolean = false
     private var dolbyVisionConversion: DolbyVisionConversion = DolbyVisionConversion.AUTO
     private var userShaders: List<String> = emptyList()
     private var ambientShader: String? = null
     private var activeVo: String? = null
     private var dvCandidates: List<GpuVoPolicy.DvDecoderCandidate> = emptyList()
     private var bigOceanAv1: Boolean = false
+    private var hardwareAvcHigh10: Boolean = true
+    private var hardwareHevcMain10: Boolean = true
+    private var hardwareAv1: Boolean = true
+    private var textureNorm16: Boolean = true
 
     fun initializeCapabilities() {
         dvCandidates = runCatching { MediaCodecQuery.dvDecoderCandidates }.getOrDefault(emptyList())
         bigOceanAv1 = runCatching { MediaCodecQuery.bigOceanAv1 }.getOrDefault(false)
+        hardwareAvcHigh10 = runCatching { MediaCodecQuery.hardwareAvcHigh10 }.getOrDefault(true)
+        hardwareHevcMain10 = runCatching { MediaCodecQuery.hardwareHevcMain10 }.getOrDefault(true)
+        hardwareAv1 = runCatching { MediaCodecQuery.hardwareAv1 }.getOrDefault(true)
+        textureNorm16 = runCatching { GlCapabilities.textureNorm16 }.getOrDefault(true)
     }
 
     fun isHdrOutputEnabled(): Boolean = hdrOutput
@@ -54,17 +66,46 @@ internal class MpvVoController(
     }
 
     fun resetForNewFile() {
+        hdrSeen = false
         reasons.remove(GpuVoPolicy.REASON_FORMAT_REJECTED)
         reasons.remove(GpuVoPolicy.REASON_SW_DECODE)
         reasons.remove(GpuVoPolicy.REASON_CODEC_SW_DECODE)
         reasons.remove(GpuVoPolicy.REASON_HDR_ASPECTS)
         reasons.remove(GpuVoPolicy.REASON_TONE_MAP)
         reasons.remove(GpuVoPolicy.REASON_DV_RESHAPE)
+        reasons.remove(GpuVoPolicy.REASON_HW_DECODE_FAILURE)
         updateShaderReason()
     }
 
     fun markFormatRejected() {
         reasons += GpuVoPolicy.REASON_FORMAT_REJECTED
+    }
+
+    fun markHardwareDecodeFailure(player: MpvPlayer) {
+        reasons += GpuVoPolicy.REASON_HW_DECODE_FAILURE
+        if (!userConfig.overrides("hwdec")) {
+            player.setProperty("hwdec", "no")
+        }
+        log.w(TAG, "Hardware decode stalled/failed; falling back to software decode")
+    }
+
+    fun applyPreOpenCodecRouting(player: MpvPlayer, codec: String?, codecProfile: String?) {
+        val needsSw = GpuVoPolicy.needsSoftwareDecode(
+            codec = codec,
+            codecProfile = codecProfile,
+            hardwareHigh10 = hardwareAvcHigh10,
+            hardwareHevcMain10 = hardwareHevcMain10,
+            hardwareAv1 = hardwareAv1,
+        )
+        if (needsSw) {
+            reasons += GpuVoPolicy.REASON_CODEC_SW_DECODE
+            if (!userConfig.overrides("hwdec")) {
+                player.setProperty("hwdec", "no")
+            }
+            log.i(TAG, "Pre-routing $codec ($codecProfile) to software decode")
+        } else {
+            reasons.remove(GpuVoPolicy.REASON_CODEC_SW_DECODE)
+        }
     }
 
     fun applyShaderChain(player: MpvPlayer) {
@@ -74,8 +115,14 @@ internal class MpvVoController(
             ambientShader?.let(::add)
         }
         player.setProperty("glsl-shaders", combined.joinToString(":"))
-        if (ambientShader != null) {
-            player.setProperty("keepaspect", "no")
+        if (!userConfig.overrides("keepaspect")) {
+            if (ambientShader != null) {
+                player.setProperty("keepaspect", "no")
+                ambientOverrodeKeepAspect = true
+            } else if (ambientOverrodeKeepAspect) {
+                player.setProperty("keepaspect", "yes")
+                ambientOverrodeKeepAspect = false
+            }
         }
     }
 
@@ -83,6 +130,7 @@ internal class MpvVoController(
         player: MpvPlayer,
         doviProfile: Int?,
         engineDecoderOptions: MutableMap<String, String>,
+        hwdecCurrent: String? = null,
     ) {
         val displaySupportsDv = DisplayHdr.supportsDolbyVision(context)
         val routing = GpuVoPolicy.dvRouting(
@@ -101,14 +149,23 @@ internal class MpvVoController(
         engineDecoderOptions["dv_p7_mode"] = dvOptions.p7Mode
         player.setProperty(MpvUserConfig.DECODER_OPTIONS, userConfig.decoderOptions(engineDecoderOptions))
 
-        if (GpuVoPolicy.needsDvReshaping(doviProfile, routing.conversionMode, nativeP5, softwareDecode = false)) {
+        val swNeedsReshape = GpuVoPolicy.softwareDecodeNeedsDvReshaping(doviProfile, routing.conversionMode, hwdecCurrent)
+        val needsSw = GpuVoPolicy.needsSoftwareRender(hwdecCurrent)
+        if (swNeedsReshape || GpuVoPolicy.needsDvReshaping(doviProfile, routing.conversionMode, nativeP5, softwareDecode = needsSw)) {
             reasons += GpuVoPolicy.REASON_DV_RESHAPE
         } else {
             reasons.remove(GpuVoPolicy.REASON_DV_RESHAPE)
         }
     }
 
-    fun updateToneMappingReason(gamma: String?, dolbyVisionDecoder: Boolean) {
+    fun updateToneMappingReason(gamma: String?, dolbyVisionDecoder: Boolean, hwdecCurrent: String? = null) {
+        if (GpuVoPolicy.isHdrTransfer(gamma)) hdrSeen = true
+        if (GpuVoPolicy.hardwareDroppedHdr(hdrSeen, gamma, hwdecCurrent)) {
+            reasons += GpuVoPolicy.REASON_HDR_ASPECTS
+            if (!userConfig.overrides("hwdec")) {
+                log.w(TAG, "Hardware decoder dropped HDR metadata (gamma=$gamma); flagging GL fallback")
+            }
+        }
         val displayTypes = DisplayHdr.hdrTypes(context)
         val needsMap = GpuVoPolicy.needsToneMapping(
             gamma = gamma,
@@ -133,12 +190,27 @@ internal class MpvVoController(
         try {
             player.setProperty("vo", target)
             activeVo = target
+            applyCheapRenderTierIfNeeded(player, glVoActive = target == "gpu" || target == "gpu-next")
             log.i(TAG, "Switched video output to '$target' (reasons=$reasons)")
         } finally {
             if (parked && savedVid != null && savedVid != "no") {
                 player.setProperty("vid", savedVid)
             }
         }
+    }
+
+    private fun applyCheapRenderTierIfNeeded(player: MpvPlayer, glVoActive: Boolean) {
+        if (cheapRenderApplied || !GpuVoPolicy.needsCheapRenderTier(glVoActive, textureNorm16)) return
+        GpuVoPolicy.CHEAP_RENDER_OPTIONS.forEach { (key, value) ->
+            if (!userConfig.overrides(key)) {
+                val current = runCatching { player.getString(key) }.getOrNull()
+                if (current == null || GpuVoPolicy.isDefaultRenderOption(key, current)) {
+                    player.setProperty(key, value)
+                }
+            }
+        }
+        cheapRenderApplied = true
+        log.i(TAG, "Applied cheap GLES render tier (no GL_EXT_texture_norm16)")
     }
 
     fun surfaceHints(): SurfaceHints = SurfaceHints(sdr = !hdrOutput)

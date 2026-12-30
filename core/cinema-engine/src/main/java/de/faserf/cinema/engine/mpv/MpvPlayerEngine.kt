@@ -32,6 +32,7 @@ class MpvPlayerEngine(
     private val loadIdCounter = AtomicLong(0L)
     private val holdTokenCounter = AtomicLong(0L)
     private val decoderHolds = DecoderHoldGate()
+    private val decodeStallMonitor = MpvDecodeStallMonitor()
     private val trackAudioOps = MpvTrackAndAudioOps(options.events)
     private val voController = MpvVoController(
         context = appContext,
@@ -65,15 +66,32 @@ class MpvPlayerEngine(
     private val observer = MpvPropertyObserver(
         onStateChanged = { state ->
             surfaceController.onStateChanged(state, heldForDisplay)
+            val cacheSec = state.cacheEndSeconds?.let { end -> (end - state.positionSeconds).coerceAtLeast(0.0) }
+            when (decodeStallMonitor.evaluate(state, cacheSec)) {
+                com.edde746.mpv.GpuVoPolicy.DecodeStall.SOFTWARE -> {
+                    decodeStallMonitor.markSoftwareFallbackUsed()
+                    submit("stall-sw") { p ->
+                        voController.markHardwareDecodeFailure(p)
+                        voController.applyVoTarget(p, state.video?.codec, "no")
+                    }
+                }
+                com.edde746.mpv.GpuVoPolicy.DecodeStall.FAIL -> {
+                    log.w(TAG, "Decode stalled after SW fallback on load=${state.loadId}")
+                    options.events?.onDecodeStallFail()
+                }
+                com.edde746.mpv.GpuVoPolicy.DecodeStall.NONE -> Unit
+            }
             listener?.onState(state)
         },
         onFileOpened = { loadId -> options.events?.onFileOpened(loadId) },
         onFirstFrame = { options.events?.onPlaying() },
         onVideoParamsChanged = { gamma, doviProfile ->
             submit("vo-policy") { p ->
-                voController.applyDolbyVisionDecoderOptions(p, doviProfile, engineDecoderOptions)
-                voController.updateToneMappingReason(gamma, dolbyVisionDecoder = doviProfile != null)
-                voController.applyVoTarget(p, currentCodec = state().video?.codec, currentHwdec = state().hwdec)
+                val cur = state()
+                voController.applyPreOpenCodecRouting(p, cur.video?.codec, cur.video?.codecProfile)
+                voController.applyDolbyVisionDecoderOptions(p, doviProfile, engineDecoderOptions, cur.hwdec)
+                voController.updateToneMappingReason(gamma, dolbyVisionDecoder = doviProfile != null, hwdecCurrent = cur.hwdec)
+                voController.applyVoTarget(p, currentCodec = cur.video?.codec, currentHwdec = cur.hwdec)
             }
         },
         onFormatRejected = {
@@ -98,6 +116,7 @@ class MpvPlayerEngine(
         onLogMessage = { prefix, level, redactedText ->
             if (level.equals("Error", ignoreCase = true) || level.equals("Fatal", ignoreCase = true)) {
                 log.w(TAG, "mpv[$prefix]: $redactedText")
+                options.events?.onLogError(prefix, redactedText)
             }
         },
     )
