@@ -23,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +39,7 @@ import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.refreshLocalAudio
 import de.faserf.mediahub.controller.refreshRadioTop
+import de.faserf.mediahub.controller.searchCatalog
 import de.faserf.mediahub.controller.toPlaybackTrack
 import de.faserf.mediahub.ui.MusicCollectionDetail
 
@@ -88,6 +91,12 @@ fun PhoneLibraryTab(
         )
     }
 
+    var sectionFilter by remember { mutableStateOf("all") }
+    val showPlaylists = sectionFilter == "all" || sectionFilter == "playlists"
+    val showLiked = sectionFilter == "all" || sectionFilter == "liked"
+    val showAlbums = sectionFilter == "all" || sectionFilter == "albums"
+    val showLocal = sectionFilter == "all" || sectionFilter == "local"
+
     LazyColumn(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -105,34 +114,42 @@ fun PhoneLibraryTab(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    "Playlists (${ui.directPlaylists.size}) • Liked (${likedTracks.size}) • Albums ($albumCountLabel) • Local (${localTracks.size})",
-                    color = M3ExpressiveTokens.OnSurfaceSubtle,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
+                de.faserf.designsystem.components.FaserfScrollableChipBar(
+                    horizontalPadding = 0.dp,
+                    verticalPadding = 2.dp,
+                    spacing = 6.dp,
                     modifier = Modifier.weight(1f),
-                )
+                ) {
+                    item("lib_all") { de.faserf.designsystem.components.FaserfSingleLineFilterChip("All", sectionFilter == "all", { sectionFilter = "all" }) }
+                    item("lib_pl") { de.faserf.designsystem.components.FaserfSingleLineFilterChip("Playlists (${ui.directPlaylists.size})", sectionFilter == "playlists", { sectionFilter = "playlists" }) }
+                    item("lib_lk") { de.faserf.designsystem.components.FaserfSingleLineFilterChip("Liked (${likedTracks.size})", sectionFilter == "liked", { sectionFilter = "liked" }) }
+                    item("lib_al") { de.faserf.designsystem.components.FaserfSingleLineFilterChip("Albums ($albumCountLabel)", sectionFilter == "albums", { sectionFilter = "albums" }) }
+                    item("lib_lc") { de.faserf.designsystem.components.FaserfSingleLineFilterChip("Local (${localTracks.size})", sectionFilter == "local", { sectionFilter = "local" }) }
+                }
                 if (onCreatePlaylistClick != null) {
                     Text(
-                        "+ New Playlist",
+                        "+ New",
                         color = M3ExpressiveTokens.AccentPrimary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier
                             .clip(RoundedCornerShape(999.dp))
                             .clickable(onClick = onCreatePlaylistClick)
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
                     )
                 }
             }
         }
-        if (ui.directPlaylists.isNotEmpty()) {
+        if (showPlaylists && ui.directPlaylists.isNotEmpty()) {
             items(ui.directPlaylists.distinctBy { "${it.provider}:${it.id}" }, key = { "dpl:${it.provider}:${it.id}" }) { pl ->
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .clickable {
+                            controller.searchCatalog(pl.title, ui.activeProviderFilter)
+                        }
                         .padding(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -145,7 +162,7 @@ fun PhoneLibraryTab(
                 }
             }
         }
-        if (!hasAudioPerm) {
+        if (showLocal && !hasAudioPerm) {
             item {
                 Row(
                     Modifier
@@ -173,35 +190,7 @@ fun PhoneLibraryTab(
                 }
             }
         }
-        if (!hasAudioPerm) {
-            item {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { permLauncher.launch(audioPerm) }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        "Grant local audio permission to browse device music",
-                        color = FaserfDarkColors.Text,
-                        fontSize = 12.sp,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        "Allow",
-                        color = M3ExpressiveTokens.AccentPrimary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 10.dp),
-                    )
-                }
-            }
-        }
-        if (visibleAlbums.isNotEmpty()) {
+        if (showAlbums && visibleAlbums.isNotEmpty()) {
             items(visibleAlbums.distinctBy { it.id }, key = { "alb:${it.id}" }) { alb ->
                 Row(
                     Modifier
@@ -235,7 +224,7 @@ fun PhoneLibraryTab(
                 }
             }
         }
-        items(likedTracks, key = { "lk:${it.id}" }) { t ->
+        if (showLiked) items(likedTracks.distinctBy { it.id }, key = { "lk:${it.id}" }) { t ->
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -252,7 +241,7 @@ fun PhoneLibraryTab(
                 Icon(Icons.Default.PlayArrow, "Play", tint = FaserfDarkColors.Ok)
             }
         }
-        items(localTracks.distinctBy { it.id }, key = { "loc:${it.id}" }) { loc ->
+        if (showLocal) items(localTracks.distinctBy { it.id }, key = { "loc:${it.id}" }) { loc ->
             Row(
                 Modifier
                     .fillMaxWidth()
