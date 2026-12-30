@@ -94,6 +94,7 @@ class FleetUpdateOrchestrator(
             morpheSource = morpheSource,
             storeSource = storeSource,
             isTvDevice = isTvDevice,
+            http = http,
         )
     }
 

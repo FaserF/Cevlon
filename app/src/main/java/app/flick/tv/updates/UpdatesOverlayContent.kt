@@ -82,8 +82,25 @@ internal fun UpdatesOverlayContent(
     var settingsTick by remember { mutableIntStateOf(0) }
     var showMeteredDialog by remember { mutableStateOf(false) }
     var showAddSourceDialog by remember { mutableStateOf(false) }
+    var pendingUninstallRetryItem by remember { mutableStateOf<ManagedUpdateItem?>(null) }
+    var awaitingUninstallItem by remember { mutableStateOf<ManagedUpdateItem?>(null) }
     var localNetNeeded by remember { mutableStateOf(LocalNetworkGuard.needsPermission(context)) }
     var notifGranted by remember { mutableStateOf(UpdateNotificationPermissionHelper.isGranted(context)) }
+
+    val uninstallLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {
+        val target = awaitingUninstallItem
+        awaitingUninstallItem = null
+        if (target != null && target.packageName.isNotBlank()) {
+            val stillInstalled = runCatching {
+                context.packageManager.getPackageInfo(target.packageName, 0)
+            }.isSuccess
+            if (!stillInstalled) {
+                scope.launch { fleet.runUpdate(target, backup = fleet.haOptionsProvider().backupBeforeUpdate) }
+            }
+        }
+    }
 
     val localNetLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -214,7 +231,11 @@ internal fun UpdatesOverlayContent(
         onCancel = { updateController?.cancel() },
         onUpdateItem = { row ->
             val managed = row.payload as? ManagedUpdateItem ?: return@UnifiedUpdateCenter
-            scope.launch { fleet.runUpdate(managed, backup = fleet.haOptionsProvider().backupBeforeUpdate) }
+            if (managed.phase == de.faserf.updater.InstallPhase.FAILED && managed.error.startsWith("[signature]") && managed.packageName.isNotBlank()) {
+                pendingUninstallRetryItem = managed
+            } else {
+                scope.launch { fleet.runUpdate(managed, backup = fleet.haOptionsProvider().backupBeforeUpdate) }
+            }
         },
         onUpdateAllItems = { rows ->
             val targets = rows.mapNotNull { it.payload as? ManagedUpdateItem }
@@ -326,6 +347,44 @@ internal fun UpdatesOverlayContent(
         },
         onOpenReleasesPage = { openDocsUrl(FaserfGithubLinks.releasesUrl(ecoCfg.launcherRepo)) },
     )
+
+    pendingUninstallRetryItem?.let { mismatchItem ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingUninstallRetryItem = null },
+            title = {
+                androidx.compose.material3.Text(
+                    if (isGerman) "Signaturschlüssel stimmt nicht überein" else "Signing key mismatch",
+                )
+            },
+            text = {
+                androidx.compose.material3.Text(
+                    if (isGerman) {
+                        "${mismatchItem.title} (${mismatchItem.packageName}) ist mit einem anderen Schlüssel signiert. Vorhandene App deinstallieren und Update erneut installieren?"
+                    } else {
+                        "${mismatchItem.title} (${mismatchItem.packageName}) is signed with a different key. Uninstall the existing app and retry installing?"
+                    },
+                )
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = {
+                    pendingUninstallRetryItem = null
+                    awaitingUninstallItem = mismatchItem
+                    uninstallLauncher.launch(
+                        Intent(Intent.ACTION_DELETE, Uri.parse("package:${mismatchItem.packageName}")),
+                    )
+                }) {
+                    androidx.compose.material3.Text(
+                        if (isGerman) "Deinstallieren & erneut versuchen" else "Uninstall & retry",
+                    )
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { pendingUninstallRetryItem = null }) {
+                    androidx.compose.material3.Text(if (isGerman) "Abbrechen" else "Cancel")
+                }
+            },
+        )
+    }
 
     if (showMeteredDialog) {
         OtaMeteredConfirmDialog(

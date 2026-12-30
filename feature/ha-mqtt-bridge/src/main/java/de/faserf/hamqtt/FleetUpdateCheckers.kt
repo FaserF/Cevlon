@@ -26,6 +26,7 @@ import de.faserf.updater.UpdateRepository
 import de.faserf.updater.UpdateTargetKind
 import de.faserf.updater.VersionPrecedence
 import kotlinx.coroutines.CancellationException
+import okhttp3.OkHttpClient
 
 /**
  * Source-specific update check runners for GitHub, Forgejo, Hybrid Store, Morphe Portal,
@@ -39,6 +40,7 @@ internal class FleetUpdateCheckers(
     private val morpheSource: MorphePortalSource,
     private val storeSource: HybridStoreSource,
     private val isTvDevice: Boolean,
+    private val http: OkHttpClient? = null,
 ) {
     private fun appVersion(): String = runCatching {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "0.0.0"
@@ -115,12 +117,13 @@ internal class FleetUpdateCheckers(
                         releaseUrl = res.target.htmlUrl,
                     )
                 }
-                val chosen = AssetSelector.selectAssetForDevice(
+                val selected = AssetSelector.selectAssetForDevice(
                     res.target,
                     isTv = isTvDevice,
                     supportedAbis = Build.SUPPORTED_ABIS?.toList().orEmpty(),
                     assetHint = spec.assetHint,
                 )
+                val chosen = RemoteApkAbiInspector.refineUntaggedAsset(http, res.target, selected, Build.SUPPORTED_ABIS?.toList().orEmpty())
                 base.copy(
                     latestVersion = latestTag,
                     hasUpdate = chosen.asset != null,
