@@ -62,13 +62,18 @@ class ServerHandoffClient(
             return
         }
         val base = baseUrl()
-        if (base.isBlank() || !connected.compareAndSet(false, true)) return
+        val authToken = token()
+        val now = System.currentTimeMillis()
+        if (authToken != lastBackoffToken) {
+            lastBackoffToken = authToken
+            authBackoffUntilMs = 0L
+        }
+        if (base.isBlank() || authToken.isBlank() || now < authBackoffUntilMs || !connected.compareAndSet(false, true)) return
         val wsUrl = base.replaceFirst("https://", "wss://").replaceFirst("http://", "ws://") + "/api/ws/playback"
-        val req = Request.Builder().url(wsUrl).apply {
-            if (token().isNotBlank()) header("Authorization", "Bearer ${token()}")
-        }.build()
+        val req = Request.Builder().url(wsUrl).header("Authorization", "Bearer $authToken").build()
         socket = wsHttp.newWebSocket(req, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                authBackoffUntilMs = 0L
                 sendRegister(webSocket)
             }
 
@@ -84,6 +89,10 @@ class ServerHandoffClient(
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
                 connected.set(false)
                 socket = null
+                if (response?.code == 401 || response?.code == 403) {
+                    authBackoffUntilMs = System.currentTimeMillis() + 5 * 60_000L
+                    lastBackoffToken = authToken
+                }
                 FaserfLogger.d(TAG, "Playback WS closed: ${t.message}")
             }
         })

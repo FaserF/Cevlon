@@ -311,12 +311,25 @@ object CevlonDndCoordinator {
         }
     }
 
+    @Volatile private var hubAuthBackoffUntilMs: Long = 0L
+    @Volatile private var lastBackoffToken: String = ""
+
     private fun syncFromHub() {
         val base = hubBaseUrl() ?: return
+        val tok = configStore?.current?.hermesToken.orEmpty().trim()
+        val now = System.currentTimeMillis()
+        if (tok != lastBackoffToken) { lastBackoffToken = tok; hubAuthBackoffUntilMs = 0L }
+        if (tok.isBlank() || now < hubAuthBackoffUntilMs) return
         val req = Request.Builder().url("$base/api/dnd/status?device_id=${deviceId()}").applyAuth().get().build()
         runCatching {
             http.newCall(req).execute().use { resp ->
+                if (resp.code == 401 || resp.code == 403) {
+                    hubAuthBackoffUntilMs = System.currentTimeMillis() + 5 * 60_000L
+                    lastBackoffToken = tok
+                    return
+                }
                 if (!resp.isSuccessful) return
+                hubAuthBackoffUntilMs = 0L
                 val obj = JSONObject(resp.body?.string().orEmpty())
                 val remoteSeq = obj.optLong("seq", 0L)
                 if (remoteSeq < seq) return

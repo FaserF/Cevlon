@@ -122,13 +122,13 @@ class MCPHubClient:
                     self._search_neg_logged = False
                     return tools
             status, data = (mcp_status, mcp_data)
-            if mcp_status in (404, 405):
+            if mcp_status in (400, 404, 405):
                 status, data = await self._post(f"{self.base_url}/api/tools/search", headers, payload)
                 if status == 200 and isinstance(data, dict):
                     self._search_neg_cache_until = 0.0
                     self._search_neg_logged = False
                     return data.get("tools", [])
-            if status in (401, 403, 404):
+            if status in (400, 401, 403, 404):
                 self._search_neg_cache_until = time.monotonic() + 300.0
                 if not self._search_neg_logged:
                     self._search_neg_logged = True

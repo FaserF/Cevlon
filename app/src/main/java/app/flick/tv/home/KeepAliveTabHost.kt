@@ -108,11 +108,7 @@ fun KeepAliveTabHost(
 internal fun shouldEvictInactiveTabs(trimLevel: Int): Boolean =
     trimLevel >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE
 
-private fun computeMaxKeepAliveTabs(context: Context): Int {
-    val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
-    val isLowRam = am?.isLowRamDevice == true
-    val uiMode = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
-    val isTv = uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
-    val isArm32Only = Build.SUPPORTED_ABIS.orEmpty().none { it.contains("64") }
-    return if (isLowRam || (isTv && isArm32Only)) 1 else 2
-}
+private fun computeMaxKeepAliveTabs(context: Context): Int =
+    app.flick.tv.platform.PerformanceModePolicy.recommendedKeepAliveTabs(
+        app.flick.tv.platform.PerformanceModeStore.isLowEndEffective(context),
+    )

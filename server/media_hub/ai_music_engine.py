@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import time
 from typing import Any
 
 from server.common.log_utils import format_exception_detail
@@ -140,11 +141,19 @@ def score_and_blend_tracks(
     return out[:safe_limit]
 
 
+_OMNIROUTE_FAIL_UNTIL = 0.0
+_OMNIROUTE_COOLDOWN_S = 300.0
+
+
 async def _call_omniroute_json(cfg: dict[str, Any], system_prompt: str, user_prompt: str) -> dict[str, Any] | None:
+    global _OMNIROUTE_FAIL_UNTIL
     url = normalize_omniroute_base_url(str(cfg.get("omniroute_url") or ""))
     model = str(cfg.get("omniroute_model") or DEFAULT_OMNIROUTE_MODEL).strip() or DEFAULT_OMNIROUTE_MODEL
     api_key = str(cfg.get("omniroute_api_key") or "").strip()
     if not url:
+        return None
+    now = time.monotonic()
+    if now < _OMNIROUTE_FAIL_UNTIL:
         return None
     try:
         parsed = await omniroute_chat_json(
@@ -161,9 +170,11 @@ async def _call_omniroute_json(cfg: dict[str, Any], system_prompt: str, user_pro
             cache=MUSIC_RECS_CACHE,
             cache_ttl_seconds=DEFAULT_CACHE_TTL_S,
         )
+        _OMNIROUTE_FAIL_UNTIL = 0.0
         return parsed if isinstance(parsed, dict) else None
     except Exception as exc:
-        _LOGGER.warning("OmniRoute request failed, using offline fallback: %s", format_exception_detail(exc))
+        _OMNIROUTE_FAIL_UNTIL = now + _OMNIROUTE_COOLDOWN_S
+        _LOGGER.info("OmniRoute unavailable (%s); using offline fallback for %ss", format_exception_detail(exc), int(_OMNIROUTE_COOLDOWN_S))
         return None
 
 

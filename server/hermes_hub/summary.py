@@ -107,15 +107,29 @@ def _digest(act: dict) -> str:
     return "\n".join(lines)
 
 
+_LLM_FAIL_UNTIL = 0.0
+_LLM_FAIL_DETAIL = ""
+_LLM_COOLDOWN_S = 300.0
+
+
 async def _refresh_summary_cache() -> dict:
+    global _LLM_FAIL_UNTIL, _LLM_FAIL_DETAIL
     act = await collect_activity()
     digest = _digest(act)
-    try:
-        text = await asyncio.wait_for(upstream.llm(SUMMARY_MODEL, SYSTEM, digest), timeout=8.0)
-    except Exception as exc:
-        detail = format_exception_detail(exc)
-        log.warning("summary LLM failed: %s", detail)
-        text = f"⚠️ Summary not available ({detail}).\n\n```\n{digest[:1500]}\n```"
+    now = time.monotonic()
+    if now < _LLM_FAIL_UNTIL:
+        text = f"⚠️ Summary not available ({_LLM_FAIL_DETAIL or 'LLM cooldown'}).\n\n```\n{digest[:1500]}\n```"
+    else:
+        try:
+            text = await asyncio.wait_for(upstream.llm(SUMMARY_MODEL, SYSTEM, digest), timeout=8.0)
+            _LLM_FAIL_UNTIL = 0.0
+            _LLM_FAIL_DETAIL = ""
+        except Exception as exc:
+            detail = format_exception_detail(exc)
+            _LLM_FAIL_UNTIL = now + _LLM_COOLDOWN_S
+            _LLM_FAIL_DETAIL = detail
+            log.info("summary LLM unavailable (%s); using digest fallback for %ss", detail, int(_LLM_COOLDOWN_S))
+            text = f"⚠️ Summary not available ({detail}).\n\n```\n{digest[:1500]}\n```"
     bad = [c for c in act["containers"] if str(c.get("state")).lower() != "running"]
     cached = {
         "summary": text,

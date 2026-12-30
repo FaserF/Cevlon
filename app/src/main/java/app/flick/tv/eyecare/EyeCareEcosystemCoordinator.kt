@@ -427,11 +427,13 @@ class EyeCareEcosystemCoordinator(
         return resp ?: JSONObject().put("ok", false).put("queued_offline", true)
     }
 
+    private var enrichmentAuthBackoffUntilMs: Long = 0L
     private suspend fun syncEnrichmentFromHub(weekday: Int, hour: Int) {
-        val obj = ecosystem.hermesDomainClient.getLauncherEnrichment(if (isTv) "tv" else "phone", weekday, hour) ?: return
-        val profile = LauncherEnrichmentProfile.fromJson(obj)
-        applyEnrichment(profile)
-        prefs.edit().putString(KEY_ENRICHMENT, profile.toJson().toString()).apply()
+        val tok = ecosystem.configStore.current.hermesToken.trim()
+        if (tok.isBlank() || System.currentTimeMillis() < enrichmentAuthBackoffUntilMs) return
+        val obj = ecosystem.hermesDomainClient.getLauncherEnrichment(if (isTv) "tv" else "phone", weekday, hour) ?: run { enrichmentAuthBackoffUntilMs = System.currentTimeMillis() + 300_000L; return }
+        enrichmentAuthBackoffUntilMs = 0L; val profile = LauncherEnrichmentProfile.fromJson(obj)
+        applyEnrichment(profile); prefs.edit().putString(KEY_ENRICHMENT, profile.toJson().toString()).apply()
     }
 
     private fun applyEnrichment(profile: LauncherEnrichmentProfile) {

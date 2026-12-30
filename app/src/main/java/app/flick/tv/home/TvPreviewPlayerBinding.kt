@@ -92,17 +92,18 @@ fun rememberTvInlinePreviewCoordinator(isTv: Boolean): TvInlinePreviewCoordinato
     val ecoCfg by remember(context) { EcosystemConfigStore.get(context).state }.collectAsStateWithLifecycle()
     val tier = LocalFaserfGlassTier.current
     val reducedMotion = rememberIsReducedMotion()
+    val lowEndPerf = remember(context) { app.flick.tv.platform.PerformanceModeStore.isLowEndEffective(context) }
     val powerSaveMode = remember(context) {
         (context.getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
     }
-    val config = remember(isTv, ecoCfg.tvInlinePreviewEnabled, ecoCfg.tvInlinePreviewDwellMode, ecoCfg.tvInlinePreviewMaxHeight, reducedMotion, powerSaveMode, tier) {
+    val config = remember(isTv, ecoCfg.tvInlinePreviewEnabled, ecoCfg.tvInlinePreviewDwellMode, ecoCfg.tvInlinePreviewMaxHeight, reducedMotion, lowEndPerf, powerSaveMode, tier) {
         TvInlinePreviewConfig(
             isTv = isTv,
-            enabled = ecoCfg.tvInlinePreviewEnabled,
+            enabled = ecoCfg.tvInlinePreviewEnabled && !lowEndPerf,
             dwellMode = TvPreviewDwellMode.fromWire(ecoCfg.tvInlinePreviewDwellMode),
             maxHeight = ecoCfg.tvInlinePreviewMaxHeight.coerceIn(360, 1080),
-            reducedMotion = reducedMotion,
-            lowPowerOrOledGuard = powerSaveMode || tier == FaserfGlassTier.OLED_ZERO_BLUR,
+            reducedMotion = reducedMotion || lowEndPerf,
+            lowPowerOrOledGuard = powerSaveMode || lowEndPerf || tier == FaserfGlassTier.OLED_ZERO_BLUR,
         )
     }
     val coordinator = remember(scope) { TvInlinePreviewCoordinator(scope = scope, initialConfig = config) }

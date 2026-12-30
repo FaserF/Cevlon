@@ -52,6 +52,10 @@ import kotlin.system.exitProcess
  * - Otherwise launches the native DirectComposition window with Win32 DWM chrome + FFM System Tray.
  */
 fun main(args: Array<String>) {
+    // Silence verbose JmDNS packet hex/query DEBUG/TRACE logs (floods HA add-on & desktop logs).
+    for (name in listOf("javax.jmdns", "javax.jmdns.impl")) {
+        java.util.logging.Logger.getLogger(name).level = java.util.logging.Level.WARNING
+    }
     val cli = try {
         Cli.parse(args)
     } catch (e: Cli.Error) {

@@ -47,10 +47,43 @@ internal fun buildDefaultLauncherGuardGroup(
         "$sensorRuleCount sensor rule(s) active ($shakeRuleCount shake) · ${AutomationSensorMonitor.lastTriggeredSummary()}"
     }
 
+    val perfMode = app.flick.tv.platform.PerformanceModeStore.load(context)
+    val lowEndActive = app.flick.tv.platform.PerformanceModeStore.isLowEndEffective(context)
     return SettingsCardGroup(
         id = "default_launcher_guard",
         title = "Default Launcher & Update Protection",
         entries = listOf(
+            SettingsEntry.SingleChoice(
+                id = "hardware_performance_mode",
+                title = "Hardware Performance Mode",
+                summary = if (lowEndActive) {
+                    "Active: Low-End mode (no blur, reduced motion, no previews, lean RAM cache)"
+                } else {
+                    "Standard visuals active (${perfMode.label})"
+                },
+                iconKey = "speed",
+                iconTint = if (lowEndActive) SettingsTone.TEAL else SettingsTone.PRIMARY,
+                selectedId = perfMode.wireValue,
+                visibleOn = visibleOn,
+                keywords = listOf("performance", "low", "ram", "lite", "old", "slow", "fast", "animation"),
+                options = app.flick.tv.platform.PerformanceMode.entries.map { m ->
+                    de.faserf.settingsui.SettingsChoiceOption(
+                        id = m.wireValue,
+                        label = m.label,
+                        subtitle = when (m) {
+                            app.flick.tv.platform.PerformanceMode.AUTO -> "Auto-enable on <= 2.5 GB RAM or 32-bit TVs"
+                            app.flick.tv.platform.PerformanceMode.PERFORMANCE -> "Force fastest UI & lowest memory usage"
+                            app.flick.tv.platform.PerformanceMode.STANDARD -> "Full animations, glass & previews"
+                        },
+                    )
+                },
+                onSelect = { id ->
+                    app.flick.tv.platform.PerformanceModeStore.setMode(
+                        context,
+                        app.flick.tv.platform.PerformanceMode.fromWire(id),
+                    )
+                },
+            ),
             SettingsEntry.Action(
                 id = "set_default_home_launcher",
                 title = "Set as Default Home Launcher",

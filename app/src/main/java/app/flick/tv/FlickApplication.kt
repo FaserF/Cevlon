@@ -43,10 +43,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
     val trimMemoryEvents: SharedFlow<Int> = _trimMemoryEvents.asSharedFlow()
 
     val isLowRamDevice: Boolean by lazy {
-        val am = getSystemService(ActivityManager::class.java)
-        val info = ActivityManager.MemoryInfo()
-        am?.getMemoryInfo(info)
-        am?.isLowRamDevice == true || (info.totalMem in 1L..3_500_000_000L)
+        app.flick.tv.platform.PerformanceModeStore.isLowEndEffective(this)
     }
 
     override fun onCreate() {
@@ -330,10 +327,10 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
             .respectCacheHeaders(false)
             .allowRgb565(true)
             .crossfade(false)
-            .bitmapFactoryMaxParallelism(if (lowRam) 2 else 4)
+            .bitmapFactoryMaxParallelism(app.flick.tv.platform.PerformanceModePolicy.recommendedCoilParallelism(lowRam))
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(if (lowRam) 0.10 else 0.22)
+                    .maxSizePercent(app.flick.tv.platform.PerformanceModePolicy.recommendedCoilCachePercent(lowRam))
                     .build()
             }
             .diskCache {

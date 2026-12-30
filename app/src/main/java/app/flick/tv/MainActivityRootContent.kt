@@ -126,15 +126,22 @@ internal fun MainActivityRootContent(
         val scaledDensity = remember(baseDensity, effectiveTextScale) {
             Density(baseDensity.density, baseDensity.fontScale * effectiveTextScale)
         }
-        val detectedGlassTier = if (isPhoneDevice) {
-            rememberAdaptiveGlassTier()
-        } else {
-            remember(activity, ecoCfg.oledBlackoutEnabled) {
+        val perfMode by app.flick.tv.platform.PerformanceModeStore.mode.collectAsStateWithLifecycle()
+        val lowEndPerf = remember(activity, perfMode) {
+            app.flick.tv.platform.PerformanceModeStore.isLowEndEffective(activity)
+        }
+        val detectedGlassTier = when {
+            lowEndPerf -> de.faserf.designsystem.tv.TvGraphicsCapabilityTier.TIER_1_STICK_60FPS.toGlassTier()
+            isPhoneDevice -> rememberAdaptiveGlassTier()
+            else -> remember(activity, ecoCfg.oledBlackoutEnabled) {
                 de.faserf.designsystem.tv.detectTvGraphicsTier(activity, isOledMode = ecoCfg.oledBlackoutEnabled).toGlassTier()
             }
         }
         var activeGlassTier by remember(detectedGlassTier) { mutableStateOf(detectedGlassTier) }
-        val resolvedTvTier = remember(activeGlassTier) { de.faserf.designsystem.tv.TvGraphicsCapabilityTier.fromGlassTier(activeGlassTier) }
+        val resolvedTvTier = remember(activeGlassTier, lowEndPerf) {
+            if (lowEndPerf) de.faserf.designsystem.tv.TvGraphicsCapabilityTier.TIER_1_STICK_60FPS
+            else de.faserf.designsystem.tv.TvGraphicsCapabilityTier.fromGlassTier(activeGlassTier)
+        }
         val frameGovernor = remember(detectedGlassTier) { FrameTimeGovernor(initialTier = detectedGlassTier) }
         val morphOrigins = remember { MorphOriginRegistry() }
         val reducedMotion = rememberIsReducedMotion()
@@ -158,7 +165,8 @@ internal fun MainActivityRootContent(
             LocalFaserfGlassTier provides activeGlassTier,
             de.faserf.designsystem.shell.LocalFaserfAutoHideBottomBarEnabled provides ecoCfg.autoHideBottomBarEnabled,
             de.faserf.designsystem.tv.LocalFaserfTvGraphicsTier provides resolvedTvTier,
-            LocalFaserfSpatialDepthMode provides SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode), de.faserf.designsystem.motion.LocalFaserfMotionMode provides de.faserf.tokens.FaserfMotionMode.fromWire(ecoCfg.motionMode),
+            LocalFaserfSpatialDepthMode provides if (lowEndPerf) SpatialDepthMode.OFF else SpatialDepthMode.fromWire(ecoCfg.spatialDepthMode),
+            de.faserf.designsystem.motion.LocalFaserfMotionMode provides if (lowEndPerf) de.faserf.tokens.FaserfMotionMode.REDUCED else de.faserf.tokens.FaserfMotionMode.fromWire(ecoCfg.motionMode),
             LocalMorphOriginRegistry provides morphOrigins,
         ) {
             FaserfSkeletonClockProvider {
