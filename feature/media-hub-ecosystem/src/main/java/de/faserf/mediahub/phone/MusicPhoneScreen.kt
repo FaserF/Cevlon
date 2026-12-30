@@ -257,14 +257,14 @@ fun MusicPhoneScreen(
                 isSyncing = ui.isLoadingCatalog,
                 actions = {
                     if (configStore != null) {
-                        IconButton(onClick = { val next = !showAccountsSheet; closeSidePanels(); showAccountsSheet = next }) {
+                        IconButton(modifier = Modifier.size(38.dp), onClick = { val next = !showAccountsSheet; closeSidePanels(); showAccountsSheet = next }) {
                             Icon(Icons.Rounded.Key, stringResource(R.string.mediahub_accounts), tint = if (showAccountsSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                         }
                     }
-                    IconButton(onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
+                    IconButton(modifier = Modifier.size(38.dp), onClick = { val next = !showQueueSheet; closeSidePanels(); showQueueSheet = next }) {
                         Icon(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.mediahub_queue), tint = if (showQueueSheet) musicAccent else MaterialTheme.colorScheme.onSurface)
                     }
-                    IconButton(onClick = { showCastPicker = true }) {
+                    IconButton(modifier = Modifier.size(38.dp), onClick = { showCastPicker = true }) {
                         Icon(Icons.Rounded.Cast, stringResource(R.string.mediahub_cast_queue), tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },

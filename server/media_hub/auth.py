@@ -245,13 +245,32 @@ class AuthManager:
                 addon_api_token = self.api_token_file.read_text(encoding="utf-8").strip()
             except OSError:
                 addon_api_token = ""
-        if addon_api_token:
+        internal_tokens = [
+            t
+            for t in (
+                addon_api_token,
+                os.environ.get("CEVLON_MCP_TOKEN", "").strip(),
+                os.environ.get("CEVLON_VIRTUAL_ANDROID_TOKEN", "").strip(),
+                os.environ.get("MCP_TOKEN_MEDIA_HUB", "").strip(),
+                os.environ.get("MCP_TOKEN_SMARTHOME_LAUNCHER", "").strip(),
+            )
+            if t
+        ]
+        if internal_tokens:
             qp = getattr(request, "query_params", None)
             query_tok = (qp.get("token", "") if qp is not None else "").strip()
             candidate = x_auth_tok or bearer_tok or query_tok
-            if candidate and hmac.compare_digest(candidate, addon_api_token):
+            if candidate and any(
+                hmac.compare_digest(candidate, tok) for tok in internal_tokens
+            ):
+                owner_uid = (
+                    os.environ.get("PRIMARY_OWNER_ID", "").strip()
+                    or os.environ.get("ALLOWED_USER_ID", "").split(",")[0].strip()
+                    or os.environ.get("TELEGRAM_ALLOWED_USER_ID", "").split(",")[0].strip()
+                    or "owner"
+                )
                 return AuthPrincipal(
-                    user_id="owner",
+                    user_id=owner_uid,
                     role="owner",
                     display_name="Home Assistant API",
                     via_ingress=True,

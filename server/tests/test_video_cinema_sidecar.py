@@ -376,7 +376,7 @@ def test_ytdlp_feed_curated_and_subscriptions_rss_bridge() -> None:
             items = asyncio.run(fetch_feed_ytdlp(kind, "DE", 10))
             assert len(items) == 1 and items[0]["video_id"] == "abcdefghijk"
     assert all("ytsearch" not in t for t in targets_seen)
-    assert all("youtube.com/feed/trending" in t for t in targets_seen)
+    assert all("youtube.com/playlist" in t for t in targets_seen)
 
     atom_xml = """<?xml version="1.0" encoding="UTF-8"?>
     <feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
