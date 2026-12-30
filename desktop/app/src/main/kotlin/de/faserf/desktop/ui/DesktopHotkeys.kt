@@ -17,11 +17,23 @@ import de.faserf.desktop.state.DesktopHotkeyConfig
  */
 fun formatKeyCombo(event: KeyEvent): String? {
     if (event.type != KeyEventType.KeyDown) return null
-    val keyName = keyToName(event.key) ?: return null
+    val cp = event.nativeKeyEvent.let { native ->
+        // Windows/Linux AltGr synthesizes CTRL+ALT for punctuation like '[' and ']' on DE/Nordic keyboards.
+        if (native is java.awt.event.KeyEvent && native.keyChar != java.awt.event.KeyEvent.CHAR_UNDEFINED) {
+            native.keyChar
+        } else null
+    }
+    val isAltGr = event.isCtrlPressed && event.isAltPressed && (cp == '[' || cp == ']' || cp == '{' || cp == '}')
+    if (isAltGr && (cp == '{' || cp == '}')) return null
+    val keyName = when {
+        cp == '[' -> "LEFT_BRACKET"
+        cp == ']' -> "RIGHT_BRACKET"
+        else -> keyToName(event.key)
+    } ?: return null
     return buildString {
-        if (event.isCtrlPressed) append("CTRL+")
-        if (event.isAltPressed) append("ALT+")
-        if (event.isShiftPressed) append("SHIFT+")
+        if (!isAltGr && event.isCtrlPressed) append("CTRL+")
+        if (!isAltGr && event.isAltPressed) append("ALT+")
+        if (event.isShiftPressed && cp != '[' && cp != ']') append("SHIFT+")
         append(keyName)
     }
 }

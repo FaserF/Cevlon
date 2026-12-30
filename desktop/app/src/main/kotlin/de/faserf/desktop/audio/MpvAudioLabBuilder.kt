@@ -125,15 +125,20 @@ object MpvAudioLabBuilder {
             }
         }
         if (cfg.vocalSuppress) {
-            parts += "pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0"
+            // Bass-preserving Mid/Side karaoke: keep <180 Hz intact while cancelling centered mid-high vocals.
+            parts += "asplit=2[k_lo][k_hi];[k_lo]lowpass=f=180[k_bass];[k_hi]highpass=f=180,pan=stereo|c0=0.5*c0-0.5*c1|c1=0.5*c1-0.5*c0[k_side];[k_bass][k_side]amix=inputs=2:normalize=0"
         } else if (cfg.monoFold) {
             parts += "pan=mono|c0=0.5*c0+0.5*c1"
         } else if (cfg.surroundDownmix) {
             parts += "pan=stereo|c0=0.707*c0+0.5*c2+0.5*c4|c1=0.707*c1+0.5*c2+0.5*c5"
         }
         if (cfg.reverbWet >= 0.05f) {
-            val decay = (cfg.reverbWet.coerceIn(0.05f, 0.8f) * 0.7f)
-            parts += String.format(Locale.US, "aecho=0.8:0.88:45:%.2f", decay)
+            val tap1 = (cfg.reverbWet.coerceIn(0.05f, 0.8f) * 0.45f)
+            val tap2 = tap1 * 0.7f
+            val tap3 = tap1 * 0.45f
+            val decaySum = (tap1 + tap2 + tap3).coerceAtMost(0.80f)
+            val outGain = (0.95f / (1.0f + decaySum)).coerceIn(0.45f, 0.88f)
+            parts += String.format(Locale.US, "aecho=0.8:%.2f:45|78|118:%.2f|%.2f|%.2f", outGain, tap1, tap2, tap3)
         }
         if (cfg.compressorEnabled || cfg.adaptiveDrcEnabled) {
             parts += "acompressor=threshold=-16dB:ratio=2.5:attack=10:release=120"

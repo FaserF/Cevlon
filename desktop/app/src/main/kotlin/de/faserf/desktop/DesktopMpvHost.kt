@@ -332,7 +332,14 @@ class DesktopMpvHost(
     }
 
     override fun setAudioPassthrough(enabled: Boolean) {
-        val codecs = if (enabled) "ac3,eac3,dts,dts-hd,truehd" else ""
+        val codecs = if (!enabled) {
+            ""
+        } else if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
+            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync()
+            probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd"
+        } else {
+            "ac3,eac3,dts,dts-hd,truehd"
+        }
         setProperty("audio-spdif", codecs)
     }
 
@@ -344,6 +351,11 @@ class DesktopMpvHost(
         attachedHwnd = 0L
         audioOnlyMode = false
         lib.mpv_terminate_destroy(ctx)
+    }
+
+    fun runCommand(args: List<String>) {
+        if (args.isEmpty()) return
+        command(Array(args.size + 1) { i -> if (i < args.size) args[i] else null })
     }
 
     private fun command(args: Array<String?>) {

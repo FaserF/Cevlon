@@ -99,6 +99,7 @@ fun DesktopShell(
             val styleState by DesktopWallpaperStyleStore.state.collectAsState()
             var sidebarExpanded by remember { mutableStateOf(true) }
             var showSetupWizard by remember { mutableStateOf(false) }
+            var showImmersiveMusic by remember { mutableStateOf(false) }
             var showShortcutsModal by remember { mutableStateOf(false) }
             var setupDismissed by remember { mutableStateOf(false) }
             var autoCollapsed by remember { mutableStateOf(false) }
@@ -108,6 +109,9 @@ fun DesktopShell(
             var navigatingHistory by remember { mutableStateOf(false) }
             val musicCtl = controller.musicController
             val musicState by musicCtl.state.collectAsState()
+            LaunchedEffect(musicState.currentTrack == null) {
+                if (musicState.currentTrack == null) showImmersiveMusic = false
+            }
 
             DesktopGamepadHandler(
                 scope = scope,
@@ -349,7 +353,7 @@ fun DesktopShell(
                             de.faserf.desktop.ui.music.DesktopMusicMiniBar(
                                 music = musicCtl,
                                 onOpenAudioLab = { musicCtl.setAudioLabOpen(!musicState.audioLabOpen) },
-                                onExpand = { controller.navigate(DesktopRoute.MUSIC) },
+                                onExpand = { showImmersiveMusic = true },
                             )
                             if (musicState.audioLabOpen) {
                                 de.faserf.desktop.ui.music.DesktopAudioLabPanel(
@@ -383,6 +387,14 @@ fun DesktopShell(
                         playback = playback,
                         controller = controller,
                         onToggleFullscreen = onToggleFullscreen,
+                    )
+                }
+
+                if (showImmersiveMusic && musicState.currentTrack != null) {
+                    de.faserf.desktop.ui.music.DesktopImmersiveMusicOverlay(
+                        music = musicCtl,
+                        onOpenAudioLab = { musicCtl.setAudioLabOpen(!musicState.audioLabOpen) },
+                        onDismiss = { showImmersiveMusic = false },
                     )
                 }
 
@@ -447,19 +459,10 @@ fun DesktopShell(
                 }
 
                 remoteAgentState.pendingApprovals.firstOrNull()?.let { req ->
-                    RemoteApprovalDialog(
-                        request = req,
-                        onApprove = { remoteAgentCallbacks.onApprovePending(req.id) },
-                        onDeny = { remoteAgentCallbacks.onDenyPending(req.id) },
-                    )
+                    RemoteApprovalDialog(req, { remoteAgentCallbacks.onApprovePending(req.id) }, { remoteAgentCallbacks.onDenyPending(req.id) })
                 }
-
                 pairingPrompt?.let { prompt ->
-                    DesktopExternalPairingDialog(
-                        prompt = prompt,
-                        onSubmit = { controller.universalHandoff.submitExternalPairing(it) },
-                        onDismiss = controller.universalHandoff::dismissPairingPrompt,
-                    )
+                    DesktopExternalPairingDialog(prompt, { controller.universalHandoff.submitExternalPairing(it) }, controller.universalHandoff::dismissPairingPrompt)
                 }
 
                 pendingPair?.let { req ->

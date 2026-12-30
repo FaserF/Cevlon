@@ -45,11 +45,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -88,10 +95,21 @@ fun DesktopPlayerOverlay(
     val videoState by controller.videoController.state.collectAsState()
     var showControlsSheet by remember { mutableStateOf(false) }
     var scrubbingSec by remember { mutableStateOf<Double?>(null) }
+    var transform by remember(playback.title) { mutableStateOf(VideoTransformState()) }
+    var chromeVisible by remember { mutableStateOf(true) }
+    var lastActivityMs by remember { mutableLongStateOf(System.nanoTime() / 1_000_000L) }
+    val clickArbiter = remember { ClickArbiter() }
+    val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(playback.pipMode) {
         runCatching { focusRequester.requestFocus() }
+    }
+    LaunchedEffect(lastActivityMs, playback.paused, showControlsSheet, scrubbingSec) {
+        chromeVisible = true
+        if (playback.paused || showControlsSheet || scrubbingSec != null || playback.pipMode) return@LaunchedEffect
+        delay(4_000L)
+        chromeVisible = false
     }
 
     val containerModifier = if (playback.pipMode) {
@@ -120,7 +138,18 @@ fun DesktopPlayerOverlay(
             modifier = playerBoxModifier
                 .focusRequester(focusRequester)
                 .focusable()
+                .pointerInput(playback.pipMode) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            if (ev.type == PointerEventType.Move || ev.type == PointerEventType.Press) {
+                                lastActivityMs = System.nanoTime() / 1_000_000L
+                            }
+                        }
+                    }
+                }
                 .onPreviewKeyEvent { event ->
+                    lastActivityMs = System.nanoTime() / 1_000_000L
                     val combo = formatKeyCombo(event) ?: return@onPreviewKeyEvent false
                     if (!isPreviewPhaseHotkey(combo)) return@onPreviewKeyEvent false
                     val action = resolvePlayerOverlayAction(combo, appState.preferences.hotkeys) ?: return@onPreviewKeyEvent false
@@ -133,6 +162,29 @@ fun DesktopPlayerOverlay(
                     dispatchPlayerKeyAction(action, playback, controller, onToggleFullscreen)
                 },
         ) {
+            val videoTapModifier = Modifier.fillMaxSize().pointerInput(playback.pipMode) {
+                awaitPointerEventScope {
+                    while (true) {
+                        val ev = awaitPointerEvent()
+                        val freshPrimary = ev.type == PointerEventType.Press &&
+                            ev.buttons.isPrimaryPressed &&
+                            ev.changes.any { it.pressed && !it.previousPressed }
+                        if (freshPrimary && !playback.pipMode) {
+                            val now = System.nanoTime() / 1_000_000L
+                            lastActivityMs = now
+                            if (clickArbiter.registerClick(now)) {
+                                onToggleFullscreen()
+                            } else {
+                                scope.launch {
+                                    delay(270L)
+                                    if (clickArbiter.consumePending(now)) controller.togglePause()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Box(modifier = videoTapModifier) {
             val dcompHost = LocalDirectCompositionHost.current
             val parentHwnd = LocalDirectCompositionNativeHandle.current
             val isWindowsHost = remember { System.getProperty("os.name").orEmpty().startsWith("Windows", ignoreCase = true) }
@@ -171,9 +223,10 @@ fun DesktopPlayerOverlay(
                     }
                 }
             }
+            }
 
-            // Top chrome bar
-            Row(
+            // Top chrome bar (removed from composition when hidden so controls aren't hit-testable/focusable)
+            if (chromeVisible) Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
@@ -196,6 +249,30 @@ fun DesktopPlayerOverlay(
                             AssistChip(onClick = controller::toggleHdrOutput, label = { Text(if (playback.hdrActive) tr("desk_player_hdr_auto") else tr("desk_player_sdr")) })
                             AssistChip(onClick = controller::toggleAudioPassthrough, label = { Text(if (playback.passthroughActive) tr("desk_player_wasapi") else tr("desk_player_pcm")) })
                             AssistChip(onClick = { showControlsSheet = !showControlsSheet }, label = { Text("${playback.qualityPreset.uppercase(Locale.US)} · ${"%.2fx".format(Locale.US, playback.speed)}") })
+                            AssistChip(
+                                onClick = {
+                                    val next = transform.nextZoom()
+                                    transform = next
+                                    next.toMpvProperties().forEach { (k, v) -> controller.mpvHost.setProperty(k, v) }
+                                },
+                                label = { Text("${transform.zoom}x") },
+                            )
+                            AssistChip(
+                                onClick = {
+                                    val next = transform.rotateNext()
+                                    transform = next
+                                    next.toMpvProperties().forEach { (k, v) -> controller.mpvHost.setProperty(k, v) }
+                                },
+                                label = { Text("${transform.rotationDeg}°") },
+                            )
+                            AssistChip(
+                                onClick = {
+                                    val next = transform.toggleFlip()
+                                    transform = next
+                                    controller.mpvHost.runCommand(next.hflipCommand())
+                                },
+                                label = { Text(if (transform.flipHorizontal) "Flipped" else "Flip") },
+                            )
                         }
                     }
                 }
@@ -282,7 +359,12 @@ fun DesktopPlayerOverlay(
             }
 
             // Bottom transport & scrubber bar
-            GlassCard(modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(12.dp)) {
+            if (chromeVisible) GlassCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .padding(12.dp),
+            ) {
                 Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     val duration = playback.durationSeconds.coerceAtLeast(1.0)
                     val shownPos = scrubbingSec ?: playback.positionSeconds
@@ -292,6 +374,32 @@ fun DesktopPlayerOverlay(
                             Text("Preview ${formatVideoTimestamp(shownPos)}", color = DesktopColors.Accent, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                             if (!previewFrame.isNullOrBlank()) {
                                 Text(tr("desk_ui_storyboard_ready"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                    val sbMarkers = remember(videoState.activeVideo?.sponsorSegments, duration) {
+                        mapSponsorSegmentsToBar(
+                            videoState.activeVideo?.sponsorSegments.orEmpty().map { Triple(it.startSec, it.endSec, it.category) },
+                            duration,
+                        )
+                    }
+                    if (sbMarkers.isNotEmpty()) {
+                        val sbAccent = DesktopColors.Accent
+                        val sbOutro = DesktopColors.AccentSecondary
+                        val sbWarn = DesktopColors.Warning
+                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
+                            drawRect(Color.White.copy(alpha = 0.14f))
+                            sbMarkers.forEach { m ->
+                                val color = when (m.category.lowercase()) {
+                                    "intro" -> sbAccent
+                                    "outro" -> sbOutro
+                                    else -> sbWarn
+                                }
+                                drawRect(
+                                    color = color,
+                                    topLeft = androidx.compose.ui.geometry.Offset(size.width * m.startRatio, 0f),
+                                    size = androidx.compose.ui.geometry.Size(size.width * (m.endRatio - m.startRatio).coerceAtLeast(0.01f), size.height),
+                                )
                             }
                         }
                     }
