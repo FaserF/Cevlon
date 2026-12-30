@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.hamqtt
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.util.concurrent.ConcurrentHashMap
 
 /** Captured hardware button metadata emitted by the Live Button Recorder. */
@@ -40,6 +43,17 @@ class ButtonMapperEngine {
     @Volatile
     private var liveRecorderCallback: ((CapturedKeyEvent) -> Unit)? = null
 
+    @Volatile
+    var lastSeenKeyEvent: CapturedKeyEvent? = null
+        private set
+
+    @Volatile
+    var lastInterceptSummary: String = ""
+        private set
+
+    private val _diagnosticsTick = MutableStateFlow(0L)
+    val diagnosticsTick: StateFlow<Long> = _diagnosticsTick.asStateFlow()
+
     val isRecording: Boolean get() = liveRecorderCallback != null
 
     fun startRecording(onCaptured: (CapturedKeyEvent) -> Unit) {
@@ -68,6 +82,10 @@ class ButtonMapperEngine {
         deviceName: String = "",
     ): KeyEventDecision {
         val sig = "${keyCode}_$scanCode"
+        if (isDown && repeatCount == 0 && (isRecording || config.enabled)) {
+            lastSeenKeyEvent = CapturedKeyEvent(keyCode = keyCode, scanCode = scanCode, deviceName = deviceName)
+            _diagnosticsTick.value = _diagnosticsTick.value + 1L
+        }
         if (isDown && repeatCount == 0) {
             liveRecorderCallback?.let { cb ->
                 liveRecorderCallback = null
@@ -172,6 +190,8 @@ class ButtonMapperEngine {
         } ?: return null
 
         lastOemInterceptMs[pkg] = nowMs
+        lastInterceptSummary = "App $pkg -> ${match.label}"
+        _diagnosticsTick.value = _diagnosticsTick.value + 1L
         return match
     }
 

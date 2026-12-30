@@ -145,4 +145,55 @@ class ButtonMapperEngineTest {
         val netflix = rules.first { it.id == "tcl_netflix" }
         assertEquals(false, netflix.action.launchTargets.contains("package:com.netflix.ninja"))
     }
+
+    @Test
+    fun tclPrimeRuleMapsToPrimeModWithoutSelfLoop() {
+        val engine = ButtonMapperEngine()
+        val rules = ButtonMapperPresets.tclSmartTvProRules()
+        val cfg = ButtonMapperConfig(enabled = true, rules = rules)
+        val matched = engine.onWindowPackageChanged(cfg, "com.amazon.amazonvideo.livingroom", 3_000L, tvCtx)
+        assertNotNull(matched)
+        assertEquals("tcl_prime", matched?.id)
+        assertEquals(listOf("package:com.amazon.amazonvideo.livingroom.mod"), matched?.action?.launchTargets)
+        assertEquals(false, matched?.action?.launchTargets?.contains("package:com.amazon.amazonvideo.livingroom"))
+    }
+
+    @Test
+    fun mergePresetRulesPreservesOtherPresetsAndCustomRules() {
+        val customRule = ButtonRule(
+            id = "custom_183_0",
+            label = "Custom -> Cinema",
+            trigger = ButtonTrigger(keyCode = 183),
+            action = ButtonAction(launchTargets = listOf("virtual:cinema")),
+        )
+        val existing = ButtonMapperPresets.mx3AirMouseRules() + customRule
+        val merged = ButtonMapperStore.mergePresetRules(existing, ButtonMapperPresets.tclSmartTvProRules())
+        assertEquals(true, merged.any { it.id == "mx3_ch_up_burst" })
+        assertEquals(true, merged.any { it.id == "custom_183_0" })
+        assertEquals(true, merged.any { it.id == "tcl_prime" })
+        assertEquals(true, merged.any { it.id == "tcl_netflix" })
+
+        val updatedNetflix = ButtonMapperPresets.tclSmartTvProRules().map {
+            if (it.id == "tcl_netflix") it.copy(label = "Updated Netflix") else it
+        }
+        val mergedAgain = ButtonMapperStore.mergePresetRules(merged, updatedNetflix)
+        assertEquals(merged.size, mergedAgain.size)
+        assertEquals("Updated Netflix", mergedAgain.first { it.id == "tcl_netflix" }.label)
+    }
+
+    @Test
+    fun engineRecordsLastSeenKeyEventAndInterceptSummary() {
+        val engine = ButtonMapperEngine()
+        val cfg = ButtonMapperConfig(enabled = true, rules = ButtonMapperPresets.tclSmartTvProRules())
+        assertNull(engine.lastSeenKeyEvent)
+        assertEquals("", engine.lastInterceptSummary)
+
+        engine.handleKeyEvent(cfg, keyCode = 183, scanCode = 42, isDown = true, repeatCount = 0, nowMs = 100L, ctx = tvCtx, deviceName = "TCL_RC902V_U1")
+        assertEquals(183, engine.lastSeenKeyEvent?.keyCode)
+        assertEquals(42, engine.lastSeenKeyEvent?.scanCode)
+        assertEquals("TCL_RC902V_U1", engine.lastSeenKeyEvent?.deviceName)
+
+        engine.onWindowPackageChanged(cfg, "com.amazon.amazonvideo.livingroom", 1_000L, tvCtx)
+        assertEquals(true, engine.lastInterceptSummary.contains("com.amazon.amazonvideo.livingroom"))
+    }
 }

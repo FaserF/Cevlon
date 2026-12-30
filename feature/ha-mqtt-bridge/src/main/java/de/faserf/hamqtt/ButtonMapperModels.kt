@@ -2,6 +2,9 @@
 package de.faserf.hamqtt
 
 import android.content.Context
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -184,6 +187,9 @@ object ButtonMapperStore {
     @Volatile
     private var cachedConfig: ButtonMapperConfig? = null
 
+    private val _revision = MutableStateFlow(0L)
+    val revision: StateFlow<Long> = _revision.asStateFlow()
+
     fun load(context: Context): ButtonMapperConfig {
         cachedConfig?.let { return it }
         val raw = context.applicationContext
@@ -199,6 +205,12 @@ object ButtonMapperStore {
             .edit()
             .putString(KEY_CONFIG_JSON, config.toJson().toString())
             .apply()
+        _revision.value = _revision.value + 1L
+    }
+
+    fun invalidateCache() {
+        cachedConfig = null
+        _revision.value = _revision.value + 1L
     }
 
     fun setEnabled(context: Context, enabled: Boolean): ButtonMapperConfig {
@@ -207,13 +219,53 @@ object ButtonMapperStore {
         return next
     }
 
-    fun applyPreset(context: Context, presetId: String, enable: Boolean = true): ButtonMapperConfig {
-        val rules = when (presetId.lowercase()) {
+    fun upsertRule(context: Context, rule: ButtonRule): ButtonMapperConfig {
+        val current = load(context)
+        val updated = if (current.rules.any { it.id == rule.id }) {
+            current.rules.map { if (it.id == rule.id) rule else it }
+        } else {
+            current.rules + rule
+        }
+        val next = current.copy(rules = updated)
+        save(context, next)
+        return next
+    }
+
+    fun deleteRule(context: Context, ruleId: String): ButtonMapperConfig {
+        val current = load(context)
+        val next = current.copy(rules = current.rules.filterNot { it.id == ruleId })
+        save(context, next)
+        return next
+    }
+
+    /** Merges preset rules into [existing], updating matching IDs in place and preserving other rules. */
+    fun mergePresetRules(existing: List<ButtonRule>, preset: List<ButtonRule>): List<ButtonRule> {
+        if (preset.isEmpty()) return existing
+        val presetById = preset.associateBy { it.id }
+        val updatedExisting = existing.map { presetById[it.id] ?: it }
+        val existingIds = existing.mapTo(mutableSetOf()) { it.id }
+        val appended = preset.filterNot { it.id in existingIds }
+        return updatedExisting + appended
+    }
+
+    fun applyPreset(
+        context: Context,
+        presetId: String,
+        enable: Boolean = true,
+        merge: Boolean = true,
+    ): ButtonMapperConfig {
+        val normalized = presetId.lowercase()
+        if (normalized == "clear" || normalized == "none") {
+            val cleared = ButtonMapperConfig(enabled = false, rules = emptyList())
+            save(context, cleared)
+            return cleared
+        }
+        val presetRules = when (normalized) {
             "tcl_smart_tv_pro", "tcl" -> ButtonMapperPresets.tclSmartTvProRules()
             "mx3_air_mouse", "mx3" -> ButtonMapperPresets.mx3AirMouseRules()
-            "clear", "none" -> emptyList()
-            else -> load(context).rules
+            else -> return load(context).also { if (enable != it.enabled) save(context, it.copy(enabled = enable)) }
         }
+        val rules = if (merge) mergePresetRules(load(context).rules, presetRules) else presetRules
         val next = ButtonMapperConfig(enabled = enable && rules.isNotEmpty(), rules = rules)
         save(context, next)
         return next
@@ -230,6 +282,16 @@ object ButtonMapperPresets {
             action = ButtonAction(
                 kind = ButtonActionKind.LAUNCH_CHAIN,
                 launchTargets = listOf("package:com.netflix.ninja.clone", "virtual:cinema"),
+            ),
+            constraint = ButtonConstraint(deviceFilter = ButtonDeviceFilter.TV),
+        ),
+        ButtonRule(
+            id = "tcl_prime",
+            label = "Prime Video -> Prime Mod",
+            trigger = ButtonTrigger(oemInterceptPackage = "com.amazon.amazonvideo.livingroom"),
+            action = ButtonAction(
+                kind = ButtonActionKind.LAUNCH_CHAIN,
+                launchTargets = listOf("package:com.amazon.amazonvideo.livingroom.mod"),
             ),
             constraint = ButtonConstraint(deviceFilter = ButtonDeviceFilter.TV),
         ),

@@ -172,7 +172,10 @@ internal object UnifiedLauncherConfigSections {
 
     fun exportButtonMapper(context: Context): JSONObject? = exportPrefsSafe(context, PREFS_BUTTON_MAPPER)
 
-    fun importButtonMapper(context: Context, obj: JSONObject) = importPrefsSafe(context, PREFS_BUTTON_MAPPER, obj)
+    fun importButtonMapper(context: Context, obj: JSONObject) {
+        importPrefsSafe(context, PREFS_BUTTON_MAPPER, obj)
+        de.faserf.hamqtt.ButtonMapperStore.invalidateCache()
+    }
 
     fun exportPlugins(app: FlickApplication?): JSONObject {
         val ctrl = app?.ecosystem?.pluginStoreController

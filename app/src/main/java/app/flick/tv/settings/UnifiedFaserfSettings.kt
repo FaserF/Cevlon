@@ -202,10 +202,13 @@ fun UnifiedFaserfSettingsHost(
         resolvePluginsUpdatesBadgeCount(baseCount, eco?.pluginStoreController, trackedPluginSlugs)
     }
 
+    val buttonMapperRev by de.faserf.hamqtt.ButtonMapperStore.revision.collectAsState()
+    val buttonMapperDiagTick by de.faserf.hamqtt.LauncherAccessibilityService.buttonMapperEngine.diagnosticsTick.collectAsState()
+
     val schema = remember(
         context, cfg, phoneCfg, tuning, ambilightStatusText, isTv, cinemaSettings, castBoundPort,
         pairedCastPeers, updateState, liveOsStatus, newsletterPrefs, newsletterStatus, activeSoundscape,
-        deviceSwitcher, pendingUpdateCount,
+        deviceSwitcher, pendingUpdateCount, buttonMapperRev, buttonMapperDiagTick,
     ) {
         val exportCinemaJson = { UnifiedSettingsClipboardHelper.exportCinemaJson(context, clipboard, cinemaSettings, onMessage) }
         val importCinemaJson = { UnifiedSettingsClipboardHelper.importCinemaJson(context, clipboard, onUpdateCinemaSettings, onMessage) }
@@ -223,6 +226,7 @@ fun UnifiedFaserfSettingsHost(
             onOpenUpdates = onOpenUpdates,
             onOpenPrivateDns = { openSettingsChildOverlay(EcosystemOverlay.PrivateDns) },
             onOpenNotificationBlocker = { openSettingsChildOverlay(EcosystemOverlay.NotificationBlocker) },
+            onOpenNotificationChannels = { openSettingsChildOverlay(EcosystemOverlay.NotificationChannels) },
             onOpenTailscale = { openSettingsChildOverlay(EcosystemOverlay.Tailscale) },
             onOpenDbf = { openSettingsChildOverlay(EcosystemOverlay.DbfDepartures) },
             onOpenIssueReporter = { openSettingsChildOverlay(EcosystemOverlay.IssueReporter) },

@@ -11,6 +11,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Path
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.KeyEvent
@@ -108,7 +110,13 @@ class LauncherAccessibilityService : AccessibilityService() {
             ctx = ctx,
             deviceName = event.device?.name.orEmpty(),
         )
-        decision.matchedRule?.let { executeButtonAction(it.action) }
+        decision.matchedRule?.let { rule ->
+            FaserfLogger.i(
+                "ButtonMapper",
+                "Key matched key=${event.keyCode} scan=${event.scanCode} -> ${rule.label}",
+            )
+            ButtonMapperActionExecutor.execute(this, rule.action)
+        }
         return decision.consume
     }
 
@@ -133,65 +141,22 @@ class LauncherAccessibilityService : AccessibilityService() {
             nowMs = System.currentTimeMillis(),
             ctx = buildEvalContext(),
         ) ?: return false
+        lastInterceptedWindowPkg = ""
+        FaserfLogger.i("ButtonMapper", "OEM intercept pkg=$pkg -> ${matched.label}")
         if (pkg.contains("overlay", ignoreCase = true)) {
             performGlobalAction(GLOBAL_ACTION_BACK)
+            Handler(Looper.getMainLooper()).postDelayed(
+                { ButtonMapperActionExecutor.execute(this, matched.action) },
+                120L,
+            )
         } else {
-            performGlobalAction(GLOBAL_ACTION_HOME)
+            ButtonMapperActionExecutor.execute(this, matched.action)
         }
-        executeButtonAction(matched.action)
         return true
     }
 
-    private fun executeButtonAction(action: ButtonAction) {
-        when (action.kind) {
-            ButtonActionKind.LAUNCH_CHAIN -> {
-                val target = ButtonMapperEngine.resolveLaunchTarget(action.launchTargets) { pkg ->
-                    packageManager.getLaunchIntentForPackage(pkg) != null ||
-                        packageManager.getLeanbackLaunchIntentForPackage(pkg) != null
-                } ?: return
-                if (target.startsWith("virtual:")) {
-                    val overlayKey = target.removePrefix("virtual:")
-                    val deepLink = Intent(
-                        Intent.ACTION_VIEW,
-                        android.net.Uri.parse("faserf-app://$overlayKey"),
-                    ).apply {
-                        setPackage(packageName)
-                        addFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK or
-                                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-                        )
-                    }
-                    runCatching { startActivity(deepLink) }.onFailure { err ->
-                        FaserfLogger.w("ButtonMapper", "Failed to launch virtual target '$overlayKey': ${err.message}")
-                    }
-                } else if (target.startsWith("package:")) {
-                    val pkg = target.removePrefix("package:")
-                    buttonMapperEngine.allowPackageTemporarily(pkg, System.currentTimeMillis(), 15_000L)
-                    val launch = packageManager.getLeanbackLaunchIntentForPackage(pkg)
-                        ?: packageManager.getLaunchIntentForPackage(pkg)
-                    if (launch != null) {
-                        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        runCatching { startActivity(launch) }
-                    }
-                }
-            }
-            ButtonActionKind.SYSTEM_ACTION -> performGlobalKey(action.systemAction)
-            ButtonActionKind.CUSTOM_INTENT -> {
-                if (action.intentUri.isNotBlank()) {
-                    runCatching {
-                        val intent = Intent.parseUri(action.intentUri, Intent.URI_INTENT_SCHEME).apply {
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                        startActivity(intent)
-                    }
-                }
-            }
-            ButtonActionKind.HA_SERVICE,
-            ButtonActionKind.REMAP_KEY,
-            -> onButtonActionRequested?.invoke(action)
-        }
-    }
+    fun testButtonAction(action: ButtonAction): Boolean =
+        ButtonMapperActionExecutor.execute(this, action)
 
     private fun checkInputFocusState() {
         lastFocusCheckUptimeMs = SystemClock.uptimeMillis()
