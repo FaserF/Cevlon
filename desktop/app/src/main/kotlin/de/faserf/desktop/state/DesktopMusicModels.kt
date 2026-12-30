@@ -83,6 +83,9 @@ data class DesktopMusicUiState(
     val sleepTimerEndOfTrack: Boolean = false,
     val statsSummary: DesktopMusicStatsSummary = DesktopMusicStatsSummary(),
     val pendingOutbox: List<DesktopMusicOutboxOp> = emptyList(),
+    val amoledClassicLook: Boolean = false,
+    val statusMessage: String = "",
+    val prefetchedLyrics: List<DesktopLyricsLine> = emptyList(),
 ) {
     companion object {
         val AI_MOODS = listOf("Focus", "Chill", "Workout", "Late Night", "Party", "Acoustic")

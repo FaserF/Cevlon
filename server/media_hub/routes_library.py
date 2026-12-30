@@ -130,23 +130,50 @@ def build_library_router(state: Any, get_user: Any, get_admin: Any) -> APIRouter
     @router.get("/api/v1/library", dependencies=user_auth)
     async def get_library(
         section: str = "overview",
+        offset: int = 0,
+        limit: int = 200,
         principal: AuthPrincipal = Depends(get_user),
     ) -> dict[str, Any]:
+        safe_offset = max(0, int(offset))
+        safe_limit = max(1, min(2000, int(limit)))
         home_ext = await asyncio.to_thread(state.extensions.call_additive, "home", {}) if section == "home" else []
         shelves = await asyncio.to_thread(state.home_shelves) if section == "home" else []
         bridge_lib = (
-            None if principal.role == "guest" else await state.query_private_bridge("library", {"section": section})
+            None
+            if principal.role == "guest"
+            else await state.query_private_bridge("library", {"section": section, "offset": safe_offset, "limit": safe_limit})
         )
-        return {"section": section, "bridge": bridge_lib, "extensions": home_ext, "shelves": shelves}
+        raw_items: list[dict[str, Any]] = []
+        if isinstance(bridge_lib, dict):
+            raw_items = [x for x in (bridge_lib.get("items") or bridge_lib.get("tracks") or []) if isinstance(x, dict)]
+        elif isinstance(bridge_lib, list):
+            raw_items = [x for x in bridge_lib if isinstance(x, dict)]
+        if not raw_items and section == "liked":
+            likes_map = _load_user_likes_map(state)
+            raw_items = likes_map.get(principal.user_id, [])
+        total = len(raw_items)
+        page_items = raw_items[safe_offset : safe_offset + safe_limit]
+        return {
+            "section": section,
+            "bridge": bridge_lib,
+            "extensions": home_ext,
+            "shelves": shelves,
+            "items": page_items,
+            "total": total,
+            "offset": safe_offset,
+            "limit": safe_limit,
+            "has_more": (safe_offset + safe_limit) < total,
+        }
 
     @router.get("/api/v1/home", dependencies=user_auth)
     @router.get("/api/v1/library/home", dependencies=user_auth)
-    async def get_home_shelves() -> dict[str, Any]:
+    async def get_home_shelves(principal: AuthPrincipal = Depends(get_user)) -> dict[str, Any]:
         shelves = await asyncio.to_thread(state.home_shelves)
         if not shelves:
             await state.warm_extensions()
             shelves = await asyncio.to_thread(state.home_shelves)
         has_ncs_shelf = any(str(s.get("id") or "") == "default-ncs-test" for s in shelves)
+        guest_mode = principal.role == "guest" or not shelves
         if not has_ncs_shelf and len(shelves) < 2:
             shelves = [
                 {
@@ -159,6 +186,7 @@ def build_library_router(state: Any, get_user: Any, get_admin: Any) -> APIRouter
             ]
         return {
             "shelves": shelves,
+            "guest_mode": guest_mode,
             "ui_look": state.extensions.active_ui_look(),
         }
 

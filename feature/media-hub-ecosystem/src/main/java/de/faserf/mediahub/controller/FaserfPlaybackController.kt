@@ -118,8 +118,7 @@ class FaserfPlaybackController(
     private var tickerJob: Job? = null
     @Volatile internal var uiTickerForeground: Boolean = true
     internal var lastSkippedTargetMs: Long = -1L
-    internal var consecutiveSkipCount: Int = 0
-    internal val playbackGeneration = java.util.concurrent.atomic.AtomicLong(0L)
+    internal val playbackGuard = de.faserf.cinemaproto.playback.PlaybackGuardState<de.faserf.designsystem.lyrics.LyricLine>()
     private var lastWidgetTrackId: String = ""
     private var lastWidgetPlaying: Boolean = false
 
@@ -197,7 +196,7 @@ class FaserfPlaybackController(
                             drawSignal.invalidate()
                         }
                         override fun onPlaybackStateChanged(playbackState: Int) {
-                            if (playbackState == Player.STATE_READY) consecutiveSkipCount = 0
+                            if (playbackState == Player.STATE_READY) playbackGuard.resetSkips()
                             if (playbackState == Player.STATE_ENDED && _uiState.value.outputMode == PlaybackOutputMode.LOCAL_MEDIA3) handleTrackEndedInternal()
                         }
                         override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
@@ -215,7 +214,7 @@ class FaserfPlaybackController(
     }
 
     fun playTrack(track: PlaybackTrack, queue: List<PlaybackTrack> = _uiState.value.queue) {
-        val gen = playbackGeneration.incrementAndGet()
+        val gen = playbackGuard.nextGeneration()
         val nextQueue = queue.ifEmpty { listOf(track) }
         val bitrate = MusicNetworkBitratePolicy.resolveEffectivePreset(appContext, manualBitrateOverride)
         lastSkippedTargetMs = -1L
@@ -242,7 +241,7 @@ class FaserfPlaybackController(
                 failedTiersForCurrentTrack.clear()
                 directDeps.sameTierRetriedForTrackId = ""
                 val resolved = resolvePlayableUrl(track, bitrate)
-                if (playbackGeneration.get() != gen) return@launch
+                if (!playbackGuard.isCurrentGeneration(gen)) return@launch
                 if (resolved != null && resolved.url.isNotBlank()) {
                     failedTiersForCurrentTrack.add(resolved.tier)
                     loadTrackIntoMediaController(track, resolved)
@@ -255,14 +254,14 @@ class FaserfPlaybackController(
                         suggestPwa = suggestPwa,
                     )
                 }
-                if (playbackGeneration.get() != gen) return@launch
+                if (!playbackGuard.isCurrentGeneration(gen)) return@launch
                 val nextIdx = nextQueue.indexOfFirst { it.id == track.id } + 1
                 val nextTrack = nextQueue.getOrNull(nextIdx)
                 if (nextTrack != null) {
                     launch { prefetchLyricsForTrack(nextTrack) }
                     if (deckStateMachine.config.gaplessEnabled) {
                         val nextResolved = resolvePlayableUrl(nextTrack, bitrate)
-                        if (playbackGeneration.get() != gen) return@launch
+                        if (!playbackGuard.isCurrentGeneration(gen)) return@launch
                         if (nextResolved != null && nextResolved.url.isNotBlank()) {
                             val nextCacheKey = de.faserf.mediacore.cache.TrackCacheKeyPolicy.keyFor(nextTrack.source, nextTrack.id, bitrate.toKbpsOrDefault())
                             sendPreloadNextCommand(mediaController, nextTrack, nextResolved.url, _uiState.value.playbackSpeed, _uiState.value.playbackPitch, nextCacheKey)
@@ -281,13 +280,12 @@ class FaserfPlaybackController(
 
     internal fun skipUnavailableOrFail(trackTitle: String, fallbackStatus: String, suggestPwa: Boolean, resumePosMs: Long = 0L) {
         val nextIdx = computeNextQueueIndex(1)
-        if (nextIdx != null && consecutiveSkipCount < 5 && _uiState.value.queue.size > 1) {
-            consecutiveSkipCount++
+        if (nextIdx != null && playbackGuard.shouldAutoSkip(_uiState.value.queue.size)) {
             _uiState.value = _uiState.value.copy(statusMessage = "Skipped unavailable: $trackTitle")
             scope.launch(Dispatchers.Main) { skipNext() }
             return
         }
-        consecutiveSkipCount = 0
+        playbackGuard.resetSkips()
         progressClock.update(resumePosMs, _uiState.value.durationMs, false, _uiState.value.playbackSpeed)
         _uiState.value = _uiState.value.copy(isPlaying = false, positionMs = resumePosMs, suggestEmergencyPwa = suggestPwa, statusMessage = fallbackStatus)
         drawSignal.invalidate()

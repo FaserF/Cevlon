@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import time
+from collections import OrderedDict
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -11,6 +13,35 @@ from pydantic import BaseModel
 
 from .lyrics_aggregator import fetch_and_select_lyrics
 from .lyrics_sources import export_lrc, lrclib_search, parse_lrc
+
+_LYRICS_CACHE_MAX = 256
+_LYRICS_CACHE_TTL_S = 86_400.0
+_lyrics_ttl_cache: OrderedDict[str, tuple[float, dict[str, Any]]] = OrderedDict()
+
+
+def _lyrics_cache_key(title: str, artist: str, track_id: str) -> str:
+    return f"{artist.strip().lower()}|{title.strip().lower()}|{track_id.strip().lower()}"
+
+
+def _lyrics_cache_get(key: str) -> dict[str, Any] | None:
+    hit = _lyrics_ttl_cache.get(key)
+    if hit is None:
+        return None
+    ts, payload = hit
+    if (time.monotonic() - ts) > _LYRICS_CACHE_TTL_S:
+        _lyrics_ttl_cache.pop(key, None)
+        return None
+    _lyrics_ttl_cache.move_to_end(key)
+    return dict(payload)
+
+
+def _lyrics_cache_put(key: str, payload: dict[str, Any]) -> None:
+    if not (payload.get("lines") or payload.get("plain")):
+        return
+    _lyrics_ttl_cache[key] = (time.monotonic(), dict(payload))
+    _lyrics_ttl_cache.move_to_end(key)
+    while len(_lyrics_ttl_cache) > _LYRICS_CACHE_MAX:
+        _lyrics_ttl_cache.popitem(last=False)
 
 
 class LyricsOffsetRequest(BaseModel):
@@ -37,6 +68,10 @@ def build_lyrics_router(state: Any, get_user: Any) -> APIRouter:
         tid = (track_id or f"{artist}:{title}").strip()
         if not title.strip() and not tid:
             return {"track_id": tid, "provider": "none", "source": "none", "offset_ms": 0, "lines": [], "plain": ""}
+        ckey = _lyrics_cache_key(title, artist, tid)
+        cached = _lyrics_cache_get(ckey)
+        if cached is not None:
+            return {**cached, "cached": True}
         bundle = await fetch_and_select_lyrics(
             track_id=tid,
             title=title,
@@ -44,7 +79,9 @@ def build_lyrics_router(state: Any, get_user: Any) -> APIRouter:
             duration_s=duration_s,
             offset_store=state.lyrics_offsets,
         )
-        return bundle.to_dict()
+        data = bundle.to_dict()
+        _lyrics_cache_put(ckey, data)
+        return data
 
     @router.get("/search", dependencies=user_auth)
     async def search_lyrics(q: str = "") -> dict[str, Any]:

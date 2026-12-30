@@ -46,28 +46,42 @@ class DesktopMusicController(
     private var scrobbleToken: String = ""
     private var lastTrackScrobbleSubmittedId: String = ""
     private var lastTrackStartSec: Double = 0.0
+    private val desktopMusicApi = DesktopMusicApi()
+    private val guard = de.faserf.cinemaproto.playback.PlaybackGuardState<DesktopLyricsLine>()
 
     fun configureServer(baseUrl: String, token: String = "") {
         scrobbleBaseUrl = baseUrl.trim()
         scrobbleToken = token
     }
 
+    fun setAmoledClassicLook(enabled: Boolean) = _state.update { it.copy(amoledClassicLook = enabled) }
+
+    fun handleTrackUnavailableOrError(failedTrackId: String) {
+        val cur = _state.value.currentTrack ?: return
+        if (cur.id != failedTrackId) return
+        if (guard.shouldAutoSkip(_state.value.queue.size)) {
+            _state.update { it.copy(statusMessage = "Skipped unavailable: ${cur.title}") }
+            next()
+        } else {
+            _state.update { it.copy(isPlaying = false, statusMessage = "Stream unavailable: ${cur.title}") }
+            onSetPaused(true)
+        }
+    }
+
     fun playTrack(track: DesktopMiniBarTrack, newQueue: List<DesktopMiniBarTrack>? = null, startSec: Double = 0.0) {
+        val gen = guard.nextGeneration()
+        guard.resetSkips()
         val q = if (!newQueue.isNullOrEmpty()) newQueue else {
             val cur = _state.value.queue
             if (cur.any { it.id == track.id }) cur else cur + track
         }
         val idx = q.indexOfFirst { it.id == track.id }.coerceAtLeast(0)
+        val cachedLyrics = guard.getCachedLyrics(track.artist, track.title)
         _state.update {
             it.copy(
-                currentTrack = track,
-                queue = q,
-                queueIndex = idx,
-                isPlaying = true,
-                positionSec = startSec.coerceAtLeast(0.0),
-                durationSec = track.durationSec.coerceAtLeast(0.0),
-                isCrossfading = false,
-                transitionProgress = 0f,
+                currentTrack = track, queue = q, queueIndex = idx, isPlaying = true,
+                positionSec = startSec.coerceAtLeast(0.0), durationSec = track.durationSec.coerceAtLeast(0.0),
+                isCrossfading = false, transitionProgress = 0f, statusMessage = "", prefetchedLyrics = cachedLyrics,
             )
         }
         onPlayAudio(track, startSec)
@@ -78,7 +92,15 @@ class DesktopMusicController(
         lastTrackScrobbleSubmittedId = ""
         if (scrobbleBaseUrl.isNotBlank()) {
             scope.launch {
+                if (!guard.isCurrentGeneration(gen)) return@launch
                 parityClient.submitScrobble(scrobbleBaseUrl, "/api/v1/scrobble/now-playing", track, 0.0, scrobbleToken)
+                val nextTr = q.getOrNull(idx + 1) ?: return@launch
+                if (guard.isCurrentGeneration(gen) && !guard.hasCachedLyrics(nextTr.artist, nextTr.title)) {
+                    val lines = runCatching {
+                        desktopMusicApi.fetchLyrics(scrobbleBaseUrl, nextTr.title, nextTr.artist, (nextTr.durationSec * 1000.0).toLong(), scrobbleToken)
+                    }.getOrDefault(emptyList())
+                    guard.putCachedLyrics(nextTr.artist, nextTr.title, lines)
+                }
             }
             parityClient.sendTogetherSync(startSec, true, track.id, track.title)
         }

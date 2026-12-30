@@ -233,15 +233,8 @@ fun FaserfPlaybackController.searchCatalog(
     }
 }
 
-private val prefetchedLyricsCache = object : LinkedHashMap<String, List<de.faserf.designsystem.lyrics.LyricLine>>(16, 0.75f, true) {
-    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<de.faserf.designsystem.lyrics.LyricLine>>?): Boolean = size > 12
-}
-
-private fun lyricsCacheKey(track: PlaybackTrack): String = "${track.artist.lowercase()}|${track.title.lowercase()}"
-
 internal suspend fun FaserfPlaybackController.fetchLyricsLinesOnly(track: PlaybackTrack): List<de.faserf.designsystem.lyrics.LyricLine> {
-    val key = lyricsCacheKey(track)
-    synchronized(prefetchedLyricsCache) { prefetchedLyricsCache[key] }?.takeIf { it.isNotEmpty() }?.let { return it }
+    playbackGuard.getCachedLyrics(track.artist, track.title).takeIf { it.isNotEmpty() }?.let { return it }
     val provider = MusicSourceProvider.fromRaw(track.source)
     var lines = when {
         provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY ->
@@ -260,7 +253,7 @@ internal suspend fun FaserfPlaybackController.fetchLyricsLinesOnly(track: Playba
             }
         }
     }
-    if (lines.isNotEmpty()) synchronized(prefetchedLyricsCache) { prefetchedLyricsCache[key] = lines }
+    playbackGuard.putCachedLyrics(track.artist, track.title, lines)
     return lines
 }
 

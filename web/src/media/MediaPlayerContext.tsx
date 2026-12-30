@@ -28,6 +28,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
   const dspRef = useRef(new WebAudioDspGraph());
   const playReqGenRef = useRef(0);
   const metaReqGenRef = useRef(0);
+  const consecutiveSkipRef = useRef(0);
 
   const getActiveAudio = () => (activeDeckRef.current === "A" ? deckARef.current : deckBRef.current);
   const getStandbyAudio = () => (activeDeckRef.current === "A" ? deckBRef.current : deckARef.current);
@@ -466,14 +467,18 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
         className="hidden"
         onTimeUpdate={(e) => handleTimeUpdate("A", e)}
         onLoadedMetadata={(e) => activeDeckRef.current === "A" && setDurationSec(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onCanPlay={() => { if (activeDeckRef.current === "A") consecutiveSkipRef.current = 0; }}
         onEnded={() => activeDeckRef.current === "A" && nextTrack()}
+        onError={() => { if (activeDeckRef.current === "A" && queue.length > 1 && consecutiveSkipRef.current < 5) { consecutiveSkipRef.current += 1; nextTrack(); } else if (activeDeckRef.current === "A") { setIsPlaying(false); } }}
       />
       <audio
         ref={deckBRef}
         className="hidden"
         onTimeUpdate={(e) => handleTimeUpdate("B", e)}
         onLoadedMetadata={(e) => activeDeckRef.current === "B" && setDurationSec(Number.isFinite(e.currentTarget.duration) ? e.currentTarget.duration : 0)}
+        onCanPlay={() => { if (activeDeckRef.current === "B") consecutiveSkipRef.current = 0; }}
         onEnded={() => activeDeckRef.current === "B" && nextTrack()}
+        onError={() => { if (activeDeckRef.current === "B" && queue.length > 1 && consecutiveSkipRef.current < 5) { consecutiveSkipRef.current += 1; nextTrack(); } else if (activeDeckRef.current === "B") { setIsPlaying(false); } }}
       />
     </MediaPlayerContext.Provider>
   );

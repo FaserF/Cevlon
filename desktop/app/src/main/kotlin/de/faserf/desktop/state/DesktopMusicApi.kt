@@ -66,11 +66,15 @@ class DesktopMusicApi(
     suspend fun fetchLibrarySection(
         baseUrl: String,
         section: String = "home",
+        offset: Int = 0,
+        limit: Int = 2000,
         authToken: String? = null,
     ): List<DesktopMusicTrack> = withContext(Dispatchers.IO) {
         val base = baseUrl.trim().trimEnd('/')
         if (base.isEmpty()) return@withContext emptyList()
-        val url = "$base/api/v1/library?section=${URLEncoder.encode(section, Charsets.UTF_8)}"
+        val safeOffset = offset.coerceAtLeast(0)
+        val safeLimit = limit.coerceIn(1, 2000)
+        val url = "$base/api/v1/library?section=${URLEncoder.encode(section, Charsets.UTF_8)}&offset=$safeOffset&limit=$safeLimit"
         parseTracks(fetchJson(url, authToken))
     }
 
