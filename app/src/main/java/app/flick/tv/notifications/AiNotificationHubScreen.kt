@@ -8,22 +8,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
@@ -33,8 +28,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,14 +38,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.flick.tv.R
 import app.flick.tv.phone.LauncherShapeTokens
+import app.flick.tv.phone.ai.OnDeviceAiSummaryCoordinator
 import de.faserf.hamqtt.LauncherNotificationListenerService
+import de.faserf.hamqtt.digest.AppShadeMode
 import de.faserf.hamqtt.digest.DigestClusterSummary
 import de.faserf.hamqtt.digest.NotificationDigestCategory
 import de.faserf.hamqtt.digest.NotificationDigestCoordinator
@@ -60,10 +54,6 @@ import de.faserf.hamqtt.digest.SnapchatNotificationClassifier
 import de.faserf.notify.SyncState
 import de.faserf.pixelai.AiExecutionTier
 import de.faserf.pixelai.AiSummaryRequest
-import de.faserf.pixelai.DefaultAiCoreDetector
-import de.faserf.pixelai.LocalAiEngine
-import de.faserf.pixelai.PixelAiCoreRuntime
-import de.faserf.pixelai.TensorG5HardwareProfile
 
 private enum class HubFilter {
     ALL,
@@ -74,7 +64,6 @@ private enum class HubFilter {
     PROMO,
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AiNotificationHubScreen(
     onBack: () -> Unit,
@@ -117,16 +106,20 @@ fun AiNotificationHubScreen(
     var showSettings by remember { mutableStateOf(false) }
 
     val totalCount = remember(clusters) { clusters.sumOf { it.itemCount } }
-    val hwProfile = remember(context) { runCatching { TensorG5HardwareProfile.probe(context) }.getOrNull() }
-    val aiRuntime = remember(context) { PixelAiCoreRuntime(context) }
-    val localAiEngine = remember(context) { LocalAiEngine(nanoAdapter = DefaultAiCoreDetector(context)) }
+    val aiCoordinator = remember(context) { OnDeviceAiSummaryCoordinator.get(context) }
+    val ecoConfigStore = remember(context) { (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.configStore }
+    val ecoConfig = ecoConfigStore?.state?.collectAsState()?.value
+    val localAiEngine = remember(aiCoordinator, ecoConfig?.pixelAiPreferLocal, ecoConfig?.omniRouteFallbackEnabled, ecoConfig?.omniRouteUrl, ecoConfig?.omniRouteApiKey) {
+        aiCoordinator.createLocalEngine(ecoConfig)
+    }
     var digestSummaryText by remember { mutableStateOf("") }
     var digestAiTier by remember {
         mutableStateOf(
-            runCatching { aiRuntime.probeCapabilities().activeTier }.getOrDefault(AiExecutionTier.ON_DEVICE_HEURISTIC),
+            runCatching { aiCoordinator.probeCapabilities().activeTier }.getOrDefault(AiExecutionTier.ON_DEVICE_HEURISTIC),
         )
     }
-    LaunchedEffect(clusters) {
+    LaunchedEffect(clusters, localAiEngine) {
+        aiCoordinator.maybePrepareOnWifi()
         if (clusters.isEmpty()) {
             digestSummaryText = ""
         } else {
@@ -165,10 +158,11 @@ fun AiNotificationHubScreen(
         )
     }
 
+    val scheme = MaterialTheme.colorScheme
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF0B1221))
+            .background(scheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -179,15 +173,15 @@ fun AiNotificationHubScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = Color.White)
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.ai_notif_back), tint = scheme.onBackground)
                 }
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color(0xFF38BDF8))
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = scheme.primary)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.ai_notif_hub_title),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = scheme.onBackground,
                     )
                     Text(
                         text = stringResource(
@@ -198,11 +192,11 @@ fun AiNotificationHubScreen(
                             ),
                         ),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF94A3B8),
+                        color = scheme.onSurfaceVariant,
                     )
                 }
                 IconButton(onClick = { showSettings = true }) {
-                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.ai_notif_settings), tint = Color(0xFFCBD5E1))
+                    Icon(Icons.Rounded.Settings, contentDescription = stringResource(R.string.ai_notif_settings), tint = scheme.onSurfaceVariant)
                 }
             }
         }
@@ -211,8 +205,7 @@ fun AiNotificationHubScreen(
             item {
                 Card(
                     shape = LauncherShapeTokens.CardLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF3B2A14)),
-                    border = BorderStroke(1.dp, Color(0x66FBBF24)),
+                    colors = CardDefaults.cardColors(containerColor = scheme.errorContainer),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
@@ -220,10 +213,10 @@ fun AiNotificationHubScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        Icon(Icons.Rounded.Warning, contentDescription = null, tint = Color(0xFFFBBF24))
+                        Icon(Icons.Rounded.Warning, contentDescription = null, tint = scheme.onErrorContainer)
                         Text(
                             text = stringResource(R.string.notif_blocker_access_missing),
-                            color = Color.White,
+                            color = scheme.onErrorContainer,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                         )
@@ -243,100 +236,38 @@ fun AiNotificationHubScreen(
             }
         }
 
-        item {
-            Card(
-                shape = LauncherShapeTokens.CardLarge,
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E2216)),
-                border = BorderStroke(1.dp, Color(0x66FACC15)),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(
-                            text = stringResource(R.string.ai_notif_snapchat_title),
-                            color = Color(0xFFFDE047),
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Switch(
-                            checked = config.snapchatSmartModeEnabled,
-                            onCheckedChange = { checked ->
-                                coordinator.updateConfig { it.copy(snapchatSmartModeEnabled = checked) }
-                                if (checked) {
-                                    LauncherNotificationListenerService.instance?.let { coordinator.sweepActiveNotifications(it) }
-                                }
-                            },
-                        )
-                    }
-                    Text(
-                        text = stringResource(
-                            R.string.ai_notif_snapchat_stats,
-                            snapDirect?.itemCount ?: 0,
-                            snapNoise?.itemCount ?: 0,
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFE2E8F0),
-                    )
-                    Text(
-                        text = stringResource(R.string.ai_notif_snapchat_hint),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF94A3B8),
-                    )
-                }
-            }
-        }
-
-        item {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                if (totalCount > 0) {
-                    OutlinedButton(
-                        shape = LauncherShapeTokens.Pill,
-                        onClick = {
-                            coordinator.clearAll(context)
-                            onMessage(resources.getString(R.string.ai_notif_cleared_all))
-                        },
-                    ) {
-                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(" ${stringResource(R.string.ai_notif_clear_all)}")
-                    }
-                }
-                if (onOpenBlocker != null) {
-                    OutlinedButton(shape = LauncherShapeTokens.Pill, onClick = onOpenBlocker) {
-                        Icon(Icons.Rounded.NotificationsOff, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text(" ${stringResource(R.string.notif_blocker_title)}")
-                    }
-                }
-            }
-        }
-
-        if (digestSummaryText.isNotBlank()) {
+        if (digestSummaryText.isNotBlank() || totalCount > 0 || onOpenBlocker != null) {
             item {
-                Card(
-                    shape = LauncherShapeTokens.CardLarge,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = "${digestAiTier.name} · ${hwProfile?.budget?.name ?: "DEFAULT"}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            text = digestSummaryText,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
+                DigestSummaryHeroCard(
+                    summaryText = digestSummaryText,
+                    aiTier = digestAiTier,
+                    totalCount = totalCount,
+                    onMarkRead = {
+                        coordinator.markSummaryRead(context)
+                        onMessage(resources.getString(R.string.ai_notif_cleared_all))
+                    },
+                    onClearAll = {
+                        coordinator.clearAll(context)
+                        onMessage(resources.getString(R.string.ai_notif_cleared_all))
+                    },
+                    onOpenBlocker = onOpenBlocker,
+                )
+            }
+        }
+
+        if (snapDirect != null || snapNoise != null) {
+            item {
+                ConditionalSnapchatCard(
+                    directCount = snapDirect?.itemCount ?: 0,
+                    noiseCount = snapNoise?.itemCount ?: 0,
+                    enabled = config.snapchatSmartModeEnabled,
+                    onToggle = { checked ->
+                        coordinator.updateConfig { it.copy(snapchatSmartModeEnabled = checked) }
+                        if (checked) {
+                            LauncherNotificationListenerService.instance?.let { coordinator.sweepActiveNotifications(it) }
+                        }
+                    },
+                )
             }
         }
 
@@ -344,8 +275,23 @@ fun AiNotificationHubScreen(
             UnifiedNotifTabBar(selectedTab = activeTab, onSelect = { activeTab = it })
         }
 
-        item {
-            NotifSourceFilterRow(selected = sourceFilter, onSelect = { sourceFilter = it })
+        if (activeTab == UnifiedNotifTab.ACTIVE || activeTab == UnifiedNotifTab.AI_DRAFTS_DIGEST) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilterChip(selected = activeFilter == HubFilter.ALL, onClick = { activeFilter = HubFilter.ALL; sourceFilter = NotifSourceFilter.ALL }, label = { Text(stringResource(R.string.ai_notif_filter_all)) })
+                    FilterChip(selected = activeFilter == HubFilter.VIP, onClick = { activeFilter = HubFilter.VIP }, label = { Text(stringResource(R.string.ai_notif_filter_vip)) })
+                    FilterChip(selected = activeFilter == HubFilter.MESSAGING, onClick = { activeFilter = HubFilter.MESSAGING }, label = { Text(stringResource(R.string.ai_notif_filter_messaging)) })
+                    if (snapDirect != null || snapNoise != null || activeFilter == HubFilter.SNAPCHAT) {
+                        FilterChip(selected = activeFilter == HubFilter.SNAPCHAT, onClick = { activeFilter = HubFilter.SNAPCHAT }, label = { Text("Snapchat") }) // i18n-ignore
+                    }
+                    FilterChip(selected = activeFilter == HubFilter.SOCIAL, onClick = { activeFilter = HubFilter.SOCIAL }, label = { Text(stringResource(R.string.ai_notif_filter_social)) })
+                    FilterChip(selected = activeFilter == HubFilter.PROMO, onClick = { activeFilter = HubFilter.PROMO }, label = { Text(stringResource(R.string.ai_notif_filter_promo)) })
+                }
+            }
         }
 
         if (activeTab == UnifiedNotifTab.ACTIVE && activeEnvelopes.isNotEmpty()) {
@@ -354,17 +300,17 @@ fun AiNotificationHubScreen(
                     envelope = env,
                     onDismiss = {
                         NotificationHubV2Store.dismiss(env.effectiveId)
-                        onMessage("Dismissed ${env.title}")
+                        onMessage(resources.getString(R.string.ai_notif_dismissed_item, env.title))
                     },
                     onApproveReflex = {
                         NotificationHubV2Store.resolveReflex(env.effectiveId, approved = true)
-                        onMessage("Reflex rule saved")
+                        onMessage(resources.getString(R.string.ai_notif_reflex_saved))
                     },
                     onDenyReflex = {
                         NotificationHubV2Store.resolveReflex(env.effectiveId, approved = false)
-                        onMessage("Reflex dismissed")
+                        onMessage(resources.getString(R.string.ai_notif_reflex_dismissed))
                     },
-                    onUseDraft = { draft -> onMessage("Draft ready: ${draft.take(40)}") },
+                    onUseDraft = { draft -> onMessage(resources.getString(R.string.ai_notif_draft_ready, draft.take(40))) },
                 )
             }
         }
@@ -376,96 +322,108 @@ fun AiNotificationHubScreen(
                     onDismiss = { NotificationHubV2Store.dismiss(env.effectiveId, byAi = true) },
                     onApproveReflex = {
                         NotificationHubV2Store.resolveReflex(env.effectiveId, approved = true)
-                        onMessage("Reflex approved: ${env.aiReflexPrompt?.patternId.orEmpty()}")
+                        onMessage(resources.getString(R.string.ai_notif_reflex_saved))
                     },
                     onDenyReflex = {
                         NotificationHubV2Store.resolveReflex(env.effectiveId, approved = false)
-                        onMessage("Reflex skipped")
+                        onMessage(resources.getString(R.string.ai_notif_reflex_dismissed))
                     },
-                    onUseDraft = { draft -> onMessage("Draft sent: ${draft.take(40)}") },
+                    onUseDraft = { draft -> onMessage(resources.getString(R.string.ai_notif_draft_sent, draft.take(40))) },
                 )
             }
         }
 
         if (activeTab == UnifiedNotifTab.SNOOZED) {
             if (snoozedTopics.isEmpty()) {
-                item { EmptyV2TabCard("No snoozed topics") }
+                item { EmptyV2TabCard(stringResource(R.string.ai_notif_snoozed_empty)) }
             } else {
                 items(snoozedTopics, key = { "snz_${it.first}" }) { (topic, until) ->
-                    SnoozedTopicEntryCard(topic, until, onClear = { eyeCare?.clearSnooze(topic); onMessage("Resumed $topic") })
+                    SnoozedTopicEntryCard(
+                        topic,
+                        until,
+                        onClear = {
+                            eyeCare?.clearSnooze(topic)
+                            onMessage(resources.getString(R.string.ai_notif_resumed_topic, topic))
+                        },
+                    )
                 }
             }
         }
 
         if (activeTab == UnifiedNotifTab.DISMISSED_7D) {
             if (dismissedEnvelopes.isEmpty()) {
-                item { EmptyV2TabCard("No dismissed notifications in the last 7 days") }
+                item { EmptyV2TabCard(stringResource(R.string.ai_notif_dismissed_empty)) }
             } else {
                 items(dismissedEnvelopes, key = { "v2_dis_${it.effectiveId}" }) { env ->
                     EnvelopeV2Card(
                         envelope = env,
                         showRestore = true,
-                        onRestore = { NotificationHubV2Store.restore(env.effectiveId); onMessage("Restored ${env.title}") },
+                        onRestore = {
+                            NotificationHubV2Store.restore(env.effectiveId)
+                            onMessage(resources.getString(R.string.ai_notif_restored_item, env.title))
+                        },
                     )
                 }
             }
         }
 
-        if (activeTab == UnifiedNotifTab.ACTIVE || activeTab == UnifiedNotifTab.AI_DRAFTS_DIGEST) item {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilterChip(selected = activeFilter == HubFilter.ALL, onClick = { activeFilter = HubFilter.ALL }, label = { Text(stringResource(R.string.ai_notif_filter_all)) })
-                FilterChip(selected = activeFilter == HubFilter.VIP, onClick = { activeFilter = HubFilter.VIP }, label = { Text(stringResource(R.string.ai_notif_filter_vip)) })
-                FilterChip(selected = activeFilter == HubFilter.MESSAGING, onClick = { activeFilter = HubFilter.MESSAGING }, label = { Text(stringResource(R.string.ai_notif_filter_messaging)) })
-                FilterChip(selected = activeFilter == HubFilter.SNAPCHAT, onClick = { activeFilter = HubFilter.SNAPCHAT }, label = { Text("Snapchat") }) // i18n-ignore
-                FilterChip(selected = activeFilter == HubFilter.SOCIAL, onClick = { activeFilter = HubFilter.SOCIAL }, label = { Text(stringResource(R.string.ai_notif_filter_social)) })
-                FilterChip(selected = activeFilter == HubFilter.PROMO, onClick = { activeFilter = HubFilter.PROMO }, label = { Text(stringResource(R.string.ai_notif_filter_promo)) })
-            }
-        }
-
         if (activeTab == UnifiedNotifTab.ACTIVE || activeTab == UnifiedNotifTab.AI_DRAFTS_DIGEST) {
-        if (filteredClusters.isEmpty()) {
-            item {
-                Card(
-                    shape = LauncherShapeTokens.CardLarge,
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF131D31)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+            if (filteredClusters.isEmpty()) {
+                item {
+                    Card(
+                        shape = LauncherShapeTokens.CardLarge,
+                        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = Color(0xFF64748B))
-                        Text(
-                            text = stringResource(R.string.ai_notif_empty),
-                            color = Color(0xFFCBD5E1),
-                            fontWeight = FontWeight.Medium,
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(Icons.Rounded.NotificationsActive, contentDescription = null, tint = scheme.onSurfaceVariant)
+                            Text(
+                                text = stringResource(R.string.ai_notif_empty),
+                                color = scheme.onSurfaceVariant,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
                     }
                 }
+            } else {
+                items(filteredClusters, key = { it.clusterKey }) { cluster ->
+                    val expanded = cluster.clusterKey in expandedKeys
+                    val mode = config.modeFor(cluster.packageName)
+                    val isVip = config.vipPackages.any { it.equals(cluster.packageName, ignoreCase = true) }
+                    DigestClusterCard(
+                        cluster = cluster,
+                        mode = mode,
+                        isVip = isVip,
+                        expanded = expanded,
+                        onToggleExpand = {
+                            expandedKeys = if (expanded) expandedKeys - cluster.clusterKey else expandedKeys + cluster.clusterKey
+                        },
+                        onCycleMode = { nextMode ->
+                            coordinator.setAppShadeMode(cluster.packageName, nextMode)
+                            onMessage(resources.getString(R.string.ai_notif_mode_updated, cluster.appLabel, modeLabel(context, nextMode)))
+                        },
+                        onToggleVip = {
+                            coordinator.toggleVipPackage(cluster.packageName)
+                            onMessage(resources.getString(R.string.ai_notif_vip_updated, cluster.appLabel))
+                        },
+                        onToggleMute = {
+                            val nextMode = if (mode == AppShadeMode.SILENT_HUB_ONLY) {
+                                AppShadeMode.PASSIVE_MIRROR
+                            } else {
+                                AppShadeMode.SILENT_HUB_ONLY
+                            }
+                            coordinator.setAppShadeMode(cluster.packageName, nextMode)
+                            onMessage(resources.getString(R.string.ai_notif_mode_updated, cluster.appLabel, modeLabel(context, nextMode)))
+                        },
+                        onOpenApp = { openPackage(context, cluster.packageName) },
+                        onClear = { coordinator.clearCluster(context, cluster.clusterKey) },
+                    )
+                }
             }
-        } else {
-            items(filteredClusters, key = { it.clusterKey }) { cluster ->
-                val expanded = cluster.clusterKey in expandedKeys
-                DigestClusterCard(
-                    cluster = cluster,
-                    mode = config.modeFor(cluster.packageName),
-                    expanded = expanded,
-                    onToggleExpand = {
-                        expandedKeys = if (expanded) expandedKeys - cluster.clusterKey else expandedKeys + cluster.clusterKey
-                    },
-                    onCycleMode = { nextMode ->
-                        coordinator.setAppShadeMode(cluster.packageName, nextMode)
-                        onMessage(resources.getString(R.string.ai_notif_mode_updated, cluster.appLabel, modeLabel(context, nextMode)))
-                    },
-                    onOpenApp = { openPackage(context, cluster.packageName) },
-                    onClear = { coordinator.clearCluster(context, cluster.clusterKey) },
-                )
-            }
-        }
         }
     }
 }
