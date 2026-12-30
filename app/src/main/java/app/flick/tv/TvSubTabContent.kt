@@ -58,10 +58,9 @@ internal fun TvSubTabContent(
         val subTabTopInset = SUB_TAB_TOP_INSET_DP.dp
         val tabFid = app.flick.tv.home.featureIdForLauncherTab(tab)
         val tabAvail = tabFid?.let { de.faserf.common.FeatureAvailabilityResolver.forFeature(ecoCfg, it) }
-        val showInlineBanner = tabAvail != null && !tabAvail.available && tab != LauncherTab.HomeAssistant
-        if (showInlineBanner) {
+        if (tabAvail != null && !tabAvail.available && tab != LauncherTab.HomeAssistant) {
             app.flick.tv.ui.components.FeatureAvailabilityNoticeBanner(
-                availability = tabAvail!!,
+                availability = tabAvail,
                 isGerman = (androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0) ?: java.util.Locale.ENGLISH).language.equals("de", ignoreCase = true),
                 isTv = true,
                 onConfigure = { sec -> ecosystem.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = sec)) },
