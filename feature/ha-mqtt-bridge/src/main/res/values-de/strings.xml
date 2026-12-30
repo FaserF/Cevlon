@@ -6,4 +6,21 @@
     <string name="hamqtt_a11y_label">Launcher-Steuerung</string>
     <string name="hamqtt_a11y_summary">Bildschirmsperre, Gesten, Tastenbelegung &amp; lokale Automation</string>
     <string name="hamqtt_a11y_description">Aktiviert optionale Launcher-Gesten und Automationen:\n• Doppeltippen zum Sperren des Bildschirms\n• Gesten für Letzte Apps, Benachrichtigungen &amp; Schnelleinstellungen\n• Optionale Tastenbelegung &amp; lokale Home-Assistant-Steuerung\n\nDatenschutz: Läuft 100 % lokal auf dem Gerät. Liest keine Passwörter oder Banking-Apps und sendet keine Bildschirminhalte in eine Cloud.</string>
+    <string name="digest_channel_name">Stumme Zusammenfassung</string>
+    <string name="digest_channel_desc">Stumm gebündelte und zusammengefasste Benachrichtigungen (z. B. Snapchat)</string>
+    <string name="digest_subtext_silent">Stumm gebündelt</string>
+    <string name="digest_action_clear">Leeren</string>
+    <string name="digest_scheduled_channel_name">Geplante Zusammenfassung</string>
+    <string name="digest_scheduled_channel_desc">Intelligente Zusammenfassungen zu festen Zeiten oder nach Fokus-Ende</string>
+    <string name="digest_summary_title_focus">Fokus-Zusammenfassung</string>
+    <string name="digest_summary_title_slot">Abend-Zusammenfassung · %1$s</string>
+    <string name="digest_summary_title_manual">Zusammenfassung</string>
+    <string name="digest_summary_count_singular">%1$d Meldung</string>
+    <string name="digest_summary_count_plural">%1$d Meldungen</string>
+    <string name="digest_summary_apps_singular">%1$d App</string>
+    <string name="digest_summary_apps_plural">%1$d Apps</string>
+    <string name="digest_summary_more_app_singular">+1 weitere App</string>
+    <string name="digest_summary_more_apps">+%1$d weitere Apps</string>
+    <string name="digest_action_open">Öffnen</string>
+    <string name="digest_action_mark_read">Gelesen</string>
 </resources>

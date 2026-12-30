@@ -6,4 +6,21 @@
     <string name="hamqtt_a11y_label">Launcher Controls</string>
     <string name="hamqtt_a11y_summary">Screen lock, Recents gestures, key mapping &amp; local automation</string>
     <string name="hamqtt_a11y_description">Enables optional launcher shortcuts and automation:\n• Double-tap to lock the screen\n• Swipe gestures for Recents, Notifications &amp; Quick Settings\n• Hardware key remapping &amp; local Home Assistant controls\n\nPrivacy: Runs 100% locally on your device. Never reads passwords, banking apps, or sends screen content to any cloud.</string>
+    <string name="digest_channel_name">Silent Digest</string>
+    <string name="digest_channel_desc">Silently grouped and summarized notifications (e.g. Snapchat)</string>
+    <string name="digest_subtext_silent">Silent Digest</string>
+    <string name="digest_action_clear">Clear</string>
+    <string name="digest_scheduled_channel_name">Scheduled Summary</string>
+    <string name="digest_scheduled_channel_desc">Smart notification summaries at scheduled times or when Focus ends</string>
+    <string name="digest_summary_title_focus">Focus Summary</string>
+    <string name="digest_summary_title_slot">Evening Summary · %1$s</string>
+    <string name="digest_summary_title_manual">Notification Summary</string>
+    <string name="digest_summary_count_singular">%1$d notification</string>
+    <string name="digest_summary_count_plural">%1$d notifications</string>
+    <string name="digest_summary_apps_singular">%1$d app</string>
+    <string name="digest_summary_apps_plural">%1$d apps</string>
+    <string name="digest_summary_more_app_singular">+1 more app</string>
+    <string name="digest_summary_more_apps">+%1$d more apps</string>
+    <string name="digest_action_open">Open Digest</string>
+    <string name="digest_action_mark_read">Mark read</string>
 </resources>

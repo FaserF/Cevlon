@@ -384,6 +384,25 @@
     <string name="ai_notif_mode_replace">Replace</string>
     <string name="ai_notif_mode_hub_only">Hub only</string>
     <string name="ai_notif_mode_updated">%1$s set to %2$s</string>
+    <string name="ai_notif_back">Back</string>
+    <string name="ai_notif_more_count">+%1$d more</string>
+    <string name="ai_notif_mark_read">Mark read</string>
+    <string name="ai_notif_summary_hero_title">Summary</string>
+    <string name="ai_notif_mark_vip">Mark as VIP</string>
+    <string name="ai_notif_remove_vip">Remove VIP</string>
+    <string name="ai_notif_mute_app">Mute to Hub</string>
+    <string name="ai_notif_unmute_app">Restore alerts</string>
+    <string name="ai_notif_vip_updated">%1$s VIP updated</string>
+    <string name="ai_notif_snoozed_empty">No snoozed topics</string>
+    <string name="ai_notif_dismissed_empty">No dismissed notifications in the last 7 days</string>
+    <string name="ai_notif_dismissed_item">Dismissed %1$s</string>
+    <string name="ai_notif_reflex_saved">Reflex rule saved</string>
+    <string name="ai_notif_reflex_dismissed">Reflex dismissed</string>
+    <string name="ai_notif_restored_item">Restored %1$s</string>
+    <string name="ai_notif_resumed_topic">Resumed %1$s</string>
+    <string name="ai_notif_draft_ready">Draft ready: %1$s</string>
+    <string name="ai_notif_draft_sent">Draft sent: %1$s</string>
+    <string name="ai_notif_ok">OK</string>
     <!-- Issue Reporter -->
     <string name="issue_reporter_title">Diagnostics &amp; Issue Reporter</string>
     <string name="issue_reporter_opt_in">Enable Opt-In Reporting</string>

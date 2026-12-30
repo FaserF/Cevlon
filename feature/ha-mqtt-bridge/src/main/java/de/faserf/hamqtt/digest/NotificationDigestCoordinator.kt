@@ -51,8 +51,13 @@ class NotificationDigestCoordinator(
         if ((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0 && notif.category == Notification.CATEGORY_SERVICE) {
             return false
         }
-
         val extras = notif.extras
+        if ((notif.flags and Notification.FLAG_ONGOING_EVENT) != 0) {
+            val hasProgress = (extras?.getInt(Notification.EXTRA_PROGRESS_MAX, 0) ?: 0) > 0 ||
+                extras?.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false) == true
+            val isChronometer = extras?.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER, false) == true
+            if (hasProgress || isChronometer) return false
+        }
         val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty().trim()
         val text = extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString()
             ?.takeIf { it.isNotBlank() }
@@ -123,7 +128,8 @@ class NotificationDigestCoordinator(
         val appContext = service.applicationContext
         scope.launch {
             val summary = rebuildAndPublishClusters(snapshot, targetClusterKey)
-            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(store.clusters.value.sumOf { it.itemCount })
+            val pendingCount = store.pendingForSummary().sumOf { it.count.coerceAtLeast(1) }
+            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(pendingCount)
             if (shouldSuppress && !heldByFocus && mode == AppShadeMode.REPLACE_WITH_DIGEST && summary != null) {
                 SilentDigestNotifier.postOrUpdateCluster(appContext, summary)
             }
@@ -150,12 +156,56 @@ class NotificationDigestCoordinator(
         scope.launch { rebuildAndPublishClusters(store.pruneExpiredNow()) }
     }
 
-    /** Delivers a single Apple-style Scheduled Summary notification and resets the pending badge count. */
+    /**
+     * Delivers a single Scheduled Summary notification containing only newly held (silenced,
+     * non-VIP) items since the last flush, marks them summarized, and resets the pending count.
+     */
     fun flushScheduledSummary(context: Context, slotLabel: String = "20:00") {
-        val currentClusters = store.clusters.value
-        if (currentClusters.isEmpty()) return
-        SilentDigestNotifier.postScheduledSummary(context, currentClusters, slotLabel)
+        val pendingItems = store.pendingForSummary()
+        if (pendingItems.isEmpty()) {
+            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
+            return
+        }
+        val grouped = pendingItems.groupBy { NotificationCategoryClassifier.clusterKeyFor(it) }
+        val built = ArrayList<DigestClusterSummary>(grouped.size)
+        val heuristic = HeuristicDigestSummarizer()
+        scope.launch {
+            for ((key, list) in grouped) {
+                if (list.isEmpty()) continue
+                val summary = if (store.config.value.aiEnabled) {
+                    summarizer.summarize(key, list)
+                } else {
+                    heuristic.summarize(key, list)
+                }
+                built.add(summary)
+            }
+            if (built.isNotEmpty()) {
+                SilentDigestNotifier.postScheduledSummary(context, built, slotLabel)
+                store.markSummaryFlushed(pendingItems.map { it.id }.toSet())
+            }
+            de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
+        }
+    }
+
+    /** Dismisses the Scheduled Summary notification and marks all pending held items as read. */
+    fun markSummaryRead(context: Context) {
+        val pendingIds = store.pendingForSummary().map { it.id }.toSet()
+        if (pendingIds.isNotEmpty()) {
+            store.markSummaryFlushed(pendingIds)
+        }
+        SilentDigestNotifier.cancelScheduledSummary(context)
         de.faserf.hamqtt.dnd.CevlonDndCoordinator.setPendingDigestCount(0)
+    }
+
+    fun toggleVipPackage(packageName: String) {
+        val pkg = packageName.trim().lowercase()
+        if (pkg.isEmpty()) return
+        updateConfig { cfg ->
+            val updated = cfg.vipPackages.toMutableSet()
+            val existing = updated.firstOrNull { it.equals(pkg, ignoreCase = true) }
+            if (existing != null) updated.remove(existing) else updated.add(pkg)
+            cfg.copy(vipPackages = updated)
+        }
     }
 
     fun clearCluster(context: Context, clusterKey: String) {

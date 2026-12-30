@@ -51,24 +51,46 @@ class EncryptedNotificationDigestStore internal constructor(
         val cfg = _config.value
         val pruned = pruneExpired(_items.value, now, cfg.retentionHours).toMutableList()
 
-        // Deduplicate rapid identical updates (e.g. Snapchat re-posting the same alert).
-        val dupIdx = pruned.indexOfFirst { existing ->
-            existing.packageName == item.packageName &&
-                existing.sender.equals(item.sender, ignoreCase = true) &&
-                existing.title == item.title &&
-                existing.text == item.text &&
-                (item.timestampMs - existing.timestampMs) in 0L..DEDUP_WINDOW_MS
+        // 1. Collapse live-updating notifications sharing the same OS key (e.g. ticking Clock
+        //    alarms, Calendar reminders, updated Telegram chat summaries) in-place as count 1.
+        val keyIdx = if (item.key.isNotBlank()) {
+            pruned.indexOfFirst { existing ->
+                existing.packageName == item.packageName && existing.key == item.key
+            }
+        } else {
+            -1
         }
-        if (dupIdx >= 0) {
-            val prev = pruned[dupIdx]
-            pruned[dupIdx] = prev.copy(
+        if (keyIdx >= 0) {
+            val prev = pruned[keyIdx]
+            val contentChanged = prev.title != item.title || prev.text != item.text
+            pruned[keyIdx] = item.copy(
+                id = prev.id,
                 timestampMs = maxOf(prev.timestampMs, item.timestampMs),
-                count = prev.count + item.count.coerceAtLeast(1),
-                key = item.key.ifBlank { prev.key },
+                count = prev.count.coerceAtLeast(1),
                 isSilenced = item.isSilenced || prev.isSilenced,
+                summarizedAtMs = if (contentChanged) 0L else prev.summarizedAtMs,
             )
         } else {
-            pruned.add(item)
+            // 2. Deduplicate rapid identical updates with distinct keys (e.g. Snapchat re-posts).
+            val dupIdx = pruned.indexOfFirst { existing ->
+                existing.packageName == item.packageName &&
+                    existing.sender.equals(item.sender, ignoreCase = true) &&
+                    existing.title == item.title &&
+                    existing.text == item.text &&
+                    (item.timestampMs - existing.timestampMs) in 0L..DEDUP_WINDOW_MS
+            }
+            if (dupIdx >= 0) {
+                val prev = pruned[dupIdx]
+                pruned[dupIdx] = prev.copy(
+                    timestampMs = maxOf(prev.timestampMs, item.timestampMs),
+                    count = prev.count + item.count.coerceAtLeast(1),
+                    key = item.key.ifBlank { prev.key },
+                    isSilenced = item.isSilenced || prev.isSilenced,
+                    summarizedAtMs = 0L,
+                )
+            } else {
+                pruned.add(item)
+            }
         }
 
         val capped = pruned
@@ -117,6 +139,33 @@ class EncryptedNotificationDigestStore internal constructor(
             _items.value = pruned
         }
         pruned
+    }
+
+    fun pendingForSummary(nowMs: Long = clockMs()): List<CapturedNotificationItem> = synchronized(lock) {
+        val pruned = pruneExpired(_items.value, nowMs, _config.value.retentionHours)
+        pruned.filter { item ->
+            item.isSilenced &&
+                item.category != NotificationDigestCategory.PRIORITY_VIP &&
+                item.summarizedAtMs == 0L
+        }
+    }
+
+    fun lastSummaryFlushedMs(): Long = synchronized(lock) {
+        storage.read(KEY_LAST_FLUSHED_MS)?.toLongOrNull() ?: 0L
+    }
+
+    fun markSummaryFlushed(itemIds: Set<String>, flushedAtMs: Long = clockMs()) = synchronized(lock) {
+        if (itemIds.isEmpty()) return@synchronized
+        val updated = _items.value.map { item ->
+            if (item.id in itemIds && item.summarizedAtMs == 0L) {
+                item.copy(summarizedAtMs = flushedAtMs)
+            } else {
+                item
+            }
+        }
+        persistItems(updated)
+        storage.write(KEY_LAST_FLUSHED_MS, flushedAtMs.toString())
+        _items.value = updated
     }
 
     fun clearCluster(clusterKey: String) = synchronized(lock) {
@@ -221,6 +270,7 @@ class EncryptedNotificationDigestStore internal constructor(
         const val DEFAULT_PREFS_NAME = "faserf_notif_digest_secure"
         private const val KEY_ITEMS = "digest_items_v1"
         private const val KEY_CONFIG = "digest_config_v1"
+        private const val KEY_LAST_FLUSHED_MS = "digest_last_flushed_ms_v1"
         const val MAX_ITEMS = 400
         const val DEDUP_WINDOW_MS = 10L * 60L * 1000L
 

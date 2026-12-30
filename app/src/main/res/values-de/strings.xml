@@ -383,6 +383,25 @@
     <string name="ai_notif_mode_replace">Ersetzen</string>
     <string name="ai_notif_mode_hub_only">Nur Hub</string>
     <string name="ai_notif_mode_updated">%1$s auf „%2$s“ gesetzt</string>
+    <string name="ai_notif_back">Zurück</string>
+    <string name="ai_notif_more_count">+%1$d weitere</string>
+    <string name="ai_notif_mark_read">Gelesen</string>
+    <string name="ai_notif_summary_hero_title">Zusammenfassung</string>
+    <string name="ai_notif_mark_vip">Als VIP markieren</string>
+    <string name="ai_notif_remove_vip">VIP entfernen</string>
+    <string name="ai_notif_mute_app">Im Hub stummschalten</string>
+    <string name="ai_notif_unmute_app">Hinweise aktivieren</string>
+    <string name="ai_notif_vip_updated">VIP-Status für %1$s aktualisiert</string>
+    <string name="ai_notif_snoozed_empty">Keine pausierten Themen</string>
+    <string name="ai_notif_dismissed_empty">Keine verworfenen Meldungen in den letzten 7 Tagen</string>
+    <string name="ai_notif_dismissed_item">%1$s verworfen</string>
+    <string name="ai_notif_reflex_saved">Reflex-Regel gespeichert</string>
+    <string name="ai_notif_reflex_dismissed">Reflex verworfen</string>
+    <string name="ai_notif_restored_item">%1$s wiederhergestellt</string>
+    <string name="ai_notif_resumed_topic">%1$s fortgesetzt</string>
+    <string name="ai_notif_draft_ready">Entwurf bereit: %1$s</string>
+    <string name="ai_notif_draft_sent">Entwurf gesendet: %1$s</string>
+    <string name="ai_notif_ok">OK</string>
     <!-- Issue Reporter -->
     <string name="issue_reporter_title">Diagnose &amp; Issue-Reporter</string>
     <string name="issue_reporter_opt_in">Opt-In-Meldungen aktivieren</string>

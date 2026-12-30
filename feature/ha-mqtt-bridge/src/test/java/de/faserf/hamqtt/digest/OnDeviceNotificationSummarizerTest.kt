@@ -103,4 +103,30 @@ class OnDeviceNotificationSummarizerTest {
         val fallbackSummary = TieredOnDeviceSummarizer(aiSummarizer = unavailableAi).summarize("com.whatsapp:messaging", items)
         assertEquals(DigestClusterSummary.ENGINE_HEURISTIC, fallbackSummary.usedAiEngine)
     }
+
+    @Test
+    fun avoidsDuplicateCountsAndMessagesNounOnNonMessagingApps() = runTest {
+        val calendarItems = listOf(
+            CapturedNotificationItem(
+                id = "c1", key = "cal_1", packageName = "com.google.android.calendar", appLabel = "Calendar",
+                sender = "Calendar", title = "Arzttermin", text = "14:30",
+                timestampMs = 2_000L, category = NotificationDigestCategory.PRIORITY_VIP, count = 1,
+            ),
+            CapturedNotificationItem(
+                id = "c2", key = "cal_2", packageName = "com.google.android.calendar", appLabel = "Calendar",
+                sender = "Team", title = "Standup", text = "15:00",
+                timestampMs = 1_000L, category = NotificationDigestCategory.PRIORITY_VIP, count = 1,
+            ),
+        )
+        val calSummaryEn = HeuristicDigestSummarizer(isGermanProvider = { false })
+            .summarize("com.google.android.calendar:priority_vip", calendarItems)
+        assertTrue(!calSummaryEn.summaryText.contains("messages", ignoreCase = true))
+        assertTrue(!calSummaryEn.previewBody.contains("messages", ignoreCase = true))
+        assertEquals("Calendar, Team", calSummaryEn.previewBody)
+
+        val calSummaryDe = HeuristicDigestSummarizer(isGermanProvider = { true })
+            .summarize("com.google.android.calendar:priority_vip", calendarItems)
+        assertTrue(!calSummaryDe.summaryText.contains("Nachrichten", ignoreCase = true))
+        assertTrue(!calSummaryDe.previewBody.contains("Nachrichten", ignoreCase = true))
+    }
 }

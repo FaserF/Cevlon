@@ -42,6 +42,7 @@ class HeuristicDigestSummarizer(
         val noiseCount = sorted.filter { it.snapchatType?.isLowValueNoise == true }.sumOf { it.count.coerceAtLeast(1) }
         val headline = buildHeadline(latest, clusterKey, totalCount, senderCounts.size, isSnapchat, isDe)
         val summaryText = buildSummaryText(sorted, totalCount, senderCounts, isSnapchat, clusterKey, isDe)
+        val previewBody = buildPreviewBody(sorted, senderCounts, isSnapchat, clusterKey, isDe)
         val previewLines = buildPreviewLines(sorted, isSnapchat, isDe)
 
         return DigestClusterSummary(
@@ -51,6 +52,7 @@ class HeuristicDigestSummarizer(
             category = latest.category,
             headline = headline,
             summaryText = summaryText,
+            previewBody = previewBody,
             itemCount = totalCount,
             noiseCount = noiseCount,
             senderBreakdown = senderCounts,
@@ -128,11 +130,45 @@ class HeuristicDigestSummarizer(
                 if (v > 1) "$k ($v)" else k
             }
             val extra = if (senderCounts.size > 3) " +${senderCounts.size - 3}" else ""
-            return if (isDe) "$totalCount Nachrichten: $top$extra" else "$totalCount messages: $top$extra"
+            return "$top$extra"
         }
         val latest = sorted.first()
         val preview = latest.text.ifBlank { latest.title }.trim()
-        return if (totalCount > 1 && preview.isNotBlank()) "×$totalCount · $preview" else preview.ifBlank { latest.appLabel }
+        return preview.ifBlank { latest.appLabel }
+    }
+
+    /** Clean, count-free preview snippet designed to pair with a bold app header + single badge count. */
+    private fun buildPreviewBody(
+        sorted: List<CapturedNotificationItem>,
+        senderCounts: Map<String, Int>,
+        isSnapchat: Boolean,
+        clusterKey: String,
+        isDe: Boolean,
+    ): String {
+        if (clusterKey == "snapchat:noise") {
+            val typeCounts = sorted.groupingBy { it.snapchatType ?: SnapchatEventType.OTHER }
+                .fold(0) { acc, item -> acc + item.count.coerceAtLeast(1) }
+            return typeCounts.entries.joinToString(" · ") { (type, c) -> snapLabel(type, c, isDe) }
+        }
+        if (isSnapchat) {
+            val senders = sorted.map { it.sender.ifBlank { "Snapchat" } }.distinct()
+            val top = senders.take(2).joinToString(", ")
+            val extra = if (senders.size > 2) " +${senders.size - 2}" else ""
+            return "$top$extra"
+        }
+        val latest = sorted.first()
+        if (senderCounts.size > 1) {
+            val top = senderCounts.keys.take(2).joinToString(", ")
+            val extra = if (senderCounts.size > 2) " +${senderCounts.size - 2}" else ""
+            return "$top$extra"
+        }
+        val rawTitle = latest.title.trim()
+        val rawText = latest.text.trim()
+        return when {
+            rawText.isNotBlank() && !rawText.equals(latest.appLabel, ignoreCase = true) -> rawText.take(90)
+            rawTitle.isNotBlank() && !rawTitle.equals(latest.appLabel, ignoreCase = true) -> rawTitle.take(90)
+            else -> latest.appLabel
+        }
     }
 
     private fun buildPreviewLines(
@@ -282,6 +318,7 @@ class TieredOnDeviceSummarizer(
 
         return base.copy(
             summaryText = aiSummary,
+            previewBody = aiSummary,
             usedAiEngine = aiSummarizer.engineId,
         )
     }

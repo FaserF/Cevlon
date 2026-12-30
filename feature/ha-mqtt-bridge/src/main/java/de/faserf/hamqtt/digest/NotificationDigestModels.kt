@@ -86,6 +86,7 @@ data class CapturedNotificationItem(
     val snapchatType: SnapchatEventType? = null,
     val count: Int = 1,
     val isSilenced: Boolean = false,
+    val summarizedAtMs: Long = 0L,
 ) {
     fun toJson(): JSONObject = JSONObject()
         .put("id", id)
@@ -101,6 +102,7 @@ data class CapturedNotificationItem(
         .put("snapchatType", snapchatType?.name.orEmpty())
         .put("count", count.coerceAtLeast(1))
         .put("isSilenced", isSilenced)
+        .put("summarizedAtMs", summarizedAtMs)
 
     companion object {
         fun fromJson(obj: JSONObject): CapturedNotificationItem? {
@@ -121,6 +123,7 @@ data class CapturedNotificationItem(
                 snapchatType = SnapchatEventType.fromName(obj.optString("snapchatType")),
                 count = obj.optInt("count", 1).coerceAtLeast(1),
                 isSilenced = obj.optBoolean("isSilenced", false),
+                summarizedAtMs = obj.optLong("summarizedAtMs", 0L),
             )
         }
     }
@@ -134,6 +137,7 @@ data class DigestClusterSummary(
     val category: NotificationDigestCategory,
     val headline: String,
     val summaryText: String,
+    val previewBody: String = "",
     val itemCount: Int,
     val noiseCount: Int = 0,
     val senderBreakdown: Map<String, Int> = emptyMap(),

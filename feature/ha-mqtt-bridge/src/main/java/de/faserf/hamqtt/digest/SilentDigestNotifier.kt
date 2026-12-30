@@ -7,10 +7,15 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.StyleSpan
 import androidx.core.app.NotificationCompat
 import de.faserf.common.FaserfLogger
+import de.faserf.hamqtt.R
 
 /**
  * Posts and silently updates grouped digest notifications (`IMPORTANCE_LOW`, `setOnlyAlertOnce`,
@@ -22,25 +27,23 @@ object SilentDigestNotifier {
     const val SCHEDULED_SUMMARY_NOTIFICATION_ID = 42_999
     const val GROUP_KEY = "launcher_ai_digest_group"
     const val ACTION_CLEAR_CLUSTER = "de.faserf.hamqtt.ACTION_CLEAR_DIGEST_CLUSTER"
+    const val ACTION_MARK_SUMMARY_READ = "de.faserf.hamqtt.ACTION_MARK_SUMMARY_READ"
     const val EXTRA_CLUSTER_KEY = "cluster_key"
     const val DEEP_LINK_URI = "faserf-app://ai-notifications"
+    private const val MAX_SUMMARY_LINES = 4
+    private val SLOT_TIME_RE = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
     private const val TAG = "SilentDigestNotifier"
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-        val isDe = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale()
         val channel = NotificationChannel(
             CHANNEL_ID,
-            if (isDe) "Stumme Zusammenfassung" else "Silent Digest",
+            context.getString(R.string.digest_channel_name),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = if (isDe) {
-                "Stumm gebündelte und zusammengefasste Benachrichtigungen (z. B. Snapchat)"
-            } else {
-                "Silently grouped and summarized notifications (e.g. Snapchat)"
-            }
+            description = context.getString(R.string.digest_channel_desc)
             setShowBadge(true)
             enableLights(false)
             enableVibration(false)
@@ -77,16 +80,16 @@ object SilentDigestNotifier {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val isDe = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale()
+        val displayBody = cluster.previewBody.ifBlank { cluster.summaryText }
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveSmallIcon(context))
-            .setContentTitle(cluster.headline)
-            .setContentText(cluster.summaryText)
+            .setContentTitle(if (cluster.itemCount > 1) "${cluster.appLabel} (${cluster.itemCount})" else cluster.appLabel)
+            .setContentText(displayBody)
             .setSubText(
                 if (cluster.usedAiEngine == DigestClusterSummary.ENGINE_GEMINI_NANO) {
                     "Gemini Nano"
                 } else {
-                    if (isDe) "Stumm gebündelt" else "Silent Digest"
+                    context.getString(R.string.digest_subtext_silent)
                 },
             )
             .setNumber(cluster.itemCount.coerceAtLeast(1))
@@ -106,19 +109,20 @@ object SilentDigestNotifier {
             .setWhen(cluster.latestTimestampMs)
             .setShowWhen(true)
             .setContentIntent(contentPending)
-            .addAction(0, if (isDe) "Leeren" else "Clear", clearPending)
+            .addAction(0, context.getString(R.string.digest_action_clear), clearPending)
 
+        val clusterTitle = if (cluster.itemCount > 1) "${cluster.appLabel} (${cluster.itemCount})" else cluster.appLabel
         if (cluster.previewLines.size >= 2) {
             val inbox = NotificationCompat.InboxStyle()
-                .setBigContentTitle(cluster.headline)
-                .setSummaryText(cluster.summaryText)
+                .setBigContentTitle(clusterTitle)
+                .setSummaryText(displayBody)
             cluster.previewLines.take(6).forEach(inbox::addLine)
             builder.setStyle(inbox)
         } else {
             builder.setStyle(
                 NotificationCompat.BigTextStyle()
-                    .setBigContentTitle(cluster.headline)
-                    .bigText(cluster.summaryText),
+                    .setBigContentTitle(clusterTitle)
+                    .bigText(displayBody),
             )
         }
 
@@ -135,9 +139,21 @@ object SilentDigestNotifier {
         clusterKeys.forEach { cancelCluster(context, it) }
     }
 
+    fun cancelScheduledSummary(context: Context) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
+        runCatching { nm.cancel(SCHEDULED_SUMMARY_NOTIFICATION_ID) }
+    }
+
+    /** Resolves raw trigger keys (e.g. `focus_end`, `20:00`) into clean localized human titles. */
+    fun resolveSummaryTitle(context: Context, slotLabel: String): String = when {
+        slotLabel.equals("focus_end", ignoreCase = true) -> context.getString(R.string.digest_summary_title_focus)
+        SLOT_TIME_RE.matches(slotLabel.trim()) -> context.getString(R.string.digest_summary_title_slot, slotLabel.trim())
+        else -> context.getString(R.string.digest_summary_title_manual)
+    }
+
     /**
-     * Posts a single Apple-style Scheduled Summary notification (e.g. 20:00 daily or Focus end)
-     * grouping top highlights on a dedicated channel with InboxStyle.
+     * Posts a single Scheduled Summary notification grouping top held apps cleanly:
+     * bold app name + single count + concise preview, localized trigger title, and 2 actions.
      */
     fun postScheduledSummary(
         context: Context,
@@ -146,54 +162,109 @@ object SilentDigestNotifier {
     ) {
         if (clusters.isEmpty()) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val isDe = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(SCHEDULED_SUMMARY_CHANNEL_ID) == null) {
             val ch = NotificationChannel(
                 SCHEDULED_SUMMARY_CHANNEL_ID,
-                if (isDe) "Geplante Zusammenfassung" else "Scheduled Summary",
+                context.getString(R.string.digest_scheduled_channel_name),
                 NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
-                description = if (isDe) "Intelligente tägliche Zusammenfassung (z. B. 20:00)" else "Smart daily notification summary (e.g. 20:00)"
+                description = context.getString(R.string.digest_scheduled_channel_desc)
                 setShowBadge(true)
             }
             runCatching { nm.createNotificationChannel(ch) }
         }
-        val total = clusters.sumOf { it.itemCount.coerceAtLeast(1) }
-        val title = if (isDe) "Zusammenfassung ($slotLabel) · $total Meldungen" else "Scheduled Summary ($slotLabel) · $total items"
-        val topLine = clusters.sortedBy { it.category.sortOrder }.take(5)
+        val ranked = clusters.sortedWith(
+            compareBy<DigestClusterSummary> { it.category.sortOrder }
+                .thenByDescending { it.itemCount }
+                .thenByDescending { it.latestTimestampMs },
+        )
+        val total = ranked.sumOf { it.itemCount.coerceAtLeast(1) }
+        val appCount = ranked.size
+        val title = resolveSummaryTitle(context, slotLabel)
+        val countLabel = if (total == 1) {
+            context.getString(R.string.digest_summary_count_singular, total)
+        } else {
+            context.getString(R.string.digest_summary_count_plural, total)
+        }
+        val appsLabel = if (appCount == 1) {
+            context.getString(R.string.digest_summary_apps_singular, appCount)
+        } else {
+            context.getString(R.string.digest_summary_apps_plural, appCount)
+        }
+        val topLines = ranked.take(MAX_SUMMARY_LINES)
+        val remainingApps = (ranked.size - topLines.size).coerceAtLeast(0)
+        val footerText = when {
+            remainingApps == 1 -> context.getString(R.string.digest_summary_more_app_singular)
+            remainingApps > 1 -> context.getString(R.string.digest_summary_more_apps, remainingApps)
+            else -> "$appsLabel · $countLabel"
+        }
+        val collapsedApps = topLines.joinToString(", ") { c ->
+            if (c.itemCount > 1) "${c.appLabel} (${c.itemCount})" else c.appLabel
+        } + if (remainingApps > 0) " +$remainingApps" else ""
+
         val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse(DEEP_LINK_URI)).apply {
             `package` = context.packageName
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
-        val pending = PendingIntent.getActivity(
+        val openPending = PendingIntent.getActivity(
             context,
             SCHEDULED_SUMMARY_NOTIFICATION_ID,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val markReadIntent = Intent(context, DigestActionReceiver::class.java).apply {
+            action = ACTION_MARK_SUMMARY_READ
+        }
+        val markReadPending = PendingIntent.getBroadcast(
+            context,
+            SCHEDULED_SUMMARY_NOTIFICATION_ID + 1,
+            markReadIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+
         val inbox = NotificationCompat.InboxStyle()
             .setBigContentTitle(title)
-            .setSummaryText(if (isDe) "${clusters.size} Gruppen" else "${clusters.size} groups")
-        topLine.forEach { c -> inbox.addLine("${c.headline}: ${c.summaryText}") }
+            .setSummaryText(footerText)
+        topLines.forEach { c ->
+            val header = if (c.itemCount > 1) "${c.appLabel} (${c.itemCount})" else c.appLabel
+            val body = c.previewBody.ifBlank { c.summaryText }.trim()
+            val line = SpannableStringBuilder(header)
+            line.setSpan(StyleSpan(Typeface.BOLD), 0, header.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            if (body.isNotBlank() && !body.equals(c.appLabel, ignoreCase = true)) {
+                line.append(": ").append(body)
+            }
+            inbox.addLine(line)
+        }
+
         val builder = NotificationCompat.Builder(context, SCHEDULED_SUMMARY_CHANNEL_ID)
             .setSmallIcon(de.faserf.hamqtt.NotificationUxHelpers.resolveSmallIcon(context))
             .setContentTitle(title)
-            .setContentText(topLine.joinToString(" · ") { it.headline })
+            .setContentText(collapsedApps)
+            .setSubText(countLabel)
             .setNumber(total)
             .setStyle(inbox)
             .setAutoCancel(true)
-            .setContentIntent(pending)
+            .setContentIntent(openPending)
+            .addAction(0, context.getString(R.string.digest_action_open), openPending)
+            .addAction(0, context.getString(R.string.digest_action_mark_read), markReadPending)
         runCatching { nm.notify(SCHEDULED_SUMMARY_NOTIFICATION_ID, builder.build()) }
             .onFailure { err -> FaserfLogger.d(TAG, "Scheduled summary notify failed: ${err.message}") }
     }
 }
 
-/** Handles quick-action broadcasts from silent digest notifications (e.g. "Leeren"). */
+/** Handles quick-action broadcasts from silent digest and Scheduled Summary notifications. */
 class DigestActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        if (intent?.action != SilentDigestNotifier.ACTION_CLEAR_CLUSTER) return
-        val clusterKey = intent.getStringExtra(SilentDigestNotifier.EXTRA_CLUSTER_KEY)?.trim().orEmpty()
-        if (clusterKey.isEmpty()) return
-        NotificationDigestCoordinator.get(context).clearCluster(context, clusterKey)
+        when (intent?.action) {
+            SilentDigestNotifier.ACTION_CLEAR_CLUSTER -> {
+                val clusterKey = intent.getStringExtra(SilentDigestNotifier.EXTRA_CLUSTER_KEY)?.trim().orEmpty()
+                if (clusterKey.isNotEmpty()) {
+                    NotificationDigestCoordinator.get(context).clearCluster(context, clusterKey)
+                }
+            }
+            SilentDigestNotifier.ACTION_MARK_SUMMARY_READ -> {
+                NotificationDigestCoordinator.get(context).markSummaryRead(context)
+            }
+        }
     }
 }

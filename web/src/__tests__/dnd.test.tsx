@@ -65,7 +65,7 @@ describe("Focus & DND Web Hub UI", () => {
     expect(screen.getByText("Focus Active")).toBeTruthy();
     expect(screen.getByText("Holiday eve: Tag der Arbeit")).toBeTruthy();
     expect(screen.getByText("Replies muted until 09:00")).toBeTruthy();
-    expect(screen.getByText("3 items in Summary")).toBeTruthy();
+    expect(screen.getByText("3 held notifications")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Cinema" }));
     await waitFor(() =>
@@ -87,7 +87,7 @@ describe("Focus & DND Web Hub UI", () => {
     const ovCall = fetchMock.mock.calls.find(([u]) => String(u).includes("/api/dnd/override"));
     expect(JSON.parse(String(ovCall?.[1]?.body))).toMatchObject({ action: "on_1h" });
 
-    fireEvent.click(screen.getByRole("button", { name: "Flush Digest" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show Summary" }));
     expect(await screen.findByText("Evening Summary: 3 items")).toBeTruthy();
     expect(onRefresh).toHaveBeenCalled();
   });

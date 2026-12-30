@@ -219,12 +219,24 @@ def check_repeat_urgency_in_memory(
     return len(entries) >= 2
 
 
+def format_slot_label(slot_label: str) -> str:
+    raw = str(slot_label or "").strip()
+    if raw.lower() == "focus_end":
+        return "Focus Summary"
+    if not raw or raw.lower() == "manual":
+        return "Summary"
+    if TIME_RE.match(raw):
+        return f"Summary ({raw})"
+    return "Summary"
+
+
 def normalize_digest_item(item: dict[str, Any]) -> dict[str, Any]:
     category = str(item.get("category") or "general").strip().lower() or "general"
     app = str(item.get("app_name") or item.get("app") or item.get("package_name") or "").strip() or category.title()
     title = str(item.get("title") or "").strip()[:160]
     body = str(item.get("body") or item.get("message") or "").strip()[:400]
     source_key = normalize_source_key(item.get("source_key") or f"{app}:{category}:{title[:40]}")
+    replace_key = str(item.get("replace_key") or item.get("key") or "").strip()[:160]
     try:
         priority = max(1, min(6, int(item.get("priority", 3))))
     except (TypeError, ValueError):
@@ -236,7 +248,7 @@ def normalize_digest_item(item: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": str(item.get("id") or f"dig_{uuid.uuid4().hex[:8]}").strip(),
         "title": title, "body": body, "category": category, "app": app,
-        "priority": priority, "source_key": source_key,
+        "priority": priority, "source_key": source_key, "replace_key": replace_key,
         "count": max(1, int(item.get("count") or 1)),
         "delivery_reason": str(item.get("delivery_reason") or "focus").strip(),
         "created_at": created_at,
@@ -248,6 +260,13 @@ def upsert_digest_queue(queue: list[dict[str, Any]], item: dict[str, Any]) -> tu
     dedup_sig = (norm["source_key"], norm["title"], norm["body"][:80])
     updated = list(queue)
     for existing in updated:
+        if norm["replace_key"] and existing.get("app") == norm["app"] and existing.get("replace_key") == norm["replace_key"]:
+            existing["title"] = norm["title"]
+            existing["body"] = norm["body"]
+            existing["priority"] = max(int(existing.get("priority") or 1), norm["priority"])
+            existing["created_at"] = max(float(existing.get("created_at") or 0.0), norm["created_at"])
+            existing["count"] = max(1, int(existing.get("count") or 1))
+            return updated[-MAX_DIGEST_QUEUE:], dict(existing)
         if existing.get("id") == norm["id"] or (
             existing.get("source_key"), existing.get("title"), str(existing.get("body") or "")[:80]
         ) == dedup_sig:
@@ -276,18 +295,21 @@ def build_smart_digest_summary(items: list[dict[str, Any]], slot_label: str = "m
     for g in groups:
         g["items"] = sorted(g["items"], key=lambda x: (-int(x["priority"]), -float(x["created_at"])))[:10]
     highlights = sorted(normalized, key=lambda x: (-int(x["priority"]), -float(x["created_at"])))[:5]
+    slot_title = format_slot_label(slot_label)
     if total_count == 0:
-        headline = f"Focus Summary ({slot_label}): No queued notifications"
+        headline = f"{slot_title} · No queued notifications"
         summary = "All quiet during this window."
     else:
-        g_word = "group" if len(groups) == 1 else "groups"
+        g_word = "app" if len(groups) == 1 else "apps"
         u_word = "update" if total_count == 1 else "updates"
-        headline = f"Focus Summary ({slot_label}): {total_count} {u_word} across {len(groups)} {g_word}"
-        summary = ", ".join(f"{g['group']} ({g['count']})" for g in groups[:5])
+        headline = f"{slot_title} · {total_count} {u_word} across {len(groups)} {g_word}"
+        summary = ", ".join(f"{g['group']} ({g['count']})" for g in groups[:4])
+        if len(groups) > 4:
+            summary = f"{summary} +{len(groups) - 4}"
         if highlights and highlights[0].get("title"):
             summary = f"{summary} — Top: {highlights[0]['title']}"
     return {
-        "slot_label": slot_label, "total_count": total_count, "group_count": len(groups),
+        "slot_label": slot_label, "slot_title": slot_title, "total_count": total_count, "group_count": len(groups),
         "groups": groups, "highlights": highlights, "headline": headline,
         "summary": summary, "generated_at": time.time(),
     }

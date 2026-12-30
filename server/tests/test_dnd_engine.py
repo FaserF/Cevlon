@@ -142,11 +142,17 @@ def test_smart_digest_grouping_20h_slot_and_focus_end_flush() -> None:
     dnd_engine.update_dnd_config({"enabled": True, "scheduled_summary_enabled": True, "scheduled_summary_times": ["20:00"]})
     dnd_engine.enqueue_focus_digest({"app": "WhatsApp", "category": "chat", "title": "Msg 1", "priority": 2, "created_at": 100})
     dnd_engine.enqueue_focus_digest({"app": "WhatsApp", "category": "chat", "title": "Msg 1", "priority": 2, "created_at": 101})  # dedup
-    dnd_engine.enqueue_focus_digest({"app": "Mail", "category": "email", "title": "Invoice due", "priority": 4, "created_at": 102})
+    dnd_engine.enqueue_focus_digest({"app": "Clock", "category": "alarm", "title": "In 10m", "replace_key": "alarm_1", "priority": 3, "created_at": 101})
+    dnd_engine.enqueue_focus_digest({"app": "Clock", "category": "alarm", "title": "In 9m", "replace_key": "alarm_1", "priority": 3, "created_at": 102})
+    dnd_engine.enqueue_focus_digest({"app": "Mail", "category": "email", "title": "Invoice due", "priority": 4, "created_at": 103})
     preview = dnd_engine.get_focus_digest_preview(slot_label="20:00")
-    assert preview["total_count"] == 3 and preview["group_count"] == 2
+    assert preview["total_count"] == 4 and preview["group_count"] == 3
+    assert preview["slot_title"] == "Summary (20:00)"
     assert preview["highlights"][0]["title"] == "Invoice due"
     assert "Invoice due" in preview["summary"]
+    focus_preview = dnd_engine.get_focus_digest_preview(slot_label="focus_end")
+    assert focus_preview["slot_title"] == "Focus Summary"
+    assert "focus_end" not in focus_preview["headline"]
 
     broadcasts: list[tuple[str, dict]] = []
 

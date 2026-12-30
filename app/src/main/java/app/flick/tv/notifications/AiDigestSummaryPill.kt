@@ -48,10 +48,17 @@ fun AiDigestSummaryPill(
         clusters.firstOrNull { it.clusterKey == "snapchat:direct" } ?: clusters.first()
     }
     val total = remember(clusters) { clusters.sumOf { it.itemCount } }
+    val remaining = (total - top.itemCount).coerceAtLeast(0)
+    val topHeader = if (top.itemCount > 1) "${top.appLabel} (${top.itemCount})" else top.appLabel
+    val topBody = top.previewBody.ifBlank { top.summaryText }.trim()
     val label = if (clusters.size == 1) {
-        "${top.headline}: ${top.summaryText}"
+        if (topBody.isNotBlank() && !topBody.equals(top.appLabel, ignoreCase = true)) {
+            "$topHeader: $topBody"
+        } else {
+            topHeader
+        }
     } else {
-        "${top.headline} · +${total - top.itemCount} weitere"
+        "$topHeader · ${androidx.compose.ui.res.stringResource(app.flick.tv.R.string.ai_notif_more_count, remaining)}"
     }
 
     Row(
