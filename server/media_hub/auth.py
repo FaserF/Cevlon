@@ -97,7 +97,9 @@ class AuthManager:
 
     def _save_devices(self) -> None:
         self.devices_file.parent.mkdir(parents=True, exist_ok=True)
-        self.devices_file.write_text(json.dumps(self._devices, indent=2), encoding="utf-8")
+        fd = os.open(self.devices_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(json.dumps(self._devices, indent=2))
 
     def issue_device_token(self, principal: AuthPrincipal, device_name: str = "TV/Mobile") -> str:
         token_id = secrets.token_hex(12)
@@ -140,11 +142,9 @@ class AuthManager:
                 return raw.encode("utf-8")
         self.secret_file.parent.mkdir(parents=True, exist_ok=True)
         generated = secrets.token_hex(32)
-        self.secret_file.write_text(generated, encoding="utf-8")
-        try:
-            os.chmod(self.secret_file, 0o600)
-        except OSError as exc:
-            _ = exc  # expected fallback
+        fd = os.open(self.secret_file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(generated)
         return generated.encode("utf-8")
 
     def sign_payload(self, payload: dict[str, Any], ttl_seconds: int = SESSION_TTL_SECONDS) -> str:

@@ -456,7 +456,12 @@ async def handle_list_ondemand(request: web.Request) -> web.Response:
 
 async def handle_action_ondemand(request: web.Request) -> web.Response:
     await _check_auth(request)
-    data = await request.json()
+    try:
+        data = await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return web.json_response({"error": "Invalid JSON"}, status=400)
+    if not isinstance(data, dict):
+        return web.json_response({"error": "JSON object required"}, status=400)
     action = data.get("action")
     stack_name = data.get("stack")
     inhibit_minutes = data.get("inhibit_minutes")
@@ -479,8 +484,8 @@ async def handle_action_ondemand(request: web.Request) -> web.Response:
             elif cfg.get("backend") == "dell_ssh":
                 host = (
                     DELL_HOST
-                    if _tcp_up(DELL_HOST, 22, 1.5)
-                    else (DELL_LAN_HOST if _tcp_up(DELL_LAN_HOST, 22, 1.5) else None)
+                    if await asyncio.to_thread(_tcp_up, DELL_HOST, 22, 1.5)
+                    else (DELL_LAN_HOST if await asyncio.to_thread(_tcp_up, DELL_LAN_HOST, 22, 1.5) else None)
                 )
                 if host:
                     await _dell_android_ctl(host, "touch", timeout_sec=10)
