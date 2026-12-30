@@ -41,7 +41,7 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
     setAutoEqMsg(`Applied ${parsed.length} AutoEQ bands.`);
   };
 
-  const isWarning = signalPath.verdict === "upsampled_lossy_warning";
+  const isWarning = signalPath.verdict === "upsampled" || signalPath.verdict === "lossy_source";
 
   return (
     <div className="flex flex-col gap-4 p-3 text-xs text-text">

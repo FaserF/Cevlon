@@ -41,7 +41,6 @@ import {
   useAdaptiveMediaAttach,
   useVideoPlayerShortcuts,
   type AdaptiveMediaSource,
-  type RuntimeDash,
 } from "./useVideoPlayerMedia";
 
 export interface VideoPlayerPanelProps {
@@ -113,8 +112,10 @@ export function VideoPlayerPanel({
   const [durationSec, setDurationSec] = useState(Math.max(0, (resolved?.duration_ms ?? video.duration_ms) / 1000));
   const [speed, setSpeed] = useState(settings.defaultSpeed);
   const [selectedAudioId, setSelectedAudioId] = useState("");
+  const [selectedQualityIndex, setSelectedQualityIndex] = useState<number>(-1);
   const [selectedSubLang, setSelectedSubLang] = useState("off");
   const [showStats, setShowStats] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [toastSeg, setToastSeg] = useState<SponsorSegment | null>(null);
   const [undoInfo, setUndoInfo] = useState<{ fromSec: number; category: string } | null>(null);
   const skippedIdsRef = useRef<Set<string>>(new Set());
@@ -162,13 +163,16 @@ export function VideoPlayerPanel({
   }, [speed, settings.pitchLock]);
 
   const adaptive = useMemo(() => {
-    const testEl = typeof document !== "undefined" ? document.createElement("video") : null;
-    const nativeHls = Boolean(testEl?.canPlayType("application/vnd.apple.mpegurl") || testEl?.canPlayType("application/x-mpegURL"));
-    const win = typeof window !== "undefined" ? (window as unknown as { Hls?: { isSupported(): boolean }; dashjs?: { MediaPlayer(): { create(): RuntimeDash } } }) : {};
-    return selectAdaptiveVideoSource(resolved, nativeHls || Boolean(win.Hls?.isSupported()), Boolean(win.dashjs?.MediaPlayer));
+    const canLazyAdaptive = typeof window !== "undefined";
+    return selectAdaptiveVideoSource(resolved, canLazyAdaptive, canLazyAdaptive);
   }, [resolved]);
 
-  useAdaptiveMediaAttach(videoRef, adaptive.url.startsWith("demo://") ? { url: "", kind: "none" } : adaptive);
+  useAdaptiveMediaAttach(
+    videoRef,
+    adaptive.url.startsWith("demo://") ? { url: "", kind: "none" } : adaptive,
+    selectedAudioId,
+    selectedQualityIndex >= 0 ? selectedQualityIndex : undefined,
+  );
 
   const seekTo = (sec: number) => {
     const clamped = Math.max(0, sec);
@@ -269,7 +273,8 @@ export function VideoPlayerPanel({
                 if (el && effectiveStartSec > 0) el.currentTime = effectiveStartSec;
               }}
               onTimeUpdate={handleTimeUpdate}
-              className="h-full w-full bg-bg object-contain"
+              style={zoom > 1 ? { transform: `scale(${zoom})`, transformOrigin: "center" } : undefined}
+              className="h-full w-full bg-bg object-contain transition-transform duration-150"
             >
               {activeSubtitle?.url && (
                 <track
@@ -349,6 +354,14 @@ export function VideoPlayerPanel({
           className="relative h-2.5 cursor-pointer overflow-hidden rounded-full bg-surface-2"
         >
           <div className="h-full bg-ok/80" style={{ width: `${Math.min(100, (currentSec / durationSec) * 100)}%` }} />
+          {chapters.map((ch) => (
+            <span
+              key={`ch-${ch.start_sec}`}
+              title={ch.title}
+              className="pointer-events-none absolute top-0 h-full w-0.5 bg-white/75"
+              style={{ left: `${Math.max(0, Math.min(100, (ch.start_sec / durationSec) * 100))}%` }}
+            />
+          ))}
           {settings.sponsorBlockEnabled &&
             segments.map((seg) => {
               const action = seg.action ?? settings.sponsorActions[seg.category];
@@ -416,6 +429,13 @@ export function VideoPlayerPanel({
               {SPEEDS.map((s) => <option key={s} value={String(s)} className="bg-surface">{s}x</option>)}
             </select>
           </label>
+          <select aria-label="Stream quality" value={String(selectedQualityIndex)} onChange={(e) => setSelectedQualityIndex(Number(e.target.value))} className="rounded-lg border border-border bg-surface-2/70 px-2 py-1 text-[11px]">
+            <option value="-1" className="bg-surface">Auto Quality</option>
+            <option value="0" className="bg-surface">Low (360p/480p)</option>
+            <option value="1" className="bg-surface">HD (720p)</option>
+            <option value="2" className="bg-surface">Full HD (1080p)</option>
+            <option value="3" className="bg-surface">4K (2160p)</option>
+          </select>
           {audioTracks.length > 1 && (
             <select aria-label="Audio track" value={selectedAudioId} onChange={(e) => setSelectedAudioId(e.target.value)} className="rounded-lg border border-border bg-surface-2/70 px-2 py-1 text-[11px]">
               {audioTracks.map((t) => <option key={t.id} value={t.id} className="bg-surface">{t.label || t.language}{t.is_original ? " (Orig)" : ""}</option>)}
@@ -439,6 +459,7 @@ export function VideoPlayerPanel({
           <button type="button" onClick={() => onAddBookmark(currentSec, `At ${formatDurationSec(currentSec)}`)} className="flex items-center gap-1 rounded-lg bg-surface-2 px-2 py-1 hover:bg-surface-3">
             <Bookmark className="h-3 w-3" /> Bookmark
           </button>
+          <button type="button" onClick={() => setZoom((z) => (z < 1.24 ? 1.25 : z < 1.49 ? 1.5 : z < 1.99 ? 2 : 1))} aria-label="Cycle zoom" className="rounded-lg bg-surface-2 px-2 py-1 text-[10px] hover:bg-surface-3">{zoom}x</button>
           <button type="button" onClick={() => setShowStats((s) => !s)} aria-label="Stats for nerds" className={`rounded-lg p-1.5 ${showStats ? "bg-ok-soft text-ok" : "bg-surface-2 hover:bg-surface-3"}`}><Activity className="h-3.5 w-3.5" /></button>
           <button type="button" onClick={() => { const el = videoRef.current as (HTMLVideoElement & { requestPictureInPicture?: () => Promise<void> }) | null; void el?.requestPictureInPicture?.().catch(() => undefined); }} aria-label="Picture in picture" className="rounded-lg bg-surface-2 p-1.5 hover:bg-surface-3"><PictureInPicture2 className="h-3.5 w-3.5" /></button>
           <button type="button" onClick={() => void videoRef.current?.requestFullscreen?.().catch(() => undefined)} aria-label="Fullscreen" className="rounded-lg bg-surface-2 p-1.5 hover:bg-surface-3"><Maximize2 className="h-3.5 w-3.5" /></button>

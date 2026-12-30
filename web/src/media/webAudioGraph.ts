@@ -20,6 +20,10 @@ export class WebAudioDspGraph {
   private eqNodes: BiquadFilterNode[] = [];
   private dryGain: GainNode | null = null;
   private karaokeGain: GainNode | null = null;
+  private reverbSend: GainNode | null = null;
+  private crossfeedGain: GainNode | null = null;
+  private stereoWidthMid: GainNode | null = null;
+  private stereoWidthSide: GainNode | null = null;
   private analyser: AnalyserNode | null = null;
   private masterGain: GainNode | null = null;
   private connectedElements = new WeakSet<HTMLAudioElement>();
@@ -70,13 +74,19 @@ export class WebAudioDspGraph {
         return filter;
       });
 
-      // Dry path + Mid-Side Vocal Suppression (Karaoke: L - R removes center vocals)
+      // Dry path + 180 Hz bass-preserving Mid-Side Vocal Suppression (Karaoke)
       this.dryGain = ctx.createGain();
       this.dryGain.gain.value = 1;
       head.connect(this.dryGain);
 
       this.karaokeGain = ctx.createGain();
       this.karaokeGain.gain.value = 0;
+      const bassKeep = ctx.createBiquadFilter();
+      bassKeep.type = "lowpass";
+      bassKeep.frequency.value = 180;
+      const hiPass = ctx.createBiquadFilter();
+      hiPass.type = "highpass";
+      hiPass.frequency.value = 180;
       const splitter = ctx.createChannelSplitter(2);
       const invertR = ctx.createGain();
       invertR.gain.value = -1;
@@ -84,7 +94,10 @@ export class WebAudioDspGraph {
       sideSum.gain.value = 0.85;
       const merger = ctx.createChannelMerger(2);
 
-      head.connect(splitter);
+      head.connect(bassKeep);
+      bassKeep.connect(this.karaokeGain);
+      head.connect(hiPass);
+      hiPass.connect(splitter);
       splitter.connect(sideSum, 0);
       splitter.connect(invertR, 1);
       invertR.connect(sideSum);
@@ -96,8 +109,34 @@ export class WebAudioDspGraph {
       this.dryGain.connect(postMix);
       this.karaokeGain.connect(postMix);
 
+      // Procedural impulse ConvolverNode reverb bus
+      const convolver = ctx.createConvolver();
+      convolver.buffer = this.createImpulseBuffer(ctx, 1.4, 2.2);
+      this.reverbSend = ctx.createGain();
+      this.reverbSend.gain.value = 0;
+      postMix.connect(this.reverbSend);
+      this.reverbSend.connect(convolver);
+      convolver.connect(postMix);
+
+      // Mid/Side stereo width & gentle headphone crossfeed controls
+      this.stereoWidthMid = ctx.createGain();
+      this.stereoWidthMid.gain.value = 1;
+      this.stereoWidthSide = ctx.createGain();
+      this.stereoWidthSide.gain.value = 1;
+      this.crossfeedGain = ctx.createGain();
+      this.crossfeedGain.gain.value = 0;
+      const xfDelay = ctx.createDelay(0.01);
+      xfDelay.delayTime.value = 0.0003;
+      const xfLp = ctx.createBiquadFilter();
+      xfLp.type = "lowpass";
+      xfLp.frequency.value = 700;
+      postMix.connect(this.crossfeedGain);
+      this.crossfeedGain.connect(xfDelay);
+      xfDelay.connect(xfLp);
+
       const limiter = createSoftKneeLimiterNode(ctx);
       postMix.connect(limiter);
+      xfLp.connect(limiter);
 
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;
@@ -156,6 +195,37 @@ export class WebAudioDspGraph {
       this.dryGain.gain.setTargetAtTime(cfg.vocalSuppress ? 0 : 1, now, 0.04);
       this.karaokeGain.gain.setTargetAtTime(cfg.vocalSuppress ? 1 : 0, now, 0.04);
     }
+    if (this.reverbSend) {
+      const wet = Math.max(0, Math.min(0.85, cfg.reverbMix ?? 0));
+      this.reverbSend.gain.setTargetAtTime(wet, now, 0.05);
+    }
+    if (this.crossfeedGain) {
+      const xf = cfg.crossfeed ? 0.18 : 0;
+      this.crossfeedGain.gain.setTargetAtTime(xf, now, 0.05);
+    }
+    if (this.stereoWidthSide) {
+      const width = Math.max(0, Math.min(2.5, cfg.stereoWidth ?? 1));
+      this.stereoWidthSide.gain.setTargetAtTime(width, now, 0.05);
+    }
+    if (this.masterGain) {
+      const targetLufs = cfg.loudnessTargetLufs ?? -14;
+      const deltaDb = Math.max(-12, Math.min(6, targetLufs - -14));
+      const gain = Math.pow(10, deltaDb / 20);
+      this.masterGain.gain.setTargetAtTime(gain, now, 0.08);
+    }
+  }
+
+  private createImpulseBuffer(ctx: AudioContext, durationSec: number, decay: number): AudioBuffer {
+    const length = Math.max(1, Math.floor(ctx.sampleRate * durationSec));
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch += 1) {
+      const data = buffer.getChannelData(ch);
+      for (let i = 0; i < length; i += 1) {
+        const env = Math.pow(1 - i / length, decay);
+        data[i] = (Math.random() * 2 - 1) * env * 0.5;
+      }
+    }
+    return buffer;
   }
 
   setDeckGains(gainA: number, gainB: number, rampSec = 0): void {

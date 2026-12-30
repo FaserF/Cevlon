@@ -48,11 +48,61 @@ export function MediaRightDrawer() {
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {mp.drawerTab === "queue" && (
+        {mp.drawerTab === "queue" && (() => {
+          const applyQueueTransform = (fn: (q: typeof mp.queue, activeIdx: number) => typeof mp.queue) => {
+            const next = fn(mp.queue, mp.queueIndex);
+            const anchor = mp.currentTrack ?? next[0];
+            if (anchor) void mp.playTrack(anchor, next);
+          };
+          return (
           <div className="space-y-2 p-3">
-            <div className="flex items-center justify-between text-xs text-text-muted">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-text-muted">
               <span>{mp.queue.length} track(s)</span>
-              <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear Queue</button>
+              <div className="flex flex-wrap gap-1">
+                <button
+                  type="button"
+                  onClick={() => applyQueueTransform((q, idx) => {
+                    const activeId = q[idx]?.id;
+                    const seen = new Set<string>();
+                    return q.filter((t) => {
+                      if (t.id === activeId) { seen.add(t.id); return true; }
+                      if (seen.has(t.id)) return false;
+                      seen.add(t.id);
+                      return true;
+                    });
+                  })}
+                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                >Dedupe</button>
+                <button
+                  type="button"
+                  onClick={() => applyQueueTransform((q, idx) => [
+                    ...q.slice(0, idx + 1),
+                    ...q.slice(idx + 1).sort((a, b) => a.title.localeCompare(b.title)),
+                  ])}
+                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                >Sort</button>
+                <button
+                  type="button"
+                  onClick={() => applyQueueTransform((q, idx) => [
+                    ...q.slice(0, idx + 1),
+                    ...q.slice(idx + 1).reverse(),
+                  ])}
+                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                >Reverse</button>
+                <button
+                  type="button"
+                  onClick={() => applyQueueTransform((q, idx) => {
+                    const rest = [...q.slice(idx + 1)];
+                    for (let i = rest.length - 1; i > 0; i -= 1) {
+                      const j = Math.floor(Math.random() * (i + 1));
+                      [rest[i], rest[j]] = [rest[j], rest[i]];
+                    }
+                    return [...q.slice(0, idx + 1), ...rest];
+                  })}
+                  className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80"
+                >Shuffle Next</button>
+                <button type="button" onClick={mp.clearQueue} className="rounded-md bg-surface-2/70 px-2 py-1 hover:bg-surface-3/80">Clear</button>
+              </div>
             </div>
             {mp.queue.map((track, idx) => (
               <div key={`${track.id}-${idx}`} className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs ${idx === mp.queueIndex ? "border-ok/40 bg-ok-soft" : "border-border bg-surface-2/70"}`}>
@@ -67,7 +117,8 @@ export function MediaRightDrawer() {
             ))}
             <QueueHistoryDrawerSection onApplyQueue={(tracks) => { if (tracks[0]) void mp.playTrack(tracks[0], tracks); }} />
           </div>
-        )}
+          );
+        })()}
 
         {mp.drawerTab === "lyrics" && (
           <KaraokeLyricsView

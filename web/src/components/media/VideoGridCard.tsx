@@ -15,6 +15,7 @@ export interface VideoGridCardProps {
   settings: VideoSettingsConfig;
   saved: boolean;
   isTv?: boolean;
+  watchedRatio?: number;
   tvPreviewEnabled?: boolean;
   tvPreviewDwellMode?: TvPreviewDwellMode;
   tvPreviewMaxHeight?: number;
@@ -29,6 +30,7 @@ export function VideoGridCard({
   settings,
   saved,
   isTv = false,
+  watchedRatio = 0,
   tvPreviewEnabled = true,
   tvPreviewDwellMode = "normal",
   tvPreviewMaxHeight = 720,
@@ -48,6 +50,11 @@ export function VideoGridCard({
       {settings.deArrowEnabled && item.dearrow?.title && (
         <span className="absolute left-1.5 top-1.5 flex items-center gap-0.5 rounded bg-accent/85 px-1.5 py-0.5 text-[9px] font-semibold text-on-accent">
           <Sparkles className="h-2.5 w-2.5" /> DeArrow
+        </span>
+      )}
+      {watchedRatio > 0.02 && (
+        <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+          <span className="block h-full bg-err" style={{ width: `${Math.min(100, Math.round(watchedRatio * 100))}%` }} />
         </span>
       )}
     </button>
