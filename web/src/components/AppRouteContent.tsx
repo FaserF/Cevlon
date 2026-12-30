@@ -41,6 +41,7 @@ export interface AppRouteContentProps {
   setRoute: (r: AppRouteId) => void;
   initialPluginSlug?: string | null;
   initialInstallRepoUrl?: string | null;
+  initialSubAppTab?: string | null;
   initialSettingsPillar?: UnifiedSettingsGroupId;
   initialHubTab?: PluginsHubTab;
   mergedHealth: HubHealth | null;
@@ -80,8 +81,8 @@ export function AppRouteContent(p: AppRouteContentProps) {
             onHandoff={p.openHandoffPicker}
           />
         )}
-        {p.route === "apps" && <SuiteAppsView onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
-        {p.route === "antigravity" && <AntigravityView onHandoff={p.openHandoffPicker} />}
+        {p.route === "apps" && <SuiteAppsView initialTab={p.initialSubAppTab} onNavigate={p.setRoute} onHandoff={p.openHandoffPicker} />}
+        {p.route === "antigravity" && <AntigravityView initialTab={p.initialSubAppTab} onHandoff={p.openHandoffPicker} />}
         {p.route === "scrum" && (
           <ScrumBoardView
             initialIssueKey={
@@ -137,7 +138,7 @@ export function AppRouteContent(p: AppRouteContentProps) {
             onHideUnavailableChange={p.handleHideUnavailableChange}
             onOpenSetupWizard={p.openWizard}
             initialPillar={
-              p.route === "plugins" || p.initialPluginSlug || p.initialInstallRepoUrl
+              p.route === "plugins" || p.initialPluginSlug || p.initialInstallRepoUrl || p.initialSubAppTab === "plugins_updates"
                 ? "plugins_updates"
                 : (p.initialSettingsPillar ?? "general")
             }

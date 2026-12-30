@@ -35,13 +35,11 @@ function formatErr(err: unknown): string {
   return err instanceof Error && err.message ? err.message : String(err || "Unknown error");
 }
 
-export function AntigravityView({
-  onHandoff,
-}: {
-  onHandoff?: (payload: UniversalHandoffPayload) => void;
-}) {
+const AGY_TABS: readonly AntigravityTab[] = ["sessions", "scrum", "fleet", "coding", "agora", "node"];
+export function AntigravityView({ onHandoff, initialTab }: { onHandoff?: (payload: UniversalHandoffPayload) => void; initialTab?: string | null }) {
   const { lang, t } = useOptionalI18n();
-  const [tab, setTab] = useState<AntigravityTab>("sessions");
+  const [tab, setTab] = useState<AntigravityTab>(AGY_TABS.includes(initialTab as AntigravityTab) ? (initialTab as AntigravityTab) : "sessions");
+  useEffect(() => { if (initialTab && AGY_TABS.includes(initialTab as AntigravityTab)) setTab(initialTab as AntigravityTab); }, [initialTab]);
   const [nodes, setNodes] = useState<AgyNode[]>([]);
   const [accounts, setAccounts] = useState<AgyAccount[]>([]);
   const [sessions, setSessions] = useState<FleetSessionItem[]>([]);

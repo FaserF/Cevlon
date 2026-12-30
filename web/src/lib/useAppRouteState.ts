@@ -25,6 +25,7 @@ export function useAppRouteState(
   const [pluginsHubTab, setPluginsHubTab] = useState<PluginsHubTab>(initialRedirect?.hubTab ?? "updates");
   const [pluginSlugParam, setPluginSlugParam] = useState<string | null>(initialCtx.initialPluginSlug ?? null);
   const [installRepoParam, setInstallRepoParam] = useState<string | null>(initialCtx.initialInstallRepoUrl ?? null);
+  const [subAppTab, setSubAppTab] = useState<string | null>(initialCtx.initialSubAppTab ?? null);
   const [mediaTab, setMediaTab] = useState<MediaSuiteTab>(initialCtx.initialMediaTab);
 
   const setRoute = useCallback((next: AppRouteId) => {
@@ -54,6 +55,7 @@ export function useAppRouteState(
       }
       if (next.initialPluginSlug) setPluginSlugParam(next.initialPluginSlug);
       if (next.initialInstallRepoUrl) setInstallRepoParam(next.initialInstallRepoUrl);
+      if (next.initialSubAppTab !== undefined) setSubAppTab(next.initialSubAppTab ?? null);
       const parsed = parseHashRoute(window.location.hash);
       if (parsed.mediaTab) setMediaTab(parsed.mediaTab);
     };
@@ -95,6 +97,7 @@ export function useAppRouteState(
     pluginsHubTab,
     pluginSlugParam,
     installRepoParam,
+    subAppTab,
     mediaTab,
     setMediaTab,
     goMedia,

@@ -42,6 +42,7 @@ import {
 export interface InitialShellContext {
   initialRoute: AppRouteId;
   initialMediaTab: MediaSuiteTab;
+  initialSubAppTab?: string | null;
   mode: ShellMode;
   subAppContext?: ResolvedSubAppContext;
   initialPluginSlug?: string | null;
@@ -222,9 +223,11 @@ export function resolveInitialShellContext(loc?: LocationLike): InitialShellCont
   if (subAppContext.isSubApp && subAppContext.subApp) {
     const spec = subAppContext.subApp;
     const isMedia = spec.webRoute === "media";
+    const subAppTab = !isMedia ? (tabParam || spec.webTab || null) : null;
     return {
       initialRoute: spec.webRoute,
       initialMediaTab: explicitMediaTab ?? parsedHash.mediaTab ?? mapSubAppMediaTab(spec) ?? "discover",
+      ...(subAppTab ? { initialSubAppTab: subAppTab } : {}),
       mode: isMedia ? "music" : "hub",
       subAppContext,
       ...extras,

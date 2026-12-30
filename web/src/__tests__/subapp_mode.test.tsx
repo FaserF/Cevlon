@@ -22,6 +22,18 @@ describe("Sub-App PWA mode", () => {
     expect(resolved.mode).toBe("standalone-subapp");
     expect(resolved.subApp?.id).toBe("coding_fleet");
     expect(resolved.subApp?.webRoute).toBe("antigravity");
+
+    const codingCtx = resolveInitialShellContext({ hostname: "hub.example.com", pathname: "/", search: "?subapp=coding_fleet" });
+    expect(codingCtx.initialRoute).toBe("antigravity");
+    expect(codingCtx.initialSubAppTab).toBe("coding");
+
+    const vaCtx = resolveInitialShellContext({ hostname: "hub.example.com", pathname: "/", search: "?subapp=virtual_android" });
+    expect(vaCtx.initialRoute).toBe("apps");
+    expect(vaCtx.initialSubAppTab).toBe("cloud");
+
+    const updCtx = resolveInitialShellContext({ hostname: "hub.example.com", pathname: "/", search: "?subapp=updates" });
+    expect(updCtx.initialRoute).toBe("settings");
+    expect(updCtx.initialSubAppTab).toBe("plugins_updates");
   });
 
   it("renders locked SubAppShellChrome with optional App Switcher popover", () => {

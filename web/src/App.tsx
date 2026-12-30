@@ -77,6 +77,7 @@ function AppShellInner() {
     pluginsHubTab,
     pluginSlugParam,
     installRepoParam,
+    subAppTab,
     mediaTab,
     setMediaTab,
     goMedia,
@@ -357,6 +358,7 @@ function AppShellInner() {
               setRoute={setRoute}
               initialPluginSlug={pluginSlugParam}
               initialInstallRepoUrl={installRepoParam}
+              initialSubAppTab={subAppTab}
               initialSettingsPillar={settingsPillar}
               initialHubTab={pluginsHubTab}
               mergedHealth={mergedHealth}
