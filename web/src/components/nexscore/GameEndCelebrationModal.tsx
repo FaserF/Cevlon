@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Award, CheckCircle2, Sparkles, Trophy } from "lucide-react";
 import { getLevelThresholds } from "../../lib/nexscore/gamification";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { playFanfare, prefersReducedMotion } from "../../lib/nexscore/sfx";
 import type { GamificationSessionAward } from "../../lib/nexscore/types";
 
@@ -68,14 +69,7 @@ export function GameEndCelebrationModal({
     return () => window.clearTimeout(t);
   }, [award, targetPct, reduced, leveledUp]);
 
-  useEffect(() => {
-    if (!award || award.skipped) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [award, onClose]);
+  const dialogRef = useDialogA11y({ open: Boolean(award && !award.skipped), onClose });
 
   if (!award || award.skipped) return null;
 
@@ -84,6 +78,8 @@ export function GameEndCelebrationModal({
 
   const content = (
     <div
+      ref={dialogRef}
+      tabIndex={-1}
       role="dialog"
       aria-modal="true"
       aria-label="Session complete celebration"
