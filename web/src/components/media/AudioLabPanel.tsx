@@ -9,6 +9,7 @@ import {
   type LoudnessTargetLufs,
 } from "../../media/audioLabEngine";
 import type { SignalPathReport } from "../../media/spectralCheck";
+import type { CrossfadeCurve } from "../../media/audioCrossfade";
 
 export interface AudioLabPanelProps {
   config: AudioLabConfig;
@@ -20,6 +21,12 @@ export interface AudioLabPanelProps {
 
 const LUFS_OPTIONS: ReadonlyArray<LoudnessTargetLufs> = [-18, -14, -11];
 const SLEEP_OPTIONS: ReadonlyArray<number | null> = [null, 15, 30, 45, 60];
+const CROSSFADE_CURVES: ReadonlyArray<{ id: CrossfadeCurve; label: string }> = [
+  { id: "linear", label: "Linear" },
+  { id: "equal_power", label: "Equal Power" },
+  { id: "s_curve", label: "S-Curve" },
+  { id: "exponential_dip", label: "Exp Dip" },
+];
 
 export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingSec, onChange }: AudioLabPanelProps) {
   const [autoEqText, setAutoEqText] = useState("");
@@ -130,6 +137,25 @@ export function AudioLabPanel({ config, signalPath, positionSec, sleepRemainingS
             <input type="checkbox" checked={config.silenceTrimmerEnabled} onChange={(e) => onChange({ ...config, silenceTrimmerEnabled: e.target.checked })} />
             <span>Skip Silence</span>
           </label>
+          <div className="space-y-1 pt-1">
+            <div className="text-[11px] font-medium text-text-muted">Crossfade Curve</div>
+            <div className="flex flex-wrap gap-1">
+              {CROSSFADE_CURVES.map((c) => {
+                const active = (config.crossfadeCurve ?? "equal_power") === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => onChange({ ...config, crossfadeCurve: c.id })}
+                    className={`rounded-lg px-2 py-0.5 text-[11px] ${active ? "bg-ok text-on-accent font-medium" : "bg-surface-2 text-text"}`}
+                  >
+                    {c.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
 
         <div className="space-y-2 rounded-xl bg-surface-2/70 p-2.5">
