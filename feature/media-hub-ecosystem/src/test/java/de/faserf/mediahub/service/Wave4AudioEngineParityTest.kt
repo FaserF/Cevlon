@@ -149,4 +149,22 @@ class Wave4AudioEngineParityTest {
         rev.processStereoInPlace(buf, 8_000, wetMix = 0.5f)
         assertTrue("Expected reverberant tail energy", buf.drop(2000).any { abs(it) > 1e-4f })
     }
+
+    @Test
+    fun compactReverbRt60DecaysFasterForShorterDurationWithoutNan() {
+        val sr = 48_000
+        val frames = sr / 2
+        val shortRev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = sr, rt60Sec = 0.5f)
+        val longRev = KaraokeAndSpatialDsp.CompactReverb(sampleRateHz = sr, rt60Sec = 2.0f)
+        val shortBuf = FloatArray(frames * 2).apply { this[0] = 0.9f; this[1] = 0.9f }
+        val longBuf = FloatArray(frames * 2).apply { this[0] = 0.9f; this[1] = 0.9f }
+        shortRev.processStereoInPlace(shortBuf, frames, wetMix = 0.6f)
+        longRev.processStereoInPlace(longBuf, frames, wetMix = 0.6f)
+        assertTrue(shortBuf.all { it.isFinite() && abs(it) <= 1.0f })
+        assertTrue(longBuf.all { it.isFinite() && abs(it) <= 1.0f })
+        val tailStart = (frames / 2) * 2
+        val shortEnergy = shortBuf.copyOfRange(tailStart, shortBuf.size).sumOf { (it * it).toDouble() }
+        val longEnergy = longBuf.copyOfRange(tailStart, longBuf.size).sumOf { (it * it).toDouble() }
+        assertTrue("Expected shorter RT60 tail ($shortEnergy) < longer RT60 tail ($longEnergy)", shortEnergy < longEnergy)
+    }
 }

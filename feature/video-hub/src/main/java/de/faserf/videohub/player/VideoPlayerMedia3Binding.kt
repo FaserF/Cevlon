@@ -109,14 +109,15 @@ internal object VideoPlayerMedia3Binding {
                     .build()
             }
         }
+        val errPolicy = VideoLoadErrorHandlingPolicy()
         return when (sourcePlan) {
             is VideoSourcePlan.SyntheticDash -> {
                 val isDash = mpdCacheFile != null
                 val uri = mpdCacheFile?.let { Uri.fromFile(it) } ?: Uri.parse(bundle.hlsManifestUrl)
                 val mime = if (isDash) MimeTypes.APPLICATION_MPD else MimeTypes.APPLICATION_M3U8
                 val item = MediaItem.Builder().setUri(uri).setMimeType(mime).setSubtitleConfigurations(subConfigs).build()
-                if (isDash) DashMediaSource.Factory(dsFactory).createMediaSource(item)
-                else HlsMediaSource.Factory(httpDs).createMediaSource(item)
+                if (isDash) DashMediaSource.Factory(dsFactory).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(item)
+                else HlsMediaSource.Factory(httpDs).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(item)
             }
             is VideoSourcePlan.MergingAdaptive -> {
                 val subSources = subConfigs.map { sub ->
@@ -124,15 +125,15 @@ internal object VideoPlayerMedia3Binding {
                         .createMediaSource(sub, C.TIME_UNSET)
                 }
                 MergingMediaSource(
-                    ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.fromUri(sourcePlan.video.url)),
-                    ProgressiveMediaSource.Factory(httpDs).createMediaSource(MediaItem.fromUri(sourcePlan.audio.url)),
+                    ProgressiveMediaSource.Factory(httpDs).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(MediaItem.fromUri(sourcePlan.video.url)),
+                    ProgressiveMediaSource.Factory(httpDs).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(MediaItem.fromUri(sourcePlan.audio.url)),
                     *subSources.toTypedArray(),
                 )
             }
-            is VideoSourcePlan.Hls -> HlsMediaSource.Factory(httpDs).createMediaSource(
+            is VideoSourcePlan.Hls -> HlsMediaSource.Factory(httpDs).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(
                 MediaItem.Builder().setUri(sourcePlan.manifestUrl).setSubtitleConfigurations(subConfigs).build(),
             )
-            is VideoSourcePlan.Progressive -> DefaultMediaSourceFactory(dsFactory).createMediaSource(
+            is VideoSourcePlan.Progressive -> DefaultMediaSourceFactory(dsFactory).setLoadErrorHandlingPolicy(errPolicy).createMediaSource(
                 MediaItem.Builder().setUri(sourcePlan.url).setSubtitleConfigurations(subConfigs).build(),
             )
             VideoSourcePlan.None -> null
