@@ -97,6 +97,9 @@ class DesktopMpvHost(
         private set
     @Volatile var audioOnlyMode: Boolean = false
         private set
+    private val passthroughLock = Any()
+    @Volatile private var passthroughGen: Long = 0L
+    @Volatile private var passthroughEnabled: Boolean = false
 
     val isInitialized: Boolean get() = handle != null
 
@@ -332,11 +335,19 @@ class DesktopMpvHost(
     }
 
     override fun setAudioPassthrough(enabled: Boolean) {
+        val gen = synchronized(passthroughLock) {
+            passthroughEnabled = enabled
+            ++passthroughGen
+        }
         val codecs = if (!enabled) {
             ""
         } else if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
-            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { codecs ->
-                if (handle != null && codecs.isNotEmpty()) setProperty("audio-spdif", codecs.joinToString(","))
+            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { list ->
+                synchronized(passthroughLock) {
+                    if (passthroughEnabled && passthroughGen == gen && handle != null) {
+                        setProperty("audio-spdif", list.joinToString(","))
+                    }
+                }
             }
             probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd"
         } else {
@@ -346,10 +357,17 @@ class DesktopMpvHost(
     }
 
     override fun close() {
-        val ctx = handle ?: return
-        val lib = api ?: return
-        handle = null
-        api = null
+        val ctx: Pointer?
+        val lib: LibMpvApi?
+        synchronized(passthroughLock) {
+            passthroughEnabled = false
+            passthroughGen++
+            ctx = handle
+            lib = api
+            handle = null
+            api = null
+        }
+        if (ctx == null || lib == null) return
         attachedHwnd = 0L
         audioOnlyMode = false
         lib.mpv_terminate_destroy(ctx)

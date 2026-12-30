@@ -30,7 +30,7 @@ internal fun formatKeyComboParts(
     key: Key,
     isAltGraph: Boolean = false,
 ): String? {
-    if (keyChar == '{' || keyChar == '}') return null
+    if ((isAltGraph || (isCtrl && isAlt)) && (keyChar == '{' || keyChar == '}')) return null
     val isAltGr = (isAltGraph || (isCtrl && isAlt)) && (keyChar == '[' || keyChar == ']')
     val keyName = when (keyChar) {
         '[' -> "LEFT_BRACKET"

@@ -191,12 +191,14 @@ fun DesktopImmersiveMusicOverlay(
                         AssistChip(
                             onClick = {
                                 if (abStartSec == null) {
-                                    abStartSec = st.positionSec
+                                    if (st.positionSec.isFinite()) abStartSec = st.positionSec
                                 } else if (abEndSec == null) {
                                     val startA = abStartSec ?: 0.0
-                                    val maxB = if (st.durationSec > 0.0) st.durationSec else Double.MAX_VALUE
-                                    if (maxB > startA + 0.5) {
+                                    val maxB = if (st.durationSec.isFinite() && st.durationSec > 0.0) st.durationSec else Double.MAX_VALUE
+                                    if (maxB > startA + 0.5 && st.positionSec.isFinite()) {
                                         abEndSec = minOf(maxB, st.positionSec.coerceAtLeast(startA + 1.0))
+                                    } else {
+                                        abStartSec = null
                                     }
                                 } else {
                                     abStartSec = null; abEndSec = null

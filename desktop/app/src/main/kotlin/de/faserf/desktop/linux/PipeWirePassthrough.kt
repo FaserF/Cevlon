@@ -30,10 +30,12 @@ object PipeWirePassthrough {
     @Volatile
     private var negativeCachedAtNs: Long? = null
     private val probeInFlight = AtomicBoolean(false)
+    private val pendingCallbacks = mutableListOf<(List<String>) -> Unit>()
 
     internal fun resetCacheForTests() {
         cachedCodecs = null
         negativeCachedAtNs = null
+        synchronized(pendingCallbacks) { pendingCallbacks.clear() }
         probeInFlight.set(false)
     }
 
@@ -97,19 +99,26 @@ object PipeWirePassthrough {
         cachedCodecs?.let { return it }
         val negAt = negativeCachedAtNs
         if (negAt != null && (System.nanoTime() - negAt) < NEGATIVE_CACHE_TTL_NS) return null
+        if (onReady != null) synchronized(pendingCallbacks) { pendingCallbacks.add(onReady) }
         if (probeInFlight.compareAndSet(false, true)) {
             Thread({
+                var result: List<String>? = null
                 try {
-                    val result = probeSystemCodecs()
+                    result = probeSystemCodecs()
                     if (result != null) {
                         cachedCodecs = result
                         negativeCachedAtNs = null
-                        onReady?.invoke(result)
                     } else {
                         negativeCachedAtNs = System.nanoTime()
                     }
                 } finally {
+                    val callbacks = synchronized(pendingCallbacks) {
+                        pendingCallbacks.toList().also { pendingCallbacks.clear() }
+                    }
                     probeInFlight.set(false)
+                    if (result != null) {
+                        callbacks.forEach { cb -> runCatching { cb(result) } }
+                    }
                 }
             }, "pw-dump-probe").apply { isDaemon = true; start() }
         }
