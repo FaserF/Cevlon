@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Mic, Pin, RefreshCw, RotateCcw, Send } from "lucide-react";
 import { useI18n } from "../i18n";
 import { apiJson, fetchAgents, fetchTopology } from "../lib/api";
+import { hasSessionAuth } from "../lib/sessionAuth";
 import { MonitorFleetPanel } from "./miniapps/MonitorFleetPanel";
 import {
   fetchChatThreads,
@@ -95,28 +96,39 @@ export function HermesView({
   }, [activeThread?.thread_id]);
 
   useEffect(() => {
-    return subscribeThreadStream({
-      onDraft: (d) => {
-        if (d.thread_id === activeId && typeof d.text === "string") setDraftStream(d.text);
-      },
-      onMessage: (m) => {
-        if (m.thread_id !== activeId) return;
-        setDraftStream("");
-        setMessages((prev) => (prev.some((x) => x.msg_id === m.msg_id) ? prev : [...prev, m]));
-      },
-      onActionSync: (sync) => {
-        if (!sync.message_id || !sync.resolved_by) return;
-        setMessages((prev) =>
-          prev.map((m) => (m.msg_id === sync.message_id ? { ...m, resolved_by: sync.resolved_by } : m)),
-        );
-      },
-      onPinUpdate: (pin) => {
-        if (!pin.thread_id) return;
-        setThreads((prev) =>
-          prev.map((th) => (th.thread_id === pin.thread_id ? { ...th, pinned_card: pin.pinned_card } : th)),
-        );
-      },
-    });
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
+    void hasSessionAuth()
+      .then((authed) => {
+        if (cancelled || !authed) return;
+        unsub = subscribeThreadStream({
+          onDraft: (d) => {
+            if (d.thread_id === activeId && typeof d.text === "string") setDraftStream(d.text);
+          },
+          onMessage: (m) => {
+            if (m.thread_id !== activeId) return;
+            setDraftStream("");
+            setMessages((prev) => (prev.some((x) => x.msg_id === m.msg_id) ? prev : [...prev, m]));
+          },
+          onActionSync: (sync) => {
+            if (!sync.message_id || !sync.resolved_by) return;
+            setMessages((prev) =>
+              prev.map((m) => (m.msg_id === sync.message_id ? { ...m, resolved_by: sync.resolved_by } : m)),
+            );
+          },
+          onPinUpdate: (pin) => {
+            if (!pin.thread_id) return;
+            setThreads((prev) =>
+              prev.map((th) => (th.thread_id === pin.thread_id ? { ...th, pinned_card: pin.pinned_card } : th)),
+            );
+          },
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      unsub?.();
+    };
   }, [activeId]);
 
   const onSubmit = async (e: React.FormEvent) => {

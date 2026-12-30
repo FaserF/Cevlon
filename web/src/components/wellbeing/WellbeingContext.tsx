@@ -76,15 +76,22 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    let unsub: (() => void) | null = null;
     void refresh();
     void refreshAnalytics();
-    const unsub = subscribeWellbeingStream((eventName, snap) => {
-      setSnapshot(snap);
-      if (eventName === "wellbeing.ack" || eventName === "wellbeing.snooze") {
-        notifiedKeysRef.current.clear();
-        void refreshAnalytics();
-      }
-    });
+    void hasSessionAuth()
+      .then((authed) => {
+        if (cancelled || !authed) return;
+        unsub = subscribeWellbeingStream((eventName, snap) => {
+          setSnapshot(snap);
+          if (eventName === "wellbeing.ack" || eventName === "wellbeing.snooze") {
+            notifiedKeysRef.current.clear();
+            void refreshAnalytics();
+          }
+        });
+      })
+      .catch(() => undefined);
     const markActive = () => { lastActivityRef.current = Date.now(); };
     window.addEventListener("pointerdown", markActive, { passive: true });
     window.addEventListener("keydown", markActive, { passive: true });
@@ -93,11 +100,17 @@ export function WellbeingProvider({ children }: { children: ReactNode }) {
       const isVisible = document.visibilityState === "visible";
       const recentlyActive = Date.now() - lastActivityRef.current <= 120_000;
       if (isVisible && recentlyActive) {
-        void sendWellbeingHeartbeat(getWebDeviceId(), 1, 0, "web").then(setSnapshot).catch(() => undefined);
+        void hasSessionAuth()
+          .then((authed) => {
+            if (!authed) return;
+            return sendWellbeingHeartbeat(getWebDeviceId(), 1, 0, "web").then(setSnapshot);
+          })
+          .catch(() => undefined);
       }
     }, 60_000);
     return () => {
-      unsub();
+      cancelled = true;
+      unsub?.();
       window.removeEventListener("pointerdown", markActive);
       window.removeEventListener("keydown", markActive);
       window.clearInterval(timer);

@@ -110,20 +110,25 @@ export function CommsView({
           .catch(() => undefined);
       }
     };
-    const unsubscribeSse = subscribeThreadStream({
-      onMessage: (msg) => {
-        if (!msg.thread_id || msg.thread_id === activeThreadId) {
-          setThreadMsgs((prev) =>
-            prev.some((existing) => existing.msg_id === msg.msg_id) ? prev : [...prev.slice(-3), msg],
-          );
-        }
-      },
-      onActionSync: (payload) => refreshActiveThread(payload.thread_id),
-      onPinUpdate: (payload) => refreshActiveThread(payload.thread_id),
-    });
-
     let ws: WebSocket | null = null;
+    let unsubscribeSse: (() => void) | null = null;
     let disposed = false;
+    void hasSessionAuth()
+      .then((authed) => {
+        if (disposed || !authed) return;
+        unsubscribeSse = subscribeThreadStream({
+          onMessage: (msg) => {
+            if (!msg.thread_id || msg.thread_id === activeThreadId) {
+              setThreadMsgs((prev) =>
+                prev.some((existing) => existing.msg_id === msg.msg_id) ? prev : [...prev.slice(-3), msg],
+              );
+            }
+          },
+          onActionSync: (payload) => refreshActiveThread(payload.thread_id),
+          onPinUpdate: (payload) => refreshActiveThread(payload.thread_id),
+        });
+      })
+      .catch(() => undefined);
     if (typeof window !== "undefined" && typeof WebSocket !== "undefined") {
       void Promise.all([isPreviewMode(), hasSessionAuth()])
         .then(([preview, authed]) => {
@@ -161,7 +166,7 @@ export function CommsView({
 
     return () => {
       disposed = true;
-      unsubscribeSse();
+      unsubscribeSse?.();
       if (ws) {
         try {
           ws.close();
