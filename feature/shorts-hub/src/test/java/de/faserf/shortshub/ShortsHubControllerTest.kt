@@ -72,6 +72,12 @@ class ShortsHubControllerTest {
     @Test
     fun `anonymous mode updates provider status and local vector engine learns topic signals`() {
         val ctrl = createController()
+        // Wave 4 defaults YouTube Shorts to zero-login PUBLIC_NO_LOGIN mode.
+        assertFalse(ctrl.uiState.value.providerStatuses[ShortProvider.YOUTUBE]?.authenticated == true)
+
+        ctrl.updateFeedConfig {
+            it.copy(providerModes = it.providerModes + (ShortProvider.YOUTUBE to de.faserf.shorts.ShortsProviderMode.SIGNED_IN))
+        }
         assertTrue(ctrl.uiState.value.providerStatuses[ShortProvider.YOUTUBE]?.authenticated == true)
 
         ctrl.updateSettings { it.copy(anonymousYouTubeMode = true) }

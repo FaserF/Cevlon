@@ -15,6 +15,7 @@ from aiohttp.test_utils import make_mocked_request
 from server.app import app as unified_app
 from server.app import list_flat_routes
 from server.hermes_hub import shorts_vector_routes as vec_mod
+from server.hermes_hub import taste_vector_routes as taste_mod
 from server.media_hub import routes_shorts as media_mod
 
 
@@ -49,6 +50,10 @@ def test_unified_app_mounts_shorts_vector_wellbeing_and_resolve_without_collisio
     assert "/api/v1/shorts/vector/signal" in paths
     assert "/api/v1/shorts/wellbeing/sync" in paths
     assert "/api/v1/shorts/resolve" in paths
+    assert "/api/v1/shorts/library/sync" in paths
+    assert "/api/v1/shorts/library/state" in paths
+    assert "/api/v1/vector/taste/signal" in paths
+    assert "/api/v1/vector/taste/suggestions" in paths
 
 
 @pytest.mark.asyncio
@@ -113,3 +118,73 @@ async def test_shorts_resolve_handles_native_and_auth_required_honestly() -> Non
         blocked = await media_mod.resolve_short_url("https://www.instagram.com/reel/C12345/")
     assert blocked["ok"] is False
     assert blocked["playback_mode"] == "auth_required"
+
+
+@pytest.mark.asyncio
+async def test_shorts_library_sync_and_cross_platform_taste_fallback(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    sync_req = make_mocked_request("POST", "/api/v1/shorts/library/sync")
+    sync_req.json = AsyncMock(  # type: ignore[method-assign]
+        return_value={
+            "profile_id": "fabian",
+            "liked_ids": ["youtube:abc"],
+            "saved_ids": ["instagram:reel1"],
+            "subscribed_creators": ["ch_rust"],
+            "feed_config": {"mix_weights": {"youtube": 60, "instagram": 20, "tiktok": 20}},
+        }
+    )
+    get_req = make_mocked_request("GET", "/api/v1/shorts/library/state?profile_id=fabian")
+    with (
+        patch.object(taste_mod, "_require_auth", return_value="fabian"),
+        patch.object(taste_mod, "get_pooled_pg", return_value=None),
+    ):
+        sync_resp = await taste_mod.sync_shorts_library(sync_req)
+        get_resp = await taste_mod.get_shorts_library(get_req)
+    assert sync_resp.status == 200
+    lib_data = json.loads(get_resp.text)
+    assert lib_data["saved_ids"] == ["instagram:reel1"]
+    assert lib_data["feed_config"]["mix_weights"]["youtube"] == 60
+
+    fake_pg = _FakePg()
+    fake_tok = "sk-" + "9876543210fedcba"
+    taste_mod._TASTE_SCHEMA_READY = False
+    t_req = make_mocked_request("POST", "/api/v1/vector/taste/signal")
+    t_req.json = AsyncMock(  # type: ignore[method-assign]
+        return_value={
+            "profile_id": "fabian",
+            "domain": "music",
+            "item_key": "spotify:t1",
+            "title": f"Synthwave Coding Mix {fake_tok}",
+            "tags": ["synthwave", "coding"],
+            "weight": 1.3,
+        }
+    )
+    embed_mock = AsyncMock(return_value=[0.05] * 384)
+    with (
+        patch.object(taste_mod, "_require_auth", return_value="fabian"),
+        patch.object(taste_mod, "get_pooled_pg", return_value=fake_pg),
+        patch.object(taste_mod, "_fetch_query_embedding", embed_mock),
+    ):
+        t_resp = await taste_mod.ingest_taste_signal(t_req)
+    assert t_resp.status == 200
+    assert json.loads(t_resp.text)["backend"] == "pg18_pgvector"
+    assert fake_tok not in str(fake_pg.queries)
+    assert "redacted" not in str(fake_pg.queries)
+    assert fake_tok not in embed_mock.call_args.args[0]
+    assert "[REDACTED_SECRET]" in embed_mock.call_args.args[0]
+
+    s_req = make_mocked_request("POST", "/api/v1/vector/taste/signal")
+    s_req.json = AsyncMock(  # type: ignore[method-assign]
+        return_value={"profile_id": "fabian", "domain": "shorts", "item_key": "yt:1", "title": "Rust #coding", "tags": ["coding", "rust"], "weight": 1.0}
+    )
+    q_req = make_mocked_request("GET", "/api/v1/vector/taste/suggestions?profile_id=fabian&limit=5")
+    with (
+        patch.object(taste_mod, "_require_auth", return_value="fabian"),
+        patch.object(taste_mod, "get_pooled_pg", return_value=None),
+    ):
+        await taste_mod.ingest_taste_signal(s_req)
+        q_resp = await taste_mod.get_taste_suggestions(q_req)
+    q_data = json.loads(q_resp.text)
+    assert q_data["ok"] is True
+    assert "coding" in q_data["suggestions"]
+    assert q_data["domain_weights"]["shorts"] == 1.0

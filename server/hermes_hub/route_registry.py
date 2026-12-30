@@ -76,6 +76,7 @@ from .shorts_vector_routes import shorts_vector_routes
 from .smarthome_routes import smarthome_routes
 from .surface_deliver import surface_deliver_routes
 from .sync_commands_routes import sync_commands_routes
+from .taste_vector_routes import taste_vector_routes
 from .teams import teams_routes
 from .telegram_sync import telegram_sync_routes
 from .telegram_sync_actions import telegram_sync_action_routes
@@ -166,6 +167,7 @@ HERMES_ROUTE_TABLES: tuple[web.RouteTableDef, ...] = (
     memory_routes,
     launcher_insights_routes,
     shorts_vector_routes,
+    taste_vector_routes,
     search_vector_routes,
     guard_routes,
     webrtc_routes,

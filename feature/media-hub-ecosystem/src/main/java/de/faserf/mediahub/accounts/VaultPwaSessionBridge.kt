@@ -22,7 +22,11 @@ class VaultPwaSessionBridge(private val vault: MusicCredentialVault) : PwaSessio
         EmergencyMediaService.YOUTUBE_MUSIC,
         EmergencyMediaService.YOUTUBE_MOBILE,
         EmergencyMediaService.YOUTUBE_TV,
+        EmergencyMediaService.YOUTUBE_SHORTS,
         -> vault.readYouTube()?.cookieHeader.orEmpty()
+        EmergencyMediaService.INSTAGRAM_REELS,
+        EmergencyMediaService.TIKTOK_FEED,
+        -> ""
     }
 
     override fun onCookiesUpdated(service: EmergencyMediaService, cookies: String) {
@@ -40,6 +44,7 @@ class VaultPwaSessionBridge(private val vault: MusicCredentialVault) : PwaSessio
             EmergencyMediaService.YOUTUBE_MUSIC,
             EmergencyMediaService.YOUTUBE_MOBILE,
             EmergencyMediaService.YOUTUBE_TV,
+            EmergencyMediaService.YOUTUBE_SHORTS,
             -> {
                 if (HubAccountsClient.hasYouTubeAuthCookies(cookies)) {
                     val prev = vault.readYouTube()
@@ -48,6 +53,9 @@ class VaultPwaSessionBridge(private val vault: MusicCredentialVault) : PwaSessio
                     }
                 }
             }
+            EmergencyMediaService.INSTAGRAM_REELS,
+            EmergencyMediaService.TIKTOK_FEED,
+            -> Unit
         }
     }
 

@@ -110,15 +110,20 @@ class VideoVaultPwaSessionBridge(private val vault: MusicCredentialVault) : PwaS
         EmergencyMediaService.YOUTUBE_MOBILE,
         EmergencyMediaService.YOUTUBE_TV,
         EmergencyMediaService.YOUTUBE_MUSIC,
+        EmergencyMediaService.YOUTUBE_SHORTS,
         -> vault.readYouTube()?.cookieHeader.orEmpty()
-        EmergencyMediaService.SPOTIFY -> ""
+        EmergencyMediaService.SPOTIFY,
+        EmergencyMediaService.INSTAGRAM_REELS,
+        EmergencyMediaService.TIKTOK_FEED,
+        -> ""
     }
 
     override fun onCookiesUpdated(service: EmergencyMediaService, cookies: String) {
         if (cookies.isBlank()) return
         if (service == EmergencyMediaService.YOUTUBE_MOBILE ||
             service == EmergencyMediaService.YOUTUBE_TV ||
-            service == EmergencyMediaService.YOUTUBE_MUSIC
+            service == EmergencyMediaService.YOUTUBE_MUSIC ||
+            service == EmergencyMediaService.YOUTUBE_SHORTS
         ) {
             if (VideoHubPolicyHelper.hasYouTubeAuthCookies(cookies)) {
                 val prev = vault.readYouTube()

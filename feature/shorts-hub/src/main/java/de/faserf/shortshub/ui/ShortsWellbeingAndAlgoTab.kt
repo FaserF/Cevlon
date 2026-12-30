@@ -29,7 +29,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.pwaengine.EmergencyMediaService
 import de.faserf.shorts.ShortProvider
+import de.faserf.shorts.ShortsProviderMode
 import de.faserf.shortshub.R
 import de.faserf.shortshub.ShortsHubController
 import de.faserf.shortshub.ShortsHubUiState
@@ -108,23 +110,64 @@ fun ShortsWellbeingAndAlgoTab(
             }
         }
 
-        // Provider Accounts
+        // Provider Accounts & Mix Modes
         SectionCard(stringResource(R.string.shorts_providers_title)) {
             ToggleRow(stringResource(R.string.shorts_anon_youtube), state.settings.anonymousYouTubeMode) {
                 controller.updateSettings { s -> s.copy(anonymousYouTubeMode = it) }
             }
+            Text("Mix Ratio Presets", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FilterChip(
+                    selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 60,
+                    onClick = { controller.updateFeedConfig { it.copy(mixWeights = mapOf(ShortProvider.YOUTUBE to 60, ShortProvider.INSTAGRAM to 20, ShortProvider.TIKTOK to 20)) } },
+                    label = { Text("60 / 20 / 20") },
+                )
+                FilterChip(
+                    selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 100,
+                    onClick = { controller.updateFeedConfig { it.copy(mixWeights = mapOf(ShortProvider.YOUTUBE to 100, ShortProvider.INSTAGRAM to 0, ShortProvider.TIKTOK to 0)) } },
+                    label = { Text("YT 100%") },
+                )
+                FilterChip(
+                    selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 34,
+                    onClick = { controller.updateFeedConfig { it.copy(mixWeights = mapOf(ShortProvider.YOUTUBE to 34, ShortProvider.INSTAGRAM to 33, ShortProvider.TIKTOK to 33)) } },
+                    label = { Text("Equal") },
+                )
+            }
             ShortProvider.entries.forEach { prov ->
                 val st = state.providerStatuses[prov]
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(prov.displayName, color = Color.White, fontWeight = FontWeight.SemiBold)
-                        Text(st?.statusMessage.orEmpty(), color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
+                val mode = state.feedConfig.modeFor(prov)
+                val pwaService = when (prov) {
+                    ShortProvider.YOUTUBE -> EmergencyMediaService.YOUTUBE_SHORTS
+                    ShortProvider.INSTAGRAM -> EmergencyMediaService.INSTAGRAM_REELS
+                    ShortProvider.TIKTOK -> EmergencyMediaService.TIKTOK_FEED
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(prov.displayName, color = Color.White, fontWeight = FontWeight.SemiBold)
+                            Text(st?.statusMessage.orEmpty(), color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
+                        }
+                        TextButton(onClick = { controller.openEmergencyPwa(pwaService) }) { Text("Web PWA") }
+                        if (prov != ShortProvider.YOUTUBE) {
+                            if (st?.authenticated == true) {
+                                TextButton(onClick = { controller.logoutProvider(prov) }) { Text(stringResource(R.string.shorts_logout)) }
+                            } else {
+                                Button(onClick = { onRequestProviderLogin(prov) }) { Text(stringResource(R.string.shorts_login)) }
+                            }
+                        }
                     }
-                    if (prov != ShortProvider.YOUTUBE) {
-                        if (st?.authenticated == true) {
-                            TextButton(onClick = { controller.logoutProvider(prov) }) { Text(stringResource(R.string.shorts_logout)) }
-                        } else {
-                            Button(onClick = { onRequestProviderLogin(prov) }) { Text(stringResource(R.string.shorts_login)) }
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(
+                            ShortsProviderMode.PUBLIC_NO_LOGIN to "No-Login",
+                            ShortsProviderMode.SIGNED_IN to "Signed-In",
+                            ShortsProviderMode.PWA_FALLBACK to "Web Only",
+                            ShortsProviderMode.OFF to "Off",
+                        ).forEach { (candidate, label) ->
+                            FilterChip(
+                                selected = mode == candidate,
+                                onClick = { controller.updateFeedConfig { cfg -> cfg.copy(providerModes = cfg.providerModes + (prov to candidate)) } },
+                                label = { Text(label, fontSize = 11.sp) },
+                            )
                         }
                     }
                 }

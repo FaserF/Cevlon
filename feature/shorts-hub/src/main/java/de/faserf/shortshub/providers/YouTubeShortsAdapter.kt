@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.shortshub.providers
 
+import de.faserf.mediacore.auth.AccountTier
+import de.faserf.mediacore.auth.FreeTierContentPolicy
+import de.faserf.mediacore.auth.PolicyProvider
 import de.faserf.shorts.ShortItem
 import de.faserf.shorts.ShortPlaybackMode
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortProviderStatus
 import de.faserf.shorts.ShortUrlParser
+import de.faserf.shorts.ShortsProviderMode
 import de.faserf.videoengine.VideoFeedCard
 import de.faserf.videoengine.enhancements.DeArrowClient
 import de.faserf.videoengine.enhancements.ReturnYouTubeDislikeClient
@@ -23,6 +27,8 @@ class YouTubeShortsAdapter(
     private val sponsorBlock: SponsorBlockClient = SponsorBlockClient(),
     private val rydClient: ReturnYouTubeDislikeClient = ReturnYouTubeDislikeClient(),
     private val deArrowClient: DeArrowClient = DeArrowClient(),
+    private val modeProvider: () -> ShortsProviderMode = { ShortsProviderMode.PUBLIC_NO_LOGIN },
+    private val tierProvider: () -> AccountTier = { AccountTier.ANONYMOUS },
 ) : ShortProviderAdapter {
     override val provider: ShortProvider = ShortProvider.YOUTUBE
 
@@ -31,21 +37,27 @@ class YouTubeShortsAdapter(
         cursor: String,
         anonymousMode: Boolean,
     ): Pair<List<ShortItem>, String> {
+        val mode = modeProvider()
+        if (mode == ShortsProviderMode.OFF || mode == ShortsProviderMode.PWA_FALLBACK) {
+            return emptyList<ShortItem>() to ""
+        }
+        val effectiveAnon = anonymousMode || mode == ShortsProviderMode.PUBLIC_NO_LOGIN
+        val tier = if (effectiveAnon) AccountTier.ANONYMOUS else tierProvider()
         val collected = linkedMapOf<String, ShortItem>()
         val nextCursor: String
         if (seedTopics.isNotEmpty() && cursor.isBlank()) {
             val seedQuery = "${seedTopics.take(2).joinToString(" ")} #shorts"
-            val (seeded, _) = innerTube.search(seedQuery, anonymousOverride = anonymousMode)
-            seeded.filter { it.isShort || it.durationSec in 1..75 }.forEach {
+            val (seeded, _) = innerTube.search(seedQuery, anonymousOverride = effectiveAnon)
+            seeded.filter { (it.isShort || it.durationSec in 1..75) && isAllowedForTier(it, tier) }.forEach {
                 collected.putIfAbsent(it.id, it.toShortItem())
             }
         }
         val (seqCards, seqNext) = if (cursor.isBlank()) {
-            innerTube.reelWatchSequence(anonymousOverride = anonymousMode)
+            innerTube.reelWatchSequence(anonymousOverride = effectiveAnon)
         } else {
-            innerTube.browseShortsFeed(continuation = cursor, anonymousOverride = anonymousMode)
+            innerTube.browseShortsFeed(continuation = cursor, anonymousOverride = effectiveAnon)
         }
-        seqCards.forEach { collected.putIfAbsent(it.id, it.toShortItem()) }
+        seqCards.filter { isAllowedForTier(it, tier) }.forEach { collected.putIfAbsent(it.id, it.toShortItem()) }
         nextCursor = seqNext
         return collected.values.toList() to nextCursor
     }
@@ -55,10 +67,29 @@ class YouTubeShortsAdapter(
         cursor: String,
         anonymousMode: Boolean,
     ): Pair<List<ShortItem>, String> {
+        val mode = modeProvider()
+        if (mode == ShortsProviderMode.OFF) return emptyList<ShortItem>() to ""
+        val effectiveAnon = anonymousMode || mode == ShortsProviderMode.PUBLIC_NO_LOGIN
+        val tier = if (effectiveAnon) AccountTier.ANONYMOUS else tierProvider()
         val q = if (query.contains("#shorts", ignoreCase = true)) query else "$query #shorts"
-        val (cards, next) = innerTube.search(q, continuation = cursor, anonymousOverride = anonymousMode)
-        val filtered = cards.filter { it.isShort || it.durationSec in 0..90 }.ifEmpty { cards }
+        val (cards, next) = innerTube.search(q, continuation = cursor, anonymousOverride = effectiveAnon)
+        val tierFiltered = cards.filter { isAllowedForTier(it, tier) }
+        val filtered = tierFiltered.filter { it.isShort || it.durationSec in 0..90 }.ifEmpty { tierFiltered }
         return filtered.map { it.toShortItem() } to next
+    }
+
+    private fun isAllowedForTier(card: VideoFeedCard, tier: AccountTier): Boolean {
+        val badge = card.badge.lowercase()
+        val isMembersOnly = badge.contains("member") || badge.contains("mitglied")
+        val isPaid = badge.contains("buy") || badge.contains("rent") || badge.contains("kaufen") || badge.contains("leihen")
+        val requiresPremium = badge.contains("premium")
+        return FreeTierContentPolicy.shouldShowItem(
+            provider = PolicyProvider.YOUTUBE,
+            tier = tier,
+            isPaid = isPaid,
+            isMembersOnly = isMembersOnly,
+            requiresPremium = requiresPremium,
+        )
     }
 
     override suspend fun resolveByUrlOrId(
@@ -124,13 +155,25 @@ class YouTubeShortsAdapter(
         )
     }
 
-    override fun status(anonymousMode: Boolean): ShortProviderStatus = ShortProviderStatus(
-        provider = ShortProvider.YOUTUBE,
-        authenticated = !anonymousMode && hasVideoVaultAuth(),
-        anonymousAvailable = true,
-        requiresLoginChallenge = false,
-        statusMessage = if (anonymousMode) "Anonymous (on-device)" else if (hasVideoVaultAuth()) "Connected (Video Vault)" else "Anonymous (default)",
-    )
+    override fun status(anonymousMode: Boolean): ShortProviderStatus {
+        val mode = modeProvider()
+        val effectiveAnon = anonymousMode || mode == ShortsProviderMode.PUBLIC_NO_LOGIN
+        val authed = !effectiveAnon && mode != ShortsProviderMode.OFF && hasVideoVaultAuth()
+        val msg = when {
+            mode == ShortsProviderMode.OFF -> "Disabled"
+            mode == ShortsProviderMode.PWA_FALLBACK -> "Web PWA fallback mode"
+            effectiveAnon -> "Zero-login native (on-device)"
+            authed -> "Connected (Video Vault)"
+            else -> "Zero-login native (default)"
+        }
+        return ShortProviderStatus(
+            provider = ShortProvider.YOUTUBE,
+            authenticated = authed,
+            anonymousAvailable = true,
+            requiresLoginChallenge = false,
+            statusMessage = msg,
+        )
+    }
 
     private fun VideoFeedCard.toShortItem(): ShortItem = ShortItem(
         id = id,

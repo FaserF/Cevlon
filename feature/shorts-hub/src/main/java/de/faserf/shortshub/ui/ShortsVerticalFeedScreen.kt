@@ -68,9 +68,11 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.ui.PlayerView
+import de.faserf.pwaengine.EmergencyMediaService
 import de.faserf.shorts.ShortFeedFilter
 import de.faserf.shorts.ShortItem
 import de.faserf.shorts.ShortPlaybackMode
+import de.faserf.shorts.ShortProvider
 import de.faserf.shortshub.R
 import de.faserf.shortshub.ShortsHubController
 import de.faserf.shortshub.ShortsHubUiState
@@ -392,6 +394,16 @@ fun ShortsVerticalFeedScreen(
             }
             if (speed2x) {
                 Text("2×", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold, modifier = Modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
+            }
+            val activeItem = state.feed.getOrNull(pagerState.currentPage)
+            val showEmergencyPill = state.suggestEmergencyPwa || activeItem?.playbackMode == ShortPlaybackMode.EMBEDDED_WEBVIEW || activeItem?.playbackMode == ShortPlaybackMode.AUTH_REQUIRED
+            if (showEmergencyPill) {
+                val pwaSvc = when (activeItem?.provider) {
+                    ShortProvider.INSTAGRAM -> EmergencyMediaService.INSTAGRAM_REELS
+                    ShortProvider.TIKTOK -> EmergencyMediaService.TIKTOK_FEED
+                    ShortProvider.YOUTUBE, null -> EmergencyMediaService.YOUTUBE_SHORTS
+                }
+                FilterChip(selected = false, onClick = { controller.openEmergencyPwa(pwaSvc) }, label = { Text("Emergency Web") })
             }
         }
 

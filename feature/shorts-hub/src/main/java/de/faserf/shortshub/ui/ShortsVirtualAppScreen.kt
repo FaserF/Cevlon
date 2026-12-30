@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import de.faserf.designsystem.shell.FaserfVirtualAppShell
 import de.faserf.designsystem.shell.FaserfVirtualTab
 import de.faserf.designsystem.stage.FaserfGlassAmbientStage
+import de.faserf.pwaengine.EmergencyMediaPwaHost
 import de.faserf.shorts.ShortProvider
 import de.faserf.shortshub.R
 import de.faserf.shortshub.ShortsHubController
@@ -75,25 +76,32 @@ fun ShortsVirtualAppScreen(
     onOpenInMedia: ((String) -> Unit)? = null,
     onOpenInMusic: ((String, String, String) -> Unit)? = null,
 ) {
-    if (isTv) {
-        Column(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(stringResource(R.string.shorts_phone_only_title), style = MaterialTheme.typography.headlineMedium, color = Color.White, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.shorts_phone_only_desc), color = Color.White.copy(alpha = 0.72f), textAlign = TextAlign.Center)
-            Spacer(Modifier.height(20.dp))
-            Button(onClick = onBack) { Text(stringResource(R.string.shorts_back)) }
-        }
-        return
-    }
-
     val state by controller.uiState.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var activeTab by remember(initialTab) { mutableStateOf(ShortsTab.fromRaw(initialTab)) }
     var loginProvider by remember { mutableStateOf<ShortProvider?>(null) }
+
+    state.emergencyPwaService?.let { service ->
+        EmergencyMediaPwaHost(
+            service = service,
+            sessionBridge = controller.pwaSessionBridge,
+            onReturnToNative = controller::closeEmergencyPwa,
+            isTv = isTv,
+        )
+        return
+    }
+
+    if (isTv) {
+        ShortsTvViewerScreen(
+            controller = controller,
+            state = state,
+            onBack = {
+                controller.pauseActivePlayback()
+                onBack()
+            },
+        )
+        return
+    }
 
     LaunchedEffect(Unit) {
         controller.evaluateEntryGate()

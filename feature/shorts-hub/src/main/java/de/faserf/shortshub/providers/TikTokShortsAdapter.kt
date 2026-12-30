@@ -6,6 +6,7 @@ import de.faserf.shorts.ShortPlaybackMode
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortProviderStatus
 import de.faserf.shorts.ShortUrlParser
+import de.faserf.shorts.ShortsProviderMode
 import de.faserf.shorts.ShortsRemoteVectorClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -27,6 +28,7 @@ class TikTokShortsAdapter(
     private val mediaHubUrlProvider: () -> String,
     private val mediaHubTokenProvider: () -> String,
     private val httpClient: OkHttpClient = defaultHttpClient,
+    private val modeProvider: () -> ShortsProviderMode = { ShortsProviderMode.PUBLIC_NO_LOGIN },
 ) : ShortProviderAdapter {
     override val provider: ShortProvider = ShortProvider.TIKTOK
     @Volatile private var lastStatus: String = ""
@@ -36,9 +38,18 @@ class TikTokShortsAdapter(
         cursor: String,
         anonymousMode: Boolean,
     ): Pair<List<ShortItem>, String> {
-        val cookie = if (anonymousMode) "" else sessionVault.getCookieHeader(provider)
+        val mode = modeProvider()
+        if (mode == ShortsProviderMode.OFF) {
+            lastStatus = "Disabled"
+            return emptyList<ShortItem>() to ""
+        }
+        if (mode == ShortsProviderMode.PWA_FALLBACK) {
+            lastStatus = "Web PWA fallback mode active"
+            return emptyList<ShortItem>() to ""
+        }
+        val cookie = if (anonymousMode || mode == ShortsProviderMode.PUBLIC_NO_LOGIN) "" else sessionVault.getCookieHeader(provider)
         if (cookie.isBlank() && mediaHubUrlProvider().isBlank()) {
-            lastStatus = "Optional login or Media Hub companion enables live TikTok feed"
+            lastStatus = "Optional login, companion, or Web PWA enables TikTok feed"
         }
         return emptyList<ShortItem>() to ""
     }
@@ -136,7 +147,8 @@ class TikTokShortsAdapter(
     }
 
     override fun status(anonymousMode: Boolean): ShortProviderStatus {
-        val authed = !anonymousMode && sessionVault.isAuthenticated(provider)
+        val mode = modeProvider()
+        val authed = !anonymousMode && mode != ShortsProviderMode.OFF && sessionVault.isAuthenticated(provider)
         val hasCompanion = mediaHubUrlProvider().isNotBlank()
         return ShortProviderStatus(
             provider = provider,
@@ -146,10 +158,12 @@ class TikTokShortsAdapter(
                 lastStatus.contains("sign-in", ignoreCase = true),
             companionAvailable = hasCompanion,
             statusMessage = when {
+                mode == ShortsProviderMode.OFF -> "Disabled"
+                mode == ShortsProviderMode.PWA_FALLBACK -> "Web PWA fallback mode"
                 lastStatus.isNotBlank() -> lastStatus
                 authed -> "Signed in (encrypted cookie vault)"
                 hasCompanion -> "Anonymous via companion resolver"
-                else -> "Anonymous (paste URL or sign in)"
+                else -> "Anonymous (paste URL, Web PWA, or sign in)"
             },
         )
     }

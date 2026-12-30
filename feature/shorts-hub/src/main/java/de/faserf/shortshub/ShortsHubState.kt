@@ -4,11 +4,13 @@ package de.faserf.shortshub
 import de.faserf.notify.EscalationPreset
 import de.faserf.notify.EscalationSpec
 import de.faserf.notify.escalation.EscalationEngine
+import de.faserf.pwaengine.EmergencyMediaService
 import de.faserf.shorts.ShortAlgorithmInspection
 import de.faserf.shorts.ShortFeedFilter
 import de.faserf.shorts.ShortItem
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortProviderStatus
+import de.faserf.shorts.ShortsFeedConfig
 import de.faserf.videoengine.VideoComment
 import de.faserf.wellbeing.WellbeingGateDecision
 import de.faserf.wellbeing.WellbeingPolicy
@@ -55,4 +57,7 @@ data class ShortsHubUiState(
     val errorMessage: String = "",
     val deepLinkNonce: Int = 0,
     val isResolvingDeepLink: Boolean = false,
+    val feedConfig: ShortsFeedConfig = ShortsFeedConfig(),
+    val suggestEmergencyPwa: Boolean = false,
+    val emergencyPwaService: EmergencyMediaService? = null,
 )

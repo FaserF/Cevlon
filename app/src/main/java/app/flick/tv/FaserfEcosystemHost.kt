@@ -100,7 +100,7 @@ class FaserfEcosystemHost(internal val context: Context) {
         val appCtx = context.applicationContext
         val vault = de.faserf.videoengine.auth.VideoAuthVault(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_oauth_vault"))
         val library = de.faserf.videoengine.auth.LocalVideoLibraryStore(de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore.createEncrypted(appCtx, "faserf_video_library"))
-        val innerTube = de.faserf.videoengine.innertube.InnerTubeClient(accessTokenProvider = { vault.currentSession()?.accessToken.orEmpty() })
+        val innerTube = de.faserf.shortshub.createShortsInnerTubeClient(appCtx, { vault.currentSession()?.accessToken.orEmpty() }, { configStore.current.mediaHubUrl }, { configStore.current.mediaHubToken })
         de.faserf.shortshub.ShortsHubController(
             storageDir = File(appCtx.filesDir, "shorts_hub"),
             innerTube = innerTube,

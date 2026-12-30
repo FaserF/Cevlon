@@ -42,4 +42,4 @@ To urgently replace third-party Spotify (Phone + TV), Revera, Spotishit, YouTube
 - Users can sign in directly with OS Passkeys, keep per-device sessions isolated, and fall back to official PWAs immediately if upstream extractors break.
 - Free accounts experience cleaner libraries with zero dead paid items or unneeded sync traffic.
 - Phone can cast authenticated streams to TV without mirroring provider credentials to the TV or Hub.
-- Wave 4 extends `EmergencyMediaService`, `shorts-core`, `:feature:shorts-hub`, and `server/media_hub/routes_shorts.py` with zero-login YouTube Shorts and cross-platform `pgvector`.
+- Wave 4 adds `YOUTUBE_SHORTS`/`INSTAGRAM_REELS`/`TIKTOK_FEED` to `EmergencyMediaService`, `ShortsFeedConfig`/`ShortsMixPlanner` (`shorts-core`), `128 MB` `SimpleCache` in `ShortsPlayerPool`, zero-login YouTube Shorts (`WebViewJsChallengeSolver` + `PoTokenMinter` + `FreeTierContentPolicy`), `ShortsTvViewerScreen` (D-Pad Up/Down), and cross-platform `pgvector` routes (`/api/v1/shorts/library/{sync,state}`, `/api/v1/vector/taste/{signal,suggestions}`).

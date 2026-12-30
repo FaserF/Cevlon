@@ -10,6 +10,8 @@ dependencies {
     api(libs.faserf.video.engine)
     api(libs.faserf.wellbeing.core)
     api(libs.faserf.shorts.core)
+    implementation(libs.faserf.media.core)
+    implementation(libs.faserf.pwa.engine.core)
     implementation(libs.faserf.notify.core)
     implementation(libs.faserf.compose.designsystem)
     implementation(libs.faserf.virtual.apps.core)

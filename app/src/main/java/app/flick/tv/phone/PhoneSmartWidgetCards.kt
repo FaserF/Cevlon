@@ -351,7 +351,7 @@ private fun NowPlayingWidgetContent(
     val isPlaying = when {
         uiState?.track?.title?.isNotBlank() == true -> uiState.isPlaying
         bus?.title?.isNotBlank() == true -> bus?.isPlaying == true
-        else -> systemMedia.isPlaying
+        else -> systemMedia.state.equals("playing", ignoreCase = true)
     }
 
     if (title.isBlank()) {

@@ -8,16 +8,63 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.database.StandaloneDatabaseProvider
+import androidx.media3.datasource.cache.CacheDataSource
+import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
+import androidx.media3.datasource.cache.SimpleCache
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import de.faserf.shorts.ShortItem
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
+/** Process-wide 128 MB Media3 disk cache isolated from the music cache directory. */
+@OptIn(UnstableApi::class)
+internal object ShortsMediaCacheHolder {
+    private const val CACHE_DIR_NAME = "faserf_shorts_media_cache"
+    private const val MAX_CACHE_BYTES = 128L * 1024L * 1024L
+
+    @Volatile
+    private var cache: SimpleCache? = null
+
+    fun get(context: Context): SimpleCache {
+        cache?.let { return it }
+        return synchronized(this) {
+            cache ?: SimpleCache(
+                File(context.applicationContext.cacheDir, CACHE_DIR_NAME),
+                LeastRecentlyUsedCacheEvictor(MAX_CACHE_BYTES),
+                StandaloneDatabaseProvider(context.applicationContext),
+            ).also { cache = it }
+        }
+    }
+}
+
+/** Builds a zero-login-capable InnerTubeClient wired with JS challenge solving & PoToken minter. */
+fun createShortsInnerTubeClient(
+    context: Context,
+    accessTokenProvider: () -> String,
+    mediaHubUrlProvider: () -> String,
+    mediaHubTokenProvider: () -> String,
+): de.faserf.videoengine.innertube.InnerTubeClient {
+    val appCtx = context.applicationContext
+    return de.faserf.videoengine.innertube.InnerTubeClient(
+        accessTokenProvider = accessTokenProvider,
+        challengeSolver = de.faserf.videoengine.innertube.WebViewJsChallengeSolver(appCtx),
+        poTokenProvider = de.faserf.videoengine.innertube.WebPoTokenProvider(
+            botGuardMinter = de.faserf.videoengine.innertube.WebViewBotGuardMinter(appCtx),
+            poTokenEndpointProvider = {
+                mediaHubUrlProvider().trim().trimEnd('/').takeIf { it.isNotBlank() }?.let { "$it/api/v1/video/potoken" }.orEmpty()
+            },
+            bearerTokenProvider = mediaHubTokenProvider,
+        ),
+    )
+}
+
 /**
- * 3-slot Media3 ExoPlayer pool (`prev`, `current`, `next`) enabling zero-latency
- * vertical swiping with per-provider HTTP headers, 2x hold speed, and loop control.
+ * 3-slot Media3 ExoPlayer pool (`prev`, `current`, `next`) backed by a dedicated 128 MB
+ * [SimpleCache] enabling zero-latency vertical swiping, looping, and 2x hold speed.
  */
 @OptIn(UnstableApi::class)
 class ShortsPlayerPool(
@@ -25,6 +72,7 @@ class ShortsPlayerPool(
     private val onPlaybackStateChanged: ((isPlaying: Boolean, isBuffering: Boolean, positionMs: Long, durationMs: Long) -> Unit)? = null,
 ) {
     private val appContext = context.applicationContext
+    private val mediaCache: SimpleCache by lazy { ShortsMediaCacheHolder.get(appContext) }
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(6, TimeUnit.SECONDS)
         .readTimeout(12, TimeUnit.SECONDS)
@@ -106,12 +154,20 @@ class ShortsPlayerPool(
                 continue
             }
             if (boundUrls[slot] != url) {
-                val dsFactory = OkHttpDataSource.Factory(httpClient).apply {
+                val okHttpFactory = OkHttpDataSource.Factory(httpClient).apply {
                     if (item.streamHeaders.isNotEmpty()) {
                         setDefaultRequestProperties(item.streamHeaders)
                     }
                 }
-                val source = DefaultMediaSourceFactory(dsFactory).createMediaSource(MediaItem.fromUri(url))
+                val cacheFactory = CacheDataSource.Factory()
+                    .setCache(mediaCache)
+                    .setUpstreamDataSourceFactory(okHttpFactory)
+                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+                val mediaItem = MediaItem.Builder()
+                    .setUri(url)
+                    .setCustomCacheKey("short:${item.itemKey}")
+                    .build()
+                val source = DefaultMediaSourceFactory(cacheFactory).createMediaSource(mediaItem)
                 player.setMediaSource(source)
                 player.prepare()
                 boundUrls[slot] = url

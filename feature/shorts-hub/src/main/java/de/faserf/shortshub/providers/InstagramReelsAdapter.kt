@@ -6,6 +6,7 @@ import de.faserf.shorts.ShortPlaybackMode
 import de.faserf.shorts.ShortProvider
 import de.faserf.shorts.ShortProviderStatus
 import de.faserf.shorts.ShortUrlParser
+import de.faserf.shorts.ShortsProviderMode
 import de.faserf.shorts.ShortsRemoteVectorClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,6 +26,7 @@ class InstagramReelsAdapter(
     private val mediaHubUrlProvider: () -> String,
     private val mediaHubTokenProvider: () -> String,
     private val httpClient: OkHttpClient = defaultHttpClient,
+    private val modeProvider: () -> ShortsProviderMode = { ShortsProviderMode.PUBLIC_NO_LOGIN },
 ) : ShortProviderAdapter {
     override val provider: ShortProvider = ShortProvider.INSTAGRAM
     @Volatile private var lastChallengeMessage: String = ""
@@ -34,9 +36,18 @@ class InstagramReelsAdapter(
         cursor: String,
         anonymousMode: Boolean,
     ): Pair<List<ShortItem>, String> {
-        val cookie = if (anonymousMode) "" else sessionVault.getCookieHeader(provider)
+        val mode = modeProvider()
+        if (mode == ShortsProviderMode.OFF) {
+            lastChallengeMessage = "Disabled"
+            return emptyList<ShortItem>() to ""
+        }
+        if (mode == ShortsProviderMode.PWA_FALLBACK) {
+            lastChallengeMessage = "Web PWA fallback mode active"
+            return emptyList<ShortItem>() to ""
+        }
+        val cookie = if (anonymousMode || mode == ShortsProviderMode.PUBLIC_NO_LOGIN) "" else sessionVault.getCookieHeader(provider)
         if (cookie.isBlank() && mediaHubUrlProvider().isBlank()) {
-            lastChallengeMessage = "Optional login or Media Hub companion enables live Reels feed"
+            lastChallengeMessage = "Optional login, companion, or Web PWA enables Reels feed"
             return emptyList<ShortItem>() to ""
         }
         return emptyList<ShortItem>() to ""
@@ -149,7 +160,8 @@ class InstagramReelsAdapter(
     }
 
     override fun status(anonymousMode: Boolean): ShortProviderStatus {
-        val authed = !anonymousMode && sessionVault.isAuthenticated(provider)
+        val mode = modeProvider()
+        val authed = !anonymousMode && mode != ShortsProviderMode.OFF && sessionVault.isAuthenticated(provider)
         val hasCompanion = mediaHubUrlProvider().isNotBlank()
         return ShortProviderStatus(
             provider = provider,
@@ -158,10 +170,12 @@ class InstagramReelsAdapter(
             requiresLoginChallenge = lastChallengeMessage.contains("sign-in", ignoreCase = true),
             companionAvailable = hasCompanion,
             statusMessage = when {
+                mode == ShortsProviderMode.OFF -> "Disabled"
+                mode == ShortsProviderMode.PWA_FALLBACK -> "Web PWA fallback mode"
                 lastChallengeMessage.isNotBlank() -> lastChallengeMessage
                 authed -> "Signed in (encrypted cookie vault)"
                 hasCompanion -> "Anonymous via companion resolver"
-                else -> "Anonymous (paste URL or sign in)"
+                else -> "Anonymous (paste URL, Web PWA, or sign in)"
             },
         )
     }
