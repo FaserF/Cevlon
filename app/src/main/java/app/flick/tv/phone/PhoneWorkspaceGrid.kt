@@ -251,7 +251,7 @@ fun PhoneWorkspaceGrid(
                     ),
                 ) == true
                 val moved = !droppedToDock && target != null && (target.first != item.cellX || target.second != item.cellY)
-                val startSettle = if (moved && target != null) {
+                val startSettle = if (moved) {
                     Offset(
                         x = releaseOffset.x - (target.first - item.cellX) * cellWPx,
                         y = releaseOffset.y - (target.second - item.cellY) * cellHPx,
@@ -264,7 +264,7 @@ fun PhoneWorkspaceGrid(
                 hoverCell = null
                 hoverIntent = DropIntent.MOVE_TO_EMPTY
                 onDragStateChanged(false)
-                if (!droppedToDock && moved && target != null) {
+                if (moved) {
                     onMoveOrMerge(item.id, pageIndex, target.first, target.second, preferMerge)
                 }
                 if (!droppedToDock) {

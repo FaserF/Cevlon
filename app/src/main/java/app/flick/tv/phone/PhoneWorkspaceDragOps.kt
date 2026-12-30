@@ -68,7 +68,7 @@ object PhoneWorkspaceDragOps {
         val isTargetSwappable = target != null &&
             target.spanX == 1 && target.spanY == 1 &&
             (target is PhoneGridItem.AppTile || target is PhoneGridItem.FolderTile || target is PhoneGridItem.ShortcutTile)
-        if (isMoving1x1 && isTargetSwappable && target != null) {
+        if (isMoving1x1 && isTargetSwappable) {
             val movedA = relocateItem(moving, tp, target.cellX, target.cellY)
             val movedB = relocateItem(target, moving.page, moving.cellX, moving.cellY)
             val nextItems = state.items.map {
