@@ -150,7 +150,7 @@ fun LauncherSettingsHub(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceContainerLowest)))
+            .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant)))
             .padding(horizontal = 36.dp, vertical = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
