@@ -22,6 +22,7 @@ import de.faserf.wallpaperstyle.MaterialYouThemeMode
 import de.faserf.wallpaperstyle.MaterialYouTonalEngine
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
@@ -167,8 +168,9 @@ fun FlickTheme(
     val styleStore = remember(context) { MaterialYouPrefsStore.get(context) }
     val styleCfg by styleStore.state.collectAsState()
     val systemDark = isSystemInDarkTheme()
-    val isTv = remember(context) {
-        val uiMode = context.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
+    val configuration = LocalConfiguration.current
+    val isTv = remember(context, configuration) {
+        val uiMode = configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
         uiMode == Configuration.UI_MODE_TYPE_TELEVISION ||
             runCatching { context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) }.getOrDefault(false)
     }
