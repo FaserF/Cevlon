@@ -188,4 +188,44 @@ class Wave4AudioEngineParityTest {
         assertEquals("Local Cache", rows["Source Origin"])
         assertTrue(rows["Integrity"].orEmpty().contains(LosslessIntegrityVerdict.LOSSLESS_VERIFIED.label))
     }
+
+    @Test
+    fun podcastCompletionPolicyEnforces97PercentRule() {
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(969L, 1_000L))
+        assertTrue(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(970L, 1_000L))
+        assertTrue(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(1_200L, 1_000L))
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(100L, 0L))
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(-1L, 100L))
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(100L, -100L))
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(0L, 0L))
+        val unit = Long.MAX_VALUE / 100L
+        assertFalse(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(unit * 96L, unit * 100L))
+        assertTrue(de.faserf.mediahub.state.PodcastCompletionPolicy.isCompleted(unit * 98L, unit * 100L))
+    }
+
+    @Test
+    fun podcastProgressQueueIsolatesServersFeedsAndLatchesCompletion() {
+        val q = de.faserf.mediahub.controller.PodcastProgressQueue()
+        val (kA, ownerA, launchA) = q.enqueue("https://hub-a", "tokA", "ep1", "https://feed-a", 100_000L, 100_000L, true, "https://cdn/a.mp3")
+        val (kA2, ownerA2, launchA2) = q.enqueue("https://hub-a", "tokA", "ep1", "", 20_000L, 100_000L, false, "https://cdn/a.mp3")
+        val (kFeedB, ownerFeedB, launchFeedB) = q.enqueue("https://hub-a", "tokA", "ep1", "https://feed-b", 5_000L, 100_000L, false, "https://cdn/b.mp3")
+        val (kTok2, ownerTok2, launchTok2) = q.enqueue("https://hub-a", "tok2", "ep1", "https://feed-a", 5_000L, 100_000L, false, "https://cdn/a.mp3")
+        val (kB, ownerB, launchB) = q.enqueue("https://hub-b", "tokB", "ep1", "https://feed-a", 5_000L, 100_000L, false, "https://cdn/a.mp3")
+        assertTrue(launchA); assertFalse(launchA2); assertEquals(0L, ownerA2); assertEquals(kA, kA2)
+        assertTrue(launchFeedB); assertTrue(launchTok2); assertTrue(launchB); assertTrue(q.hasPending(kA))
+        val outA = q.pollNextOrRelease(kA, ownerA)!!
+        assertEquals("https://hub-a", outA.base); assertEquals("https://feed-a", outA.feedUrl)
+        assertEquals(20_000L, outA.positionMs); assertTrue(outA.completed)
+        assertFalse(q.hasPending(kA)); assertTrue(q.pollNextOrRelease(kA, ownerA) == null)
+        val (kA3, ownerNew, launchNew) = q.enqueue("https://hub-a", "tokA", "ep1", "https://feed-a", 30_000L, 100_000L, false, "https://cdn/a.mp3")
+        assertTrue(launchNew); q.releaseOnAbort(kA3, ownerA, clearPending = true)
+        val outNew = q.pollNextOrRelease(kA3, ownerNew)!!
+        assertEquals(30_000L, outNew.positionMs); assertTrue(outNew.completed)
+        assertTrue(q.pollNextOrRelease(kA3, ownerNew) == null)
+        assertFalse(q.pollNextOrRelease(kFeedB, ownerFeedB)!!.completed)
+        assertFalse(q.pollNextOrRelease(kTok2, ownerTok2)!!.completed)
+        val outB = q.pollNextOrRelease(kB, ownerB)!!
+        assertEquals("https://hub-b", outB.base); assertFalse(outB.completed)
+        assertTrue(q.pollNextOrRelease(kB, ownerB) == null)
+    }
 }

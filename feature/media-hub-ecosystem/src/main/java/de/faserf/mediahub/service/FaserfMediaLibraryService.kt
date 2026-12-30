@@ -133,6 +133,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         )
         engine.initFlatIfNeeded()
         dualDeck = engine
+        claimDiagnosticsOwner(this)
         bindActiveDiagnostics(engine)
         serviceScope.launch {
             runCatching {
@@ -317,7 +318,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         diagnosticsJob?.cancel()
         diagnosticsJob = serviceScope.launch(Dispatchers.Main.immediate) {
             engine.activeDiagnostics.snapshot.collect { snap ->
-                FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(snap.toDisplayRows())
+                publishDiagnostics(this@FaserfMediaLibraryService, snap.toDisplayRows())
             }
         }
     }
@@ -325,6 +326,7 @@ class FaserfMediaLibraryService : MediaLibraryService() {
     override fun onDestroy() {
         diagnosticsJob?.cancel()
         diagnosticsJob = null
+        clearDiagnostics(this)
         serviceScope.cancel()
         standbyListenerPlayer?.removeListener(standbyPlayerListener)
         standbyListenerPlayer = null
@@ -342,6 +344,42 @@ class FaserfMediaLibraryService : MediaLibraryService() {
         private const val TAG = "FaserfMediaLibSvc"
         private const val MAX_CACHED_URL_HEADERS = 64
         const val ROOT_ID = "faserf_media_root"
+        private val diagnosticsLock = Any()
+        private var diagnosticsOwner: FaserfMediaLibraryService? = null
+        private var diagnosticsGen: Long = 0L
+        private var latestDiagnosticsRows: List<Pair<String, String>> = emptyList()
+
+        internal fun claimDiagnosticsOwner(owner: FaserfMediaLibraryService) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner === owner) return
+                diagnosticsOwner = owner
+                latestDiagnosticsRows = emptyList()
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(emptyList(), gen)
+        }
+
+        internal fun publishDiagnostics(owner: FaserfMediaLibraryService, rows: List<Pair<String, String>>) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner !== owner) return
+                latestDiagnosticsRows = rows
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(rows, gen)
+        }
+
+        internal fun clearDiagnostics(owner: FaserfMediaLibraryService) {
+            val gen = synchronized(diagnosticsLock) {
+                if (diagnosticsOwner !== owner) return
+                diagnosticsOwner = null
+                latestDiagnosticsRows = emptyList()
+                ++diagnosticsGen
+            }
+            FaserfPlaybackController.peekInstance()?.updateDiagnosticsRows(emptyList(), gen)
+        }
+
+        internal fun currentDiagnosticsSnapshot(): Pair<Long, List<Pair<String, String>>> =
+            synchronized(diagnosticsLock) { diagnosticsGen to latestDiagnosticsRows }
 
         const val CMD_SET_DSP = "de.faserf.mediahub.CMD_SET_DSP"
         const val CMD_SET_RHYTHM_DSP = "de.faserf.mediahub.CMD_SET_RHYTHM_DSP"

@@ -13,6 +13,8 @@ import de.faserf.mediacore.sync.PlaybackTrack
 enum class PlayerVisualMode { AUDIO, VIDEO, CANVAS }
 enum class LyricsDisplayStyle { CLASSIC, SPICY, KARAOKE }
 
+data class PodcastHubScope(val base: String = "", val token: String = "")
+
 data class NativePlayerUiState(
     val track: PlaybackTrack? = null,
     val isPlaying: Boolean = false,
@@ -69,6 +71,8 @@ data class NativePlayerUiState(
     val relatedCredits: String = "",
     val samplesFeed: List<PlaybackTrack> = emptyList(),
     val podcastEpisodes: List<de.faserf.mediacore.podcast.PodcastEpisode> = emptyList(),
+    val podcastFeedHubScope: PodcastHubScope = PodcastHubScope(),
+    val podcastFeedLoadGen: Long = 0L,
     val replaySummary: String = "",
     val aiDjCommentary: String = "",
     val askMusicAnswer: String = "",
@@ -97,4 +101,5 @@ data class NativePlayerUiState(
     val directPlaylists: List<de.faserf.mediacore.providers.DirectPlaylistSummary> = emptyList(),
     val suggestEmergencyPwa: Boolean = false,
     val diagnosticsRows: List<Pair<String, String>> = emptyList(),
+    val diagnosticsGen: Long = 0L,
 )

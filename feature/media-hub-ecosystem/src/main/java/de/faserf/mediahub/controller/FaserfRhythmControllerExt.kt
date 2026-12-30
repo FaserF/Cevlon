@@ -9,6 +9,7 @@ import de.faserf.mediacore.lyrics.WordByWordLyricsParser
 import de.faserf.mediacore.queue.FisherYatesShuffleOrder
 import de.faserf.mediahub.service.UsbDacAndHapticsBridge
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -44,12 +45,22 @@ fun FaserfPlaybackController.refreshSignalPath() {
     )
     val trackId = cur.track?.id.orEmpty()
     val store = rhythmStore()
-    _uiState.value = cur.copy(
-        signalPathReport = report,
-        activeTrackBookmarks = store.bookmarksForTrack(trackId),
-        lyricsOffsetMs = if (trackId.isNotBlank()) store.getLyricsOffsetMs(trackId) else cur.lyricsOffsetMs,
-        localStatsSummary = store.summary(),
-    )
+    val bookmarks = store.bookmarksForTrack(trackId)
+    val savedLyricsOffset = if (trackId.isNotBlank()) store.getLyricsOffsetMs(trackId) else null
+    val statsSummary = store.summary()
+    val (diagGen, diagRows) = de.faserf.mediahub.service.FaserfMediaLibraryService.currentDiagnosticsSnapshot()
+    _uiState.update { state ->
+        val applyDiag = diagGen > state.diagnosticsGen
+        val sameTrack = state.track?.id.orEmpty() == trackId
+        state.copy(
+            signalPathReport = report,
+            activeTrackBookmarks = if (sameTrack) bookmarks else state.activeTrackBookmarks,
+            lyricsOffsetMs = if (sameTrack) (savedLyricsOffset ?: state.lyricsOffsetMs) else state.lyricsOffsetMs,
+            localStatsSummary = statsSummary,
+            diagnosticsRows = if (applyDiag) diagRows else state.diagnosticsRows,
+            diagnosticsGen = if (applyDiag) diagGen else state.diagnosticsGen,
+        )
+    }
 }
 
 fun FaserfPlaybackController.updateBeatEnergy(energy: Float) {
@@ -60,10 +71,11 @@ fun FaserfPlaybackController.updateBeatEnergy(energy: Float) {
     }
 }
 
-fun FaserfPlaybackController.updateDiagnosticsRows(rows: List<Pair<String, String>>) {
-    val cur = _uiState.value
-    if (cur.diagnosticsRows != rows) {
-        _uiState.value = cur.copy(diagnosticsRows = rows)
+fun FaserfPlaybackController.updateDiagnosticsRows(rows: List<Pair<String, String>>, gen: Long) {
+    _uiState.update { cur ->
+        if (gen < cur.diagnosticsGen) cur
+        else if (gen == cur.diagnosticsGen && cur.diagnosticsRows == rows) cur
+        else cur.copy(diagnosticsRows = rows, diagnosticsGen = gen)
     }
 }
 

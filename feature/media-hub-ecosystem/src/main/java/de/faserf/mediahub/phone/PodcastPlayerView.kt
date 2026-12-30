@@ -49,6 +49,7 @@ import de.faserf.mediacore.auth.PolicyProvider
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.R
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.mediahub.state.PodcastCompletionPolicy
 import de.faserf.mediahub.controller.loadPodcastFeed
 
 private val PODCAST_SPEEDS = listOf(0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f)
@@ -196,7 +197,9 @@ fun PodcastPlayerView(
         }
 
         visibleEpisodes.forEach { ep ->
-            val progress = if (ep.durationSec > 0L) (ep.positionMs / (ep.durationSec * 1000f)).coerceIn(0f, 1f) else 0f
+            val durMs = ep.durationSec.coerceIn(0L, Long.MAX_VALUE / 1000L) * 1000L
+            val progress = if (durMs > 0L) (ep.positionMs.toDouble() / durMs.toDouble()).toFloat().coerceIn(0f, 1f) else 0f
+            val isDone = ep.completed || PodcastCompletionPolicy.isCompleted(ep.positionMs, durMs)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -220,7 +223,12 @@ fun PodcastPlayerView(
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text(ep.title, color = Color.White, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    Text("${(ep.durationSec / 60).coerceAtLeast(1)}m", color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp, modifier = Modifier.padding(start = 8.dp))
+                    Text(
+                        if (isDone) "Played · ${(ep.durationSec / 60).coerceAtLeast(1)}m" else "${(ep.durationSec / 60).coerceAtLeast(1)}m",
+                        color = if (isDone) MaterialTheme.colorScheme.primary else Color.White.copy(alpha = 0.65f),
+                        fontSize = 11.sp,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
                 }
                 if (progress > 0.01f) {
                     LinearProgressIndicator(

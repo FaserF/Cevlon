@@ -95,10 +95,14 @@ internal fun WatchTogetherSyncDecision.applyTo(
             setTempSpeed(safeBase); seekToMs(targetPositionMs)
         } else {
             val targetSpeed = safeBase * tempoRatio.toDouble()
-            val resetMs = catchupDurationMs(localPositionMs, safeBase)
-            if (tempoRatio.isFinite() && tempoRatio > 0f && targetSpeed.isFinite() && targetSpeed > 0.0 && resetMs != null) {
-                setTempSpeed(targetSpeed)
-                scheduleSpeedReset(resetMs)
+            if (tempoRatio.isFinite() && tempoRatio > 0f && targetSpeed.isFinite() && targetSpeed > 0.0) {
+                val resetMs = catchupDurationMs(localPositionMs, safeBase)
+                if (resetMs != null) {
+                    setTempSpeed(targetSpeed)
+                    scheduleSpeedReset(resetMs)
+                } else {
+                    setTempSpeed(safeBase)
+                }
             } else {
                 setTempSpeed(safeBase)
             }
