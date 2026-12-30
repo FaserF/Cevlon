@@ -264,6 +264,9 @@ class HaMqttBridgeService : Service() {
                     "launcher" -> updater.installLauncherUpdate()
                     "smarttube" -> updater.installSmartTubeUpdate()
                     "play_store" -> updater.installPlayStoreUpdates()
+                    else -> if (::fleetUpdater.isInitialized) {
+                        fleetUpdater.localItemsSnapshot().firstOrNull { it.id == target }?.let { fleetUpdater.runUpdate(it) }
+                    }
                 }
             }
         }

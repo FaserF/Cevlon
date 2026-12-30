@@ -175,14 +175,23 @@ internal class FleetUpdateCheckers(
         bypassCooldown: Boolean = true,
     ): ManagedUpdateItem {
         val installed = spec.packageCandidates.firstNotNullOfOrNull { byPkg[it] } ?: return missingItem(spec)
+        val flavor = when {
+            installed.packageName.endsWith(".minimal") ||
+                installed.versionName.contains("-minimal", ignoreCase = true) -> "minimal"
+            installed.versionName.contains("-full", ignoreCase = true) -> "full"
+            else -> null
+        }
         val res = runCatching {
             updateRepo.check(
                 ownerRepo = spec.sourceRef,
                 installedVersion = installed.versionName,
                 channel = channel,
                 force = true,
-                abi = null,
+                abi = Build.SUPPORTED_ABIS?.firstOrNull(),
+                flavor = flavor,
+                isTv = isTvDevice,
                 bypassCooldown = bypassCooldown,
+                assetHint = spec.assetHint,
             )
         }.onFailure { err ->
             if (err is CancellationException) throw err

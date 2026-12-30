@@ -14,6 +14,8 @@ import de.faserf.updater.ManagedUpdateItem
 import de.faserf.updater.UpdateTargetKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -50,7 +52,7 @@ internal object CompanionUpdateBridge {
             scope.launch { fleetUpdater.checkAll() }
         }
 
-        server.onUpdateInstall = { id, _ ->
+        server.onUpdateInstall = { id, version ->
             val cleanId = id.trim()
             val locals = fleetUpdater.localItemsSnapshot()
             if (cleanId.equals("all", ignoreCase = true)) {
@@ -62,8 +64,34 @@ internal object CompanionUpdateBridge {
                 if (target == null) {
                     JSONObject().put("ok", false).put("error", "Unknown update target '$cleanId'")
                 } else {
-                    scope.launch { fleetUpdater.runUpdate(target) }
-                    JSONObject().put("ok", true).put("id", target.id).put("status", "started")
+                    val isLongApkDownload = target.kind in setOf(
+                        UpdateTargetKind.GITHUB_APP,
+                        UpdateTargetKind.FORGEJO_APP,
+                        UpdateTargetKind.STORE_APP,
+                        UpdateTargetKind.MORPHE_APP,
+                        UpdateTargetKind.LAUNCHER,
+                    )
+                    if (isLongApkDownload) {
+                        scope.launch { fleetUpdater.runUpdate(target, version = version) }
+                        JSONObject().put("ok", true).put("id", target.id).put("status", "started")
+                    } else {
+                        val res = runBlocking {
+                            withTimeoutOrNull(25_000L) {
+                                fleetUpdater.runUpdate(target, version = version)
+                            }
+                        }
+                        if (res == null) {
+                            JSONObject().put("ok", false).put("id", target.id).put("error", "Update timed out after 25s")
+                        } else {
+                            JSONObject()
+                                .put("ok", res.ok)
+                                .put("id", target.id)
+                                .apply {
+                                    if (!res.message.isNullOrBlank()) put("message", res.message)
+                                    if (!res.error.isNullOrBlank()) put("error", res.error)
+                                }
+                        }
+                    }
                 }
             }
         }

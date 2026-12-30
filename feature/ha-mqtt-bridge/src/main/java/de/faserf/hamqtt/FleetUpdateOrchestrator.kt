@@ -333,16 +333,16 @@ class FleetUpdateOrchestrator(
         items
     }
 
-    suspend fun runUpdate(item: ManagedUpdateItem, backup: Boolean? = null, version: String? = null) {
+    suspend fun runUpdate(item: ManagedUpdateItem, backup: Boolean? = null, version: String? = null): PluginUpdateActionResult {
         val cfg = configStore.current
-        if (!item.isHomeAssistantOrigin() && item.deviceId != cfg.deviceId) {
+        if (!item.isHomeAssistantOrigin() && item.deviceId != cfg.deviceId && remoteSnapshots.containsKey(item.deviceId)) {
             mqtt?.publish(
                 "${cfg.topicPrefix}/${item.deviceId}/update/${item.id}/cmd",
                 JSONObject().put("action", "INSTALL").toString(),
             )
-            return
+            return PluginUpdateActionResult(ok = true, message = "Dispatched to remote device ${item.deviceId}")
         }
-        engine.install(item, backup = backup, version = version)
+        return engine.install(item, backup = backup, version = version)
     }
 
     /**
