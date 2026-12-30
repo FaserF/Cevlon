@@ -11,7 +11,6 @@ import os
 import re
 import shutil
 from typing import Any
-from urllib.parse import quote
 
 from .video_proxy_helpers import (
     build_synthetic_dash_mpd,
@@ -397,9 +396,8 @@ async def fetch_feed_ytdlp(
 
     if safe_kind in _CURATED_FEED_KINDS:
         for target in (
-            f"https://www.youtube.com/feed/trending?gl={quote(clean_region)}",
-            f"https://www.youtube.com/feed/explore?gl={quote(clean_region)}",
             _POPULAR_PLAYLIST_URL,
+            f"ytsearch{safe_limit}:trending {clean_region}",
         ):
             info = await _run_extract(target, flat=True, extra={"playlistend": safe_limit}, playlist_end=safe_limit)
             items = _normalize_entries(info, safe_kind, safe_limit)

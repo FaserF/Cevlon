@@ -130,3 +130,27 @@ def test_thin_proxy_mode_handles_unavailable_upstream_cleanly() -> None:
     assert body["status"] == "degraded"
     r2 = client.get("/api/v1/radio/favorites")
     assert r2.status_code == 502
+
+
+def test_unknown_api_route_returns_json_404() -> None:
+    app = create_unified_app(upstream_url="")
+    client = TestClient(app)
+    for path in ("/api", "/api/does-not-exist"):
+        resp = client.get(path)
+        assert resp.status_code == 404
+        assert resp.json() == {"error": "not_found"}
+
+
+def test_retired_telegram_callbacks_return_410() -> None:
+    import asyncio
+    import json
+    from unittest.mock import AsyncMock, MagicMock
+
+    from hermes_hub.smarthome_routes import telegram_callback_endpoint
+
+    for cb in ("ag:mail:123", "ag:loop:456"):
+        req = MagicMock()
+        req.json = AsyncMock(return_value={"callback_data": cb})
+        resp = asyncio.run(telegram_callback_endpoint(req))
+        assert resp.status == 410
+        assert json.loads(resp.text) == {"ok": False, "error": "retired_action"}
