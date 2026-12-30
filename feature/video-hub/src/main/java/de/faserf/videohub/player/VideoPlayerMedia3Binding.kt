@@ -174,14 +174,23 @@ internal object VideoPlayerMedia3Binding {
     fun Modifier.tvPlayerDpadKeys(
         isTv: Boolean,
         overlayOpen: Boolean = false,
+        durationMs: Long = 0L,
         onTogglePlayPause: () -> Unit,
         onSeekRelativeMs: (Long) -> Unit,
+        onPercentSeek: (percent: Int, targetMs: Long) -> Unit = { _, _ -> },
         onToggleControls: () -> Unit,
         onShowControls: () -> Unit,
         onToggleQuickDrawer: () -> Unit,
     ): Modifier = onPreviewKeyEvent { ev ->
         if (!isTv || ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-        when (ev.nativeKeyEvent.keyCode) {
+        val keyCode = ev.nativeKeyEvent.keyCode
+        if (!overlayOpen && durationMs > 0L && keyCode in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9) {
+            val pct = (keyCode - KeyEvent.KEYCODE_0) * 10
+            onPercentSeek(pct, (durationMs * pct) / 100L)
+            onShowControls()
+            return@onPreviewKeyEvent true
+        }
+        when (keyCode) {
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> {
                 onTogglePlayPause(); onShowControls(); true
             }

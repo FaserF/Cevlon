@@ -13,6 +13,7 @@ dependencies {
     implementation(project(":core:cinema-engine"))
     implementation(libs.faserf.compose.designsystem)
     implementation(libs.faserf.media.core)
+    implementation(libs.faserf.pwa.engine.core)
     implementation(libs.faserf.notify.android)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.foundation)

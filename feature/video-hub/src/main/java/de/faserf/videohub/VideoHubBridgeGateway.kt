@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import de.faserf.common.FaserfLogger
+import de.faserf.mediacore.auth.AccountTier
 import de.faserf.videobridge.InstalledVideoBackend
 import de.faserf.videobridge.VideoBridgeFeedRepository
 import de.faserf.videobridge.VideoBridgeIntentBuilder
@@ -108,6 +109,20 @@ interface VideoHubBridgeGateway {
     fun listDownloads(): List<VideoDownloadItem> = emptyList()
     fun requestDownload(item: VideoHubItem, audioOnly: Boolean, settings: VideoSettingsConfig): VideoDownloadItem? = null
     fun deleteDownload(videoId: String) {}
+    suspend fun reportWatchTime(
+        videoId: String,
+        playbackTrackingUrl: String,
+        positionSec: Long,
+        startSec: Long,
+        totalDurationSec: Long,
+        state: String,
+        incognito: Boolean,
+    ): Boolean = false
+    fun currentAccountTier(): AccountTier = AccountTier.ANONYMOUS
+    fun isStrictFreeTierFiltering(): Boolean = true
+    fun setStrictFreeTierFiltering(enabled: Boolean) {}
+    fun isSeparatePerDeviceAuth(): Boolean = true
+    fun setSeparatePerDeviceAuth(separate: Boolean) {}
 }
 
 /**

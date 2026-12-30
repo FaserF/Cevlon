@@ -87,7 +87,13 @@ class VideoHubStateTest {
 
         assertEquals(listOf(wl), state.copy(activeFilter = VideoHubSection.WATCH_LATER).activeItems)
         assertEquals(listOf(live), state.copy(activeFilter = VideoHubSection.LIVE).activeItems)
-        assertEquals(8, VideoHubSection.entries.size)
+        assertEquals(4, VideoHubSection.PRIMARY_SECTIONS.size)
+        assertEquals(9, VideoHubSection.entries.size)
+        assertEquals(VideoHubSection.LIBRARY, VideoHubSection.HISTORY.toPrimarySection())
+        assertEquals(VideoHubSection.LIBRARY, VideoHubSection.WATCH_LATER.toPrimarySection())
+        assertEquals(VideoHubSection.LIBRARY, VideoHubSection.PLAYLISTS.toPrimarySection())
+        assertEquals(VideoHubSection.LIBRARY, VideoHubSection.BOOKMARKS.toPrimarySection())
+        assertEquals(VideoHubSection.RECOMMENDED, VideoHubSection.LIVE.toPrimarySection())
         assertEquals("1.5K", VideoHubDesign.formatCompactCount(1_500L))
         assertEquals("2.0M", VideoHubDesign.formatCompactCount(2_000_000L))
     }

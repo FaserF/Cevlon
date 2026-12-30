@@ -46,6 +46,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import android.view.KeyEvent
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +101,8 @@ internal fun VideoPlayerOverlay(
     onAudioOnlyHandoff: (() -> Unit)?,
     onListenInMusic: (() -> Unit)? = null,
     onCastHandoff: (() -> Unit)? = null,
+    onOpenEmergencyPwa: (() -> Unit)? = null,
+    showEmergencyFallbackAction: Boolean = false,
     scrubPreviewMs: Long? = null,
     onScrubPreviewChanged: ((Long?) -> Unit)? = null,
     loopBadgeText: String? = null,
@@ -263,12 +270,20 @@ internal fun VideoPlayerOverlay(
                         activeTrackColor = VideoHubDesign.AccentRed,
                         inactiveTrackColor = Color.White.copy(alpha = 0.25f),
                     ),
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().onPreviewKeyEvent { ev ->
+                        if (ev.type != KeyEventType.KeyDown || durationMs <= 0L) return@onPreviewKeyEvent false
+                        val step = if (ev.isShiftPressed) 30_000L else 10_000L
+                        when (ev.nativeKeyEvent.keyCode) {
+                            KeyEvent.KEYCODE_DPAD_LEFT -> { onSeekRelativeMs(-step); true }
+                            KeyEvent.KEYCODE_DPAD_RIGHT -> { onSeekRelativeMs(step); true }
+                            else -> false
+                        }
+                    },
                 )
             }
         }
 
-        if (!sponsorNotice.isNullOrBlank()) {
+        if (!sponsorNotice.isNullOrBlank() || (showEmergencyFallbackAction && onOpenEmergencyPwa != null)) {
             Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -277,11 +292,19 @@ internal fun VideoPlayerOverlay(
                     .padding(horizontal = 14.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(sponsorNotice, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                if (!sponsorNotice.isNullOrBlank()) {
+                    Text(sponsorNotice, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
                 if (canUndoSkip) {
                     Spacer(Modifier.width(8.dp))
                     TextButton(onClick = onUndoSkip) {
                         Text(stringResource(R.string.video_undo), color = VideoHubDesign.AccentAmber, fontSize = 12.sp)
+                    }
+                }
+                if (showEmergencyFallbackAction && onOpenEmergencyPwa != null) {
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(onClick = onOpenEmergencyPwa) {
+                        Text(stringResource(R.string.video_emergency_pwa_open), color = VideoHubDesign.AccentTeal, fontSize = 12.sp)
                     }
                 }
             }

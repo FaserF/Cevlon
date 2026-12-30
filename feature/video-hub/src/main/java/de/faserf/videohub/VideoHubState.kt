@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.videohub
 
+import de.faserf.mediacore.auth.AccountTier
 import de.faserf.videoengine.DeviceCodeChallenge
 import de.faserf.videoengine.VideoAuthSession
 import de.faserf.videoengine.VideoBookmark
@@ -23,9 +24,20 @@ enum class VideoHubSection(
     BOOKMARKS("bookmarks", "Bookmarks"),
     LIVE("live", "Live"),
     SEARCH("search", "Search"),
+    LIBRARY("library", "Library"),
     ;
 
+    /** Maps sub-sections into the 4 clean top-level Video Hub sections. */
+    fun toPrimarySection(): VideoHubSection = when (this) {
+        RECOMMENDED, LIVE -> RECOMMENDED
+        SUBSCRIPTIONS -> SUBSCRIPTIONS
+        SEARCH -> SEARCH
+        HISTORY, WATCH_LATER, PLAYLISTS, BOOKMARKS, LIBRARY -> LIBRARY
+    }
+
     companion object {
+        val PRIMARY_SECTIONS: List<VideoHubSection> = listOf(RECOMMENDED, SUBSCRIPTIONS, SEARCH, LIBRARY)
+
         fun fromId(raw: String?): VideoHubSection =
             entries.firstOrNull { it.id.equals(raw?.trim(), ignoreCase = true) } ?: RECOMMENDED
     }
@@ -184,6 +196,11 @@ data class VideoHubUiState(
     val activeChannelId: String? = null,
     val activeChannelName: String = "",
     val channelVideos: List<VideoHubItem> = emptyList(),
+    val suggestEmergencyPwa: Boolean = false,
+    val showEmergencyPwa: Boolean = false,
+    val accountTier: AccountTier = AccountTier.ANONYMOUS,
+    val strictFreeTierFiltering: Boolean = true,
+    val separatePerDeviceAuth: Boolean = true,
 ) {
     val hasInstalledBackend: Boolean
         get() = activeBackend != null
@@ -207,6 +224,7 @@ data class VideoHubUiState(
             VideoHubSection.BOOKMARKS -> bookmarks.map { it.toHubItem() }
             VideoHubSection.LIVE -> liveItems
             VideoHubSection.SEARCH -> searchResults
+            VideoHubSection.LIBRARY -> historyItems
         }
 
     val activeTierBadge: String

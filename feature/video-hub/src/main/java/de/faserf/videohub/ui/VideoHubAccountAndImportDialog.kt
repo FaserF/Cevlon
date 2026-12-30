@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -36,11 +37,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.mediacore.auth.AccountTier
+import de.faserf.mediacore.auth.FreeTierContentPolicy
+import de.faserf.pwaengine.EmergencyMediaService
+import de.faserf.pwaengine.PasskeyAuthTabLauncher
 import de.faserf.videobridge.cast.LoungePairingCode
 import de.faserf.videobridge.cast.LoungeQueueCommand
 import de.faserf.videobridge.cast.YouTubeLoungeClient
@@ -75,7 +81,14 @@ internal fun VideoHubAccountAndImportDialog(
     onSignOutEverywhere: () -> Unit,
     onImportSubscriptions: (String) -> Unit,
     onDismiss: () -> Unit,
+    isTv: Boolean = false,
+    accountTier: AccountTier = AccountTier.ANONYMOUS,
+    strictFreeTierFiltering: Boolean = true,
+    separatePerDeviceAuth: Boolean = true,
+    onToggleStrictFreeTier: (Boolean) -> Unit = {},
+    onToggleSeparatePerDevice: (Boolean) -> Unit = {},
 ) {
+    val context = LocalContext.current
     val pillShape = RoundedCornerShape(VideoHubDesign.PillRadius)
     val scope = rememberCoroutineScope()
     val loungeClient = remember { YouTubeLoungeClient() }
@@ -111,6 +124,35 @@ internal fun VideoHubAccountAndImportDialog(
                             color = if (syncAcrossDevices) VideoHubDesign.AccentTeal else Color.White.copy(alpha = 0.72f),
                             fontSize = 12.sp,
                         )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(VideoHubDesign.CardFill, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.video_separate_login_label), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(FreeTierContentPolicy.badgeLabel(accountTier), color = VideoHubDesign.AccentTeal, fontSize = 10.sp)
+                            }
+                            Switch(checked = separatePerDeviceAuth, onCheckedChange = onToggleSeparatePerDevice)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().background(VideoHubDesign.CardFill, RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(stringResource(R.string.video_free_tier_filter_label), color = Color.White, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                            Switch(checked = strictFreeTierFiltering, onCheckedChange = onToggleStrictFreeTier)
+                        }
+                        if (!isTv) {
+                            OutlinedButton(
+                                onClick = { PasskeyAuthTabLauncher.launch(context, EmergencyMediaService.YOUTUBE_MOBILE.loginUrl) },
+                                shape = pillShape,
+                                border = BorderStroke(1.dp, VideoHubDesign.AccentTeal.copy(alpha = 0.55f)),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(stringResource(R.string.video_passkey_sign_in), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                            }
+                        }
                         if (authSession?.isValid == true) {
                             Text(
                                 text = stringResource(R.string.video_auth_signed_in_as, authSession.accountEmail.ifBlank { authSession.accountName.ifBlank { "Google" } }),

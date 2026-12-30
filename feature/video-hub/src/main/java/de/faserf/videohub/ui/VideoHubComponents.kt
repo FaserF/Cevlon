@@ -220,55 +220,6 @@ private fun BadgePill(text: String, bg: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** Persistent bottom mini-player / Mini-PiP strip with expand, play/pause, next, and close controls. */
-@Composable
-internal fun VideoHubMiniPlayerBar(
-    snapshot: VideoHubNowPlaying,
-    liquidGlass: Boolean,
-    onExpand: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onNext: () -> Unit,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val body: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth().focusable().clickable(onClick = onExpand)) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(snapshot.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (snapshot.channelName.isNotBlank()) {
-                        Text(snapshot.channelName, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                IconButton(onClick = onTogglePlayPause, modifier = Modifier.size(48.dp)) {
-                    Icon(if (snapshot.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow, stringResource(if (snapshot.isPlaying) R.string.video_pause else R.string.video_play), tint = Color.White)
-                }
-                IconButton(onClick = onNext, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.SkipNext, stringResource(R.string.video_next), tint = Color.White)
-                }
-                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
-                    Icon(Icons.Default.Close, stringResource(R.string.video_close), tint = Color.White.copy(alpha = 0.75f))
-                }
-            }
-            LinearProgressIndicator(
-                progress = { snapshot.progressFraction },
-                color = VideoHubDesign.AccentRed,
-                trackColor = Color.White.copy(alpha = 0.16f),
-                modifier = Modifier.fillMaxWidth().height(2.dp),
-            )
-        }
-    }
-    if (liquidGlass) {
-        GlassSurface(tier = FaserfGlassTier.TV_TONAL_GLASS, shape = RoundedCornerShape(14.dp), modifier = modifier.fillMaxWidth()) { body() }
-    } else {
-        Box(modifier = modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(VideoHubDesign.SurfaceElevated)) { body() }
-    }
-}
-
 /** Playable Playlists and Offline Downloads list. */
 @Composable
 internal fun VideoHubPlaylistsRow(

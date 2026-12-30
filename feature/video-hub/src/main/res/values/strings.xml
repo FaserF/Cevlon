@@ -14,6 +14,14 @@
     <string name="video_section_bookmarks">Bookmarks</string>
     <string name="video_section_live">Live</string>
     <string name="video_section_search">Search</string>
+    <string name="video_section_library">Library</string>
+    <string name="video_emergency_pwa_label">YouTube Web Fallback</string>
+    <string name="video_emergency_pwa_banner">Native playback failed repeatedly. Switch to YouTube Web fallback without updating the app.</string>
+    <string name="video_emergency_pwa_open">Open Web</string>
+    <string name="video_dismiss">Dismiss</string>
+    <string name="video_passkey_sign_in">Sign in with Passkey (Browser)</string>
+    <string name="video_separate_login_label">Separate login per device (Recommended)</string>
+    <string name="video_free_tier_filter_label">Hide paid &amp; members-only on Free tier</string>
 
     <string name="video_back">Back</string>
     <string name="video_close">Close</string>

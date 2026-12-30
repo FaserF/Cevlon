@@ -27,10 +27,12 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LiveTv
 import androidx.compose.material.icons.filled.PlaylistPlay
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.WatchLater
 import androidx.compose.material3.Icon
@@ -156,27 +158,30 @@ internal fun VideoHubTvRail(
     onSelect: (VideoHubSection) -> Unit,
     onToggleIncognito: () -> Unit,
     onOpenAuth: () -> Unit,
+    onOpenEmergencyPwa: () -> Unit = {},
     onRefresh: () -> Unit,
     onSettings: () -> Unit,
     onBack: () -> Unit,
 ) {
     GlassSurface(tier = FaserfGlassTier.TV_TONAL_GLASS, shape = RoundedCornerShape(0.dp), modifier = Modifier.width(204.dp).fillMaxHeight()) {
+        val activePrimary = activeSection.toPrimarySection()
         val activeFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { runCatching { activeFocus.requestFocus() } }
         Column(modifier = Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             TvRailItem(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.video_back), false, onBack)
             Spacer(Modifier.height(6.dp))
-            VideoHubSection.entries.forEach { sec ->
+            VideoHubSection.PRIMARY_SECTIONS.forEach { sec ->
                 TvRailItem(
                     icon = sectionIcon(sec),
                     label = stringResource(sectionLabelRes(sec)),
-                    selected = sec == activeSection,
-                    modifier = if (sec == activeSection) Modifier.focusRequester(activeFocus) else Modifier,
+                    selected = sec == activePrimary,
+                    modifier = if (sec == activePrimary) Modifier.focusRequester(activeFocus) else Modifier,
                 ) { onSelect(sec) }
             }
             Spacer(Modifier.height(10.dp))
             TvRailItem(Icons.Default.VisibilityOff, stringResource(if (incognito) R.string.video_incognito_on else R.string.video_incognito), incognito, onToggleIncognito)
             TvRailItem(Icons.Default.AccountCircle, stringResource(if (isSignedIn) R.string.video_signed_in else R.string.video_sign_in), isSignedIn, onOpenAuth)
+            TvRailItem(Icons.Default.Public, stringResource(R.string.video_emergency_pwa_label), false, onOpenEmergencyPwa)
             TvRailItem(Icons.Default.Refresh, stringResource(R.string.video_refresh), false, onRefresh)
             TvRailItem(Icons.Default.Settings, stringResource(R.string.video_settings), false, onSettings)
         }
@@ -217,6 +222,7 @@ internal fun sectionIcon(section: VideoHubSection): ImageVector = when (section)
     VideoHubSection.BOOKMARKS -> Icons.Default.Bookmark
     VideoHubSection.LIVE -> Icons.Default.LiveTv
     VideoHubSection.SEARCH -> Icons.Default.Search
+    VideoHubSection.LIBRARY -> Icons.Default.VideoLibrary
 }
 
 internal fun sectionLabelRes(section: VideoHubSection): Int = when (section) {
@@ -228,4 +234,5 @@ internal fun sectionLabelRes(section: VideoHubSection): Int = when (section) {
     VideoHubSection.BOOKMARKS -> R.string.video_section_bookmarks
     VideoHubSection.LIVE -> R.string.video_section_live
     VideoHubSection.SEARCH -> R.string.video_section_search
+    VideoHubSection.LIBRARY -> R.string.video_section_library
 }

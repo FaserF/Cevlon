@@ -6,6 +6,10 @@ import android.content.Context
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.common.UnifiedMediaCredentials
+import de.faserf.mediacore.auth.AccountTier
+import de.faserf.mediacore.auth.FreeTierContentPolicy
+import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.auth.SessionIsolationMode
 import de.faserf.videobridge.InstalledVideoBackend
 import de.faserf.videobridge.VideoFeedKind
 import de.faserf.videobridge.VideoFeedShelf
@@ -29,6 +33,10 @@ import de.faserf.videoengine.auth.SharedPrefsVideoKeyValueStore
 import de.faserf.videoengine.auth.VideoAuthVault
 import de.faserf.videoengine.config.RuntimeExtractorConfigStore
 import de.faserf.videoengine.innertube.InnerTubeClient
+import de.faserf.videoengine.innertube.TrackingPingClient
+import de.faserf.videoengine.innertube.WebPoTokenProvider
+import de.faserf.videoengine.innertube.WebViewBotGuardMinter
+import de.faserf.videoengine.innertube.WebViewJsChallengeSolver
 import de.faserf.videohub.offline.VideoDownloadWorker
 import java.io.File
 
@@ -54,9 +62,24 @@ class NativeVideoHubGateway(
     val runtimeConfigStore = RuntimeExtractorConfigStore(File(appContext.filesDir, "video_extractor_config.json"))
     val authVault = VideoAuthVault(SharedPrefsVideoKeyValueStore.createEncrypted(appContext, "faserf_video_oauth_vault"))
     val libraryStore = LocalVideoLibraryStore(SharedPrefsVideoKeyValueStore.createEncrypted(appContext, "faserf_video_library"))
+    private val credentialVault = MusicCredentialVault.forContext(appContext)
+    private val challengeSolver = WebViewJsChallengeSolver(appContext)
+    private val poTokenProvider = WebPoTokenProvider(
+        botGuardMinter = WebViewBotGuardMinter(appContext),
+        poTokenEndpointProvider = {
+            mediaHubUrlProvider().trim().trimEnd('/').takeIf { it.isNotBlank() }?.let { "$it/api/v1/video/potoken" }.orEmpty()
+        },
+        bearerTokenProvider = mediaHubTokenProvider,
+    )
+    private val trackingPingClient = TrackingPingClient(
+        accessTokenProvider = { authVault.currentSession()?.accessToken.orEmpty() },
+    )
     private val innerTubeClient = InnerTubeClient(
         configStore = runtimeConfigStore,
         accessTokenProvider = { authVault.currentSession()?.accessToken.orEmpty() },
+        challengeSolver = challengeSolver,
+        poTokenProvider = poTokenProvider,
+        trackingPingClient = trackingPingClient,
     )
     val extractorRouter = VideoExtractorRouter(
         configStore = runtimeConfigStore,
@@ -67,7 +90,13 @@ class NativeVideoHubGateway(
 
     init {
         val synced = configStore.current.youtubeOAuthJson
-        if (authVault.currentSession() == null && synced.isNotBlank()) authVault.importSyncJson(synced)
+        val privacy = credentialVault.readPrivacy()
+        if (authVault.currentSession() == null &&
+            synced.isNotBlank() &&
+            privacy.sessionIsolationMode == SessionIsolationMode.SHARED_WITH_HUB_OPT_IN
+        ) {
+            authVault.importSyncJson(synced)
+        }
     }
 
     override fun discoverBackends(): List<InstalledVideoBackend> = externalBridge.discoverBackends()
@@ -122,7 +151,12 @@ class NativeVideoHubGateway(
         settings: VideoSettingsConfig,
     ): Pair<List<VideoFeedCard>, String> {
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return emptyList<VideoFeedCard>() to ""
-        return runCatching { extractorRouter.resolveFeed(browseId = browseId, continuation = continuation, settings = settings) }
+        val tier = currentAccountTier()
+        val strict = isStrictFreeTierFiltering()
+        return runCatching {
+            val (cards, next) = extractorRouter.resolveFeed(browseId = browseId, continuation = continuation, settings = settings)
+            VideoHubPolicyHelper.filterCardsForTier(cards, tier, strict) to next
+        }
             .onFailure { err -> FaserfLogger.w(TAG, "Native feed page failed for $browseId: ${err.message}", err) }
             .getOrDefault(emptyList<VideoFeedCard>() to "")
     }
@@ -136,7 +170,12 @@ class NativeVideoHubGateway(
         settings: VideoSettingsConfig,
     ): Pair<List<VideoFeedCard>, String> {
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return emptyList<VideoFeedCard>() to ""
-        return runCatching { extractorRouter.search(query = query, continuation = continuation, settings = settings) }
+        val tier = currentAccountTier()
+        val strict = isStrictFreeTierFiltering()
+        return runCatching {
+            val (cards, next) = extractorRouter.search(query = query, continuation = continuation, settings = settings)
+            VideoHubPolicyHelper.filterCardsForTier(cards, tier, strict) to next
+        }
             .onFailure { err -> FaserfLogger.w(TAG, "Native search page failed: ${err.message}", err) }
             .getOrDefault(emptyList<VideoFeedCard>() to "")
     }
@@ -146,7 +185,9 @@ class NativeVideoHubGateway(
         if (clean.isEmpty()) return emptyList()
         val native = loadNativeFeedPage(clean, "", settings).first
         if (native.isNotEmpty()) return native
-        return runCatching { extractorRouter.channelRssFeed(clean) }
+        val tier = currentAccountTier()
+        val strict = isStrictFreeTierFiltering()
+        return runCatching { VideoHubPolicyHelper.filterCardsForTier(extractorRouter.channelRssFeed(clean), tier, strict) }
             .onFailure { err -> FaserfLogger.w(TAG, "Channel RSS fallback failed for $clean: ${err.message}", err) }
             .getOrDefault(emptyList())
     }
@@ -154,7 +195,12 @@ class NativeVideoHubGateway(
     override suspend fun resolvePlayback(videoId: String, settings: VideoSettingsConfig): VideoPlaybackBundle? {
         if (settings.backendMode == VideoBackendMode.EXTERNAL_BRIDGE) return null
         ensureFreshAuthToken(settings)
-        return runCatching { extractorRouter.resolvePlayback(videoId = videoId, settings = settings) }
+        val tier = currentAccountTier()
+        val strict = isStrictFreeTierFiltering()
+        return runCatching {
+            extractorRouter.resolvePlayback(videoId = videoId, settings = settings)
+                ?.let { VideoHubPolicyHelper.filterBundleForTier(it, tier, strict) }
+        }
             .onFailure { err -> FaserfLogger.w(TAG, "Native playback resolution failed for $videoId: ${err.message}", err) }
             .getOrNull()
     }
@@ -265,6 +311,45 @@ class NativeVideoHubGateway(
     }
 
     override fun deleteDownload(videoId: String) = VideoDownloadWorker.cancelOrDelete(appContext, videoId)
+
+    override suspend fun reportWatchTime(
+        videoId: String,
+        playbackTrackingUrl: String,
+        positionSec: Long,
+        startSec: Long,
+        totalDurationSec: Long,
+        state: String,
+        incognito: Boolean,
+    ): Boolean = trackingPingClient.reportWatchTime(
+        videoId = videoId,
+        playbackTrackingUrl = playbackTrackingUrl,
+        positionSec = positionSec,
+        startSec = startSec,
+        totalDurationSec = totalDurationSec,
+        state = state,
+        incognito = incognito,
+    )
+
+    override fun currentAccountTier(): AccountTier {
+        val vaultTier = credentialVault.readYouTube()?.effectiveTier ?: AccountTier.ANONYMOUS
+        if (vaultTier != AccountTier.UNKNOWN && vaultTier != AccountTier.ANONYMOUS) return vaultTier
+        val signedIn = authVault.currentSession()?.isValid == true
+        return FreeTierContentPolicy.detectYouTubeTier(hasPremiumBadge = false, isSignedIn = signedIn)
+    }
+
+    override fun isStrictFreeTierFiltering(): Boolean = credentialVault.readPrivacy().strictFreeTierFiltering
+
+    override fun setStrictFreeTierFiltering(enabled: Boolean) {
+        credentialVault.updatePrivacy { it.copy(strictFreeTierFiltering = enabled) }
+    }
+
+    override fun isSeparatePerDeviceAuth(): Boolean =
+        credentialVault.readPrivacy().sessionIsolationMode == SessionIsolationMode.SEPARATE_PER_DEVICE
+
+    override fun setSeparatePerDeviceAuth(separate: Boolean) {
+        val mode = if (separate) SessionIsolationMode.SEPARATE_PER_DEVICE else SessionIsolationMode.SHARED_WITH_HUB_OPT_IN
+        credentialVault.updatePrivacy { it.copy(sessionIsolationMode = mode, allowHubSync = !separate) }
+    }
 
     private suspend fun ensureFreshAuthToken(settings: VideoSettingsConfig) {
         val session = authVault.currentSession() ?: return

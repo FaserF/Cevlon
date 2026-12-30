@@ -84,14 +84,14 @@ enum class UnifiedMediaTab(val id: String) {
     FOR_YOU("for_you"),
     CINEMA("cinema"),
     VIDEO("video"),
-    STREAMING("streaming"),
     LIVE_OFFLINE("live_offline");
 
     companion object {
         fun fromRaw(raw: String?): UnifiedMediaTab = when (raw?.trim()?.lowercase()) {
-            "cinema", "library", "libraries", "movies", "series", "collections", "seerr" -> CINEMA
+            "cinema", "library", "libraries", "movies", "series", "collections", "seerr",
+            "streaming", "streaming_hub", "streaming-hub",
+            -> CINEMA
             "video", "videos", "youtube" -> VIDEO
-            "streaming", "streaming_hub", "streaming-hub" -> STREAMING
             "live", "live_tv", "downloads", "offline", "live_offline" -> LIVE_OFFLINE
             else -> FOR_YOU
         }
@@ -99,12 +99,11 @@ enum class UnifiedMediaTab(val id: String) {
 }
 
 /**
- * Unified 5-Tab Super-Media-Hub built on [FaserfMediaShell]:
- * 1. For You (cross-ranked via `recommendation-core` across Cinema + Video + Streaming + Live TV)
- * 2. Cinema (Jellyfin/Emby Libraries, Collections, Seerr)
- * 3. Video (Native YouTube Hub)
- * 4. Streaming (Embedded `:feature:streaming-hub` `StreamingHubScreen`)
- * 5. Live & Offline (Live TV EPG + Downloads)
+ * Unified 4-Tab Super-Media-Hub built on [FaserfMediaShell]:
+ * 1. For You (cross-ranked across Cinema + Video + Streaming + Live TV)
+ * 2. Cinema (Libraries, Requests/Seerr, Discover, AI Search, Streaming Hub)
+ * 3. Video (Native YouTube Hub + Emergency YouTube Web PWA)
+ * 4. Live & Offline (Live TV EPG + Downloads)
  */
 @Composable
 fun UnifiedMediaVirtualAppScreen(
@@ -134,7 +133,16 @@ fun UnifiedMediaVirtualAppScreen(
         )
     }
     var activeVideoId by remember(initialVideoId) { mutableStateOf(initialVideoId) }
-    var cinemaSubMode by remember(initialTab) { mutableStateOf(if (initialTab.equals("seerr", ignoreCase = true)) "explore" else "library") }
+    var cinemaSubMode by remember(initialTab) {
+        val norm = initialTab?.trim()?.lowercase()
+        mutableStateOf(
+            when (norm) {
+                "seerr" -> "explore"
+                "streaming", "streaming_hub", "streaming-hub" -> "streaming"
+                else -> "library"
+            },
+        )
+    }
     val cinemaInitialFilter = remember(initialTab) {
         initialTab?.trim()?.lowercase()?.takeIf { it in setOf("movies", "series", "collections") }
     }
@@ -250,7 +258,6 @@ fun UnifiedMediaVirtualAppScreen(
         FaserfVirtualTab(UnifiedMediaTab.FOR_YOU.id, stringResource(R.string.media_tab_discover), Icons.Rounded.Explore),
         FaserfVirtualTab(UnifiedMediaTab.CINEMA.id, stringResource(R.string.media_tab_library), Icons.Rounded.Movie),
         FaserfVirtualTab(UnifiedMediaTab.VIDEO.id, stringResource(R.string.media_tab_videos), Icons.Rounded.PlayCircle),
-        FaserfVirtualTab(UnifiedMediaTab.STREAMING.id, stringResource(R.string.media_tab_streaming), Icons.Rounded.Subscriptions),
         FaserfVirtualTab(UnifiedMediaTab.LIVE_OFFLINE.id, stringResource(R.string.media_tab_live_offline), Icons.Rounded.LiveTv),
     )
     val castConnected = castState is CastSessionState.Connected
@@ -334,18 +341,24 @@ fun UnifiedMediaVirtualAppScreen(
                         onPlayCinemaItem = { item, sourceId -> launchItem(item, sourceId, item.playbackPositionMs, false) },
                         onOpenCinemaById = { itemId, srvId -> openCinemaItemById(itemId, srvId.ifBlank { null }) },
                         onOpenVideoId = { vid -> activeVideoId = vid; activeTab = UnifiedMediaTab.VIDEO },
-                        onOpenStreamingTab = { activeTab = UnifiedMediaTab.STREAMING },
+                        onOpenStreamingTab = { cinemaSubMode = "streaming"; activeTab = UnifiedMediaTab.CINEMA },
                         onConnectServer = { showVaultWizard = true },
                         onOpenDownloads = { activeTab = UnifiedMediaTab.LIVE_OFFLINE; liveOfflineMode = "downloads" },
                     )
                     UnifiedMediaTab.CINEMA -> Column(modifier = Modifier.fillMaxSize()) {
                         de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {
                             item("sub_lib") { MediaSubModeChip(stringResource(R.string.media_tab_library), cinemaSubMode == "library", isTv) { cinemaSubMode = "library" } }
+                            item("sub_stream") { MediaSubModeChip(stringResource(R.string.media_tab_streaming), cinemaSubMode == "streaming", isTv) { cinemaSubMode = "streaming" } }
                             item("sub_req") { MediaSubModeChip("Requests", cinemaSubMode == "explore", isTv) { cinemaSubMode = "explore" } }
                             item("sub_disc") { MediaSubModeChip("Discover", cinemaSubMode == "trackers", isTv) { cinemaSubMode = "trackers" } }
                             item("sub_ai") { MediaSubModeChip("AI Search", cinemaSubMode == "ai_search", isTv) { cinemaSubMode = "ai_search" } }
                         }
                         when (cinemaSubMode) {
+                            "streaming" -> StreamingHubScreen(
+                                controller = ecosystem.pluginRuntime.streamingHubController,
+                                isTv = isTv,
+                                modifier = Modifier.fillMaxSize(),
+                            )
                             "explore" -> SeerrHubScreen(coordinator = coordinator, onOpenLocalItem = { selectedItem = it })
                             "trackers" -> {
                                 val ecoCfg by ecosystem.configStore.state.collectAsState()
@@ -379,11 +392,6 @@ fun UnifiedMediaVirtualAppScreen(
                         } else null,
                         initialVideoId = activeVideoId,
                         embedded = true,
-                    )
-                    UnifiedMediaTab.STREAMING -> StreamingHubScreen(
-                        controller = ecosystem.pluginRuntime.streamingHubController,
-                        isTv = isTv,
-                        modifier = Modifier.fillMaxSize(),
                     )
                     UnifiedMediaTab.LIVE_OFFLINE -> Column(modifier = Modifier.fillMaxSize()) {
                         de.faserf.designsystem.components.FaserfScrollableChipBar(isTv = isTv) {

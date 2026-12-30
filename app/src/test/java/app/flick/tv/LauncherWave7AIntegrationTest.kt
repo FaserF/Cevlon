@@ -46,13 +46,13 @@ class LauncherWave7AIntegrationTest {
     }
 
     @Test
-    fun unifiedMediaTabMapsAllFiveTabsAndAliases() {
-        assertEquals(5, UnifiedMediaTab.entries.size)
+    fun unifiedMediaTabMapsAllFourTabsAndAliases() {
+        assertEquals(4, UnifiedMediaTab.entries.size)
         assertEquals(UnifiedMediaTab.FOR_YOU, UnifiedMediaTab.fromRaw(null))
         assertEquals(UnifiedMediaTab.FOR_YOU, UnifiedMediaTab.fromRaw("discover"))
         assertEquals(UnifiedMediaTab.CINEMA, UnifiedMediaTab.fromRaw("cinema"))
         assertEquals(UnifiedMediaTab.VIDEO, UnifiedMediaTab.fromRaw("videos"))
-        assertEquals(UnifiedMediaTab.STREAMING, UnifiedMediaTab.fromRaw("streaming-hub"))
+        assertEquals(UnifiedMediaTab.CINEMA, UnifiedMediaTab.fromRaw("streaming-hub"))
         assertEquals(UnifiedMediaTab.LIVE_OFFLINE, UnifiedMediaTab.fromRaw("downloads"))
     }
 

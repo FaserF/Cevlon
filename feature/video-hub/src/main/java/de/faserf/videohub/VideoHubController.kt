@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import de.faserf.common.FaserfLogger
 import de.faserf.common.NowPlayingDreamBus
+import de.faserf.pwaengine.NativeFailureTracker
 import de.faserf.videobridge.InstalledVideoBackend
 import de.faserf.videobridge.VideoFeedKind
 import de.faserf.videobridge.VideoSearchResult
@@ -36,6 +37,7 @@ class VideoHubController(
     private val _uiState = MutableStateFlow(VideoHubUiState(preferredBackendOverride = initialPreferredBackend))
     val uiState: StateFlow<VideoHubUiState> = _uiState.asStateFlow()
     val sponsorWhitelist = SponsorBlockChannelWhitelist()
+    private val failureTracker = NativeFailureTracker(suggestThreshold = 2)
 
     @Volatile
     private var resolvedBackend: InstalledVideoBackend? = null
@@ -72,35 +74,36 @@ class VideoHubController(
         return allowed
     }
 
+    fun openEmergencyPwa() = _uiState.update { it.copy(showEmergencyPwa = true, suggestEmergencyPwa = false) }
+    fun closeEmergencyPwa() = _uiState.update { it.copy(showEmergencyPwa = false) }
+    fun dismissEmergencyPwaSuggestion() { failureTracker.recordSuccess(); _uiState.update { it.copy(suggestEmergencyPwa = false) } }
+    fun recordNativePlaybackFailure() {
+        failureTracker.recordFailure()
+        _uiState.update { it.copy(suggestEmergencyPwa = failureTracker.shouldSuggestEmergencyPwa()) }
+    }
+    fun setStrictFreeTierFiltering(enabled: Boolean) { gateway.setStrictFreeTierFiltering(enabled); _uiState.update { it.copy(strictFreeTierFiltering = enabled) } }
+    fun setSeparatePerDeviceAuth(separate: Boolean) { gateway.setSeparatePerDeviceAuth(separate); val u = _uiState.value.videoSettings.copy(syncAuthAcrossDevices = !separate); gateway.saveSettings(u); _uiState.update { it.copy(separatePerDeviceAuth = separate, videoSettings = u) } }
+    suspend fun reportWatchTime(videoId: String, playbackTrackingUrl: String, positionSec: Long, startSec: Long, totalDurationSec: Long, state: String, incognito: Boolean = _uiState.value.incognitoMode): Boolean =
+        gateway.reportWatchTime(videoId, playbackTrackingUrl, positionSec, startSec, totalDurationSec, state, incognito)
+
     fun loadSettings(): VideoSettingsConfig {
-        val loaded = gateway.loadSettings()
-        val lib = gateway.readLibrarySnapshot()
+        val loaded = gateway.loadSettings(); val lib = gateway.readLibrarySnapshot()
         _uiState.update {
             it.copy(
-                videoSettings = loaded, incognitoMode = loaded.incognitoMode,
-                authSession = gateway.currentAuthSession(), accounts = gateway.listAuthAccounts(),
+                videoSettings = loaded, incognitoMode = loaded.incognitoMode, authSession = gateway.currentAuthSession(), accounts = gateway.listAuthAccounts(),
                 runtimeConfigVersion = gateway.getRuntimeConfigVersion(), downloads = gateway.listDownloads(),
-                watchLaterItems = lib.watchLater.map { c -> c.toUiItem(VideoHubSection.WATCH_LATER) },
-                watchLaterIds = lib.watchLater.mapTo(mutableSetOf()) { c -> c.id },
-                subscribedChannelIds = lib.subscribedChannels.mapTo(mutableSetOf()) { c -> c.channelId.ifBlank { c.id } },
-                whitelistedChannelIds = sponsorWhitelist.snapshotChannelIds(), bookmarks = lib.bookmarks, playlists = lib.playlists,
+                watchLaterItems = lib.watchLater.map { c -> c.toUiItem(VideoHubSection.WATCH_LATER) }, watchLaterIds = lib.watchLater.mapTo(mutableSetOf()) { c -> c.id },
+                subscribedChannelIds = lib.subscribedChannels.mapTo(mutableSetOf()) { c -> c.channelId.ifBlank { c.id } }, whitelistedChannelIds = sponsorWhitelist.snapshotChannelIds(),
+                bookmarks = lib.bookmarks, playlists = lib.playlists, accountTier = gateway.currentAccountTier(),
+                strictFreeTierFiltering = gateway.isStrictFreeTierFiltering(), separatePerDeviceAuth = gateway.isSeparatePerDeviceAuth(),
             )
         }
         return loaded
     }
 
     fun updateSettings(transform: (VideoSettingsConfig) -> VideoSettingsConfig): VideoSettingsConfig {
-        val next = transform(_uiState.value.videoSettings)
-        gateway.saveSettings(next)
-        _uiState.update { s ->
-            s.copy(
-                videoSettings = next, incognitoMode = next.incognitoMode,
-                recommendedItems = s.recommendedItems.filterWithSettings(next),
-                subscriptionItems = s.subscriptionItems.filterWithSettings(next),
-                liveItems = s.liveItems.filterWithSettings(next),
-                searchResults = s.searchResults.filterWithSettings(next),
-            )
-        }
+        val next = transform(_uiState.value.videoSettings); gateway.saveSettings(next)
+        _uiState.update { s -> s.copy(videoSettings = next, incognitoMode = next.incognitoMode, recommendedItems = s.recommendedItems.filterWithSettings(next), subscriptionItems = s.subscriptionItems.filterWithSettings(next), liveItems = s.liveItems.filterWithSettings(next), searchResults = s.searchResults.filterWithSettings(next)) }
         return next
     }
 
@@ -328,9 +331,12 @@ class VideoHubController(
         _uiState.update { it.copy(isResolvingPlayback = true, errorMessage = null, activeSponsorNotice = null) }
         val bundle = safeCallNullable("resolvePlayback") { gateway.resolvePlayback(trimmed, settings) }
         if (bundle == null) {
+            recordNativePlaybackFailure()
             _uiState.update { it.copy(isResolvingPlayback = false) }
             return launchPlaybackInternal(trimmed, startSeconds, finishOnEnded, _uiState.value.incognitoMode, false)
         }
+        failureTracker.recordSuccess()
+        _uiState.update { it.copy(suggestEmergencyPwa = false) }
         return activatePlaybackBundle(bundle, startSeconds, finishOnEnded)
     }
 
