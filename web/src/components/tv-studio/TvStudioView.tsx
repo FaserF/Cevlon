@@ -18,6 +18,7 @@ export const TvStudioView = ({
   const [deviceState, setDeviceState] = useState<any>(null);
   const [channels, setChannels] = useState<any[]>([]);
   const [pinnedApps, setPinnedApps] = useState<any[]>([]);
+  const [newPinnedApp, setNewPinnedApp] = useState("");
   const [appearance, setAppearance] = useState<TvStudioTypes.TVAppearance>(TvStudioTypes.DEFAULT_APPEARANCE);
   const [wallpaper, setWallpaper] = useState<TvStudioTypes.TVWallpaper>(TvStudioTypes.DEFAULT_WALLPAPER);
   const [maxItems, setMaxItems] = useState(10);
@@ -280,10 +281,30 @@ export const TvStudioView = ({
               <label className="text-xs">Add Pinned App:</label>
               <input
                 type="text"
+                aria-label="Add pinned app name"
+                value={newPinnedApp}
+                onChange={(e) => setNewPinnedApp(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && newPinnedApp.trim()) {
+                    const name = newPinnedApp.trim();
+                    setPinnedApps((prev) => [...prev, { id: `${Date.now()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name }]);
+                    setNewPinnedApp("");
+                  }
+                }}
                 placeholder="App name"
                 className="mt-1 p-1 border rounded w-full"
               />
-              <button className="mt-1 px-2 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] text-sm">
+              <button
+                type="button"
+                disabled={!newPinnedApp.trim()}
+                onClick={() => {
+                  const name = newPinnedApp.trim();
+                  if (!name) return;
+                  setPinnedApps((prev) => [...prev, { id: `${Date.now()}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`, name }]);
+                  setNewPinnedApp("");
+                }}
+                className="mt-1 px-2 rounded bg-[var(--faserf-accent)] text-[var(--faserf-on-accent)] text-sm disabled:opacity-50"
+              >
                 Pin
               </button>
             </div>
