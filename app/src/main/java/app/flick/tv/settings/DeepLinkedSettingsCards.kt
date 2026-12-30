@@ -54,9 +54,10 @@ internal fun DeepLinkCardGroup(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier = Modifier.fillMaxWidth()) {
-        if (!group.title.isNullOrBlank()) {
+        val groupTitle = group.title
+        if (!groupTitle.isNullOrBlank()) {
             Text(
-                text = group.title!!,
+                text = groupTitle,
                 style = MaterialTheme.typography.labelLarge,
                 color = scheme.primary,
                 modifier = Modifier.padding(start = 16.dp, bottom = 8.dp),

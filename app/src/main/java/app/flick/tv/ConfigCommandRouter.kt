@@ -175,6 +175,8 @@ internal object ConfigCommandRouter {
         while (keys.hasNext()) {
             val k = keys.next()
             val raw = obj.opt(k)?.toString().orEmpty()
+            val launcherSpec = LauncherSettingKeys.specFor(k)
+            val ecoSpec = EcosystemConfigKeys.specFor(k)
             when {
                 TuningConfig.specFor(k) != null -> {
                     adapter.tuningSet(k, raw).fold(
@@ -182,21 +184,19 @@ internal object ConfigCommandRouter {
                         onFailure = { errors.put("$k: ${it.message}") },
                     )
                 }
-                LauncherSettingKeys.specFor(k) != null -> {
-                    val spec = LauncherSettingKeys.specFor(k)!!
-                    SettingParser.parse(spec, raw).fold(
+                launcherSpec != null -> {
+                    SettingParser.parse(launcherSpec, raw).fold(
                         onSuccess = {
-                            adapter.launcherSet(spec, it)
+                            adapter.launcherSet(launcherSpec, it)
                             applied.put(k)
                         },
                         onFailure = { errors.put("$k: ${it.message}") },
                     )
                 }
-                EcosystemConfigKeys.specFor(k) != null -> {
-                    val spec = EcosystemConfigKeys.specFor(k)!!
-                    SettingParser.parse(spec, raw).fold(
+                ecoSpec != null -> {
+                    SettingParser.parse(ecoSpec, raw).fold(
                         onSuccess = { parsed ->
-                            val single = EcosystemConfigKeys.toPatchJson(spec, parsed)
+                            val single = EcosystemConfigKeys.toPatchJson(ecoSpec, parsed)
                             ecoPatch.put(k, single.get(k))
                             applied.put(k)
                         },

@@ -151,9 +151,10 @@ internal fun TvExternalMediaSheet(
                     modifier = Modifier.size(116.dp).clip(RoundedCornerShape(20.dp)).background(Color(0xFF17223B)),
                     contentAlignment = Alignment.Center,
                 ) {
+                    val artworkBmp = sysMedia.artworkBitmap
                     when {
-                        sysMedia.artworkBitmap != null -> Image(
-                            bitmap = sysMedia.artworkBitmap!!.asImageBitmap(),
+                        artworkBmp != null -> Image(
+                            bitmap = artworkBmp.asImageBitmap(),
                             contentDescription = title,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize(),

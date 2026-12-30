@@ -97,14 +97,15 @@ internal fun PhoneLiveUpdatesStrip(
                             )
                         }
                     }
+                    val liveProgress = live.progress
                     when {
-                        live.progress != null && live.isProgressStyle -> SegmentedLiveProgressBar(
-                            progress = live.progress!!.coerceIn(0f, 1f),
+                        liveProgress != null && live.isProgressStyle -> SegmentedLiveProgressBar(
+                            progress = liveProgress.coerceIn(0f, 1f),
                             activeColor = scheme.primary,
                             trackColor = scheme.onSurface.copy(alpha = 0.18f),
                         )
-                        live.progress != null -> LinearProgressIndicator(
-                            progress = { live.progress!!.coerceIn(0f, 1f) },
+                        liveProgress != null -> LinearProgressIndicator(
+                            progress = { liveProgress.coerceIn(0f, 1f) },
                             modifier = Modifier.fillMaxWidth().height(4.dp).clip(LauncherShapeTokens.Pill),
                             color = scheme.primary,
                             trackColor = scheme.onSurface.copy(alpha = 0.18f),

@@ -70,8 +70,9 @@ class StorePackageInstallerBridge(
                 }
                 downloadedFiles.add(dest)
             }
-            if (!request.expectedSha256.isNullOrBlank()) {
-                val expectedList = request.expectedSha256!!.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            val expectedSha = request.expectedSha256
+            if (!expectedSha.isNullOrBlank()) {
+                val expectedList = expectedSha.split(',').map { it.trim() }.filter { it.isNotEmpty() }
                 val matches = if (downloadedFiles.size == 1) {
                     sha256Hex(downloadedFiles.first()).equals(expectedList.first(), ignoreCase = true)
                 } else {
