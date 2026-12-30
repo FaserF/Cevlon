@@ -390,6 +390,14 @@ class VideoHubController(
     fun removeFromQueue(index: Int) = _uiState.update { s -> if (index !in s.queue.indices) s else s.copy(queue = s.queue.toMutableList().apply { removeAt(index) }) }
     fun moveQueueItem(fromIndex: Int, toIndex: Int) = _uiState.update { s -> if (fromIndex !in s.queue.indices || toIndex !in s.queue.indices) s else s.copy(queue = s.queue.toMutableList().apply { add(toIndex, removeAt(fromIndex)) }) }
 
+    suspend fun playNextInQueue(shuffle: Boolean = false): Boolean {
+        val q = _uiState.value.queue; if (q.isEmpty()) return false
+        val idx = if (shuffle && q.size > 1) q.indices.random() else 0
+        val next = q[idx]; _uiState.update { it.copy(queue = q.toMutableList().apply { removeAt(idx) }) }
+        val vid = next.videoId.ifBlank { next.id }; if (vid.isBlank()) return false
+        playVideoById(vid); return true
+    }
+
     fun toggleWatchLater(item: VideoHubItem): Boolean = gateway.toggleWatchLater(item.toFeedCard()).also {
         val snap = gateway.readLibrarySnapshot()
         _uiState.update { s -> s.copy(watchLaterItems = snap.watchLater.map { c -> c.toUiItem(VideoHubSection.WATCH_LATER) }, watchLaterIds = snap.watchLater.mapTo(mutableSetOf()) { c -> c.id }) }

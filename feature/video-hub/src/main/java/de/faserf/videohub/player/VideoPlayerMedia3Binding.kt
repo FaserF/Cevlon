@@ -214,10 +214,16 @@ internal object VideoPlayerMedia3Binding {
                 if (overlayOpen) false else { onTogglePlayPause(); onShowControls(); true }
             }
             KeyEvent.KEYCODE_DPAD_LEFT -> {
-                if (overlayOpen) false else { onSeekRelativeMs(-10_000L); onShowControls(); true }
+                if (overlayOpen) false else {
+                    onSeekRelativeMs(-VideoZoomMath.acceleratedSeekStepMs(10, ev.nativeKeyEvent.repeatCount))
+                    onShowControls(); true
+                }
             }
             KeyEvent.KEYCODE_DPAD_RIGHT -> {
-                if (overlayOpen) false else { onSeekRelativeMs(10_000L); onShowControls(); true }
+                if (overlayOpen) false else {
+                    onSeekRelativeMs(VideoZoomMath.acceleratedSeekStepMs(10, ev.nativeKeyEvent.repeatCount))
+                    onShowControls(); true
+                }
             }
             KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN -> {
                 if (overlayOpen) false else { onToggleControls(); true }

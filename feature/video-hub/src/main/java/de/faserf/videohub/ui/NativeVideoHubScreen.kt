@@ -367,7 +367,13 @@ fun NativeVideoHubScreen(
                 controller, state, playback, isTv,
                 onBack = { controller.dismissPlayer(); if (finishOnEnded) onVideoEnded?.invoke() },
                 onMinimize = if (finishOnEnded) null else { posMs -> controller.minimizePlayer(posMs) },
-                onVideoEnded = { controller.dismissPlayer(); onVideoEnded?.invoke() },
+                onVideoEnded = {
+                    if (state.queue.isNotEmpty() && !finishOnEnded) {
+                        scope.launch { if (!controller.playNextInQueue()) { controller.dismissPlayer(); onVideoEnded?.invoke() } }
+                    } else {
+                        controller.dismissPlayer(); onVideoEnded?.invoke()
+                    }
+                },
                 onPlayAudioOnly = onPlayAudioOnly, onSwitchToMusic = onSwitchToMusic,
                 onOpenChannel = { chId, chName -> scope.launch { controller.openChannel(chId, chName) } }, handleBack = false,
             ) else if (activeChannelId != null) VideoChannelPageScreen(

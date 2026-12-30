@@ -187,7 +187,17 @@ internal fun VideoPlayerEnhancementsSheet(
             }
         }
 
+        var submitCategory by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(SponsorBlockCategory.SPONSOR) }
         Text(stringResource(R.string.video_sb_submit_segment), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(SponsorBlockCategory.SPONSOR, SponsorBlockCategory.INTRO, SponsorBlockCategory.OUTRO, SponsorBlockCategory.SELF_PROMO).forEach { cat ->
+                androidx.compose.material3.FilterChip(
+                    selected = submitCategory == cat,
+                    onClick = { submitCategory = cat },
+                    label = { Text(cat.name.take(6), fontSize = 10.sp) },
+                )
+            }
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OutlinedTextField(value = submitStartSec, onValueChange = { submitStartSec = it }, label = { Text(stringResource(R.string.video_sb_mark_start)) }, singleLine = true, modifier = Modifier.weight(1f))
             OutlinedTextField(value = submitEndSec, onValueChange = { submitEndSec = it }, label = { Text(stringResource(R.string.video_sb_mark_end)) }, singleLine = true, modifier = Modifier.weight(1f))
@@ -201,7 +211,7 @@ internal fun VideoPlayerEnhancementsSheet(
                     val res = sbWriteClient.submitSegments(
                         videoId = videoId,
                         localUserId = localUserId,
-                        segments = listOf(SponsorBlockSegmentSubmission(start, end, SponsorBlockCategory.SPONSOR)),
+                        segments = listOf(SponsorBlockSegmentSubmission(start, end, submitCategory)),
                         videoDurationSec = (durationMs / 1000.0).takeIf { it > 0.0 },
                     )
                     withContext(Dispatchers.Main) { statusMsg = "Submitted: ${res::class.simpleName}" }

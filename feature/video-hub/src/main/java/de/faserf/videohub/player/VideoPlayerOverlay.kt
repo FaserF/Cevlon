@@ -30,7 +30,11 @@ import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay10
+import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Tune
+import androidx.compose.ui.platform.LocalContext
+import coil.request.ImageRequest
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -91,7 +95,10 @@ internal fun VideoPlayerOverlay(
     onTogglePlayPause: () -> Unit,
     onSeekToMs: (Long) -> Unit,
     onSeekRelativeMs: (Long) -> Unit,
+    onSkipPrevious: (() -> Unit)? = null,
+    onSkipNext: (() -> Unit)? = null,
     onToggleZoomFill: () -> Unit = {},
+    onJumpToHighlight: ((Long) -> Unit)? = null,
     onUndoSkip: () -> Unit,
     onOpenQuickDrawer: () -> Unit,
     onOpenSocialSheet: () -> Unit,
@@ -179,9 +186,15 @@ internal fun VideoPlayerOverlay(
 
             Row(
                 modifier = Modifier.align(Alignment.Center),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                horizontalArrangement = Arrangement.spacedBy(20.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (onSkipPrevious != null) {
+                    IconButton(
+                        onClick = onSkipPrevious,
+                        modifier = Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
+                    ) { Icon(Icons.Default.SkipPrevious, "Previous", tint = Color.White, modifier = Modifier.size(26.dp)) }
+                }
                 IconButton(
                     onClick = { onSeekRelativeMs(-10_000L) },
                     modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
@@ -201,6 +214,12 @@ internal fun VideoPlayerOverlay(
                     onClick = { onSeekRelativeMs(10_000L) },
                     modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
                 ) { Icon(Icons.Default.Forward10, stringResource(R.string.video_seek_forward_10), tint = Color.White, modifier = Modifier.size(28.dp)) }
+                if (onSkipNext != null) {
+                    IconButton(
+                        onClick = onSkipNext,
+                        modifier = Modifier.size(46.dp).background(Color.Black.copy(alpha = 0.48f), CircleShape),
+                    ) { Icon(Icons.Default.SkipNext, "Next", tint = Color.White, modifier = Modifier.size(26.dp)) }
+                }
             }
 
             Column(
@@ -231,21 +250,33 @@ internal fun VideoPlayerOverlay(
                         StoryboardSpriteParser.resolveFrameAt(level, scrubPreviewMs, durationMs)
                     }
                     if (slice != null) {
+                        val ctx = LocalContext.current
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.padding(bottom = 4.dp),
                         ) {
                             AsyncImage(
-                                model = slice.sheetUrl,
+                                model = ImageRequest.Builder(ctx)
+                                    .data(slice.sheetUrl)
+                                    .transformations(StoryboardCropTransformation(slice.x, slice.y, slice.width, slice.height))
+                                    .crossfade(false)
+                                    .build(),
                                 contentDescription = "Scrub preview",
-                                modifier = Modifier.width(104.dp).height(58.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black),
+                                modifier = Modifier.width(112.dp).height(63.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black),
                             )
                             Column {
                                 Text(VideoHubDesign.formatDuration(scrubPreviewMs).ifBlank { "0:00" }, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                 if (activeChapter.isNotBlank()) Text(activeChapter, color = VideoHubDesign.TextMuted, fontSize = 10.sp, maxLines = 1)
                             }
                         }
+                    }
+                }
+                val highlightSeg = bundle.sponsorSegments.firstOrNull { it.isPointOfInterest }
+                if (highlightSeg != null && onJumpToHighlight != null) {
+                    val hlMs = (highlightSeg.startSec * 1000.0).toLong().coerceAtLeast(0L)
+                    TextButton(onClick = { onJumpToHighlight(hlMs) }, modifier = Modifier.padding(bottom = 2.dp)) {
+                        Text("Jump to Highlight (${VideoHubDesign.formatDuration(hlMs)})", color = VideoHubDesign.AccentTeal, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 HeatmapBar(heatmap = bundle.heatmap, modifier = Modifier.fillMaxWidth().height(16.dp))

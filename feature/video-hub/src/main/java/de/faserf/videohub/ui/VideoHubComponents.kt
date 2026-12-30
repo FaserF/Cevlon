@@ -3,8 +3,13 @@ package de.faserf.videohub.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,8 +78,12 @@ internal fun VideoHubItemCard(
     onToggleWatchLater: () -> Unit,
     onDownload: () -> Unit,
     onOpenChannel: (() -> Unit)? = null,
+    onPlayNext: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    var tvFocused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var tvContextOpen by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     val content: @Composable () -> Unit = {
         Column(modifier = Modifier.fillMaxWidth()) {
             Box(
@@ -127,8 +136,9 @@ internal fun VideoHubItemCard(
                         color = Color.White,
                         fontSize = if (isTv) 13.sp else 14.sp,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
+                        maxLines = if (isTv && tvFocused) 1 else 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = if (isTv && tvFocused) Modifier.basicMarquee() else Modifier,
                     )
                     if (item.channelName.isNotBlank()) {
                         Text(
@@ -186,8 +196,28 @@ internal fun VideoHubItemCard(
     }
 
     if (isTv) {
+        if (tvContextOpen) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { tvContextOpen = false },
+                title = { Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { tvContextOpen = false; onPlay() }, modifier = Modifier.fillMaxWidth()) { Text("Play Now") }
+                        onPlayNext?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Play Next") } }
+                        onAddToQueue?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Add to Queue") } }
+                        OutlinedButton(onClick = { tvContextOpen = false; onToggleWatchLater() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(if (isSavedWatchLater) R.string.video_watch_later_saved else R.string.video_watch_later_add))
+                        }
+                        onOpenChannel?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Open Channel") } }
+                        OutlinedButton(onClick = { tvContextOpen = false; onDownload() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.video_download_video)) }
+                    }
+                },
+                confirmButton = { OutlinedButton(onClick = { tvContextOpen = false }) { Text("Close") } },
+            )
+        }
         TvSurface(
             onClick = onPlay,
+            onLongClick = { tvContextOpen = true },
             shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(VideoHubDesign.CardRadius)),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = VideoHubDesign.CardFill,
@@ -200,7 +230,13 @@ internal fun VideoHubItemCard(
                 focusedBorder = Border(BorderStroke(FaserfTvTokens.FocusBorderDp.dp, Color.White)),
             ),
             scale = ClickableSurfaceDefaults.scale(focusedScale = FaserfTvTokens.FocusScale),
-            modifier = modifier,
+            modifier = modifier
+                .onFocusChanged { tvFocused = it.isFocused }
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU) {
+                        tvContextOpen = true; true
+                    } else false
+                },
         ) { content() }
     } else {
         Column(

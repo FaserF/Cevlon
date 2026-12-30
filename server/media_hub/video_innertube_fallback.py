@@ -58,6 +58,105 @@ _ANDROID_VR_PROFILE: dict[str, Any] = {
     },
     "ua": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
 }
+_IOS_PROFILE: dict[str, Any] = {
+    "name": "IOS",
+    "context": {
+        "client": {
+            "clientName": "IOS",
+            "clientVersion": "19.45.4",
+            "deviceMake": "Apple",
+            "deviceModel": "iPhone16,2",
+            "osName": "iPhone",
+            "osVersion": "18.1.0.22B83",
+            "hl": "en",
+            "gl": "US",
+        }
+    },
+    "ua": "com.google.ios.youtube/19.45.4 (iPhone16,2; U; CPU iOS 18_1_0 like Mac OS X)",
+}
+_TV_EMBED_PROFILE: dict[str, Any] = {
+    "name": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+    "context": {
+        "client": {
+            "clientName": "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
+            "clientVersion": "2.0",
+            "hl": "en",
+            "gl": "US",
+        },
+        "thirdParty": {"embedUrl": "https://www.youtube.com/"},
+    },
+    "ua": "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.5) AppleWebKit/537.36 (KHTML, like Gecko) Version/6.5 TV Safari/537.36",
+}
+_WEB_EMBED_PROFILE: dict[str, Any] = {
+    "name": "WEB_EMBEDDED_PLAYER",
+    "context": {
+        "client": {
+            "clientName": "WEB_EMBEDDED_PLAYER",
+            "clientVersion": "1.20250101.00.00",
+            "hl": "en",
+            "gl": "US",
+        },
+        "thirdParty": {"embedUrl": "https://www.youtube.com/"},
+    },
+    "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+}
+
+
+def _extract_captions(data: dict[str, Any]) -> list[dict[str, Any]]:
+    tracklist = ((data.get("captions") or {}).get("playerCaptionsTracklistRenderer") or {})
+    tracks = tracklist.get("captionTracks") or []
+    out: list[dict[str, Any]] = []
+    for tr in tracks:
+        if not isinstance(tr, dict):
+            continue
+        url = str(tr.get("baseUrl") or "").strip()
+        if not url.startswith(("http://", "https://")):
+            continue
+        name_obj = tr.get("name") or {}
+        label = str(name_obj.get("simpleText") or "") if isinstance(name_obj, dict) else ""
+        if not label and isinstance(name_obj, dict):
+            runs = name_obj.get("runs") or []
+            label = "".join(str(r.get("text") or "") for r in runs if isinstance(r, dict))
+        out.append({
+            "url": url,
+            "lang": str(tr.get("languageCode") or "").strip(),
+            "label": label.strip() or str(tr.get("languageCode") or "Sub"),
+            "is_auto": str(tr.get("kind") or "") == "asr",
+        })
+    return out
+
+
+def _extract_storyboard_spec(data: dict[str, Any]) -> str:
+    spec = (((data.get("storyboards") or {}).get("playerStoryboardSpecRenderer") or {}).get("spec"))
+    return str(spec or "").strip()
+
+
+async def fetch_youtube_suggestions(query: str, *, client: httpx.AsyncClient | None = None) -> list[str]:
+    """Fetch live YouTube autocomplete suggestions safely."""
+    clean = query.strip()
+    if not clean:
+        return []
+    owns = client is None
+    http = client or httpx.AsyncClient(timeout=4.0, follow_redirects=True)
+    try:
+        resp = await http.get(
+            "https://suggestqueries.google.com/complete/search",
+            params={"client": "youtube", "ds": "yt", "q": clean, "hl": "en"},
+        )
+        if resp.status_code != 200:
+            return []
+        text = resp.text.strip()
+        if "(" in text and text.endswith(")"):
+            import json
+            raw = json.loads(text[text.index("(") + 1 : -1])
+            if isinstance(raw, list) and len(raw) > 1 and isinstance(raw[1], list):
+                return [str(item[0]) for item in raw[1] if isinstance(item, list) and item and isinstance(item[0], str)][:10]
+    except (httpx.HTTPError, ValueError, TypeError) as exc:
+        _LOGGER.debug("YouTube suggest failed: %s", exc)
+    finally:
+        if owns:
+            await http.aclose()
+    return []
 
 
 def _nonce(length: int) -> str:
@@ -157,7 +256,13 @@ async def resolve_video_innertube(
         return None
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=8.0, follow_redirects=True)
-    profiles = (_VISIONOS_PROFILE, _ANDROID_VR_PROFILE) if audio_only else (_ANDROID_VR_PROFILE, _VISIONOS_PROFILE)
+    profiles = (
+        (_VISIONOS_PROFILE, _ANDROID_VR_PROFILE, _IOS_PROFILE)
+        if audio_only
+        else (_ANDROID_VR_PROFILE, _IOS_PROFILE, _TV_EMBED_PROFILE, _WEB_EMBED_PROFILE, _VISIONOS_PROFILE)
+    )
+    import os
+    pot_token = os.environ.get("INNERTUBE_PO_TOKEN", "").strip()
     try:
         for profile in profiles:
             vdata = await _fetch_visitor_data(http, profile)
@@ -171,6 +276,8 @@ async def resolve_video_innertube(
                 "contentCheckOk": True,
                 "racyCheckOk": True,
             }
+            if pot_token:
+                payload["serviceIntegrityDimensions"] = {"poToken": pot_token}
             headers = {"User-Agent": str(profile["ua"]), "X-Goog-Api-Format-Version": "2"}
             if vdata:
                 headers["X-Goog-Visitor-Id"] = vdata
@@ -201,8 +308,10 @@ async def resolve_video_innertube(
                     "headers": {"User-Agent": str(profile["ua"])},
                     "formats": videos,
                     "audio_tracks": audios,
-                    "subtitles": [],
+                    "subtitles": _extract_captions(data),
                     "chapters": [],
+                    "storyboard_spec": _extract_storyboard_spec(data),
+                    "description": str(details.get("shortDescription") or "").strip(),
                     "title": str(details.get("title") or "").strip(),
                     "channel_name": str(details.get("author") or "").strip(),
                     "channel_id": str(details.get("channelId") or "").strip(),

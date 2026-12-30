@@ -409,6 +409,13 @@ def build_video_router(state: Any, get_user: Any) -> APIRouter:
             "sponsor_rules_count": len(ALL_SPONSORBLOCK_CATEGORIES),
         }
 
+    @router.get("/suggest", dependencies=user_auth)
+    async def video_suggest(q: str = Query(..., min_length=1, max_length=120)) -> dict[str, Any]:
+        from .video_innertube_fallback import fetch_youtube_suggestions
+
+        suggestions = await fetch_youtube_suggestions(q)
+        return {"query": q, "suggestions": suggestions}
+
     attach_video_enhancement_routes(router, state, user_auth, _piped_bases)
     router.include_router(build_video_sync_router(state, get_user))
     return router
