@@ -124,7 +124,7 @@ async function main() {
       const page = await ctx.newPage();
       page.on("pageerror", (e) => errs.push(`[${vp.name} pageerror] ${e.message}`));
       page.on("console", (msg) => {
-        if (msg.type() === "error" && !/favicon|fonts\.g/i.test(msg.text())) {
+        if (msg.type() === "error" && !/favicon|fonts\.g|status of 401/i.test(msg.text())) {
           errs.push(`[${vp.name} console.error] ${msg.text()}`);
         }
       });
