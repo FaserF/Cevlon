@@ -85,8 +85,8 @@ export function VideoGridCard({
           <button type="button" onClick={() => onOpen(item)} className="flex items-center gap-1 rounded-lg bg-ok px-2 py-1 font-semibold text-on-accent">
             <Play className="h-3 w-3" /> Play
           </button>
-          <button type="button" onClick={() => onToggleWatchLater(item)} className={`rounded-lg px-2 py-1 ${saved ? "bg-ok-soft text-ok" : "bg-surface-2 text-text hover:bg-surface-3"}`}>
-            <Clock className="h-3 w-3" />
+          <button type="button" onClick={() => onToggleWatchLater(item)} aria-label={saved ? `Remove ${title} from Watch Later` : `Save ${title} to Watch Later`} aria-pressed={saved} className={`rounded-lg px-2 py-1 ${saved ? "bg-ok-soft text-ok" : "bg-surface-2 text-text hover:bg-surface-3"}`}>
+            <Clock className="h-3 w-3" aria-hidden="true" />
           </button>
           <button type="button" onClick={() => onEnqueue(item)} aria-label={`Queue ${title}`} className="rounded-lg bg-surface-2 px-2 py-1 text-text hover:bg-surface-3">
             <Plus className="h-3 w-3" />

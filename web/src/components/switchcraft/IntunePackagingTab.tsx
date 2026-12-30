@@ -253,7 +253,7 @@ export function IntunePackagingTab({ disabled = false }: IntunePackagingTabProps
         {scripts.map((s) => (
           <div key={s.id} className="flex items-center justify-between rounded-xl border border-border bg-bg/60 px-3 py-1.5 text-xs">
             <span className="text-text">{s.display_name || s.displayName || s.id}</span>
-            <button type="button" disabled={disabled} onClick={() => void deleteIntuneScript(s.id).then(load).catch(showErr)} className="text-text-muted hover:text-danger">
+            <button type="button" disabled={disabled} aria-label={`Delete script ${s.display_name || s.displayName || s.id}`} onClick={() => void deleteIntuneScript(s.id).then(load).catch(showErr)} className="text-text-muted hover:text-danger">
               <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           </div>
