@@ -35,9 +35,12 @@ import androidx.compose.ui.res.stringResource
 import app.flick.tv.home.EveningQuickPresets
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,7 +59,42 @@ import de.faserf.cast.handoff.HandoffContentKind
 import de.faserf.cast.handoff.UniversalHandoffPayload
 import de.faserf.common.JellyfinRecItem
 import de.faserf.mediahub.controller.FaserfPlaybackController
+import de.faserf.recommendation.EveningPresetSelector
 import de.faserf.videohub.VideoHubItem
+
+internal const val WATCH_FILTER_VIDEOS = "videos"
+
+/**
+ * Resolves the filtered Watch & Continue video + Jellyfin lists for a given preset.
+ * Pure helper so unit tests can assert that non-"all" Jellyfin presets never leak videoItems.
+ */
+internal fun resolveWatchAndContinueItems(
+    videoItems: List<VideoHubItem>,
+    jellyfinRecs: List<JellyfinRecItem>,
+    selectedPreset: String,
+    surpriseSeed: Int = 0,
+): Pair<List<VideoHubItem>, List<JellyfinRecItem>> {
+    val rawKey = selectedPreset.trim().lowercase()
+    if (rawKey == WATCH_FILTER_VIDEOS) {
+        return videoItems.take(8) to emptyList()
+    }
+    val key = EveningPresetSelector.normalizePresetId(rawKey)
+    return when {
+        key == "all" -> when {
+            jellyfinRecs.isEmpty() -> videoItems.take(8) to emptyList()
+            videoItems.isEmpty() -> emptyList<VideoHubItem>() to jellyfinRecs.take(8)
+            else -> videoItems.take(4) to jellyfinRecs.take(8)
+        }
+        key == EveningQuickPresets.SURPRISE_ID -> {
+            if (jellyfinRecs.isEmpty()) emptyList<VideoHubItem>() to emptyList()
+            else {
+                val idx = ((surpriseSeed % jellyfinRecs.size) + jellyfinRecs.size) % jellyfinRecs.size
+                emptyList<VideoHubItem>() to listOf(jellyfinRecs[idx])
+            }
+        }
+        else -> emptyList<VideoHubItem>() to EveningQuickPresets.filterItems(jellyfinRecs, key).take(8)
+    }
+}
 
 @Immutable
 internal data class DiscoverMiniDeckSlice(
@@ -136,40 +174,87 @@ internal fun DiscoverMediaContinuitySection(
         }
 
         if (videoItems.isNotEmpty() || jellyfinRecs.isNotEmpty()) {
-            var selectedPreset by remember { mutableStateOf("all") }
-            val filteredRecs = remember(jellyfinRecs, selectedPreset) {
-                EveningQuickPresets.filterItems(jellyfinRecs, selectedPreset)
+            var selectedPreset by rememberSaveable { mutableStateOf("all") }
+            var surpriseNonce by rememberSaveable { mutableIntStateOf(0) }
+            val cardsScrollState = rememberScrollState()
+            val normalizedSelected = if (selectedPreset == WATCH_FILTER_VIDEOS) WATCH_FILTER_VIDEOS else EveningPresetSelector.normalizePresetId(selectedPreset)
+            val (filteredVideos, filteredRecs) = remember(videoItems, jellyfinRecs, normalizedSelected, surpriseNonce) {
+                resolveWatchAndContinueItems(videoItems, jellyfinRecs, normalizedSelected, surpriseNonce)
+            }
+            LaunchedEffect(normalizedSelected, surpriseNonce) {
+                cardsScrollState.scrollTo(0)
             }
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Icon(Icons.Rounded.OndemandVideo, null, tint = cs.error, modifier = Modifier.size(16.dp))
                 Text(if (german) "Weiterschauen & Mehr" else "Watch & Continue", color = cs.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
             if (jellyfinRecs.isNotEmpty()) {
-                val visiblePresets = remember(jellyfinRecs, selectedPreset) {
-                    EveningQuickPresets.visibleOptions(jellyfinRecs, selectedPreset)
+                val visiblePresets = remember(jellyfinRecs, normalizedSelected) {
+                    EveningQuickPresets.visibleOptions(jellyfinRecs, if (normalizedSelected == WATCH_FILTER_VIDEOS) "all" else normalizedSelected)
                 }
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     visiblePresets.forEach { opt ->
+                        val isSelected = normalizedSelected == opt.id
                         FilterChip(
-                            selected = selectedPreset == opt.id,
-                            onClick = { selectedPreset = if (opt.id == EveningQuickPresets.SURPRISE_ID) opt.id else if (selectedPreset == opt.id) "all" else opt.id },
+                            selected = isSelected,
+                            onClick = {
+                                if (opt.id == EveningQuickPresets.SURPRISE_ID) {
+                                    selectedPreset = EveningQuickPresets.SURPRISE_ID
+                                    surpriseNonce++
+                                } else {
+                                    selectedPreset = if (isSelected) "all" else opt.id
+                                }
+                            },
                             label = { Text(stringResource(opt.labelRes), maxLines = 1) },
+                        )
+                    }
+                    if (videoItems.isNotEmpty()) {
+                        val videosSelected = normalizedSelected == WATCH_FILTER_VIDEOS
+                        FilterChip(
+                            selected = videosSelected,
+                            onClick = { selectedPreset = if (videosSelected) "all" else WATCH_FILTER_VIDEOS },
+                            label = { Text(if (german) "Videos" else "Videos", maxLines = 1) },
                         )
                     }
                 }
             }
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                videoItems.take(8).forEach { vid ->
-                    DiscoverMediaCard(vid.title, vid.channelName.orEmpty().ifBlank { "Video" }, vid.thumbnailUrl, vid.videoId.ifBlank { vid.watchUrl }, { onOpenVideoItem(vid) }) {
-                        onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.VIDEO_YOUTUBE, vid.title, vid.channelName.orEmpty(), vid.thumbnailUrl.orEmpty(), videoId = vid.videoId, itemId = vid.id))
+            if (filteredVideos.isEmpty() && filteredRecs.isEmpty()) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = cs.surfaceContainerHigh.copy(alpha = 0.65f),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = if (german) "Keine Einträge in diesem Filter." else "No items match this filter.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onSurfaceVariant,
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { selectedPreset = "all" },
+                            label = { Text(if (german) "Alle zeigen" else "Show all", maxLines = 1) },
+                        )
                     }
                 }
-                filteredRecs.take(8).forEach { rec ->
-                    val newEpTag = if (rec.newRegularEpisodeCount > 0) "+${rec.newRegularEpisodeCount} ${if (german) "NEU" else "NEW"}" else if (rec.hasNewEpisodesWithin30d) (if (german) "Neue Folge" else "New Ep") else null
-                    val ratingTag = rec.imdb.takeIf { it.isNotBlank() }?.let { "★ $it" }
-                    val sub = listOfNotNull(newEpTag, ratingTag, rec.year.ifBlank { null }, rec.reasonTag.ifBlank { null }).joinToString(" · ").ifBlank { "Cinema" }
-                    DiscoverMediaCard(rec.title, sub, rec.backdropUrl, null, { onOpenJellyfinItem(rec) }) {
-                        onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.CINEMA_VIDEO, rec.title, rec.subtitle, rec.backdropUrl, itemId = rec.id))
+            } else {
+                Row(modifier = Modifier.horizontalScroll(cardsScrollState), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    filteredVideos.forEach { vid ->
+                        DiscoverMediaCard(vid.title, vid.channelName.orEmpty().ifBlank { "Video" }, vid.thumbnailUrl, vid.videoId.ifBlank { vid.watchUrl }, { onOpenVideoItem(vid) }) {
+                            onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.VIDEO_YOUTUBE, vid.title, vid.channelName.orEmpty(), vid.thumbnailUrl.orEmpty(), videoId = vid.videoId, itemId = vid.id))
+                        }
+                    }
+                    filteredRecs.forEach { rec ->
+                        val newEpTag = if (rec.newRegularEpisodeCount > 0) "+${rec.newRegularEpisodeCount} ${if (german) "NEU" else "NEW"}" else if (rec.hasNewEpisodesWithin30d) (if (german) "Neue Folge" else "New Ep") else null
+                        val ratingTag = rec.imdb.takeIf { it.isNotBlank() }?.let { "★ $it" }
+                        val sub = listOfNotNull(newEpTag, ratingTag, rec.year.ifBlank { null }, rec.reasonTag.ifBlank { null }).joinToString(" · ").ifBlank { "Cinema" }
+                        DiscoverMediaCard(rec.title, sub, rec.backdropUrl, null, { onOpenJellyfinItem(rec) }) {
+                            onRequestHandoff(UniversalHandoffPayload(HandoffContentKind.CINEMA_VIDEO, rec.title, rec.subtitle, rec.backdropUrl, itemId = rec.id))
+                        }
                     }
                 }
             }

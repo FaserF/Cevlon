@@ -1,5 +1,6 @@
 package app.flick.tv.home
 
+import de.faserf.ecosystem.ha.HaLiveEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -96,5 +97,24 @@ class HaEntityFilterTest {
             setOf("light.user_hidden", "switch.node_route_0", "switch.mcp_server_enabled"),
             hiddenOnly.map { it.id }.toSet(),
         )
+    }
+
+    @Test
+    fun curateLiveExcludesInfisicalRegistryExcludedAndTechnicalSwitches() {
+        val items = listOf(
+            HaLiveEntity("light.wohnzimmer", "light", "Wohnzimmer", "on", "ON"),
+            HaLiveEntity("switch.kaffeemaschine", "switch", "Kaffeemaschine", "off", "OFF"),
+            HaLiveEntity("switch.infisical_prod", "switch", "Infisical (prod:/homeassistant)", "on", "ON"),
+            HaLiveEntity("switch.prod_homeassistant", "switch", "Infisical (prod:/homeassistant)", "on", "ON"),
+            HaLiveEntity("switch.docker_update", "switch", "Docker Update", "on", "ON"),
+            HaLiveEntity("switch.backup_sync", "switch", "Backup Sync", "on", "ON"),
+            HaLiveEntity("switch.config_flag", "switch", "Config Flag", "on", "ON", entityCategory = "config"),
+            HaLiveEntity("light.diag_led", "light", "Diag LED", "on", "ON", entityCategory = "diagnostic"),
+            HaLiveEntity("light.disabled_lamp", "light", "Disabled Lamp", "on", "ON", disabledBy = "user"),
+            HaLiveEntity("light.restored_lamp", "light", "Restored Lamp", "on", "ON", restored = true),
+            HaLiveEntity("light.ha_hidden_lamp", "light", "Hidden Lamp", "on", "ON", hiddenBy = "user"),
+        )
+        val curated = HaEntityFilter.curateLive(items = items, ignoreSyncedAllowlist = true)
+        assertEquals(listOf("light.wohnzimmer", "switch.kaffeemaschine"), curated.map { it.entityId })
     }
 }

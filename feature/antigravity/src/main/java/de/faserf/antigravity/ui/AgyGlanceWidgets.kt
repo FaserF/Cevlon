@@ -139,7 +139,7 @@ fun AgyMinusOneCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Surface(shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.18f)) {
+            Surface(onClick = onOpenAgents, shape = RoundedCornerShape(999.dp), color = accent.copy(alpha = 0.18f)) {
                 Text(
                     text = stringResource(R.string.agy_card_open),
                     color = cs.onSurface,

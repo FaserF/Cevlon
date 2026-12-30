@@ -106,6 +106,7 @@ internal fun DiscoverAiFleetHubCard(
                     Text(lead!!.body, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
                 Surface(
+                    onClick = onOpenHermes,
                     shape = RoundedCornerShape(999.dp),
                     color = cs.primaryContainer.copy(alpha = 0.6f),
                     modifier = Modifier.fillMaxWidth(),

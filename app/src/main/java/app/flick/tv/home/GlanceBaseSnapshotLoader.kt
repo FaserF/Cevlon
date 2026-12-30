@@ -75,17 +75,13 @@ internal fun loadGlanceBaseSnapshots(
     val flickApp = context.applicationContext as? FlickApplication
     val rawHaEntities = runCatching { flickApp?.ecosystem?.haLiveRepo?.state?.value?.entities.orEmpty() }.getOrDefault(emptyList())
     val tuning = runCatching { flickApp?.ecosystem?.tuning?.current }.getOrNull()
-    val haEntities = HaEntityFilter.curate(
+    val haEntities = HaEntityFilter.curateLive(
         items = rawHaEntities,
-        entityIdOf = { it.entityId },
-        stateOf = { it.state },
-        syncedCsv = "",
         pinnedCsv = tuning?.haPinnedEntities.orEmpty(),
         hiddenCsv = tuning?.haHiddenEntities.orEmpty(),
         showHidden = false,
         ignoreSyncedAllowlist = true,
         excludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
-        isHaHiddenOf = { it.hiddenBy.isNotBlank() },
     )
     val featured = PhoneSmartWidgetHelpers.selectFeaturedHaEntities(haEntities, maxCount = 3)
     val activeLights = haEntities.count { it.domain == "light" && PhoneSmartWidgetHelpers.isEntityActive(it) }

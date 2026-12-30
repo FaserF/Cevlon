@@ -120,16 +120,9 @@ internal fun DiscoverAtAGlanceHub(
 ) {
     val cs = MaterialTheme.colorScheme
     val curatedHa = remember(haEntities) {
-        app.flick.tv.home.HaEntityFilter.curate(
+        app.flick.tv.home.HaEntityFilter.curateLive(
             items = haEntities,
-            entityIdOf = { it.entityId },
-            stateOf = { it.state },
-            syncedCsv = "",
-            pinnedCsv = "",
-            hiddenCsv = "",
-            showHidden = false,
             ignoreSyncedAllowlist = true,
-            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         )
     }
     val lightsOn = remember(curatedHa) { curatedHa.count { it.domain == "light" && it.state.equals("on", true) } }

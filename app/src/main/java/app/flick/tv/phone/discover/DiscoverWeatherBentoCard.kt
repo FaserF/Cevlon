@@ -97,7 +97,11 @@ internal fun DiscoverWeatherBentoCard(
                         }
                     }
                     weather.precipProbNextHour?.takeIf { it > 0 }?.let { prob ->
-                        Surface(shape = RoundedCornerShape(999.dp), color = cs.primaryContainer.copy(alpha = 0.72f)) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(999.dp))
+                                .background(cs.primaryContainer.copy(alpha = 0.72f)),
+                        ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -131,9 +135,10 @@ internal fun DiscoverWeatherBentoCard(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         weather.hourlySlots.take(12).forEach { slot ->
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = cs.surfaceContainerHighest.copy(alpha = 0.55f),
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(cs.surfaceContainerHighest.copy(alpha = 0.55f)),
                             ) {
                                 Column(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
@@ -186,7 +191,11 @@ internal fun DiscoverWeatherBentoCard(
 @Composable
 private fun MiniMetricPill(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String) {
     val cs = MaterialTheme.colorScheme
-    Surface(shape = RoundedCornerShape(999.dp), color = cs.surfaceContainerHighest.copy(alpha = 0.6f)) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .background(cs.surfaceContainerHighest.copy(alpha = 0.6f)),
+    ) {
         Row(
             modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

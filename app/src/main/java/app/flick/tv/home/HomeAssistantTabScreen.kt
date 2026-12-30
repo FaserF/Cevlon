@@ -141,10 +141,8 @@ fun HomeAssistantTabScreen(
             HaTabFilter.Scenes -> liveEntities.filter { it.domain == "scene" || it.domain == "script" }
             HaTabFilter.All, HaTabFilter.Hidden -> liveEntities
         }
-        HaEntityFilter.curate(
+        HaEntityFilter.curateLive(
             items = domainFiltered,
-            entityIdOf = { it.entityId },
-            stateOf = { it.state },
             syncedCsv = tuning.haSyncedEntities,
             pinnedCsv = tuning.haPinnedEntities,
             hiddenCsv = tuning.haHiddenEntities,
@@ -152,7 +150,6 @@ fun HomeAssistantTabScreen(
             ignoreSyncedAllowlist = filter == HaTabFilter.All || filter == HaTabFilter.Hidden,
             onlyHidden = filter == HaTabFilter.Hidden,
             excludedPatternsCsv = tuning.haExcludedPatterns,
-            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         ).take(60)
     }
 

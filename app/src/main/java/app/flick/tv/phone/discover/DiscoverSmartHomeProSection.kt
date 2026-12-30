@@ -25,18 +25,23 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SolarPower
 import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,15 +62,33 @@ import java.util.Calendar
 import kotlin.math.roundToInt
 
 private sealed interface ShFilterChip {
-    data object All : ShFilterChip
-    data object Active : ShFilterChip
-    data object Lights : ShFilterChip
-    data object Switches : ShFilterChip
-    data object Climate : ShFilterChip
-    data object Covers : ShFilterChip
-    data object Media : ShFilterChip
-    data object Scenes : ShFilterChip
-    data class Room(val group: HaTabFilter.RoomGroup) : ShFilterChip
+    val key: String
+
+    data object All : ShFilterChip { override val key: String = "all" }
+    data object Active : ShFilterChip { override val key: String = "active" }
+    data object Lights : ShFilterChip { override val key: String = "lights" }
+    data object Switches : ShFilterChip { override val key: String = "switches" }
+    data object Climate : ShFilterChip { override val key: String = "climate" }
+    data object Covers : ShFilterChip { override val key: String = "covers" }
+    data object Media : ShFilterChip { override val key: String = "media" }
+    data object Scenes : ShFilterChip { override val key: String = "scenes" }
+    data class Room(val group: HaTabFilter.RoomGroup) : ShFilterChip {
+        override val key: String = "room:${group.token.lowercase()}"
+    }
+}
+
+private fun matchesShFilter(entity: HaLiveEntity, filter: ShFilterChip): Boolean = when (filter) {
+    ShFilterChip.All -> true
+    ShFilterChip.Active -> entity.state.equals("on", true) || entity.state.equals("playing", true) || entity.state.equals("open", true)
+    ShFilterChip.Lights -> entity.domain == "light"
+    ShFilterChip.Switches -> entity.domain == "switch" || entity.domain == "fan"
+    ShFilterChip.Climate -> entity.domain == "climate"
+    ShFilterChip.Covers -> entity.domain == "cover"
+    ShFilterChip.Media -> entity.domain == "media_player"
+    ShFilterChip.Scenes -> entity.domain == "scene" || entity.domain == "script"
+    is ShFilterChip.Room -> entity.areaName.equals(filter.group.token, true) ||
+        entity.name.contains(filter.group.token, true) ||
+        entity.entityId.contains(filter.group.token, true)
 }
 
 /**
@@ -94,27 +117,30 @@ internal fun DiscoverSmartHomeProSection(
     onRefresh: (() -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    var selectedFilter by remember { mutableStateOf<ShFilterChip>(ShFilterChip.All) }
-    var expanded by remember { mutableStateOf(false) }
+    var selectedFilterKey by rememberSaveable { mutableStateOf(ShFilterChip.All.key) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var refreshing by remember { mutableStateOf(false) }
+    LaunchedEffect(refreshing) {
+        if (refreshing) {
+            delay(600L)
+            refreshing = false
+        }
+    }
 
     val curatedEntities = remember(entities, globalPinnedCsv, globalHiddenCsv, globalExcludedPatternsCsv, showHidden) {
-        HaEntityFilter.curate(
+        HaEntityFilter.curateLive(
             items = entities,
-            entityIdOf = { it.entityId },
-            stateOf = { it.state },
-            syncedCsv = "",
             pinnedCsv = globalPinnedCsv,
             hiddenCsv = globalHiddenCsv,
             showHidden = showHidden,
             ignoreSyncedAllowlist = true,
             excludedPatternsCsv = globalExcludedPatternsCsv,
-            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         )
     }
 
     val roomFilters = remember(curatedEntities) { deriveHaRoomGroupFilters(curatedEntities) }
-    val allFilters = remember(roomFilters) {
-        buildList<ShFilterChip> {
+    val allFilters = remember(curatedEntities, roomFilters, selectedFilterKey) {
+        val candidates = buildList<ShFilterChip> {
             add(ShFilterChip.All)
             add(ShFilterChip.Active)
             add(ShFilterChip.Lights)
@@ -125,6 +151,14 @@ internal fun DiscoverSmartHomeProSection(
             add(ShFilterChip.Scenes)
             roomFilters.forEach { add(ShFilterChip.Room(it)) }
         }
+        candidates.filter { chip ->
+            chip == ShFilterChip.All ||
+                chip.key == selectedFilterKey ||
+                curatedEntities.any { matchesShFilter(it, chip) }
+        }
+    }
+    val selectedFilter = remember(allFilters, selectedFilterKey) {
+        allFilters.firstOrNull { it.key == selectedFilterKey } ?: ShFilterChip.All
     }
 
     val defaultLimit = if (cols >= 3) 9 else 8
@@ -170,41 +204,35 @@ internal fun DiscoverSmartHomeProSection(
 
     val matchingEntities = remember(curatedEntities, pinnedEntityIds, globalPinnedIds, analysis, selectedFilter) {
         val byId = curatedEntities.associateBy { it.entityId.lowercase() }
-        when (val f = selectedFilter) {
-            ShFilterChip.All -> {
-                val combinedPins = (pinnedEntityIds.map { it.lowercase() } + globalPinnedIds).distinct()
-                val pinned = combinedPins.mapNotNull { byId[it] }
-                when {
-                    pinned.isNotEmpty() -> pinned
-                    analysis.recommendedEntityIds.isNotEmpty() -> analysis.recommendedEntityIds.mapNotNull { byId[it.lowercase()] }
-                    else -> curatedEntities.filter { it.domain in setOf("light", "switch", "climate", "cover", "media_player") }
-                }
+        if (selectedFilter == ShFilterChip.All) {
+            val combinedPins = (pinnedEntityIds.map { it.lowercase() } + globalPinnedIds).distinct()
+            val pinned = combinedPins.mapNotNull { byId[it] }
+            when {
+                pinned.isNotEmpty() -> pinned
+                analysis.recommendedEntityIds.isNotEmpty() -> analysis.recommendedEntityIds.mapNotNull { byId[it.lowercase()] }
+                else -> curatedEntities.filter { it.domain in setOf("light", "switch", "climate", "cover", "media_player") }
             }
-            ShFilterChip.Active -> curatedEntities.filter {
-                it.state.equals("on", true) || it.state.equals("playing", true) || it.state.equals("open", true)
-            }
-            ShFilterChip.Lights -> curatedEntities.filter { it.domain == "light" }
-            ShFilterChip.Switches -> curatedEntities.filter { it.domain == "switch" || it.domain == "fan" }
-            ShFilterChip.Climate -> curatedEntities.filter { it.domain == "climate" }
-            ShFilterChip.Covers -> curatedEntities.filter { it.domain == "cover" }
-            ShFilterChip.Media -> curatedEntities.filter { it.domain == "media_player" }
-            ShFilterChip.Scenes -> curatedEntities.filter { it.domain == "scene" || it.domain == "script" }
-            is ShFilterChip.Room -> curatedEntities.filter {
-                it.areaName.equals(f.group.token, true) ||
-                    it.name.contains(f.group.token, true) ||
-                    it.entityId.contains(f.group.token, true)
-            }
+        } else {
+            curatedEntities.filter { matchesShFilter(it, selectedFilter) }
         }
     }
     val shownEntities = if (expanded) matchingEntities else matchingEntities.take(defaultLimit)
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onOpenFullSmartHome).padding(vertical = 2.dp),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenFullSmartHome)
+                    .padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Icon(Icons.Rounded.Home, null, tint = cs.primary, modifier = Modifier.size(18.dp))
                 Text(
                     text = if (german) "Smart Home Live" else "Smart Home Live",
@@ -220,17 +248,44 @@ internal fun DiscoverSmartHomeProSection(
                     )
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 if (onRefresh != null) {
-                    Icon(
-                        imageVector = Icons.Rounded.Refresh,
-                        contentDescription = if (german) "Aktualisieren" else "Refresh",
-                        tint = cs.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp).clip(RoundedCornerShape(999.dp)).clickable(onClick = onRefresh),
-                    )
+                    IconButton(
+                        onClick = {
+                            if (!refreshing) {
+                                refreshing = true
+                                onRefresh()
+                            }
+                        },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        if (refreshing) {
+                            CircularProgressIndicator(
+                                strokeWidth = 2.dp,
+                                color = cs.primary,
+                                modifier = Modifier.size(16.dp),
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = if (german) "Aktualisieren" else "Refresh",
+                                tint = cs.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
                 }
-                Text(if (german) "Alle" else "See all", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
-                Icon(Icons.Rounded.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClick = onOpenFullSmartHome)
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(if (german) "Alle" else "See all", style = MaterialTheme.typography.labelMedium, color = cs.onSurfaceVariant)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                }
             }
         }
 
@@ -316,7 +371,7 @@ internal fun DiscoverSmartHomeProSection(
                 }
                 FilterChip(
                     selected = selectedFilter == f,
-                    onClick = { selectedFilter = f; expanded = false },
+                    onClick = { selectedFilterKey = f.key; expanded = false },
                     label = { Text(label) },
                 )
             }

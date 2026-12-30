@@ -219,7 +219,10 @@ fun DiscoverStudioSheet(
                     }
                 }
                 2 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    val controllable = haEntities.filter { it.domain in setOf("light", "climate", "cover", "switch", "media_player", "lock", "scene", "script") }.take(60)
+                    val controllable = app.flick.tv.home.HaEntityFilter.curateLive(
+                        items = haEntities,
+                        ignoreSyncedAllowlist = true,
+                    ).filter { it.domain in setOf("light", "climate", "cover", "switch", "media_player", "lock", "scene", "script") }.take(60)
                     items(controllable, key = { it.entityId }) { entity ->
                         val isScene = entity.domain == "scene" || entity.domain == "script"
                         val pinned = if (isScene) entity.entityId in cfg.pinnedSceneIds else entity.entityId in cfg.pinnedHaEntityIds

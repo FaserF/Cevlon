@@ -60,8 +60,8 @@ object PhoneSmartWidgetHelpers {
         val eligible = entities.filter {
             it.domain in CONTROLLABLE_DOMAINS &&
                 !it.state.equals("unavailable", true) &&
-                it.hiddenBy.isBlank() &&
-                !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state)
+                !app.flick.tv.home.HaEntityFilter.isRegistryExcluded(it) &&
+                !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state, it.name, it.domain)
         }
         return eligible.sortedWith(
             compareByDescending<HaLiveEntity> { isEntityActive(it) }
@@ -72,7 +72,8 @@ object PhoneSmartWidgetHelpers {
 
     fun haSummaryLabel(entities: List<HaLiveEntity>, german: Boolean): String {
         val curated = entities.filter {
-            it.hiddenBy.isBlank() && !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state)
+            !app.flick.tv.home.HaEntityFilter.isRegistryExcluded(it) &&
+                !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state, it.name, it.domain)
         }
         val lightsOn = curated.count { it.domain == "light" && isEntityActive(it) }
         val activeTotal = curated.count { it.domain in setOf("light", "switch", "fan") && isEntityActive(it) }

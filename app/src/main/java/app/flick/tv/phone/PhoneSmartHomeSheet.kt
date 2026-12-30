@@ -101,16 +101,12 @@ fun PhoneSmartHomeSheet(
         (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.tuning?.current
     }
     val visibleEntities = remember(entities, tuning) {
-        app.flick.tv.home.HaEntityFilter.curate(
+        app.flick.tv.home.HaEntityFilter.curateLive(
             items = entities,
-            entityIdOf = { it.entityId },
-            stateOf = { it.state },
-            syncedCsv = "",
             pinnedCsv = tuning?.haPinnedEntities.orEmpty(),
             hiddenCsv = tuning?.haHiddenEntities.orEmpty(),
             showHidden = tuning?.haShowHidden == true,
             excludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
-            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
         )
     }
     val filtered = remember(visibleEntities, activeTab) {
