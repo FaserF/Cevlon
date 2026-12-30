@@ -6,6 +6,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import de.faserf.cinema.R
 import java.util.Locale
 
 /** Pure-JVM policy for showing the D-Pad-friendly Resume / Start Over prompt. */
@@ -45,7 +47,7 @@ fun CinemaResumePromptDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Resume playback?") },
+        title = { Text(stringResource(R.string.cinema_resume_playback_title)) },
         text = { Text("Continue \"$title\" from ${CinemaResumePolicy.formatResumeLabel(positionMs)} or start from the beginning.") },
         confirmButton = {
             Button(onClick = onResume) {
@@ -54,7 +56,7 @@ fun CinemaResumePromptDialog(
         },
         dismissButton = {
             OutlinedButton(onClick = onStartOver) {
-                Text("Start Over")
+                Text(stringResource(R.string.cinema_start_over))
             }
         },
     )

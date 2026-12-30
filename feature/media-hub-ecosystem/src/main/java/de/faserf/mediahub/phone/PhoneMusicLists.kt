@@ -94,10 +94,10 @@ internal fun QueueList(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            AssistChip(onClick = { controller.applyQueueTransform("dedupe") }, label = { Text("Dedupe", fontSize = 11.sp) })
-            AssistChip(onClick = { controller.applyQueueTransform("sort_title") }, label = { Text("Sort", fontSize = 11.sp) })
-            AssistChip(onClick = { controller.applyQueueTransform("reverse") }, label = { Text("Reverse", fontSize = 11.sp) })
-            AssistChip(onClick = { controller.applyQueueTransform("shuffle_upcoming") }, label = { Text("Shuffle", fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("dedupe") }, label = { Text(stringResource(R.string.mediahub_queue_dedupe), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("sort_title") }, label = { Text(stringResource(R.string.mediahub_queue_sort), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("reverse") }, label = { Text(stringResource(R.string.mediahub_queue_reverse), fontSize = 11.sp) })
+            AssistChip(onClick = { controller.applyQueueTransform("shuffle_upcoming") }, label = { Text(stringResource(R.string.media_shuffle), fontSize = 11.sp) })
         }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         itemsIndexed(keyedQueue, key = { _, (k, _, _) -> k }) { idx, (entryKey, _, track) ->

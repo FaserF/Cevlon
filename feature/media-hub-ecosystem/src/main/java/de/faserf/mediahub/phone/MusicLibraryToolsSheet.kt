@@ -265,7 +265,7 @@ fun MusicLibraryToolsDialog(
                                         color = Color(0xFF94A3B8), fontSize = 11.sp,
                                     )
                                 }
-                                Text("Cache Budget", color = Color(0xFFE2E8F0), fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(stringResource(R.string.mediahub_cache_budget), color = Color(0xFFE2E8F0), fontSize = 12.sp, fontWeight = FontWeight.Medium)
                                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     OfflineStoragePolicy.BUDGET_PRESETS_MB.forEach { mb ->
                                         val bytes = mb.toLong() * 1024L * 1024L
@@ -293,7 +293,7 @@ fun MusicLibraryToolsDialog(
                                         }
                                     },
                                     modifier = Modifier.let { if (isTv) it.faserfFocus(RoundedCornerShape(12.dp), accent = Color.White) else it },
-                                ) { Text("Clear Unpinned Cache", fontSize = 12.sp) }
+                                ) { Text(stringResource(R.string.mediahub_clear_unpinned_cache), fontSize = 12.sp) }
                             }
                         }
                     }

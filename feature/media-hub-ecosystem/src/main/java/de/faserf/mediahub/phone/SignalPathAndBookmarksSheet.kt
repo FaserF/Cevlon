@@ -111,7 +111,7 @@ fun SignalPathAndBookmarksDialog(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.06f)).padding(10.dp),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            Text("ExoPlayer Diagnostics", color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.mediahub_exoplayer_diagnostics), color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             diagnosticsRows.forEach { (k, v) ->
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text(k, color = Color(0xFF94A3B8), fontSize = 10.sp)

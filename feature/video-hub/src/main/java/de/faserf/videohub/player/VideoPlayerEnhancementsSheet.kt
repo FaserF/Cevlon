@@ -176,7 +176,7 @@ internal fun VideoPlayerEnhancementsSheet(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("Audio Delay (${clampedDelay} ms)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 if (clampedDelay != 0L) {
-                    OutlinedButton(onClick = { onAudioDelayMsChanged(0L) }) { Text("Reset", fontSize = 10.sp) }
+                    OutlinedButton(onClick = { onAudioDelayMsChanged(0L) }) { Text(stringResource(R.string.videohub_reset), fontSize = 10.sp) }
                 }
             }
             Slider(
@@ -187,7 +187,7 @@ internal fun VideoPlayerEnhancementsSheet(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Text("Zoom Mode", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.videohub_zoom_mode), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             VideoZoomMode.entries.forEach { mode ->
                 FilterChip(selected = zoomMode == mode, onClick = { onZoomModeChanged(mode) }, label = { Text(mode.label, fontSize = 11.sp) })

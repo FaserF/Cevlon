@@ -144,7 +144,7 @@ fun AudioLabExtendedControls(controller: FaserfPlaybackController, modifier: Mod
             Text(stringResource(R.string.media_sponsorblock_skip), color = Color.White, fontSize = 12.sp)
             Switch(checked = cfg.sponsorBlockEnabled, onCheckedChange = { v -> controller.updateAudioLab { it.copy(sponsorBlockEnabled = v) } })
         }
-        Text("Crossfade Curve", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
+        Text(stringResource(R.string.mediahub_crossfade_curve), color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 12.sp)
         androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             val curves = listOf("LINEAR" to "Linear", "EQUAL_POWER" to "Equal Power", "S_CURVE" to "S-Curve", "EXPONENTIAL_DIP" to "Exp Dip")
             items(curves.size) { idx ->

@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.cinema.R
 import de.faserf.cinemaproto.api.MediaChapter
 
 private val PRESET_KEY_CYCLE: Map<CinemaShortcutAction, List<Int>> = mapOf(
@@ -52,8 +54,8 @@ internal fun CinemaShortcutSettingsSection(
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Keyboard / Remote Shortcuts", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            OutlinedButton(onClick = onResetDefaults) { Text("Reset Defaults", fontSize = 11.sp) }
+            Text(stringResource(R.string.cinema_shortcuts_title), color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            OutlinedButton(onClick = onResetDefaults) { Text(stringResource(R.string.cinema_reset_defaults), fontSize = 11.sp) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             itemsIndexed(CinemaShortcutAction.entries) { _, action ->
@@ -186,7 +188,7 @@ internal fun CinemaSleepWarningBanner(
         ) {
             Text("Still watching? Pausing in ${remainingSec}s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
             OutlinedButton(onClick = onExtend15m) { Text("+15m", fontSize = 12.sp) }
-            TextButton(onClick = onCancel) { Text("Cancel", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp) }
+            TextButton(onClick = onCancel) { Text(stringResource(R.string.cinema_cancel), color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp) }
         }
     }
 }

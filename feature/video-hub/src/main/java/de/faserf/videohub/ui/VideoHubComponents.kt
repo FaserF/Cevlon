@@ -202,17 +202,17 @@ internal fun VideoHubItemCard(
                 title = { Text(item.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { tvContextOpen = false; onPlay() }, modifier = Modifier.fillMaxWidth()) { Text("Play Now") }
-                        onPlayNext?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Play Next") } }
-                        onAddToQueue?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Add to Queue") } }
+                        OutlinedButton(onClick = { tvContextOpen = false; onPlay() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.videohub_play_now)) }
+                        onPlayNext?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.video_play_next)) } }
+                        onAddToQueue?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.videohub_add_to_queue)) } }
                         OutlinedButton(onClick = { tvContextOpen = false; onToggleWatchLater() }, modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(if (isSavedWatchLater) R.string.video_watch_later_saved else R.string.video_watch_later_add))
                         }
-                        onOpenChannel?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text("Open Channel") } }
+                        onOpenChannel?.let { cb -> OutlinedButton(onClick = { tvContextOpen = false; cb() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.video_open_channel)) } }
                         OutlinedButton(onClick = { tvContextOpen = false; onDownload() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.video_download_video)) }
                     }
                 },
-                confirmButton = { OutlinedButton(onClick = { tvContextOpen = false }) { Text("Close") } },
+                confirmButton = { OutlinedButton(onClick = { tvContextOpen = false }) { Text(stringResource(R.string.video_close)) } },
             )
         }
         TvSurface(

@@ -17,10 +17,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import de.faserf.videohub.R
 import de.faserf.videohub.VideoHubDesign
 import kotlin.math.ceil
 
@@ -78,8 +80,8 @@ internal fun VideoUpNextCountdownPill(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onPlayNow) { Text("Play Now", fontSize = 12.sp) }
-                OutlinedButton(onClick = onCancel) { Text("Cancel", fontSize = 12.sp) }
+                Button(onClick = onPlayNow) { Text(stringResource(R.string.videohub_play_now), fontSize = 12.sp) }
+                OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.video_cancel), fontSize = 12.sp) }
             }
         }
     }

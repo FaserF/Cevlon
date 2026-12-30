@@ -29,10 +29,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import de.faserf.designsystem.lyrics.LyricLine
+import de.faserf.mediahub.R
 import de.faserf.mediahub.state.BedtimeSchedulePolicy
 import de.faserf.mediahub.state.BestPartDetector
 import de.faserf.mediahub.ui.ReplayPosterData
@@ -66,7 +68,7 @@ fun ImmersivePlayerParityControlsRow(
             AssistChip(
                 onClick = { onSeekMs(bestPartMs) },
                 leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(14.dp)) },
-                label = { Text("Best Part", fontSize = 11.sp) },
+                label = { Text(stringResource(R.string.mediahub_best_part), fontSize = 11.sp) },
             )
         }
         AssistChip(
@@ -102,7 +104,7 @@ fun ImmersivePlayerParityControlsRow(
         AssistChip(
             onClick = onShareReplayPoster,
             leadingIcon = { Icon(Icons.Rounded.Share, null, modifier = Modifier.size(14.dp)) },
-            label = { Text("Poster", fontSize = 11.sp) },
+            label = { Text(stringResource(R.string.mediahub_poster), fontSize = 11.sp) },
         )
     }
 }
@@ -144,7 +146,7 @@ fun PodcastSkipTransportRow(
         if (bedtimeActive) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(Icons.Rounded.Bedtime, "Bedtime active", tint = Color(0xFF93C5FD), modifier = Modifier.size(14.dp))
-                Text("Quiet window", color = Color(0xFF93C5FD), fontSize = 11.sp)
+                Text(stringResource(R.string.mediahub_quiet_window), color = Color(0xFF93C5FD), fontSize = 11.sp)
             }
         }
     }

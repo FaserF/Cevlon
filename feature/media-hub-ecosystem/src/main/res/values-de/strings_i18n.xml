@@ -63,4 +63,15 @@
     <string name="mediahub_surround_downmix">5.1/7.1-Surround-Downmix</string>
     <string name="mediahub_off">Aus</string>
     <string name="mediahub_bookmarks_count">Lesezeichen (%1$d)</string>
+    <string name="mediahub_crossfade_curve">Crossfade-Kurve</string>
+    <string name="mediahub_best_part">Beste Stelle</string>
+    <string name="mediahub_poster">Poster</string>
+    <string name="mediahub_quiet_window">Ruhezeit</string>
+    <string name="mediahub_cache_budget">Cache-Limit</string>
+    <string name="mediahub_clear_unpinned_cache">Unfixierten Cache leeren</string>
+    <string name="mediahub_queue_dedupe">Duplikate entfernen</string>
+    <string name="mediahub_queue_sort">Sortieren</string>
+    <string name="mediahub_queue_reverse">Umkehren</string>
+    <string name="mediahub_trim_silence">Stille überspringen</string>
+    <string name="mediahub_exoplayer_diagnostics">ExoPlayer-Diagnose</string>
 </resources>

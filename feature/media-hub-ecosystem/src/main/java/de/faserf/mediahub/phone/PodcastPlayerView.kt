@@ -189,7 +189,7 @@ fun PodcastPlayerView(
                         FilterChip(
                             selected = ui.skipSilence,
                             onClick = { controller.setSkipSilence(!ui.skipSilence) },
-                            label = { Text("Trim Silence", fontSize = 11.sp) },
+                            label = { Text(stringResource(R.string.mediahub_trim_silence), fontSize = 11.sp) },
                         )
                     }
                 }
