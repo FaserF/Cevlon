@@ -1,19 +1,33 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.cast
 
+import android.content.Context
+import app.flick.tv.BuildConfig
+import app.flick.tv.FaserfEcosystemHost
+import app.flick.tv.media.CinemaPlaybackBroadcastReceiver
+import app.flick.tv.media.buildUnifiedNowPlayingEnvelope
+import de.faserf.common.DeviceModeHelper
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
+import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.designsystem.media.MediaControlKind
 import de.faserf.designsystem.media.NowPlayingEnvelope
 import de.faserf.designsystem.media.NowPlayingSource
 import de.faserf.hamqtt.CrossDeviceSynergyBus
+import de.faserf.hamqtt.LauncherNotificationListenerService
+import java.util.WeakHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -24,13 +38,39 @@ import org.json.JSONObject
  * 2. `ServerHandoffClient.postLiveActivity` (`POST /api/v1/handoff/live-activities` + WS)
  */
 class HandoffLiveActivityPublisher(
-    private val configStore: EcosystemConfigStore,
-    private val serverClient: ServerHandoffClient,
+    private val configProvider: () -> FaserfRuntimeConfig,
     private val isTvDevice: Boolean,
     private val localEnvelopeFlow: Flow<NowPlayingEnvelope>,
     private val synergyBusProvider: () -> CrossDeviceSynergyBus? = { null },
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val postLiveActivityFn: suspend (JSONObject) -> Boolean = { false },
+    private val mqttOverridePublisher: (
+        deviceId: String,
+        deviceName: String,
+        isTv: Boolean,
+        mediaState: String,
+        mediaTitle: String,
+        mediaArtist: String,
+        mediaPackage: String,
+        mediaArtworkUrl: String,
+        isMusic: Boolean,
+    ) -> Boolean = CrossDeviceSynergyBus::publishLocalPeerStateOverride,
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    constructor(
+        configStore: EcosystemConfigStore,
+        serverClient: ServerHandoffClient,
+        isTvDevice: Boolean,
+        localEnvelopeFlow: Flow<NowPlayingEnvelope>,
+        synergyBusProvider: () -> CrossDeviceSynergyBus? = { null },
+        scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    ) : this(
+        configProvider = { configStore.current },
+        isTvDevice = isTvDevice,
+        localEnvelopeFlow = localEnvelopeFlow,
+        synergyBusProvider = synergyBusProvider,
+        scope = scope,
+        postLiveActivityFn = serverClient::postLiveActivity,
+    )
     private var job: Job? = null
     private var lastSignature: String = ""
     private var lastPostMs: Long = 0L
@@ -53,7 +93,7 @@ class HandoffLiveActivityPublisher(
         job = null
     }
 
-    private suspend fun publishEnvelope(env: NowPlayingEnvelope, forceHeartbeat: Boolean = false) {
+    internal suspend fun publishEnvelope(env: NowPlayingEnvelope, forceHeartbeat: Boolean = false) {
         val now = System.currentTimeMillis()
         val localOnly = env.source != NowPlayingSource.REMOTE_DEVICE
         if (!localOnly) return
@@ -62,9 +102,31 @@ class HandoffLiveActivityPublisher(
         lastSignature = sig
         lastPostMs = now
 
+        val cfg = configProvider()
+        val mediaState = if (!env.isActive) "idle" else if (env.isPlaying) "playing" else "paused"
+        val isMusic = env.controlKind == MediaControlKind.MUSIC || env.controlKind == MediaControlKind.PODCAST
+        val fallbackModel = runCatching { android.os.Build.MODEL.orEmpty().trim() }.getOrDefault("")
+            .takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
+        val resolvedName = cfg.deviceName.trim()
+            .takeIf { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }
+            ?: fallbackModel
+            ?: if (isTvDevice) "Android TV" else "Phone"
+
+        runCatching {
+            mqttOverridePublisher(
+                cfg.deviceId,
+                resolvedName,
+                isTvDevice,
+                mediaState,
+                if (env.isActive) env.title else "",
+                if (env.isActive) env.subtitle else "",
+                if (env.isActive) env.packageName else "",
+                if (env.isActive) env.artworkUrl else "",
+                isMusic,
+            )
+        }
         runCatching { synergyBusProvider()?.publishLocalPeerState() }
 
-        val cfg = configStore.current
         if (cfg.deviceId.isBlank() || cfg.mediaHubUrl.isBlank() || cfg.mediaHubToken.isBlank()) return
         val kindStr = when (env.controlKind) {
             MediaControlKind.MUSIC -> "music_audio"
@@ -74,12 +136,6 @@ class HandoffLiveActivityPublisher(
             MediaControlKind.LIVE_TV -> "live_tv"
             MediaControlKind.TV_REMOTE_GENERIC -> "virtual_app"
         }
-        val fallbackModel = android.os.Build.MODEL.orEmpty().trim()
-            .takeIf { it.isNotBlank() && !it.equals("unknown", ignoreCase = true) }
-        val resolvedName = cfg.deviceName.trim()
-            .takeIf { it.isNotBlank() && !it.equals("Device", ignoreCase = true) }
-            ?: fallbackModel
-            ?: if (isTvDevice) "Android TV" else "Phone"
         val payload = JSONObject()
             .put("activity_id", "media:${cfg.deviceId}")
             .put("source_device_id", cfg.deviceId)
@@ -98,9 +154,9 @@ class HandoffLiveActivityPublisher(
             .put("duration_ms", env.durationMs.coerceAtLeast(0L))
             .put("is_playing", env.isActive && env.isPlaying)
             .put("active", env.isActive)
-            .put("state", if (!env.isActive) "idle" else if (env.isPlaying) "playing" else "paused")
+            .put("state", mediaState)
             .put("updated_ts_ms", now)
-        runCatching { serverClient.postLiveActivity(payload) }
+        runCatching { postLiveActivityFn(payload) }
             .onFailure { FaserfLogger.d(TAG, "postLiveActivity skipped: ${it.message}") }
     }
 
@@ -108,5 +164,49 @@ class HandoffLiveActivityPublisher(
         private const val TAG = "LiveActivityPub"
         private const val MIN_UPDATE_GAP_MS = 1_500L
         private const val HEARTBEAT_INTERVAL_MS = 5_000L
+        private val cinemaReceiverRegistered = AtomicBoolean(false)
+        private val startedPublishers = WeakHashMap<FaserfEcosystemHost, HandoffLiveActivityPublisher>()
+
+        @OptIn(ExperimentalCoroutinesApi::class)
+        fun ensureStarted(
+            context: Context,
+            ecosystem: FaserfEcosystemHost,
+            scope: CoroutineScope,
+        ): HandoffLiveActivityPublisher = synchronized(startedPublishers) {
+            startedPublishers[ecosystem]?.let { return it }
+            val appCtx = context.applicationContext
+            if (cinemaReceiverRegistered.compareAndSet(false, true)) {
+                runCatching { CinemaPlaybackBroadcastReceiver.register(appCtx) }
+                    .onFailure {
+                        cinemaReceiverRegistered.set(false)
+                        FaserfLogger.d(TAG, "Cinema receiver register skipped: ${it.message}")
+                    }
+            }
+            val isTv = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(appCtx)
+            val musicFlow = ecosystem.isPlaybackInitialized.flatMapLatest { init ->
+                if (init) ecosystem.playbackController.uiState else flowOf(null)
+            }
+            val videoFlow = ecosystem.isVideoHubInitialized.flatMapLatest { init ->
+                if (init) ecosystem.videoHubController.uiState else flowOf(null)
+            }
+            val localEnvelopeFlow = combine(
+                musicFlow,
+                videoFlow,
+                CinemaPlaybackBroadcastReceiver.state,
+                LauncherNotificationListenerService.media,
+            ) { musicUi, videoUi, cinema, systemMedia ->
+                buildUnifiedNowPlayingEnvelope(musicUi, videoUi, cinema, systemMedia)
+            }
+            HandoffLiveActivityPublisher(
+                configStore = ecosystem.configStore,
+                serverClient = ecosystem.universalHandoff.serverClient,
+                isTvDevice = isTv,
+                localEnvelopeFlow = localEnvelopeFlow,
+                scope = scope,
+            ).also { pub ->
+                startedPublishers[ecosystem] = pub
+                pub.start()
+            }
+        }
     }
 }

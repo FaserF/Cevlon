@@ -56,6 +56,8 @@ class ServerHandoffClient(
     private fun baseUrl(): String = configStore.current.mediaHubUrl.trimEnd('/')
     private fun token(): String = configStore.current.mediaHubToken
 
+    fun isWebSocketConnected(): Boolean = connected.get() && socket != null
+
     fun connectWebSocket() {
         if (de.faserf.hamqtt.HaMqttBridgeService.isMqttConnected()) {
             FaserfLogger.d(TAG, "Skipping /api/ws/playback; unified MQTT control plane is active")
@@ -227,10 +229,12 @@ class ServerHandoffClient(
 
     suspend fun deleteClipboardEntry(entryId: String): Boolean = delete("/api/v1/handoff/clipboard/$entryId")
 
-    suspend fun fetchLiveActivities(): List<LiveActivityRecord> = withContext(Dispatchers.IO) {
-        val json = getJson("/api/v1/handoff/live-activities") ?: return@withContext emptyList()
+    suspend fun fetchLiveActivitiesOrNull(): List<LiveActivityRecord>? = withContext(Dispatchers.IO) {
+        val json = getJson("/api/v1/handoff/live-activities") ?: return@withContext null
         ServerHandoffJsonParser.parseLiveActivities(json.optJSONArray("activities") ?: json.optJSONArray("items"))
     }
+
+    suspend fun fetchLiveActivities(): List<LiveActivityRecord> = fetchLiveActivitiesOrNull().orEmpty()
 
     suspend fun postLiveActivity(payload: JSONObject): Boolean {
         runCatching {

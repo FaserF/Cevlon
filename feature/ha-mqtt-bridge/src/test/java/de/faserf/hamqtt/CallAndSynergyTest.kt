@@ -150,4 +150,66 @@ class CallAndSynergyTest {
         assertTrue(peer!!.inputFocused)
         assertEquals("Search films", peer.inputHint)
     }
+
+    @Test
+    fun publishLocalPeerStateOverridePublishesToSynergyPeerTopic() {
+        val mqtt = io.mockk.mockk<de.faserf.common.MqttClientManager>(relaxed = true)
+        io.mockk.every { mqtt.isConnected() } returns true
+        val topicSlot = io.mockk.slot<String>()
+        val payloadSlot = io.mockk.slot<String>()
+        io.mockk.every { mqtt.publish(capture(topicSlot), capture(payloadSlot), any(), any()) } returns true
+
+        CrossDeviceSynergyBus.bindStatic(mqtt, "cevlon", "tv-living", "Wohnzimmer TV")
+        try {
+            val ok = CrossDeviceSynergyBus.publishLocalPeerStateOverride(
+                deviceId = "tv-living",
+                deviceName = "Wohnzimmer TV",
+                isTv = true,
+                mediaState = "playing",
+                mediaTitle = "Dune",
+                mediaArtist = "Jellyfin",
+                mediaPackage = "org.jellyfin.androidtv",
+                isMusic = false,
+            )
+            assertTrue(ok)
+            assertEquals("cevlon/synergy/peers/tv-living", topicSlot.captured)
+            val parsed = SynergyRules.parsePeerState(JSONObject(payloadSlot.captured))
+            assertNotNull(parsed)
+            assertEquals("tv", parsed!!.role)
+            assertEquals("playing", parsed.mediaState)
+            assertEquals("Dune", parsed.mediaTitle)
+            assertEquals("org.jellyfin.androidtv", parsed.mediaPackage)
+        } finally {
+            CrossDeviceSynergyBus.unbindStatic()
+        }
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    @Test
+    fun mediaTelemetryHelperInvokesOnMediaChangedCallback() {
+        val context = io.mockk.mockk<android.content.Context>(relaxed = true)
+        val configStore = io.mockk.mockk<de.faserf.common.EcosystemConfigStore>(relaxed = true)
+        io.mockk.every { configStore.current } returns de.faserf.common.FaserfRuntimeConfig(mqttHost = "")
+        val mqtt = io.mockk.mockk<de.faserf.common.MqttClientManager>(relaxed = true)
+        val audio = io.mockk.mockk<android.media.AudioManager>(relaxed = true)
+        val testDispatcher = kotlinx.coroutines.test.UnconfinedTestDispatcher()
+        val testScope = kotlinx.coroutines.CoroutineScope(testDispatcher)
+        var callbackCount = 0
+
+        val helper = HaMqttMediaTelemetryHelper(
+            context = context,
+            configStore = configStore,
+            mqtt = mqtt,
+            audio = audio,
+            scope = testScope,
+            foregroundPackageProvider = { "" },
+            appPackagesProvider = { emptyList() },
+            adbConnectedProvider = { false },
+            launchPackage = {},
+            openDeepLink = {},
+            onMediaChanged = { callbackCount += 1 },
+        )
+        helper.startReactiveObserver()
+        assertTrue(callbackCount >= 1)
+    }
 }

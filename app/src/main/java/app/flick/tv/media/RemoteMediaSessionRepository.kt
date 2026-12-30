@@ -96,6 +96,7 @@ object RemoteMediaSessionRepository {
         pairedTvDeviceId: String = "",
         pairedTvName: String = "",
         localModel: String = safeBuildModel(),
+        haMediaPlayers: List<de.faserf.ecosystem.ha.HaLiveEntity> = emptyList(),
     ): List<NowPlayingEnvelope> {
         val list = mutableListOf<NowPlayingEnvelope>()
         val enrichedLocal = enrichLocal(localRaw, localDeviceId, localDeviceName, suggestion)
@@ -212,6 +213,46 @@ object RemoteMediaSessionRepository {
                     },
                     appLabel = appLabel,
                     canSeek = true,
+                    canHandoff = true,
+                ),
+            )
+        }
+        // Fallback: surface active TV/media playback reported by Home Assistant media_player.* entities.
+        for (entity in haMediaPlayers) {
+            if (entity.domain != "media_player" || entity.restored || entity.disabledBy.isNotBlank()) continue
+            val isPlaying = entity.state.equals("playing", ignoreCase = true)
+            val isPaused = entity.state.equals("paused", ignoreCase = true)
+            if (!isPlaying && !isPaused) continue
+            if (isSelfCandidate(entity.entityId, entity.name, localDeviceId, localDeviceName, localModel)) continue
+            val cleanName = LiveActivityFreshnessPolicy.sanitizeDeviceName(entity.name, "TV")
+            val nameKey = normToken(cleanName)
+            if (entity.entityId in seenRemoteIds || (nameKey.isNotEmpty() && nameKey in seenRemoteNames)) continue
+            val rawDetail = entity.detail.trim().takeIf {
+                it.isNotBlank() &&
+                    !it.equals(entity.state, ignoreCase = true) &&
+                    !it.equals("unknown", ignoreCase = true) &&
+                    !it.equals("unavailable", ignoreCase = true)
+            }.orEmpty()
+            if (!isPlaying && rawDetail.isBlank()) continue
+            seenRemoteIds.add(entity.entityId)
+            if (nameKey.isNotEmpty()) seenRemoteNames.add(nameKey)
+            list.add(
+                NowPlayingEnvelope(
+                    source = NowPlayingSource.REMOTE_DEVICE,
+                    title = rawDetail.ifBlank { cleanName },
+                    subtitle = listOfNotNull(cleanName.takeIf { rawDetail.isNotBlank() }, "Home Assistant").joinToString(" · "),
+                    isPlaying = isPlaying,
+                    mediaId = entity.entityId,
+                    packageName = "",
+                    canSkipPrev = true,
+                    canSkipNext = true,
+                    sessionFingerprint = "ha:${entity.entityId}:${rawDetail.ifBlank { entity.state }}",
+                    controlKind = MediaControlKind.TV_REMOTE_GENERIC,
+                    targetDeviceId = entity.entityId,
+                    targetDeviceName = cleanName,
+                    targetDeviceKind = TargetDeviceKind.TV,
+                    appLabel = "Home Assistant",
+                    canSeek = false,
                     canHandoff = true,
                 ),
             )

@@ -345,6 +345,7 @@ fun UnifiedMediaMiniPlayerBar(
     val remotePeers by CrossDeviceSynergyBus.remotePeers.collectAsStateWithLifecycle()
     val liveActivities by ecosystem.universalHandoff.liveActivities.collectAsStateWithLifecycle()
     val handoffTargets by ecosystem.universalHandoff.allTargets.collectAsStateWithLifecycle()
+    val haSnap by ecosystem.haLiveRepo.state.collectAsStateWithLifecycle()
     val selectedDeviceId by RemoteMediaSessionRepository.selectedDeviceId.collectAsStateWithLifecycle()
     val proactive by ecosystem.universalHandoff.proactiveSuggestion.collectAsStateWithLifecycle()
     val showExpandedSheet by RemoteMediaSessionRepository.expandedSheetOpen.collectAsStateWithLifecycle()
@@ -365,7 +366,7 @@ fun UnifiedMediaMiniPlayerBar(
 
     val cfg = ecosystem.configStore.current
     val isTvLocal = app.flick.tv.BuildConfig.TV_ONLY || de.faserf.common.DeviceModeHelper.isTvHardware(context)
-    val allTargets = remember(localEnvelope, remotePeers, liveActivities, handoffTargets, cfg.deviceId, cfg.deviceName, cfg.pairedTvDeviceId, proactive) {
+    val allTargets = remember(localEnvelope, remotePeers, liveActivities, handoffTargets, haSnap.entities, cfg.deviceId, cfg.deviceName, cfg.pairedTvDeviceId, proactive) {
         RemoteMediaSessionRepository.buildAllTargets(
             localRaw = localEnvelope,
             remotePeers = remotePeers,
@@ -375,6 +376,7 @@ fun UnifiedMediaMiniPlayerBar(
             suggestion = proactive,
             handoffTargets = handoffTargets,
             pairedTvDeviceId = cfg.pairedTvDeviceId,
+            haMediaPlayers = haSnap.entities,
         )
     }
     val activeEnvelope = remember(allTargets, selectedDeviceId) {

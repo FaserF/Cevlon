@@ -427,5 +427,36 @@ class CrossDeviceSynergyBus(
             _eveningHandoff.value = null
             activeMqtt?.publish("$activePrefix/synergy/handoff", JSONObject().put("clear", true).toString(), qos = 0, retained = true)
         }
+
+        fun publishLocalPeerStateOverride(
+            deviceId: String,
+            deviceName: String,
+            isTv: Boolean,
+            mediaState: String,
+            mediaTitle: String,
+            mediaArtist: String,
+            mediaPackage: String,
+            mediaArtworkUrl: String = "",
+            isMusic: Boolean = false,
+        ): Boolean {
+            val m = activeMqtt?.takeIf { it.isConnected() } ?: return false
+            val resolvedId = deviceId.trim().ifBlank { activeSelfId.trim() }
+            if (resolvedId.isBlank()) return false
+            val resolvedName = deviceName.trim().ifBlank { activeSelfName.trim().ifBlank { resolvedId } }
+            val json = JSONObject()
+                .put("device_id", resolvedId)
+                .put("device_name", resolvedName)
+                .put("role", if (isTv) "tv" else "phone")
+                .put("input_focused", false)
+                .put("input_hint", "")
+                .put("media_state", mediaState.ifBlank { "idle" })
+                .put("media_title", mediaTitle)
+                .put("media_artist", mediaArtist)
+                .put("media_package", mediaPackage)
+                .put("media_artwork_url", mediaArtworkUrl)
+                .put("is_music", isMusic)
+                .put("updated_at_ms", System.currentTimeMillis())
+            return m.publish("$activePrefix/synergy/peers/$resolvedId", json.toString(), qos = 0, retained = true)
+        }
     }
 }

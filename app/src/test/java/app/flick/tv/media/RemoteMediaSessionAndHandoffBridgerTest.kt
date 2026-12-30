@@ -288,4 +288,83 @@ class RemoteMediaSessionAndHandoffBridgerTest {
         )
         assertTrue(targets.isEmpty())
     }
+
+    @Test
+    fun surfacesActiveHomeAssistantMediaPlayersAndDeduplicates() {
+        val now = 10_000L
+        val playingWithTitle = de.faserf.ecosystem.ha.HaLiveEntity(
+            entityId = "media_player.living_room_tv",
+            domain = "media_player",
+            name = "Living Room TV",
+            state = "playing",
+            detail = "Dune: Part Two",
+        )
+        val playingNoTitle = de.faserf.ecosystem.ha.HaLiveEntity(
+            entityId = "media_player.bedroom_tv",
+            domain = "media_player",
+            name = "Bedroom TV",
+            state = "playing",
+            detail = "playing",
+        )
+        val pausedNoTitle = de.faserf.ecosystem.ha.HaLiveEntity(
+            entityId = "media_player.kitchen_tv",
+            domain = "media_player",
+            name = "Kitchen TV",
+            state = "paused",
+            detail = "",
+        )
+        val pausedWithTitle = de.faserf.ecosystem.ha.HaLiveEntity(
+            entityId = "media_player.office_tv",
+            domain = "media_player",
+            name = "Office TV",
+            state = "paused",
+            detail = "Severance S02E01",
+        )
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = NowPlayingEnvelope.Empty,
+            remotePeers = emptyMap(),
+            liveActivities = emptyList(),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel",
+            nowMs = now,
+            haMediaPlayers = listOf(playingWithTitle, playingNoTitle, pausedNoTitle, pausedWithTitle),
+        )
+        assertEquals(3, targets.size)
+        val living = targets.first { it.targetDeviceId == "media_player.living_room_tv" }
+        assertEquals("Dune: Part Two", living.title)
+        assertTrue(living.isPlaying)
+        assertEquals(TargetDeviceKind.TV, living.targetDeviceKind)
+        assertEquals("Home Assistant", living.appLabel)
+        val bedroom = targets.first { it.targetDeviceId == "media_player.bedroom_tv" }
+        assertEquals("Bedroom TV", bedroom.title)
+        assertTrue(bedroom.isPlaying)
+        val office = targets.first { it.targetDeviceId == "media_player.office_tv" }
+        assertEquals("Severance S02E01", office.title)
+        assertEquals(false, office.isPlaying)
+
+        val dupPeer = PeerDeviceState(
+            deviceId = "tv-living",
+            deviceName = "Living Room TV",
+            role = "tv",
+            inputFocused = false,
+            inputHint = "",
+            mediaState = "playing",
+            mediaTitle = "Dune: Part Two (Jellyfin)",
+            mediaArtist = "Denis Villeneuve",
+            mediaPackage = "org.jellyfin.androidtv",
+            isMusic = false,
+            updatedAtMs = now,
+        )
+        val deduped = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = NowPlayingEnvelope.Empty,
+            remotePeers = mapOf("tv-living" to dupPeer),
+            liveActivities = emptyList(),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel",
+            nowMs = now,
+            haMediaPlayers = listOf(playingWithTitle),
+        )
+        assertEquals(1, deduped.size)
+        assertEquals("tv-living", deduped.single().targetDeviceId)
+    }
 }

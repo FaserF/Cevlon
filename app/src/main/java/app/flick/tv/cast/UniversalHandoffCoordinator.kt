@@ -49,6 +49,7 @@ class UniversalHandoffCoordinator(
 ) : UniversalHandoffBridge {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var dlnaDiscoveryJob: Job? = null
+    private var liveActivityPollJob: Job? = null
     private val prefs = context.applicationContext.getSharedPreferences(PREFS_ROOM_RULES, Context.MODE_PRIVATE)
     private val roomAutoSwitchCache = ConcurrentHashMap<String, Boolean>()
 
@@ -172,14 +173,22 @@ class UniversalHandoffCoordinator(
         dlnaDiscoveryJob = scope.launch {
             dlnaBridge.discover()
             serverClient.refreshTargets()
-            val live = serverClient.fetchLiveActivities()
-            if (live.isNotEmpty()) _liveActivities.value = live
+            serverClient.fetchLiveActivitiesOrNull()?.let { _liveActivities.value = it }
+        }
+        liveActivityPollJob?.cancel()
+        liveActivityPollJob = scope.launch {
+            while (true) {
+                kotlinx.coroutines.delay(if (serverClient.isWebSocketConnected()) 45_000L else 15_000L)
+                serverClient.fetchLiveActivitiesOrNull()?.let { _liveActivities.value = it }
+            }
         }
     }
 
     fun stopDiscovery() {
         dlnaDiscoveryJob?.cancel()
         dlnaDiscoveryJob = null
+        liveActivityPollJob?.cancel()
+        liveActivityPollJob = null
         googleCastBridge.stop()
         serverClient.disconnectWebSocket()
         clipboardService.stop()
@@ -192,6 +201,7 @@ class UniversalHandoffCoordinator(
         dlnaDiscoveryJob = scope.launch {
             dlnaBridge.discover()
             serverClient.refreshTargets()
+            serverClient.fetchLiveActivitiesOrNull()?.let { _liveActivities.value = it }
         }
     }
 

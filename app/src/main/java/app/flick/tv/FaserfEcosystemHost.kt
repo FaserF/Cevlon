@@ -93,7 +93,10 @@ class FaserfEcosystemHost(internal val context: Context) {
     val unifiedContinueRepo: de.faserf.cinema.state.UnifiedContinueRepository by lazy {
         de.faserf.cinema.state.UnifiedContinueRepository(context.applicationContext, cinemaCoordinator)
     }
+    private val _isVideoHubInitialized = MutableStateFlow(false)
+    val isVideoHubInitialized: StateFlow<Boolean> = _isVideoHubInitialized.asStateFlow()
     val videoHubController: VideoHubController by lazy {
+        _isVideoHubInitialized.value = true
         VideoHubController(gateway = de.faserf.videohub.NativeVideoHubGateway(context.applicationContext, configStore, ComponentName(context.applicationContext, LauncherNotificationListenerService::class.java), { configStore.current.mediaHubUrl }, { configStore.current.mediaHubToken }), initialPreferredBackend = configStore.current.videoBackendPreference)
     }
     @Volatile private var shortsInitializedFlag = false
@@ -319,17 +322,18 @@ class FaserfEcosystemHost(internal val context: Context) {
             }
         }
         startCastReceiver()
+        runCatching { app.flick.tv.cast.HandoffLiveActivityPublisher.ensureStarted(context.applicationContext, this, ioScope) }
         runCatching { app.flick.tv.cast.CevlonMediaRoute2Binder.bind(this, ioScope) }
         if (!meshStarted) { meshStarted = true; EcosystemDeviceMeshFactory.bindAndStart(context, configStore, meshWsClient, deviceMeshBridge) }
     }
 
     fun ensureBridgeRunning() { if (!HaMqttBridgeService.isRunning() && HaMqttBridgeService.shouldRunOnDevice(context)) runCatching { HaMqttBridgeService.start(context) }.onFailure { FaserfLogger.w("EcosystemHost", "Bridge retry skipped: ${it.message}", it) } }
-    fun pauseLanDiscovery() { if (castHost.isRunning) { runCatching { castDiscovery.stop() }; runCatching { universalHandoff.stopDiscovery() } } }
-    fun resumeLanDiscovery() { if (castHost.isRunning) { runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } } }
-
+    fun pauseLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.stop() }; runCatching { universalHandoff.stopDiscovery() } }
+    fun resumeLanDiscovery() { if (castHost.isRunning) runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
     fun startCastReceiver() {
         if (!castHost.isRunning && isPluginActive("cast-handoff")) castHost.start()
-        if (castHost.isRunning) { runCatching { castDiscovery.start() }; runCatching { universalHandoff.startDiscovery() } }
+        if (castHost.isRunning) runCatching { castDiscovery.start() }
+        runCatching { universalHandoff.startDiscovery() }
     }
 
     /** Always refreshes Continue Watching immediately on Home return (debounced 5s). */
@@ -423,9 +427,9 @@ class FaserfEcosystemHost(internal val context: Context) {
         if (active) {
             haLiveRepo.resume()
             if (playbackInitializedFlag) playbackController.resumeSocket()
+            runCatching { universalHandoff.startDiscovery() }
             if (castHost.isRunning) {
                 runCatching { castDiscovery.start() }
-                runCatching { universalHandoff.startDiscovery() }
                 if (configStore.current.castOnly.spotifyConnectEnabled) {
                     runCatching { de.faserf.mediahub.cast.SpotifyConnectReceiverManager.get(context) { configStore.current.deviceName }.start() }
                 }

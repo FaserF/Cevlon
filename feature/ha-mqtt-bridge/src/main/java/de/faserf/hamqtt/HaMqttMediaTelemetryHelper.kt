@@ -29,6 +29,7 @@ class HaMqttMediaTelemetryHelper(
     private val adbConnectedProvider: () -> Boolean,
     private val launchPackage: (String) -> Unit,
     private val openDeepLink: (String) -> Unit,
+    private val onMediaChanged: () -> Unit = {},
 ) {
     @Volatile
     private var lastSignature: String = ""
@@ -48,6 +49,7 @@ class HaMqttMediaTelemetryHelper(
                 }
                 .collect {
                     publishTelemetry()
+                    onMediaChanged()
                 }
         }
     }

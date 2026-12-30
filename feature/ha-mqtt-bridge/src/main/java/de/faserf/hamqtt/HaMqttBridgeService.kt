@@ -159,11 +159,8 @@ class HaMqttBridgeService : Service() {
             appPackagesProvider = ::getInstalledAppPackages,
             adbConnectedProvider = { adb.connected },
             launchPackage = ::launchPackage,
-            openDeepLink = { uri ->
-                runCatching {
-                    startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }
-            },
+            openDeepLink = { uri -> runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(uri)).setPackage(packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } },
+            onMediaChanged = { if (::synergyBus.isInitialized) synergyBus.publishLocalPeerState() },
         )
         mediaTelemetry.startReactiveObserver()
         HomePresenceMonitor.evaluateCurrentState(this, configStore.current, scope)
