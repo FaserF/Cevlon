@@ -6,6 +6,7 @@ import de.faserf.desktop.DesktopCache
 import de.faserf.desktop.state.DesktopAppController
 import de.faserf.desktop.state.DesktopRoute
 import de.faserf.desktop.state.DesktopSettingsStore
+import de.faserf.desktop.state.toggleNotificationCenter
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
