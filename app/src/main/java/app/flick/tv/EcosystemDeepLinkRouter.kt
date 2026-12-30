@@ -201,6 +201,10 @@ internal object EcosystemDeepLinkRouter {
                 ecosystem.openOverlay(EcosystemOverlay.NotificationBlocker, standalone)
                 true
             }
+            "notification-channels", "notification_channels", "notif-channels" -> {
+                ecosystem.openOverlay(EcosystemOverlay.NotificationChannels, standalone)
+                true
+            }
             "ai-notifications", "ai_notifications", "notif-hub", "notification-hub" -> {
                 ecosystem.openOverlay(EcosystemOverlay.AiNotificationHub(uri.getQueryParameter("cluster")), standalone)
                 true

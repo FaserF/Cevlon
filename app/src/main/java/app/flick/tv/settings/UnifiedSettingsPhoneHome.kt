@@ -134,6 +134,7 @@ internal fun buildPhoneHomeSection(
                                         },
                                     ),
                                     buildNotificationBlockerEntry(context, phoneOnly),
+                                    app.flick.tv.notifications.buildNotificationChannelsEntry(context, phoneOnly),
                                     buildPrivateDnsEntry(context, phoneOnly),
                                 ),
                             ),

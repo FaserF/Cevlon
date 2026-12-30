@@ -7,6 +7,7 @@ android {
 
 dependencies {
     api(libs.faserf.common)
+    implementation(libs.faserf.notify.android)
     api(libs.faserf.agy.core)
     implementation(libs.faserf.compose.designsystem)
     implementation(libs.faserf.hermes.virtual.apps)

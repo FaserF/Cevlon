@@ -27,7 +27,7 @@ import java.util.concurrent.Executors
 object MusicOfflineCacheProvider {
     private const val MAX_CACHE_BYTES = 256L * 1024L * 1024L
     private const val CACHE_DIR_NAME = "faserf_music_media_cache"
-    const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = "faserf_media_downloads"
+    const val DOWNLOAD_NOTIFICATION_CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_DOWNLOADS
 
     val cacheMirror = TrackCacheKeyPolicy.ThreadSafeCacheMirror()
 
@@ -136,6 +136,12 @@ object MusicOfflineCacheProvider {
 
     fun getDownloadNotificationHelper(context: Context): DownloadNotificationHelper =
         notificationHelper ?: synchronized(this) {
+            val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+            de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(
+                context.applicationContext,
+                DOWNLOAD_NOTIFICATION_CHANNEL_ID,
+                isGerman = isDe,
+            )
             notificationHelper ?: DownloadNotificationHelper(
                 context.applicationContext,
                 DOWNLOAD_NOTIFICATION_CHANNEL_ID,

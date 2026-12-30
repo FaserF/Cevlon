@@ -1,6 +1,5 @@
 package de.faserf.hamqtt
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,6 +19,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import de.faserf.notify.android.FaserfNotificationChannelRegistry
+import de.faserf.notify.android.NotificationChannelRouter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,20 +52,7 @@ class DualNotificationEngine(
     private var dismissRunnable: Runnable? = null
 
     init {
-        ensureChannels()
-    }
-
-    private fun ensureChannels() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ALERTS, "Smart Home Hinweise", NotificationManager.IMPORTANCE_HIGH).apply {
-                    description = "Interaktive Hinweise synchronisiert mit Home Assistant & Hermes"
-                },
-            )
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_UPDATES, "System- & App-Updates", NotificationManager.IMPORTANCE_DEFAULT),
-            )
-        }
+        FaserfNotificationChannelRegistry.registerAll(context, isGerman = NotificationUxHelpers.isGermanLocale())
     }
 
     fun dispatch(payload: JSONObject) {
@@ -107,7 +95,7 @@ class DualNotificationEngine(
             de.faserf.notify.NotificationSurfacePlatform.ANDROID_MOBILE
         }
         val nativeDelivered = if (postSystem && (allowOverlay || !isTv)) {
-            postSystemNotification(id, title, message, details, badge, payload.optString("channel", CHANNEL_ALERTS))
+            postSystemNotification(id, title, message, details, badge, env, payload.optString("channel"))
         } else {
             false
         }
@@ -126,7 +114,11 @@ class DualNotificationEngine(
     fun dismissById(noticeId: String) {
         if (noticeId.isBlank()) return
         runCatching {
+            val activeGroup = nm.activeNotifications.firstOrNull { it.id == noticeId.hashCode() }?.notification?.group
             nm.cancel(noticeId.hashCode())
+            if (!activeGroup.isNullOrBlank()) {
+                de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, activeGroup)
+            }
             de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, "hub_home_alerts")
             de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, "hub_system_network")
         }
@@ -142,15 +134,22 @@ class DualNotificationEngine(
         message: String,
         details: String,
         badge: String,
-        channel: String,
+        envelope: de.faserf.notify.NotificationEnvelope,
+        explicitChannel: String,
     ): Boolean {
         val isDe = NotificationUxHelpers.isGermanLocale()
-        val ch = if (channel == CHANNEL_UPDATES) CHANNEL_UPDATES else CHANNEL_ALERTS
-        val groupKey = if (ch == CHANNEL_UPDATES) "hub_system_network" else "hub_home_alerts"
-        val groupTitle = if (ch == CHANNEL_UPDATES) {
-            if (isDe) "System & Netzwerk" else "System & Network"
-        } else {
-            if (isDe) "Smart Home & Hinweise" else "Home & Alerts"
+        val ch = FaserfNotificationChannelRegistry.ensureChannel(
+            context,
+            NotificationChannelRouter.resolve(envelope, explicitChannel),
+            isGerman = isDe,
+        )
+        val groupKey = "hub_$ch"
+        val groupTitle = NotificationChannelRouter.groupTitleForChannel(ch, isGerman = isDe)
+        val priority = when (FaserfNotificationChannelRegistry.specFor(ch)?.importance) {
+            NotificationManager.IMPORTANCE_HIGH -> NotificationCompat.PRIORITY_HIGH
+            NotificationManager.IMPORTANCE_LOW -> NotificationCompat.PRIORITY_LOW
+            NotificationManager.IMPORTANCE_MIN -> NotificationCompat.PRIORITY_MIN
+            else -> NotificationCompat.PRIORITY_DEFAULT
         }
         val body = message.ifBlank { details }
         val expanded = if (details.isNotBlank() && details != message) "$body\n\n$details".trim() else body
@@ -162,7 +161,7 @@ class DualNotificationEngine(
             .setStyle(NotificationCompat.BigTextStyle().bigText(expanded))
             .setContentIntent(openPi)
             .setGroup(groupKey)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setPriority(priority)
             .setAutoCancel(true)
         if (badge.isNotBlank()) builder.setSubText(badge)
         val posted = runCatching {
@@ -383,8 +382,8 @@ class DualNotificationEngine(
     }
 
     companion object {
-        const val CHANNEL_ALERTS = "faserf_ha_alerts"
-        const val CHANNEL_UPDATES = "faserf_ha_updates"
+        const val CHANNEL_ALERTS = FaserfNotificationChannelRegistry.CH_HA_ALERTS
+        const val CHANNEL_UPDATES = FaserfNotificationChannelRegistry.CH_SYS_UPDATES
 
         fun shouldSuppressFocusSteal(
             isTv: Boolean,

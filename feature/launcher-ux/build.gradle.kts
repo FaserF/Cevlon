@@ -7,6 +7,7 @@ android {
 
 dependencies {
     api(libs.faserf.common)
+    implementation(libs.faserf.notify.android)
     implementation(libs.faserf.tv.remote.core)
     implementation(libs.faserf.updater.core)
     implementation(libs.faserf.compose.designsystem)

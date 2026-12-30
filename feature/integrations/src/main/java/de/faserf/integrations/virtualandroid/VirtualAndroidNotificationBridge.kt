@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.integrations.virtualandroid
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -26,8 +25,7 @@ import kotlinx.coroutines.launch
  * Tap opens `faserf-app://virtual-android?pkg=<package>`; dismissing triggers remote dismiss sync.
  */
 object VirtualAndroidNotificationBridge {
-    const val CHANNEL_ID = "virtual_android_bridge"
-    private const val CHANNEL_NAME = "Virtual Android Notifications"
+    const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_REDROID_BRIDGE
     private const val EXTRA_REMOTE_KEY = "va_remote_key"
     private const val TAG = "VirtualAndroidNotif"
 
@@ -139,13 +137,8 @@ object VirtualAndroidNotificationBridge {
     }
 
     private fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (mgr.getNotificationChannel(CHANNEL_ID) != null) return
-        val ch = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Allowlisted notifications mirrored from your Virtual Android instance"
-        }
-        mgr.createNotificationChannel(ch)
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(context, CHANNEL_ID, isGerman = isDe)
     }
 
     internal fun remoteKeyFromIntent(intent: Intent?): String =

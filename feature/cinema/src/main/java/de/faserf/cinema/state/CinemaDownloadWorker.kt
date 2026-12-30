@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.cinema.state
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
@@ -236,13 +234,8 @@ class CinemaDownloadWorker(
     }
 
     private fun createForegroundInfo(text: String, progress: Int): ForegroundInfo {
-        val manager = applicationContext.getSystemService(NotificationManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager?.getNotificationChannel(CHANNEL_ID) == null) {
-            manager?.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Cinema Downloads", NotificationManager.IMPORTANCE_LOW),
-            )
-        }
         val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(applicationContext, CHANNEL_ID, isGerman = isDe)
         val openPi = android.app.PendingIntent.getActivity(
             applicationContext,
             NOTIFICATION_ID,
@@ -271,7 +264,7 @@ class CinemaDownloadWorker(
 
     companion object {
         private const val TAG = "CinemaDownloadWorker"
-        private const val CHANNEL_ID = "cinema_downloads"
+        private const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_DOWNLOADS
         private const val NOTIFICATION_ID = 48641
         private const val KEY_SERVER_ID = "server_id"
         private const val KEY_ITEM_ID = "item_id"

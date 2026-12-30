@@ -8,6 +8,7 @@ import app.flick.tv.automation.RoutineStudioScreen
 import app.flick.tv.diagnostics.IssueReporterSettingsScreen
 import app.flick.tv.notifications.AiNotificationHubScreen
 import app.flick.tv.notifications.NotificationBlockerScreen
+import app.flick.tv.notifications.NotificationChannelsScreen
 import app.flick.tv.phone.HaHybridAppScreen
 import app.flick.tv.settings.HaAppBuilderSheet
 import app.flick.tv.updates.AppUpdatedOverlayContent
@@ -89,6 +90,11 @@ internal fun FaserfUtilityOverlayRoute(
         EcosystemOverlay.NotificationBlocker -> NotificationBlockerScreen(
             onBack = dismissOverlay,
             onOpenAiHub = { ecosystem.openOverlay(EcosystemOverlay.AiNotificationHub()) },
+            onOpenChannels = { ecosystem.openOverlay(EcosystemOverlay.NotificationChannels) },
+            onMessage = onMessage,
+        )
+        EcosystemOverlay.NotificationChannels -> NotificationChannelsScreen(
+            onBack = dismissOverlay,
             onMessage = onMessage,
         )
         is EcosystemOverlay.AiNotificationHub -> AiNotificationHubScreen(

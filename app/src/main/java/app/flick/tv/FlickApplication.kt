@@ -189,7 +189,7 @@ class FlickApplication : Application(), ImageLoaderFactory, androidx.work.Config
                     de.faserf.common.FaserfLocaleManager.readPersistedMode(this@FlickApplication),
                 ).language.equals("de", ignoreCase = true)
                 de.faserf.notify.android.FaserfNotificationChannelRegistry.registerAll(this@FlickApplication, isGerman = isDe)
-                de.faserf.notify.android.VirtualAppNotificationRegistry.registerAll(this@FlickApplication, isGerman = isDe)
+                de.faserf.notify.android.FaserfNotificationChannelRegistry.pruneLegacyChannels(this@FlickApplication)
             }
             runCatching {
                 val updatePrefs = UpdatePreferencesStore(this@FlickApplication)

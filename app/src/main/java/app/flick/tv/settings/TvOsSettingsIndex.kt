@@ -248,6 +248,7 @@ object TvOsSettingsIndex {
         openIntent: (Intent) -> Unit,
         onOpenPrivateDns: () -> Unit,
         onOpenNotificationBlocker: () -> Unit,
+        onOpenNotificationChannels: () -> Unit = {},
         onOpenPwaManager: () -> Unit,
         onOpenTailscale: () -> Unit,
         onOpenDbf: () -> Unit,
@@ -313,6 +314,10 @@ object TvOsSettingsIndex {
                         iconKey = "notifications", iconTint = SettingsTone.PRIMARY,
                         keywords = listOf("notification", "blocker", "mute"),
                         onClick = onOpenNotificationBlocker,
+                    ),
+                    app.flick.tv.notifications.buildNotificationChannelsEntry(context).copy(
+                        id = "tv_open_notif_channels",
+                        onClick = onOpenNotificationChannels,
                     ),
                     SettingsEntry.Action(
                         id = "tv_open_tailscale", title = "Tailscale Mesh VPN",

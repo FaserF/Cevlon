@@ -269,6 +269,11 @@ class PhoneLauncherSettingsSearchProvider(
             overlayOverride = EcosystemOverlay.NotificationBlocker,
         ),
         SearchableLauncherSetting(
+            "notif_channels", "Benachrichtigungskanäle", "Benachrichtigungen",
+            listOf("notification", "channels", "kanäle", "dnd", "sound", "live updates", "benachrichtigung"),
+            overlayOverride = EcosystemOverlay.NotificationChannels,
+        ),
+        SearchableLauncherSetting(
             "pwa_manager", "Web Apps (PWA) verwalten", "Apps & Integrationen",
             listOf("pwa", "web", "webapp", "browser", "link"),
             overlayOverride = EcosystemOverlay.PwaManager,

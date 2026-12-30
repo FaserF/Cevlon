@@ -2,8 +2,6 @@
 package de.faserf.hamqtt.phonelink
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -106,9 +104,11 @@ class PhoneLinkService : Service() {
     }
 
     private fun ensureChannel() {
-        val mgr = getSystemService(NotificationManager::class.java) ?: return
-        val ch = NotificationChannel(CHANNEL_ID, "Phone Link", NotificationManager.IMPORTANCE_LOW)
-        mgr.createNotificationChannel(ch)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(
+            this,
+            CHANNEL_ID,
+            isGerman = de.faserf.hamqtt.NotificationUxHelpers.isGermanLocale(),
+        )
     }
 
     private fun buildNotification(): Notification {
@@ -239,7 +239,7 @@ class PhoneLinkService : Service() {
 
     companion object {
         private const val TAG = "PhoneLinkService"
-        private const val CHANNEL_ID = "faserf_phone_link"
+        private const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_SYS_BRIDGE
         private const val NOTIF_ID = 4402
 
         @Volatile private var instance: PhoneLinkService? = null

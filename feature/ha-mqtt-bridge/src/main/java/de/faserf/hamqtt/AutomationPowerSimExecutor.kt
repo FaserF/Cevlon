@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hamqtt
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.ContentResolver
@@ -30,7 +29,7 @@ import kotlinx.coroutines.withContext
  */
 internal object AutomationPowerSimExecutor {
     private const val TAG = "AutoPowerSim"
-    private const val CH_SIM = "automation_sim_failover"
+    private const val CH_SIM = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_AUTO_CONFIRMATIONS
     private const val NOTIF_SIM_ID = 4910
     internal val overrideGuard = ManualOverrideGuard()
 
@@ -200,9 +199,8 @@ internal object AutomationPowerSimExecutor {
     private fun postSimSettingsNotification(ctx: Context, title: String, body: String) {
         runCatching {
             val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                nm.createNotificationChannel(NotificationChannel(CH_SIM, "SIM Failover", NotificationManager.IMPORTANCE_HIGH))
-            }
+            val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+            de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(ctx, CH_SIM, isGerman = isDe)
             val settingsIntent = Intent(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) "android.settings.MANAGE_ALL_SIM_PROFILES_SETTINGS"
                 else Settings.ACTION_DATA_ROAMING_SETTINGS,

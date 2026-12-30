@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hamqtt
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -21,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 object AutomationConfirmationBroker {
     private const val TAG = "AutoConfirm"
-    const val CHANNEL_CONFIRM = "automation_confirmations"
+    const val CHANNEL_CONFIRM = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_AUTO_CONFIRMATIONS
     const val ACTION_CONFIRM_RECEIVER = "de.faserf.automation.CONFIRM_ACTION"
     const val EXTRA_TOKEN = "auto_confirm_token"
     const val EXTRA_APPROVED = "auto_confirm_approved"
@@ -38,7 +37,7 @@ object AutomationConfirmationBroker {
 
     fun requestConfirmation(ctx: Context, rule: AutomationRule, onApprove: () -> Unit): Boolean {
         val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return false
-        ensureChannel(nm)
+        ensureChannel(ctx)
         val now = System.currentTimeMillis()
         pending.entries.removeIf { now > it.value.expiresAtMs }
         val token = UUID.randomUUID().toString().take(8)
@@ -124,11 +123,8 @@ object AutomationConfirmationBroker {
         )
     }
 
-    private fun ensureChannel(nm: NotificationManager) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        if (nm.getNotificationChannel(CHANNEL_CONFIRM) != null) return
-        nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_CONFIRM, "Automation Confirmations", NotificationManager.IMPORTANCE_HIGH),
-        )
+    private fun ensureChannel(ctx: Context) {
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(ctx, CHANNEL_CONFIRM, isGerman = isDe)
     }
 }

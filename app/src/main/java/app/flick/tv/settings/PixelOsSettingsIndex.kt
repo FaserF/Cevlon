@@ -249,6 +249,7 @@ internal fun buildPixelOsCategoryEntries(
     openIntent: (Intent) -> Unit,
     onOpenPrivateDns: () -> Unit,
     onOpenNotificationBlocker: () -> Unit,
+    onOpenNotificationChannels: () -> Unit = {},
     onOpenIssueReporter: () -> Unit,
     onRefreshOsStatus: () -> Unit = {},
     onMessage: (String) -> Unit,
@@ -312,13 +313,19 @@ internal fun buildPixelOsCategoryEntries(
                     },
                 ))
             }
-            "px_apps" -> add(SettingsEntry.Action(
-                id = "px_action_notif_blocker", title = "Launcher Notification Blocker",
-                summary = "Hide ongoing or locked notifications",
-                iconKey = "security", iconTint = SettingsTone.PRIMARY,
-                keywords = listOf("notification blocker", "hide", "ongoing", "mute"),
-                onClick = onOpenNotificationBlocker,
-            ))
+            "px_apps" -> {
+                add(SettingsEntry.Action(
+                    id = "px_action_notif_blocker", title = "Launcher Notification Blocker",
+                    summary = "Hide ongoing or locked notifications",
+                    iconKey = "security", iconTint = SettingsTone.PRIMARY,
+                    keywords = listOf("notification blocker", "hide", "ongoing", "mute"),
+                    onClick = onOpenNotificationBlocker,
+                ))
+                add(app.flick.tv.notifications.buildNotificationChannelsEntry(context).copy(
+                    id = "px_action_notif_channels",
+                    onClick = onOpenNotificationChannels,
+                ))
+            }
             "px_net" -> add(SettingsEntry.Action(
                 id = "px_action_private_dns_hub", title = "Launcher Private DNS & Quick Toggles",
                 summary = "Current: ${liveStatus.privateDnsSummary}",
@@ -374,6 +381,7 @@ internal fun buildPixelOsSections(
     openIntent: (Intent) -> Unit,
     onOpenPrivateDns: () -> Unit,
     onOpenNotificationBlocker: () -> Unit,
+    onOpenNotificationChannels: () -> Unit = {},
     onOpenPwaManager: () -> Unit,
     onOpenTailscale: () -> Unit,
     onOpenDbf: () -> Unit,
@@ -396,6 +404,7 @@ internal fun buildPixelOsSections(
                 entries = buildPixelOsCategoryEntries(
                     context = context, liveStatus = liveStatus, openIntent = openIntent,
                     onOpenPrivateDns = onOpenPrivateDns, onOpenNotificationBlocker = onOpenNotificationBlocker,
+                    onOpenNotificationChannels = onOpenNotificationChannels,
                     onOpenIssueReporter = onOpenIssueReporter, onRefreshOsStatus = onRefreshOsStatus, onMessage = onMessage,
                 ),
             ),

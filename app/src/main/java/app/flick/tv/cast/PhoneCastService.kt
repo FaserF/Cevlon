@@ -2,8 +2,6 @@
 package app.flick.tv.cast
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
@@ -11,6 +9,7 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import de.faserf.common.FaserfLogger
+import de.faserf.notify.android.FaserfNotificationChannelRegistry
 
 /**
  * Foreground service host (`mediaProjection`) for Phone-to-TV screen & audio casting.
@@ -38,13 +37,8 @@ class PhoneCastService : Service() {
     }
 
     private fun ensureChannel() {
-        val mgr = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "TV Screen Cast",
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        mgr.createNotificationChannel(channel)
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        FaserfNotificationChannelRegistry.ensureChannel(this, CHANNEL_ID, isGerman = isDe)
     }
 
     private fun buildNotification(targetName: String): Notification {
@@ -83,7 +77,7 @@ class PhoneCastService : Service() {
     }
 
     companion object {
-        const val CHANNEL_ID = "faserf_phone_cast"
+        const val CHANNEL_ID = FaserfNotificationChannelRegistry.CH_MEDIA_CAST
         const val NOTIFICATION_ID = 4108
         const val ACTION_STOP = "app.flick.tv.cast.STOP"
         const val EXTRA_TARGET_NAME = "target_name"

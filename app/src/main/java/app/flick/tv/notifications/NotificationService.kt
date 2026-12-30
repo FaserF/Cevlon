@@ -1,8 +1,6 @@
 package app.flick.tv.notifications
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
@@ -12,6 +10,7 @@ import android.os.IBinder
 import app.flick.tv.FlickApplication
 import app.flick.tv.MainActivity
 import app.flick.tv.R
+import de.faserf.notify.android.FaserfNotificationChannelRegistry
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,8 +29,7 @@ class NotificationService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(NotificationChannel(Channel, "Home Assistant connection", NotificationManager.IMPORTANCE_LOW))
+        FaserfNotificationChannelRegistry.ensureChannel(this, Channel)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -119,7 +117,7 @@ class NotificationService : Service() {
 
     internal companion object {
         const val StartBackground = "app.flick.tv.notifications.START"
-        private const val Channel = "flick_home_assistant"
+        private const val Channel = FaserfNotificationChannelRegistry.CH_HA_STATUS
         private const val NotificationId = 71
     }
 }

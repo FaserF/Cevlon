@@ -2,8 +2,6 @@
 package de.faserf.antigravity.android
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,7 +20,7 @@ import de.faserf.common.FaserfLogger
  * API 33 `POST_NOTIFICATIONS` guard, and cross-device cancellation on `session_resolved`.
  */
 object AgyNotificationHelper {
-    const val CHANNEL_ID = "agy_agent_attention"
+    const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_COMMS_URGENT
     const val KEY_TEXT_REPLY = "agy_key_text_reply"
     const val ACTION_REPLY = "de.faserf.antigravity.ACTION_REPLY"
     const val ACTION_OPTION = "de.faserf.antigravity.ACTION_OPTION"
@@ -41,17 +39,8 @@ object AgyNotificationHelper {
     }
 
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val mgr = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            "Antigravity Agent Attention",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "Alerts when an agent needs input, approval, or hits an error"
-            enableVibration(true)
-        }
-        mgr.createNotificationChannel(channel)
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(context, CHANNEL_ID, isGerman = isDe)
     }
 
     fun showSessionAttention(context: Context, session: AgyChatSession) {

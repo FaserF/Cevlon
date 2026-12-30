@@ -319,7 +319,7 @@ class VideoDownloadWorker(
                 else -> "Done"
             }
             val req = RichNotificationRequest(
-                channelId = "video_hub_downloads",
+                channelId = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_DOWNLOADS,
                 notificationId = notifId,
                 tag = "video_dl_$videoId",
                 groupKey = "live_updates:video_downloads",

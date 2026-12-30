@@ -1,8 +1,6 @@
 package app.flick.tv.ambilight
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -70,16 +68,8 @@ class ScreenCaptureService : Service() {
     }
 
     private fun startAsForeground() {
-        val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Ambilight", NotificationManager.IMPORTANCE_LOW).apply {
-                    description = "Screen color sync for Home Assistant lights"
-                    setShowBadge(false)
-                },
-            )
-        }
         val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(this, CHANNEL_ID, isGerman = isDe)
         val stopPi = android.app.PendingIntent.getService(
             this,
             NOTIFICATION_ID,
@@ -232,7 +222,7 @@ class ScreenCaptureService : Service() {
         const val ACTION_STOP = "app.flick.tv.ambilight.STOP"
         const val EXTRA_RESULT_CODE = "result_code"
         const val EXTRA_RESULT_DATA = "result_data"
-        private const val CHANNEL_ID = "ambilight_capture"
+        private const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_CAST
         private const val NOTIFICATION_ID = 4401
 
         @Volatile

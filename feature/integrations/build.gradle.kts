@@ -7,6 +7,7 @@ android {
 
 dependencies {
     api(libs.faserf.common)
+    implementation(libs.faserf.notify.android)
     api(libs.faserf.integration.core)
     api(libs.faserf.transit.core)
     api(libs.faserf.integration.android.ui)

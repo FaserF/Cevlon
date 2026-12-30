@@ -43,6 +43,7 @@ sealed interface EcosystemOverlay {
         val initialTo: String? = null,
     ) : EcosystemOverlay
     data object NotificationBlocker : EcosystemOverlay
+    data object NotificationChannels : EcosystemOverlay
     data class AiNotificationHub(val initialClusterKey: String? = null) : EcosystemOverlay
     data object RoutineStudio : EcosystemOverlay
     data object IssueReporter : EcosystemOverlay
@@ -77,6 +78,7 @@ sealed interface EcosystemOverlay {
             PrivateDns,
             Tailscale,
             NotificationBlocker,
+            NotificationChannels,
             is AiNotificationHub,
             PwaManager,
             HaAppBuilder,

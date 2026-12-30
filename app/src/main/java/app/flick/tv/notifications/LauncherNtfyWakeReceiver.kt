@@ -87,22 +87,11 @@ class LauncherNtfyWakeReceiver : NtfyUnifiedPushWakeReceiver() {
 
     private fun postSystemNotification(context: Context, envelope: NotificationEnvelope) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val isUrgent = envelope.triageTier == TriageTier.CRITICAL || envelope.triageTier == TriageTier.URGENT
-        val channelId = if (isUrgent) {
-            de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_COMMS_URGENT
-        } else {
-            de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_COMMS_GENERAL
-        }
         val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
-        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureCustomChannel(
+        val channelId = de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(
             context,
-            channelId,
-            if (isUrgent) {
-                if (isDe) "Dringende KI- & Freigabe-Prompts" else "Urgent AI & Approvals"
-            } else {
-                if (isDe) "Hermes & Nachrichten" else "Hermes & Messages"
-            },
-            importance = if (isUrgent) NotificationManager.IMPORTANCE_HIGH else NotificationManager.IMPORTANCE_DEFAULT,
+            de.faserf.notify.android.NotificationChannelRouter.resolve(envelope),
+            isGerman = isDe,
         )
         val openIntent = android.content.Intent(
             android.content.Intent.ACTION_VIEW,

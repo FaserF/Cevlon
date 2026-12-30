@@ -2,8 +2,6 @@
 package de.faserf.launcherux
 
 import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -186,11 +184,8 @@ class PhoneScreenAudioCaptureService : Service() {
     }
 
     private fun ensureNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val mgr = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-            val channel = NotificationChannel(CHANNEL_ID, "TV Screen Cast", NotificationManager.IMPORTANCE_LOW)
-            mgr.createNotificationChannel(channel)
-        }
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(this, CHANNEL_ID, isGerman = isDe)
     }
 
     private fun buildNotification(): Notification =
@@ -210,7 +205,7 @@ class PhoneScreenAudioCaptureService : Service() {
 
     companion object {
         private const val TAG = "PhoneCastService"
-        private const val CHANNEL_ID = "faserf_tv_cast"
+        private const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_MEDIA_CAST
         private const val NOTIFICATION_ID = 48640
         const val ACTION_STOP = "de.faserf.launcherux.CAST_STOP"
         const val EXTRA_RESULT_CODE = "result_code"

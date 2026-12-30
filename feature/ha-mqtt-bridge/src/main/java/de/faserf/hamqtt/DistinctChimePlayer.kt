@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hamqtt
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -27,23 +25,11 @@ import kotlin.math.sin
 object DistinctChimePlayer {
     private const val TAG = "DistinctChime"
     private const val SAMPLE_RATE = 44_100
-    const val CHANNEL_DOORBELL = "automation_doorbell_chime"
+    const val CHANNEL_DOORBELL = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_HA_SECURITY
 
     fun ensureDoorbellChannel(ctx: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (nm.getNotificationChannel(CHANNEL_DOORBELL) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_DOORBELL,
-            "Doorbell Chime",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "Distinct high-priority doorbell alerts"
-            setBypassDnd(true)
-            enableVibration(true)
-            vibrationPattern = longArrayOf(0, 180, 120, 260)
-        }
-        nm.createNotificationChannel(channel)
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(ctx, CHANNEL_DOORBELL, isGerman = isDe)
     }
 
     suspend fun play(ctx: Context, spec: ActionSpec.PlayCustomSound): Result<String> =

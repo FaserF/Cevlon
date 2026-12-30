@@ -41,6 +41,10 @@ internal fun buildOsAndLauncherSections(
         (context.applicationContext as? app.flick.tv.FlickApplication)
             ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationBlocker)
     },
+    onOpenNotificationChannels: () -> Unit = {
+        (context.applicationContext as? app.flick.tv.FlickApplication)
+            ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.NotificationChannels)
+    },
     onOpenTailscale: () -> Unit = {
         (context.applicationContext as? app.flick.tv.FlickApplication)
             ?.ecosystem?.openOverlay(app.flick.tv.EcosystemOverlay.Tailscale)
@@ -116,6 +120,7 @@ internal fun buildOsAndLauncherSections(
             openIntent = openIntent,
             onOpenPrivateDns = onOpenPrivateDns,
             onOpenNotificationBlocker = onOpenNotificationBlocker,
+            onOpenNotificationChannels = onOpenNotificationChannels,
             onOpenPwaManager = onOpenPwaManager,
             onOpenTailscale = onOpenTailscale,
             onOpenDbf = onOpenDbf,
@@ -128,6 +133,7 @@ internal fun buildOsAndLauncherSections(
             openIntent = openIntent,
             onOpenPrivateDns = onOpenPrivateDns,
             onOpenNotificationBlocker = onOpenNotificationBlocker,
+            onOpenNotificationChannels = onOpenNotificationChannels,
             onOpenPwaManager = onOpenPwaManager,
             onOpenTailscale = onOpenTailscale,
             onOpenDbf = onOpenDbf,
@@ -404,6 +410,7 @@ internal fun buildOsAndLauncherSections(
                     buildButtonMapperSubPage(context, onMessage),
                     buildSpotifyConnectSubPage(context, onMessage),
                     buildNotificationBlockerEntry(context),
+                    app.flick.tv.notifications.buildNotificationChannelsEntry(context),
                     buildPrivateDnsEntry(context),
                 ),
             ),

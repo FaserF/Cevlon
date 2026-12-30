@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hamqtt.digest
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -22,8 +21,8 @@ import de.faserf.hamqtt.R
  * `setSilent`) so replaced apps like Snapchat never re-ring or vibrate on burst updates.
  */
 object SilentDigestNotifier {
-    const val CHANNEL_ID = "launcher_ai_digest"
-    const val SCHEDULED_SUMMARY_CHANNEL_ID = "launcher_scheduled_summary"
+    const val CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_DIGEST_SILENT
+    const val SCHEDULED_SUMMARY_CHANNEL_ID = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_DIGEST_SCHEDULED
     const val SCHEDULED_SUMMARY_NOTIFICATION_ID = 42_999
     const val GROUP_KEY = "launcher_ai_digest_group"
     const val ACTION_CLEAR_CLUSTER = "de.faserf.hamqtt.ACTION_CLEAR_DIGEST_CLUSTER"
@@ -35,22 +34,8 @@ object SilentDigestNotifier {
     private const val TAG = "SilentDigestNotifier"
 
     fun ensureChannel(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (nm.getNotificationChannel(CHANNEL_ID) != null) return
-        val channel = NotificationChannel(
-            CHANNEL_ID,
-            context.getString(R.string.digest_channel_name),
-            NotificationManager.IMPORTANCE_LOW,
-        ).apply {
-            description = context.getString(R.string.digest_channel_desc)
-            setShowBadge(true)
-            enableLights(false)
-            enableVibration(false)
-            setSound(null, null)
-        }
-        runCatching { nm.createNotificationChannel(channel) }
-            .onFailure { err -> FaserfLogger.w(TAG, "Failed to create digest channel: ${err.message}", err) }
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(context, CHANNEL_ID, isGerman = isDe)
     }
 
     fun notificationIdFor(clusterKey: String): Int = 42_000 + (clusterKey.hashCode() and 0x7FFF)
@@ -182,17 +167,8 @@ object SilentDigestNotifier {
             androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
         ) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(SCHEDULED_SUMMARY_CHANNEL_ID) == null) {
-            val ch = NotificationChannel(
-                SCHEDULED_SUMMARY_CHANNEL_ID,
-                context.getString(R.string.digest_scheduled_channel_name),
-                NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply {
-                description = context.getString(R.string.digest_scheduled_channel_desc)
-                setShowBadge(true)
-            }
-            runCatching { nm.createNotificationChannel(ch) }
-        }
+        val isDe = java.util.Locale.getDefault().language.equals("de", ignoreCase = true)
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(context, SCHEDULED_SUMMARY_CHANNEL_ID, isGerman = isDe)
         val ranked = clusters.sortedWith(
             compareBy<DigestClusterSummary> { it.category.sortOrder }
                 .thenByDescending { it.itemCount }

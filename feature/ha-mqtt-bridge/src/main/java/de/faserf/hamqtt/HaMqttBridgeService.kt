@@ -1,7 +1,6 @@
 package de.faserf.hamqtt
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Service
 import android.app.usage.UsageStatsManager
@@ -203,9 +202,8 @@ class HaMqttBridgeService : Service() {
     }
 
     private fun promoteForeground(): Boolean {
-        val mgr = getSystemService(NotificationManager::class.java) ?: return false
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) mgr.createNotificationChannel(NotificationChannel(CH_BRIDGE, "HA MQTT Bridge", NotificationManager.IMPORTANCE_LOW))
         val isDe = NotificationUxHelpers.isGermanLocale()
+        de.faserf.notify.android.FaserfNotificationChannelRegistry.ensureChannel(this, CH_BRIDGE, isGerman = isDe)
         val notif: Notification = NotificationCompat.Builder(this, CH_BRIDGE)
             .setSmallIcon(NotificationUxHelpers.resolveSmallIcon(this))
             .setContentTitle(if (isDe) "Smart-Home-Bridge aktiv" else "Smart Home Bridge active")
@@ -462,7 +460,7 @@ class HaMqttBridgeService : Service() {
         fun rotateCompanionPin(): JSONObject? = instance?.takeIf { it::companionServer.isInitialized }?.let { it.companionServer.auth.rotatePairingSession(); it.companionServer.pairingSummaryJson() }
         fun fleetUpdaterOrNull(): FleetUpdateOrchestrator? = instance?.takeIf { it::fleetUpdater.isInitialized }?.fleetUpdater
         fun remoteSettingsOrNull(): RemoteSettingsSyncBridge? = instance?.takeIf { it::remoteSettings.isInitialized }?.remoteSettings
-        private const val CH_BRIDGE = "faserf_mqtt_bridge"
+        private const val CH_BRIDGE = de.faserf.notify.android.FaserfNotificationChannelRegistry.CH_SYS_BRIDGE
         private const val NOTIF_ID = 4201
         private const val APP_PACKAGES_CACHE_TTL_MS = 5 * 60_000L
         const val ACTION_SET_BANNER = "de.faserf.launcher.SET_BANNER"

@@ -18,20 +18,23 @@ class LauncherUpdateNotifierGroupingTest {
             ?: File(".")
 
     @Test
-    fun groupKeyMatchesSysUpdatesChannel() {
+    fun groupKeysMatchSysAndFleetUpdatesChannels() {
         assertEquals(FaserfNotificationChannelRegistry.CH_SYS_UPDATES, LauncherUpdateNotifier.GROUP_KEY)
+        assertEquals(FaserfNotificationChannelRegistry.CH_FLEET_UPDATES, LauncherUpdateNotifier.FLEET_GROUP_KEY)
     }
 
     @Test
-    fun allSysUpdatesNotificationsJoinGroupWithExplicitSummaryAndCleanup() {
+    fun allUpdateNotificationsJoinGroupedChannelWithExplicitSummaryAndCleanup() {
         val src = File(repoRoot(), "app/src/main/java/app/flick/tv/updates/LauncherUpdateNotifier.kt")
             .readText(Charsets.UTF_8)
         val notifyCount = Regex("""\bnm\.notify\(""").findAll(src).count()
-        val setGroupCount = Regex("""\.setGroup\(GROUP_KEY\)""").findAll(src).count()
-        val summaryPostCount = Regex("""\bpostUpdatesGroupSummary\(""").findAll(src).count() - 1 // exclude definition
+        val setGroupCount = Regex("""\.setGroup\((GROUP_KEY|FLEET_GROUP_KEY)\)""").findAll(src).count()
+        val summaryPostCount =
+            (Regex("""\bpostUpdatesGroupSummary\(""").findAll(src).count() - 1) +
+                (Regex("""\bpostFleetGroupSummary\(""").findAll(src).count() - 1)
 
         assertEquals("Expected 3 nm.notify calls in LauncherUpdateNotifier", 3, notifyCount)
-        assertEquals("Every update notification must call .setGroup(GROUP_KEY)", notifyCount, setGroupCount)
+        assertEquals("Every update notification must join GROUP_KEY or FLEET_GROUP_KEY", notifyCount, setGroupCount)
         assertEquals("Every notify call must post the non-empty group summary", notifyCount, summaryPostCount)
         assertTrue(
             "Group summary must be posted via Android18StyleBuilder.postGroupSummary",

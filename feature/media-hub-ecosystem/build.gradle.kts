@@ -7,6 +7,7 @@ android {
 
 dependencies {
     api(libs.faserf.common)
+    implementation(libs.faserf.notify.android)
     api(libs.faserf.media.core)
     api(libs.faserf.cinema.protocol.core)
     api(libs.faserf.cast.core)

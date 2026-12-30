@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +64,7 @@ import de.faserf.hamqtt.NotificationMatchMode
 fun NotificationBlockerScreen(
     onBack: () -> Unit,
     onOpenAiHub: (() -> Unit)? = null,
+    onOpenChannels: (() -> Unit)? = null,
     onMessage: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -147,6 +149,17 @@ fun NotificationBlockerScreen(
                         text = stringResource(R.string.notif_blocker_stats, rules.count { it.enabled }, totalBlocked),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color(0xFF94A3B8),
+                    )
+                }
+                if (onOpenChannels != null) {
+                    val configuration = LocalConfiguration.current
+                    val isDe = remember(configuration) {
+                        val locale = configuration.locales.get(0) ?: java.util.Locale.ENGLISH
+                        locale.language.equals("de", ignoreCase = true)
+                    }
+                    AssistChip(
+                        onClick = onOpenChannels,
+                        label = { Text(if (isDe) "Kanäle" else "Channels") },
                     )
                 }
             }
