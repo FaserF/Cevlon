@@ -266,9 +266,11 @@ internal class CinemaPlayerController(
             lastReportedPaused = state.paused; reportPlayState(stopped = false)
             if (state.paused) CinemaWatchNextSyncWorker.triggerNow(context)
         }
+        val isHdr = state.outputDynamicRange != de.faserf.cinema.engine.mpv.DynamicRange.SDR
+        val cacheEndMs = ((state.cacheEndSeconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
         onUpdateMediaSession(uiState.value.title, uiState.value.subtitle, !state.paused, state.buffering, posMs, state.speed.toFloat(), false)
         uiState.update {
-            it.copy(isPaused = state.paused, isBuffering = state.buffering, positionMs = posMs, durationMs = durMs, speed = state.speed, tracks = state.tracks, activeSkip = skip, playbackStats = stats, error = displayErr ?: it.error)
+            it.copy(isPaused = state.paused, isBuffering = state.buffering, positionMs = posMs, durationMs = durMs, speed = state.speed, tracks = state.tracks, activeSkip = skip, playbackStats = stats, cacheEndMs = cacheEndMs, isHdrOutput = isHdr, videoWidth = state.video?.width ?: it.videoWidth, videoHeight = state.video?.height ?: it.videoHeight, error = displayErr ?: it.error)
         }
     }
 
@@ -324,8 +326,10 @@ internal class CinemaPlayerController(
 
     fun applySubtitleLift(osdVisible: Boolean) {
         val basePos = settingsStore.current.subtitlePositionPercent.coerceIn(50, 100)
-        val targetPos = if (osdVisible) (basePos - 14).coerceAtLeast(50) else basePos
-        mpvEngine?.setProperty("sub-pos", targetPos.toString())
+        mpvEngine?.setProperty("sub-pos", (if (osdVisible) (basePos - 14).coerceAtLeast(50) else basePos).toString())
+    }
+    fun applySubtitleLiftFraction(fraction: Double) {
+        if (fraction <= 0.001) applySubtitleLift(false) else mpvEngine?.setSubtitleLift(fraction.coerceIn(0.0, 0.45))
     }
 
     fun stepLiveChannel(delta: Int) { liveOps.nextChannelRequest(delta)?.let(::handleLaunch) }
@@ -349,30 +353,14 @@ internal class CinemaPlayerController(
     fun advanceToNextEpisode() { uiState.value.nextEpisodePrompt?.episode?.let { nextEpisodeCountdownJob?.cancel(); launchEpisode(it) } }
     fun cancelNextEpisode() { nextEpisodeCancelled = true; nextEpisodeCountdownJob?.cancel(); uiState.update { it.copy(nextEpisodePrompt = null) } }
     private fun launchEpisode(ep: MediaItem) { reportPlayState(stopped = true); handleLaunch(CinemaPlayerLaunchRequest(serverId = ep.serverId, itemId = ep.id, title = ep.name)) }
-
-    fun searchRemoteSubtitles(lang: String) {
-        val client = activeClient ?: return; val itemId = activeResolvedItemId ?: return
-        uiState.update { it.copy(isSearchingSubtitles = true) }
-        scope.launch { uiState.update { it.copy(isSearchingSubtitles = false, remoteSubtitles = CinemaPlayerRemoteOps.searchSubtitles(client, itemId, lang)) } }
-    }
-
-    /** Downloads a remote subtitle on the server, re-fetches metadata, fetches sidecar, and live-attaches it. */
+    fun searchRemoteSubtitles(lang: String) { val c = activeClient ?: return; val id = activeResolvedItemId ?: return; uiState.update { it.copy(isSearchingSubtitles = true) }; scope.launch { uiState.update { it.copy(isSearchingSubtitles = false, remoteSubtitles = CinemaPlayerRemoteOps.searchSubtitles(c, id, lang)) } } }
     fun downloadRemoteSubtitle(subtitleId: String) {
-        val client = activeClient ?: return; val itemId = activeResolvedItemId ?: return
-        val sourceId = activeMediaSourceId ?: itemId; val streamUrl = activeStreamUrl ?: return
-        val beforeIndices = knownExternalSubIndices
+        val c = activeClient ?: return; val id = activeResolvedItemId ?: return; val src = activeMediaSourceId ?: id; val url = activeStreamUrl ?: return
+        val before = knownExternalSubIndices
         scope.launch {
             uiState.update { it.copy(remoteSubtitles = emptyList()) }
-            val attached = CinemaSubtitleAndQualityOps.downloadAndAttachRemoteSubtitle(
-                client = client, itemId = itemId, mediaSourceId = sourceId, subtitleId = subtitleId,
-                streamUrl = streamUrl, authHeaders = activeAuthHeaders, beforeExternalIndices = beforeIndices,
-                fetchSidecar = { subUrl, sUrl, hdrs -> sidecarFetcher.fetch(subUrl, sUrl, hdrs) },
-                attachTrack = { localPath, desc -> attachSubtitleTrack(localPath, desc, select = true) },
-            )
-            if (attached != null) {
-                knownExternalSubIndices = knownExternalSubIndices + attached.descriptor.streamIndex
-                FaserfLogger.i(TAG, "Hot-attached downloaded subtitle ${attached.descriptor.title} ($itemId)")
-            }
+            val attached = CinemaSubtitleAndQualityOps.downloadAndAttachRemoteSubtitle(client = c, itemId = id, mediaSourceId = src, subtitleId = subtitleId, streamUrl = url, authHeaders = activeAuthHeaders, beforeExternalIndices = before, fetchSidecar = { su, st, h -> sidecarFetcher.fetch(su, st, h) }) { p, d -> attachSubtitleTrack(p, d, select = true) }
+            if (attached != null) { knownExternalSubIndices += attached.descriptor.streamIndex; FaserfLogger.i(TAG, "Hot-attached subtitle ${attached.descriptor.title} ($id)") }
         }
     }
 
@@ -448,6 +436,7 @@ internal class CinemaPlayerController(
     fun toggleStatsOverlay(enabled: Boolean) { uiState.update { it.copy(statsVisible = enabled) } }
     fun toggleSleepAtEndOfMedia() { uiState.update { it.copy(sleepAtEndOfMedia = !it.sleepAtEndOfMedia, sleepTimerRemainingMin = null) } }
     fun toggleScreenLock(locked: Boolean) { uiState.update { it.copy(screenLocked = locked, isOsdVisible = !locked) } }
+    fun markOsdInteraction() { uiState.update { it.copy(osdInteractionSeq = it.osdInteractionSeq + 1L) } }
     private fun scopeKey(): String? = if (uiState.value.syncScope == SyncOffsetScope.SERIES) activeSeriesId else activeResolvedItemId
     fun applyZoom(percent: Int, preset: CinemaZoomPreset) {
         val c = CinemaPlayerStateLogic.clampZoomPercent(percent)

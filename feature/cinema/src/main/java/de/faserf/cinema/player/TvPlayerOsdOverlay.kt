@@ -61,9 +61,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.layout.onGloballyPositioned
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -91,28 +94,59 @@ fun TvPlayerOsdOverlay(
     state: CinemaPlayerUiState,
     callbacks: CinemaPlayerCallbacks,
 ) {
-    var showDrawer by remember { mutableStateOf(false) }
-    var showSplitTracks by remember { mutableStateOf(false) }
+    val showDrawer = state.tvDrawerOpen
+    val showSplitTracks = state.tvSplitTracksOpen
     var showContentStrip by remember { mutableStateOf(false) }
     var showFileInfo by remember { mutableStateOf(false) }
     var showLinkQr by remember { mutableStateOf(false) }
     var boostActive by remember { mutableStateOf(false) }
     var savedSpeed by remember { mutableStateOf(state.speed) }
+    var rootHeightPx by remember { mutableIntStateOf(1) }
+    var lastTrigger by remember { mutableStateOf("play") }
     val playFocusRequester = remember { FocusRequester() }
+    val subsFocusRequester = remember { FocusRequester() }
+    val settingsFocusRequester = remember { FocusRequester() }
 
     LaunchedEffect(state.isOsdVisible, showDrawer, showSplitTracks) {
         if (state.isOsdVisible && !showDrawer && !showSplitTracks && !state.isInPip) {
-            runCatching { playFocusRequester.requestFocus() }
+            val target = when (lastTrigger) {
+                "subs" -> subsFocusRequester
+                "settings" -> settingsFocusRequester
+                else -> playFocusRequester
+            }
+            runCatching { target.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(
+        state.isOsdVisible,
+        state.isPaused,
+        state.osdInteractionSeq,
+        showDrawer,
+        showSplitTracks,
+        showContentStrip,
+        showFileInfo,
+        showLinkQr,
+        state.scrubPreviewMs != null,
+    ) {
+        if (state.isOsdVisible && !state.isPaused && !showDrawer && !showSplitTracks &&
+            !showContentStrip && !showFileInfo && !showLinkQr && state.scrubPreviewMs == null && !state.isInPip
+        ) {
+            delay(4_000L)
+            callbacks.onHideOsd()
         }
     }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
+            .onGloballyPositioned { rootHeightPx = it.size.height.coerceAtLeast(1) }
             .onPreviewKeyEvent { ev ->
+                if (ev.type == KeyEventType.KeyDown) callbacks.onUserInteract()
                 if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu && !state.isInPip) {
-                    showDrawer = !showDrawer
-                    showSplitTracks = false
+                    lastTrigger = "settings"
+                    callbacks.onSetTvDrawerOpen(!showDrawer)
+                    callbacks.onSetTvSplitTracksOpen(false)
                     return@onPreviewKeyEvent true
                 }
                 val isCenter = ev.key == Key.DirectionCenter || ev.key == Key.Enter
@@ -165,20 +199,9 @@ fun TvPlayerOsdOverlay(
             )
         }
 
-        state.nextEpisodePrompt?.takeIf { !state.isInPip }?.let { nextPrompt ->
-            NextEpisodeBanner(
-                prompt = nextPrompt,
-                onPlayNow = callbacks.onPlayNextEpisodeNow,
-                onCancel = callbacks.onCancelNextEpisode,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 36.dp, bottom = 152.dp),
-            )
-        }
-
         AnimatedVisibility(visible = state.isOsdVisible && !state.isInPip, enter = fadeIn(), exit = fadeOut()) {
             Box(
-                modifier = Modifier.fillMaxSize().background(
-                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.73f), Color.Transparent, Color.Black.copy(alpha = 0.87f))),
-                ),
+                modifier = Modifier.fillMaxSize().background(CinemaControlsScrim.verticalBrush(state.isHdrOutput)),
             ) {
                 val activeLocale = LocalConfiguration.current.locales.get(0) ?: Locale.US
                 val liveClock = remember(state.positionMs / 30_000L, activeLocale) {
@@ -206,7 +229,10 @@ fun TvPlayerOsdOverlay(
                     speedBoostActive = state.speed >= 1.99,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 22.dp),
                     trailingActions = {
-                        IconButton(onClick = { showSplitTracks = !showSplitTracks; showDrawer = false }) {
+                        IconButton(
+                            onClick = { lastTrigger = "subs"; callbacks.onSetTvSplitTracksOpen(!showSplitTracks); callbacks.onSetTvDrawerOpen(false) },
+                            modifier = Modifier.focusRequester(subsFocusRequester),
+                        ) {
                             Icon(Icons.Rounded.Subtitles, "Audio & Subtitles", tint = if (showSplitTracks) MaterialTheme.colorScheme.primary else Color.White)
                         }
                         if (state.chapters.isNotEmpty()) {
@@ -220,13 +246,23 @@ fun TvPlayerOsdOverlay(
                         }
                         IconButton(onClick = callbacks.onStartTogether) { Icon(Icons.Rounded.Groups, "Together Mode", tint = MaterialTheme.colorScheme.primary) }
                         IconButton(onClick = callbacks.onCastCurrent) { Icon(Icons.Rounded.Cast, "Cast / Handoff", tint = Color.White) }
-                        IconButton(onClick = { showDrawer = !showDrawer; showSplitTracks = false }) { Icon(Icons.Rounded.Tune, "Settings", tint = Color.White) }
+                        IconButton(
+                            onClick = { lastTrigger = "settings"; callbacks.onSetTvDrawerOpen(!showDrawer); callbacks.onSetTvSplitTracksOpen(false) },
+                            modifier = Modifier.focusRequester(settingsFocusRequester),
+                        ) { Icon(Icons.Rounded.Tune, "Settings", tint = Color.White) }
                         IconButton(onClick = callbacks.onClose) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
                     },
                 )
 
                 Column(
-                    modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .onGloballyPositioned { coords ->
+                            val frac = coords.size.height.toDouble() / rootHeightPx.toDouble()
+                            callbacks.onControlsHeightChanged(frac.coerceIn(0.0, 0.45))
+                        }
+                        .padding(horizontal = 32.dp, vertical = 24.dp),
                 ) {
                     state.scrubPreviewMs?.let { previewMs ->
                         TrickplayPreviewCard(
@@ -244,6 +280,8 @@ fun TvPlayerOsdOverlay(
                             onSeekByMs = callbacks.onSeekByMs,
                             onScrubPreviewMs = callbacks.onScrubPreviewMs,
                             onSeekToMs = callbacks.onSeekToMs,
+                            cacheEndMs = state.cacheEndMs,
+                            seekStepSeconds = callbacks.seekStepSeconds,
                         )
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(CinemaPlayerStateLogic.formatTimeMs(state.positionMs), color = Color.White, fontSize = 13.sp)
@@ -353,7 +391,7 @@ fun TvPlayerOsdOverlay(
                     onSelectSubtitle = { id -> callbacks.onSelectSubtitle(if (id == "off") null else id.toLongOrNull()) },
                     onAudioOffsetChange = callbacks.onSetAudioOffsetMs,
                     onSubtitleOffsetChange = callbacks.onSetSubtitleOffsetMs,
-                    onDismiss = { showSplitTracks = false },
+                    onDismiss = { callbacks.onSetTvSplitTracksOpen(false) },
                 )
             }
         }
@@ -362,7 +400,7 @@ fun TvPlayerOsdOverlay(
             visible = showDrawer && !state.isInPip,
             state = state,
             callbacks = callbacks,
-            onDismiss = { showDrawer = false },
+            onDismiss = { callbacks.onSetTvDrawerOpen(false) },
         )
         if (showFileInfo && !state.isInPip) {
             CinemaFileInfoDialog(state = state, onDismiss = { showFileInfo = false })
