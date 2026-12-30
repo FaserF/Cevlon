@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.shortshub.ui
 
+import de.faserf.shortshub.R
+import androidx.compose.ui.res.stringResource
 import android.view.KeyEvent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -242,8 +244,8 @@ fun ShortsTvViewerScreen(
             modifier = Modifier.align(Alignment.CenterStart).padding(start = 28.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text("Shorts TV", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            Text("↑ / ↓ Next · Right Actions", color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
+            Text(stringResource(R.string.shorts_tv_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.shorts_tv_controls_hint), color = Color.White.copy(alpha = 0.6f), fontSize = 12.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 ShortFeedFilter.entries.forEach { f ->
                     val active = state.filter == f

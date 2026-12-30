@@ -187,4 +187,12 @@
     <string name="video_lounge_disconnect">Trennen</string>
     <string name="video_play_offline">Offline abspielen</string>
     <string name="video_play_playlist">Alle abspielen</string>
+    <string name="video_section_library">Bibliothek</string>
+    <string name="video_emergency_pwa_label">YouTube Web-Fallback</string>
+    <string name="video_emergency_pwa_banner">Die native Wiedergabe ist mehrfach fehlgeschlagen. Wechsle ohne App-Update zum YouTube Web-Fallback.</string>
+    <string name="video_emergency_pwa_open">Web öffnen</string>
+    <string name="video_dismiss">Schließen</string>
+    <string name="video_passkey_sign_in">Mit Passkey anmelden (Browser)</string>
+    <string name="video_separate_login_label">Getrennte Anmeldung pro Gerät (Empfohlen)</string>
+    <string name="video_free_tier_filter_label">Bezahlte &amp; Mitglieder-Inhalte im Free-Tarif ausblenden</string>
 </resources>

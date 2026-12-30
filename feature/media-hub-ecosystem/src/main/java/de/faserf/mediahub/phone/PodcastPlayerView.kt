@@ -115,7 +115,7 @@ fun PodcastPlayerView(
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     Icon(Icons.Rounded.Shield, null, tint = Color(0xFF22C55E), modifier = Modifier.size(12.dp))
-                    Text("Free-tier safe", color = Color(0xFF86EFAC), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.media_free_tier_safe), color = Color(0xFF86EFAC), fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -124,7 +124,7 @@ fun PodcastPlayerView(
             OutlinedTextField(
                 value = podUrl,
                 onValueChange = { podUrl = it },
-                label = { Text("https://.../feed.xml") },
+                label = { Text(stringResource(R.string.media_podcast_feed_hint)) },
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )

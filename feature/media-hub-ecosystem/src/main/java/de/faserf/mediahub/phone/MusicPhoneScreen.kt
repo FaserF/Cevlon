@@ -270,11 +270,11 @@ fun MusicPhoneScreen(
                 },
                 overflowMenuContent = { dismiss ->
                     if (configStore != null) {
-                        DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Key, null) }, text = { Text("Accounts & Privacy") }, onClick = { dismiss(); closeSidePanels(); showAccountsSheet = true })
+                        DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Key, null) }, text = { Text(stringResource(R.string.media_accounts_privacy)) }, onClick = { dismiss(); closeSidePanels(); showAccountsSheet = true })
                     }
-                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text("Studio & Audio Lab") }, onClick = { dismiss(); closeSidePanels(); showStudioSheet = true })
-                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text("Emergency Spotify Web") }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.SPOTIFY })
-                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text("Emergency YT Music Web") }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.YOUTUBE_MUSIC })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(stringResource(R.string.media_studio_audio_lab)) }, onClick = { dismiss(); closeSidePanels(); showStudioSheet = true })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text(stringResource(R.string.media_emergency_spotify_web)) }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.SPOTIFY })
+                    DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.OpenInBrowser, null) }, text = { Text(stringResource(R.string.media_emergency_ytm_web)) }, onClick = { dismiss(); emergencyPwaService = EmergencyMediaService.YOUTUBE_MUSIC })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.Shuffle, null) }, text = { Text(if (ui.shuffle) "Shuffle: On" else "Shuffle: Off") }, onClick = { dismiss(); controller.toggleShuffle() })
                     DropdownMenuItem(leadingIcon = { Icon(if (ui.repeatMode == "one") Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, null) }, text = { Text("Repeat: ${ui.repeatMode}") }, onClick = { dismiss(); controller.cycleRepeatMode() })
                     DropdownMenuItem(leadingIcon = { Icon(Icons.Rounded.AutoAwesome, null) }, text = { Text(if (ui.amoledBlack) "Look: Classic Dark" else "Look: Immersive") }, onClick = { dismiss(); controller.setAmoledBlack(!ui.amoledBlack) })

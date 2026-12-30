@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.accounts
 
+import de.faserf.mediahub.R
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -365,7 +367,7 @@ fun PhoneConnectedAccountsTab(
                                 )
                             }
                             OutlinedButton(onClick = { manualProvider = if (manualProvider == id) null else id; manualInput = "" }) {
-                                Text("Cookie")
+                                Text(stringResource(R.string.media_cookie_action))
                             }
                         }
                         if (isConnected) {

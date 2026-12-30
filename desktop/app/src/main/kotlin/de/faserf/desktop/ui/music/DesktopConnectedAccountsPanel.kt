@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui.music
 
+import de.faserf.desktop.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,7 +63,7 @@ fun DesktopZeroAccountsBanner(onOpenAccounts: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f).padding(end = 12.dp),
             )
-            Button(onClick = onOpenAccounts) { Text("Open Accounts") }
+            Button(onClick = onOpenAccounts) { Text(tr("desk_ui_open_accounts")) }
         }
     }
 }
@@ -146,8 +147,8 @@ fun DesktopConnectedAccountsPanel(
                     OutlinedButton(onClick = {
                         val hubBase = state.preferences.resolvedMediaHubBaseUrl.trimEnd('/')
                         if (hubBase.isNotBlank()) openSystemBrowser("$hubBase/#media?tab=accounts")
-                    }) { Text("Open Hub") }
-                    OutlinedButton(onClick = { refresh() }) { Text("Sync") }
+                    }) { Text(tr("desk_ui_open_hub")) }
+                    OutlinedButton(onClick = { refresh() }) { Text(tr("desk_ui_sync")) }
                 }
             }
         }
@@ -162,9 +163,9 @@ fun DesktopConnectedAccountsPanel(
                     Text("Enter this code on $prov (${flow.verificationUrl}):", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelMedium)
                     Text(flow.userCode, color = DesktopColors.Accent, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(flow.userCode)) }) { Text("Copy Code") }
-                        Button(onClick = { openSystemBrowser(flow.verificationUrl) }) { Text("Open Browser") }
-                        TextButton(onClick = { activeDevice = null }) { Text("Cancel") }
+                        OutlinedButton(onClick = { clipboard.setText(AnnotatedString(flow.userCode)) }) { Text(tr("desk_ui_copy_code")) }
+                        Button(onClick = { openSystemBrowser(flow.verificationUrl) }) { Text(tr("desk_ui_open_browser")) }
+                        TextButton(onClick = { activeDevice = null }) { Text(tr("desk_ui_cancel")) }
                     }
                 }
             }
@@ -205,7 +206,7 @@ fun DesktopConnectedAccountsPanel(
                                             openSystemBrowser(started.verificationUrl)
                                         } else notice = started.error
                                     }
-                                }) { Text("Device Login") }
+                                }) { Text(tr("desk_ui_device_login")) }
                             }
                             if (id == "spotify" && snap?.spotifyOAuthConfigured == true) {
                                 Button(onClick = {
@@ -213,7 +214,7 @@ fun DesktopConnectedAccountsPanel(
                                         val (ok, urlOrErr) = client.startSpotifyOAuth()
                                         if (ok) openSystemBrowser(urlOrErr) else notice = urlOrErr
                                     }
-                                }) { Text("Spotify OAuth") }
+                                }) { Text(tr("desk_ui_spotify_oauth")) }
                             }
                             if ((id == "youtube" || id == "youtube_music") && snap?.youtubeOAuthConfigured == true) {
                                 Button(onClick = {
@@ -224,7 +225,7 @@ fun DesktopConnectedAccountsPanel(
                                             openSystemBrowser(started.verificationUrl)
                                         } else notice = started.error
                                     }
-                                }) { Text("Device Code") }
+                                }) { Text(tr("desk_ui_device_code")) }
                             }
                             OutlinedButton(onClick = { expanded = if (expanded == id) null else id; draft = "" }) {
                                 Text(if (id == "github") "Token" else "Session Login")
@@ -237,7 +238,7 @@ fun DesktopConnectedAccountsPanel(
                                             refresh()
                                         }
                                     }
-                                }) { Text("Disconnect") }
+                                }) { Text(tr("desk_ui_disconnect")) }
                             }
                         }
                     }
@@ -246,7 +247,7 @@ fun DesktopConnectedAccountsPanel(
                         if (id == "youtube" || id == "youtube_music") {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Checkbox(checked = linkBothYt, onCheckedChange = { linkBothYt = it })
-                                Text("Link both YouTube & YouTube Music together", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+                                Text(tr("desk_ui_link_both_yt"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
                             }
                         }
                         OutlinedTextField(
@@ -269,7 +270,7 @@ fun DesktopConnectedAccountsPanel(
                                     if (res.ok) { expanded = null; draft = "" }
                                     refresh()
                                 }
-                            }) { Text("Verify & Sync") }
+                            }) { Text(tr("desk_ui_verify_sync")) }
                             OutlinedButton(onClick = { openSystemBrowser(openUrl) }) { Text("Open $label") }
                         }
                     }

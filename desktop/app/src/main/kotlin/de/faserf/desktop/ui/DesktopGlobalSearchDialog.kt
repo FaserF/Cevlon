@@ -223,7 +223,7 @@ fun DesktopGlobalSearchDialog(
                 } else if (query.isBlank() && activeScope == SearchScope.ALL) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         if (searchState.zeroQueryApps.isNotEmpty()) {
-                            Text("Suggested", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                            Text(tr("desk_ui_search_suggested"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(searchState.zeroQueryApps, key = { it.id }) { app ->
                                     ProviderPill(app.title, false) { selectItem(app) }
@@ -232,8 +232,8 @@ fun DesktopGlobalSearchDialog(
                         }
                         if (searchState.recentQueries.isNotEmpty()) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Recent searches", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
-                                TextButton(onClick = { personalizer.clearRecentQueries(); searchState = searchState.copy(recentQueries = emptyList()) }) { Text("Clear") }
+                                Text(tr("desk_ui_search_recent"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                                TextButton(onClick = { personalizer.clearRecentQueries(); searchState = searchState.copy(recentQueries = emptyList()) }) { Text(tr("desk_ui_clear")) }
                             }
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 items(searchState.recentQueries, key = { it }) { rq ->
@@ -241,7 +241,7 @@ fun DesktopGlobalSearchDialog(
                                 }
                             }
                         }
-                        Text("Type 1–2 chars for Apps, 3+ for all local & files, 4+ for live/web, or /commands.", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(tr("desk_ui_search_tier_hint"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
                     }
                 } else if (flatItems.isEmpty()) {
                     Text(
@@ -251,7 +251,7 @@ fun DesktopGlobalSearchDialog(
                     )
                 } else {
                     if (searchState.isAppOnlyMode) {
-                        Text("Quick app search · 3+ chars for all categories", color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
+                        Text(tr("desk_ui_search_quick_hint"), color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall)
                     }
                     LazyColumn(modifier = Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         searchState.topHit?.let { top ->

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui.music
 
+import de.faserf.desktop.i18n.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -109,7 +110,7 @@ fun DesktopMusicDeepLinkDialog(
                 ) {
                     CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                     Column {
-                        Text("Resolving link…", color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+                        Text(tr("desk_ui_resolving_link"), color = DesktopColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
                         Text(rawUrl, color = DesktopColors.TextMuted, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -170,7 +171,7 @@ fun DesktopMusicDeepLinkDialog(
                     },
                 ) {
                     Icon(Icons.Rounded.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text("Join Hybrid Jam & Together Room", modifier = Modifier.padding(start = 8.dp), maxLines = 1)
+                    Text(tr("desk_ui_join_together_jam"), modifier = Modifier.padding(start = 8.dp), maxLines = 1)
                 }
                 OutlinedButton(
                     modifier = Modifier.fillMaxWidth(),
@@ -179,7 +180,7 @@ fun DesktopMusicDeepLinkDialog(
                         onOpenTogether()
                     },
                 ) {
-                    Text("Open Together Panel")
+                    Text(tr("desk_ui_open_together_panel"))
                 }
             } else {
                 Button(
@@ -216,7 +217,7 @@ fun DesktopMusicDeepLinkDialog(
                         },
                     ) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Text("Queue", modifier = Modifier.padding(start = 4.dp), maxLines = 1)
+                        Text(tr("desk_ui_queue"), modifier = Modifier.padding(start = 4.dp), maxLines = 1)
                     }
                 }
             }

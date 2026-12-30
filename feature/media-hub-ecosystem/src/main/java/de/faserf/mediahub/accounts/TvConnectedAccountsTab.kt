@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.accounts
 
+import de.faserf.mediahub.R
+import androidx.compose.ui.res.stringResource
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import androidx.compose.foundation.Image
@@ -74,7 +76,7 @@ fun TvZeroAccountsBanner(
                 fontSize = 14.sp,
                 modifier = Modifier.weight(1f).padding(end = 16.dp),
             )
-            Button(onClick = onOpenAccounts) { Text("Open Accounts") }
+            Button(onClick = onOpenAccounts) { Text(stringResource(R.string.media_open_accounts)) }
         }
     }
 }
@@ -175,9 +177,9 @@ fun TvConnectedAccountsTab(
                     Text(code, fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Text("Scan with your phone or open:\n$url", fontSize = 14.sp)
-                Text("Waiting automatically for confirmation…", fontSize = 12.sp)
+                Text(stringResource(R.string.media_waiting_confirmation), fontSize = 12.sp)
                 OutlinedButton(onClick = { qrOverlay = null; pollingProvider = null; activeDevice = null }) {
-                    Text("Back")
+                    Text(stringResource(R.string.media_back))
                 }
             }
         }
@@ -213,9 +215,9 @@ fun TvConnectedAccountsTab(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (snap?.authenticated == false) {
-                        Button(onClick = onOpenQrLogin) { Text("Sign in with HA (QR)") }
+                        Button(onClick = onOpenQrLogin) { Text(stringResource(R.string.media_sign_in_ha_qr)) }
                     }
-                    OutlinedButton(onClick = { refresh() }) { Text("Refresh") }
+                    OutlinedButton(onClick = { refresh() }) { Text(stringResource(R.string.media_refresh)) }
                 }
             }
         }
@@ -276,7 +278,7 @@ fun TvConnectedAccountsTab(
                                         notice = started.error.ifBlank { "GitHub Device Login unavailable." }
                                     }
                                 }
-                            }) { Text("Device Code + QR") }
+                            }) { Text(stringResource(R.string.media_device_code_qr)) }
                         } else {
                             if ((id == "youtube" || id == "youtube_music") && snap?.youtubeOAuthConfigured == true) {
                                 Button(onClick = {
@@ -293,7 +295,7 @@ fun TvConnectedAccountsTab(
                                             notice = started.error.ifBlank { "Google Device Login unavailable." }
                                         }
                                     }
-                                }) { Text("Device Code") }
+                                }) { Text(stringResource(R.string.media_device_code)) }
                             }
                             Button(onClick = {
                                 val hubPub = snap?.hubPublicUrl?.ifBlank { configStore.current.mediaHubPublicUrl.ifBlank { configStore.current.mediaHubUrl } }.orEmpty()
@@ -304,7 +306,7 @@ fun TvConnectedAccountsTab(
                                 } else {
                                     notice = "Hub URL not configured on TV."
                                 }
-                            }) { Text("Link via Phone QR") }
+                            }) { Text(stringResource(R.string.media_link_phone_qr)) }
                         }
                         if (st?.connected == true) {
                             OutlinedButton(onClick = {
@@ -314,7 +316,7 @@ fun TvConnectedAccountsTab(
                                         refresh()
                                     }
                                 }
-                            }) { Text("Disconnect") }
+                            }) { Text(stringResource(R.string.media_disconnect)) }
                         }
                     }
                 }

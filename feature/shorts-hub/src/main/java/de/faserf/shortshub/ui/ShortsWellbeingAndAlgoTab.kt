@@ -57,7 +57,7 @@ fun ShortsWellbeingAndAlgoTab(
         Text(stringResource(R.string.shorts_wellbeing_title), style = MaterialTheme.typography.headlineSmall, color = Color.White, fontWeight = FontWeight.Bold)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Today: ${state.usage.watchedSecToday / 60}m ${state.usage.watchedSecToday % 60}s · ${state.usage.itemsWatchedToday} shorts", color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
-            TextButton(onClick = onOpenCentralWellbeing) { Text("All Wellbeing Settings") }
+            TextButton(onClick = onOpenCentralWellbeing) { Text(stringResource(R.string.shorts_all_wellbeing_settings)) }
         }
 
         // 1-Tap Presets
@@ -115,7 +115,7 @@ fun ShortsWellbeingAndAlgoTab(
             ToggleRow(stringResource(R.string.shorts_anon_youtube), state.settings.anonymousYouTubeMode) {
                 controller.updateSettings { s -> s.copy(anonymousYouTubeMode = it) }
             }
-            Text("Mix Ratio Presets", color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
+            Text(stringResource(R.string.shorts_mix_ratio_presets), color = Color.White.copy(alpha = 0.75f), fontSize = 12.sp)
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FilterChip(
                     selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 60,
@@ -125,12 +125,12 @@ fun ShortsWellbeingAndAlgoTab(
                 FilterChip(
                     selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 100,
                     onClick = { controller.updateFeedConfig { it.copy(mixWeights = mapOf(ShortProvider.YOUTUBE to 100, ShortProvider.INSTAGRAM to 0, ShortProvider.TIKTOK to 0)) } },
-                    label = { Text("YT 100%") },
+                    label = { Text(stringResource(R.string.shorts_mix_yt_100)) },
                 )
                 FilterChip(
                     selected = state.feedConfig.weightFor(ShortProvider.YOUTUBE) == 34,
                     onClick = { controller.updateFeedConfig { it.copy(mixWeights = mapOf(ShortProvider.YOUTUBE to 34, ShortProvider.INSTAGRAM to 33, ShortProvider.TIKTOK to 33)) } },
-                    label = { Text("Equal") },
+                    label = { Text(stringResource(R.string.shorts_mix_equal)) },
                 )
             }
             ShortProvider.entries.forEach { prov ->
@@ -147,7 +147,7 @@ fun ShortsWellbeingAndAlgoTab(
                             Text(prov.displayName, color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(st?.statusMessage.orEmpty(), color = Color.White.copy(alpha = 0.65f), fontSize = 11.sp)
                         }
-                        TextButton(onClick = { controller.openEmergencyPwa(pwaService) }) { Text("Web PWA") }
+                        TextButton(onClick = { controller.openEmergencyPwa(pwaService) }) { Text(stringResource(R.string.shorts_web_pwa)) }
                         if (prov != ShortProvider.YOUTUBE) {
                             if (st?.authenticated == true) {
                                 TextButton(onClick = { controller.logoutProvider(prov) }) { Text(stringResource(R.string.shorts_logout)) }

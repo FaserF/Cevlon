@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
+import de.faserf.mediahub.R
+import androidx.compose.ui.res.stringResource
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -91,7 +93,7 @@ fun CreatePlaylistDialog(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("New Playlist", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.media_new_playlist), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 IconButton(onClick = onDismiss) { Icon(Icons.Rounded.Close, "Close", tint = Color.White) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,20 +108,20 @@ fun CreatePlaylistDialog(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Playlist name") },
+                label = { Text(stringResource(R.string.media_playlist_name)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Description (optional)") },
+                label = { Text(stringResource(R.string.media_description_optional)) },
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 OutlinedButton(onClick = onDismiss, modifier = Modifier.padding(end = 8.dp)) {
-                    Text("Cancel")
+                    Text(stringResource(R.string.media_cancel))
                 }
                 Button(
                     enabled = name.trim().isNotEmpty(),
@@ -128,7 +130,7 @@ fun CreatePlaylistDialog(
                         onDismiss()
                     },
                 ) {
-                    Text("Create")
+                    Text(stringResource(R.string.media_create))
                 }
             }
         }
@@ -163,7 +165,7 @@ fun AddToPlaylistSheet(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Add to Playlist", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.media_add_to_playlist), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(
                         "${track.title} · ${track.artist}",
                         color = Color.White.copy(alpha = 0.7f),
@@ -182,7 +184,7 @@ fun AddToPlaylistSheet(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Rounded.Add, null, modifier = Modifier.size(18.dp))
-                Text("  Create New Playlist")
+                Text(stringResource(R.string.media_create_new_playlist))
             }
             if (playlists.isEmpty()) {
                 Text(

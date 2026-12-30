@@ -138,7 +138,8 @@ internal fun WallpaperPickerSheet(
 
             // Cevlon Signature built-in wallpapers
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Cevlon Signature", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
+                Text("Cevlon Signature", // i18n-ignore
+ fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = scheme.onSurface)
                 Text(
                     "OLED-dark architectural glass set for TV, Phone Home & Lockscreen",
                     fontSize = 12.sp,

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.accounts
 
+import de.faserf.mediahub.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -95,7 +97,7 @@ fun PrivacyAndTierControlsCard(
                     },
                 ) {
                     Icon(Icons.Rounded.Refresh, contentDescription = null)
-                    Text(" Re-check")
+                    Text(stringResource(R.string.media_recheck_tier))
                 }
             }
             Row(
@@ -104,7 +106,7 @@ fun PrivacyAndTierControlsCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Hide & skip paid content on Free accounts", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.media_free_tier_hide_paid), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         "Audiobooks, gated podcasts, members-only, paid movies, Connect receiver.",
                         style = MaterialTheme.typography.labelSmall,
@@ -124,7 +126,7 @@ fun PrivacyAndTierControlsCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Incognito mode", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.media_incognito_mode), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         "Halts local & remote history, watchtime pings, and scrobbling.",
                         style = MaterialTheme.typography.labelSmall,
@@ -144,7 +146,7 @@ fun PrivacyAndTierControlsCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Share session with Hub / other devices", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.media_share_session_hub), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         "Optional. Sharing raw cookies across different IPs may trigger provider re-auth.",
                         style = MaterialTheme.typography.labelSmall,
@@ -175,7 +177,7 @@ fun PrivacyAndTierControlsCard(
                 }
             }
             OutlinedButton(onClick = onReloginSeparately, modifier = Modifier.fillMaxWidth()) {
-                Text("Re-authenticate separately on this device")
+                Text(stringResource(R.string.media_reauth_separately))
             }
         }
     }

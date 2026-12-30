@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop.ui
 
+import de.faserf.desktop.i18n.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,7 @@ fun DesktopWellbeingSettingsPanel(controller: DesktopAppController) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Column {
-                    Text("Eye Care & Wellbeing", fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
+                    Text(tr("desk_ui_eyecare_title"), fontWeight = FontWeight.SemiBold, color = DesktopColors.TextPrimary)
                     Text(
                         "${backend.detail} · Today: ${totalMin}m",
                         style = MaterialTheme.typography.bodySmall,
@@ -52,7 +53,7 @@ fun DesktopWellbeingSettingsPanel(controller: DesktopAppController) {
                     )
                 }
                 if (!enabled) {
-                    Button(onClick = { wb.applyPreset("calm_defaults") }) { Text("Enable Calm Defaults") }
+                    Button(onClick = { wb.applyPreset("calm_defaults") }) { Text(tr("desk_ui_enable_calm_defaults")) }
                 } else {
                     OutlinedButton(onClick = { wb.toggleCinemaPause(!cinemaPaused, 120) }) {
                         Text(if (cinemaPaused) "End Cinema Pause" else "2h Cinema Pause")
@@ -90,11 +91,11 @@ fun DesktopWellbeingSettingsPanel(controller: DesktopAppController) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (backend.supportsOsNightLight) {
                     OutlinedButton(onClick = { wb.eyeCareDriver.openWindowsNightLightSettings() }) {
-                        Text("OS Night Light Settings")
+                        Text(tr("desk_ui_os_night_light"))
                     }
                 }
                 OutlinedButton(onClick = { wb.resetAnalytics() }) {
-                    Text("Reset 30d Stats")
+                    Text(tr("desk_ui_reset_30d_stats"))
                 }
             }
         }

@@ -329,7 +329,7 @@ internal fun CinemaPlayerSettingsDrawer(
                             Text(stringResource(R.string.cinema_open_externally), color = cs.primary, fontSize = 11.sp)
                         }
                         androidx.compose.material3.TextButton(onClick = onDismiss) {
-                            Text("Close", color = cs.onSurfaceVariant, fontSize = 12.sp)
+                            Text(stringResource(R.string.cinema_close), color = cs.onSurfaceVariant, fontSize = 12.sp)
                         }
                     }
                 }

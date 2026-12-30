@@ -30,4 +30,12 @@
     <string name="shorts_onboarding_skip">Skip</string>
     <string name="shorts_onboarding_start">Start feed</string>
     <string name="shorts_close_app">Close Shorts</string>
+    <string name="shorts_tv_title">Shorts TV</string>
+    <string name="shorts_tv_controls_hint">↑ / ↓ Next · Right Actions</string>
+    <string name="shorts_emergency_web">Emergency Web</string>
+    <string name="shorts_all_wellbeing_settings">All Wellbeing Settings</string>
+    <string name="shorts_mix_ratio_presets">Mix Ratio Presets</string>
+    <string name="shorts_mix_yt_100">YT 100%</string>
+    <string name="shorts_mix_equal">Equal</string>
+    <string name="shorts_web_pwa">Web PWA</string>
 </resources>

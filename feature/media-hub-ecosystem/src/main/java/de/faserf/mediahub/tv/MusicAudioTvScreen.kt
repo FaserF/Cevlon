@@ -334,7 +334,7 @@ fun MusicAudioTvScreen(
                                             Modifier.fillMaxWidth().background(Color(0xCC451A03), RoundedCornerShape(14.dp)).padding(horizontal = 16.dp, vertical = 10.dp),
                                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
                                         ) {
-                                            Text("Native stream hiccup? Open Emergency Web Player with your saved login.", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                            Text(stringResource(R.string.media_tv_emergency_web_hint), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                 ActionChip("Open Web", selected = true) {
                                                     emergencyPwaService = if (ui.activeProviderFilter == MusicProviderFilter.SPOTIFY) EmergencyMediaService.SPOTIFY else EmergencyMediaService.YOUTUBE_MUSIC

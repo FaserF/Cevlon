@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.mediahub.phone
 
+import de.faserf.mediahub.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -85,7 +87,7 @@ fun EmergencyPwaSuggestionBanner(
         ) {
             Icon(Icons.Rounded.WarningAmber, null, tint = Color(0xFFFBBF24), modifier = Modifier.size(20.dp))
             Column(Modifier.weight(1f)) {
-                Text("Native stream hiccup?", color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.media_native_hiccup_title), color = Color.White, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                 Text(
                     "Switch to ${target.displayName} fallback with your saved login.",
                     color = Color.White.copy(alpha = 0.78f),
@@ -95,7 +97,7 @@ fun EmergencyPwaSuggestionBanner(
             }
             Button(onClick = { onOpenPwa(target) }, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)) {
                 Icon(Icons.Rounded.OpenInBrowser, null, modifier = Modifier.size(14.dp))
-                Text("  Open Web", fontSize = 11.sp)
+                Text(stringResource(R.string.media_open_web_action), fontSize = 11.sp)
             }
             IconButton(onClick = onDismiss, modifier = Modifier.size(28.dp)) {
                 Icon(Icons.Rounded.Close, "Dismiss", tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(16.dp))
@@ -115,7 +117,7 @@ fun SpeedDialGrid(
     if (picks.isEmpty()) return
     val ctx = LocalContext.current
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Speed Dial", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.media_speed_dial), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         picks.chunked(2).forEach { pair ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { track ->
@@ -310,7 +312,7 @@ fun PhoneSearchSection(
         }
         if (results.isEmpty() && error.isBlank()) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text("Type to search Spotify, YT Music & offline library", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                Text(stringResource(R.string.media_search_music_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
             }
         } else {
             LazyColumn(

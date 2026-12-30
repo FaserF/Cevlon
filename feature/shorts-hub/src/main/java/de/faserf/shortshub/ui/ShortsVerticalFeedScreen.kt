@@ -403,7 +403,7 @@ fun ShortsVerticalFeedScreen(
                     ShortProvider.TIKTOK -> EmergencyMediaService.TIKTOK_FEED
                     ShortProvider.YOUTUBE, null -> EmergencyMediaService.YOUTUBE_SHORTS
                 }
-                FilterChip(selected = false, onClick = { controller.openEmergencyPwa(pwaSvc) }, label = { Text("Emergency Web") })
+                FilterChip(selected = false, onClick = { controller.openEmergencyPwa(pwaSvc) }, label = { Text(stringResource(R.string.shorts_emergency_web)) })
             }
         }
 
