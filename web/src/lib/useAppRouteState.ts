@@ -67,6 +67,7 @@ export function useAppRouteState(
 
   useEffect(() => {
     if (typeof window === "undefined" || window.location.hash.includes("tgWebAppData=")) return;
+    if (route === "scrum" && /^#\/?scrum\/[A-Za-z0-9_-]+/i.test(window.location.hash)) return;
     const nextHash = formatRouteHash(route, mediaTab);
     if (nextHash !== window.location.hash) {
       window.history.replaceState(null, "", `${window.location.pathname}${window.location.search}${nextHash}`);

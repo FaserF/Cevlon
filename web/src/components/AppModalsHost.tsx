@@ -104,7 +104,7 @@ export function AppModalsHost(p: AppModalsHostProps) {
       <UpdateNotificationBanner
         currentVersion={p.currentVersion}
         isMediaPlaying={p.isPlaying}
-        onOpenUpdates={() => p.setRoute("settings")}
+        onOpenUpdates={() => p.setRoute("updates")}
       />
     </>
   );

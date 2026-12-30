@@ -90,6 +90,9 @@ const MEDIA_TABS: ReadonlySet<string> = new Set([
   "radio",
   "accounts",
   "vault",
+  "samples",
+  "podcasts",
+  "tv_studio",
 ]);
 
 function parseProtocolOrHashDeepLink(rawHash: string, params: URLSearchParams): {

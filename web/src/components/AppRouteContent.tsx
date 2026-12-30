@@ -120,7 +120,7 @@ export function AppRouteContent(p: AppRouteContentProps) {
             onInitialPromptConsumed={p.onClearHermesPrompt}
           />
         )}
-        {p.route === "comms" && <CommsView health={p.mergedHealth} onHandoff={p.openHandoffPicker} />}
+        {(p.route === "comms" || p.route === "notifications") && <CommsView health={p.mergedHealth} onHandoff={p.openHandoffPicker} />}
         {p.route === "tv_studio" && <TvStudioView />}
         {p.route === "about" && <AboutView onNavigate={p.setRoute} />}
         {(p.route === "settings" || p.route === "plugins") && (
@@ -136,8 +136,20 @@ export function AppRouteContent(p: AppRouteContentProps) {
             onPresetChange={(preset) => void p.handlePresetChange(preset)}
             onHideUnavailableChange={p.handleHideUnavailableChange}
             onOpenSetupWizard={p.openWizard}
-            initialPillar={p.route === "plugins" ? "plugins_updates" : (p.initialSettingsPillar ?? "general")}
-            initialHubTab={p.route === "plugins" ? "installed" : (p.initialHubTab ?? "updates")}
+            initialPillar={
+              p.route === "plugins" || p.initialPluginSlug || p.initialInstallRepoUrl
+                ? "plugins_updates"
+                : (p.initialSettingsPillar ?? "general")
+            }
+            initialHubTab={
+              p.initialInstallRepoUrl
+                ? "marketplace"
+                : p.route === "plugins" || p.initialPluginSlug
+                  ? "installed"
+                  : (p.initialHubTab ?? "updates")
+            }
+            initialPluginSlug={p.initialPluginSlug}
+            initialInstallRepoUrl={p.initialInstallRepoUrl}
           />
         )}
       </Suspense>

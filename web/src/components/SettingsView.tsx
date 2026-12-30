@@ -106,6 +106,8 @@ export function SettingsView({
   onOpenSetupWizard,
   initialPillar = "general",
   initialHubTab = "updates",
+  initialPluginSlug = null,
+  initialInstallRepoUrl = null,
 }: {
   health: HubHealth | null;
   featureOverrides?: Record<string, boolean>;
@@ -120,6 +122,8 @@ export function SettingsView({
   onOpenSetupWizard?: () => void;
   initialPillar?: UnifiedSettingsGroupId;
   initialHubTab?: PluginsHubTab;
+  initialPluginSlug?: string | null;
+  initialInstallRepoUrl?: string | null;
 }) {
   const { mode, setMode, t } = useI18n();
   const [theme, setTheme] = useState<ThemeMode>(readStoredTheme);
@@ -432,7 +436,12 @@ export function SettingsView({
             <MediaHubSettingsSection />
           </section>
 
-          <section id="settings-pillar-plugins_updates" className="space-y-4 scroll-mt-4">
+          <section
+            id="settings-pillar-plugins_updates"
+            className="space-y-4 scroll-mt-4"
+            data-initial-plugin-slug={initialPluginSlug ?? undefined}
+            data-initial-install-repo={initialInstallRepoUrl ?? undefined}
+          >
             <h2 className="flex items-center gap-2 px-4 text-[0.8125rem] font-medium tracking-wide text-[var(--faserf-accent)]">
               <Puzzle className="h-4 w-4 text-[var(--faserf-accent)]" aria-hidden="true" /> Plugins &amp; Updates
             </h2>

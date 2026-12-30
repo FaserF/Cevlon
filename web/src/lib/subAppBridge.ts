@@ -34,8 +34,9 @@ export interface SubAppPublicConfig {
 const rawCatalog = catalogJson as { apps: SubAppSpec[]; pluginSubApps: SubAppSpec[] };
 export const ALL_SUBAPPS: readonly SubAppSpec[] = [...rawCatalog.apps, ...rawCatalog.pluginSubApps];
 
-const MEDIA_TABS = new Set<string>([
-  "discover", "cinema", "video", "streaming", "live_offline", "search", "library", "radio", "vault",
+export const SHARED_MEDIA_TABS: ReadonlySet<string> = new Set<string>([
+  "discover", "cinema", "video", "streaming", "live_offline", "search", "library",
+  "radio", "accounts", "vault", "samples", "podcasts", "tv_studio",
 ]);
 
 export function findSubAppById(id?: string | null): SubAppSpec | null {
@@ -52,7 +53,7 @@ export function findSubAppBySlug(slug?: string | null): SubAppSpec | null {
 
 export function mapSubAppMediaTab(spec: SubAppSpec): MediaSuiteTab | null {
   if (spec.webRoute !== "media") return null;
-  return spec.webTab && MEDIA_TABS.has(spec.webTab) ? (spec.webTab as MediaSuiteTab) : "discover";
+  return spec.webTab && SHARED_MEDIA_TABS.has(spec.webTab) ? (spec.webTab as MediaSuiteTab) : "discover";
 }
 
 export function resolveSubAppContext(options?: {
