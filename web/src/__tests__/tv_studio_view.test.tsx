@@ -51,4 +51,22 @@ describe("TvStudioView resilience & a11y", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "TV Screenshot" })).toBeNull());
   });
+
+  it("pins a new app via the Add Pinned App input and clears the field", async () => {
+    mockFetchDevices.mockResolvedValue({ devices: [{ device_id: "tv-1", name: "Living Room TV" }] });
+    mockFetchDeviceState.mockResolvedValue({ online: true, channels: [], pinned_apps: [] });
+
+    render(<TvStudioView initialDeviceId="tv-1" />);
+    const input = await screen.findByLabelText("Add pinned app name") as HTMLInputElement;
+    const pinBtn = screen.getByRole("button", { name: "Pin" }) as HTMLButtonElement;
+    expect(pinBtn.disabled).toBe(true);
+
+    fireEvent.change(input, { target: { value: "Jellyfin" } });
+    expect(pinBtn.disabled).toBe(false);
+    fireEvent.click(pinBtn);
+
+    expect(await screen.findByText("Jellyfin")).toBeTruthy();
+    expect(input.value).toBe("");
+    expect(pinBtn.disabled).toBe(true);
+  });
 });

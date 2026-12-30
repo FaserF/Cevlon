@@ -322,6 +322,7 @@ export function MediaView({
                 value={roomName}
                 onChange={(e) => setRoomName(e.target.value)}
                 placeholder={t("media.room_name_placeholder")}
+                aria-label={t("media.room_name_placeholder")}
                 className="flex-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)]/70 px-4 py-2 text-xs text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)]"
               />
               <button type="submit" className="inline-flex items-center gap-1 rounded-full bg-info px-4 py-2 text-xs font-semibold text-on-info transition hover:bg-info/90">
@@ -335,6 +336,7 @@ export function MediaView({
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value)}
                 placeholder={t("media.room_code_placeholder")}
+                aria-label={t("media.room_code_placeholder")}
                 className="flex-1 rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-bg)]/70 px-4 py-2 font-mono text-xs uppercase text-[var(--faserf-text)] placeholder-[var(--faserf-text-subtle)]"
               />
               <button type="button" onClick={() => void handleJoinRoom(joinCode)} className="rounded-full border border-[var(--faserf-glass-border)] bg-[var(--faserf-glass-surface-2)] px-4 py-2 text-xs font-medium text-[var(--faserf-text)] hover:bg-[var(--faserf-glass-surface-3)]">
