@@ -40,7 +40,7 @@ export function VideoGridCard({
   const title = getDisplayVideoTitle(item, settings);
   const thumb = getDisplayVideoThumbnail(item, settings);
   const thumbnailButton = (
-    <button type="button" onClick={() => onOpen(item)} className="relative aspect-video w-full overflow-hidden bg-surface-2 text-left">
+    <button type="button" onClick={() => onOpen(item)} aria-label={`Play ${title}`} className="relative aspect-video w-full overflow-hidden bg-surface-2 text-left">
       {thumb && <img src={thumb} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />}
       <span className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[10px] text-white">
         {item.is_live ? "LIVE" : item.is_short ? "SHORT" : formatDurationSec(item.duration_ms / 1000)}
