@@ -29,4 +29,15 @@
     <string name="int_pwa_back">Zurück</string>
     <string name="int_pwa_reload">Neu laden</string>
     <string name="int_pwa_open_browser">Im Browser öffnen</string>
+    <string name="int_paperless_configure_first">Bitte zuerst Paperless-ngx in den Launcher-Einstellungen konfigurieren</string>
+    <string name="int_paperless_uploading_count">%1$d Datei(en) werden zu Paperless-ngx hochgeladen…</string>
+    <string name="int_va_launched">%1$s gestartet</string>
+    <string name="int_va_launch_failed">Start fehlgeschlagen: %1$s</string>
+    <string name="int_va_action_failed">Aktion fehlgeschlagen: %1$s</string>
+    <string name="int_va_clipboard_empty">Zwischenablage ist leer</string>
+    <string name="int_va_clipboard_sent">An Virtual Android gesendet</string>
+    <string name="int_va_clipboard_failed">Zwischenablage fehlgeschlagen: %1$s</string>
+    <string name="int_va_remote_clipboard_empty">Entfernte Zwischenablage ist leer</string>
+    <string name="int_va_copied_from">Von Virtual Android kopiert</string>
+    <string name="int_va_fetch_failed">Abruf fehlgeschlagen: %1$s</string>
 </resources>

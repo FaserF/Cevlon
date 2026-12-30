@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.FaserfLogger
 import de.faserf.ecosystem.http.FaserfHttpPool
+import de.faserf.feature.integrations.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -41,11 +42,11 @@ class PaperlessShareActivity : ComponentActivity() {
         val cfg = EcosystemConfigStore.get(this).current
         val client = PaperlessClient({ cfg.paperlessUrl }, { cfg.paperlessToken })
         if (!client.isConfigured()) {
-            Toast.makeText(this, "Configure Paperless-ngx in Launcher Settings first", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, getString(R.string.int_paperless_configure_first), Toast.LENGTH_LONG).show()
             finish()
             return
         }
-        Toast.makeText(this, "Uploading ${uris.size} file(s) to Paperless-ngx…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, getString(R.string.int_paperless_uploading_count, uris.size), Toast.LENGTH_SHORT).show()
         lifecycleScope.launch(Dispatchers.IO) {
             var ok = 0
             uris.forEach { uri ->

@@ -305,10 +305,10 @@ fun VirtualAndroidScreen(
                 scope.launch {
                     client.launchApp(app.packageName)
                         .onSuccess {
-                            Toast.makeText(context, "Launched ${app.label}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, context.getString(R.string.int_va_launched, app.label), Toast.LENGTH_SHORT).show()
                             refreshMetadata()
                         }
-                        .onFailure { Toast.makeText(context, "Launch failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(context, context.getString(R.string.int_va_launch_failed, it.message ?: ""), Toast.LENGTH_SHORT).show() }
                 }
             },
         )
@@ -337,19 +337,19 @@ fun VirtualAndroidScreen(
             onAction = { action ->
                 scope.launch {
                     client.sendAction(action)
-                        .onFailure { Toast.makeText(context, "Action failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(context, context.getString(R.string.int_va_action_failed, it.message ?: ""), Toast.LENGTH_SHORT).show() }
                 }
             },
             onPushClipboard = {
                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                 val text = cm?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
                 if (text.isBlank()) {
-                    Toast.makeText(context, "Clipboard is empty", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, context.getString(R.string.int_va_clipboard_empty), Toast.LENGTH_SHORT).show()
                 } else {
                     scope.launch {
                         client.setClipboard(text)
-                            .onSuccess { Toast.makeText(context, "Sent to Virtual Android", Toast.LENGTH_SHORT).show() }
-                            .onFailure { Toast.makeText(context, "Clipboard failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                            .onSuccess { Toast.makeText(context, context.getString(R.string.int_va_clipboard_sent), Toast.LENGTH_SHORT).show() }
+                            .onFailure { Toast.makeText(context, context.getString(R.string.int_va_clipboard_failed, it.message ?: ""), Toast.LENGTH_SHORT).show() }
                     }
                 }
             },
@@ -358,14 +358,14 @@ fun VirtualAndroidScreen(
                     client.getClipboard()
                         .onSuccess { remote ->
                             if (remote.isBlank()) {
-                                Toast.makeText(context, "Remote clipboard is empty", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.int_va_remote_clipboard_empty), Toast.LENGTH_SHORT).show()
                             } else {
                                 val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                                 cm?.setPrimaryClip(ClipData.newPlainText("Virtual Android", remote))
-                                Toast.makeText(context, "Copied from Virtual Android", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, context.getString(R.string.int_va_copied_from), Toast.LENGTH_SHORT).show()
                             }
                         }
-                        .onFailure { Toast.makeText(context, "Fetch failed: ${it.message}", Toast.LENGTH_SHORT).show() }
+                        .onFailure { Toast.makeText(context, context.getString(R.string.int_va_fetch_failed, it.message ?: ""), Toast.LENGTH_SHORT).show() }
                 }
             },
         )
