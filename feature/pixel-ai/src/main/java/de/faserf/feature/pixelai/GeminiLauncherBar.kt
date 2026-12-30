@@ -63,21 +63,26 @@ fun GeminiLauncherBar(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         )
-        IconButton(onClick = { GeminiAppBridge.launch(context, GeminiLaunchAction.VOICE) }) {
+        val launchAction: (GeminiLaunchAction) -> Unit = { action ->
+            if (!GeminiAppBridge.launch(context, action)) {
+                android.widget.Toast.makeText(context, context.getString(R.string.pai_search_hint), android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+        IconButton(onClick = { launchAction(GeminiLaunchAction.VOICE) }) {
             Icon(
                 Icons.Rounded.Mic,
                 contentDescription = stringResource(R.string.pai_gemini_voice),
                 tint = MaterialTheme.colorScheme.onSurface,
             )
         }
-        IconButton(onClick = { GeminiAppBridge.launch(context, GeminiLaunchAction.LIVE) }) {
+        IconButton(onClick = { launchAction(GeminiLaunchAction.LIVE) }) {
             Icon(
                 Icons.Rounded.GraphicEq,
                 contentDescription = stringResource(R.string.pai_gemini_live),
                 tint = MaterialTheme.colorScheme.primary,
             )
         }
-        IconButton(onClick = { GeminiAppBridge.launch(context, GeminiLaunchAction.CAMERA_LENS) }) {
+        IconButton(onClick = { launchAction(GeminiLaunchAction.CAMERA_LENS) }) {
             Icon(
                 Icons.Rounded.CameraAlt,
                 contentDescription = stringResource(R.string.pai_gemini_camera),

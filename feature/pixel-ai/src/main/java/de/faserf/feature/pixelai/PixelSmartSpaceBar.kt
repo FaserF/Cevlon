@@ -75,11 +75,13 @@ fun PixelSmartSpaceBar(
         )
     }
 
-    LaunchedEffect(headline, contextLines) {
+    LaunchedEffect(headline, contextLines, engine) {
         if (contextLines.isNotEmpty()) {
             val res = engine.summarize(AiSummaryRequest(headline, contextLines))
             summary = res.text
             tier = res.tier
+        } else {
+            summary = ""
         }
     }
 

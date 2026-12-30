@@ -134,7 +134,9 @@ fun ShortsTvViewerScreen(
                 autoLoop = !state.policy.disableAutoLoop,
                 playCurrent = !isPaused,
                 muted = muted,
-                onRewatch = {},
+                onRewatch = { item ->
+                    controller.recordSignal(item, de.faserf.shorts.ShortSignalAction.REWATCH)
+                },
             )
         }
     }

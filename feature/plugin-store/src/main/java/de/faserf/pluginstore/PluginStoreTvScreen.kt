@@ -329,7 +329,7 @@ fun PluginStoreTvScreen(
                                 TvRemotePackageCard(pkg, pkg.repo.htmlUrl, onRequestInstallRemote)
                             }
                             items(state.installedThirdPartyPlugins, key = { "tp_${it.slug}" }) { item ->
-                                TvPluginCard(item, { onSelectPlugin(item.slug) }, { onTogglePluginEnabled(item.slug, !item.isEnabled) }, { onPersonalizeAiPlugin(item.slug, "Refine labels for TV") }, { onUninstallPlugin(item.slug) })
+                                TvPluginCard(item, { onSelectPlugin(item.slug) }, { onTogglePluginEnabled(item.slug, !item.isEnabled) }, { onPersonalizeAiPlugin(item.slug, "Refine labels for TV") }, { onUninstallPlugin(item.slug) }, { onReinstallPlugin(item.slug) })
                             }
                         }
 

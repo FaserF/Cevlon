@@ -124,12 +124,15 @@ fun PluginConfigForm(
                     )
                 }
                 manifest.allSecretKeys().forEach { secretKey ->
+                    val secretErr = errorByField[secretKey]?.message
                     OutlinedTextField(
                         value = draftSecrets[secretKey].orEmpty(),
                         onValueChange = { draftSecrets = draftSecrets + (secretKey to it) },
                         label = { Text(secretKey) },
                         placeholder = { Text(stringResource(R.string.plugin_store_secret_placeholder)) },
                         singleLine = true,
+                        isError = secretErr != null,
+                        supportingText = secretErr?.let { msg -> { Text(msg) } },
                         visualTransformation = if (revealSecrets) VisualTransformation.None else PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -160,19 +163,23 @@ private fun SchemaOptionRow(
     when (spec.type) {
         PluginOptionType.BOOL -> {
             val checked = value as? Boolean ?: false
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(label, color = androidx.compose.ui.graphics.Color.White)
-                Switch(checked = checked, onCheckedChange = onChange)
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(label, color = androidx.compose.ui.graphics.Color.White)
+                    Switch(checked = checked, onCheckedChange = onChange)
+                }
+                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
 
         PluginOptionType.LIST -> {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(label, color = androidx.compose.ui.graphics.Color.White)
+                if (error != null) Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 @OptIn(ExperimentalLayoutApi::class)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
