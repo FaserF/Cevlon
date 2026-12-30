@@ -32,14 +32,15 @@ autopilot_routes = web.RouteTableDef()
 _AUTOPILOT_MODE_STATE: dict[str, Any] = {"mode": "active", "updated_at": 0.0}
 
 
-async def get_autopilot_snapshot() -> dict[str, Any]:
+async def get_autopilot_snapshot(ha_ctx: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build the comprehensive 360-degree Personal Life, Multi-Interface, Passive Income & Vector Autopilot status."""
     try:
         now_dt = datetime.now(ZoneInfo("Europe/Berlin"))
     except Exception:
         now_dt = datetime.now()
 
-    ha_ctx = await query_live_ha_context()
+    if ha_ctx is None:
+        ha_ctx = await query_live_ha_context()
     devices = get_all_devices()
     organigram = build_company_organigram()
     ceo, hmas_loop = get_hmas_instances()

@@ -17,8 +17,9 @@ from .smart_home import render_ha_template
 
 log = logging.getLogger("hub.suggestions")
 
-_HA_CACHE: dict[str, Any] = {"ts": 0.0, "data": {}}
+_HA_CACHE: dict[str, Any] = {"ts": 0.0, "ttl": 15.0, "data": None}
 _HA_CACHE_TTL = 15.0  # seconds
+_HA_CACHE_FAIL_TTL = 30.0  # seconds (negative cache to prevent repeated 3.5s stalls)
 
 
 def load_active_open_loops() -> list[dict[str, Any]]:
@@ -52,7 +53,7 @@ def load_active_open_loops() -> list[dict[str, Any]]:
 async def query_live_ha_context() -> dict[str, Any]:
     """Query real-time status of lights, active media, and PC power from Home Assistant."""
     now = time.time()
-    if _HA_CACHE["data"] and (now - _HA_CACHE["ts"] < _HA_CACHE_TTL):
+    if _HA_CACHE["data"] is not None and (now - _HA_CACHE["ts"] < _HA_CACHE.get("ttl", _HA_CACHE_TTL)):
         return _HA_CACHE["data"]
 
     import os
@@ -99,18 +100,20 @@ async def query_live_ha_context() -> dict[str, Any]:
                 "media": [x for x in parts.get("media", "").split(";;;") if x],
                 "media_ids": [x for x in parts.get("media_ids", "").split(";;;") if x],
             }
-            _HA_CACHE.update(ts=now, data=parsed)
+            _HA_CACHE.update(ts=now, ttl=_HA_CACHE_TTL, data=parsed)
             return parsed
     except Exception as exc:
         log.debug("Live HA context evaluation skipped: %s", exc)
 
-    return _HA_CACHE.get("data") or {
+    fallback = _HA_CACHE.get("data") or {
         "lights": [],
         "light_ids": [],
         "pc_power": False,
         "media": [],
         "media_ids": [],
     }
+    _HA_CACHE.update(ts=now, ttl=_HA_CACHE_FAIL_TTL, data=fallback)
+    return fallback
 
 
 def build_smart_suggestions(

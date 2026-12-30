@@ -178,7 +178,7 @@ async def get_summary(force: bool = False, user_id: str = "") -> dict:
         from .suggestions import query_live_ha_context
 
         ha_status = await query_live_ha_context()
-        autopilot_info = await get_autopilot_snapshot()
+        autopilot_info = await get_autopilot_snapshot(ha_ctx=ha_status)
     except Exception as exc:
         log.debug("Summary HA/Autopilot context query skipped: %s", exc)
 

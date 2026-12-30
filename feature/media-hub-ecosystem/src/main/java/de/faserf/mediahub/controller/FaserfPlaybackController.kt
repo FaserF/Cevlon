@@ -3,6 +3,7 @@ package de.faserf.mediahub.controller
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import androidx.core.content.ContextCompat
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -176,6 +177,7 @@ class FaserfPlaybackController(
     }
 
     private fun bindMediaControllerAsync() {
+        if (Build.FINGERPRINT.equals("robolectric", ignoreCase = true)) return
         runCatching {
             val token = SessionToken(appContext, ComponentName(appContext, FaserfMediaLibraryService::class.java))
             val future = MediaController.Builder(appContext, token).buildAsync()

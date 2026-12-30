@@ -231,3 +231,20 @@ async def test_tv_screensaver_enriches_kitchen_cards() -> None:
     assert any(c["id"] == "airfryer" for c in payload["appliances"])
     assert payload["autopilot"]["active"] is True
     assert any(card["category"] == "KÜCHE & GERÄTE LIVE" for card in payload["insights"])
+
+
+@pytest.mark.asyncio
+async def test_ha_context_negative_cache_and_autopilot_reuse() -> None:
+    from server.hermes_hub import suggestions
+
+    suggestions._HA_CACHE.update(ts=0.0, ttl=15.0, data=None)
+    render_mock = AsyncMock(return_value="")
+    with patch.object(suggestions, "render_ha_template", render_mock):
+        first = await suggestions.query_live_ha_context()
+        second = await suggestions.query_live_ha_context()
+    assert first == second == {"lights": [], "light_ids": [], "pc_power": False, "media": [], "media_ids": []}
+    assert render_mock.await_count == 1
+
+    with patch.object(autopilot, "query_live_ha_context", AsyncMock(side_effect=AssertionError("should reuse ha_ctx"))):
+        snap = await autopilot.get_autopilot_snapshot(ha_ctx=first)
+    assert "recommendations" in snap
