@@ -167,8 +167,11 @@ def _is_trusted_cors_origin(origin: str) -> bool:
     return bool(pub_host and scheme == "https" and (host == pub_host or host.endswith(f".{pub_host}")))
 
 
+_CORS_ORIGIN_KEY = web.RequestKey("cors_origin", str)
+
+
 def _apply_cors_headers(request: web.Request, response: web.StreamResponse) -> None:
-    cors_orig = request.get("_cors_origin", "")
+    cors_orig = request.get(_CORS_ORIGIN_KEY, "")
     if cors_orig:
         response.headers.setdefault("Access-Control-Allow-Origin", cors_orig)
         response.headers.setdefault("Vary", "Origin")
@@ -184,7 +187,7 @@ def _apply_cors_headers(request: web.Request, response: web.StreamResponse) -> N
 async def security_headers(request: web.Request, handler: Any) -> Any:
     origin = request.headers.get("Origin", "")
     is_trusted_origin = _is_trusted_cors_origin(origin)
-    request["_cors_origin"] = origin if is_trusted_origin else ""
+    request[_CORS_ORIGIN_KEY] = origin if is_trusted_origin else ""
 
     def _apply_headers(_req: web.Request, r: web.StreamResponse) -> None:
         _apply_cors_headers(_req, r)

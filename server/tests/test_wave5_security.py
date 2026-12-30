@@ -157,3 +157,38 @@ def test_gateway_media_hub_prefixes_complete() -> None:
         assert any(p == prefix.rstrip("/") or p.startswith(prefix) for p in paths), (
             f"Missing unified route for prefix {prefix}"
         )
+
+
+def test_video_proxy_blocks_ssrf_redirect_to_loopback() -> None:
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock, patch
+
+    from fastapi import HTTPException
+    from server.media_hub.video_proxy_helpers import proxy_video_stream
+
+    fake_req = MagicMock()
+    fake_req.method = "GET"
+    fake_req.headers = {}
+
+    fake_resp = MagicMock()
+    fake_resp.status_code = 302
+    fake_resp.headers = {"location": "http://127.0.0.1:8080/internal"}
+    fake_resp.aclose = AsyncMock()
+
+    fake_client = MagicMock()
+    fake_client.build_request = MagicMock(return_value="req")
+    fake_client.send = AsyncMock(return_value=fake_resp)
+    fake_client.aclose = AsyncMock()
+
+    with (
+        patch("server.media_hub.stream_helpers.assert_safe_public_url", new=AsyncMock(return_value=True)),
+        patch("server.media_hub.video_proxy_helpers.httpx.AsyncClient", return_value=fake_client),
+    ):
+        try:
+            asyncio.run(proxy_video_stream(fake_req, "https://rr1---sn.googlevideo.com/videoplayback"))
+        except HTTPException as exc:
+            assert exc.status_code == 403
+        else:
+            raise AssertionError("Expected HTTPException(403) for loopback redirect")
+    fake_resp.aclose.assert_awaited_once()
+    fake_client.aclose.assert_awaited_once()
