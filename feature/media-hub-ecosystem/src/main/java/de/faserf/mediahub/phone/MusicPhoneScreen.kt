@@ -221,7 +221,7 @@ fun MusicPhoneScreen(
         FaserfVirtualTab(MusicPhoneTab.LIBRARY.id, MusicPhoneTab.LIBRARY.label, Icons.Rounded.LibraryMusic),
         FaserfVirtualTab(MusicPhoneTab.RADIO.id, MusicPhoneTab.RADIO.label, Icons.Rounded.Radio),
     )
-    val closeSidePanels = { showQueueSheet = false; showSearchSheet = false; showPluginsSheet = false; showAccountsSheet = false; showStudioSheet = false }
+    val closeSidePanels = { showQueueSheet = false; showSearchSheet = false; showToolsSheet = false; showPluginsSheet = false; showAccountsSheet = false; showStudioSheet = false }
     val visualLook = if (ui.amoledBlack) FaserfMediaVisualLook.CLASSIC_DARK else FaserfMediaVisualLook.IMMERSIVE
 
     val musicRoot: @Composable () -> Unit = {
@@ -231,7 +231,7 @@ fun MusicPhoneScreen(
                 accentColor = musicAccent,
                 isTv = isTv,
                 onBack = {
-                    if (showAccountsSheet || showStudioSheet || showQueueSheet || showPluginsSheet) closeSidePanels() else onBack?.invoke()
+                    if (showAccountsSheet || showStudioSheet || showQueueSheet || showPluginsSheet || showSearchSheet || showToolsSheet) closeSidePanels() else onBack?.invoke()
                 },
                 tabs = tabs,
                 selectedTabId = activeTab.id,

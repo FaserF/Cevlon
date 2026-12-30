@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -142,7 +143,8 @@ fun NotificationCenterDrawer(
                 translationX = p * 24.dp.toPx()
             }
             .background(M3Theme.colorScheme.scrim.copy(alpha = 0.47f))
-            .clickable(onClick = onDismiss),
+            .clickable(interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, indication = null, onClick = onDismiss)
+            .focusable(false),
     ) {
         Column(
             modifier = Modifier

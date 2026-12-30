@@ -373,7 +373,7 @@ fun FlickScreen(
             moving != null -> { moving = null; lastBackPressMs = 0L }
         }
     }
-    BackHandler(enabled = panel == null && reorderingChannelId == null && moving == null) {
+    BackHandler(enabled = panel == null && reorderingChannelId == null && moving == null && focusState.focusedIndexInRow > 0) {
         onUserActivity()
         val now = System.currentTimeMillis()
         if (now - lastBackPressMs <= 650L) {

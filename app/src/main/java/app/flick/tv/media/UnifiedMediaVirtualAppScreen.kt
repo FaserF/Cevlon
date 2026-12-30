@@ -429,7 +429,8 @@ fun UnifiedMediaVirtualAppScreen(
     }
     }
     }
-    if (selectedItem != null) {
+    val currentSelectedItem = selectedItem
+    if (currentSelectedItem != null) {
         PredictiveLayerPeekContainer(
             progress = detailBackScrub.progress,
             swipeEdge = detailBackScrub.swipeEdge,
@@ -437,7 +438,7 @@ fun UnifiedMediaVirtualAppScreen(
             underneathContent = mainShellContent,
             foregroundContent = {
                 CinemaDetailScreen(
-                    item = selectedItem!!,
+                    item = currentSelectedItem,
                     coordinator = coordinator,
                     offlineStore = offlineStore,
                     onPlay = { target, sourceId, startMs -> launchItem(target, sourceId, startMs, false) },

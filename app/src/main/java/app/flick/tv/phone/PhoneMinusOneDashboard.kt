@@ -316,7 +316,7 @@ fun PhoneMinusOneDashboard(
 
     val cs = MaterialTheme.colorScheme
     val hubBackdrop = remember(cs) {
-        Brush.verticalGradient(listOf(cs.surfaceContainerLowest.copy(alpha = 0.44f), cs.surface.copy(alpha = 0.58f)))
+        Brush.verticalGradient(listOf(cs.surfaceContainerLowest.copy(alpha = 0.80f), cs.surface.copy(alpha = 0.76f)))
     }
     PullToRefreshBox(
         isRefreshing = isRefreshing,

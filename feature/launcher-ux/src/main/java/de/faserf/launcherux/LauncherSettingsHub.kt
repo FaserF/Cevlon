@@ -109,7 +109,7 @@ fun LauncherThreeWayPrompt(
                     Surface(
                         onClick = onDismiss,
                         shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                        colors = ClickableSurfaceDefaults.colors(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f), MaterialTheme.colorScheme.onSurface, Color.White, MaterialTheme.colorScheme.onPrimary),
+                        colors = ClickableSurfaceDefaults.colors(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f), MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.inverseSurface, MaterialTheme.colorScheme.inverseOnSurface),
                     ) {
                         Text(stringResource(R.string.ux_close), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
                     }
@@ -150,7 +150,7 @@ fun LauncherSettingsHub(
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.onPrimary)))
+            .background(Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceContainerLowest)))
             .padding(horizontal = 36.dp, vertical = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
@@ -180,7 +180,7 @@ fun LauncherSettingsHub(
                 onClick = onBack,
                 modifier = Modifier.fillMaxWidth(),
                 shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(12.dp)),
-                colors = ClickableSurfaceDefaults.colors(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f), MaterialTheme.colorScheme.onSurface, Color.White, MaterialTheme.colorScheme.onPrimary),
+                colors = ClickableSurfaceDefaults.colors(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.27f), MaterialTheme.colorScheme.onSurface, MaterialTheme.colorScheme.inverseSurface, MaterialTheme.colorScheme.inverseOnSurface),
             ) {
                 Text(stringResource(R.string.ux_back_to_launcher), fontSize = 13.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
             }
