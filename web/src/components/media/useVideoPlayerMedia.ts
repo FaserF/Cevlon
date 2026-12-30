@@ -56,6 +56,43 @@ export function useAdaptiveMediaAttach(
 ): void {
   const hlsRef = useRef<RuntimeHls | null>(null);
   const dashRef = useRef<RuntimeDash | null>(null);
+  const audioIdRef = useRef<string | undefined>(selectedAudioId);
+  const qualityIdxRef = useRef<number | undefined>(selectedQualityIndex);
+  audioIdRef.current = selectedAudioId;
+  qualityIdxRef.current = selectedQualityIndex;
+
+  const applySelections = () => {
+    const audioId = audioIdRef.current;
+    const hls = hlsRef.current;
+    const dash = dashRef.current;
+    if (audioId) {
+      if (hls?.audioTracks?.length) {
+        const idx = hls.audioTracks.findIndex(
+          (t, i) => String(t.id ?? i) === audioId || t.lang === audioId,
+        );
+        if (idx >= 0) hls.audioTrack = idx;
+      }
+      if (dash?.getTracksFor && dash.setCurrentTrack) {
+        const tracks = dash.getTracksFor("audio") ?? [];
+        const found = tracks.find(
+          (t, i) => String(t.index ?? i) === audioId || t.lang === audioId,
+        );
+        if (found) dash.setCurrentTrack(found);
+      }
+    }
+    const qIdx = qualityIdxRef.current;
+    if (qIdx != null) {
+      if (hls) hls.currentLevel = qIdx;
+      if (dash) {
+        if (qIdx < 0) {
+          dash.updateSettings?.({ streaming: { abr: { autoSwitchBitrate: { video: true } } } });
+        } else if (dash.setQualityFor) {
+          dash.updateSettings?.({ streaming: { abr: { autoSwitchBitrate: { video: false } } } });
+          dash.setQualityFor("video", qIdx);
+        }
+      }
+    }
+  };
 
   useEffect(() => {
     const el = videoRef.current;
@@ -66,13 +103,14 @@ export function useAdaptiveMediaAttach(
     const attach = async () => {
       if (source.kind === "dash") {
         const win = window as unknown as { dashjs?: { MediaPlayer(): { create(): RuntimeDash } } };
-        const mod = win.dashjs ? null : await import("dashjs").catch(() => null);
+        const mod = win.dashjs ? null : await import("dashjs").catch((err) => { console.warn("dashjs load failed:", err); return null; });
         if (cancelled) return;
         const factory = win.dashjs ?? (mod as unknown as { MediaPlayer?: () => { create(): RuntimeDash } } | null);
         if (factory?.MediaPlayer) {
           const dash = factory.MediaPlayer().create();
           dash.initialize(el, source.url, false);
           dashRef.current = dash;
+          applySelections();
           cleanup = () => {
             dashRef.current = null;
             dash.reset();
@@ -82,7 +120,7 @@ export function useAdaptiveMediaAttach(
       }
       if (source.kind === "hls" && !el.canPlayType("application/vnd.apple.mpegurl")) {
         const win = window as unknown as { Hls?: { isSupported(): boolean; new (): RuntimeHls } };
-        const mod = win.Hls ? null : await import("hls.js").catch(() => null);
+        const mod = win.Hls ? null : await import("hls.js").catch((err) => { console.warn("hls.js load failed:", err); return null; });
         if (cancelled) return;
         const HlsCtor = win.Hls ?? (mod?.default as unknown as { isSupported(): boolean; new (): RuntimeHls } | undefined);
         if (HlsCtor?.isSupported()) {
@@ -90,6 +128,7 @@ export function useAdaptiveMediaAttach(
           hls.loadSource(source.url);
           hls.attachMedia(el);
           hlsRef.current = hls;
+          applySelections();
           cleanup = () => {
             hlsRef.current = null;
             hls.destroy();
@@ -108,33 +147,8 @@ export function useAdaptiveMediaAttach(
   }, [videoRef, source.kind, source.url]);
 
   useEffect(() => {
-    if (!selectedAudioId) return;
-    const hls = hlsRef.current;
-    if (hls?.audioTracks?.length) {
-      const idx = hls.audioTracks.findIndex(
-        (t, i) => String(t.id ?? i) === selectedAudioId || t.lang === selectedAudioId,
-      );
-      if (idx >= 0) hls.audioTrack = idx;
-    }
-    const dash = dashRef.current;
-    if (dash?.getTracksFor && dash.setCurrentTrack) {
-      const tracks = dash.getTracksFor("audio") ?? [];
-      const found = tracks.find(
-        (t, i) => String(t.index ?? i) === selectedAudioId || t.lang === selectedAudioId,
-      );
-      if (found) dash.setCurrentTrack(found);
-    }
-  }, [selectedAudioId]);
-
-  useEffect(() => {
-    if (selectedQualityIndex == null) return;
-    const hls = hlsRef.current;
-    if (hls) hls.currentLevel = selectedQualityIndex;
-    const dash = dashRef.current;
-    if (dash?.setQualityFor && selectedQualityIndex >= 0) {
-      dash.setQualityFor("video", selectedQualityIndex);
-    }
-  }, [selectedQualityIndex]);
+    applySelections();
+  }, [selectedAudioId, selectedQualityIndex]);
 }
 
 export function useVideoPlayerShortcuts(

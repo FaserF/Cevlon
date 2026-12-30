@@ -35,9 +35,9 @@ describe("Wave 7 Web Media Parity", () => {
     expect(onNudgeB).toHaveBeenCalledWith(1);
   });
 
-  it("KaraokeLyricsView switches source provider and pauses auto-scroll on wheel", () => {
+  it("KaraokeLyricsView switches source provider and clears blur on wheel scroll", () => {
     const onChangeSource = vi.fn();
-    render(
+    const { container } = render(
       <KaraokeLyricsView
         lines={[
           { start_ms: 0, end_ms: 2000, original: "Line one" },
@@ -51,6 +51,10 @@ describe("Wave 7 Web Media Parity", () => {
     const select = screen.getByLabelText("Lyrics source");
     fireEvent.change(select, { target: { value: "netease" } });
     expect(onChangeSource).toHaveBeenCalledWith("netease");
+    const scrollHost = container.querySelector(".space-y-4") ?? container.firstElementChild!;
+    fireEvent.wheel(scrollHost);
+    const inactiveLine = screen.getByText("Line two").closest("button");
+    expect(inactiveLine?.className ?? "").not.toContain("blur-[0.6px]");
   });
 
   it("buildReplayPosterLines formats 9:16 poster summary cleanly", () => {
@@ -90,12 +94,14 @@ describe("Wave 7 Web Media Parity", () => {
     const q = [
       { id: "h", title: "History" },
       { id: "c", title: "Current" },
+      { id: "c", title: "Current Dup" },
+      { id: "b", title: "Bravo" },
       { id: "z", title: "Zulu" },
       { id: "a", title: "Alpha" },
       { id: "a", title: "Alpha" },
     ];
-    expect(transformUpcomingQueue(q, 1, "dedupe").map((t) => t.id)).toEqual(["h", "c", "z", "a"]);
-    expect(transformUpcomingQueue(q, 1, "sort").map((t) => t.title)).toEqual(["History", "Current", "Alpha", "Alpha", "Zulu"]);
-    expect(transformUpcomingQueue(q, 1, "reverse").map((t) => t.title)).toEqual(["History", "Current", "Alpha", "Alpha", "Zulu"]);
+    expect(transformUpcomingQueue(q, 1, "dedupe").map((t) => t.id)).toEqual(["h", "c", "b", "z", "a"]);
+    expect(transformUpcomingQueue(q, 1, "sort").map((t) => t.title)).toEqual(["History", "Current", "Alpha", "Alpha", "Bravo", "Current Dup", "Zulu"]);
+    expect(transformUpcomingQueue(q, 1, "reverse").map((t) => t.title)).toEqual(["History", "Current", "Alpha", "Alpha", "Zulu", "Bravo", "Current Dup"]);
   });
 });

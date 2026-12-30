@@ -33,13 +33,14 @@ export function analyzeSpectralShelf(
   const nyquist = sampleRateHz / 2;
   const binHz = nyquist / bins;
 
-  const midLo = Math.max(0, Math.floor(2000 / binHz));
+  const midLo = Math.max(0, Math.floor(500 / binHz));
   const midHi = Math.min(bins - 1, Math.floor(10000 / binHz));
-  let midSum = 0;
+  let midPowerSum = 0;
   for (let i = midLo; i <= midHi; i += 1) {
-    midSum += fftMagnitudesDb[i] ?? -120;
+    const db = fftMagnitudesDb[i] ?? -120;
+    midPowerSum += 10 ** (db / 10);
   }
-  const midAvg = midSum / Math.max(1, midHi - midLo + 1);
+  const midAvg = 10 * Math.log10(Math.max(1e-18, midPowerSum / Math.max(1, midHi - midLo + 1)));
   if (midAvg < -65) {
     return { cutoffHz: 0, verdict: "checking" };
   }

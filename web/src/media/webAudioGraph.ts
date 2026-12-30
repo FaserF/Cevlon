@@ -109,34 +109,81 @@ export class WebAudioDspGraph {
       this.dryGain.connect(postMix);
       this.karaokeGain.connect(postMix);
 
-      // Procedural impulse ConvolverNode reverb bus
-      const convolver = ctx.createConvolver();
-      convolver.buffer = this.createImpulseBuffer(ctx, 1.4, 2.2);
-      this.reverbSend = ctx.createGain();
-      this.reverbSend.gain.value = 0;
-      postMix.connect(this.reverbSend);
-      this.reverbSend.connect(convolver);
-      convolver.connect(postMix);
-
-      // Mid/Side stereo width & gentle headphone crossfeed controls
+      // Active Mid/Side stereo width stage feeding limiter
+      const msSplit = ctx.createChannelSplitter(2);
+      const msMerge = ctx.createChannelMerger(2);
+      const mFromL = ctx.createGain();
+      const mFromR = ctx.createGain();
+      mFromL.gain.value = 0.5;
+      mFromR.gain.value = 0.5;
+      const sFromL = ctx.createGain();
+      const sFromR = ctx.createGain();
+      sFromL.gain.value = 0.5;
+      sFromR.gain.value = -0.5;
+      const mBus = ctx.createGain();
+      const sBus = ctx.createGain();
       this.stereoWidthMid = ctx.createGain();
       this.stereoWidthMid.gain.value = 1;
       this.stereoWidthSide = ctx.createGain();
       this.stereoWidthSide.gain.value = 1;
-      this.crossfeedGain = ctx.createGain();
-      this.crossfeedGain.gain.value = 0;
-      const xfDelay = ctx.createDelay(0.01);
-      xfDelay.delayTime.value = 0.0003;
-      const xfLp = ctx.createBiquadFilter();
-      xfLp.type = "lowpass";
-      xfLp.frequency.value = 700;
-      postMix.connect(this.crossfeedGain);
-      this.crossfeedGain.connect(xfDelay);
-      xfDelay.connect(xfLp);
+      const sNeg = ctx.createGain();
+      sNeg.gain.value = -1;
+
+      postMix.connect(msSplit);
+      msSplit.connect(mFromL, 0);
+      msSplit.connect(mFromR, 1);
+      mFromL.connect(mBus);
+      mFromR.connect(mBus);
+      mBus.connect(this.stereoWidthMid);
+
+      msSplit.connect(sFromL, 0);
+      msSplit.connect(sFromR, 1);
+      sFromL.connect(sBus);
+      sFromR.connect(sBus);
+      sBus.connect(this.stereoWidthSide);
+      this.stereoWidthSide.connect(sNeg);
+
+      this.stereoWidthMid.connect(msMerge, 0, 0);
+      this.stereoWidthMid.connect(msMerge, 0, 1);
+      this.stereoWidthSide.connect(msMerge, 0, 0);
+      sNeg.connect(msMerge, 0, 1);
 
       const limiter = createSoftKneeLimiterNode(ctx);
-      postMix.connect(limiter);
-      xfLp.connect(limiter);
+      msMerge.connect(limiter);
+
+      // Procedural impulse ConvolverNode reverb bus (feeds limiter directly — no feedback loop)
+      const convolver = ctx.createConvolver();
+      convolver.buffer = this.createImpulseBuffer(ctx, 1.4, 2.2);
+      this.reverbSend = ctx.createGain();
+      this.reverbSend.gain.value = 0;
+      msMerge.connect(this.reverbSend);
+      this.reverbSend.connect(convolver);
+      convolver.connect(limiter);
+
+      // True L<->R headphone crossfeed (0.3 ms delay + 700 Hz lowpass, swapped channels)
+      this.crossfeedGain = ctx.createGain();
+      this.crossfeedGain.gain.value = 0;
+      const xfSplit = ctx.createChannelSplitter(2);
+      const xfMerge = ctx.createChannelMerger(2);
+      const xfDelayL = ctx.createDelay(0.01);
+      const xfDelayR = ctx.createDelay(0.01);
+      xfDelayL.delayTime.value = 0.0003;
+      xfDelayR.delayTime.value = 0.0003;
+      const xfLpL = ctx.createBiquadFilter();
+      const xfLpR = ctx.createBiquadFilter();
+      xfLpL.type = "lowpass";
+      xfLpR.type = "lowpass";
+      xfLpL.frequency.value = 700;
+      xfLpR.frequency.value = 700;
+      msMerge.connect(this.crossfeedGain);
+      this.crossfeedGain.connect(xfSplit);
+      xfSplit.connect(xfDelayL, 0);
+      xfDelayL.connect(xfLpL);
+      xfLpL.connect(xfMerge, 0, 1); // L -> R
+      xfSplit.connect(xfDelayR, 1);
+      xfDelayR.connect(xfLpR);
+      xfLpR.connect(xfMerge, 0, 0); // R -> L
+      xfMerge.connect(limiter);
 
       this.analyser = ctx.createAnalyser();
       this.analyser.fftSize = 2048;

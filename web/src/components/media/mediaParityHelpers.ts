@@ -41,11 +41,12 @@ export function transformUpcomingQueue<T extends { id: string; title: string }>(
   if (op === "dedupe") {
     const activeId = queue[activeIndex]?.id;
     const seen = new Set<string>();
-    return queue.filter((t) => {
-      if (t.id === activeId) {
+    return queue.filter((t, i) => {
+      if (i === activeIndex) {
         seen.add(t.id);
         return true;
       }
+      if (activeId && t.id === activeId) return false;
       if (seen.has(t.id)) return false;
       seen.add(t.id);
       return true;

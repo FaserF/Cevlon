@@ -171,7 +171,7 @@ export function VideoPlayerPanel({
     videoRef,
     adaptive.url.startsWith("demo://") ? { url: "", kind: "none" } : adaptive,
     selectedAudioId,
-    selectedQualityIndex >= 0 ? selectedQualityIndex : undefined,
+    selectedQualityIndex,
   );
 
   const seekTo = (sec: number) => {
