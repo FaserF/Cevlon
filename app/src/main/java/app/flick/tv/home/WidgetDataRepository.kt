@@ -60,12 +60,27 @@ internal object WidgetDataRepository {
             .parseStationConfigs(ecoCfg.dbfFavoriteStations, ecoCfg.dbfWalkTimeMinutes)
             .firstOrNull()
         val cachedDbf = stationEntry?.let { entry ->
-            WidgetStructuredPersistence.loadTransit(context, entry.name)?.let { (deps, _) ->
-                DbfWidgetState(
-                    board = de.faserf.integration.transit.TransitStationBoard(entry.name, deps),
-                    displayDepartures = deps,
-                    walkMinutes = entry.walkMinutes,
-                )
+            WidgetStructuredPersistence.loadTransit(context, entry.name)?.let { (deps, cachedAtMs) ->
+                val upcoming = TransitDepartureTimeHelper.resolveUpcoming(
+                    departures = deps,
+                    fetchedAtMs = cachedAtMs,
+                ).map { it.departure }
+                if (upcoming.isEmpty()) {
+                    null
+                } else {
+                    val board = de.faserf.integration.transit.TransitStationBoard(
+                        station = entry.name,
+                        departures = upcoming,
+                        fetchedAtMs = cachedAtMs,
+                    )
+                    val display = TransitDepartureTimeHelper.selectDisplayDepartures(
+                        board = board,
+                        walkMinutes = entry.walkMinutes,
+                        german = false,
+                        maxItems = 4,
+                    )
+                    if (display.isEmpty()) null else DbfWidgetState(board = board, displayDepartures = display, walkMinutes = entry.walkMinutes)
+                }
             }
         }
         if (cached.isNotEmpty() || lastMs > 0L || cachedDbf != null) {
@@ -85,7 +100,14 @@ internal object WidgetDataRepository {
         hydrateFromCache(appCtx)
         val now = System.currentTimeMillis()
         val age = now - _state.value.lastRefreshEpochMs
-        if (!force && _state.value.hasLoadedOnce && age < WidgetDesignSpec.AUTO_REFRESH_INTERVAL_MS / 2) {
+        val dbfExpired = _state.value.dbfState?.let { dbf ->
+            TransitDepartureTimeHelper.resolveUpcoming(
+                departures = dbf.board.departures.ifEmpty { dbf.displayDepartures },
+                fetchedAtMs = dbf.board.fetchedAtMs,
+                nowMs = now,
+            ).isEmpty()
+        } == true
+        if (!force && !dbfExpired && _state.value.hasLoadedOnce && age < WidgetDesignSpec.AUTO_REFRESH_INTERVAL_MS / 2) {
             return
         }
         refreshMutex.withLock {
@@ -107,15 +129,39 @@ internal object WidgetDataRepository {
                 val merged = LinkedHashMap(_state.value.snapshots)
                 merged.putAll(cleanedSnapshots)
                 merged.putAll(loadGlanceBaseSnapshots(appCtx, german, merged, now))
+                var resolvedNextDbf: DbfWidgetState? = freshDbf
                 if (station.isNotBlank()) {
                     val previousDbf = _state.value.dbfState
                     val previousSnap = _state.value.snapshots[SmartWidgetId.DBF_DEPARTURES]
                     val depCount = freshDbf?.displayDepartures?.size ?: 0
                     if (depCount > 0 && freshDbf != null) {
-                        WidgetStructuredPersistence.saveTransit(appCtx, station, freshDbf.displayDepartures, now)
+                        WidgetStructuredPersistence.saveTransit(appCtx, station, freshDbf.board.departures.ifEmpty { freshDbf.displayDepartures }, now)
                     }
-                    val retainedDeps = freshDbf?.displayDepartures?.takeIf { it.isNotEmpty() }
-                        ?: previousDbf?.displayDepartures.orEmpty()
+                    val retainedPrevious = if (depCount == 0 && previousDbf != null) {
+                        val upcomingPrev = TransitDepartureTimeHelper.resolveUpcoming(
+                            departures = previousDbf.board.departures.ifEmpty { previousDbf.displayDepartures },
+                            fetchedAtMs = previousDbf.board.fetchedAtMs,
+                            nowMs = now,
+                            german = german,
+                        )
+                        if (upcomingPrev.isEmpty()) {
+                            null
+                        } else {
+                            val liveBoard = previousDbf.board.copy(departures = upcomingPrev.map { it.departure })
+                            val liveDisplay = TransitDepartureTimeHelper.selectDisplayDepartures(
+                                board = liveBoard,
+                                walkMinutes = previousDbf.walkMinutes,
+                                german = german,
+                                nowMs = now,
+                                maxItems = 4,
+                            )
+                            if (liveDisplay.isEmpty()) null else previousDbf.copy(board = liveBoard, displayDepartures = liveDisplay)
+                        }
+                    } else {
+                        null
+                    }
+                    resolvedNextDbf = freshDbf ?: retainedPrevious
+                    val retainedDeps = resolvedNextDbf?.displayDepartures.orEmpty()
                     val usingCache = depCount == 0 && retainedDeps.isNotEmpty()
                     val errText = if (depCount == 0) {
                         if (german) "Live-Abruf fehlgeschlagen" else "Live fetch failed"
@@ -127,7 +173,7 @@ internal object WidgetDataRepository {
                         subtitle = when {
                             depCount > 0 -> if (german) "$depCount erreichbare Abfahrten" else "$depCount reachable departures"
                             usingCache -> if (german) "Zwischengespeicherte Abfahrten" else "Showing cached departures"
-                            else -> if (german) "Keine Verbindung zum Abfahrts-Feed" else "Transit feed unreachable"
+                            else -> if (german) "Keine anstehenden Abfahrten" else "No upcoming departures"
                         },
                         badge = when {
                             depCount > 0 -> "LIVE"
@@ -155,7 +201,7 @@ internal object WidgetDataRepository {
                 _state.update {
                     it.copy(
                         snapshots = merged,
-                        dbfState = freshDbf ?: it.dbfState,
+                        dbfState = if (station.isNotBlank()) resolvedNextDbf else (freshDbf ?: it.dbfState),
                         isRefreshing = false,
                         hasLoadedOnce = true,
                         lastRefreshEpochMs = now,

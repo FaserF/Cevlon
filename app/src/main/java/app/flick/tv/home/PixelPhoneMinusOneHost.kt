@@ -94,6 +94,41 @@ internal fun PixelPhoneMinusOneHost(
         haGlobalExcludedPatternsCsv = tuning?.haExcludedPatterns.orEmpty(),
         haShowHidden = tuning?.haShowHidden == true,
         onOpenMusic = { ecosystem?.openOverlay(EcosystemOverlay.Music) },
+        onOpenTransit = { station ->
+            ecosystem?.openOverlay(
+                EcosystemOverlay.Transit(
+                    initialTab = "live",
+                    initialStation = station?.takeIf(String::isNotBlank),
+                ),
+            )
+        },
+        onOpenWeatherSettings = {
+            ecosystem?.openOverlay(EcosystemOverlay.LauncherSettings(initialSectionId = "phone_home"))
+        },
+        onOpenContinueEntry = { entry ->
+            when {
+                entry.deepLinkUri.isNotBlank() -> {
+                    val view = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(entry.deepLinkUri))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    runCatching { context.startActivity(view) }
+                        .onFailure {
+                            ecosystem?.openOverlay(
+                                EcosystemOverlay.Cinema(
+                                    initialItemId = entry.id,
+                                    serverId = entry.serverId.takeIf(String::isNotBlank),
+                                ),
+                            )
+                        }
+                }
+                onOpenCinemaItem != null -> onOpenCinemaItem(entry.id)
+                else -> ecosystem?.openOverlay(
+                    EcosystemOverlay.Cinema(
+                        initialItemId = entry.id,
+                        serverId = entry.serverId.takeIf(String::isNotBlank),
+                    ),
+                )
+            }
+        },
         onOpenVideoItem = { vid ->
             val vidId = vid.videoId.ifBlank { vid.id }
             ecosystem?.openOverlay(EcosystemOverlay.Media(initialTab = "video", initialVideoId = vidId))

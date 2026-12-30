@@ -28,13 +28,15 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.flick.tv.home.TransitDepartureTimeHelper.ResolvedDeparture
 import app.flick.tv.phone.smartspace.PackageDeliveryStatus
 import de.faserf.common.intelligence.FinanceQuote
 import de.faserf.widgetui.FaserfWidgetSurface
 import java.util.Locale
 
 /**
- * Combined Finance Watchlist (Stocks/ETF/Crypto + mini sparklines) and Package/Delivery tracker.
+ * Combined Transit live departures, Finance Watchlist (Stocks/ETF/Crypto + mini sparklines)
+ * and Package/Delivery tracker for the `Tools` tab.
  */
 @Composable
 internal fun DiscoverFinanceTransitPackagesCard(
@@ -42,11 +44,24 @@ internal fun DiscoverFinanceTransitPackagesCard(
     packages: List<PackageDeliveryStatus>,
     german: Boolean,
     modifier: Modifier = Modifier,
+    stationName: String = "",
+    upcomingDepartures: List<ResolvedDeparture> = emptyList(),
+    walkMinutes: Int = 5,
+    onOpenTransit: ((String?) -> Unit)? = null,
 ) {
     val cs = MaterialTheme.colorScheme
-    if (quotes.isEmpty() && packages.isEmpty()) return
+    if (quotes.isEmpty() && packages.isEmpty() && upcomingDepartures.isEmpty() && stationName.isBlank()) return
 
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if ((upcomingDepartures.isNotEmpty() || stationName.isNotBlank()) && onOpenTransit != null) {
+            DiscoverTransitToolsCard(
+                stationName = stationName,
+                upcomingDepartures = upcomingDepartures,
+                walkMinutes = walkMinutes,
+                german = german,
+                onOpenTransit = onOpenTransit,
+            )
+        }
         if (packages.isNotEmpty()) {
             FaserfWidgetSurface(
                 modifier = Modifier.fillMaxWidth(),

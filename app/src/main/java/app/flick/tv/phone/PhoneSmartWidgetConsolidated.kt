@@ -113,9 +113,23 @@ internal fun WeatherTransitConsolidatedCard(
     onOpenTransit: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    val dep = dbfState?.displayDepartures?.firstOrNull()
-    val depSummary = dep?.let { TransitDepartureFormatter.formatDeparture(it, TransitDensity.WIDGET_ROW, german) }
+    val upcoming = androidx.compose.runtime.remember(dbfState, german) {
+        val raw = dbfState?.board?.departures?.ifEmpty { dbfState.displayDepartures }
+            ?: dbfState?.displayDepartures.orEmpty()
+        app.flick.tv.home.TransitDepartureTimeHelper.resolveUpcoming(
+            departures = raw,
+            fetchedAtMs = dbfState?.board?.fetchedAtMs ?: 0L,
+            german = german,
+        )
+    }
+    val primary = app.flick.tv.home.TransitDepartureTimeHelper.pickPrimaryNext(upcoming)
     val station = dbfState?.board?.station.orEmpty()
+    val statusColor = when {
+        primary == null -> Color(0xFF34D399)
+        primary.departure.isCancelled || primary.delayMinutes >= 10 -> Color(0xFFF87171)
+        primary.delayMinutes > 0 -> Color(0xFFFBBF24)
+        else -> Color(0xFF34D399)
+    }
     Row(
         modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
@@ -166,7 +180,7 @@ internal fun WeatherTransitConsolidatedCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Icon(Icons.Rounded.Train, null, tint = Color(0xFF34D399), modifier = Modifier.size(19.dp))
+            Icon(Icons.Rounded.Train, null, tint = statusColor, modifier = Modifier.size(19.dp))
             Column(modifier = Modifier.weight(1f)) {
                 if (visual.showHeader && station.isNotBlank()) {
                     Text(
@@ -179,17 +193,21 @@ internal fun WeatherTransitConsolidatedCard(
                     )
                 }
                 Text(
-                    text = depSummary?.headline ?: if (german) "Keine Abfahrten" else "No departures",
+                    text = primary?.let {
+                        listOf(it.compactLabel, it.departure.destination.trim()).filter(String::isNotBlank).joinToString(" → ")
+                    } ?: if (german) "Keine Abfahrten" else "No departures",
                     color = cs.onSurface,
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
+                    style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
                 )
-                if (depSummary != null) {
+                if (primary != null) {
+                    val subLabel = primary.delayBadge.ifBlank { if (german) "Pünktlich" else "On time" }
                     Text(
-                        text = depSummary.badge,
-                        color = Color(0xFF34D399),
+                        text = subLabel,
+                        color = statusColor,
                         fontSize = 9.5.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,

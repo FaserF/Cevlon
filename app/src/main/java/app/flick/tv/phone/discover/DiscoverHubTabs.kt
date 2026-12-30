@@ -95,6 +95,12 @@ internal fun DiscoverHubTabBar(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
+    val compactWidth = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
+    val homeLabel = when {
+        compactWidth -> "Home"
+        german -> "Home & KI"
+        else -> "Home & AI"
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(999.dp),
@@ -102,8 +108,8 @@ internal fun DiscoverHubTabBar(
         border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f)),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(3.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HubTabPill(
@@ -119,7 +125,7 @@ internal fun DiscoverHubTabBar(
                 onClick = { onSelect(DiscoverHubTab.NEWS) },
             )
             HubTabPill(
-                label = if (german) "Home & KI" else "Home & AI",
+                label = homeLabel,
                 icon = Icons.Rounded.Home,
                 selected = selected == DiscoverHubTab.HOME_AI,
                 onClick = { onSelect(DiscoverHubTab.HOME_AI) },
@@ -153,11 +159,11 @@ private fun HubTabPill(
         color = bg,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(14.dp))
+            Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
             Spacer(modifier = Modifier.width(3.dp))
             Text(
                 text = label,
@@ -166,7 +172,7 @@ private fun HubTabPill(
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                 maxLines = 1,
                 softWrap = false,
-                overflow = TextOverflow.Clip,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -117,4 +117,16 @@ class HaEntityFilterTest {
         val curated = HaEntityFilter.curateLive(items = items, ignoreSyncedAllowlist = true)
         assertEquals(listOf("light.wohnzimmer", "switch.kaffeemaschine"), curated.map { it.entityId })
     }
+
+    @Test
+    fun hidesSpaceSeparatedAdaptiveLightingByFriendlyName() {
+        assertTrue(
+            HaEntityFilter.isAutoNoisy(
+                entityId = "switch.al_schlafzimmer",
+                state = "on",
+                name = "Adaptive Lighting: Schlafzimmer",
+                domain = "switch",
+            ),
+        )
+    }
 }

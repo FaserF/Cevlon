@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.DoorFront
 import androidx.compose.material.icons.rounded.Home
@@ -41,10 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.flick.tv.home.HaEntityFilter
+import app.flick.tv.home.TransitDepartureTimeHelper
+import app.flick.tv.home.TransitDepartureTimeHelper.ResolvedDeparture
 import app.flick.tv.phone.smartspace.DeviceSystemSignals
 import app.flick.tv.weather.WeatherReading
 import de.faserf.cinema.state.UnifiedContinueEntry
 import de.faserf.common.CalendarEventItem
+import de.faserf.common.FaserfRuntimeConfig
 import de.faserf.common.JellyfinRecItem
 import de.faserf.common.news.NewsArticle
 import de.faserf.designsystem.glass.AtAGlanceBentoSectionCard
@@ -89,14 +94,21 @@ internal fun rankAtAGlanceCards(
 
 /**
  * Dynamic, priority-ranked At-a-Glance hub for Discover+'s `FOR_YOU` tab.
- * Blends live context pills + compact Bento cards across ALL sub-areas with 1-tap tab deep-links.
+ * Every pill, card header, and item row is directly interactive.
  */
 @Composable
 internal fun DiscoverAtAGlanceHub(
     weather: WeatherReading?,
+    haWeatherFallback: String = "",
     haEntities: List<HaLiveEntity>,
     pinnedHaEntityIds: List<String>,
-    nextDepartureLabel: String,
+    haGlobalPinnedCsv: String = "",
+    haGlobalHiddenCsv: String = "",
+    haGlobalExcludedPatternsCsv: String = "",
+    haShowHidden: Boolean = false,
+    transitStation: String = "",
+    upcomingDepartures: List<ResolvedDeparture> = emptyList(),
+    transitWalkMinutes: Int = 5,
     calendarEvents: List<CalendarEventItem>,
     liveUpdates: List<LiveUpdateNotification>,
     signals: DeviceSystemSignals,
@@ -107,21 +119,32 @@ internal fun DiscoverAtAGlanceHub(
     jellyfinRecs: List<JellyfinRecItem>,
     briefings: List<HermesInsight>,
     german: Boolean,
+    ecoConfig: FaserfRuntimeConfig? = null,
     calmMode: Boolean,
     onSelectTab: (DiscoverHubTab) -> Unit,
     onToggleHaEntity: (HaLiveEntity) -> Unit,
     onOpenFullSmartHome: () -> Unit,
+    onOpenTransit: (String?) -> Unit,
+    onOpenWeather: () -> Unit,
+    onOpenCalendar: () -> Unit,
+    onOpenAlarm: () -> Unit,
+    onOpenLiveUpdate: (LiveUpdateNotification) -> Unit,
     onOpenArticle: (NewsArticle) -> Unit,
     onOpenMusic: () -> Unit,
+    onOpenContinueEntry: (UnifiedContinueEntry) -> Unit,
     onOpenVideoItem: (VideoHubItem) -> Unit,
     onOpenJellyfinItem: (JellyfinRecItem) -> Unit,
     onOpenHermes: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    val curatedHa = remember(haEntities) {
-        app.flick.tv.home.HaEntityFilter.curateLive(
+    val curatedHa = remember(haEntities, haGlobalPinnedCsv, haGlobalHiddenCsv, haGlobalExcludedPatternsCsv, haShowHidden) {
+        HaEntityFilter.curateLive(
             items = haEntities,
+            pinnedCsv = haGlobalPinnedCsv,
+            hiddenCsv = haGlobalHiddenCsv,
+            excludedPatternsCsv = haGlobalExcludedPatternsCsv,
+            showHidden = haShowHidden,
             ignoreSyncedAllowlist = true,
         )
     }
@@ -137,12 +160,17 @@ internal fun DiscoverAtAGlanceHub(
         val fallback = curatedHa.filter { it.domain in setOf("light", "switch", "climate") }
         (pinned + activeLights + fallback).distinctBy { it.entityId }.take(4)
     }
+    val primaryDep = remember(upcomingDepartures) { TransitDepartureTimeHelper.pickPrimaryNext(upcomingDepartures) }
     val hasMedia = deckTitle.isNotBlank() || unifiedContinue.isNotEmpty() || videoItems.isNotEmpty() || jellyfinRecs.isNotEmpty()
-    val orderedCards = remember(liveUpdates.size, lightsOn, weather, nextDepartureLabel, calendarEvents.size, signals.nextAlarmLabel, hasMedia, topArticles.size, briefings.size, signals.batteryPct) {
+    val hasWeatherOrTransit = weather != null || haWeatherFallback.isNotBlank() || primaryDep != null || transitStation.isNotBlank()
+    val orderedCards = remember(
+        liveUpdates.size, lightsOn, hasWeatherOrTransit, calendarEvents.size,
+        signals.nextAlarmLabel, hasMedia, topArticles.size, briefings.size, signals.batteryPct,
+    ) {
         rankAtAGlanceCards(
             hasLiveUpdates = liveUpdates.isNotEmpty(),
             activeLightsCount = lightsOn,
-            hasWeatherOrTransit = weather != null || nextDepartureLabel.isNotBlank(),
+            hasWeatherOrTransit = hasWeatherOrTransit,
             hasCalendarOrAlarm = calendarEvents.isNotEmpty() || signals.nextAlarmLabel.isNotBlank(),
             hasMedia = hasMedia,
             hasNews = topArticles.isNotEmpty(),
@@ -153,36 +181,42 @@ internal fun DiscoverAtAGlanceHub(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         CevlonSmartBriefingCard(
             weather = weather,
-            haEntities = haEntities,
+            haWeatherFallback = haWeatherFallback,
+            haEntities = curatedHa,
             topStory = topArticles.firstOrNull(),
             nextEventTitle = calendarEvents.firstOrNull()?.title.orEmpty(),
-            nextDepartureLabel = nextDepartureLabel,
+            nextDeparture = primaryDep,
             german = german,
             calmMode = calmMode,
             onOpenStory = onOpenArticle,
             onOpenSmartHome = onOpenFullSmartHome,
+            onOpenWeather = onOpenWeather,
+            onOpenTransit = { onOpenTransit(transitStation.ifBlank { null }) },
+            onOpenCalendar = onOpenCalendar,
+            ecoConfig = ecoConfig,
         )
 
-        // Horizontal executive status pill strip
+        // Horizontal executive status pill strip (every pill clickable)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            weather?.let {
+            if (weather != null || haWeatherFallback.isNotBlank()) {
                 AtAGlanceMetricPill(
                     icon = Icons.Rounded.Cloud,
                     label = if (german) "Wetter" else "Weather",
-                    value = "${it.temperature}°",
+                    value = weather?.let { "${it.temperature}°" } ?: haWeatherFallback,
                     accentColor = Color(0xFF38BDF8),
+                    onClick = onOpenWeather,
                 )
             }
-            if (nextDepartureLabel.isNotBlank()) {
+            if (primaryDep != null) {
                 AtAGlanceMetricPill(
                     icon = Icons.Rounded.Train,
-                    label = if (german) "Nächste Abfahrt" else "Next transit",
-                    value = nextDepartureLabel,
-                    accentColor = Color(0xFF34D399),
-                    onClick = { onSelectTab(DiscoverHubTab.TOOLS) },
+                    label = transitStation.ifBlank { if (german) "Nächste Abfahrt" else "Next transit" },
+                    value = listOf(primaryDep.compactLabel, primaryDep.delayBadge).filter(String::isNotBlank).joinToString(" "),
+                    accentColor = departureStatusColor(primaryDep),
+                    onClick = { onOpenTransit(transitStation.ifBlank { null }) },
                 )
             }
             AtAGlanceMetricPill(
@@ -206,6 +240,7 @@ internal fun DiscoverAtAGlanceHub(
                     label = if (german) "Nächstes" else "Up next",
                     value = calendarEvents.firstOrNull()?.title ?: signals.nextAlarmLabel,
                     accentColor = Color(0xFFA78BFA),
+                    onClick = { if (calendarEvents.isNotEmpty()) onOpenCalendar() else onOpenAlarm() },
                 )
             }
             if (signals.batteryPct > 0) {
@@ -223,17 +258,16 @@ internal fun DiscoverAtAGlanceHub(
             when (card) {
                 GlanceCardKind.LIVE_UPDATES -> AtAGlanceBentoSectionCard(
                     icon = Icons.Rounded.NotificationsActive,
-                    title = if (german) "Live Updates" else "Live Updates",
+                    title = "Live Updates",
                     badgeText = "${liveUpdates.size}",
                     accentColor = cs.primary,
+                    actionLabel = if (german) "Öffnen" else "Open",
+                    onActionClick = { liveUpdates.firstOrNull()?.let(onOpenLiveUpdate) },
                 ) {
                     liveUpdates.take(3).forEach { upd ->
-                        Text(
+                        GlanceDetailRow(
                             text = listOf(upd.title, upd.text).filter { it.isNotBlank() }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            onClick = { onOpenLiveUpdate(upd) },
                         )
                     }
                 }
@@ -246,16 +280,23 @@ internal fun DiscoverAtAGlanceHub(
                     onActionClick = { onSelectTab(DiscoverHubTab.HOME_AI) },
                 ) {
                     if (quickEntities.isEmpty()) {
-                        Text(
-                            if (german) "Tippen, um Smart Home zu öffnen." else "Tap to open Smart Home.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurfaceVariant,
+                        GlanceDetailRow(
+                            text = if (german) "Tippen, um Smart Home zu öffnen." else "Tap to open Smart Home.",
+                            textColor = cs.onSurfaceVariant,
+                            onClick = onOpenFullSmartHome,
                         )
                     } else {
                         quickEntities.chunked(2).forEach { pair ->
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 pair.forEach { entity ->
                                     val isOn = entity.state.equals("on", true)
+                                    val entityIcon = when (entity.domain) {
+                                        "light" -> Icons.Rounded.Lightbulb
+                                        "climate" -> Icons.Rounded.Thermostat
+                                        "scene", "script" -> Icons.Rounded.AutoAwesome
+                                        "cover" -> Icons.Rounded.DoorFront
+                                        else -> Icons.Rounded.PowerSettingsNew
+                                    }
                                     Surface(
                                         onClick = { onToggleHaEntity(entity) },
                                         shape = RoundedCornerShape(14.dp),
@@ -267,13 +308,6 @@ internal fun DiscoverAtAGlanceHub(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
-                                            val entityIcon = when (entity.domain) {
-                                                "light" -> Icons.Rounded.Lightbulb
-                                                "climate" -> Icons.Rounded.Thermostat
-                                                "scene", "script" -> Icons.Rounded.AutoAwesome
-                                                "cover" -> Icons.Rounded.DoorFront
-                                                else -> Icons.Rounded.PowerSettingsNew
-                                            }
                                             Icon(entityIcon, null, tint = if (isOn) Color(0xFFF59E0B) else cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                             Text(entity.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurface)
                                         }
@@ -284,49 +318,37 @@ internal fun DiscoverAtAGlanceHub(
                         }
                     }
                 }
-                GlanceCardKind.WEATHER_TRANSIT -> AtAGlanceBentoSectionCard(
-                    icon = if (nextDepartureLabel.isNotBlank()) Icons.Rounded.Train else Icons.Rounded.Cloud,
-                    title = if (german) "Wetter & ÖPNV" else "Weather & Transit",
-                    accentColor = Color(0xFF38BDF8),
-                    actionLabel = "Tools",
-                    onActionClick = { onSelectTab(DiscoverHubTab.TOOLS) },
-                ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = weather?.let { "${it.temperature}° · ${it.condition.label}" } ?: (if (german) "Kein Wetter" else "No weather"),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f),
-                        )
-                        if (nextDepartureLabel.isNotBlank()) {
-                            Text(nextDepartureLabel, style = MaterialTheme.typography.labelMedium, color = Color(0xFF34D399), fontWeight = FontWeight.SemiBold)
-                        }
-                    }
-                }
+                GlanceCardKind.WEATHER_TRANSIT -> DiscoverWeatherTransitCard(
+                    weather = weather,
+                    haWeatherFallback = haWeatherFallback,
+                    stationName = transitStation,
+                    upcomingDepartures = upcomingDepartures,
+                    walkMinutes = transitWalkMinutes,
+                    german = german,
+                    onOpenWeather = onOpenWeather,
+                    onOpenTransit = onOpenTransit,
+                )
                 GlanceCardKind.CALENDAR -> AtAGlanceBentoSectionCard(
                     icon = Icons.Rounded.CalendarMonth,
                     title = if (german) "Termine & Wecker" else "Calendar & Alarm",
                     badgeText = calendarEvents.size.takeIf { it > 0 }?.toString(),
                     accentColor = Color(0xFFA78BFA),
+                    actionLabel = if (german) "Kalender" else "Calendar",
+                    onActionClick = onOpenCalendar,
                 ) {
                     val timeFmt = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
                     calendarEvents.take(2).forEach { ev ->
                         val whenStr = if (ev.isAllDay) (if (german) "Ganztägig" else "All day") else timeFmt.format(Date(ev.startEpochMs))
-                        Text(
+                        GlanceDetailRow(
                             text = listOf(whenStr, ev.title).filter { it.isNotBlank() }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            onClick = onOpenCalendar,
                         )
                     }
                     if (signals.nextAlarmLabel.isNotBlank()) {
-                        Text(
+                        GlanceDetailRow(
                             text = if (german) "Wecker: ${signals.nextAlarmLabel}" else "Alarm: ${signals.nextAlarmLabel}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = cs.onSurfaceVariant,
+                            textColor = cs.onSurfaceVariant,
+                            onClick = onOpenAlarm,
                         )
                     }
                 }
@@ -338,22 +360,33 @@ internal fun DiscoverAtAGlanceHub(
                     onActionClick = { onSelectTab(DiscoverHubTab.HOME_AI) },
                 ) {
                     if (deckTitle.isNotBlank()) {
-                        Text(
-                            text = "♫ $deckTitle",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = cs.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onOpenMusic).padding(vertical = 2.dp),
-                        )
+                        GlanceDetailRow(text = "♫ $deckTitle", onClick = onOpenMusic)
                     }
                     val cwItem = unifiedContinue.firstOrNull()
                     val vid = videoItems.firstOrNull()
                     val jf = jellyfinRecs.firstOrNull()
                     when {
-                        cwItem != null -> Text("${cwItem.title} · ${cwItem.subtitle}".trimEnd(' ', '·'), style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        vid != null -> Text(vid.title, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onOpenVideoItem(vid) })
-                        jf != null -> Text(jf.title, style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable { onOpenJellyfinItem(jf) })
+                        cwItem != null -> GlanceDetailRow(
+                            text = "${cwItem.title} · ${cwItem.subtitle}".trimEnd(' ', '·'),
+                            textColor = cs.onSurfaceVariant,
+                            leadingIcon = Icons.Rounded.PlayArrow,
+                            iconTint = Color(0xFFEC4899),
+                            onClick = { onOpenContinueEntry(cwItem) },
+                        )
+                        vid != null -> GlanceDetailRow(
+                            text = vid.title,
+                            textColor = cs.onSurfaceVariant,
+                            leadingIcon = Icons.Rounded.PlayArrow,
+                            iconTint = Color(0xFFEC4899),
+                            onClick = { onOpenVideoItem(vid) },
+                        )
+                        jf != null -> GlanceDetailRow(
+                            text = jf.title,
+                            textColor = cs.onSurfaceVariant,
+                            leadingIcon = Icons.Rounded.PlayArrow,
+                            iconTint = Color(0xFFEC4899),
+                            onClick = { onOpenJellyfinItem(jf) },
+                        )
                     }
                 }
                 GlanceCardKind.NEWS -> AtAGlanceBentoSectionCard(
@@ -386,16 +419,50 @@ internal fun DiscoverAtAGlanceHub(
                 ) {
                     val b = briefings.firstOrNull()
                     if (b != null) {
-                        Text(b.body.ifBlank { b.title }, style = MaterialTheme.typography.bodySmall, color = cs.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable(onClick = onOpenHermes))
+                        GlanceDetailRow(text = b.body.ifBlank { b.title }, maxLines = 2, onClick = onOpenHermes)
                     } else if (signals.batteryPct > 0) {
-                        Text(
+                        GlanceDetailRow(
                             text = if (german) "Akku ${signals.batteryPct}% · Alles bereit" else "Battery ${signals.batteryPct}% · All ready",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cs.onSurfaceVariant,
+                            textColor = cs.onSurfaceVariant,
+                            onClick = { onSelectTab(DiscoverHubTab.TOOLS) },
                         )
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun GlanceDetailRow(
+    text: String,
+    onClick: () -> Unit,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
+    leadingIcon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    maxLines: Int = 1,
+) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (leadingIcon != null) {
+            Icon(leadingIcon, null, tint = iconTint, modifier = Modifier.size(16.dp))
+        }
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodySmall,
+            color = textColor,
+            maxLines = maxLines,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(Icons.Rounded.ChevronRight, null, tint = cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
     }
 }

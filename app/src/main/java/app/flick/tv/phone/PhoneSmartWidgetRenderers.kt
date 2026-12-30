@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.home.DbfWidgetState
 import app.flick.tv.home.SmartWidgetId
+import app.flick.tv.home.TransitDepartureTimeHelper
 import app.flick.tv.home.WidgetStructuredPersistence
 import app.flick.tv.home.loadDbfWidgetBoard
 import app.flick.tv.home.transitSeverityColor
@@ -185,13 +186,17 @@ internal fun LivePhoneSmartWidgetContent(
                     value = null
                     return@produceState
                 }
-                val cached = withContext(Dispatchers.IO) { WidgetStructuredPersistence.loadTransit(context, customStation)?.first }
-                if (!cached.isNullOrEmpty()) {
-                    value = DbfWidgetState(
-                        board = de.faserf.integration.transit.TransitStationBoard(customStation, cached),
-                        displayDepartures = cached,
-                        walkMinutes = walkMin,
-                    )
+                val cached = withContext(Dispatchers.IO) { WidgetStructuredPersistence.loadTransit(context, customStation) }
+                if (cached != null) {
+                    val (deps, cachedAtMs) = cached
+                    val upcoming = TransitDepartureTimeHelper.resolveUpcoming(deps, cachedAtMs, german = german).map { it.departure }
+                    if (upcoming.isNotEmpty()) {
+                        value = DbfWidgetState(
+                            board = de.faserf.integration.transit.TransitStationBoard(customStation, upcoming, fetchedAtMs = cachedAtMs),
+                            displayDepartures = upcoming,
+                            walkMinutes = walkMin,
+                        )
+                    }
                 }
                 val baseUrl = eco.dbfBaseUrl.trim().trimEnd('/')
                 val fresh = if (baseUrl.isNotBlank()) {
@@ -199,14 +204,22 @@ internal fun LivePhoneSmartWidgetContent(
                 } else null
                 if (fresh != null) {
                     withContext(Dispatchers.IO) {
-                        WidgetStructuredPersistence.saveTransit(context, customStation, fresh.displayDepartures)
+                        WidgetStructuredPersistence.saveTransit(context, customStation, fresh.board.departures.ifEmpty { fresh.displayDepartures })
                     }
                     value = fresh
                 }
             }
             val effectiveDbf = if (customStation.isNotBlank() && !customStation.equals(dbfState?.board?.station, ignoreCase = true)) tileDbf else dbfState
             val meta = resolveGenericWidgetMeta(id, eco, weather, german)
-            val deps = effectiveDbf?.displayDepartures.orEmpty()
+            val resolvedUpcoming = remember(effectiveDbf, german) {
+                TransitDepartureTimeHelper.resolveUpcoming(
+                    departures = effectiveDbf?.board?.departures?.ifEmpty { effectiveDbf.displayDepartures }
+                        ?: effectiveDbf?.displayDepartures.orEmpty(),
+                    fetchedAtMs = effectiveDbf?.board?.fetchedAtMs ?: 0L,
+                    german = german,
+                )
+            }
+            val deps = resolvedUpcoming.map { it.departure }
             val accent = deps.firstOrNull()?.let { transitSeverityColor(it.severity) } ?: accentOverride ?: meta.accent
             val stationTitle = tile.titleOverride.ifBlank {
                 customStation.ifBlank { snapshot?.title?.ifBlank { meta.title } ?: meta.title }
@@ -225,11 +238,13 @@ internal fun LivePhoneSmartWidgetContent(
                         onRefresh = if (!isResizing) onRefresh else null,
                     )
                 }
-                if (deps.isNotEmpty()) {
-                    deps.take(if (layout.isSingleRow) 2 else 3).forEach { dep ->
+                if (resolvedUpcoming.isNotEmpty()) {
+                    resolvedUpcoming.take(if (layout.isSingleRow) 2 else 3).forEach { res ->
+                        val dep = res.departure
                         val summary = TransitDepartureFormatter.formatDeparture(dep, TransitDensity.WIDGET_ROW, german)
                         val rowAccent = transitSeverityColor(summary.severity)
                         val walk = TransitLocationResolver.computeWalkAdvice(dep, walkMin, german)
+                        val badgeText = res.delayBadge.ifBlank { res.effectiveClockTime }
                         Row(
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(cs.surfaceContainerHighest.copy(alpha = 0.45f)).padding(horizontal = 6.dp, vertical = 3.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -239,7 +254,10 @@ internal fun LivePhoneSmartWidgetContent(
                             if (walk.label.isNotBlank() && !layout.isCompactWidth) {
                                 Text(walk.label, color = walkAdviceColor(walk.reachability), fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                             }
-                            Text(summary.badge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                            Text(res.effectiveClockTime, color = cs.onSurface, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                            if (res.delayBadge.isNotBlank() && badgeText != res.effectiveClockTime) {
+                                Text(res.delayBadge, color = rowAccent, fontSize = 9.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
+                            }
                         }
                     }
                 } else {

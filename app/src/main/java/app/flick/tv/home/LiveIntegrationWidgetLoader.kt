@@ -409,15 +409,20 @@ internal suspend fun loadDbfWidgetBoard(
             },
             fetchedAtMs = board.fetchedAtMs,
         )
-        val groups = TransitLocationResolver.groupByDirection(legacyBoard.departures, german)
-        val reachableByDir = groups.mapNotNull { group ->
-            group.departures.firstOrNull { dep ->
-                val reach = TransitLocationResolver.computeWalkAdvice(dep, walkMinutes, german).reachability
-                reach != TransitReachability.UNREACHABLE
-            }
-        }.take(3)
-        val display = reachableByDir.ifEmpty { legacyBoard.departures.take(3) }
-        DbfWidgetState(board = legacyBoard, displayDepartures = display, walkMinutes = walkMinutes)
+        val resolvedDeps = TransitDepartureTimeHelper.resolveUpcoming(
+            departures = legacyBoard.departures,
+            fetchedAtMs = legacyBoard.fetchedAtMs,
+            german = german,
+        ).map { it.departure }
+        val resolvedBoard = legacyBoard.copy(departures = resolvedDeps)
+        val display = TransitDepartureTimeHelper.selectDisplayDepartures(
+            board = legacyBoard,
+            walkMinutes = walkMinutes,
+            german = german,
+            maxItems = 4,
+        )
+        if (display.isEmpty()) return@runCatching null
+        DbfWidgetState(board = resolvedBoard, displayDepartures = display, walkMinutes = walkMinutes)
     }.getOrNull()
 }
 

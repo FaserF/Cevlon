@@ -16,6 +16,7 @@ internal object HaEntityFilter {
         "physical_radio",
         "ssid",
         "adaptive_lighting",
+        "adaptive lighting",
         "infisical",
         "_sync",
         "_watchdog",
