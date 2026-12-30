@@ -163,11 +163,17 @@ internal object CompanionUpdateBridge {
             UpdateTargetKind.PLAY_STORE_APPS,
             UpdateTargetKind.AURORA_STORE,
             -> "intent_accessibility"
-            UpdateTargetKind.LAUNCHER_PLUGINS -> "api"
+            UpdateTargetKind.LAUNCHER_PLUGINS,
+            UpdateTargetKind.JELLYFIN_PLUGIN,
+            UpdateTargetKind.JELLYFIN_SERVER,
+            -> "api"
             else -> FleetApkInstaller.resolveInstallMethod(cfg)
         }
         return JSONObject()
             .put("id", item.id)
+            .put("device_id", item.deviceId)
+            .put("device_name", item.deviceName)
+            .put("device_platform", item.devicePlatform)
             .put("provider_id", item.providerId)
             .put("category", item.categoryId)
             .put("category_label", item.categoryLabel)
