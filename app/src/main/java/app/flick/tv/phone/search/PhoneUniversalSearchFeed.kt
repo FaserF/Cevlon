@@ -32,6 +32,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -39,11 +42,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
+import app.flick.tv.phone.DrawerDragToHomeTracker
 import app.flick.tv.phone.PhoneAdaptiveIconTile
 import app.flick.tv.phone.PhoneCompanionSearchPills
+import app.flick.tv.phone.PhoneHaptics
 import app.flick.tv.phone.PhoneLauncherConfig
 import app.flick.tv.phone.createHideKeyboardOnUserScroll
+import app.flick.tv.phone.longPressOverlayTrigger
 import coil.compose.AsyncImage
+import de.faserf.designsystem.launcher.TileBoundsHolder
 import de.faserf.hamqtt.PhoneNotificationBadge
 import de.faserf.search.GoogleAutocompleteSuggestionRow
 import de.faserf.search.InAppSearchChipRow
@@ -64,6 +71,7 @@ import de.faserf.search.UniversalTopHitCard
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 
 /**
@@ -97,9 +105,15 @@ internal fun PhoneIntelligentSearchFeed(
     onContinueHermes: (() -> Unit)?,
     onHideKeyboard: () -> Unit,
     modifier: Modifier = Modifier,
+    appsByPkg: Map<String, AppEntry> = emptyMap(),
+    onDragAppToHome: ((AppEntry) -> Unit)? = null,
+    onDragStartDismissPopup: (() -> Unit)? = null,
 ) {
+    val view = LocalView.current
     val cols = config.drawerColumns.coerceIn(3, 6)
     val hideKeyboardScroll = remember(onHideKeyboard) { createHideKeyboardOnUserScroll(onHideKeyboard) }
+    val currentOnDragToHome by rememberUpdatedState(onDragAppToHome)
+    val currentDismissPopup by rememberUpdatedState(onDragStartDismissPopup)
     val cleanQuery = searchState.parsed.cleanQuery
     val activeScopeDisplay = if (searchState.parsed.isExplicitCommand) searchState.parsed.scope else activeChipScope
     val expandedSections = remember(rawQuery, activeChipScope) { mutableStateMapOf<String, Boolean>() }
@@ -181,17 +195,30 @@ internal fun PhoneIntelligentSearchFeed(
                             },
                         )
                     } else {
-                        UniversalTopHitCard(
-                            item = top,
-                            onSelect = { it ->
-                                if (it.kind != SearchResultKind.HA_DEVICE && it.kind != SearchResultKind.LAUNCHER_SETTING && it.kind != SearchResultKind.SYSTEM_ACTION) {
+                        val topApp = resolveSearchAppEntry(top, appsByPkg)
+                        val topBounds = remember(top.id) { TileBoundsHolder() }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onPlaced { coords -> if (coords.isAttached) topBounds.rect = coords.boundsInRoot() }
+                                .longPressOverlayTrigger(top.id, enabled = topApp != null) {
+                                    PhoneHaptics.longPress(view)
                                     onHideKeyboard()
-                                }
-                                onSelectItem(it)
-                            },
-                            leadingArtwork = resolveArtwork(top, badges, config),
-                            reducedMotion = reducedMotion,
-                        )
+                                    topApp?.let { onLongPressApp(it, topBounds.rect) }
+                                },
+                        ) {
+                            UniversalTopHitCard(
+                                item = top,
+                                onSelect = { it ->
+                                    if (it.kind != SearchResultKind.HA_DEVICE && it.kind != SearchResultKind.LAUNCHER_SETTING && it.kind != SearchResultKind.SYSTEM_ACTION) {
+                                        onHideKeyboard()
+                                    }
+                                    onSelectItem(it)
+                                },
+                                leadingArtwork = resolveArtwork(top, badges, config, onHideKeyboard, onLongPressApp),
+                                reducedMotion = reducedMotion,
+                            )
+                        }
                     }
                 }
             }
@@ -225,6 +252,16 @@ internal fun PhoneIntelligentSearchFeed(
             if (section.scope == SearchScope.APPS) {
                 val appItems = visibleItems.mapNotNull { it.payload as? AppEntry }
                 items(appItems, key = { "us_app_${it.userSerial}_${it.packageName}" }) { entry ->
+                    val currentEntry by rememberUpdatedState(entry)
+                    val tracker = if (onDragAppToHome != null) {
+                        remember(entry.packageName, entry.userSerial) {
+                            DrawerDragToHomeTracker {
+                                PhoneHaptics.confirm(view)
+                                onHideKeyboard()
+                                currentOnDragToHome?.invoke(currentEntry)
+                            }
+                        }
+                    } else null
                     PhoneAdaptiveIconTile(
                         entry = entry,
                         config = config,
@@ -234,7 +271,10 @@ internal fun PhoneIntelligentSearchFeed(
                         labelColor = MaterialTheme.colorScheme.onSurface,
                         themedOverride = config.themedIcons && config.themedDrawerIcons,
                         onClick = { rect -> onHideKeyboard(); onLaunchAppTile(entry, rect) },
-                        onLongClick = { rect -> onLongPressApp(entry, rect) },
+                        onLongClick = { rect -> onHideKeyboard(); onLongPressApp(entry, rect) },
+                        onDragStart = tracker?.let { t -> { _ -> currentDismissPopup?.invoke(); onHideKeyboard(); t.start() } },
+                        onDragMove = tracker?.let { t -> { delta -> t.move(delta) } },
+                        onDragEnd = tracker?.let { t -> { t.end() } },
                     )
                 }
             } else if (section.scope == SearchScope.MEDIA || section.scope == SearchScope.MUSIC) {
@@ -276,12 +316,25 @@ internal fun PhoneIntelligentSearchFeed(
                     )
                 }
                 items(others, key = { "us_row_${it.id}" }, span = { GridItemSpan(cols) }) { item ->
-                    UniversalSearchResultRow(
-                        item = item,
-                        onSelect = { selected -> onHideKeyboard(); onSelectItem(selected) },
-                        leadingArtwork = resolveArtwork(item, badges, config),
-                        reducedMotion = reducedMotion,
-                    )
+                    val rowApp = resolveSearchAppEntry(item, appsByPkg)
+                    val rowBounds = remember(item.id) { TileBoundsHolder() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onPlaced { coords -> if (coords.isAttached) rowBounds.rect = coords.boundsInRoot() }
+                            .longPressOverlayTrigger(item.id, enabled = rowApp != null) {
+                                PhoneHaptics.longPress(view)
+                                onHideKeyboard()
+                                rowApp?.let { onLongPressApp(it, rowBounds.rect) }
+                            },
+                    ) {
+                        UniversalSearchResultRow(
+                            item = item,
+                            onSelect = { selected -> onHideKeyboard(); onSelectItem(selected) },
+                            leadingArtwork = resolveArtwork(item, badges, config, onHideKeyboard, onLongPressApp),
+                            reducedMotion = reducedMotion,
+                        )
+                    }
                 }
             } else {
                 items(
@@ -289,18 +342,31 @@ internal fun PhoneIntelligentSearchFeed(
                     key = { "us_row_${it.id}" },
                     span = { GridItemSpan(cols) },
                 ) { item ->
-                    UniversalSearchResultRow(
-                        item = item,
-                        onSelect = { selected ->
-                            val isInline = selected.kind == SearchResultKind.HA_DEVICE ||
-                                selected.kind == SearchResultKind.LAUNCHER_SETTING ||
-                                selected.kind == SearchResultKind.SYSTEM_ACTION
-                            if (!isInline) onHideKeyboard()
-                            onSelectItem(selected)
-                        },
-                        leadingArtwork = resolveArtwork(item, badges, config),
-                        reducedMotion = reducedMotion,
-                    )
+                    val rowApp = resolveSearchAppEntry(item, appsByPkg)
+                    val rowBounds = remember(item.id) { TileBoundsHolder() }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .onPlaced { coords -> if (coords.isAttached) rowBounds.rect = coords.boundsInRoot() }
+                            .longPressOverlayTrigger(item.id, enabled = rowApp != null) {
+                                PhoneHaptics.longPress(view)
+                                onHideKeyboard()
+                                rowApp?.let { onLongPressApp(it, rowBounds.rect) }
+                            },
+                    ) {
+                        UniversalSearchResultRow(
+                            item = item,
+                            onSelect = { selected ->
+                                val isInline = selected.kind == SearchResultKind.HA_DEVICE ||
+                                    selected.kind == SearchResultKind.LAUNCHER_SETTING ||
+                                    selected.kind == SearchResultKind.SYSTEM_ACTION
+                                if (!isInline) onHideKeyboard()
+                                onSelectItem(selected)
+                            },
+                            leadingArtwork = resolveArtwork(item, badges, config, onHideKeyboard, onLongPressApp),
+                            reducedMotion = reducedMotion,
+                        )
+                    }
                 }
             }
         }
@@ -352,10 +418,24 @@ internal fun PhoneIntelligentSearchFeed(
     }
 }
 
+private fun resolveSearchAppEntry(
+    item: UniversalSearchItem,
+    appsByPkg: Map<String, AppEntry>,
+): AppEntry? {
+    (item.payload as? AppEntry)?.let { return it }
+    if (item.kind == SearchResultKind.APP_SHORTCUT && item.id.startsWith("shortcut:")) {
+        val pkg = item.id.removePrefix("shortcut:").substringBefore(":")
+        return appsByPkg[pkg]
+    }
+    return null
+}
+
 private fun resolveArtwork(
     item: UniversalSearchItem,
     badges: Map<String, PhoneNotificationBadge>,
     config: PhoneLauncherConfig,
+    onHideKeyboard: () -> Unit,
+    onLongPressApp: (AppEntry, Rect?) -> Unit,
 ): (@Composable () -> Unit)? {
     if (!item.imageUrl.isNullOrBlank()) {
         return {
@@ -379,8 +459,8 @@ private fun resolveArtwork(
                     fillCellWidth = false,
                     labelColor = MaterialTheme.colorScheme.onSurface,
                     themedOverride = config.themedIcons && config.themedDrawerIcons,
-                    onClick = { _ -> item.onPrimaryAction() },
-                    onLongClick = { _ -> },
+                    onClick = { _ -> onHideKeyboard(); item.onPrimaryAction() },
+                    onLongClick = { rect -> onHideKeyboard(); onLongPressApp(entry, rect) },
                 )
             }
         }

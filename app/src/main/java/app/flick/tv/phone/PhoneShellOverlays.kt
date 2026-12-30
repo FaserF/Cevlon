@@ -74,6 +74,7 @@ fun PhoneShellOverlays(
     predictiveBackProgress: () -> Float = { 0f },
     appsByRef: Map<PhoneAppRef, AppEntry> = emptyMap(),
     onRequestMoveToPage: ((itemId: String, currentPage: Int) -> Unit)? = null,
+    onShortcutLaunched: (() -> Unit)? = null,
 ) {
     val actionScope = rememberCoroutineScope()
     var retainedPopup by remember { mutableStateOf<PhonePopupTarget?>(popupTarget) }
@@ -102,7 +103,11 @@ fun PhoneShellOverlays(
             badge = if (target.app.isWorkProfile) null else badges[target.app.packageName],
             isPinnedHome = isHome,
             isPinnedDock = isDock,
-            onLaunchShortcut = { sc -> PhoneShortcuts.launch(context, sc, view, target.anchor) },
+            onLaunchShortcut = { sc ->
+                val ok = PhoneShortcuts.launch(context, sc, view, target.anchor)
+                if (ok) onShortcutLaunched?.invoke()
+                else android.widget.Toast.makeText(context, "Could not open ${sc.shortLabel}", android.widget.Toast.LENGTH_SHORT).show()
+            },
             onPinShortcut = { sc ->
                 workspaceStore.update {
                     PhoneWorkspaceOps.pinShortcutToHome(
@@ -117,8 +122,10 @@ fun PhoneShellOverlays(
                         userSerial = targetUs,
                     )
                 }
+                android.widget.Toast.makeText(context, "${sc.shortLabel} pinned to Home", android.widget.Toast.LENGTH_SHORT).show()
             },
             onToggleHome = {
+                val removing = isHome
                 workspaceStore.update { st ->
                     val existing = st.items.firstOrNull {
                         it is PhoneGridItem.AppTile && it.packageName == target.app.packageName && it.userSerial == targetUs
@@ -126,10 +133,20 @@ fun PhoneShellOverlays(
                     if (existing != null) PhoneWorkspaceOps.removeItem(st, existing.id)
                     else PhoneWorkspaceOps.addAppToHome(st, target.app.packageName, phoneCfg.gridColumns, phoneCfg.gridRows, currentWorkspacePage, targetUs)
                 }
+                val msg = if (removing) "${target.app.name} removed from Home" else "${target.app.name} pinned to Home"
+                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             },
-            onToggleDock = { workspaceStore.update { PhoneWorkspaceOps.toggleDockPin(it, target.app.packageName, targetUs) } },
+            onToggleDock = {
+                val unpinning = isDock
+                workspaceStore.update { PhoneWorkspaceOps.toggleDockPin(it, target.app.packageName, targetUs) }
+                val msg = if (unpinning) "${target.app.name} unpinned from Dock" else "${target.app.name} pinned to Dock"
+                android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+            },
             onOpenWidgetsForApp = { onOpenWidgetsForApp(target.app.packageName) },
-            onHideApp = { prefsStore.update { it.copy(hiddenPackages = it.hiddenPackages + target.app.packageName) } },
+            onHideApp = {
+                prefsStore.update { it.copy(hiddenPackages = it.hiddenPackages + target.app.packageName) }
+                android.widget.Toast.makeText(context, "${target.app.name} hidden", android.widget.Toast.LENGTH_SHORT).show()
+            },
             onLockApp = {
                 prefsStore.update { it.copy(lockedPackages = it.lockedPackages + target.app.packageName) }
                 workspaceStore.update { st ->
@@ -141,6 +158,7 @@ fun PhoneShellOverlays(
                         if (slot is PhoneDockItem.App && slot.packageName == target.app.packageName && slot.userSerial == targetUs) PhoneDockItem.Empty else slot
                     })
                 }
+                android.widget.Toast.makeText(context, "${target.app.name} locked", android.widget.Toast.LENGTH_SHORT).show()
             },
             onAppInfo = { PixelPhoneDefaults.openAppInfo(context, target.app.packageName) },
             onUninstall = {

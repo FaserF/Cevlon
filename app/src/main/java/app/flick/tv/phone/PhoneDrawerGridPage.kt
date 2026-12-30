@@ -54,41 +54,7 @@ import app.flick.tv.ui.components.featureAvailabilityVisual
 import de.faserf.designsystem.motion.FaserfMotion
 import de.faserf.feature.pixelai.PixelAppSuggestionsRow
 import de.faserf.hamqtt.PhoneNotificationBadge
-import kotlin.math.abs
 import kotlinx.coroutines.launch
-
-private const val DRAG_TO_HOME_UP_PX = 72f
-private const val DRAG_TO_HOME_HORIZONTAL_PX = 85f
-
-private class DrawerDragToHomeTracker(
-    private val onTriggered: () -> Unit,
-) {
-    private var accumX = 0f
-    private var accumY = 0f
-    private var triggered = false
-
-    fun start() {
-        accumX = 0f
-        accumY = 0f
-        triggered = false
-    }
-
-    fun move(delta: Offset) {
-        if (triggered) return
-        accumX += delta.x
-        accumY += delta.y
-        if (accumY < -DRAG_TO_HOME_UP_PX || abs(accumX) > DRAG_TO_HOME_HORIZONTAL_PX) {
-            triggered = true
-            onTriggered()
-        }
-    }
-
-    fun end() {
-        accumX = 0f
-        accumY = 0f
-        triggered = false
-    }
-}
 
 internal data class DrawerLetterSection(
     val letter: Char,
@@ -163,6 +129,7 @@ internal fun PhoneDrawerGridPage(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
     onDragAppToHome: ((AppEntry) -> Unit)? = null,
+    onDragStartDismissPopup: (() -> Unit)? = null,
     hiddenCount: Int = 0,
     lockedCount: Int = 0,
     onOpenHiddenVault: (() -> Unit)? = null,
@@ -222,6 +189,7 @@ internal fun PhoneDrawerGridPage(
                         onLaunchApp = { entry, rect -> onHideKeyboard(); onLaunchApp(entry, rect) },
                         onLongPressApp = onLongPressApp,
                         onDragAppToHome = onDragAppToHome,
+                        onDragStartDismissPopup = onDragStartDismissPopup,
                     )
                 }
             }
@@ -281,6 +249,7 @@ internal fun PhoneDrawerGridPage(
                             },
                             onLongClick = { rect -> onLongPressApp(entry, rect) },
                             onDragAppToHome = onDragAppToHome,
+                            onDragStartDismissPopup = onDragStartDismissPopup,
                             unavailable = unavail != null,
                             modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                         )
@@ -306,6 +275,7 @@ internal fun PhoneDrawerGridPage(
                         },
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                         onDragAppToHome = onDragAppToHome,
+                        onDragStartDismissPopup = onDragStartDismissPopup,
                         unavailable = unavail != null,
                         modifier = if (reducedMotion) Modifier else Modifier.animateItem(fadeInSpec = FaserfMotion.fastTween(), placementSpec = FaserfMotion.spatialSnappy(), fadeOutSpec = FaserfMotion.fastTween()),
                     )
@@ -394,7 +364,7 @@ internal fun PhoneDrawerGridPage(
                 PhoneDrawerCategoryStrip(availableCategories, selectedCategory, onSelectCategory, reducedMotion = reducedMotion)
             }
             if (showSuggestions) {
-                DrawerSuggestedSection(suggestedApps, allProfileApps, badges, config, reducedMotion, { e, r -> onHideKeyboard(); onLaunchApp(e, r) }, onLongPressApp, onDragAppToHome)
+                DrawerSuggestedSection(suggestedApps, allProfileApps, badges, config, reducedMotion, { e, r -> onHideKeyboard(); onLaunchApp(e, r) }, onLongPressApp, onDragAppToHome, onDragStartDismissPopup)
             }
         }
     }
@@ -411,6 +381,7 @@ private fun DrawerSuggestedSection(
     onLaunchApp: (AppEntry, Rect?) -> Unit,
     onLongPressApp: (AppEntry, Rect?) -> Unit,
     onDragAppToHome: ((AppEntry) -> Unit)? = null,
+    onDragStartDismissPopup: (() -> Unit)? = null,
 ) {
     if (suggestedApps.isNotEmpty()) {
         Column(
@@ -445,6 +416,7 @@ private fun DrawerSuggestedSection(
                         onClick = { rect -> onLaunchApp(entry, rect) },
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
                         onDragAppToHome = onDragAppToHome,
+                        onDragStartDismissPopup = onDragStartDismissPopup,
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -464,12 +436,14 @@ private fun DrawerAppTile(
     entry: AppEntry, config: PhoneLauncherConfig, badgeCount: Int,
     onClick: (Rect?) -> Unit, onLongClick: (Rect?) -> Unit, onDragAppToHome: ((AppEntry) -> Unit)?,
     modifier: Modifier = Modifier,
+    onDragStartDismissPopup: (() -> Unit)? = null,
     iconSize: Dp = (when (config.drawerColumns.coerceIn(3, 6)) { 3 -> 64f; 4 -> 58f; 5 -> 50f; else -> 44f } * config.iconScale).dp,
     isAiSuggestion: Boolean = false, unavailable: Boolean = false,
 ) {
     val view = LocalView.current
     val currentEntry by rememberUpdatedState(entry)
     val currentOnDragToHome by rememberUpdatedState(onDragAppToHome)
+    val currentDismissPopup by rememberUpdatedState(onDragStartDismissPopup)
     val tracker = if (onDragAppToHome != null) {
         remember(entry.packageName, entry.userSerial) {
             DrawerDragToHomeTracker { PhoneHaptics.confirm(view); currentOnDragToHome?.invoke(currentEntry) }
@@ -482,7 +456,7 @@ private fun DrawerAppTile(
             fillCellWidth = true, labelColor = MaterialTheme.colorScheme.onSurface,
             themedOverride = config.themedIcons && config.themedDrawerIcons,
             onClick = onClick, onLongClick = onLongClick,
-            onDragStart = tracker?.let { t -> { _ -> t.start() } },
+            onDragStart = tracker?.let { t -> { _ -> currentDismissPopup?.invoke(); t.start() } },
             onDragMove = tracker?.let { t -> { delta -> t.move(delta) } },
             onDragEnd = tracker?.let { t -> { t.end() } },
             modifier = if (unavailable) Modifier.featureAvailabilityVisual(false) else Modifier,

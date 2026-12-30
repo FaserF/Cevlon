@@ -136,7 +136,14 @@ fun PhoneWidgetPickerSheet(
     var activeTab by remember(initialFilterPackage, onPickSmartWidget) {
         mutableIntStateOf(if (onPickSmartWidget != null && initialFilterPackage.isNullOrBlank()) 0 else 1)
     }
-    var query by remember(initialFilterPackage) { mutableStateOf(initialFilterPackage.orEmpty()) }
+    val initialFilterLabel = remember(initialFilterPackage) {
+        if (initialFilterPackage.isNullOrBlank()) ""
+        else runCatching {
+            val ai = context.packageManager.getApplicationInfo(initialFilterPackage, 0)
+            context.packageManager.getApplicationLabel(ai).toString()
+        }.getOrDefault(initialFilterPackage)
+    }
+    var query by remember(initialFilterPackage) { mutableStateOf(initialFilterLabel) }
     val providers by produceState(initialValue = emptyList<AppWidgetProviderInfo>(), context) {
         value = withContext(Dispatchers.IO) {
             runCatching { AppWidgetManager.getInstance(context).installedProviders.orEmpty() }
@@ -144,12 +151,18 @@ fun PhoneWidgetPickerSheet(
                 .sortedBy { it.loadLabel(context.packageManager).lowercase() }
         }
     }
-    val filteredOs = remember(providers, query) {
+    val filteredOs = remember(providers, query, initialFilterPackage, initialFilterLabel) {
         val q = query.trim()
-        if (q.isBlank()) providers
-        else providers.filter {
-            it.loadLabel(context.packageManager).contains(q, ignoreCase = true) ||
-                it.provider.packageName.contains(q, ignoreCase = true)
+        when {
+            q.isBlank() -> providers
+            !initialFilterPackage.isNullOrBlank() && q.equals(initialFilterLabel, ignoreCase = true) -> providers.filter {
+                it.provider.packageName == initialFilterPackage ||
+                    it.loadLabel(context.packageManager).contains(q, ignoreCase = true)
+            }
+            else -> providers.filter {
+                it.loadLabel(context.packageManager).contains(q, ignoreCase = true) ||
+                    it.provider.packageName.contains(q, ignoreCase = true)
+            }
         }
     }
     val filteredConsolidated = remember(query, german) {

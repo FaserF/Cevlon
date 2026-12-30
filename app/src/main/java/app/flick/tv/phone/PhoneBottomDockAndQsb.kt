@@ -25,17 +25,28 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import kotlin.math.abs
+import kotlin.math.roundToInt
 import app.flick.tv.R
 import app.flick.tv.apps.AppEntry
 import de.faserf.designsystem.launcher.ExpressiveGlassDock
@@ -77,9 +88,15 @@ fun PhoneBottomDockAndQsb(
     onVoiceQueryResult: ((String) -> Unit)? = null,
     onOpenHermes: ((String) -> Unit)? = null,
     appsByRef: Map<PhoneAppRef, AppEntry> = emptyMap(),
+    hermesConfigured: Boolean = true,
+    preferGeminiFallback: Boolean = false,
+    onReorderDockSlot: ((from: Int, to: Int) -> Unit)? = null,
+    onDragDockItemToHome: ((slotIndex: Int) -> Unit)? = null,
+    onDragStateChanged: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
+    val density = LocalDensity.current
     val german = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language?.startsWith("de") == true
     val voiceController = de.faserf.designsystem.search.rememberFaserfVoiceSearchController(
         german = german,
@@ -109,7 +126,7 @@ fun PhoneBottomDockAndQsb(
     }
     val launchRealVoice: () -> Unit = {
         PhoneHaptics.tick(view)
-        voiceController.startListening()
+        PhoneSystemActions.openVoiceAssistant(context, onFallbackInApp = { voiceController.startListening() })
     }
     val launchConfiguredAi: () -> Unit = {
         PhoneHaptics.tick(view)
@@ -117,6 +134,8 @@ fun PhoneBottomDockAndQsb(
             context = context,
             target = config.qsbAiTarget,
             query = "",
+            hermesConfigured = hermesConfigured,
+            preferGeminiFallback = preferGeminiFallback,
             onOpenHermes = { q -> onOpenHermes?.invoke(q) ?: onOpenAi() },
         )
         if (!ok) {
@@ -168,8 +187,48 @@ fun PhoneBottomDockAndQsb(
         else -> 60f
     }
     val dockIconSize = (baseDockDp * config.iconScale).dp
+    var draggingSlotIdx by remember { mutableIntStateOf(-1) }
+    var dragOffset by remember { mutableStateOf(Offset.Zero) }
+    var dockMeasuredSpanPx by remember { mutableStateOf(0f) }
+    val extractThresholdPx = with(density) { 58.dp.toPx() }
+    val canDragDock = !config.lockLayout && (onReorderDockSlot != null || onDragDockItemToHome != null)
+    val startDockDrag: (Int) -> Unit = { idx ->
+        draggingSlotIdx = idx
+        dragOffset = Offset.Zero
+        onDragStateChanged?.invoke(true)
+    }
+    val moveDockDrag: (Offset) -> Unit = { delta -> dragOffset += delta }
+    val endDockDrag: (Int) -> Unit = { idx ->
+        val rel = dragOffset
+        val extracted = if (verticalRail) abs(rel.x) > extractThresholdPx else rel.y < -extractThresholdPx
+        draggingSlotIdx = -1
+        dragOffset = Offset.Zero
+        onDragStateChanged?.invoke(false)
+        if (extracted && onDragDockItemToHome != null) {
+            PhoneHaptics.confirm(view)
+            onDragDockItemToHome(idx)
+        } else if (onReorderDockSlot != null) {
+            val pitch = (dockMeasuredSpanPx / targetSlots.coerceAtLeast(1)).coerceAtLeast(with(density) { 48.dp.toPx() })
+            val deltaSlots = ((if (verticalRail) rel.y else rel.x) / pitch).roundToInt()
+            val targetIdx = (idx + deltaSlots).coerceIn(0, targetSlots - 1)
+            if (targetIdx != idx) {
+                PhoneHaptics.tick(view)
+                onReorderDockSlot(idx, targetIdx)
+            }
+        }
+    }
 
-    val renderSlot: @Composable (PhoneDockItem) -> Unit = { slot ->
+    val renderSlot: @Composable (PhoneDockItem, Int) -> Unit = { slot, idx ->
+        val isDragging = draggingSlotIdx == idx
+        val dragMod = if (isDragging) {
+            Modifier.zIndex(10f).graphicsLayer {
+                translationX = dragOffset.x
+                translationY = dragOffset.y
+                scaleX = 1.08f
+                scaleY = 1.08f
+                alpha = 0.94f
+            }
+        } else Modifier
         when (slot) {
             is PhoneDockItem.App -> {
                 val entry = resolveProfileEntry(slot.packageName, slot.userSerial, appsByRef, appsByPkg)
@@ -182,6 +241,10 @@ fun PhoneBottomDockAndQsb(
                         badgeCount = if (entry.isWorkProfile) 0 else badges[entry.packageName]?.count ?: 0,
                         onClick = { rect -> if (editMode) onLongPressApp(entry, rect) else onLaunchApp(entry, rect) },
                         onLongClick = { rect -> onLongPressApp(entry, rect) },
+                        onDragStart = if (canDragDock) { { _ -> startDockDrag(idx) } } else null,
+                        onDragMove = if (canDragDock) moveDockDrag else null,
+                        onDragEnd = if (canDragDock) { { endDockDrag(idx) } } else null,
+                        modifier = dragMod,
                     )
                 } else {
                     Box(Modifier.size(dockIconSize))
@@ -201,6 +264,10 @@ fun PhoneBottomDockAndQsb(
                     onSwipeUp = if (slot.swipeFirstApp && entries.isNotEmpty()) {
                         { rect -> onLaunchApp(entries.first(), rect) }
                     } else null,
+                    onDragStart = if (canDragDock) { { _ -> startDockDrag(idx) } } else null,
+                    onDragMove = if (canDragDock) moveDockDrag else null,
+                    onDragEnd = if (canDragDock) { { endDockDrag(idx) } } else null,
+                    modifier = dragMod,
                 )
             }
             is PhoneDockItem.Shortcut -> {
@@ -212,6 +279,10 @@ fun PhoneBottomDockAndQsb(
                         showLabel = false,
                         iconSize = dockIconSize,
                         onClick = { rect -> onLaunchShortcut(slot, rect) },
+                        onDragStart = if (canDragDock) { { _ -> startDockDrag(idx) } } else null,
+                        onDragMove = if (canDragDock) moveDockDrag else null,
+                        onDragEnd = if (canDragDock) { { endDockDrag(idx) } } else null,
+                        modifier = dragMod,
                     )
                 } else {
                     Box(Modifier.size(dockIconSize))
@@ -249,7 +320,7 @@ fun PhoneBottomDockAndQsb(
                     color = if (editMode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
                     shape = RoundedCornerShape(28.dp),
                 )
-                .onPlaced { coords -> if (coords.isAttached) onDockBoundsChanged?.invoke(coords.boundsInRoot()) }
+                .onPlaced { coords -> if (coords.isAttached) { val r = coords.boundsInRoot(); dockMeasuredSpanPx = r.height; onDockBoundsChanged?.invoke(r) } }
                 .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceBetween,
@@ -274,7 +345,7 @@ fun PhoneBottomDockAndQsb(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                effectiveSlots.take(targetSlots).forEach { slot -> renderSlot(slot) }
+                effectiveSlots.take(targetSlots).forEachIndexed { idx, slot -> renderSlot(slot, idx) }
             }
             if (!editMode && config.qsbShowAi) {
                 Box(
@@ -299,7 +370,7 @@ fun PhoneBottomDockAndQsb(
     ) {
         val dockModifier = Modifier
             .fillMaxWidth()
-            .onPlaced { coords -> if (coords.isAttached) onDockBoundsChanged?.invoke(coords.boundsInRoot()) }
+            .onPlaced { coords -> if (coords.isAttached) { val r = coords.boundsInRoot(); dockMeasuredSpanPx = r.width; onDockBoundsChanged?.invoke(r) } }
             .let { m ->
                 if (editMode) m.border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.8f), RoundedCornerShape(999.dp))
                 else m
@@ -310,7 +381,7 @@ fun PhoneBottomDockAndQsb(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                effectiveSlots.forEach { slot -> renderSlot(slot) }
+                effectiveSlots.forEachIndexed { idx, slot -> renderSlot(slot, idx) }
             }
             PhoneDockStyle.FLOATING_GLASS -> Row(
                 modifier = dockModifier
@@ -321,14 +392,14 @@ fun PhoneBottomDockAndQsb(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                effectiveSlots.forEach { slot -> renderSlot(slot) }
+                effectiveSlots.forEachIndexed { idx, slot -> renderSlot(slot, idx) }
             }
             PhoneDockStyle.PILL_OUTLINE -> ExpressiveGlassDock(
                 horizontalPadding = 6.dp,
                 verticalPadding = 6.dp,
                 modifier = dockModifier,
             ) {
-                effectiveSlots.forEach { slot -> renderSlot(slot) }
+                effectiveSlots.forEachIndexed { idx, slot -> renderSlot(slot, idx) }
             }
         }
 

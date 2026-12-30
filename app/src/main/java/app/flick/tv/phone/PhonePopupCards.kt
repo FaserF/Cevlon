@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.HourglassEmpty
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Shop
 import androidx.compose.material.icons.rounded.StopCircle
@@ -80,6 +81,8 @@ internal fun PopupActionListCard(
     isPinnedHome: Boolean,
     isPinnedDock: Boolean,
     isRunning: Boolean,
+    hasWidgets: Boolean,
+    canPauseApp: Boolean,
     showBubbleAction: Boolean,
     showDiagnostics: Boolean,
     versionLabel: String?,
@@ -90,6 +93,7 @@ internal fun PopupActionListCard(
     onWidgets: () -> Unit,
     onToggleHome: () -> Unit,
     onBubble: () -> Unit,
+    onNotificationSettings: () -> Unit,
     onToggleDock: () -> Unit,
     onMoveToPage: (() -> Unit)?,
     onHideApp: () -> Unit,
@@ -108,18 +112,20 @@ internal fun PopupActionListCard(
                     onClick = onAppInfo,
                 )
             }
-            if (!isExcludedSystem && !isVirtual) {
+            if (canPauseApp && !isExcludedSystem && !isVirtual) {
                 PopupActionRow(
                     icon = Icons.Rounded.HourglassEmpty,
                     label = "Pause app",
                     onClick = onPauseApp,
                 )
             }
-            PopupActionRow(
-                icon = Icons.Rounded.Widgets,
-                label = "Widgets",
-                onClick = onWidgets,
-            )
+            if (hasWidgets) {
+                PopupActionRow(
+                    icon = Icons.Rounded.Widgets,
+                    label = "Widgets",
+                    onClick = onWidgets,
+                )
+            }
             PopupActionRow(
                 icon = if (isPinnedHome) Icons.Rounded.Close else Icons.Rounded.PushPin,
                 label = if (isPinnedHome) "Remove" else "Pin to Home",
@@ -147,6 +153,13 @@ internal fun PopupActionListCard(
                         color = scheme.outlineVariant.copy(alpha = 0.35f),
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
                     )
+                    if (!isExcludedSystem && !isVirtual) {
+                        PopupActionRow(
+                            icon = Icons.Rounded.Notifications,
+                            label = "Notifications",
+                            onClick = onNotificationSettings,
+                        )
+                    }
                     PopupActionRow(
                         icon = Icons.Rounded.Dock,
                         label = if (isPinnedDock) "Unpin from Dock" else "Pin to Dock",
@@ -383,6 +396,35 @@ private fun PopupActionRow(
     }
 }
 
+internal fun canResolveWellbeingPause(context: Context, packageName: String): Boolean {
+    val intent = Intent("com.google.android.apps.wellbeing.VIEW_APP_USAGE")
+        .setPackage("com.google.android.apps.wellbeing")
+        .putExtra(Intent.EXTRA_PACKAGE_NAME, packageName)
+    return runCatching { context.packageManager.resolveActivity(intent, 0) != null }.getOrDefault(false)
+}
+
+internal fun canResolveBubbleSettings(context: Context, packageName: String): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return false
+    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    return runCatching { context.packageManager.resolveActivity(intent, 0) != null }.getOrDefault(false)
+}
+
+internal fun openAppNotificationSettings(context: Context, packageName: String) {
+    val primary = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val opened = runCatching { context.startActivity(primary); true }.getOrDefault(false)
+    if (!opened) {
+        val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!runCatching { context.startActivity(fallback); true }.getOrDefault(false)) {
+            Toast.makeText(context, "Notification settings unavailable", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
 internal fun openPauseOrWellbeing(
     context: Context,
     app: AppEntry,
@@ -422,6 +464,8 @@ internal fun openAppBubbleSettings(context: Context, packageName: String) {
         val fallback = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { context.startActivity(fallback) }
+        if (!runCatching { context.startActivity(fallback); true }.getOrDefault(false)) {
+            Toast.makeText(context, "Bubble settings unavailable for this app", Toast.LENGTH_SHORT).show()
+        }
     }
 }

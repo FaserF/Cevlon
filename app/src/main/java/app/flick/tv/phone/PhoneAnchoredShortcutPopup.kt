@@ -3,6 +3,8 @@ package app.flick.tv.phone
 
 import app.flick.tv.ui.components.blockUnderlyingTouches
 
+import android.appwidget.AppWidgetManager
+import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -17,12 +19,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -120,6 +125,17 @@ fun PhoneAnchoredShortcutPopup(
     val isExcludedSystem = remember(app.packageName, context.packageName) {
         AppActionUtils.isExcludedFromSystemActions(app.packageName, context.packageName)
     }
+    val isVirtual = app.packageName.startsWith("virtual.") || app.packageName.startsWith("de.faserf.virtual.")
+    val hasWidgets = remember(app.packageName, isExcludedSystem, isVirtual) {
+        !isExcludedSystem && !isVirtual && runCatching {
+            AppWidgetManager.getInstance(context).installedProviders.any { it.provider.packageName == app.packageName }
+        }.getOrDefault(false)
+    }
+    val canPauseApp = remember(app.packageName, isExcludedSystem, isVirtual) { !isExcludedSystem && !isVirtual && canResolveWellbeingPause(context, app.packageName) }
+    val canBubble = remember(app.packageName, badge?.count, phoneCfg.popupShowBubbleAction, isExcludedSystem, isVirtual) {
+        phoneCfg.popupShowBubbleAction && !isExcludedSystem && !isVirtual && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            ((badge?.count ?: 0) > 0 || PhoneAppCategorizer.classify(app) == PhoneAppCategory.COMMUNICATION) && canResolveBubbleSettings(context, app.packageName)
+    }
     val shortcuts = remember(app.packageName) { PhoneShortcuts.loadForPackage(context, app.packageName, limit = 4) }
     val suggestions = remember(app.packageName, app.name, badge?.count, isPinnedHome, isPinnedDock) {
         PhoneSmartPopupSuggestions.buildFor(context, app, badge, isPinnedHome, isPinnedDock, limit = 3)
@@ -155,7 +171,6 @@ fun PhoneAnchoredShortcutPopup(
     val containerHPx = if (containerSize.height > 0) containerSize.height.toFloat() else with(density) { config.screenHeightDp.dp.toPx() }
     val popupW = 286.dp
     val popupWPx = if (popupSize.width > 0) popupSize.width.toFloat() else with(density) { popupW.toPx() }
-    val isVirtual = app.packageName.startsWith("virtual.") || app.packageName.startsWith("de.faserf.virtual.")
     val showHeaderPill = app.isWorkProfile || pwaBadge != null || phoneCfg.popupShowDiagnostics
     val estHeightDp = 240 + (if (showHeaderPill) 56 else 0) + (if (badge != null) 70 else 0) +
         (if (shortcuts.isNotEmpty()) 16 + shortcuts.size * 50 else 0)
@@ -218,6 +233,7 @@ fun PhoneAnchoredShortcutPopup(
 
     var notifDragX by remember { mutableFloatStateOf(0f) }
 
+    val maxPopupHeightDp = with(density) { (containerHPx - topSafePx - bottomSafePx).coerceAtLeast(200f).toDp() }
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -229,6 +245,7 @@ fun PhoneAnchoredShortcutPopup(
             modifier = Modifier
                 .offset { IntOffset(leftPx.roundToInt(), topPx.roundToInt()) }
                 .width(popupW)
+                .heightIn(max = maxPopupHeightDp)
                 .onSizeChanged { popupSize = it }
                 .graphicsLayer {
                     scaleX = popupScale.value
@@ -239,6 +256,7 @@ fun PhoneAnchoredShortcutPopup(
                         if (placeAbove) 1f else 0f,
                     )
                 }
+                .verticalScroll(rememberScrollState())
                 .blockUnderlyingTouches(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -265,7 +283,7 @@ fun PhoneAnchoredShortcutPopup(
                 )
             }
 
-            // Card 1: Clean vertical action list (App info, Pause, Widgets, Remove, Bubble, More)
+            // Card 1: Clean vertical action list (only genuinely working actions shown)
             PopupActionListCard(
                 app = app,
                 isExcludedSystem = isExcludedSystem,
@@ -273,7 +291,9 @@ fun PhoneAnchoredShortcutPopup(
                 isPinnedHome = isPinnedHome,
                 isPinnedDock = isPinnedDock,
                 isRunning = runningState.isRunning,
-                showBubbleAction = phoneCfg.popupShowBubbleAction,
+                hasWidgets = hasWidgets,
+                canPauseApp = canPauseApp,
+                showBubbleAction = canBubble,
                 showDiagnostics = phoneCfg.popupShowDiagnostics,
                 versionLabel = versionLabel,
                 showMoreActions = showMoreActions,
@@ -283,6 +303,7 @@ fun PhoneAnchoredShortcutPopup(
                 onWidgets = { PhoneHaptics.tick(view); onOpenWidgetsForApp(); onDismiss() },
                 onToggleHome = { PhoneHaptics.tick(view); onToggleHome(); onDismiss() },
                 onBubble = { PhoneHaptics.tick(view); openAppBubbleSettings(context, app.packageName); onDismiss() },
+                onNotificationSettings = { PhoneHaptics.tick(view); openAppNotificationSettings(context, app.packageName); onDismiss() },
                 onToggleDock = { PhoneHaptics.tick(view); onToggleDock(); onDismiss() },
                 onMoveToPage = if (isPinnedHome && onMoveToPage != null) {
                     { PhoneHaptics.tick(view); onDismiss(); onMoveToPage() }

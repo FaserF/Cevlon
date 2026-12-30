@@ -44,6 +44,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -78,7 +79,7 @@ fun PhoneWorkspaceGrid(
     onSetResizingWidget: (String?) -> Unit,
     onResizeWidget: (String, Int, Int) -> Unit,
     onRemoveItem: (String) -> Unit,
-    onMoveOrMerge: (String, Int, Int, Int) -> Unit,
+    onMoveOrMerge: (String, Int, Int, Int, Boolean) -> Unit,
     onLaunchApp: (AppEntry, Rect?) -> Unit,
     onLaunchShortcut: (PhoneGridItem.ShortcutTile, Rect?) -> Unit,
     onLongPressApp: (AppEntry, PhoneGridItem.AppTile, Rect?) -> Unit,
@@ -105,6 +106,7 @@ fun PhoneWorkspaceGrid(
     var settlingId by remember { mutableStateOf<String?>(null) }
     val settleAnim = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var hoverCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var hoverIntent by remember { mutableStateOf(DropIntent.MOVE_TO_EMPTY) }
     var edgeHoverDelta by remember { mutableStateOf(0) }
     val edgeZonePx = with(density) { 30.dp.toPx() }
 
@@ -173,26 +175,32 @@ fun PhoneWorkspaceGrid(
             )
         }
 
-        // Subtle target indicator & folder-creation ring while dragging
+        // Subtle target indicator: circle for folder merge, rounded frame for swap/move
         hoverCell?.let { (hx, hy) ->
-            val occupiedByApp = pageItems.any {
-                it.id != draggingId && it.cellX == hx && it.cellY == hy &&
-                    (it is PhoneGridItem.AppTile || it is PhoneGridItem.FolderTile)
-            }
+            val isFolderMerge = hoverIntent == DropIntent.MERGE_FOLDER
+            val isSwap = hoverIntent == DropIntent.SWAP_OR_SHIFT
+            val corner = if (isFolderMerge) 999.dp else 20.dp
             Box(
                 modifier = Modifier
                     .offset(x = cellW * hx, y = cellH * hy)
                     .size(cellW, cellH)
                     .padding(6.dp)
-                    .clip(RoundedCornerShape(if (occupiedByApp) 999.dp else 20.dp))
+                    .clip(RoundedCornerShape(corner))
                     .background(
-                        if (occupiedByApp) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
-                        else M3ExpressiveTokens.GlassHairline,
+                        when {
+                            isFolderMerge -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
+                            isSwap -> MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            else -> M3ExpressiveTokens.GlassHairline
+                        },
                     )
                     .border(
-                        width = if (occupiedByApp) 2.dp else 1.dp,
-                        color = if (occupiedByApp) MaterialTheme.colorScheme.primary else Color(0x66FFFFFF),
-                        shape = RoundedCornerShape(if (occupiedByApp) 999.dp else 20.dp),
+                        width = if (isFolderMerge) 2.dp else 1.25.dp,
+                        color = when {
+                            isFolderMerge -> MaterialTheme.colorScheme.primary
+                            isSwap -> MaterialTheme.colorScheme.primary.copy(alpha = 0.72f)
+                            else -> Color(0x66FFFFFF)
+                        },
+                        shape = RoundedCornerShape(corner),
                     ),
             )
         }
@@ -209,22 +217,31 @@ fun PhoneWorkspaceGrid(
             val handleDragMove: (Offset) -> Unit = { delta ->
                 dragOffset += delta
                 val absX = (item.cellX + 0.5f) * cellWPx + dragOffset.x
+                val absY = (item.cellY + 0.5f) * cellHPx + dragOffset.y
                 edgeHoverDelta = when {
                     onRequestPageShift == null -> 0
                     absX < edgeZonePx -> -1
                     absX > maxWidthPx - edgeZonePx -> 1
                     else -> 0
                 }
-                val cx = (item.cellX + (dragOffset.x / cellWPx).roundToInt()).coerceIn(0, config.gridColumns - 1)
-                val cy = (item.cellY + (dragOffset.y / cellHPx).roundToInt()).coerceIn(0, config.gridRows - 1)
-                if (hoverCell != cx to cy) {
+                val cx = (absX / cellWPx).toInt().coerceIn(0, config.gridColumns - 1)
+                val cy = (absY / cellHPx).toInt().coerceIn(0, config.gridRows - 1)
+                val fracX = ((absX / cellWPx) - cx).coerceIn(0f, 1f)
+                val fracY = ((absY / cellHPx) - cy).coerceIn(0f, 1f)
+                val occupant = pageItems.firstOrNull {
+                    it.id != item.id && cx in it.cellX until (it.cellX + it.spanX) && cy in it.cellY until (it.cellY + it.spanY)
+                }
+                val nextIntent = PhoneWorkspaceDragOps.classifyCellDrop(fracX, fracY, item is PhoneGridItem.AppTile, occupant)
+                if (hoverCell != cx to cy || hoverIntent != nextIntent) {
+                    if (hoverCell != cx to cy) PhoneHaptics.tick(view)
                     hoverCell = cx to cy
-                    PhoneHaptics.tick(view)
+                    hoverIntent = nextIntent
                 }
             }
             val handleDragEnd: () -> Unit = {
                 edgeHoverDelta = 0
                 val target = hoverCell
+                val preferMerge = hoverIntent == DropIntent.MERGE_FOLDER
                 val releaseOffset = dragOffset
                 val droppedToDock = onDropToDock?.invoke(
                     item.id,
@@ -245,9 +262,10 @@ fun PhoneWorkspaceGrid(
                 draggingId = null
                 dragOffset = Offset.Zero
                 hoverCell = null
+                hoverIntent = DropIntent.MOVE_TO_EMPTY
                 onDragStateChanged(false)
                 if (!droppedToDock && moved && target != null) {
-                    onMoveOrMerge(item.id, pageIndex, target.first, target.second)
+                    onMoveOrMerge(item.id, pageIndex, target.first, target.second, preferMerge)
                 }
                 if (!droppedToDock) {
                     settlingId = item.id
@@ -263,12 +281,14 @@ fun PhoneWorkspaceGrid(
                     draggingId = item.id
                     dragOffset = Offset.Zero
                     hoverCell = item.cellX to item.cellY
+                    hoverIntent = DropIntent.MOVE_TO_EMPTY
                     onDragStateChanged(true)
                 }
             }
 
             Box(
                 modifier = Modifier
+                    .zIndex(if (isDragging) 10f else 0f)
                     .offset(x = baseX, y = baseY)
                     .size(tileW, tileH)
                     .padding(spacingPad)
@@ -324,6 +344,9 @@ fun PhoneWorkspaceGrid(
                                 showLabel = config.showHomeLabels,
                                 onClick = { rect -> onLaunchShortcut(item, rect) },
                                 onLongClick = { if (!config.lockLayout) onRemoveItem(item.id) },
+                                onDragStart = handleDragStart?.let { start -> { start() } },
+                                onDragMove = handleDragMove,
+                                onDragEnd = handleDragEnd,
                             )
                         }
                     }

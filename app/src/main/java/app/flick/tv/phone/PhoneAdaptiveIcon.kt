@@ -10,7 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -158,37 +157,24 @@ fun PhoneAdaptiveIconTile(
                 scaleX = scale
                 scaleY = scale
             }
-            .pointerInput(entry.packageName, entry.userSerial, onLongClick != null) {
-                detectTapGestures(
-                    onPress = {
-                        pressed = true
-                        tryAwaitRelease()
-                        pressed = false
-                    },
-                    onTap = {
-                        PhoneHaptics.tick(view)
-                        onClick(boundsHolder.rect)
-                    },
-                    onLongPress = if (onLongClick != null) {
-                        {
-                            PhoneHaptics.longPress(view)
-                            onLongClick(boundsHolder.rect)
-                        }
-                    } else null,
-                )
-            }
-            .let { mod ->
-                if (onDragStart != null && onDragMove != null && onDragEnd != null) {
-                    mod.pointerInput(entry.packageName, "drag") {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = { off -> onDragStart(off) },
-                            onDrag = { change, amount -> change.consume(); onDragMove(amount) },
-                            onDragEnd = { onDragEnd() },
-                            onDragCancel = { onDragEnd() },
-                        )
+            .phoneTilePointerGestures(
+                key1 = entry.packageName,
+                key2 = entry.userSerial,
+                onPressedChange = { pressed = it },
+                onTap = {
+                    PhoneHaptics.tick(view)
+                    onClick(boundsHolder.rect)
+                },
+                onLongPress = onLongClick?.let { cb ->
+                    {
+                        PhoneHaptics.longPress(view)
+                        cb(boundsHolder.rect)
                     }
-                } else mod
-            }
+                },
+                onDragStart = onDragStart,
+                onDragMove = onDragMove,
+                onDragEnd = onDragEnd,
+            )
             .let { mod ->
                 if (config.swipeOnIconEnabled && onSwipeUp != null) {
                     val spec = PhoneGestureArbitrator.specFor(config.gestureSensitivity)
