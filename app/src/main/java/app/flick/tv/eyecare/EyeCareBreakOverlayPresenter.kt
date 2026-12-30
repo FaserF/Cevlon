@@ -167,6 +167,7 @@ internal class EyeCareBreakOverlayPresenter(
                     RichNotificationDispatcher.cancel(appContext, sbn.id, sbn.tag)
                 }
             }
+            Android18StyleBuilder.cancelGroupSummaryIfOrphaned(appContext, "wellbeing")
         }
     }
 

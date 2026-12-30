@@ -125,7 +125,11 @@ class DualNotificationEngine(
 
     fun dismissById(noticeId: String) {
         if (noticeId.isBlank()) return
-        runCatching { nm.cancel(noticeId.hashCode()) }
+        runCatching {
+            nm.cancel(noticeId.hashCode())
+            de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, "hub_home_alerts")
+            de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, "hub_system_network")
+        }
         mainHandler.post { if (activeOverlayId == noticeId) dismissOverlay() }
     }
 
@@ -163,7 +167,13 @@ class DualNotificationEngine(
         if (badge.isNotBlank()) builder.setSubText(badge)
         val posted = runCatching {
             nm.notify(noticeId.hashCode(), builder.build())
-            de.faserf.notify.android.Android18StyleBuilder.postGroupSummary(context, ch, groupKey, groupTitle)
+            val activeChildren = nm.activeNotifications.count { sbn ->
+                sbn.notification.group == groupKey &&
+                    (sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+            if (activeChildren >= 2) {
+                de.faserf.notify.android.Android18StyleBuilder.postGroupSummary(context, ch, groupKey, groupTitle)
+            }
             true
         }.getOrDefault(false)
         return posted

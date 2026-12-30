@@ -56,6 +56,9 @@ object SilentDigestNotifier {
     fun notificationIdFor(clusterKey: String): Int = 42_000 + (clusterKey.hashCode() and 0x7FFF)
 
     fun postOrUpdateCluster(context: Context, cluster: DigestClusterSummary) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
         ensureChannel(context)
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         val openIntent = Intent(Intent.ACTION_VIEW, Uri.parse("$DEEP_LINK_URI?cluster=${Uri.encode(cluster.clusterKey)}")).apply {
@@ -126,17 +129,31 @@ object SilentDigestNotifier {
             )
         }
 
-        runCatching { nm.notify(notificationIdFor(cluster.clusterKey), builder.build()) }
-            .onFailure { err -> FaserfLogger.d(TAG, "Digest notify failed: ${err.message}") }
+        runCatching {
+            nm.notify(notificationIdFor(cluster.clusterKey), builder.build())
+            val activeChildren = nm.activeNotifications.count { sbn ->
+                sbn.notification.group == GROUP_KEY &&
+                    (sbn.notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY) == 0
+            }
+            if (activeChildren >= 2) {
+                de.faserf.notify.android.Android18StyleBuilder.postGroupSummary(
+                    context, CHANNEL_ID, GROUP_KEY, context.getString(R.string.digest_channel_name),
+                )
+            }
+        }.onFailure { err -> FaserfLogger.d(TAG, "Digest notify failed: ${err.message}") }
     }
 
     fun cancelCluster(context: Context, clusterKey: String) {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
-        runCatching { nm.cancel(notificationIdFor(clusterKey)) }
+        runCatching {
+            nm.cancel(notificationIdFor(clusterKey))
+            de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, GROUP_KEY)
+        }
     }
 
     fun cancelAll(context: Context, clusterKeys: Collection<String>) {
         clusterKeys.forEach { cancelCluster(context, it) }
+        de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, GROUP_KEY)
     }
 
     fun cancelScheduledSummary(context: Context) {
@@ -161,6 +178,9 @@ object SilentDigestNotifier {
         slotLabel: String = "20:00",
     ) {
         if (clusters.isEmpty()) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) return
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(SCHEDULED_SUMMARY_CHANNEL_ID) == null) {
             val ch = NotificationChannel(

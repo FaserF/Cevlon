@@ -110,6 +110,15 @@ class TclTvLocalController(
     @Volatile
     private var savedBrightnessInt: Int? = null
 
+    @Volatile
+    private var tvManagerLoader: PathClassLoader? = null
+
+    @Volatile
+    private var tvFunctionBacklightSupported: Boolean? = null
+
+    @Volatile
+    private var tvVideoBacklightSupported: Boolean? = null
+
     fun isTclTv(): Boolean {
         if (Build.MANUFACTURER.equals("TCL", ignoreCase = true) || Build.BRAND.equals("TCL", ignoreCase = true)) {
             return true
@@ -261,35 +270,77 @@ class TclTvLocalController(
             .apply { if (!launched) put("error", "TCL settings target not available") }
     }
 
-    private fun readHardwareBacklightOff(): Boolean? {
+    private fun getTvManagerLoader(): PathClassLoader? {
+        tvManagerLoader?.let { return it }
         if (!File(TclTvProtocol.TVMANAGER_JAR).exists()) return null
-        return runCatching {
-            val loader = PathClassLoader(TclTvProtocol.TVMANAGER_JAR, context.classLoader)
+        return runCatching { PathClassLoader(TclTvProtocol.TVMANAGER_JAR, context.classLoader) }
+            .getOrNull()
+            ?.also { tvManagerLoader = it }
+    }
+
+    private fun isUnsupportedNativeError(err: Throwable): Boolean {
+        val cause = (err as? java.lang.reflect.InvocationTargetException)?.cause ?: err
+        return cause is UnsatisfiedLinkError ||
+            cause is NoSuchMethodException ||
+            cause is ClassNotFoundException ||
+            cause is NoClassDefFoundError
+    }
+
+    private fun readHardwareBacklightOff(): Boolean? {
+        if (tvFunctionBacklightSupported == false) return null
+        val loader = getTvManagerLoader() ?: return null
+        return try {
             val fnCls = loader.loadClass("com.tcl.tosapi.atv.TvFunctionApi")
             val inst = fnCls.getMethod("getInstance").invoke(null) ?: return null
             val on = fnCls.getMethod("getPowerBacklightSate").invoke(inst) as? Boolean ?: return null
+            tvFunctionBacklightSupported = true
             !on
-        }.getOrNull()
+        } catch (err: Throwable) {
+            if (isUnsupportedNativeError(err)) {
+                tvFunctionBacklightSupported = false
+                FaserfLogger.i("TclTv", "TvFunctionApi.getPowerBacklightSate unsupported on this firmware; disabling probe")
+            }
+            null
+        }
     }
 
     private fun trySetHardwareBacklight(on: Boolean): Boolean {
-        if (!File(TclTvProtocol.TVMANAGER_JAR).exists()) return false
-        val loader = runCatching { PathClassLoader(TclTvProtocol.TVMANAGER_JAR, context.classLoader) }.getOrNull()
-            ?: return false
-        val fnOk = runCatching {
-            val fnCls = loader.loadClass("com.tcl.tosapi.atv.TvFunctionApi")
-            val inst = fnCls.getMethod("getInstance").invoke(null) ?: return@runCatching false
-            fnCls.getMethod("setPowerBacklight", Boolean::class.javaPrimitiveType).invoke(inst, on)
-            val stateAfter = fnCls.getMethod("getPowerBacklightSate").invoke(inst) as? Boolean
-            stateAfter == on
-        }.getOrDefault(false)
-        if (fnOk) return true
-        return runCatching {
+        val loader = getTvManagerLoader() ?: return false
+        if (tvFunctionBacklightSupported != false) {
+            val fnOk = try {
+                val fnCls = loader.loadClass("com.tcl.tosapi.atv.TvFunctionApi")
+                val inst = fnCls.getMethod("getInstance").invoke(null)
+                if (inst == null) {
+                    false
+                } else {
+                    fnCls.getMethod("setPowerBacklight", Boolean::class.javaPrimitiveType).invoke(inst, on)
+                    val stateAfter = fnCls.getMethod("getPowerBacklightSate").invoke(inst) as? Boolean
+                    tvFunctionBacklightSupported = true
+                    stateAfter == on
+                }
+            } catch (err: Throwable) {
+                if (isUnsupportedNativeError(err)) {
+                    tvFunctionBacklightSupported = false
+                    FaserfLogger.i("TclTv", "TvFunctionApi backlight control unsupported; falling back")
+                }
+                false
+            }
+            if (fnOk) return true
+        }
+        if (tvVideoBacklightSupported == false) return false
+        return try {
             val vidCls = loader.loadClass("com.tcl.tosapi.atv.TvVideoApi")
-            val inst = vidCls.getMethod("getInstance").invoke(null) ?: return@runCatching false
+            val inst = vidCls.getMethod("getInstance").invoke(null) ?: return false
             val rc = vidCls.getMethod("setBacklightEnable", Boolean::class.javaPrimitiveType).invoke(inst, on) as? Int
+            tvVideoBacklightSupported = true
             rc == 0
-        }.getOrDefault(false)
+        } catch (err: Throwable) {
+            if (isUnsupportedNativeError(err)) {
+                tvVideoBacklightSupported = false
+                FaserfLogger.i("TclTv", "TvVideoApi.setBacklightEnable unsupported; falling back")
+            }
+            false
+        }
     }
 
     private suspend fun showBlackoutOverlay(): Boolean = withContext(Dispatchers.Main) {

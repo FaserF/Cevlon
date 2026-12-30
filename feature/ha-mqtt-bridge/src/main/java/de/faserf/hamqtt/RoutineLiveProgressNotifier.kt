@@ -235,7 +235,7 @@ internal object RoutineLiveProgressNotifier {
                 finalRequest = RichNotificationRequest(
                     channelId = FaserfNotificationChannelRegistry.CH_AUTO_SILENT,
                     notificationId = id,
-                    groupKey = "live_updates:routines",
+                    groupKey = "routines:summary",
                     groupSummaryTitle = if (isGerman) "Automationen" else "Automations",
                     smallIconRes = NotificationUxHelpers.resolveSmallIcon(context),
                     subText = summary.subText,
@@ -255,7 +255,7 @@ internal object RoutineLiveProgressNotifier {
                         RichNotificationAction("dismiss", if (isGerman) "Schließen" else "Dismiss"),
                     ),
                 ),
-            )
+            ); cancelOrphanedGroupSummary(context)
         }
     }
 

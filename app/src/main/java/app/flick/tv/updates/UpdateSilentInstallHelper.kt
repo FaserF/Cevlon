@@ -137,6 +137,8 @@ internal object UpdateSilentInstallHelper {
             finalRequest = RichNotificationRequest(
                 channelId = FaserfNotificationChannelRegistry.CH_LIVE_UPDATES,
                 notificationId = LIVE_DOWNLOAD_NOTIFICATION_ID,
+                groupKey = "live_updates:ota",
+                groupSummaryTitle = if (isDe) "Launcher-Updates" else "Launcher Updates",
                 smallIconRes = R.drawable.ic_stat_update,
                 subText = "OTA Update",
                 title = if (isDe) "Update-Download abgeschlossen" else "Update download finished",
@@ -147,6 +149,7 @@ internal object UpdateSilentInstallHelper {
                 contentIntent = openPi,
             ),
         )
+        de.faserf.notify.android.Android18StyleBuilder.cancelGroupSummaryIfOrphaned(context, "live_updates:ota")
     }
 
     fun installFailureMessage(status: Int): String = when (status) {
