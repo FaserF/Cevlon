@@ -100,3 +100,42 @@ def test_jellyfin_continue_watching_handles_timeout_gracefully(monkeypatch: pyte
     body = resp_stale.json()
     assert body["stale"] is True
     assert body["items"][0]["id"] == "it1"
+
+
+def test_enqueue_mesh_ingest_background_handles_task_exception() -> None:
+    import asyncio
+    import gc
+
+    from server.hermes_hub import notification_mesh
+
+    unretrieved: list[dict[str, object]] = []
+
+    async def _run() -> None:
+        loop = asyncio.get_running_loop()
+        prev = loop.get_exception_handler()
+        loop.set_exception_handler(lambda _loop, ctx: unretrieved.append(ctx))
+        try:
+            with patch.object(
+                notification_mesh,
+                "ingest_mesh_notification",
+                new=AsyncMock(side_effect=RuntimeError("mesh boom")),
+            ):
+                notification_mesh.enqueue_mesh_ingest_background({"title": "t"})
+                await asyncio.sleep(0.05)
+                gc.collect()
+                await asyncio.sleep(0)
+        finally:
+            loop.set_exception_handler(prev)
+
+    asyncio.run(_run())
+    assert unretrieved == []
+
+
+def test_media_gateway_next_episode_timeout_is_at_least_10s() -> None:
+    import inspect
+
+    from server.hermes_hub import media_gateway
+
+    src = inspect.getsource(media_gateway._find_next_media_item)
+    assert "total=10.0" in src
+

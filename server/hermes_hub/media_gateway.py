@@ -214,7 +214,7 @@ async def _find_next_media_item(item_id: str) -> tuple[str, str, str] | None:
     try:
         async with aiohttp.ClientSession() as session:
             async with session.get(
-                url, params=params, headers=headers, timeout=aiohttp.ClientTimeout(total=2.0)
+                url, params=params, headers=headers, timeout=aiohttp.ClientTimeout(total=10.0, connect=3.0)
             ) as resp:
                 if resp.status == 200:
                     episodes = (await resp.json()).get("Items", [])

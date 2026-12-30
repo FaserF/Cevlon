@@ -455,10 +455,19 @@ async def api_mesh_reflex(request: web.Request) -> web.Response:
     return web.json_response({"ok": True, "reflex": rule})
 
 
+def _log_bg_task_exception(task: asyncio.Task[Any]) -> None:
+    if task.cancelled():
+        return
+    exc = task.exception()
+    if exc is not None:
+        log.warning("Background mesh ingest failed: %s", exc)
+
+
 def enqueue_mesh_ingest_background(payload: dict[str, Any]) -> None:
     """Best-effort fire-and-forget mesh ingest when an event loop is running."""
     try:
         loop = asyncio.get_running_loop()
-        loop.create_task(ingest_mesh_notification(payload, allow_llm=False))
+        task = loop.create_task(ingest_mesh_notification(payload, allow_llm=False))
+        task.add_done_callback(_log_bg_task_exception)
     except RuntimeError:
         log.debug("No running loop for background mesh ingest")
