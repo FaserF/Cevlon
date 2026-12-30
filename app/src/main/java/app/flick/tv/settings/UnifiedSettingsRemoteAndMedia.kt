@@ -267,7 +267,7 @@ internal fun buildRemoteAndMediaSections(
                         summary = "Restrict events across devices to specific calendars or primary account email",
                         value = de.faserf.common.EcosystemConfigStore.get(context).current.allowedCalendarsCsv,
                         placeholder = "primary@example.com, calendar.home",
-                        onSave = { v -> de.faserf.common.EcosystemConfigStore.get(context).update { it.copy(allowedCalendarsCsv = v.trim()) } },
+                        onValueChange = { v -> de.faserf.common.EcosystemConfigStore.get(context).update { it.copy(allowedCalendarsCsv = v.trim()) } },
                     ),
                     SettingsEntry.Toggle(
                         id = "screensaver_show_all_day",

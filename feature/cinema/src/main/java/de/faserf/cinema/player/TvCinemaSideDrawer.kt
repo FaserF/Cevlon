@@ -109,11 +109,11 @@ internal fun TvCinemaSideDrawer(
                             BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
                             RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
                         )
-                        .clickable(
+                        .clickable( // tv-touch-backdrop
                             interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
                             indication = null,
                             onClick = {},
-                        ) // tv-touch-backdrop
+                        )
                         .padding(horizontal = 24.dp, vertical = 28.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {

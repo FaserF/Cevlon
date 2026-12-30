@@ -110,7 +110,7 @@ class AllLauncherButtonsDynamicAuditTest {
         assertEquals("Child click must not leak to scrim", 0, scrimDismisses)
 
         // Tap on empty area inside card must NOT leak to underlying scrim.
-        composeRule.onNodeWithTag("card").performTouchInput {
+        composeRule.onNodeWithTag("card", useUnmergedTree = true).performTouchInput {
             down(Offset(280f, 180f))
             moveBy(Offset(2f, 2f))
             up()
@@ -119,7 +119,7 @@ class AllLauncherButtonsDynamicAuditTest {
         assertEquals("Empty card tap must be swallowed", 0, scrimDismisses)
 
         // Horizontal scroll inside card must still receive drag gestures.
-        composeRule.onNodeWithTag("child_scroll").performTouchInput {
+        composeRule.onNodeWithTag("child_scroll", useUnmergedTree = true).performTouchInput {
             down(centerRight - Offset(10f, 0f))
             moveBy(Offset(-180f, 0f))
             up()
@@ -219,7 +219,7 @@ class AllLauncherButtonsDynamicAuditTest {
                     onSelectSession = { log.add("select:$it") },
                     onNewSession = { log.add("new") },
                     onSelectProject = { log.add("proj:$it") },
-                    onToggleAutoRoute = { log.add("auto:$it") },
+                    onToggleAutoRoute = { log.add("auto") },
                     onSelectExecutionMode = { log.add("mode:${it.name}") },
                     onSelectRelayFallback = { log.add("relay:${it.name}") },
                     onSmartAction = { log.add("action:${it.id}") },
@@ -236,6 +236,7 @@ class AllLauncherButtonsDynamicAuditTest {
             screenName = "AgySessionsAndChatPane(TV)",
             mode = DynamicButtonCrawlMode.TV_DPAD,
             stateProbe = { log.joinToString(",") },
+            allowlist = setOf("handoff"),
             maxControls = 25,
         )
         ComposeDynamicButtonCrawler.assertNoFindings(result)

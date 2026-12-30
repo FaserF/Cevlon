@@ -266,9 +266,11 @@ class RemoteMediaSessionAndHandoffBridgerTest {
             updatedAtMs = now,
         )
         val tgLa = LiveActivityRecord(
+            activityId = "tg-voice-1",
             deviceId = "tv-2",
             deviceName = "Guest TV",
             deviceType = "tv",
+            kind = HandoffContentKind.MUSIC_AUDIO,
             appId = "org.telegram.messenger",
             title = "Max Mustermann",
             subtitle = "Heute um 14:23",

@@ -176,12 +176,12 @@ fun HomeAssistantTabScreen(
         } else if (liveEntities.isEmpty()) {
             controls.map { ctrl ->
                 TvControlTileModel(
-                    id = ctrl.entityId,
+                    id = ctrl.id,
                     name = ctrl.name,
-                    domain = ctrl.entityId.substringBefore('.', "switch"),
-                    stateLabel = ctrl.state.uppercase(),
+                    domain = ctrl.id.substringBefore('.', "switch"),
+                    stateLabel = ctrl.state.orEmpty().uppercase(),
                     isOn = ctrl.state == "on",
-                    iconKey = ctrl.entityId.substringBefore('.', "switch"),
+                    iconKey = ctrl.id.substringBefore('.', "switch"),
                 )
             }
         } else {
@@ -233,7 +233,8 @@ fun HomeAssistantTabScreen(
     Box(Modifier.fillMaxSize()) {
         if (showGoogleHomeSource && cfg.googleHomeEnabled && ecosystemHost != null) {
             de.faserf.googlehome.GoogleHomeScreen(
-                driver = ecosystemHost.googleHomeDriver,
+                driver = ecosystemHost.pluginRuntime.googleHomeRelayDriver,
+                controller = ecosystemHost.pluginRuntime.geminiForHomeController,
                 onBack = { showGoogleHomeSource = false },
                 isTv = true,
             )
@@ -266,7 +267,7 @@ fun HomeAssistantTabScreen(
                     if (ent != null) {
                         scope.launch { repo.toggle(ent.entityId); if (ent.domain == "scene" || ent.domain == "script") refreshKey++ }
                     } else {
-                        controls.firstOrNull { it.entityId == tile.id }?.let(onToggleControl)
+                        controls.firstOrNull { it.id == tile.id }?.let(onToggleControl)
                     }
                 },
                 onOpenTileDetail = { tile ->
@@ -351,6 +352,7 @@ fun HomeAssistantTabScreen(
         if (showExclusionConfig && tuningStore != null) {
             app.flick.tv.settings.HaExclusionListDialog(
                 tuningStore = tuningStore,
+                configStore = configStore,
                 onClose = { showExclusionConfig = false },
             )
         }

@@ -9,8 +9,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 
@@ -43,7 +43,7 @@ object ComposeDynamicButtonCrawler {
     )
 
     fun semanticsFingerprint(rule: ComposeContentTestRule): String {
-        val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val roots = rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes()
         val sb = StringBuilder()
         fun walk(node: SemanticsNode, depth: Int) {
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
@@ -57,7 +57,7 @@ object ComposeDynamicButtonCrawler {
                 .append(focused).append(';')
             node.children.forEach { walk(it, depth + 1) }
         }
-        walk(root, 0)
+        roots.forEach { walk(it, 0) }
         return sb.toString()
     }
 

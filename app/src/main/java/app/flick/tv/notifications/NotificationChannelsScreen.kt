@@ -289,7 +289,7 @@ private fun ChannelRowCard(
     }
 
     Card(
-        shape = LauncherShapeTokens.CardMedium,
+        shape = LauncherShapeTokens.Group,
         colors = CardDefaults.cardColors(containerColor = if (state.isMuted) Color(0xFF1A1E2E) else Color(0xFF132038)),
         border = BorderStroke(1.dp, if (state.isMuted) Color(0x44F87171) else Color(0x3338BDF8)),
         modifier = Modifier

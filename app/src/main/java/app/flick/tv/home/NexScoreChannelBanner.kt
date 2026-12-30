@@ -148,9 +148,10 @@ internal fun NexScoreChannelBanner(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (item.subtitle.isNotBlank()) {
+            val subtitle = item.subtitle
+            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = item.subtitle,
+                    text = subtitle,
                     fontSize = 10.5.sp,
                     color = Color.White.copy(alpha = 0.78f),
                     maxLines = 1,
