@@ -189,3 +189,5 @@ scanned with `python3 scripts/check-branding.py`, and published with `SHA256SUMS
 - [Integrations & Interfaces](integrations-and-interfaces.md)
 - [Native Android Capabilities](native-android-capabilities.md)
 - [ADR-012: Centralized Media/Music Deep Links, InnerTube VISIONOS, Stream Auth & Handoff Sync](adr/ADR-012-centralized-media-music-deeplinks-and-handoff-sync.md)
+- [ADR-013: Standalone Music, Media, Shorts, Emergency PWA & Cross-Platform `pgvector`](adr/ADR-013-standalone-music-media-shorts-pwa-and-pgvector.md)
+- [ADR-014: Unified Multi-Surface Media Parity v3](adr/ADR-014-unified-media-parity-v3.md)

@@ -76,6 +76,40 @@ def public_ai_config(cfg: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def bandit_reward_update(
+    weights: dict[str, dict[str, float]],
+    arm: str,
+    reward: float,
+    *,
+    decay: float = 0.92,
+) -> dict[str, dict[str, float]]:
+    """Update exponentially decayed Beta/mean bandit statistics for an AI DJ arm (genre/mood/artist)."""
+    key = (arm or "").strip().lower()
+    if not key:
+        return weights
+    r = max(0.0, min(1.0, float(reward)))
+    prev = weights.get(key) or {"alpha": 1.0, "beta": 1.0}
+    updated = dict(weights)
+    updated[key] = {
+        "alpha": round(prev["alpha"] * decay + r, 4),
+        "beta": round(prev["beta"] * decay + (1.0 - r), 4),
+    }
+    return updated
+
+
+def bandit_bonus(weights: dict[str, dict[str, float]] | None, arm: str) -> float:
+    """Return bounded [0.0, 0.25] expected-reward bonus centered at 0.5 prior."""
+    if not weights:
+        return 0.0
+    stats = weights.get((arm or "").strip().lower())
+    if not stats:
+        return 0.0
+    a = float(stats.get("alpha", 1.0))
+    b = float(stats.get("beta", 1.0))
+    mean = a / max(1e-6, a + b)
+    return round(max(-0.2, min(0.25, (mean - 0.5) * 0.5)), 4)
+
+
 def score_and_blend_tracks(
     candidates: list[dict[str, Any]],
     user_context: dict[str, Any] | None,
@@ -86,6 +120,7 @@ def score_and_blend_tracks(
     recent_artists = {str(a).strip().lower() for a in (ctx.get("recent_artists") or []) if str(a).strip()}
     top_genres = {str(g).strip().lower() for g in (ctx.get("top_genres") or []) if str(g).strip()}
     preferred_mood = normalize_mood_id(str(ctx.get("mood") or ""))
+    bandit_weights = ctx.get("bandit_weights") if isinstance(ctx.get("bandit_weights"), dict) else None
     safe_limit = max(1, min(int(limit), 50))
 
     seen: set[tuple[str, str]] = set()
@@ -104,10 +139,13 @@ def score_and_blend_tracks(
         is_discovery = (item.get("bucket") == "discovery") or (
             not artist_hit and str(item.get("source") or "").endswith("discovery")
         )
-        taste_score = round(
-            0.45 * artist_hit + 0.30 * genre_hit + 0.25 * mood_hit + (0.2 if not is_discovery else 0.0), 3
+        b_adj = bandit_bonus(bandit_weights, str(item.get("genre") or "")) + bandit_bonus(
+            bandit_weights, str(item.get("artist") or "")
         )
-        disc_score = round((0.6 if not artist_hit else 0.1) + (0.25 if is_discovery else 0.0) + 0.15 * mood_hit, 3)
+        taste_score = round(
+            0.45 * artist_hit + 0.30 * genre_hit + 0.25 * mood_hit + (0.2 if not is_discovery else 0.0) + b_adj, 3
+        )
+        disc_score = round((0.6 if not artist_hit else 0.1) + (0.25 if is_discovery else 0.0) + 0.15 * mood_hit + b_adj, 3)
 
         enriched = dict(item)
         enriched["bucket"] = "discovery" if is_discovery else "taste_match"

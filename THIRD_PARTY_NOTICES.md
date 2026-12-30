@@ -86,6 +86,8 @@ inspired by the following open-source projects (zero `AGPL-3.0` code copied):
   resolution, Live TV tuner open/heartbeat/close, `SubtitleLift`, preview-commit scrubbing, `UpNextPrompt`
   input-interrupt, 15s subtitle polling, Video Zoom (`50–200%`), File Info sheet, `Show Link` QR, SAF
   downloads, 4-scope sync rules, and desktop refresh-rate matching.
+- **SmartTube** (`yuliskov/SmartTube`, MIT): architectural patterns for InnerTube client fallback ladders,
+  captions/storyboard crop metadata, SponsorBlock/DeArrow/RYD overlays, playback resilience, and TV/desktop video grids.
 - **Tellyscope** (`man15h/tellyscope`, GPL-3.0): hybrid `:8765` Companion + Android 11+ Wireless ADB
   TLS/SPAKE2 pairing, MD5 fingerprint, 330+ offline `tellyscope-devices` `reports` matcher, 7 Safety
   Rules, `AXML` sideload inspector, Home launcher switcher, 2-sample CPU delta, DoT DNS rollback, and

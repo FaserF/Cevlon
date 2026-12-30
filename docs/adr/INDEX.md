@@ -15,3 +15,4 @@
 | ADR-011 | Centralized Cross-System Eye Care & Wellbeing Suite | Accepted | `ADR-011-centralized-cross-system-eyecare-and-wellbeing.md` |
 | ADR-012 | Centralized Media/Music Deep Links, InnerTube `VISIONOS`, Stream Auth & Handoff Sync | Accepted | `ADR-012-centralized-media-music-deeplinks-and-handoff-sync.md` |
 | ADR-013 | Standalone Music, Media, Shorts, Emergency PWA & Cross-Platform `pgvector` | Accepted | `ADR-013-standalone-music-media-shorts-pwa-and-pgvector.md` |
+| ADR-014 | Unified Multi-Surface Media Parity v3 | Accepted | `ADR-014-unified-media-parity-v3.md` |
