@@ -298,11 +298,22 @@ fun PluginStoreTvScreen(
                                     }
                                 }
                             }
-                            items(state.audioCatalog, key = { "cat_${it.id}" }) { cat ->
+                            val unmatchedCatalog = state.audioCatalog.filter { cat ->
+                                state.liveAudioExtensions.none { live ->
+                                    live.id.contains(cat.id, ignoreCase = true) ||
+                                        cat.id.contains(live.id, ignoreCase = true) ||
+                                        live.name.equals(cat.name, ignoreCase = true) ||
+                                        cat.tags.any { t -> t.isNotBlank() && live.id.contains(t, ignoreCase = true) }
+                                }
+                            }
+                            items(unmatchedCatalog, key = { "cat_${it.id}" }) { cat ->
                                 GlassSurface(tier = FaserfGlassTier.TV_TONAL_GLASS, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth()) {
-                                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
-                                        Text(cat.description, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                                    Row(modifier = Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
+                                            Text(cat.description, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
+                                        }
+                                        TvPillButton("Sync", Icons.Default.MusicNote, false, onRefreshAudioExtensions)
                                     }
                                 }
                             }

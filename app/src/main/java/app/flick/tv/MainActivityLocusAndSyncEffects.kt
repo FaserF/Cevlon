@@ -94,7 +94,7 @@ internal fun MainActivityLocusAndSyncEffects(
     var didAutoOpenPhoneHub by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(isPhoneDevice) {
         if (isPhoneDevice && !didAutoOpenPhoneHub && ecoOverlay == EcosystemOverlay.None &&
-            app.flick.tv.phone.detectPhoneEntryMode(activity, activity.intent) == app.flick.tv.phone.PhoneEntryMode.APP_HUB
+            activity.intent?.getBooleanExtra("open_smart_home_hub", false) == true
         ) {
             didAutoOpenPhoneHub = true
             ecosystem.openOverlay(EcosystemOverlay.LauncherThreeWay)

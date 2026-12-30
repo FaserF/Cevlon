@@ -258,7 +258,7 @@ fun PhoneAdaptiveIconTile(
                     )
                 } else {
                     de.faserf.designsystem.glass.InstantArtworkPlaceholder(
-                        title = entry.name,
+                        title = entry.name.replace('-', ' ').filter { it.isLetterOrDigit() || it.isWhitespace() }.ifBlank { entry.name },
                         accentSeed = entry.packageName,
                         isBanner = false,
                         isLoading = true,

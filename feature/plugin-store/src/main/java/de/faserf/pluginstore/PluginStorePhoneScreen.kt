@@ -307,26 +307,21 @@ fun PluginStorePhoneScreen(
                                 }
                             }
                         }
-                        items(state.audioCatalog, key = { "cat_${it.id}" }) { cat ->
-                            val liveMatch = state.liveAudioExtensions.firstOrNull {
-                                it.id.contains(cat.id, ignoreCase = true) || (cat.provider.isNotBlank() && it.id.contains(cat.provider, ignoreCase = true))
+                        val unmatchedCatalog = state.audioCatalog.filter { cat ->
+                            state.liveAudioExtensions.none { live ->
+                                live.id.contains(cat.id, true) || cat.id.contains(live.id, true) ||
+                                    live.name.equals(cat.name, true) ||
+                                    cat.tags.any { t -> t.isNotBlank() && live.id.contains(t, true) }
                             }
+                        }
+                        items(unmatchedCatalog, key = { "cat_${it.id}" }) { cat ->
                             Surface(color = M3ExpressiveTokens.SurfaceContainer, shape = RoundedCornerShape(M3ExpressiveTokens.RadiusMd), modifier = Modifier.fillMaxWidth()) {
                                 Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
                                         Text(cat.description, color = M3ExpressiveTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
-                                    if (liveMatch != null) {
-                                        Switch(checked = liveMatch.enabled, onCheckedChange = { onToggleAudioExtension(liveMatch.id, it) })
-                                    } else {
-                                        AssistChip(
-                                            onClick = onRefreshAudioExtensions,
-                                            colors = pluginGlassChipColors(),
-                                            border = pluginGlassChipBorder(),
-                                            label = { Text("Sync") },
-                                        )
-                                    }
+                                    AssistChip(onClick = onRefreshAudioExtensions, colors = pluginGlassChipColors(), border = pluginGlassChipBorder(), label = { Text("Sync") })
                                 }
                             }
                         }

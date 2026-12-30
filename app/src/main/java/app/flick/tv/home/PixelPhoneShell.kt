@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -209,11 +210,6 @@ fun PixelPhoneShell(
     val backdropLambda = remember(drawerMotion, anyTransientOverlay) { { maxOf(drawerMotion.currentFraction(), if (anyTransientOverlay) 0.52f else 0f) } }
     LaunchedEffect(backdropLambda) { onBindBackdropProgressProvider(backdropLambda) }
     BindPhonePagerParallax(pagerState, totalPagerPages, onBindParallaxProvider)
-    LaunchedEffect(displayApps, phoneCfg.iconShape, phoneCfg.themedIcons) {
-        if (displayApps.isNotEmpty()) {
-            PhoneIconCache.prewarmAll(context, displayApps, phoneCfg.iconShape, phoneCfg.themedIcons)
-        }
-    }
     HomeWallpaperZoomEffect(context, view, drawerMotion); app.flick.tv.phone.ObservePhoneLifecycleForRecents(drawerMotion)
     LaunchedEffect(phoneCfg.oneHandReachability) { if (!phoneCfg.oneHandReachability) oneHandPulledDown = false }
     val haEmptyFlow = remember { kotlinx.coroutines.flow.MutableStateFlow<List<de.faserf.ecosystem.ha.HaLiveEntity>>(emptyList()) }
@@ -221,7 +217,7 @@ fun PixelPhoneShell(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val launchWithReveal: (AppEntry, Rect?) -> Unit = { entry, rect ->
         oneHandPulledDown = false
-        if (entry.packageName.startsWith("virtual.")) onLaunchApp(entry)
+        if (entry.packageName.startsWith("virtual.") || entry.packageName.startsWith("de.faserf.virtual.")) onLaunchApp(entry)
         else if (!PhoneSystemActions.launchPackageWithReveal(context, view, rect, entry.packageName, entry.userSerial, entry.componentName)) onLaunchApp(entry)
     }
     val dismissTransientOverlays: (String) -> Unit = { except ->
@@ -297,6 +293,8 @@ fun PixelPhoneShell(
     }
 
     PhoneMonetTheme(useDynamicColor = cfg.dynamicColorEnabled) {
+        val preBg = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer.toArgb(); val preFg = androidx.compose.material3.MaterialTheme.colorScheme.onSecondaryContainer.toArgb()
+        LaunchedEffect(displayApps, phoneCfg.iconShape, phoneCfg.themedIcons, preBg, preFg) { if (displayApps.isNotEmpty()) PhoneIconCache.prewarmAll(context, displayApps, phoneCfg.iconShape, phoneCfg.themedIcons, preBg, preFg) }
         androidx.compose.runtime.CompositionLocalProvider(de.faserf.widgetui.LocalGlobalWidgetTheme provides globalWidgetTheme, app.flick.tv.phone.LocalTileSwipeCoordinator provides tileSwipeCoordinator) {
         MorphingPlayerSheetHost(
             expanded = playerExpanded && playbackController != null,
