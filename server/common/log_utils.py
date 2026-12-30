@@ -4,7 +4,13 @@
 from __future__ import annotations
 
 import logging
+import re
 import sys
+
+_QUERY_SECRET_RE = re.compile(
+    r"([?&](?:token|api[_-]?key|apikey|auth|access[_-]?token|password|secret|key|x-emby-token)=)([^&\s'\"]+)",
+    re.IGNORECASE,
+)
 
 try:
     from faserf_addon_sdk import format_exception_detail, silence_noisy_loggers
@@ -43,6 +49,54 @@ def prune_duplicate_stream_handlers(root: logging.Logger | None = None) -> int:
     return removed
 
 
+def redact_query_secrets(value: str) -> str:
+    """Scrub sensitive query parameter values (e.g. WS ``?token=``) from log text."""
+    return _QUERY_SECRET_RE.sub(r"\1[REDACTED]", value)
+
+
+class QuerySecretRedactingFilter(logging.Filter):
+    """Filter scrubbing query secrets from uvicorn/root log records before formatting."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if record.args:
+            try:
+                formatted = record.getMessage()
+            except (TypeError, ValueError):
+                formatted = str(record.msg)
+            cleaned = redact_query_secrets(formatted)
+            if cleaned != formatted:
+                record.msg = cleaned
+                record.args = ()
+            return True
+        if isinstance(record.msg, str):
+            record.msg = redact_query_secrets(record.msg)
+        return True
+
+
+def _attach_redaction_filter(target: logging.Logger | logging.Handler) -> None:
+    if not any(isinstance(f, QuerySecretRedactingFilter) for f in target.filters):
+        target.addFilter(QuerySecretRedactingFilter())
+
+
+def configure_uvicorn_logging(extra_filter: logging.Filter | None = None) -> None:
+    """Route uvicorn loggers through root structured formatting with secret redaction."""
+    root = logging.getLogger()
+    _attach_redaction_filter(root)
+    if extra_filter is not None and not any(isinstance(f, type(extra_filter)) for f in root.filters):
+        root.addFilter(extra_filter)
+    for handler in root.handlers:
+        _attach_redaction_filter(handler)
+        if extra_filter is not None and not any(isinstance(f, type(extra_filter)) for f in handler.filters):
+            handler.addFilter(extra_filter)
+    for name in ("uvicorn", "uvicorn.error", "uvicorn.access"):
+        uv_logger = logging.getLogger(name)
+        uv_logger.handlers.clear()
+        uv_logger.propagate = True
+        _attach_redaction_filter(uv_logger)
+        if extra_filter is not None and not any(isinstance(f, type(extra_filter)) for f in uv_logger.filters):
+            uv_logger.addFilter(extra_filter)
+
+
 def configure_root_logging(level_name: str = "INFO") -> int:
     """Configure single-handler root logging and silence noisy HTTP client INFO logs."""
     normalized = str(level_name or "INFO").strip().upper()
@@ -63,13 +117,17 @@ def configure_root_logging(level_name: str = "INFO") -> int:
         stream = logging.StreamHandler(sys.stdout)
         stream.setFormatter(logging.Formatter("%(asctime)s [%(levelname)s] %(name)s: %(message)s"))
         root.addHandler(stream)
+    configure_uvicorn_logging()
     silence_noisy_loggers(level)
     return level
 
 
 __all__ = [
+    "QuerySecretRedactingFilter",
     "configure_root_logging",
+    "configure_uvicorn_logging",
     "format_exception_detail",
     "prune_duplicate_stream_handlers",
+    "redact_query_secrets",
     "silence_noisy_loggers",
 ]

@@ -71,6 +71,7 @@ def main() -> int:
         host=host,
         port=port,
         log_level=level_name.lower(),
+        log_config=None,
         access_log=False,
     )
     return 0

@@ -8,7 +8,11 @@ import os
 from typing import Any
 
 from fastapi import FastAPI, Request
-from server.common.log_utils import prune_duplicate_stream_handlers, silence_noisy_loggers
+from server.common.log_utils import (
+    configure_uvicorn_logging,
+    prune_duplicate_stream_handlers,
+    silence_noisy_loggers,
+)
 
 from .account_sync import AccountSyncStore
 
@@ -34,13 +38,13 @@ def attach_unified_observability(app: FastAPI, state: Any, get_media_user: Any) 
         _LOGGER.warning("faserf_addon_sdk unified logging extensions unavailable")
         return None
 
-    # Scrub ApiKey/token query parameters from uvicorn access logs (/api/media/stream_redirect).
-    access_logger = logging.getLogger("uvicorn.access")
-    if not any(isinstance(f, RedactingAccessLogFilter) for f in access_logger.filters):
-        access_logger.addFilter(RedactingAccessLogFilter())
+    # Scrub ApiKey/token query parameters from uvicorn access/error/root logs and unify formatting.
+    sdk_filter = RedactingAccessLogFilter()
+    configure_uvicorn_logging(extra_filter=sdk_filter)
 
     app_logger, log_buf, _cfg = setup_addon_logging("cevlon-media-hub", install_hooks=True)
     prune_duplicate_stream_handlers(logging.getLogger())
+    configure_uvicorn_logging(extra_filter=sdk_filter)
     silence_noisy_loggers(logging.getLogger().level)
     broadcaster = LogBroadcaster(max_queue_size=200)
     ws_handler = WebSocketLogHandler(broadcaster)

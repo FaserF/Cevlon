@@ -17,6 +17,7 @@ from .routes_ecosystem_ai import build_ecosystem_ai_router
 from .routes_video_sync import read_youtube_oauth_session
 
 _LOGGER = logging.getLogger("media_hub.ecosystem")
+_JF_CONTINUE_CACHE: dict[tuple[str, int], list[dict[str, Any]]] = {}
 
 
 def _jf_cfg(state: Any) -> tuple[str, str]:
@@ -167,7 +168,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
         safe_limit = max(1, min(limit, 50))
         headers = jellyfin_auth_headers(jf_key)
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0)) as client:
                 users_resp = await client.get(f"{jf_url}/Users", headers=headers)
                 users_resp.raise_for_status()
                 users = users_resp.json() or []
@@ -183,6 +184,13 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 )
                 resp.raise_for_status()
                 items = (resp.json() or {}).get("Items") or []
+        except httpx.TimeoutException as exc:
+            detail = format_exception_detail(exc)
+            cached = _JF_CONTINUE_CACHE.get((jf_url, safe_limit))
+            _LOGGER.warning("Jellyfin continue-watching timeout (%s): %s (serving %s)", jf_url, detail, "stale cache" if cached is not None else "empty degraded")
+            if cached is not None:
+                return {"configured": True, "items": cached, "stale": True}
+            return {"configured": True, "items": [], "degraded": True}
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
             detail = format_exception_detail(exc)
             _LOGGER.warning("Jellyfin continue-watching failed (%s): %s", jf_url, detail)
@@ -209,6 +217,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                     "runtime_ticks": int(it.get("RunTimeTicks") or 0),
                 }
             )
+        _JF_CONTINUE_CACHE[(jf_url, safe_limit)] = out
         return {"configured": True, "items": out}
 
     @router.get("/iptv/channels", dependencies=user_auth)
