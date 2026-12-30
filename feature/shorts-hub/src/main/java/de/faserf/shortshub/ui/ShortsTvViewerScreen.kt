@@ -135,7 +135,7 @@ fun ShortsTvViewerScreen(
                 playCurrent = !isPaused,
                 muted = muted,
                 onRewatch = { item ->
-                    controller.recordSignal(item, de.faserf.shorts.ShortSignalAction.REWATCH)
+                    controller.recordSignal(de.faserf.shorts.ShortEngagementEvent(item = item, rewatchCount = 1))
                 },
             )
         }
