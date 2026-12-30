@@ -7,7 +7,7 @@ order: 22
 
 # Windows Desktop (`Cevlon.exe`)
 
-Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose Desktop client for Windows (`x86_64` and `aarch64`, with Linux dev-host compatibility), targeting **JDK 17–21** and Kotlin `2.0.21` with no `--enable-preview` flags.
+Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose Desktop client for Windows (`x86_64` and `aarch64`, with Linux dev-host compatibility), targeting **JDK 25** and Kotlin `2.4.21` with no `--enable-preview` flags.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ Cevlon Desktop (`:app-desktop`, `desktop/app/`) is a **GPL-3.0-only** Compose De
 
 ## Native `libmpv` & JNA Binding
 
-- **Binding**: Pure **JNA** (`net.java.dev.jna:jna:5.15.0`, `jna-platform:5.15.0`) in `DesktopMpvHost.kt` (`LibMpvApi`) — works cleanly with both Gradle `8.11.1` and `jpackage` on JDK 17 and JDK 21 without FFM preview APIs.
+- **Binding**: Pure **JNA** (`net.java.dev.jna:jna:5.15.0`, `jna-platform:5.15.0`) in `DesktopMpvHost.kt` (`LibMpvApi`) — works cleanly with Gradle `9.9.4` and `jpackage` on JDK 25 without FFM preview APIs.
 - **Locked artifacts**: `desktop/app/mpv-windows.lock.json` pins SHA-256 checksums for `libmpv-windows-873c45e45159-x86_64.zip` and `libmpv-windows-873c45e45159-aarch64.zip` (plus matching symbol archives).
 - **Preloading**: `LibMpvApi.load(...)` preloads the sibling `vulkan-1.dll` before `libmpv-2.dll` so machines without a driver-installed Vulkan loader still initialize cleanly.
 - **Rendering & decode**: Configures `vo=gpu-next`, `gpu-api=vulkan,d3d11,auto`, and `hwdec=auto-safe` (D3D11VA/NVDEC/DXVA2 automatic selection).
@@ -144,7 +144,7 @@ Policy configuration and history are exposed via `GET`/`POST /api/v1/remote/wind
 ## Build, Verification & Windows Packaging
 
 ```bash
-# Compile, test, and package JAR on JDK 17 or JDK 21
+# Compile, test, and package JAR on JDK 25
 ./gradlew :app-desktop:test :app-desktop:jar
 
 # Static checks for Windows packaging scripts and branding

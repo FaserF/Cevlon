@@ -132,7 +132,7 @@ jobs:
       - name: Setup Android & Gradle
         uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
-          java_version: "21"
+          java_version: "25"
           sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "true"
 
@@ -167,7 +167,7 @@ jobs:
       - name: Setup Android & Gradle
         uses: FaserF/repo-template/.github/actions/setup-android-gradle@fb44325f01b51298cb2cbe2380b40c870af99aed # v12
         with:
-          java_version: "21"
+          java_version: "25"
           sdk_cache_key: android-sdk-37.2-bt-37.0.0-${{ runner.os }}
           gradle_cache_read_only: "true"
       - name: Build Universal TV-Only APK for KVM Android TV E2E

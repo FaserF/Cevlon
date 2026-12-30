@@ -2,7 +2,7 @@
 
 Thank you for your interest in **Cevlon**. Clean, focused pull requests that work across standard setups are welcome.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. Development requires JDK 21 and Android SDK 35.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for the code layout. Development requires JDK 25 and Android SDK 35.
 
 ## Automated PR & Issue Commands
 

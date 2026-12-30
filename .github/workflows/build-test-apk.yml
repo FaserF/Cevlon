@@ -50,6 +50,7 @@ jobs:
       template_ref: ${{ inputs.template_ref }}
       runner: ${{ inputs.runner }}
       gradle_task: "assembleStandardRelease"
+      java_version: "25"
       apk_glob: "app/build/outputs/apk/standard/release/*.apk"
       gradle_args: "-PtvOnly=true -PtargetAbi=armeabi-v7a${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-tv-armv7.apk"
@@ -74,6 +75,7 @@ jobs:
       template_ref: ${{ inputs.template_ref }}
       runner: ${{ inputs.runner }}
       gradle_task: "assembleStandardRelease"
+      java_version: "25"
       apk_glob: "app/build/outputs/apk/standard/release/*.apk"
       gradle_args: "-PtvOnly=true -PtargetAbi=x86_64${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-tv-x86_64.apk"
@@ -98,6 +100,7 @@ jobs:
       template_ref: ${{ inputs.template_ref }}
       runner: ${{ inputs.runner }}
       gradle_task: "assembleFullFleetRelease"
+      java_version: "25"
       apk_glob: "app/build/outputs/apk/fullFleet/release/*.apk"
       gradle_args: "-PtvOnly=false -PtargetAbi=arm64-v8a${{ inputs.build_version != '' && format(' -PoverrideVersionName={0}', inputs.build_version) || '' }}"
       apk_filename: "Cevlon-test-arm64-fullfleet.apk"
