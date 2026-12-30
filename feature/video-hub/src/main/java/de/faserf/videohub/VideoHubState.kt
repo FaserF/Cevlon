@@ -132,6 +132,8 @@ data class VideoHubNowPlaying(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val packageName: String = "",
+    val videoId: String = "",
+    val streamUrl: String = "",
 ) {
     val progressFraction: Float
         get() = if (durationMs > 0L) (positionMs.toFloat() / durationMs.toFloat()).coerceIn(0f, 1f) else 0f

@@ -39,15 +39,18 @@ internal suspend fun FaserfPlaybackController.resolvePlayableUrl(
         resolveOfflineDirectTier(enriched)?.let { return it }
     }
 
+    val triedTiers = mutableSetOf<StreamSourceTier>()
     val allowJellyfin = StreamSourceTier.JELLYFIN_DIRECT in order &&
         (provider == MusicSourceProvider.JELLYFIN || provider == MusicSourceProvider.EMBY || serverMusicRepo.isConfigured)
     val allowInnerTube = StreamSourceTier.INNERTUBE_DIRECT in order
     if (allowJellyfin && allowInnerTube && provider != MusicSourceProvider.JELLYFIN && provider != MusicSourceProvider.EMBY) {
+        triedTiers.add(StreamSourceTier.JELLYFIN_DIRECT)
+        triedTiers.add(StreamSourceTier.INNERTUBE_DIRECT)
         hedgedJellyfinOrInnerTube(enriched, bitrate)?.let { return it }
     }
 
     for (tier in order) {
-        if (tier == StreamSourceTier.OFFLINE_CACHE) continue
+        if (tier == StreamSourceTier.OFFLINE_CACHE || tier in triedTiers) continue
         val hit = when (tier) {
             StreamSourceTier.JELLYFIN_DIRECT -> resolveJellyfinTier(enriched, provider, bitrate)
             StreamSourceTier.MEDIA_HUB_SERVER -> resolveHubTier(enriched, provider, bitrate)
@@ -206,9 +209,7 @@ internal fun FaserfPlaybackController.handlePlaybackErrorWithRecovery(error: Pla
         val retry = resolvePlayableUrl(curTrack, bitrate, skipTiers = skipSet)
         if (!playbackGuard.isCurrentGeneration(gen)) return@launch
         if (retry != null && retry.url.isNotBlank()) {
-            if (!allowSameTierRefresh || retry.tier in failedTiersForCurrentTrack) {
-                failedTiersForCurrentTrack.add(retry.tier)
-            }
+            failedTiersForCurrentTrack.add(retry.tier)
             _uiState.value = _uiState.value.copy(statusMessage = "Recovering via ${retry.tier.name}...")
             loadTrackIntoMediaController(curTrack, retry, startPositionMs = resumePosMs)
         } else {

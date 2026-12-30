@@ -132,7 +132,11 @@ fun PhoneConnectedAccountsTab(
         val deadline = System.currentTimeMillis() + (flow.expiresInSeconds * 1000L)
         while (System.currentTimeMillis() < deadline && activeDevice?.second?.deviceCode == flow.deviceCode) {
             delay(flow.intervalSeconds * 1000L)
-            val poll = client.pollGitHubDeviceFlow(flow.deviceCode, deviceId = "android_phone")
+            val poll = if (prov == "github") {
+                client.pollGitHubDeviceFlow(flow.deviceCode, deviceId = "android_phone")
+            } else {
+                client.pollYouTubeDeviceFlow(flow.deviceCode, linkBothYouTube = linkBothYt, deviceId = "android_phone")
+            }
             if (poll.ok && poll.status == "authorized") {
                 activeDevice = null
                 notice = "$prov linked (${poll.displayName.ifBlank { "connected" }}) and synced."
@@ -375,7 +379,8 @@ fun PhoneConnectedAccountsTab(
                                 scope.launch {
                                     if (id == "spotify") {
                                         vault.clearSpotify()
-                                    } else if (id == "youtube" || id == "youtube_music") {
+                                    } else if ((id == "youtube" || id == "youtube_music") && (linkBothYt || snap?.authenticated != true)) {
+                                        // MusicCredentialVault stores one shared KEY_YOUTUBE for YouTube & YouTube Music.
                                         vault.clearYouTube()
                                     }
                                     refreshLocalVault()

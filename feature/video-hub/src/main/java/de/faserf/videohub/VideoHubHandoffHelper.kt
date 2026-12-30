@@ -52,10 +52,15 @@ object VideoHubHandoffHelper {
             title = snapshot.title.ifBlank { "Video" },
             subtitle = snapshot.channelName,
             artworkUrl = snapshot.artworkUrl,
+            streamUrl = snapshot.streamUrl.ifBlank {
+                if (snapshot.videoId.isNotBlank()) "https://www.youtube.com/watch?v=${snapshot.videoId}" else ""
+            },
             contentType = "video/mp4",
             positionMs = snapshot.positionMs.coerceAtLeast(0L),
             durationMs = snapshot.durationMs.coerceAtLeast(0L),
             isPlaying = snapshot.isPlaying,
+            itemId = snapshot.videoId,
+            videoId = snapshot.videoId,
             sponsorBlock = sponsorBlock,
             provider = "youtube",
             virtualAppId = "video_hub",

@@ -370,7 +370,7 @@ class VideoHubController(
             val pb = s.activePlayback ?: return@update s
             s.copy(
                 isPlayerMinimized = true, activePositionMs = pos, activeStartSeconds = pos / 1000L, showQuickDrawer = false, activeSocialSheet = null,
-                nowPlayingSnapshot = s.nowPlayingSnapshot?.copy(positionMs = pos) ?: VideoHubNowPlaying(pb.title, pb.channelName, pb.thumbnailUrl, true, pos, pb.durationSec.coerceAtLeast(0L) * 1000L, "native"),
+                nowPlayingSnapshot = s.nowPlayingSnapshot?.copy(positionMs = pos) ?: VideoHubNowPlaying(pb.title, pb.channelName, pb.thumbnailUrl, true, pos, pb.durationSec.coerceAtLeast(0L) * 1000L, "native", videoId = pb.videoId, streamUrl = "https://www.youtube.com/watch?v=${pb.videoId}"),
             )
         }
     }
@@ -457,7 +457,7 @@ class VideoHubController(
                 activePositionMs = posMs, isPlayerMinimized = false, activeFinishOnEnded = finishOnEnded, isResolvingPlayback = false,
                 commentsContinuation = bundle.commentsContinuation, liveChatContinuation = bundle.liveChatContinuation,
                 comments = emptyList(), commentReplies = emptyMap(), liveChat = emptyList(), historyItems = hist,
-                nowPlayingSnapshot = VideoHubNowPlaying(bundle.title, bundle.channelName, bundle.thumbnailUrl, true, posMs, bundle.durationSec.coerceAtLeast(0L) * 1000L, "native"),
+                nowPlayingSnapshot = VideoHubNowPlaying(bundle.title, bundle.channelName, bundle.thumbnailUrl, true, posMs, bundle.durationSec.coerceAtLeast(0L) * 1000L, "native", videoId = bundle.videoId, streamUrl = "https://www.youtube.com/watch?v=${bundle.videoId}"),
             )
         }
         VideoHubPlaybackHelper.publishNowPlaying(bundle, posMs)

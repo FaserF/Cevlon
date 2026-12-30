@@ -30,6 +30,7 @@ import de.faserf.videoengine.VideoPlaybackBundle
 import de.faserf.videoengine.VideoSettingsConfig
 import de.faserf.videohub.R
 import de.faserf.videohub.VideoHubDesign
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.File
 
@@ -74,14 +75,20 @@ internal object VideoPlayerMedia3Binding {
         mediaHubUrl: String = "",
         mediaHubToken: String = "",
     ): MediaSource? {
-        val authClient = OkHttpClient.Builder()
+        val hubUri = mediaHubUrl.trim().toHttpUrlOrNull()
+        val authClient = de.faserf.ecosystem.http.FaserfHttpPool.client().newBuilder()
             .addInterceptor { chain ->
                 val req = chain.request()
-                val reqUrl = req.url.toString()
                 val b = req.newBuilder()
                     .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) Cevlon/1.0")
-                val hubTrim = mediaHubUrl.trim().trimEnd('/')
-                if (hubTrim.isNotEmpty() && mediaHubToken.isNotBlank() && reqUrl.startsWith(hubTrim, ignoreCase = true) && req.header("Authorization") == null) {
+                if (
+                    hubUri != null &&
+                    mediaHubToken.isNotBlank() &&
+                    req.url.scheme == hubUri.scheme &&
+                    req.url.host.equals(hubUri.host, ignoreCase = true) &&
+                    req.url.port == hubUri.port &&
+                    req.header("Authorization") == null
+                ) {
                     b.header("Authorization", "Bearer $mediaHubToken")
                 }
                 chain.proceed(b.build())

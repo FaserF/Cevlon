@@ -132,6 +132,7 @@ fun NativeVideoPlayerScreen(
     var holdSpeedBoost by remember { mutableFloatStateOf(1.0f) }
     var whitelistVersion by remember { mutableIntStateOf(0) }
     var translateToLang by remember { mutableStateOf("") }
+    var lastTranslateToLang by remember(bundle.videoId) { mutableStateOf("") }
     var transcriptCues by remember(bundle.videoId) { mutableStateOf<List<TranscriptCue>>(emptyList()) }
     var selectedAudioTrack by remember(bundle.videoId) { mutableStateOf<VideoAudioTrack?>(VideoStreamSelector.selectPreferredAudioTrack(activeBundle, settings, runCatching { TvSpatialAudioBridge.probe(context).tier }.getOrNull())) }
     var selectedCaption by remember(bundle.videoId) { mutableStateOf<VideoCaptionTrack?>(null) }
@@ -202,11 +203,12 @@ fun NativeVideoPlayerScreen(
     LaunchedEffect(exoPlayer, activeBundle.videoId, sourcePlan, activeBundle, translateToLang) {
         val player = exoPlayer ?: return@LaunchedEffect
         val recoveredReload = loadedSourcePlan != null && activeBundle !== bundle && urlRecoveryAttempts > 0
-        if (!recoveredReload && loadedSourcePlan != null && !VideoStreamSelector.requiresSourceReload(loadedSourcePlan, sourcePlan) && translateToLang.isBlank()) return@LaunchedEffect
+        val translateChanged = translateToLang != lastTranslateToLang
+        if (!recoveredReload && loadedSourcePlan != null && !VideoStreamSelector.requiresSourceReload(loadedSourcePlan, sourcePlan) && !translateChanged) return@LaunchedEffect
         val cfgNow = de.faserf.common.EcosystemConfigStore.get(context).current
         val mediaSrc = VideoPlayerMedia3Binding.buildMediaSource(context, activeBundle, sourcePlan, mpdCacheFile, selectedCaption, translateToLang, cfgNow.mediaHubUrl, cfgNow.mediaHubToken) ?: return@LaunchedEffect
         val resumeAt = positionMs.takeIf { it > 0L } ?: player.currentPosition.takeIf { it > 0L } ?: (state.activeStartSeconds * 1000L)
-        loadedSourcePlan = sourcePlan; playbackErrorActive = false
+        loadedSourcePlan = sourcePlan; lastTranslateToLang = translateToLang; playbackErrorActive = false
         player.setMediaSource(mediaSrc, resumeAt); player.prepare(); player.playWhenReady = isPlaying
         VideoPlaybackService.updateMediaMetadata(player, activeBundle.title, activeBundle.channelName, activeBundle.thumbnailUrl)
     }
@@ -270,6 +272,9 @@ fun NativeVideoPlayerScreen(
         delay(60_000L); sleepRemainingMin = mins - 1
     }
 
+    DisposableEffect(mpvEngine) {
+        onDispose { mpvEngine?.release() }
+    }
     DisposableEffect(mpvEngine, primaryUrl, selectedAudioTrack) {
         val mpv = mpvEngine ?: return@DisposableEffect onDispose {}
         val ambient = AmbientLightingController(mpv, ShaderPresetManager.forAndroid(context).shaderFiles, { on -> controller.updateSettings { it.copy(ambientGlow = on) } }, scope).apply { saved = settings.ambientGlow }
@@ -289,10 +294,10 @@ fun NativeVideoPlayerScreen(
             }
         })
         if (primaryUrl.isNotBlank()) {
-            val opts = VideoStreamSelector.buildMpvLoadOptions(sourcePlan, selectedAudioTrack, selectedCaption, bundle.captions, translateToLang, drcNormalization, volumeBoostDb)
-            mpv.load(LoadRequest(primaryUrl, bundle.title, (positionMs / 1000.0).coerceAtLeast(0.0), options = opts))
+            val opts = VideoStreamSelector.buildMpvLoadOptions(sourcePlan, selectedAudioTrack, selectedCaption, activeBundle.captions, translateToLang, drcNormalization, volumeBoostDb)
+            mpv.load(LoadRequest(primaryUrl, activeBundle.title, (positionMs / 1000.0).coerceAtLeast(0.0), options = opts))
         }
-        onDispose { ambient.suspend(); output.restore(); mpv.release() }
+        onDispose { ambient.suspend(); output.restore() }
     }
     DisposableEffect(exoPlayer, activeBundle.videoId, activeBundle.sponsorSegments, settings.sponsorBlockEnabled, settings.sponsorPolicy, whitelistVersion) {
         val p = exoPlayer ?: return@DisposableEffect onDispose {}
@@ -438,7 +443,7 @@ fun NativeVideoPlayerScreen(
             onOpenQuickDrawer = { controller.setShowQuickDrawer(true) }, onOpenSocialSheet = { controller.setActiveSocialSheet(VideoSocialTab.CHAPTERS) },
             onOpenEnhancements = { showEnhancements = true }, onOpenChannel = channelOpener,
             onEnterPip = enterPip, onAudioOnlyHandoff = audioHandoff, onListenInMusic = listenInMusic,
-            onCastHandoff = { de.faserf.videohub.VideoHubHandoffHelper.dispatchFromSnapshot(de.faserf.videohub.VideoHubNowPlaying(title = activeBundle.title, channelName = activeBundle.channelName, positionMs = positionMs, durationMs = durationMs, isPlaying = isPlaying), settings.sponsorBlockEnabled) },
+            onCastHandoff = { de.faserf.videohub.VideoHubHandoffHelper.dispatchFromSnapshot(de.faserf.videohub.VideoHubNowPlaying(title = activeBundle.title, channelName = activeBundle.channelName, artworkUrl = activeBundle.thumbnailUrl, positionMs = positionMs, durationMs = durationMs, isPlaying = isPlaying, videoId = activeBundle.videoId, streamUrl = primaryUrl.ifBlank { "https://www.youtube.com/watch?v=${activeBundle.videoId}" }), settings.sponsorBlockEnabled) },
             onOpenEmergencyPwa = controller::openEmergencyPwa, showEmergencyFallbackAction = playbackErrorActive || state.suggestEmergencyPwa,
             scrubPreviewMs = scrubPreviewMs, onScrubPreviewChanged = { scrubPreviewMs = it }, loopBadgeText = loopBadge,
         )
