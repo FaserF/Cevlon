@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import logging
 import os
@@ -23,6 +24,16 @@ except ImportError:
 
 _LOGGER = logging.getLogger("media_hub.sandbox")
 PRELUDE_PATH = Path(__file__).with_name("prelude.js")
+
+
+@functools.lru_cache(maxsize=1)
+def _node_permission_flags() -> tuple[str, ...]:
+    try:
+        out = subprocess.run(["node", "--help"], capture_output=True, text=True, timeout=5, check=False)
+        text = out.stdout + out.stderr
+        return tuple(flag for flag in ("--allow-worker", "--allow-net") if flag in text)
+    except (OSError, subprocess.SubprocessError):
+        return ()
 
 _NODE_RUNNER_JS = r"""
 const fs = require('fs');
@@ -203,23 +214,26 @@ class _NodeSyncRuntime:
             tmp_f.write(_NODE_RUNNER_JS)
             self._tmp_runner = Path(tmp_f.name)
 
-        allowed_reads = f"{self._tmp_runner},{PRELUDE_PATH},{script_path}"
         scrubbed_env = {"PATH": os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin"), "NODE_ENV": "production"}
         srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         try:
             srv.bind(("127.0.0.1", 0))
             srv.listen(1)
             port = srv.getsockname()[1]
+            node_cmd = [
+                "node",
+                "--permission",
+                f"--allow-fs-read={self._tmp_runner}",
+                f"--allow-fs-read={PRELUDE_PATH}",
+                f"--allow-fs-read={script_path}",
+                *_node_permission_flags(),
+                str(self._tmp_runner),
+                str(PRELUDE_PATH),
+                str(script_path),
+                str(port),
+            ]
             self._proc = subprocess.Popen(  # noqa: S603
-                [
-                    "node",
-                    "--permission",
-                    f"--allow-fs-read={allowed_reads}",
-                    str(self._tmp_runner),
-                    str(PRELUDE_PATH),
-                    str(script_path),
-                    str(port),
-                ],
+                node_cmd,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 env=scrubbed_env,
