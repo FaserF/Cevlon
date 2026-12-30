@@ -28,6 +28,12 @@ def test_python_ast_blocks_escapes_and_dangerous_imports() -> None:
     ok, err = validate_python_ast("eval('1+1')")
     assert not ok and "eval" in err
 
+    ok, err = validate_python_ast("from math import __doc__")
+    assert not ok and "dunder" in err
+
+    ok, err = validate_python_ast("import math as __m")
+    assert not ok and "dunder" in err
+
 
 @pytest.mark.asyncio
 async def test_python_ast_sandbox_executes_and_times_out() -> None:
@@ -70,3 +76,28 @@ async def test_powershell_relay_gated_by_env(monkeypatch: pytest.MonkeyPatch) ->
     res2 = await run_powershell_relay("Get-Date", {})
     assert res2["ok"] is False
     assert res2.get("status_code") == 503
+
+
+@pytest.mark.asyncio
+async def test_sandbox_strips_parent_env_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    from unittest.mock import AsyncMock, patch
+
+    monkeypatch.setenv("SUPER_SECRET_API_TOKEN", "should-not-leak")
+    captured_env: dict[str, str] = {}
+
+    class _FakeProc:
+        returncode = 0
+
+        async def communicate(self, _raw: bytes) -> tuple[bytes, bytes]:
+            return b'{"ok": true, "result": 1}\n', b""
+
+    async def _fake_exec(*_args: object, **kwargs: object) -> _FakeProc:
+        env = kwargs.get("env")
+        assert isinstance(env, dict)
+        captured_env.update(env)
+        return _FakeProc()
+
+    with patch("server.hermes_hub.workflows.sandboxes.asyncio.create_subprocess_exec", new=AsyncMock(side_effect=_fake_exec)):
+        res = await run_python_ast_sandbox("result = 1", {})
+    assert res["ok"] is True
+    assert "SUPER_SECRET_API_TOKEN" not in captured_env
