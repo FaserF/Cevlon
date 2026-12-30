@@ -8,28 +8,29 @@ package de.faserf.desktop.ui
 class ClickArbiter(
     private val doubleClickWindowMs: Long = 260L,
 ) {
-    private var lastClickMs: Long = -1L
+    private var hasLastClick: Boolean = false
+    private var lastClickMs: Long = 0L
 
     /**
      * Records a pointer click at [nowMs]. Returns `true` for a confirmed double-click.
      * Single-click callers should schedule [doubleClickWindowMs] delay and check [isStillPending].
      */
     fun registerClick(nowMs: Long): Boolean {
-        val prev = lastClickMs
-        return if (prev >= 0L && (nowMs - prev) in 0..doubleClickWindowMs) {
-            lastClickMs = -1L
+        return if (hasLastClick && (nowMs - lastClickMs) in 0..doubleClickWindowMs) {
+            hasLastClick = false
             true
         } else {
+            hasLastClick = true
             lastClickMs = nowMs
             false
         }
     }
 
-    fun isStillPending(clickMs: Long): Boolean = lastClickMs == clickMs
+    fun isStillPending(clickMs: Long): Boolean = hasLastClick && lastClickMs == clickMs
 
     fun consumePending(clickMs: Long): Boolean =
-        if (lastClickMs == clickMs) {
-            lastClickMs = -1L
+        if (hasLastClick && lastClickMs == clickMs) {
+            hasLastClick = false
             true
         } else {
             false
@@ -54,10 +55,13 @@ data class VideoTransformState(
     fun rotateNext(): VideoTransformState = copy(rotationDeg = (rotationDeg + 90) % 360)
     fun toggleFlip(): VideoTransformState = copy(flipHorizontal = !flipHorizontal)
 
-    fun toMpvProperties(): Map<String, String> = mapOf(
-        "video-zoom" to String.format(java.util.Locale.US, "%.3f", kotlin.math.ln(zoom.toDouble()) / kotlin.math.ln(2.0)),
-        "video-rotate" to rotationDeg.toString(),
-    )
+    fun toMpvProperties(): Map<String, String> {
+        val safeZoom = if (zoom.isFinite() && zoom > 0f) zoom.toDouble() else 1.0
+        return mapOf(
+            "video-zoom" to String.format(java.util.Locale.US, "%.3f", kotlin.math.ln(safeZoom) / kotlin.math.ln(2.0)),
+            "video-rotate" to rotationDeg.toString(),
+        )
+    }
 
     /** Returns a labeled mpv `vf` command so horizontal flip never clobbers unrelated video filters. */
     fun hflipCommand(): List<String> =
@@ -83,9 +87,9 @@ fun mapSponsorSegmentsToBar(
     segments: List<Triple<Double, Double, String>>,
     durationSec: Double,
 ): List<ScrubberSegmentMarker> {
-    if (durationSec <= 0.0) return emptyList()
+    if (!durationSec.isFinite() || durationSec <= 0.0) return emptyList()
     return segments.mapNotNull { (s, e, cat) ->
-        if (e <= s) return@mapNotNull null
+        if (!s.isFinite() || !e.isFinite() || e <= s || s >= durationSec || e <= 0.0) return@mapNotNull null
         val r0 = (s / durationSec).toFloat().coerceIn(0f, 1f)
         val r1 = (e / durationSec).toFloat().coerceIn(r0, 1f)
         ScrubberSegmentMarker(r0, r1, cat, s, e)

@@ -335,7 +335,9 @@ class DesktopMpvHost(
         val codecs = if (!enabled) {
             ""
         } else if (de.faserf.desktop.linux.LinuxPlatform.isLinux()) {
-            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync()
+            val probed = de.faserf.desktop.linux.PipeWirePassthrough.getCachedOrProbeAsync { codecs ->
+                if (handle != null && codecs.isNotEmpty()) setProperty("audio-spdif", codecs.joinToString(","))
+            }
             probed?.joinToString(",") ?: "ac3,eac3,dts,dts-hd,truehd"
         } else {
             "ac3,eac3,dts,dts-hd,truehd"

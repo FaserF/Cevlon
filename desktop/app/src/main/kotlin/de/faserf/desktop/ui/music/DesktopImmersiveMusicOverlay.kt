@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -78,20 +80,23 @@ fun DesktopImmersiveMusicOverlay(
     val st by music.state.collectAsState()
     val track = st.currentTrack ?: return
     val liked = track.id in st.likedIds
+    val trackKey = track.id.ifBlank { track.title }
     var showQueue by remember { mutableStateOf(false) }
-    var abStartSec by remember(track.id) { mutableStateOf<Double?>(null) }
-    var abEndSec by remember(track.id) { mutableStateOf<Double?>(null) }
+    var abStartSec by remember(trackKey) { mutableStateOf<Double?>(null) }
+    var abEndSec by remember(trackKey) { mutableStateOf<Double?>(null) }
     val latestPosSec by rememberUpdatedState(st.positionSec)
     val latestPlaying by rememberUpdatedState(st.isPlaying)
-    LaunchedEffect(track.id, abStartSec, abEndSec) {
+    LaunchedEffect(trackKey, abStartSec, abEndSec) {
         val a = abStartSec ?: return@LaunchedEffect
         val b = abEndSec ?: return@LaunchedEffect
         if (b <= a) return@LaunchedEffect
+        var hasSeeked = false
         var lastSeekNs = 0L
         while (true) {
             delay(200L)
             val nowNs = System.nanoTime()
-            if (latestPlaying && latestPosSec >= b && (nowNs - lastSeekNs) > 600_000_000L) {
+            if (latestPlaying && latestPosSec >= b && (!hasSeeked || (nowNs - lastSeekNs) > 600_000_000L)) {
+                hasSeeked = true
                 lastSeekNs = nowNs
                 music.seekTo(a)
             }
@@ -185,9 +190,17 @@ fun DesktopImmersiveMusicOverlay(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         AssistChip(
                             onClick = {
-                                if (abStartSec == null) abStartSec = st.positionSec
-                                else if (abEndSec == null) abEndSec = st.positionSec.coerceAtLeast((abStartSec ?: 0.0) + 1.0)
-                                else { abStartSec = null; abEndSec = null }
+                                if (abStartSec == null) {
+                                    abStartSec = st.positionSec
+                                } else if (abEndSec == null) {
+                                    val startA = abStartSec ?: 0.0
+                                    val maxB = if (st.durationSec > 0.0) st.durationSec else Double.MAX_VALUE
+                                    if (maxB > startA + 0.5) {
+                                        abEndSec = minOf(maxB, st.positionSec.coerceAtLeast(startA + 1.0))
+                                    }
+                                } else {
+                                    abStartSec = null; abEndSec = null
+                                }
                             },
                             label = {
                                 Text(
@@ -203,8 +216,13 @@ fun DesktopImmersiveMusicOverlay(
                             AssistChip(onClick = { abStartSec = ((abStartSec ?: 0.0) - 1.0).coerceAtLeast(0.0) }, label = { Text("A-1s") })
                             AssistChip(
                                 onClick = {
-                                    val maxA = ((abEndSec ?: st.durationSec) - 1.0).coerceAtLeast(0.0)
-                                    abStartSec = ((abStartSec ?: 0.0) + 1.0).coerceAtMost(maxA)
+                                    val endB = abEndSec
+                                    val nextA = (abStartSec ?: 0.0) + 1.0
+                                    abStartSec = when {
+                                        endB != null -> nextA.coerceAtMost((endB - 1.0).coerceAtLeast(0.0))
+                                        st.durationSec > 0.0 -> nextA.coerceAtMost((st.durationSec - 1.0).coerceAtLeast(0.0))
+                                        else -> nextA
+                                    }
                                 },
                                 label = { Text("A+1s") },
                             )
@@ -271,7 +289,7 @@ fun DesktopImmersiveMusicOverlay(
                                 }
                             }
                         } else {
-                            Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            Box(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), contentAlignment = Alignment.Center) {
                                 Text(
                                     text = if (st.prefetchedLyrics.isEmpty()) "No synced lyrics loaded for this track" else st.prefetchedLyrics.joinToString("\n") { it.text },
                                     color = DesktopColors.TextPrimary,

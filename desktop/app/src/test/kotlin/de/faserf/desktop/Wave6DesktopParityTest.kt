@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package de.faserf.desktop
 
+import androidx.compose.ui.input.key.Key
 import de.faserf.desktop.audio.DesktopAudioLabConfig
 import de.faserf.desktop.audio.MpvAudioLabBuilder
 import de.faserf.desktop.linux.PipeWirePassthrough
 import de.faserf.desktop.ui.ClickArbiter
 import de.faserf.desktop.ui.VideoTransformState
+import de.faserf.desktop.ui.formatKeyComboParts
 import de.faserf.desktop.ui.mapSponsorSegmentsToBar
+import de.faserf.desktop.ui.resolvePlayerOverlayAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -105,5 +108,27 @@ class Wave6DesktopParityTest {
         val outGain = match!!.groupValues[1].toFloat()
         val decaySum = match.groupValues[2].toFloat() + match.groupValues[3].toFloat() + match.groupValues[4].toFloat()
         assertTrue("Expected outGain*(1+decaySum) <= 1.05, got ${outGain * (1f + decaySum)}", outGain * (1f + decaySum) <= 1.05f)
+    }
+
+    @Test
+    fun altGrBracketsMapToSpeedAndBracesReturnNull() {
+        val speedDownCombo = formatKeyComboParts(isCtrl = true, isAlt = true, isShift = false, keyChar = '[', key = Key.Eight)
+        val speedUpCombo = formatKeyComboParts(isCtrl = true, isAlt = true, isShift = false, keyChar = ']', key = Key.Nine)
+        assertEquals("LEFT_BRACKET", speedDownCombo)
+        assertEquals("speedDown", resolvePlayerOverlayAction(speedDownCombo!!))
+        assertEquals("RIGHT_BRACKET", speedUpCombo)
+        assertEquals("speedUp", resolvePlayerOverlayAction(speedUpCombo!!))
+        assertNull(formatKeyComboParts(isCtrl = true, isAlt = true, isShift = false, keyChar = '{', key = Key.Seven))
+        assertNull(formatKeyComboParts(isCtrl = true, isAlt = true, isShift = false, keyChar = '}', key = Key.Zero))
+        assertNull(formatKeyComboParts(isCtrl = false, isAlt = false, isShift = false, keyChar = '{', key = Key.Seven, isAltGraph = true))
+
+        val negArbiter = ClickArbiter(doubleClickWindowMs = 260L)
+        assertFalse(negArbiter.registerClick(-500L))
+        assertTrue(negArbiter.registerClick(-400L))
+
+        assertEquals("0.000", VideoTransformState(zoom = 0f).toMpvProperties()["video-zoom"])
+        assertEquals("0.000", VideoTransformState(zoom = Float.NaN).toMpvProperties()["video-zoom"])
+        assertTrue(mapSponsorSegmentsToBar(listOf(Triple(1.0, 2.0, "a")), Double.NaN).isEmpty())
+        assertTrue(mapSponsorSegmentsToBar(listOf(Triple(Double.NaN, 2.0, "a"), Triple(100.0, 120.0, "b")), 100.0).isEmpty())
     }
 }

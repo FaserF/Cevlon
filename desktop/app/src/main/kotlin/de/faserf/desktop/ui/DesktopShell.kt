@@ -393,7 +393,7 @@ fun DesktopShell(
                 if (showImmersiveMusic && musicState.currentTrack != null) {
                     de.faserf.desktop.ui.music.DesktopImmersiveMusicOverlay(
                         music = musicCtl,
-                        onOpenAudioLab = { musicCtl.setAudioLabOpen(!musicState.audioLabOpen) },
+                        onOpenAudioLab = { showImmersiveMusic = false; musicCtl.setAudioLabOpen(true) },
                         onDismiss = { showImmersiveMusic = false },
                     )
                 }

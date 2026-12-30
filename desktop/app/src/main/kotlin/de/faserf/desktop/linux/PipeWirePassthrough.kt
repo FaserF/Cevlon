@@ -23,12 +23,17 @@ object PipeWirePassthrough {
     private val IEC_ARRAY_RE = Regex(""""iec958Codecs"\s*:\s*\[([^\]]*)]""")
     private val QUOTED_TOKEN_RE = Regex(""""([^"]+)"""")
 
+    private const val NEGATIVE_CACHE_TTL_NS = 60_000_000_000L
+
     @Volatile
-    private var cachedProbe: Pair<Boolean, List<String>?> = false to null
+    private var cachedCodecs: List<String>? = null
+    @Volatile
+    private var negativeCachedAtNs: Long? = null
     private val probeInFlight = AtomicBoolean(false)
 
     internal fun resetCacheForTests() {
-        cachedProbe = false to null
+        cachedCodecs = null
+        negativeCachedAtNs = null
         probeInFlight.set(false)
     }
 
@@ -87,15 +92,22 @@ object PipeWirePassthrough {
         return codecs.toList()
     }
 
-    /** Returns cached probe result immediately without blocking the UI thread; refreshes async if cold. */
-    fun getCachedOrProbeAsync(): List<String>? {
-        val (ready, value) = cachedProbe
-        if (ready) return value
+    /** Returns cached probe result immediately without blocking the UI thread; refreshes async if cold or TTL expired. */
+    fun getCachedOrProbeAsync(onReady: ((List<String>) -> Unit)? = null): List<String>? {
+        cachedCodecs?.let { return it }
+        val negAt = negativeCachedAtNs
+        if (negAt != null && (System.nanoTime() - negAt) < NEGATIVE_CACHE_TTL_NS) return null
         if (probeInFlight.compareAndSet(false, true)) {
             Thread({
                 try {
                     val result = probeSystemCodecs()
-                    cachedProbe = true to result
+                    if (result != null) {
+                        cachedCodecs = result
+                        negativeCachedAtNs = null
+                        onReady?.invoke(result)
+                    } else {
+                        negativeCachedAtNs = System.nanoTime()
+                    }
                 } finally {
                     probeInFlight.set(false)
                 }
@@ -104,7 +116,7 @@ object PipeWirePassthrough {
         return null
     }
 
-    /** Executes `pw-dump` with a drained stdout reader thread before `waitFor` to prevent 64 KB pipe deadlocks. */
+    /** Executes `pw-dump` with a drained stdout reader thread before `waitFor` to prevent 64 KB pipe deadlocks and SIGPIPE. */
     fun probeSystemCodecs(): List<String>? {
         val os = System.getProperty("os.name").orEmpty().lowercase()
         if (!os.contains("linux")) return null
@@ -121,8 +133,7 @@ object PipeWirePassthrough {
                             val n = stream.read(buf)
                             if (n <= 0) break
                             val remaining = MAX_OUTPUT_BYTES - baos.size()
-                            if (remaining <= 0) break
-                            baos.write(buf, 0, minOf(n, remaining))
+                            if (remaining > 0) baos.write(buf, 0, minOf(n, remaining))
                         }
                     }
                 }
@@ -136,6 +147,6 @@ object PipeWirePassthrough {
             reader.join(500L)
             val text = baos.toString(Charsets.UTF_8.name())
             if (proc.exitValue() == 0) parseCodecsFromPwDump(text) else null
-        }.getOrNull()
+        }.onFailure { err -> System.err.println("PipeWirePassthrough probe failed: ${err.message}") }.getOrNull()
     }
 }

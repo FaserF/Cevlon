@@ -49,9 +49,11 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -95,17 +97,25 @@ fun DesktopPlayerOverlay(
     val videoState by controller.videoController.state.collectAsState()
     var showControlsSheet by remember { mutableStateOf(false) }
     var scrubbingSec by remember { mutableStateOf<Double?>(null) }
-    var transform by remember(playback.title) { mutableStateOf(VideoTransformState()) }
+    val mediaKey = playback.streamUrl.ifBlank { playback.title }
+    var transform by remember(mediaKey) { mutableStateOf(VideoTransformState()) }
     var chromeVisible by remember { mutableStateOf(true) }
     var lastActivityMs by remember { mutableLongStateOf(System.nanoTime() / 1_000_000L) }
     val clickArbiter = remember { ClickArbiter() }
     val scope = rememberCoroutineScope()
     val focusRequester = remember { FocusRequester() }
+    val latestController by rememberUpdatedState(controller)
+    val latestToggleFullscreen by rememberUpdatedState(onToggleFullscreen)
 
+    LaunchedEffect(mediaKey) {
+        latestController.mpvHost.setProperty("video-zoom", "0.0")
+        latestController.mpvHost.setProperty("video-rotate", "0")
+        latestController.mpvHost.runCommand(listOf("vf", "remove", VideoTransformState.HFLIP_FILTER_LABEL))
+    }
     LaunchedEffect(playback.pipMode) {
         runCatching { focusRequester.requestFocus() }
     }
-    LaunchedEffect(lastActivityMs, playback.paused, showControlsSheet, scrubbingSec) {
+    LaunchedEffect(lastActivityMs, playback.paused, playback.pipMode, showControlsSheet, scrubbingSec) {
         chromeVisible = true
         if (playback.paused || showControlsSheet || scrubbingSec != null || playback.pipMode) return@LaunchedEffect
         delay(4_000L)
@@ -163,25 +173,33 @@ fun DesktopPlayerOverlay(
                 },
         ) {
             val videoTapModifier = Modifier.fillMaxSize().pointerInput(playback.pipMode) {
-                awaitPointerEventScope {
-                    while (true) {
-                        val ev = awaitPointerEvent()
-                        val freshPrimary = ev.type == PointerEventType.Press &&
-                            ev.buttons.isPrimaryPressed &&
-                            ev.changes.any { it.pressed && !it.previousPressed }
-                        if (freshPrimary && !playback.pipMode) {
-                            val now = System.nanoTime() / 1_000_000L
-                            lastActivityMs = now
-                            if (clickArbiter.registerClick(now)) {
-                                onToggleFullscreen()
-                            } else {
-                                scope.launch {
-                                    delay(270L)
-                                    if (clickArbiter.consumePending(now)) controller.togglePause()
+                var pendingClickJob: Job? = null
+                try {
+                    awaitPointerEventScope {
+                        while (true) {
+                            val ev = awaitPointerEvent()
+                            val freshPrimary = ev.type == PointerEventType.Press &&
+                                ev.buttons.isPrimaryPressed &&
+                                ev.changes.any { it.pressed && !it.previousPressed }
+                            if (freshPrimary && !playback.pipMode) {
+                                val now = System.nanoTime() / 1_000_000L
+                                lastActivityMs = now
+                                if (clickArbiter.registerClick(now)) {
+                                    pendingClickJob?.cancel()
+                                    pendingClickJob = null
+                                    latestToggleFullscreen()
+                                } else {
+                                    pendingClickJob?.cancel()
+                                    pendingClickJob = scope.launch {
+                                        delay(270L)
+                                        if (clickArbiter.consumePending(now)) latestController.togglePause()
+                                    }
                                 }
                             }
                         }
                     }
+                } finally {
+                    pendingClickJob?.cancel()
                 }
             }
             Box(modifier = videoTapModifier) {
