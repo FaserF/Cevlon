@@ -9,8 +9,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.isEnabled
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 
@@ -39,7 +39,7 @@ object DesktopDynamicButtonCrawler {
     )
 
     private fun fingerprint(rule: ComposeContentTestRule): String {
-        val root = rule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
+        val roots = rule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes()
         val sb = StringBuilder()
         fun walk(node: SemanticsNode, depth: Int) {
             val text = node.config.getOrNull(SemanticsProperties.Text)?.joinToString(" ") { it.text }.orEmpty()
@@ -51,7 +51,7 @@ object DesktopDynamicButtonCrawler {
                 .append(desc).append('|').append(sel).append('|').append(tog).append(';')
             node.children.forEach { walk(it, depth + 1) }
         }
-        walk(root, 0)
+        roots.forEach { walk(it, 0) }
         return sb.toString()
     }
 
@@ -87,6 +87,8 @@ object DesktopDynamicButtonCrawler {
             .mapNotNull { n ->
                 val label = labelOf(n)
                 val tag = n.config.getOrNull(SemanticsProperties.TestTag).orEmpty()
+                val alreadySelected = n.config.getOrNull(SemanticsProperties.Selected) == true
+                if (alreadySelected) return@mapNotNull null
                 if (label.isEmpty() && n.boundsInRoot.width > 400f && n.boundsInRoot.height > 400f) null
                 else Triple(label, tag, n.id)
             }

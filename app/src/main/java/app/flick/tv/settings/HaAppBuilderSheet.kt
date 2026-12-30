@@ -61,6 +61,7 @@ fun HaAppBuilderSheet(
     val backSlide = remember { Animatable(0f) }
     PredictiveBackSlideHandler(progress = backSlide, enabled = true, onBack = onClose)
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val store = remember(context) { HaAppBlueprintStore(context) }
     var userApps by remember { mutableStateOf(store.loadUserBlueprints()) }
     var title by remember { mutableStateOf("") }
@@ -121,7 +122,7 @@ fun HaAppBuilderSheet(
                     onClick = {
                         val cleanTitle = title.trim()
                         if (cleanTitle.isEmpty()) {
-                            Toast.makeText(context, context.getString(R.string.ha_builder_enter_title), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, resources.getString(R.string.ha_builder_enter_title), Toast.LENGTH_SHORT).show()
                             return@Button
                         }
                         val slug = cleanTitle.lowercase().replace(Regex("[^a-z0-9]+"), "_").trim('_')
@@ -143,7 +144,7 @@ fun HaAppBuilderSheet(
                         title = ""
                         panelOrSlug = ""
                         entityPrefix = ""
-                        Toast.makeText(context, context.getString(R.string.ha_builder_saved_title, cleanTitle), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, resources.getString(R.string.ha_builder_saved_title, cleanTitle), Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {

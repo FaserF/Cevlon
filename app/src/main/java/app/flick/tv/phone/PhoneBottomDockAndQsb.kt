@@ -95,6 +95,7 @@ fun PhoneBottomDockAndQsb(
     onDragStateChanged: ((Boolean) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val view = LocalView.current
     val density = LocalDensity.current
     val german = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language?.startsWith("de") == true
@@ -121,7 +122,7 @@ fun PhoneBottomDockAndQsb(
     val launchRealLens: () -> Unit = {
         PhoneHaptics.tick(view)
         if (!PhoneSystemActions.openGoogleLens(context, onFallbackQr = onOpenQrOrLens)) {
-            android.widget.Toast.makeText(context, context.getString(R.string.phone_google_lens_unavailable), android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(context, resources.getString(R.string.phone_google_lens_unavailable), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
     val launchRealVoice: () -> Unit = {

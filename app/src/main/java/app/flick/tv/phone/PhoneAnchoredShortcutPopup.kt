@@ -116,6 +116,7 @@ fun PhoneAnchoredShortcutPopup(
     onSetSwipeShortcut: ((PhoneShortcutInfo?) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val view = LocalView.current
     val density = LocalDensity.current
     val config = LocalConfiguration.current
@@ -215,7 +216,7 @@ fun PhoneAnchoredShortcutPopup(
             PopupSuggestionActionKind.MANAGE_PWA -> { ecosystem?.openOverlay(EcosystemOverlay.PwaManager); onDismiss() }
             PopupSuggestionActionKind.CLEAR_PWA_CACHE -> {
                 runCatching { PwaRegistryStore.getById(context, pwaId)?.let { PwaRegistryStore.clearPwaData(context, it) } }
-                Toast.makeText(context, context.getString(R.string.phone_web_cache_cleared), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.phone_web_cache_cleared), Toast.LENGTH_SHORT).show()
                 onDismiss()
             }
             PopupSuggestionActionKind.OPEN_MUSIC_HUB -> { ecosystem?.openOverlay(EcosystemOverlay.Music); onDismiss() }
@@ -223,7 +224,7 @@ fun PhoneAnchoredShortcutPopup(
             PopupSuggestionActionKind.OPEN_NOTIF_BLOCKER -> { ecosystem?.openOverlay(EcosystemOverlay.NotificationBlocker); onDismiss() }
             PopupSuggestionActionKind.MUTE_APP_NOTIFS -> {
                 PhoneSmartPopupSuggestions.muteAppNotifications(context, app, badge)
-                Toast.makeText(context, context.getString(R.string.phone_notifs_muted_for, app.name), Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, resources.getString(R.string.phone_notifs_muted_for, app.name), Toast.LENGTH_SHORT).show()
                 onDismiss()
             }
             PopupSuggestionActionKind.PIN_DOCK -> { onToggleDock(); onDismiss() }

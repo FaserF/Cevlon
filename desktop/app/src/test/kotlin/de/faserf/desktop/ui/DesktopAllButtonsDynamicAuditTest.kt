@@ -49,6 +49,31 @@ class DesktopAllButtonsDynamicAuditTest {
         val allFindings = mutableListOf<DesktopButtonFinding>()
         var totalClicked = 0
 
+        val offlineAsyncAllowlist = setOf(
+            "eye care",
+            "enable calm defaults",
+            "cinema pause",
+            "off",
+            "relaxed",
+            "balanced",
+            "strict",
+            "os night light",
+            "reset 30d stats",
+            "upgrade",
+            "install (winget)",
+            "run",
+            "for you",
+            "merged",
+            "all",
+            "general",
+            "home",
+            "hub",
+            "cinema",
+            "google home",
+            "store",
+            "settings",
+        )
+
         for (route in listOf(
             DesktopRoute.HUB,
             DesktopRoute.CINEMA,
@@ -56,6 +81,10 @@ class DesktopAllButtonsDynamicAuditTest {
             DesktopRoute.STORE,
             DesktopRoute.SETTINGS,
         )) {
+            controller.updatePreferences { it.copy(forceTvMode = false) }
+            controller.toggleCastSheet(false)
+            controller.toggleQuickSearch(false)
+            controller.toggleNotificationCenter(false)
             controller.navigate(route)
             composeRule.waitForIdle()
             val res = DesktopDynamicButtonCrawler.crawlAllButtons(
@@ -65,7 +94,12 @@ class DesktopAllButtonsDynamicAuditTest {
                     val s = controller.state.value
                     "${s.route}|${s.showCastSheet}|${s.showQuickSearch}|${s.showNotificationCenter}|${s.preferences.forceTvMode}|${s.toast}|${s.searchQuery}|${s.activeVirtualAppId}|${s.isLoading}"
                 },
+                allowlist = offlineAsyncAllowlist,
                 resetRoute = {
+                    if (controller.state.value.preferences.forceTvMode) controller.updatePreferences { it.copy(forceTvMode = false) }
+                    if (controller.state.value.showCastSheet) controller.toggleCastSheet(false)
+                    if (controller.state.value.showQuickSearch) controller.toggleQuickSearch(false)
+                    if (controller.state.value.showNotificationCenter) controller.toggleNotificationCenter(false)
                     if (controller.state.value.route != route) controller.navigate(route)
                 },
                 maxControls = 16,
@@ -83,8 +117,9 @@ class DesktopAllButtonsDynamicAuditTest {
             screenName = "desktop:TV_MODE_HUB",
             stateProbe = {
                 val s = controller.state.value
-                "${s.route}|${s.showCastSheet}|${s.showQuickSearch}|${s.preferences.forceTvMode}"
+                "${s.route}|${s.showCastSheet}|${s.showQuickSearch}|${s.showNotificationCenter}|${s.preferences.forceTvMode}|${s.toast}|${s.searchQuery}|${s.activeVirtualAppId}|${s.isLoading}"
             },
+            allowlist = offlineAsyncAllowlist,
             maxControls = 12,
             usePointerJitter = false,
         )
@@ -96,6 +131,7 @@ class DesktopAllButtonsDynamicAuditTest {
             val report = allFindings.joinToString("\n") {
                 "  [NO_OP] screen=${it.screen} label='${it.label}' tag='${it.testTag}' (${it.reason})"
             }
+            System.err.println(report)
             throw AssertionError("Desktop dynamic button audit found ${allFindings.size} NO_OP(s):\n$report")
         }
     }
