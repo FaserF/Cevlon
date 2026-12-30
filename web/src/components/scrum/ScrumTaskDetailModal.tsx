@@ -3,6 +3,7 @@ import { useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowRight, ExternalLink, FlaskConical, GitCommit, MessageSquare, Play, Send, Terminal, Trash2, X } from "lucide-react";
 import { apiJson } from "../../lib/api";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 import { SCRUM_COLUMNS, type ScrumLabelMeta, type ScrumStatus, type ScrumTask } from "../../lib/scrumTypes";
 import { ScrumProposalCard } from "./ScrumProposalCard";
 
@@ -30,6 +31,7 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
   const [followup, setFollowup] = useState("");
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const dialogRef = useDialogA11y({ open: true, onClose });
 
   const key = encodeURIComponent(task.issue_key || task.task_id);
   const patchTask = async (patch: Record<string, unknown>) => {
@@ -84,6 +86,7 @@ export function ScrumTaskDetailModal({ task, labelTaxonomy, onClose, onUpdated }
 
   const drawer = (
     <div
+      ref={dialogRef}
       role="dialog"
       aria-modal="true"
       aria-label={`${task.issue_key} ${task.title}`}

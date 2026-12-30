@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Bug, Code2, Copy, ExternalLink, FileText, History, Smartphone, X } from "lucide-react";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import {
   buildPluginAppLink,
   buildPluginDocsUrl,
@@ -20,6 +21,7 @@ export function PluginDetailModal({
 }) {
   const [tab, setTab] = useState<"overview" | "changelog">("overview");
   const [copied, setCopied] = useState(false);
+  const dialogRef = useDialogA11y({ open: true, onClose });
 
   const meta = plugin.catalog_meta;
   const storeUrl = meta?.store_url || buildPluginStoreUrl(plugin.id);
@@ -42,10 +44,12 @@ export function PluginDetailModal({
 
   return createPortal(
     <div
+      ref={dialogRef}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-label={`${plugin.name} details`}
+      onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-2xl space-y-4">
         <div className="flex items-start justify-between gap-3">

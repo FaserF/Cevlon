@@ -9,6 +9,7 @@ import {
 } from "../lib/ecosystemApi";
 import { UpdateChangelogSheet } from "./UpdateChangelogSheet";
 import { hasSessionAuth } from "../lib/sessionAuth";
+import { useDialogA11y } from "../lib/useDialogA11y";
 
 interface UpdateNotificationBannerProps {
   currentVersion?: string;
@@ -29,6 +30,7 @@ export function UpdateNotificationBanner({
   const [showNotes, setShowNotes] = useState(false);
   const [changelog, setChangelog] = useState<AggregatedChangelogResponse | null>(null);
   const [whatsNewVersion, setWhatsNewVersion] = useState<string | null>(null);
+  const whatsNewRef = useDialogA11y({ open: Boolean(whatsNewVersion), onClose: () => setWhatsNewVersion(null) });
 
   useEffect(() => {
     if (!currentVersion) return;
@@ -150,7 +152,7 @@ export function UpdateNotificationBanner({
       )}
 
       {whatsNewVersion && typeof document !== "undefined" && createPortal(
-        <div role="dialog" aria-modal="true" aria-label="What's New" className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
+        <div ref={whatsNewRef} role="dialog" aria-modal="true" aria-label="What's New" onClick={(e) => { if (e.target === e.currentTarget) setWhatsNewVersion(null); }} className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-4 space-y-3 text-xs shadow-2xl">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 font-semibold text-sm text-text">

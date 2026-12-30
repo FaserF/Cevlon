@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { safeExternalLinkProps } from "../lib/urlSafety";
+import { useDialogA11y } from "../lib/useDialogA11y";
 import {
   CheckCircle2,
   ChevronDown,
@@ -55,6 +56,7 @@ export function UpdatesHubPanel() {
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [settings, setSettings] = useState<UpdateSettings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsDialogRef = useDialogA11y({ open: settingsOpen, onClose: () => setSettingsOpen(false) });
   const [changelogOpen, setChangelogOpen] = useState(false);
   const [allSourcesOpen, setAllSourcesOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -402,6 +404,7 @@ export function UpdatesHubPanel() {
       {/* 5. Slide-Over Settings Side Sheet */}
       {settingsOpen && settings && createPortal(
         <div
+          ref={settingsDialogRef}
           className="fixed inset-0 z-50 flex justify-end bg-black/55"
           role="dialog"
           aria-modal="true"

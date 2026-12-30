@@ -98,6 +98,7 @@ export function AiHelperDrawer({ open, onClose, analysis }: AiHelperDrawerProps)
           <button
             type="submit"
             disabled={busy || !input.trim()}
+            aria-label="Send message"
             className="inline-flex items-center gap-1 rounded-xl bg-accent px-3 py-2 text-xs font-semibold text-on-accent disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
