@@ -5,9 +5,11 @@ import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.Message
 import android.view.KeyEvent
 import android.webkit.CookieManager
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -62,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.integration.HaPanelAuthBridge
+import de.faserf.integration.openInCustomTab
+import de.faserf.integrations.WebViewPasskeySupport
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
 import de.faserf.feature.integrations.R
@@ -250,9 +254,40 @@ fun VirtualAndroidScreen(
                         settings.loadWithOverviewMode = true
                         settings.cacheMode = WebSettings.LOAD_DEFAULT
                         settings.mediaPlaybackRequiresUserGesture = false
+                        settings.setSupportMultipleWindows(true)
+                        settings.javaScriptCanOpenWindowsAutomatically = true
+                        WebViewPasskeySupport.configurePasskeyAndOidc(settings)
                         webChromeClient = object : WebChromeClient() {
                             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                                 progress = newProgress
+                            }
+
+                            override fun onCreateWindow(
+                                view: WebView?,
+                                isDialog: Boolean,
+                                isUserGesture: Boolean,
+                                resultMsg: Message?,
+                            ): Boolean {
+                                val mainView = view ?: return false
+                                val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+                                val temp = WebView(mainView.context).apply {
+                                    webViewClient = object : WebViewClient() {
+                                        override fun shouldOverrideUrlLoading(
+                                            popup: WebView?,
+                                            request: WebResourceRequest?,
+                                        ): Boolean {
+                                            val target = request?.url?.toString().orEmpty()
+                                            if (target.startsWith("https://")) {
+                                                mainView.loadUrl(target)
+                                            }
+                                            popup?.destroy()
+                                            return true
+                                        }
+                                    }
+                                }
+                                transport.webView = temp
+                                resultMsg.sendToTarget()
+                                return true
                             }
                         }
                         webViewClient = object : WebViewClient() {
@@ -367,6 +402,10 @@ fun VirtualAndroidScreen(
                         }
                         .onFailure { Toast.makeText(context, context.getString(R.string.int_va_fetch_failed, it.message ?: ""), Toast.LENGTH_SHORT).show() }
                 }
+            },
+            onOpenInBrowser = {
+                showControlsSheet = false
+                openInCustomTab(context, webViewRef?.url ?: url)
             },
         )
     }

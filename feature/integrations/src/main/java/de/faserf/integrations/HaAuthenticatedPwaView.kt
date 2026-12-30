@@ -191,6 +191,7 @@ fun HaAuthenticatedPwaView(
                         settings.setSupportZoom(true)
                         settings.builtInZoomControls = true
                         settings.displayZoomControls = false
+                        WebViewPasskeySupport.configurePasskeyAndOidc(settings)
                         webViewClient = object : WebViewClient() {
                             override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                                 if (url != null && HaPwaAuthInjector.extractOrigin(url) == origin) {

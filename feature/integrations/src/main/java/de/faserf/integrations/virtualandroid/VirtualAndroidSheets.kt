@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.NotificationsOff
+import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.ViewCarousel
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -245,6 +246,7 @@ internal fun VirtualAndroidControlsSheet(
     onAction: (VirtualAndroidAction) -> Unit,
     onPushClipboard: () -> Unit,
     onPullClipboard: () -> Unit,
+    onOpenInBrowser: (() -> Unit)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -290,6 +292,12 @@ internal fun VirtualAndroidControlsSheet(
                 OutlinedButton(onClick = onPullClipboard, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null)
                     Text(stringResource(R.string.integ_va_fetch_clipboard), modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            if (onOpenInBrowser != null) {
+                OutlinedButton(onClick = onOpenInBrowser, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.OpenInBrowser, contentDescription = null)
+                    Text(stringResource(R.string.int_pwa_open_browser), modifier = Modifier.padding(start = 6.dp))
                 }
             }
             Spacer(modifier = Modifier.height(12.dp))
