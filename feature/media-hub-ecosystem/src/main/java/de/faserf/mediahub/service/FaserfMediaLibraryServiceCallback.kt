@@ -14,14 +14,17 @@ import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import de.faserf.common.FaserfLogger
 import de.faserf.mediacore.sync.MusicSourceProvider
 import de.faserf.mediacore.sync.PlaybackTrack
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.mediahub.controller.refreshRadioTop
 import de.faserf.mediahub.controller.toPlaybackTrack
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.util.concurrent.ConcurrentHashMap
 
 internal data class DspCommandRequest(
@@ -337,13 +340,22 @@ internal class FaserfLibraryCallback(
         }
     }
 
+    private val resolveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
         mediaItems: MutableList<MediaItem>,
     ): ListenableFuture<MutableList<MediaItem>> {
         val ctrl = controllerProvider()
-        return Futures.immediateFuture(mediaItems.map { resolveIncomingItem(ctrl, it) }.toMutableList())
+        val snapshot = mediaItems.toList()
+        val future = SettableFuture.create<MutableList<MediaItem>>()
+        resolveScope.launch {
+            runCatching { snapshot.map { resolveIncomingItem(ctrl, it) }.toMutableList() }
+                .onSuccess { future.set(it) }
+                .onFailure { future.setException(it) }
+        }
+        return future
     }
 
     override fun onSetMediaItems(
@@ -354,12 +366,20 @@ internal class FaserfLibraryCallback(
         startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
         val ctrl = controllerProvider()
-        val resolved = mediaItems.map { resolveIncomingItem(ctrl, it) }
-        val safeIndex = if (resolved.isEmpty()) 0 else startIndex.coerceIn(0, resolved.lastIndex)
-        return Futures.immediateFuture(MediaSession.MediaItemsWithStartPosition(resolved, safeIndex, startPositionMs.coerceAtLeast(0L)))
+        val snapshot = mediaItems.toList()
+        val future = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+        resolveScope.launch {
+            runCatching {
+                val resolved = snapshot.map { resolveIncomingItem(ctrl, it) }
+                val safeIndex = if (resolved.isEmpty()) 0 else startIndex.coerceIn(0, resolved.lastIndex)
+                MediaSession.MediaItemsWithStartPosition(resolved, safeIndex, startPositionMs.coerceAtLeast(0L))
+            }.onSuccess { future.set(it) }
+                .onFailure { future.setException(it) }
+        }
+        return future
     }
 
-    private fun resolveIncomingItem(ctrl: FaserfPlaybackController, item: MediaItem): MediaItem {
+    private suspend fun resolveIncomingItem(ctrl: FaserfPlaybackController, item: MediaItem): MediaItem {
         val existingUri = item.localConfiguration?.uri
         val hdrJson = item.requestMetadata.extras?.getString(FaserfMediaLibraryService.EXTRA_HEADERS_JSON)
         if (existingUri != null && existingUri.toString().isNotBlank()) {
@@ -370,7 +390,7 @@ internal class FaserfLibraryCallback(
         if (id.isBlank()) return item
         aggregateAllTracks(ctrl).firstOrNull { it.id == id }?.let { return toMediaItem(ctrl, it) }
         val fallbackUrl = runCatching {
-            val stream = runBlocking { ctrl.multiProviderApi.resolveStreamUrl(trackId = id, provider = MusicSourceProvider.ALL) }
+            val stream = ctrl.multiProviderApi.resolveStreamUrl(trackId = id, provider = MusicSourceProvider.ALL)
             stream?.url?.takeIf { it.isNotBlank() } ?: ctrl.api.audioStreamUrl(id)
         }.onFailure { FaserfLogger.w(TAG, "Failed resolving mediaId=$id", it) }.getOrNull() ?: ctrl.api.audioStreamUrl(id)
         return item.buildUpon().setUri(fallbackUrl).build()

@@ -2,7 +2,6 @@
 package de.faserf.videohub.player
 
 import android.app.Activity
-import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
@@ -10,7 +9,6 @@ import android.media.AudioManager
 import android.media.audiofx.LoudnessEnhancer
 import android.net.Uri
 import android.os.Build
-import android.util.Rational
 import android.view.SurfaceView
 import de.faserf.designsystem.motion.PredictiveLayerPeekContainer
 import de.faserf.designsystem.motion.rememberPredictiveBackScrubState
@@ -32,6 +30,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,8 +79,12 @@ import de.faserf.videohub.VideoHubPolicyHelper
 import de.faserf.videohub.VideoHubUiState
 import de.faserf.videohub.player.VideoPlayerMedia3Binding.tvPlayerDpadKeys
 import de.faserf.videohub.service.VideoPlaybackService
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.charset.StandardCharsets
 
@@ -149,7 +152,6 @@ fun NativeVideoPlayerScreen(
     val mpdCacheFile = remember(activeBundle.videoId, activeBundle.dashManifestXml) {
         if (activeBundle.dashManifestXml.isNotBlank() && activeBundle.dashManifestXml.contains("<MPD")) {
             File(context.cacheDir, "dash_${activeBundle.videoId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }}.mpd")
-                .apply { writeText(activeBundle.dashManifestXml, StandardCharsets.UTF_8) }
         } else null
     }
     val primaryUrl = remember(sourcePlan, activeBundle, mpdCacheFile) {
@@ -206,6 +208,7 @@ fun NativeVideoPlayerScreen(
         val translateChanged = translateToLang != lastTranslateToLang
         if (!recoveredReload && loadedSourcePlan != null && !VideoStreamSelector.requiresSourceReload(loadedSourcePlan, sourcePlan) && !translateChanged) return@LaunchedEffect
         val cfgNow = de.faserf.common.EcosystemConfigStore.get(context).current
+        if (mpdCacheFile != null) withContext(Dispatchers.IO) { mpdCacheFile.writeText(activeBundle.dashManifestXml, StandardCharsets.UTF_8) }
         val mediaSrc = VideoPlayerMedia3Binding.buildMediaSource(context, activeBundle, sourcePlan, mpdCacheFile, selectedCaption, translateToLang, cfgNow.mediaHubUrl, cfgNow.mediaHubToken) ?: return@LaunchedEffect
         val resumeAt = positionMs.takeIf { it > 0L } ?: player.currentPosition.takeIf { it > 0L } ?: (state.activeStartSeconds * 1000L)
         loadedSourcePlan = sourcePlan; lastTranslateToLang = translateToLang; playbackErrorActive = false
@@ -309,6 +312,14 @@ fun NativeVideoPlayerScreen(
         ) else emptyList()
         onDispose { VideoPlayerSessionHelper.cancelSponsorMessages(msgs) }
     }
+    val latestBundle by rememberUpdatedState(activeBundle); val latestPos by rememberUpdatedState(positionMs); val latestDur by rememberUpdatedState(durationMs); val latestIncog by rememberUpdatedState(state.incognitoMode)
+    DisposableEffect(exoPlayer) {
+        val player = exoPlayer ?: return@DisposableEffect onDispose {}
+        onDispose {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, latestBundle, player.currentPosition.coerceAtLeast(latestPos), startPositionMs, latestDur, "paused", latestIncog) }
+            VideoMedia3HardwareHelper.applyWindowHdrMode(activity?.window, false); runCatching { loudnessEnhancer?.release() }; loudnessEnhancer = null; VideoPlaybackService.detachPlayer(context, player); player.release()
+        }
+    }
     DisposableEffect(exoPlayer, settings.backgroundAudioEnabled) {
         val player = exoPlayer ?: return@DisposableEffect onDispose {}
         VideoPlaybackService.attachPlayer(context, player, settings.backgroundAudioEnabled)
@@ -334,20 +345,10 @@ fun NativeVideoPlayerScreen(
                         if (refreshed != null) { activeBundle = refreshed; loadedSourcePlan = null; controller.setActiveSponsorNotice("Refreshing stream…") }
                         else { isPlaying = false; playbackErrorActive = true; controller.recordNativePlaybackFailure(); controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}") }
                     }
-                } else {
-                    isPlaying = false; playbackErrorActive = true; controller.recordNativePlaybackFailure()
-                    controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}")
-                }
+                } else { isPlaying = false; playbackErrorActive = true; controller.recordNativePlaybackFailure(); controller.setActiveSponsorNotice("Playback error: ${error.errorCodeName}") }
             }
         }
-        player.addListener(listener)
-        onDispose {
-            val endPos = player.currentPosition.coerceAtLeast(positionMs)
-            scope.launch { VideoPlayerSessionHelper.reportWatchTimeSafely(controller, activeBundle, endPos, startPositionMs, durationMs, "paused", state.incognitoMode) }
-            VideoMedia3HardwareHelper.applyWindowHdrMode(activity?.window, false)
-            runCatching { loudnessEnhancer?.release() }; loudnessEnhancer = null
-            VideoPlaybackService.detachPlayer(context, player); player.removeListener(listener); player.release()
-        }
+        player.addListener(listener); onDispose { player.removeListener(listener) }
     }
 
     LaunchedEffect(activeBundle.videoId, activeBundle.sponsorSegments, settings.sponsorBlockEnabled, settings.sponsorPolicy, exoPlayer, mpvEngine, whitelistVersion, abStartMs, abEndMs, isPlaying) {

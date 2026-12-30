@@ -97,7 +97,19 @@ object CinemaEpisodePreloader {
                     headers.forEach { (k, v) -> setRequestProperty(k, v) }
                 }
                 try {
-                    conn.inputStream.use { it.readBytes() }
+                    val code = conn.responseCode
+                    if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) return@runCatching
+                    val maxBytes = (PREWARM_RANGE_BYTES + 1L).toInt()
+                    val buf = ByteArray(8_192)
+                    var total = 0
+                    conn.inputStream.use { input ->
+                        while (total < maxBytes) {
+                            val toRead = minOf(buf.size, maxBytes - total)
+                            val read = input.read(buf, 0, toRead)
+                            if (read <= 0) break
+                            total += read
+                        }
+                    }
                 } finally {
                     conn.disconnect()
                 }
