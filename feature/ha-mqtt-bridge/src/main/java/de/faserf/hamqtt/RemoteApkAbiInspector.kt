@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 package de.faserf.hamqtt
 
-import de.faserf.updater.ReleaseTarget
-import de.faserf.updater.SelectedAssetResult
+import de.faserf.updater.AssetSelection
+import de.faserf.updater.ReleaseInfo
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.util.concurrent.TimeUnit
@@ -31,10 +31,10 @@ internal object RemoteApkAbiInspector {
 
     fun refineUntaggedAsset(
         baseClient: OkHttpClient?,
-        target: ReleaseTarget,
-        selected: SelectedAssetResult,
+        target: ReleaseInfo,
+        selected: AssetSelection,
         supportedAbis: List<String>,
-    ): SelectedAssetResult {
+    ): AssetSelection {
         val client = baseClient ?: return selected
         val apkAssets = target.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
         if (apkAssets.isEmpty()) return selected
