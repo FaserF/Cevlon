@@ -68,14 +68,16 @@ class CinemaPlayerActivity : ComponentActivity() {
 
     private val importFontLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@registerForActivityResult
-        runCatching {
-            val fileName = uri.lastPathSegment?.substringAfterLast('/')
-                ?.takeIf { it.endsWith(".ttf", true) || it.endsWith(".otf", true) }
-                ?: "imported_${System.currentTimeMillis()}.ttf"
-            val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching
-            controller.mpvEngine?.mpv?.importSubtitleFont(fileName, bytes)
-                ?.onFailure { FaserfLogger.w(TAG, "Font import rejected: $fileName", it) }
-        }.onFailure { FaserfLogger.w(TAG, "Font import failed", it) }
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val fileName = uri.lastPathSegment?.substringAfterLast('/')
+                    ?.takeIf { it.endsWith(".ttf", true) || it.endsWith(".otf", true) }
+                    ?: "imported_${System.currentTimeMillis()}.ttf"
+                val bytes = CinemaSubtitleFontImport.readBoundedFontBytes(contentResolver, uri) ?: return@runCatching
+                controller.mpvEngine?.mpv?.importSubtitleFont(fileName, bytes)
+                    ?.onFailure { FaserfLogger.w(TAG, "Font import rejected: $fileName", it) }
+            }.onFailure { FaserfLogger.w(TAG, "Font import failed", it) }
+        }
     }
 
     private val externalPlayerLauncher = registerForActivityResult(
@@ -340,6 +342,7 @@ class CinemaPlayerActivity : ComponentActivity() {
         }
         if (isTvMode && event.action == KeyEvent.ACTION_DOWN) {
             val s = controller.settingsStore.current
+            if (handleRemappedCinemaKey(event.keyCode, CinemaShortcutPrefs.load(this), s.seekForwardSeconds, s.seekBackwardSeconds, uiState.value.isLive, controller::togglePlayPause, controller::seekByMs, { uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } }, { if (uiState.value.isLive) controller.stepLiveChannel(1) else controller.advanceToNextEpisode() }, { if (uiState.value.isLive) controller.stepLiveChannel(-1) else controller.seekToMs(0L) }, { uiState.update { it.copy(statsVisible = !it.statsVisible) } }, { uiState.update { it.copy(tvSplitTracksOpen = !it.tvSplitTracksOpen) } })) return true
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { controller.togglePlayPause(); return true }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> { controller.setPaused(false); return true }
@@ -479,10 +482,7 @@ class CinemaPlayerActivity : ComponentActivity() {
     }
 
     private fun exitPlayer() {
-        if (isInPictureInPictureMode) {
-            moveTaskToBack(false)
-            return
-        }
+        if (isInPictureInPictureMode) { moveTaskToBack(false); return }
         lifecycleScope.launch {
             controller.reportPlayState(stopped = true)
             CinemaWatchNextSyncWorker.triggerNow(this@CinemaPlayerActivity)

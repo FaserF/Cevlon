@@ -11,11 +11,12 @@ import kotlin.math.abs
 class MpvDecodeStallMonitor(
     private val nowSeconds: () -> Double = { System.nanoTime() / 1_000_000_000.0 },
 ) {
-    private var lastPos: Double = Double.NaN
-    private var lastChangeAt: Double = Double.NaN
-    private var softwareFallbackUsed: Boolean = false
-    private var activeLoadId: Long = -1L
+    @Volatile private var lastPos: Double = Double.NaN
+    @Volatile private var lastChangeAt: Double = Double.NaN
+    @Volatile private var softwareFallbackUsed: Boolean = false
+    @Volatile private var activeLoadId: Long = -1L
 
+    @Synchronized
     fun reset(loadId: Long) {
         activeLoadId = loadId
         lastPos = Double.NaN
@@ -23,11 +24,13 @@ class MpvDecodeStallMonitor(
         softwareFallbackUsed = false
     }
 
+    @Synchronized
     fun markSoftwareFallbackUsed() {
         softwareFallbackUsed = true
         lastChangeAt = nowSeconds()
     }
 
+    @Synchronized
     fun evaluate(state: EngineState, videoCacheSeconds: Double?): GpuVoPolicy.DecodeStall {
         if (state.loadId != activeLoadId) reset(state.loadId)
         val now = nowSeconds()

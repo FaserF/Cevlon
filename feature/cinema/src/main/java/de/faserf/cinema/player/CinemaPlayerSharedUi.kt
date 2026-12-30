@@ -459,6 +459,7 @@ internal fun CinemaPlayerSettingsDrawer(
                         FilterChip(selected = state.sleepTimerRemainingMin == min, onClick = { callbacks.onSetSleepTimer(min) }, label = { Text("${min}m") })
                     }
                 }
+                CinemaPersistedShortcutSection()
             }
         }
     }

@@ -76,6 +76,7 @@ import de.faserf.designsystem.player.ProSkipSegmentButton
 import de.faserf.designsystem.player.ProSplitTrackSheet
 import de.faserf.designsystem.player.ProTrackOption
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.hypot
 
 /**
@@ -93,6 +94,7 @@ fun PhonePlayerGestureOverlay(
     val audioManager = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val gestures = remember { CinemaTouchGestures() }
     val scrubber = remember { CinemaScrubberState() }
+    var isScrubbing by remember { mutableStateOf(false) }
     var gestureBanner by remember { mutableStateOf<String?>(null) }
     var bannerSeq by remember { mutableIntStateOf(0) }
     var sideGauge by remember { mutableStateOf<Pair<Boolean, Float>?>(null) } // isLeft(brightness) -> 0..1
@@ -105,7 +107,12 @@ fun PhonePlayerGestureOverlay(
     var rootHeightPx by remember { mutableIntStateOf(1) }
     var brightness by remember { mutableFloatStateOf(window.attributes.screenBrightness.takeIf { it >= 0f } ?: 0.5f) }
 
+    val latestState by androidx.compose.runtime.rememberUpdatedState(state)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var holdJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
     fun applyActions(actions: List<CinemaTouchGestures.Action>) {
+        val st = latestState
         actions.forEach { act ->
             when (act) {
                 CinemaTouchGestures.Action.ToggleOsd -> callbacks.onToggleOsd()
@@ -117,14 +124,19 @@ fun PhonePlayerGestureOverlay(
                     bannerSeq++
                 }
                 is CinemaTouchGestures.Action.ScrubPreview -> {
+                    isScrubbing = true
                     callbacks.onScrubPreviewMs(act.positionMs)
                     gestureBanner = CinemaPlayerStateLogic.formatTimeMs(act.positionMs)
                 }
                 is CinemaTouchGestures.Action.ScrubCommit -> {
+                    isScrubbing = false
                     callbacks.onSeekToMs(act.positionMs)
                     callbacks.onScrubPreviewMs(null)
                 }
-                CinemaTouchGestures.Action.ScrubCancel -> callbacks.onScrubPreviewMs(null)
+                CinemaTouchGestures.Action.ScrubCancel -> {
+                    isScrubbing = false
+                    callbacks.onScrubPreviewMs(null)
+                }
                 is CinemaTouchGestures.Action.AdjustBrightness -> {
                     brightness = act.level
                     window.attributes = window.attributes.apply { screenBrightness = brightness }
@@ -139,12 +151,12 @@ fun PhonePlayerGestureOverlay(
                     gestureBanner = "Volume ${(act.fraction * 100).toInt()}%"
                 }
                 is CinemaTouchGestures.Action.Zoom -> {
-                    callbacks.onSelectZoom(act.percent, state.zoomPreset)
+                    callbacks.onSelectZoom(act.percent, st.zoomPreset)
                     gestureBanner = "Zoom ${act.percent}%"
                 }
                 is CinemaTouchGestures.Action.BoostSpeed -> {
                     if (act.active && !speedBoostActive) {
-                        priorSpeed = state.speed; speedBoostActive = true
+                        priorSpeed = st.speed; speedBoostActive = true
                         callbacks.onSelectSpeed(2.0); gestureBanner = "2.0x Speed"
                     } else if (!act.active && speedBoostActive) {
                         speedBoostActive = false; callbacks.onSelectSpeed(priorSpeed)
@@ -167,8 +179,8 @@ fun PhonePlayerGestureOverlay(
         }
     }
 
-    LaunchedEffect(state.isOsdVisible, state.isPaused, state.osdInteractionSeq, showSheet, showSplitTracks, showContentStrip, scrubber.dragging) {
-        if (state.isOsdVisible && !state.isPaused && !showSheet && !showSplitTracks && !showContentStrip && !scrubber.dragging && !state.isInPip) {
+    LaunchedEffect(state.isOsdVisible, state.isPaused, state.osdInteractionSeq, showSheet, showSplitTracks, showContentStrip, isScrubbing) {
+        if (state.isOsdVisible && !state.isPaused && !showSheet && !showSplitTracks && !showContentStrip && !isScrubbing && !state.isInPip) {
             delay(4_000L)
             callbacks.onHideOsd()
         }
@@ -181,18 +193,21 @@ fun PhonePlayerGestureOverlay(
             .pointerInput(state.screenLocked, state.touchGesturesEnabled, state.doubleTapSeekEnabled, state.isLive, state.durationMs) {
                 awaitPointerEventScope {
                     var isTwoFinger = false
+                    try {
                     while (true) {
                         val event = awaitPointerEvent()
+                        val st = latestState
                         val active = event.changes.filter { it.pressed }
                         val nowMs = SystemClock.uptimeMillis()
                         when {
                             active.size >= 2 -> {
+                                holdJob?.cancel(); holdJob = null
                                 val dist = hypot(active[1].position.x - active[0].position.x, active[1].position.y - active[0].position.y)
                                 if (!isTwoFinger) {
                                     isTwoFinger = true
-                                    applyActions(gestures.onTwoFingerDown(dist, state.zoomPercent, state.screenLocked))
+                                    applyActions(gestures.onTwoFingerDown(dist, st.zoomPercent, st.screenLocked))
                                 } else {
-                                    applyActions(gestures.onTwoFingerMove(dist, state.touchGesturesEnabled, state.screenLocked))
+                                    applyActions(gestures.onTwoFingerMove(dist, st.touchGesturesEnabled, st.screenLocked))
                                 }
                                 active.forEach { it.consume() }
                             }
@@ -201,22 +216,35 @@ fun PhonePlayerGestureOverlay(
                                 if (!p.previousPressed) {
                                     val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                                     val curVol = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() / maxVol
-                                    applyActions(gestures.onDown(p.position.x, p.position.y, nowMs, state.positionMs, brightness, curVol, state.zoomPercent, state.screenLocked))
+                                    applyActions(gestures.onDown(p.position.x, p.position.y, nowMs, st.positionMs, brightness, curVol, st.zoomPercent, st.screenLocked))
+                                    holdJob?.cancel()
+                                    holdJob = scope.launch {
+                                        while (true) {
+                                            delay(60L)
+                                            val cur = latestState
+                                            applyActions(gestures.onLongPressTick(SystemClock.uptimeMillis(), cur.isLive, cur.screenLocked))
+                                        }
+                                    }
                                 } else if (!isTwoFinger) {
-                                    applyActions(gestures.onMove(p.position.x, p.position.y, size.width.toFloat(), size.height.toFloat(), state.durationMs, state.isLive, state.touchGesturesEnabled, state.screenLocked))
-                                    applyActions(gestures.onLongPressTick(nowMs, state.isLive, state.screenLocked))
+                                    applyActions(gestures.onMove(p.position.x, p.position.y, size.width.toFloat(), size.height.toFloat(), st.durationMs, st.isLive, st.touchGesturesEnabled, st.screenLocked))
+                                    applyActions(gestures.onLongPressTick(nowMs, st.isLive, st.screenLocked))
                                 }
                             }
                             active.isEmpty() -> {
+                                holdJob?.cancel(); holdJob = null
                                 val last = event.changes.firstOrNull()
                                 if (last != null) {
-                                    applyActions(gestures.onUp(last.position.x, nowMs, size.width.toFloat(), state.doubleTapSeekEnabled, state.screenLocked))
+                                    applyActions(gestures.onUp(last.position.x, nowMs, size.width.toFloat(), st.doubleTapSeekEnabled, st.screenLocked))
                                 } else {
                                     applyActions(gestures.onCancel())
                                 }
                                 isTwoFinger = false
                             }
                         }
+                    }
+                    } finally {
+                        holdJob?.cancel()
+                        holdJob = null
                     }
                 }
             },
@@ -368,13 +396,17 @@ fun PhonePlayerGestureOverlay(
                             Slider(
                                 value = state.progressFraction,
                                 onValueChange = { frac ->
-                                    if (!scrubber.dragging) scrubber.begin(state.positionMs)
+                                    if (!scrubber.dragging) {
+                                        scrubber.begin(state.positionMs)
+                                        isScrubbing = true
+                                    }
                                     val target = (frac * state.durationMs).toLong()
                                     val live = scrubber.update(target, state.durationMs, SystemClock.uptimeMillis())
                                     callbacks.onScrubPreviewMs(scrubber.previewMs)
                                     live?.let(callbacks.onSeekToMs)
                                 },
                                 onValueChangeFinished = {
+                                    isScrubbing = false
                                     callbacks.onSeekToMs(scrubber.commit())
                                     callbacks.onScrubPreviewMs(null)
                                 },
