@@ -6,7 +6,7 @@
 
 ## Context
 
-To urgently replace third-party Spotify (Phone + TV), Revera, Spotishit, YouTube Music, SmartTube, Instagram Reels, and TikTok with a privacy-hardened, standalone experience, Cevlon needs:
+To urgently replace third-party Spotify (Phone + TV), legacy music players, YouTube Music, SmartTube, Instagram Reels, and TikTok with a privacy-hardened, standalone experience, Cevlon needs:
 
 1. Direct on-device provider authentication with zero plaintext credentials on disk.
 2. Safe Passkey sign-in (Android blocks third-party WebAuthn inside embedded `WebView` without owning `assetlinks.json`).

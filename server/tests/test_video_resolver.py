@@ -290,7 +290,9 @@ def test_signed_runtime_config_and_health(tmp_path: Path) -> None:
     assert len(health.json()["sponsorblock_categories"]) == 9
 
 
-def test_auth_sync_and_ecosystem_bootstrap_redaction(tmp_path: Path) -> None:
+def test_auth_sync_and_ecosystem_bootstrap_redaction(tmp_path: Path, monkeypatch: Any) -> None:
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("HUB_DATA_DIR", str(tmp_path))
     admin_app, state, events = _build_test_app(tmp_path, principal=_make_principal(user_id="admin1", role="owner"))
     admin_client = TestClient(admin_app)
 

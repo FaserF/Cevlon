@@ -193,6 +193,9 @@ function loadBackendRoutes(fs: FsLike, path: PathLike, serverDir: string): Set<s
   }
   routes.add("/api/logs/client");
   routes.add("/api/logs");
+  // Registered dynamically by faserf_search_core.create_search_vector_routes
+  routes.add("/api/v1/search/signals");
+  routes.add("/api/v1/search/profile");
   return routes;
 }
 
