@@ -313,7 +313,7 @@ fun PluginStoreTvScreen(
                                             Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
                                             Text(cat.description, color = Color.White.copy(alpha = 0.72f), fontSize = 12.sp)
                                         }
-                                        TvPillButton("Sync", Icons.Default.MusicNote, false, onRefreshAudioExtensions)
+                                        TvPillButton(stringResource(R.string.plugin_store_sync), Icons.Default.MusicNote, false, onRefreshAudioExtensions)
                                     }
                                 }
                             }

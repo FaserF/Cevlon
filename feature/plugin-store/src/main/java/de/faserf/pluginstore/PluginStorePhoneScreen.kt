@@ -321,7 +321,7 @@ fun PluginStorePhoneScreen(
                                         Text("${cat.name} v${cat.version}", color = Color.White, fontWeight = FontWeight.SemiBold)
                                         Text(cat.description, color = M3ExpressiveTokens.OnSurfaceMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
-                                    AssistChip(onClick = onRefreshAudioExtensions, colors = pluginGlassChipColors(), border = pluginGlassChipBorder(), label = { Text("Sync") })
+                                    AssistChip(onClick = onRefreshAudioExtensions, colors = pluginGlassChipColors(), border = pluginGlassChipBorder(), label = { Text(stringResource(R.string.plugin_store_sync)) })
                                 }
                             }
                         }

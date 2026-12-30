@@ -4,6 +4,7 @@
     <string name="plugin_store_subtitle">Apps, Plugins, Audio-Erweiterungen &amp; KI-Studio</string>
     <string name="plugin_store_back">Zurück</string>
     <string name="plugin_store_sync_now">Jetzt synchronisieren</string>
+    <string name="plugin_store_sync">Abgleichen</string>
     <string name="plugin_store_syncing">Synchronisiere…</string>
     <string name="plugin_store_tab_apps">Apps</string>
     <string name="plugin_store_tab_launcher_plugins">Plugins</string>

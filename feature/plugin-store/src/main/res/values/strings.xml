@@ -4,6 +4,7 @@
     <string name="plugin_store_subtitle">Apps, Plugins, Audio Extensions &amp; AI Studio</string>
     <string name="plugin_store_back">Back</string>
     <string name="plugin_store_sync_now">Sync Now</string>
+    <string name="plugin_store_sync">Sync</string>
     <string name="plugin_store_syncing">Syncing…</string>
     <string name="plugin_store_tab_apps">Apps</string>
     <string name="plugin_store_tab_launcher_plugins">Plugins</string>
