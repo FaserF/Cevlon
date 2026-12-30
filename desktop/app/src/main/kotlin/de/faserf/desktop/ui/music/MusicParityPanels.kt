@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +51,10 @@ fun MusicSamplesPanel(baseUrl: String, musicCtl: DesktopMusicController) {
             Text(tr("desk_ui_no_samples"), color = palette.textMuted, style = MaterialTheme.typography.bodySmall)
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(samples, key = { "smp:${it.id}" }) { track ->
+                itemsIndexed(
+                    samples,
+                    key = { index, track -> "smp:${track.id.ifBlank { "idx" }}:$index" },
+                ) { _, track ->
                     FaserfGlassCard(modifier = Modifier.fillMaxWidth()) {
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Column(modifier = Modifier.weight(1f)) {

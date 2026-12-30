@@ -8,6 +8,7 @@ import de.faserf.mediahub.controller.SpectralAndBeatAnalyzer
 import de.faserf.mediahub.controller.SpectralVerdict
 import de.faserf.mediahub.controller.TogetherDriftMath
 import de.faserf.mediahub.controller.UiLookThemeEngine
+import de.faserf.mediahub.controller.parseTrackObj
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -86,5 +87,17 @@ class MediaHubParityUnitTest {
         assertTrue("home.dj" in look.hiddenParts)
         assertEquals(1.30f, look.textScale, 0.001f)
         assertEquals(listOf("library", "home", "search"), look.navOrder)
+    }
+
+    @Test
+    fun `parseTrackObj avoids blank or null ids with stable fallbacks`() {
+        val withTrackId = parseTrackObj(JSONObject().put("id", "").put("track_id", "trk-1"))
+        assertEquals("trk-1", withTrackId.id)
+
+        val withNullId = parseTrackObj(JSONObject().put("id", "null").put("stream_url", "https://example.test/a.mp3"))
+        assertEquals("https://example.test/a.mp3", withNullId.id)
+
+        val withTitleFallback = parseTrackObj(JSONObject().put("title", "Song").put("artist", "Artist"))
+        assertEquals("Song:Artist", withTitleFallback.id)
     }
 }
