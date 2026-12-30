@@ -71,6 +71,7 @@ fun VideoPlayerQuickDrawer(
     zoomToFill: Boolean = false,
     drcNormalization: Boolean = false,
     volumeBoostDb: Int = 0,
+    floatingLiveChat: Boolean = false,
     onUpdateSettings: ((VideoSettingsConfig) -> VideoSettingsConfig) -> Unit,
     onSelectAudioTrack: (VideoAudioTrack?) -> Unit,
     onSelectCaption: (VideoCaptionTrack?) -> Unit,
@@ -78,6 +79,7 @@ fun VideoPlayerQuickDrawer(
     onToggleZoomFill: (Boolean) -> Unit = {},
     onToggleDrcNormalization: (Boolean) -> Unit = {},
     onSelectVolumeBoostDb: (Int) -> Unit = {},
+    onToggleFloatingLiveChat: (Boolean) -> Unit = {},
     onAddBookmark: () -> Unit,
     onAudioOnlyHandoff: (() -> Unit)?,
     onDismiss: () -> Unit,
@@ -212,6 +214,7 @@ fun VideoPlayerQuickDrawer(
         ToggleRow(stringResource(R.string.video_stats_for_nerds), settings.statsForNerds) { c -> onUpdateSettings { it.copy(statsForNerds = c) } }
         ToggleRow(stringResource(R.string.video_ambient_glow), settings.ambientGlow) { c -> onUpdateSettings { it.copy(ambientGlow = c) } }
         ToggleRow(stringResource(R.string.video_afr_toggle), settings.afrEnabled) { c -> onUpdateSettings { it.copy(afrEnabled = c) } }
+        ToggleRow("Floating Live Chat", floatingLiveChat, onToggleFloatingLiveChat)
         Spacer(Modifier.height(16.dp))
     }
 }

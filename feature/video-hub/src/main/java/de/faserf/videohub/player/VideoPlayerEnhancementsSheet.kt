@@ -22,6 +22,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -71,6 +72,8 @@ internal fun VideoPlayerEnhancementsSheet(
     sleepRemainingMin: Int?,
     sleepAtEndOfVideo: Boolean,
     whitelist: SponsorBlockChannelWhitelist,
+    oledDimAlpha: Float = 0f,
+    onOledDimAlphaChanged: (Float) -> Unit = {},
     onToggleLoop: (Boolean) -> Unit,
     onSetAbStart: (Long?) -> Unit,
     onSetAbEnd: (Long?) -> Unit,
@@ -104,7 +107,15 @@ internal fun VideoPlayerEnhancementsSheet(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.video_loop_mode), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Column {
+                Text(stringResource(R.string.video_loop_mode), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                if (durationMs > positionMs) {
+                    val eta = remember(positionMs / 15_000L, durationMs) {
+                        VideoPlayerP2Helpers.formatFinishEta(System.currentTimeMillis(), durationMs - positionMs)
+                    }
+                    Text("Ends ~ $eta", color = Color(0xFF94A3B8), fontSize = 11.sp)
+                }
+            }
             IconButton(onClick = onDismiss) { Icon(Icons.Default.Close, stringResource(R.string.video_close), tint = Color.White) }
         }
 
@@ -146,6 +157,14 @@ internal fun VideoPlayerEnhancementsSheet(
                 label = { Text(stringResource(R.string.video_sleep_end_of_video), fontSize = 11.sp) },
             )
         }
+        val clampedDim = VideoPlayerP2Helpers.clampOledDimAlpha(oledDimAlpha)
+        Text("OLED Dim (${(clampedDim * 100).toInt()}%)", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Slider(
+            value = clampedDim,
+            onValueChange = { onOledDimAlphaChanged(VideoPlayerP2Helpers.clampOledDimAlpha(it)) },
+            valueRange = 0f..0.75f,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         HorizontalDivider(color = VideoHubDesign.CardBorder)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
