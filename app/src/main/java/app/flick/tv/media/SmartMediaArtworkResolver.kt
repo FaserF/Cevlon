@@ -35,7 +35,8 @@ data class ResolvedMediaArtwork(
     val bitmap: Bitmap? = null,
     val accentArgb: Int? = null,
 ) {
-    val hasArtwork: Boolean get() = !url.isNullOrBlank() || (bitmap != null && !bitmap.isRecycled)
+    val hasArtwork: Boolean
+        get() = !url.isNullOrBlank() || (bitmap != null && !bitmap.isRecycled && bitmap.width > 16 && bitmap.height > 16)
 }
 
 /**
@@ -211,15 +212,17 @@ internal fun SmartMediaArtworkImage(
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
 ) {
+    var urlFailed by remember(artwork.url) { mutableStateOf(false) }
     when {
-        !artwork.url.isNullOrBlank() -> AsyncImage(
+        !artwork.url.isNullOrBlank() && !urlFailed -> AsyncImage(
             model = artwork.url,
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,
             alpha = alpha,
+            onError = { urlFailed = true },
             modifier = modifier.fillMaxSize(),
         )
-        artwork.bitmap != null && !artwork.bitmap.isRecycled -> Image(
+        artwork.bitmap != null && !artwork.bitmap.isRecycled && artwork.bitmap.width > 16 && artwork.bitmap.height > 16 -> Image(
             bitmap = artwork.bitmap.asImageBitmap(),
             contentDescription = contentDescription,
             contentScale = ContentScale.Crop,

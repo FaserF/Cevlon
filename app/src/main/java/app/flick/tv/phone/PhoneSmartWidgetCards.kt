@@ -59,8 +59,6 @@ import app.flick.tv.home.WidgetDataRepository
 import app.flick.tv.home.widgetHealthAccent
 import coil.compose.AsyncImage
 import de.faserf.common.EcosystemConfigStore
-import de.faserf.common.JellyfinRecItem
-import de.faserf.common.JellyfinRecommendationEngine
 import de.faserf.common.NowPlayingDreamBus
 import de.faserf.common.widgets.ResolvedWidgetVisualConfig
 import de.faserf.common.widgets.WidgetFreshnessState
@@ -68,8 +66,6 @@ import de.faserf.common.widgets.WidgetPresentationPolicy
 import de.faserf.common.widgets.WidgetSnapshot
 import de.faserf.common.widgets.WidgetTapBehavior
 import de.faserf.common.widgets.WidgetTileConfigCodec
-import de.faserf.designsystem.widgets.FaserfMediaPosterStrip
-import de.faserf.designsystem.widgets.FaserfPosterItem
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.mediahub.controller.FaserfPlaybackController
 import de.faserf.widgetui.FaserfResponsiveWidgetScope
@@ -325,11 +321,21 @@ private fun NowPlayingWidgetContent(
 ) {
     val cs = MaterialTheme.colorScheme
     val bus by NowPlayingDreamBus.state.collectAsState()
+    val systemMedia by app.flick.tv.notifications.LauncherNotificationListenerService.media.collectAsState()
     val uiState = controller?.uiState?.collectAsState()?.value
-    val title = uiState?.track?.title?.takeIf { it.isNotBlank() } ?: bus?.title.orEmpty()
-    val artist = uiState?.track?.artist?.takeIf { it.isNotBlank() } ?: bus?.artist.orEmpty()
-    val artworkUrl = uiState?.track?.artworkUrl?.takeIf { it.isNotBlank() } ?: bus?.artworkUrl.orEmpty()
-    val isPlaying = uiState?.isPlaying ?: (bus?.isPlaying == true)
+    val title = uiState?.track?.title?.takeIf { it.isNotBlank() }
+        ?: bus?.title?.takeIf { it.isNotBlank() }
+        ?: systemMedia.title.takeIf { it.isNotBlank() }.orEmpty()
+    val artist = uiState?.track?.artist?.takeIf { it.isNotBlank() }
+        ?: bus?.artist?.takeIf { it.isNotBlank() }
+        ?: systemMedia.artist.takeIf { it.isNotBlank() }.orEmpty()
+    val artworkUrl = uiState?.track?.artworkUrl?.takeIf { it.isNotBlank() }
+        ?: bus?.artworkUrl?.takeIf { it.isNotBlank() }.orEmpty()
+    val isPlaying = when {
+        uiState?.track?.title?.isNotBlank() == true -> uiState.isPlaying
+        bus?.title?.isNotBlank() == true -> bus?.isPlaying == true
+        else -> systemMedia.isPlaying
+    }
 
     if (title.isBlank()) {
         Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
@@ -382,88 +388,6 @@ private fun NowPlayingWidgetContent(
         if (controller != null && tile.spanX >= 3) {
             IconButton(onClick = { if (!isResizing) controller.skipNext() }, modifier = Modifier.size(34.dp)) {
                 Icon(Icons.Rounded.SkipNext, null, tint = cs.onSurface, modifier = Modifier.size(20.dp))
-            }
-        }
-    }
-}
-
-@Composable
-private fun JellyfinPicksWidgetContent(
-    tile: PhoneGridItem.SmartWidgetTile,
-    visual: ResolvedWidgetVisualConfig,
-    layout: WidgetLayoutInfo,
-    german: Boolean,
-    isResizing: Boolean,
-    onOpenItem: (JellyfinRecItem) -> Unit,
-    onOpenHub: () -> Unit,
-) {
-    val context = LocalContext.current
-    val cs = MaterialTheme.colorScheme
-    var picks by remember { mutableStateOf(JellyfinRecommendationEngine.peekCached().take(4)) }
-
-    LaunchedEffect(context) {
-        if (picks.isEmpty()) {
-            val eco = EcosystemConfigStore.get(context).current
-            if (eco.jellyfinUrl.isNotBlank() && eco.jellyfinApiKey.isNotBlank()) {
-                picks = runCatching {
-                    JellyfinRecommendationEngine.fetchRecommendations(eco, forceRefresh = false, limit = 6)
-                }.getOrDefault(emptyList()).take(4)
-            }
-        }
-    }
-
-    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        if (visual.showHeader) {
-            FaserfUnifiedWidgetHeader(
-                title = tile.titleOverride.ifBlank { if (german) "Jellyfin" else "Jellyfin Picks" },
-                icon = Icons.Rounded.Movie,
-                accent = cs.secondary,
-                layout = layout,
-                showChevron = true,
-            )
-        }
-        if (picks.isEmpty()) {
-            FaserfWidgetStatusBody(
-                title = if (german) "Keine Vorschläge" else "No picks cached",
-                subtitle = if (german) "Weiterschauen" else "Continue watching",
-                accent = cs.secondary,
-                actionLabel = if (german) "Öffnen" else "Open",
-                onAction = if (!isResizing) onOpenHub else null,
-                compact = layout.isCompactWidth,
-            )
-        } else {
-            val posterItems = remember(picks, isResizing) {
-                picks.map { item ->
-                    FaserfPosterItem(
-                        id = item.id,
-                        title = item.title,
-                        imageUrl = item.backdropUrl,
-                        onClick = { if (!isResizing) onOpenItem(item) },
-                    )
-                }
-            }
-            FaserfMediaPosterStrip(
-                items = posterItems,
-                modifier = Modifier.fillMaxWidth(),
-                itemAspectRatio = 16f / 10f,
-            ) { item, imgMod ->
-                var posterFailed by remember(item.imageUrl) { mutableStateOf(false) }
-                if (item.imageUrl.isNotBlank() && !posterFailed) {
-                    AsyncImage(
-                        model = item.imageUrl,
-                        contentDescription = item.title,
-                        contentScale = ContentScale.Crop,
-                        onError = { posterFailed = true },
-                        modifier = imgMod,
-                    )
-                } else {
-                    Box(
-                        modifier = imgMod.background(cs.surfaceContainerHighest.copy(alpha = 0.85f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Rounded.Movie, contentDescription = null, tint = cs.onSurfaceVariant.copy(alpha = 0.65f), modifier = Modifier.size(22.dp))
-                    }
-                }
             }
         }
     }

@@ -58,7 +58,10 @@ object PhoneSmartWidgetHelpers {
     fun selectFeaturedHaEntities(entities: List<HaLiveEntity>, maxCount: Int): List<HaLiveEntity> {
         if (maxCount <= 0 || entities.isEmpty()) return emptyList()
         val eligible = entities.filter {
-            it.domain in CONTROLLABLE_DOMAINS && !it.state.equals("unavailable", true)
+            it.domain in CONTROLLABLE_DOMAINS &&
+                !it.state.equals("unavailable", true) &&
+                it.hiddenBy.isBlank() &&
+                !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state)
         }
         return eligible.sortedWith(
             compareByDescending<HaLiveEntity> { isEntityActive(it) }
@@ -68,12 +71,15 @@ object PhoneSmartWidgetHelpers {
     }
 
     fun haSummaryLabel(entities: List<HaLiveEntity>, german: Boolean): String {
-        val lightsOn = entities.count { it.domain == "light" && isEntityActive(it) }
-        val activeTotal = entities.count { it.domain in setOf("light", "switch", "fan") && isEntityActive(it) }
-        val temp = entities.firstOrNull { it.domain == "climate" && it.currentTemp.isNotBlank() }?.currentTemp?.trim()
+        val curated = entities.filter {
+            it.hiddenBy.isBlank() && !app.flick.tv.home.HaEntityFilter.isAutoNoisy(it.entityId, it.state)
+        }
+        val lightsOn = curated.count { it.domain == "light" && isEntityActive(it) }
+        val activeTotal = curated.count { it.domain in setOf("light", "switch", "fan") && isEntityActive(it) }
+        val temp = curated.firstOrNull { it.domain == "climate" && it.currentTemp.isNotBlank() }?.currentTemp?.trim()
         val parts = buildList {
             when {
-                lightsOn > 0 -> add(if (german) "$lightsOn Licht" else "$lightsOn on")
+                lightsOn > 0 -> add(if (german) "$lightsOn Licht" else "$lightsOn light${if (lightsOn == 1) "" else "s"} on")
                 activeTotal > 0 -> add(if (german) "$activeTotal an" else "$activeTotal on")
                 else -> add(if (german) "Alles aus" else "All off")
             }
@@ -125,7 +131,7 @@ internal fun resolveGenericWidgetMeta(
     weather: WeatherReading?,
     german: Boolean,
 ): GenericWidgetMeta = when (id) {
-    "AT_A_GLANCE" -> GenericWidgetMeta("At a Glance", if (german) "Datum & Wetter" else "Date & weather", Icons.Rounded.AutoAwesome, Color(0xFF93C5FD))
+    "AT_A_GLANCE" -> GenericWidgetMeta(if (german) "Auf einen Blick" else "At a Glance", if (german) "Datum & Wetter" else "Date & weather", Icons.Rounded.AutoAwesome, Color(0xFF93C5FD))
     "WEATHER" -> GenericWidgetMeta(
         if (german) "Wetter" else "Weather",
         weather?.let { w ->
@@ -145,8 +151,8 @@ internal fun resolveGenericWidgetMeta(
     "SHIELD_DNS", "PRIVATE_DNS" -> GenericWidgetMeta("Private DNS", eco.shieldDnsDotHost.ifBlank { if (german) "Privater DNS-Schutz" else "Private DNS protection" }, Icons.Rounded.Security, Color(0xFF22D3EE))
     "OPENWRT" -> GenericWidgetMeta("OpenWrt", if (german) "Router-Status & WoL" else "Router telemetry & WoL", Icons.Rounded.Router, Color(0xFFFBBF24))
     "TAILSCALE" -> GenericWidgetMeta("Tailscale", if (german) "Mesh-Netzwerkstatus" else "Encrypted mesh status", Icons.Rounded.Dns, Color(0xFF818CF8))
-    "LIVE_UPDATES" -> GenericWidgetMeta("Live Updates", if (german) "Hinweise, Pakete & Timer" else "Alerts, packages & timers", Icons.Rounded.NotificationsActive, Color(0xFFFB923C))
-    "FLEET_STATUS" -> GenericWidgetMeta("Fleet Status", "TV, Desktop & Virtual Android", Icons.Rounded.Hub, Color(0xFF94A3B8))
+    "LIVE_UPDATES" -> GenericWidgetMeta(if (german) "Live-Updates" else "Live Updates", if (german) "Hinweise, Pakete & Timer" else "Alerts, packages & timers", Icons.Rounded.NotificationsActive, Color(0xFFFB923C))
+    "FLEET_STATUS" -> GenericWidgetMeta(if (german) "Flotte" else "Fleet Status", "TV, Desktop & Virtual Android", Icons.Rounded.Hub, Color(0xFF94A3B8))
     "CUSTOM_METRIC" -> GenericWidgetMeta(if (german) "Eigenes Widget" else "Custom Metric", if (german) "HA-Entitäten oder JSON-API" else "HA entities or JSON API", Icons.Rounded.Widgets, Color(0xFF38BDF8))
     else -> GenericWidgetMeta(id.replace('_', ' '), "Launcher Smart Widget", Icons.Rounded.Widgets, Color(0xFF93C5FD))
 }

@@ -167,7 +167,7 @@ internal fun LivePhoneSmartWidgetContent(
                     androidx.compose.foundation.layout.Box(modifier = Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.CenterStart) {
                         FaserfWidgetStatusBody(
                             title = if (german) "Kein Wetter" else "No weather yet",
-                            subtitle = if (german) "Tippen zum Laden" else "Tap to refresh",
+                            subtitle = if (german) "Tippen zum Laden" else "Tap to load",
                             accent = accentOverride ?: meta.accent,
                             actionLabel = if (!isResizing && !layout.isCompactWidth) (if (german) "Laden" else "Retry") else null,
                             onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
@@ -245,9 +245,9 @@ internal fun LivePhoneSmartWidgetContent(
                 } else {
                     FaserfWidgetStatusBody(
                         title = if (german) "Keine Abfahrten" else "No departures",
-                        subtitle = if (german) "Tippen zum Laden" else "Feed offline",
+                        subtitle = if (german) "Verbindung offline" else "Feed offline",
                         accent = accent,
-                        actionLabel = if (!isResizing && !layout.isCompactWidth) "Retry" else null,
+                        actionLabel = if (!isResizing && !layout.isCompactWidth) (if (german) "Laden" else "Retry") else null,
                         onAction = if (!isResizing && !layout.isCompactWidth) onRefresh else null,
                         compact = layout.isCompactWidth,
                     )
@@ -352,11 +352,15 @@ internal fun LivePhoneSmartWidgetContent(
                         label = title,
                         detail = if (german) "Alle Nodes ruhig" else "All idle",
                         accent = accent,
-                        trailingPill = snapshot?.badge?.takeIf(String::isNotBlank) ?: "IDLE",
+                        trailingPill = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (german) "RUHIG" else "IDLE",
                     )
                 }
             } else {
-                val hasActions = visual.showQuickActions && smartId != null && snapshot?.actions?.isNotEmpty() == true
+                val hasActions = visual.showQuickActions &&
+                    !layout.isSingleRow &&
+                    snapshot?.health != WidgetHealth.UNCONFIGURED &&
+                    smartId != null &&
+                    snapshot?.actions?.isNotEmpty() == true
                 val displayActions = remember(snapshot?.actions, id, layout.isCompactWidth) {
                     snapshot?.actions.orEmpty().map { act ->
                         if (id == "SHIELD_DNS" && layout.isCompactWidth) {
@@ -371,7 +375,8 @@ internal fun LivePhoneSmartWidgetContent(
                             icon = smartId?.let { widgetIconFor(it) } ?: meta.icon,
                             accent = accent,
                             layout = layout,
-                            badge = snapshot?.badge?.takeIf(String::isNotBlank) ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) "SETUP" else null,
+                            badge = snapshot?.badge?.takeIf(String::isNotBlank)
+                                ?: if (snapshot?.health == WidgetHealth.UNCONFIGURED) (if (german) "EINRICHTEN" else "SETUP") else null,
                             freshness = freshness,
                             updatedAtEpochMs = snapshot?.updatedAtEpochMs ?: 0L,
                             showFreshness = visual.showFreshnessBadge,

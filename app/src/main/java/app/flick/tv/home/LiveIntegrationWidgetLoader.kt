@@ -437,10 +437,10 @@ internal fun widgetFallbackTitle(id: SmartWidgetId, german: Boolean = false): St
     SmartWidgetId.AEGIS_BOT -> "Aegis Bot"
     SmartWidgetId.PAPERLESS_NGX -> "Paperless-ngx"
     SmartWidgetId.HERMES_AI -> "Hermes AI"
-    SmartWidgetId.JELLYFIN_PICKS -> "Jellyfin Picks"
-    SmartWidgetId.LIVE_UPDATES -> "Live Updates"
-    SmartWidgetId.FLEET_STATUS -> "Fleet Status"
-    SmartWidgetId.CUSTOM_METRIC -> "Custom Metric"
+    SmartWidgetId.JELLYFIN_PICKS -> if (german) "Jellyfin-Tipps" else "Jellyfin Picks"
+    SmartWidgetId.LIVE_UPDATES -> if (german) "Live-Updates" else "Live Updates"
+    SmartWidgetId.FLEET_STATUS -> if (german) "Flottenstatus" else "Fleet Status"
+    SmartWidgetId.CUSTOM_METRIC -> if (german) "Eigener Wert" else "Custom Metric"
 }
 
 internal fun widgetFallbackSubtitle(id: SmartWidgetId, german: Boolean): String = when (id) {

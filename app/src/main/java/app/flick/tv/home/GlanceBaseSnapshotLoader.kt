@@ -71,10 +71,22 @@ internal fun loadGlanceBaseSnapshots(
         defaultSpan = SmartWidgetId.WEATHER.defaultSpanHint(),
     )
 
-    // 2) HOME_CONTROLS
-    val haEntities = runCatching {
+    // 2) HOME_CONTROLS (curated through HaEntityFilter for parity with Smart Home & Hub)
+    val rawHaEntities = runCatching {
         (context.applicationContext as? FlickApplication)?.ecosystem?.haLiveRepo?.state?.value?.entities.orEmpty()
     }.getOrDefault(emptyList())
+    val haEntities = HaEntityFilter.curate(
+        items = rawHaEntities,
+        entityIdOf = { it.entityId },
+        stateOf = { it.state },
+        syncedCsv = "",
+        pinnedCsv = eco.haPinnedEntities,
+        hiddenCsv = eco.haHiddenEntities,
+        showHidden = false,
+        ignoreSyncedAllowlist = true,
+        excludedPatternsCsv = eco.haExcludedPatterns,
+        isHaHiddenOf = { it.hiddenBy.isNotBlank() },
+    )
     val featured = PhoneSmartWidgetHelpers.selectFeaturedHaEntities(haEntities, maxCount = 3)
     val activeLights = haEntities.count { it.domain == "light" && PhoneSmartWidgetHelpers.isEntityActive(it) }
     val activeTotal = haEntities.count {
@@ -96,9 +108,9 @@ internal fun loadGlanceBaseSnapshots(
         headline = homeSummary,
         subtitle = if (eco.haConfigured) homeSummary else widgetFallbackSubtitle(SmartWidgetId.HOME_CONTROLS, german),
         badge = when {
-            activeTotal > 0 -> "$activeTotal ON"
+            activeTotal > 0 -> if (german) "$activeTotal AN" else "$activeTotal ON"
             eco.haConfigured -> "HA"
-            else -> "SETUP"
+            else -> if (german) "SETUP" else "SETUP"
         },
         heroValue = if (haEntities.isNotEmpty()) "$activeTotal" else "",
         extraLines = homeLines,
@@ -130,7 +142,8 @@ internal fun loadGlanceBaseSnapshots(
         heroValue = weatherReading?.let { "${it.temperature}°" }.orEmpty(),
         metrics = buildList {
             weatherReading?.let { add(WidgetMetric(if (german) "Wetter" else "Weather", "${it.temperature}°")) }
-            if (activeTotal > 0) add(WidgetMetric(if (german) "Aktiv" else "On", "$activeTotal"))
+            if (activeLights > 0) add(WidgetMetric(if (german) "Lichter" else "Lights on", "$activeLights"))
+            else if (activeTotal > 0) add(WidgetMetric(if (german) "Aktiv" else "On", "$activeTotal"))
         },
         health = WidgetHealth.OK,
         updatedAtEpochMs = nowMs,

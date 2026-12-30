@@ -17,11 +17,14 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BatteryStd
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.DoorFront
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Newspaper
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PowerSettingsNew
+import androidx.compose.material.icons.rounded.Thermostat
 import androidx.compose.material.icons.rounded.Train
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.HorizontalDivider
@@ -116,12 +119,29 @@ internal fun DiscoverAtAGlanceHub(
     modifier: Modifier = Modifier,
 ) {
     val cs = MaterialTheme.colorScheme
-    val lightsOn = remember(haEntities) { haEntities.count { it.domain == "light" && it.state.equals("on", true) } }
-    val quickEntities = remember(haEntities, pinnedHaEntityIds) {
-        val byId = haEntities.associateBy { it.entityId.lowercase() }
-        val pinned = pinnedHaEntityIds.mapNotNull { byId[it.lowercase()] }
-        val activeLights = haEntities.filter { it.domain == "light" && it.state.equals("on", true) }
-        val fallback = haEntities.filter { it.domain in setOf("light", "switch", "climate") }
+    val curatedHa = remember(haEntities) {
+        app.flick.tv.home.HaEntityFilter.curate(
+            items = haEntities,
+            entityIdOf = { it.entityId },
+            stateOf = { it.state },
+            syncedCsv = "",
+            pinnedCsv = "",
+            hiddenCsv = "",
+            showHidden = false,
+            ignoreSyncedAllowlist = true,
+            isHaHiddenOf = { it.hiddenBy.isNotBlank() },
+        )
+    }
+    val lightsOn = remember(curatedHa) { curatedHa.count { it.domain == "light" && it.state.equals("on", true) } }
+    val activeControllable = remember(curatedHa) {
+        curatedHa.count { it.domain in setOf("light", "switch", "fan", "cover") && it.state.equals("on", true) }
+    }
+    val quickEntities = remember(curatedHa, pinnedHaEntityIds) {
+        val byId = curatedHa.associateBy { it.entityId.lowercase() }
+        val pinned = pinnedHaEntityIds.mapNotNull { id -> byId[id.lowercase()] }
+            .filter { it.domain in setOf("light", "switch", "climate", "cover", "scene", "script") }
+        val activeLights = curatedHa.filter { it.domain == "light" && it.state.equals("on", true) }
+        val fallback = curatedHa.filter { it.domain in setOf("light", "switch", "climate") }
         (pinned + activeLights + fallback).distinctBy { it.entityId }.take(4)
     }
     val hasMedia = deckTitle.isNotBlank() || unifiedContinue.isNotEmpty() || videoItems.isNotEmpty() || jellyfinRecs.isNotEmpty()
@@ -174,9 +194,17 @@ internal fun DiscoverAtAGlanceHub(
             }
             AtAGlanceMetricPill(
                 icon = Icons.Rounded.Lightbulb,
-                label = if (german) "Lichter an" else "Lights on",
-                value = if (lightsOn > 0) "$lightsOn" else (if (german) "Aus" else "Off"),
-                accentColor = if (lightsOn > 0) Color(0xFFF59E0B) else cs.outline,
+                label = if (lightsOn > 0 || activeControllable == 0) {
+                    if (german) "Lichter an" else "Lights on"
+                } else {
+                    if (german) "Aktiv" else "On"
+                },
+                value = when {
+                    lightsOn > 0 -> "$lightsOn"
+                    activeControllable > 0 -> "$activeControllable"
+                    else -> if (german) "Aus" else "Off"
+                },
+                accentColor = if (lightsOn > 0 || activeControllable > 0) Color(0xFFF59E0B) else cs.outline,
                 onClick = { onSelectTab(DiscoverHubTab.HOME_AI) },
             )
             if (calendarEvents.isNotEmpty() || signals.nextAlarmLabel.isNotBlank()) {
@@ -246,7 +274,14 @@ internal fun DiscoverAtAGlanceHub(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
-                                            Icon(Icons.Rounded.Lightbulb, null, tint = if (isOn) Color(0xFFF59E0B) else cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                            val entityIcon = when (entity.domain) {
+                                                "light" -> Icons.Rounded.Lightbulb
+                                                "climate" -> Icons.Rounded.Thermostat
+                                                "scene", "script" -> Icons.Rounded.AutoAwesome
+                                                "cover" -> Icons.Rounded.DoorFront
+                                                else -> Icons.Rounded.PowerSettingsNew
+                                            }
+                                            Icon(entityIcon, null, tint = if (isOn) Color(0xFFF59E0B) else cs.onSurfaceVariant, modifier = Modifier.size(16.dp))
                                             Text(entity.name, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, color = cs.onSurface)
                                         }
                                     }

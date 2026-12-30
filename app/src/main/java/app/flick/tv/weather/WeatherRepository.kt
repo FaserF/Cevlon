@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 
 class WeatherRepository {
-    private val httpClient = de.faserf.ecosystem.http.FaserfHttpPool.client(callTimeoutMs = 8_000, followRedirects = false)
+    private val httpClient = de.faserf.ecosystem.http.FaserfHttpPool.client(callTimeoutMs = 8_000, followRedirects = true)
     private val delegate = OpenMeteoClient(client = httpClient)
     private val closed = AtomicBoolean()
 
