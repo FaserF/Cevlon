@@ -325,6 +325,8 @@
     <string name="style_badge_style">Benachrichtigungspunkt-Stil</string>
     <string name="style_drawer_columns">App-Menü-Spalten</string>
     <string name="style_icon_pack">Icon-Paket</string>
+    <string name="phone_drawer_auto_keyboard_title">Tastatur im App-Menü automatisch öffnen</string>
+    <string name="phone_drawer_auto_keyboard_summary">Öffnet beim Aufrufen des App-Menüs sofort die Tastatur für die Suche (deaktivierbar)</string>
     <string name="style_preview_weather">21° · Klar</string>
     <string name="style_preview_for_you">Für dich</string>
     <string name="style_preview_apps">Apps</string>

@@ -95,10 +95,10 @@ class PhoneDrawerMotion(
     fun open(initialVelocity: Float = 0f) {
         val start = currentFraction()
         isDragging = false
-        dragOverride.floatValue = -1f
         val clampedVel = initialVelocity.coerceIn(-6f, 8f)
         scope.launch {
             if (start != progress.value) progress.snapTo(start)
+            dragOverride.floatValue = -1f
             progress.animateTo(
                 targetValue = 1f,
                 initialVelocity = clampedVel,
@@ -110,10 +110,10 @@ class PhoneDrawerMotion(
     fun close(initialVelocity: Float = 0f) {
         val start = currentFraction()
         isDragging = false
-        dragOverride.floatValue = -1f
         val clampedVel = initialVelocity.coerceIn(-8f, 6f)
         scope.launch {
             if (start != progress.value) progress.snapTo(start)
+            dragOverride.floatValue = -1f
             progress.animateTo(
                 targetValue = 0f,
                 initialVelocity = clampedVel,

@@ -421,8 +421,8 @@ internal fun buildLauncherDrawerSearchGroups(
                     onCheckedChange = { v -> store.update { it.copy(drawerAlphabetHeaders = v) } },
                 ),
                 SettingsEntry.Toggle(
-                    id = "phone_drawer_keyboard", title = "Auto-Open Keyboard in Drawer",
-                    summary = "Open keyboard immediately for instant search when opening the App Drawer (opt-out)",
+                    id = "phone_drawer_keyboard", title = context?.getString(app.flick.tv.R.string.phone_drawer_auto_keyboard_title) ?: "Auto-Open Keyboard in Drawer",
+                    summary = context?.getString(app.flick.tv.R.string.phone_drawer_auto_keyboard_summary) ?: "Open keyboard immediately for instant search when opening the App Drawer (opt-out)",
                     checked = cfg.drawerAutoKeyboard, visibleOn = phoneOnly,
                     onCheckedChange = { v -> store.update { it.copy(drawerAutoKeyboard = v) } },
                 ),

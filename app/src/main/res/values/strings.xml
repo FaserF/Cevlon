@@ -326,6 +326,8 @@
     <string name="style_badge_style">Notification Badge Style</string>
     <string name="style_drawer_columns">Drawer Columns</string>
     <string name="style_icon_pack">Icon Pack</string>
+    <string name="phone_drawer_auto_keyboard_title">Auto-Open Keyboard in Drawer</string>
+    <string name="phone_drawer_auto_keyboard_summary">Open keyboard immediately for instant search when opening the App Drawer (opt-out)</string>
     <string name="style_preview_weather">21° · Clear</string>
     <string name="style_preview_for_you">For you</string>
     <string name="style_preview_apps">Apps</string>

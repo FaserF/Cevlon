@@ -166,4 +166,19 @@ class PhoneGestureMotionTest {
         assertEquals(true, shouldSettleDrawerOpen(fraction = 0.35f, velocityYPxPerSec = 0f, flickThresholdPxPerSec = 950f))
         assertEquals(false, shouldSettleDrawerOpen(fraction = 0.33f, velocityYPxPerSec = 0f, flickThresholdPxPerSec = 950f))
     }
+
+    @Test
+    fun openFromDragNeverFlashesZeroFraction() = runTest {
+        withContext(FakeFrameClock()) {
+            val motion = PhoneDrawerMotion(kotlinx.coroutines.CoroutineScope(coroutineContext)) { 1000f }
+            motion.snapDrag(-330f) // fraction = 0.5f while progress.value is still 0f
+            assertEquals(0.5f, motion.currentFraction(), 0.001f)
+            assertEquals(0.0f, motion.progress.value, 0.001f)
+            motion.open(initialVelocity = 0f)
+            // Synchronously right after calling open(), fraction MUST NOT drop to 0f.
+            assertTrue("Expected fraction >= 0.49f immediately after open(), got ${motion.currentFraction()}", motion.currentFraction() >= 0.49f)
+            advanceUntilIdle()
+            assertEquals(1.0f, motion.currentFraction(), 0.01f)
+        }
+    }
 }

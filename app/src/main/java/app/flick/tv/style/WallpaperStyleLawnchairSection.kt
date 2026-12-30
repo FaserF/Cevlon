@@ -76,8 +76,8 @@ internal fun LawnchairStyleSection(
         )
 
         StyleToggleRow(
-            title = "Auto-Open Keyboard in Drawer",
-            subtitle = "Open keyboard immediately for instant search when opening the App Drawer (opt-out)",
+            title = androidx.compose.ui.res.stringResource(app.flick.tv.R.string.phone_drawer_auto_keyboard_title),
+            subtitle = androidx.compose.ui.res.stringResource(app.flick.tv.R.string.phone_drawer_auto_keyboard_summary),
             checked = phoneCfg.drawerAutoKeyboard,
             onCheckedChange = { v -> phonePrefsStore.update { it.copy(drawerAutoKeyboard = v) } },
         )

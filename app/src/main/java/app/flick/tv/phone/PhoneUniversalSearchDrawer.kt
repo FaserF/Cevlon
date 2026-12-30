@@ -176,14 +176,23 @@ fun PhoneUniversalSearchDrawer(
         contactMatches = LocalCalendarAndContactsProvider.searchContacts(context, q)
         appSearchHits = PhoneAppSearchIndexer.search(context, q, limit = 6)
     }
+    var lastKeyboardReqMs by remember { mutableStateOf(0L) }
     suspend fun requestDrawerSearchKeyboard() {
-        withFrameNanos {}
-        runCatching { focusRequester.requestFocus() }
-        keyboard?.show()
-        withFrameNanos {}
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastKeyboardReqMs < 350L) return
+        lastKeyboardReqMs = now
+        var focused = false
+        repeat(3) {
+            withFrameNanos {}
+            focused = runCatching { focusRequester.requestFocus() }.isSuccess
+            if (focused) return@repeat
+        }
+        delay(60L)
+        val act = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
+        act?.window?.let { androidx.core.view.WindowInsetsControllerCompat(it, view).show(androidx.core.view.WindowInsetsCompat.Type.ime()) }
         keyboard?.show()
         val imm = context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
-        runCatching { imm?.showSoftInput(view, 0) }
+        runCatching { imm?.showSoftInput(view, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
     }
     LaunchedEffect(focusSearchTrigger) {
         if (focusSearchTrigger > 0) {
