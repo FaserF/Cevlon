@@ -25,6 +25,7 @@
 ## 2. Cevlon — Android TV, Phone, Desktop & Web Hub (Successor to archived `FaserF/Jarvis`)
 
 - Consume centralized Android/Desktop AARs & packages from `FaserF/repo-template`; store private/infra docs in `FaserF/wiki-docs`.
+- For private homelab, OCI, Tailnet, Infisical, MCPHub, and worker topology/runbooks, start at `FaserF/wiki-docs/AGENTS.md` (private repo; never copy internal endpoints, IPs, or secrets here).
 - Offload Gradle builds to `dell` via `/fswarm` or `/delegate`; test APKs via MCPHub ADB on the virtual Android testbed.
 - Verify privacy with `repo-template/scripts/check_private_data.py` before pushing.
 
