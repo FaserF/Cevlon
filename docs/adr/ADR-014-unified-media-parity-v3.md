@@ -11,7 +11,7 @@ Cevlon unifies Cinema, Video, Shorts, Music, and Podcasts across Android TV, And
 ## Decision
 
 1. **Cinema & Native Video (`:core:cinema-engine`, `:feature:cinema`):**
-   - Bump `mpv-native.lock.json` to formatVersion 2 (`0.2.9`, `binaries-be4bf0d39b61`) with Linux/Windows pins and retained subtitle font AAR.
+   - Bump `mpv-native.lock.json` to `formatVersion: 2` (`binaries-be4bf0d39b61`) with Linux/Windows pins and retained subtitle font AAR.
    - Add `MpvDecodeStallMonitor`, `GlCapabilities.textureNorm16` + `GpuVoPolicy` guards, mutual exclusion for passthrough/normalization/channel opts, custom subtitle font import, `CinemaStreamResilience`, and live TV tuner teardown on `onStop()`.
    - Add unified touch gestures, `SeekBurst` scrubber, HDR/contrast scrim, pure-JVM PiP `AspectPair` clamping, and TV drawer polish.
 

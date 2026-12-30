@@ -386,16 +386,26 @@ def build_podcasts_router(get_user: Any) -> APIRouter:
         max_bytes = 6 * 1024 * 1024  # Cap sampling to first 6 MB per episode
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as client:
             async def _fetch_sample(url: str) -> bytes:
-                async with client.stream("GET", url, headers={"Range": f"bytes=0-{max_bytes - 1}"}) as resp:
-                    resp.raise_for_status()
-                    chunks: list[bytes] = []
-                    total = 0
-                    async for chunk in resp.aiter_bytes():
-                        chunks.append(chunk)
-                        total += len(chunk)
-                        if total >= max_bytes:
-                            break
-                    return b"".join(chunks)[:max_bytes]
+                from urllib.parse import urljoin
+
+                cur = url.strip()
+                for _ in range(5):
+                    if not _is_safe_https_url(cur):
+                        raise HTTPException(status_code=400, detail="Redirect to disallowed episode URL blocked")
+                    async with client.stream("GET", cur, headers={"Range": f"bytes=0-{max_bytes - 1}"}) as resp:
+                        if resp.status_code in (301, 302, 303, 307, 308) and resp.headers.get("location"):
+                            cur = urljoin(cur, resp.headers["location"].strip())
+                            continue
+                        resp.raise_for_status()
+                        chunks: list[bytes] = []
+                        total = 0
+                        async for chunk in resp.aiter_bytes():
+                            chunks.append(chunk)
+                            total += len(chunk)
+                            if total >= max_bytes:
+                                break
+                        return b"".join(chunks)[:max_bytes]
+                raise HTTPException(status_code=502, detail="Too many redirects while sampling episode")
 
             try:
                 sample_a = await _fetch_sample(payload.episode_a_url)
