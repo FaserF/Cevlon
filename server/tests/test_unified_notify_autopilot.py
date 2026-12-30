@@ -234,8 +234,9 @@ async def test_tv_screensaver_enriches_kitchen_cards() -> None:
 
 
 @pytest.mark.asyncio
-async def test_ha_context_negative_cache_and_autopilot_reuse() -> None:
+async def test_ha_context_negative_cache_and_autopilot_reuse(tmp_path) -> None:
     from server.hermes_hub import suggestions
+    from server.hermes_hub.hmas.memory.engine import ContinuousLearningEngine
 
     suggestions._HA_CACHE.update(ts=0.0, ttl=15.0, data=None)
     render_mock = AsyncMock(return_value="")
@@ -245,6 +246,10 @@ async def test_ha_context_negative_cache_and_autopilot_reuse() -> None:
     assert first == second == {"lights": [], "light_ids": [], "pc_power": False, "media": [], "media_ids": []}
     assert render_mock.await_count == 1
 
-    with patch.object(autopilot, "query_live_ha_context", AsyncMock(side_effect=AssertionError("should reuse ha_ctx"))):
+    isolated_memory = ContinuousLearningEngine(data_dir=str(tmp_path))
+    with (
+        patch.object(autopilot, "memory_engine", isolated_memory),
+        patch.object(autopilot, "query_live_ha_context", AsyncMock(side_effect=AssertionError("should reuse ha_ctx"))),
+    ):
         snap = await autopilot.get_autopilot_snapshot(ha_ctx=first)
     assert "recommendations" in snap
