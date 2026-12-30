@@ -287,6 +287,15 @@ fun PhonePlayerGestureOverlay(
             }
         }
 
+        state.sleepWarningRemainingSec?.let { rem ->
+            CinemaSleepWarningBanner(
+                remainingSec = rem,
+                onExtend15m = { callbacks.onSetSleepTimer(15) },
+                onCancel = { callbacks.onSetSleepTimer(null) },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
+            )
+        }
+
         state.activeSkip?.let { prompt ->
             ProSkipSegmentButton(
                 label = prompt.label,
@@ -372,23 +381,34 @@ fun PhonePlayerGestureOverlay(
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     if (showContentStrip && state.chapters.isNotEmpty()) {
-                        ProContentStripDrawer(
-                            title = "Chapters",
-                            items = state.chapters.mapIndexed { idx, ch ->
-                                ProContentStripItem(
-                                    id = "ph_ch_$idx",
-                                    title = ch.name.ifBlank { "Chapter ${idx + 1}" },
-                                    badge = CinemaPlayerStateLogic.formatTimeMs(ch.startPositionMs),
-                                    active = state.positionMs >= ch.startPositionMs && (idx == state.chapters.lastIndex || state.positionMs < state.chapters[idx + 1].startPositionMs),
-                                )
-                            },
-                            onSelect = { item ->
-                                item.id.substringAfter("ph_ch_").toIntOrNull()?.let { i ->
-                                    if (i in state.chapters.indices) callbacks.onJumpToChapter(state.chapters[i].startPositionMs)
-                                }
-                            },
-                            modifier = Modifier.padding(bottom = 8.dp),
-                        )
+                        if (state.chapterTrickplayCrops.any { it != null }) {
+                            CinemaChapterThumbnailStrip(
+                                chapters = state.chapters,
+                                crops = state.chapterTrickplayCrops,
+                                authHeaders = state.trickplayAuthHeaders,
+                                activePositionMs = state.positionMs,
+                                onJumpToChapter = callbacks.onJumpToChapter,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        } else {
+                            ProContentStripDrawer(
+                                title = "Chapters",
+                                items = state.chapters.mapIndexed { idx, ch ->
+                                    ProContentStripItem(
+                                        id = "ph_ch_$idx",
+                                        title = ch.name.ifBlank { "Chapter ${idx + 1}" },
+                                        badge = CinemaPlayerStateLogic.formatTimeMs(ch.startPositionMs),
+                                        active = state.positionMs >= ch.startPositionMs && (idx == state.chapters.lastIndex || state.positionMs < state.chapters[idx + 1].startPositionMs),
+                                    )
+                                },
+                                onSelect = { item ->
+                                    item.id.substringAfter("ph_ch_").toIntOrNull()?.let { i ->
+                                        if (i in state.chapters.indices) callbacks.onJumpToChapter(state.chapters[i].startPositionMs)
+                                    }
+                                },
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        }
                     }
                     if (!state.isLive && state.durationMs > 0L) {
                         val bufferedFrac = if (state.cacheEndMs > 0L) (state.cacheEndMs.toFloat() / state.durationMs).coerceIn(state.progressFraction, 1f) else state.progressFraction

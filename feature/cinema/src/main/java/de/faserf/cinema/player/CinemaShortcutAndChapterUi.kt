@@ -16,7 +16,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -151,8 +153,8 @@ internal fun handleRemappedCinemaKey(
     val action = shortcutMap.actionForKeyCode(keyCode) ?: return false
     when (action) {
         CinemaShortcutAction.PLAY_PAUSE -> onTogglePlayPause()
-        CinemaShortcutAction.SEEK_FORWARD -> onSeekByMs(seekForwardSec * 1_000L)
-        CinemaShortcutAction.SEEK_BACKWARD -> onSeekByMs(-seekBackwardSec * 1_000L)
+        CinemaShortcutAction.SEEK_FORWARD -> if (!isLive) onSeekByMs(seekForwardSec * 1_000L)
+        CinemaShortcutAction.SEEK_BACKWARD -> if (!isLive) onSeekByMs(-seekBackwardSec * 1_000L)
         CinemaShortcutAction.TOGGLE_OSD -> onToggleOsd()
         CinemaShortcutAction.NEXT_TRACK -> onNext()
         CinemaShortcutAction.PREV_TRACK -> onPrev()
@@ -160,4 +162,29 @@ internal fun handleRemappedCinemaKey(
         CinemaShortcutAction.TOGGLE_SUBTITLES -> onToggleSubtitles()
     }
     return true
+}
+
+/** Translucent 30-second "Still watching?" prompt displayed above the player when sleep timer nears expiry. */
+@Composable
+internal fun CinemaSleepWarningBanner(
+    remainingSec: Long,
+    onExtend15m: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(999.dp),
+        color = Color.Black.copy(alpha = 0.82f),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("Still watching? Pausing in ${remainingSec}s", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            OutlinedButton(onClick = onExtend15m) { Text("+15m", fontSize = 12.sp) }
+            TextButton(onClick = onCancel) { Text("Cancel", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp) }
+        }
+    }
 }

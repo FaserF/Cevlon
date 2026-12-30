@@ -331,18 +331,17 @@ class CinemaPlayerActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (isTvMode && event.action == KeyEvent.ACTION_UP &&
-            (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)
-        ) {
-            hiddenSeekBurst.flush()?.let { targetMs ->
-                controller.seekToMs(targetMs)
-                uiState.update { it.copy(scrubPreviewMs = null) }
-                return true
-            }
+        if (!::controller.isInitialized) return super.dispatchKeyEvent(event)
+        if (isTvMode && event.action == KeyEvent.ACTION_UP && (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT || event.keyCode == KeyEvent.KEYCODE_DPAD_RIGHT)) {
+            hiddenSeekBurst.flush()?.let { targetMs -> controller.seekToMs(targetMs); uiState.update { it.copy(scrubPreviewMs = null) }; return true }
+        }
+        val canHandleShortcut = event.action == KeyEvent.ACTION_DOWN && currentFocus !is android.widget.EditText && (isTvMode || (!uiState.value.tvDrawerOpen && !uiState.value.tvSplitTracksOpen))
+        if (canHandleShortcut) {
+            val s = controller.settingsStore.current
+            if (handleRemappedCinemaKey(event.keyCode, CinemaShortcutPrefs.load(this), s.seekForwardSeconds, s.seekBackwardSeconds, uiState.value.isLive, controller::togglePlayPause, controller::seekByMs, { uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } }, { if (uiState.value.isLive) controller.stepLiveChannel(1) else controller.advanceToNextEpisode() }, { if (uiState.value.isLive) controller.stepLiveChannel(-1) else controller.seekToMs(0L) }, { uiState.update { it.copy(statsVisible = !it.statsVisible) } }, { if (isTvMode) uiState.update { it.copy(tvSplitTracksOpen = !it.tvSplitTracksOpen) } else uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } })) return true
         }
         if (isTvMode && event.action == KeyEvent.ACTION_DOWN) {
             val s = controller.settingsStore.current
-            if (handleRemappedCinemaKey(event.keyCode, CinemaShortcutPrefs.load(this), s.seekForwardSeconds, s.seekBackwardSeconds, uiState.value.isLive, controller::togglePlayPause, controller::seekByMs, { uiState.update { val n = !it.isOsdVisible; controller.applySubtitleLift(n); it.copy(isOsdVisible = n) } }, { if (uiState.value.isLive) controller.stepLiveChannel(1) else controller.advanceToNextEpisode() }, { if (uiState.value.isLive) controller.stepLiveChannel(-1) else controller.seekToMs(0L) }, { uiState.update { it.copy(statsVisible = !it.statsVisible) } }, { uiState.update { it.copy(tvSplitTracksOpen = !it.tvSplitTracksOpen) } })) return true
             when (event.keyCode) {
                 KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> { controller.togglePlayPause(); return true }
                 KeyEvent.KEYCODE_MEDIA_PLAY -> { controller.setPaused(false); return true }

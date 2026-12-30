@@ -128,16 +128,20 @@ internal class CinemaPlayerController(
         ).also { it.start() }
         partySyncJob?.cancel()
         partySyncJob = scope.launch {
+            var tempoResetJob: Job? = null
+            val applyTempSpeed: (Double) -> Unit = { spd -> if (useMedia3Engine) media3Player?.setSpeed(spd) else mpvEngine?.setSpeed(spd) }
+            val resetAfter: (Long) -> Unit = { ms -> tempoResetJob?.cancel(); tempoResetJob = launch { delay(ms); applyTempSpeed(uiState.value.speed) } }
             WatchPartySessionCoordinator.syncCommands.collect { cmd ->
                 suppressPartyBroadcast = true
                 try {
+                    val pos = uiState.value.positionMs; val paused = uiState.value.isPaused; val spd = uiState.value.speed
                     when (cmd) {
-                        is WatchPartySyncCommand.Play -> { seekToMs(cmd.positionMs); setPaused(false) }
-                        is WatchPartySyncCommand.Pause -> { seekToMs(cmd.positionMs); setPaused(true) }
-                        is WatchPartySyncCommand.Seek -> seekToMs(cmd.positionMs)
-                        is WatchPartySyncCommand.LoadMedia -> cmd.descriptor.sourceItemId?.let { id ->
+                        is WatchPartySyncCommand.Play -> { tempoResetJob?.cancel(); WatchTogetherSyncPolicy.evaluate(pos, cmd.positionMs, false).applyTo(pos, false, spd, ::seekToMs, applyTempSpeed, resetAfter); setPaused(false) }
+                        is WatchPartySyncCommand.Pause -> { tempoResetJob?.cancel(); applyTempSpeed(spd); seekToMs(cmd.positionMs); setPaused(true) }
+                        is WatchPartySyncCommand.Seek -> { tempoResetJob?.cancel(); WatchTogetherSyncPolicy.evaluate(pos, cmd.positionMs, false).applyTo(pos, paused, spd, ::seekToMs, applyTempSpeed, resetAfter) }
+                        is WatchPartySyncCommand.LoadMedia -> { tempoResetJob?.cancel(); cmd.descriptor.sourceItemId?.let { id ->
                             handleLaunch(CinemaPlayerLaunchRequest(serverId = cmd.descriptor.sourceServerId, itemId = id, title = cmd.descriptor.title, startMs = cmd.positionMs))
-                        }
+                        } }
                     }
                 } finally {
                     suppressPartyBroadcast = false
@@ -150,7 +154,7 @@ internal class CinemaPlayerController(
         activeRequest = req; dismissedSkipIds.clear(); activeBifArchive = null; resilience.resetForNewItem()
         tracksAppliedForItemId = null; nextEpisodeFetchedForItemId = null; nextEpisodeCancelled = false
         nextEpisodeCountdownJob?.cancel()
-        uiState.update { it.copy(title = req.title.orEmpty(), isLive = req.isLive, isLoading = true, error = null, episodeContinuity = null, nextEpisodePrompt = null, bifFrame = null) }
+        uiState.update { it.copy(title = req.title.orEmpty(), isLive = req.isLive, isLoading = true, error = null, episodeContinuity = null, nextEpisodePrompt = null, bifFrame = null, chapterTrickplayCrops = emptyList()) }
         scope.launch {
             try { if (!req.localFilePath.isNullOrBlank()) playLocalFile(req) else playRemote(req) }
             catch (ex: CancellationException) { throw ex }
@@ -183,9 +187,10 @@ internal class CinemaPlayerController(
                 if (savedAud != 0) mpvEngine?.setAudioDelay(savedAud / 1000.0)
                 if (savedSub != 0) mpvEngine?.setSubtitleDelay(savedSub / 1000.0)
                 onUpdateMediaSession(outcome.title, outcome.subtitle, true, false, req.startMs, 1f, false)
+                val chapterCrops = CinemaChapterThumbnails.computeChapterCrops(outcome.chapters.map { it.startPositionMs }, outcome.client.transport.currentBaseUrl, outcome.trickplayManifest, outcome.client.config.token)
                 uiState.update {
                     it.copy(
-                        title = outcome.title, subtitle = outcome.subtitle, isLoading = false, chapters = outcome.chapters, segments = outcome.segments,
+                        title = outcome.title, subtitle = outcome.subtitle, isLoading = false, chapters = outcome.chapters, chapterTrickplayCrops = chapterCrops, segments = outcome.segments,
                         trickplayAuthHeaders = outcome.authHeaders, fileInfoSummary = outcome.fileInfoSummary, activeShader = settingsStore.current.shaderPreset, audioOffsetMs = savedAud, subtitleOffsetMs = savedSub,
                         serverId = outcome.client.serverId, itemId = outcome.resolvedItemId, tmdbId = outcome.tmdbId, imdbId = outcome.imdbId, mediaType = outcome.mediaType,
                     )
@@ -434,7 +439,7 @@ internal class CinemaPlayerController(
     fun selectSecondarySubtitle(id: Long?) { mpvEngine?.mpv?.selectSecondarySubtitleTrack(id); uiState.update { it.copy(secondarySubtitleId = id) } }
     fun setDeinterlace(enabled: Boolean) { mpvEngine?.mpv?.setDeinterlace(enabled); uiState.update { it.copy(deinterlaceEnabled = enabled) } }
     fun toggleStatsOverlay(enabled: Boolean) { uiState.update { it.copy(statsVisible = enabled) } }
-    fun toggleSleepAtEndOfMedia() { uiState.update { it.copy(sleepAtEndOfMedia = !it.sleepAtEndOfMedia, sleepTimerRemainingMin = null) } }
+    fun toggleSleepAtEndOfMedia() { sleepJob?.cancel(); uiState.update { it.copy(sleepAtEndOfMedia = !it.sleepAtEndOfMedia, sleepTimerRemainingMin = null, sleepWarningRemainingSec = null) } }
     fun toggleScreenLock(locked: Boolean) { uiState.update { it.copy(screenLocked = locked, isOsdVisible = !locked) } }
     fun markOsdInteraction() { uiState.update { it.copy(osdInteractionSeq = it.osdInteractionSeq + 1L) } }
     private fun scopeKey(): String? = if (uiState.value.syncScope == SyncOffsetScope.SERIES) activeSeriesId else activeResolvedItemId
@@ -445,11 +450,16 @@ internal class CinemaPlayerController(
     }
     fun startSleepTimer(minutes: Int?) {
         sleepJob?.cancel()
-        if (minutes == null || minutes <= 0) { uiState.update { it.copy(sleepTimerRemainingMin = null) }; return }
+        if (minutes == null || minutes <= 0) { uiState.update { it.copy(sleepTimerRemainingMin = null, sleepWarningRemainingSec = null) }; return }
         sleepJob = scope.launch {
-            var remaining = minutes
-            while (remaining > 0) { uiState.update { it.copy(sleepTimerRemainingMin = remaining) }; delay(60_000L); remaining-- }
-            setPaused(true); uiState.update { it.copy(sleepTimerRemainingMin = null) }
+            var timer = SleepTimerPromptState(remainingSec = minutes * 60L, active = true)
+            while (timer.phase != SleepTimerPhase.EXPIRED) {
+                val mins = ((timer.remainingSec + 59L) / 60L).toInt().coerceAtLeast(1)
+                val warn = if (timer.phase == SleepTimerPhase.WARN_STILL_WATCHING) timer.remainingSec else null
+                uiState.update { it.copy(sleepTimerRemainingMin = mins, sleepWarningRemainingSec = warn) }
+                delay(1_000L); timer = timer.tick(1L)
+            }
+            setPaused(true); uiState.update { it.copy(sleepTimerRemainingMin = null, sleepWarningRemainingSec = null) }
         }
     }
     fun buildUniversalHandoffPayload(): UniversalHandoffPayload? = CinemaPlayerExtras.buildUniversalHandoffPayload(activeClient, activeRequest, uiState.value, activeResolvedItemId, activeMediaSourceId, activeStreamUrl, activeAudioStreamIndex, activeSubtitleStreamIndex)

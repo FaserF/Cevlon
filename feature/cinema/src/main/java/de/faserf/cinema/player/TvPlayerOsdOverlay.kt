@@ -189,6 +189,15 @@ fun TvPlayerOsdOverlay(
             )
         }
 
+        state.sleepWarningRemainingSec?.let { rem ->
+            CinemaSleepWarningBanner(
+                remainingSec = rem,
+                onExtend15m = { callbacks.onSetSleepTimer(15) },
+                onCancel = { callbacks.onSetSleepTimer(null) },
+                modifier = Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
+            )
+        }
+
         state.activeSkip?.let { prompt ->
             ProSkipSegmentButton(
                 label = prompt.label,
@@ -296,25 +305,36 @@ fun TvPlayerOsdOverlay(
                     }
 
                     if (showContentStrip && state.chapters.isNotEmpty()) {
-                        ProContentStripDrawer(
-                            title = "Chapters",
-                            items = state.chapters.mapIndexed { idx, ch ->
-                                ProContentStripItem(
-                                    id = "ch_${idx}_${ch.startPositionMs}",
-                                    title = ch.name.ifBlank { "Chapter ${idx + 1}" },
-                                    badge = CinemaPlayerStateLogic.formatTimeMs(ch.startPositionMs),
-                                    active = state.positionMs >= ch.startPositionMs &&
-                                        (idx == state.chapters.lastIndex || state.positionMs < state.chapters[idx + 1].startPositionMs),
-                                )
-                            },
-                            onSelect = { item ->
-                                val idx = item.id.substringAfter("ch_").substringBefore("_").toIntOrNull()
-                                if (idx != null && idx in state.chapters.indices) {
-                                    callbacks.onJumpToChapter(state.chapters[idx].startPositionMs)
-                                }
-                            },
-                            modifier = Modifier.padding(bottom = 12.dp),
-                        )
+                        if (state.chapterTrickplayCrops.any { it != null }) {
+                            CinemaChapterThumbnailStrip(
+                                chapters = state.chapters,
+                                crops = state.chapterTrickplayCrops,
+                                authHeaders = state.trickplayAuthHeaders,
+                                activePositionMs = state.positionMs,
+                                onJumpToChapter = callbacks.onJumpToChapter,
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                        } else {
+                            ProContentStripDrawer(
+                                title = "Chapters",
+                                items = state.chapters.mapIndexed { idx, ch ->
+                                    ProContentStripItem(
+                                        id = "ch_${idx}_${ch.startPositionMs}",
+                                        title = ch.name.ifBlank { "Chapter ${idx + 1}" },
+                                        badge = CinemaPlayerStateLogic.formatTimeMs(ch.startPositionMs),
+                                        active = state.positionMs >= ch.startPositionMs &&
+                                            (idx == state.chapters.lastIndex || state.positionMs < state.chapters[idx + 1].startPositionMs),
+                                    )
+                                },
+                                onSelect = { item ->
+                                    val idx = item.id.substringAfter("ch_").substringBefore("_").toIntOrNull()
+                                    if (idx != null && idx in state.chapters.indices) {
+                                        callbacks.onJumpToChapter(state.chapters[idx].startPositionMs)
+                                    }
+                                },
+                                modifier = Modifier.padding(bottom = 12.dp),
+                            )
+                        }
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(

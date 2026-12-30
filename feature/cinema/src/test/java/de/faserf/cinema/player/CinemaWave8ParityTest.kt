@@ -34,6 +34,35 @@ class CinemaWave8ParityTest {
         assertEquals(SyncCorrectionKind.HARD_SEEK, WatchTogetherSyncPolicy.evaluate(10_000L, 15_000L, false).kind)
         assertEquals(SyncCorrectionKind.WAIT_FOR_PEERS, WatchTogetherSyncPolicy.evaluate(10_000L, 15_000L, true).kind)
         assertEquals("peer-a", WatchTogetherSyncPolicy.pickNextHost("host", listOf("host", "peer-b", "peer-a")))
+        var resetMs: Long? = null
+        var appliedSpeed = 0.0
+        ahead.applyTo(10_000L, false, 1.0, {}, { appliedSpeed = it }, { resetMs = it })
+        assertEquals(1.05, appliedSpeed, 0.001)
+        assertEquals(20_000L, resetMs)
+        var pausedSeek: Long? = null
+        ahead.applyTo(10_000L, true, 1.25, { pausedSeek = it }, { appliedSpeed = it }, {})
+        assertEquals(1.25, appliedSpeed, 0.001)
+        assertEquals(11_000L, pausedSeek)
+        var fastResetMs: Long? = null
+        ahead.applyTo(10_000L, false, 2.0, {}, { appliedSpeed = it }, { fastResetMs = it })
+        assertEquals(2.10, appliedSpeed, 0.001)
+        assertEquals(10_000L, fastResetMs)
+
+        var liveSeeked = false
+        handleRemappedCinemaKey(
+            CinemaShortcutMap.KEYCODE_MEDIA_FAST_FORWARD,
+            CinemaShortcutMap(),
+            10,
+            10,
+            isLive = true,
+            onTogglePlayPause = {},
+            onSeekByMs = { liveSeeked = true },
+            onToggleOsd = {},
+            onNext = {},
+            onPrev = {},
+            onToggleStats = {},
+        )
+        assertFalse(liveSeeked)
     }
 
     @Test

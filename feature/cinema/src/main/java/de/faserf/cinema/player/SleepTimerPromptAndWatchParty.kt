@@ -2,6 +2,7 @@
 package de.faserf.cinema.player
 
 import kotlin.math.abs
+import kotlin.math.roundToLong
 
 /**
  * Pure-JVM 30-second "Still watching?" sleep-timer warning state machine.
@@ -65,4 +66,32 @@ object WatchTogetherSyncPolicy {
     /** Selects the next host peer deterministically when the current host departs. */
     fun pickNextHost(currentHostId: String, connectedPeerIds: List<String>): String? =
         connectedPeerIds.filter { it.isNotBlank() && it != currentHostId }.minOrNull()
+}
+
+internal fun WatchTogetherSyncDecision.catchupDurationMs(localPositionMs: Long, baseSpeed: Double = 1.0): Long? {
+    if (kind != SyncCorrectionKind.TEMPO_CATCHUP || !baseSpeed.isFinite() || baseSpeed <= 0.0) return null
+    val rateDelta = abs(baseSpeed * (tempoRatio.toDouble() - 1.0))
+    if (rateDelta <= 0.001) return null
+    return (abs(targetPositionMs - localPositionMs) / rateDelta).roundToLong().coerceIn(500L, 45_000L)
+}
+
+internal fun WatchTogetherSyncDecision.applyTo(
+    localPositionMs: Long,
+    isPaused: Boolean,
+    baseSpeed: Double,
+    seekToMs: (Long) -> Unit,
+    setTempSpeed: (Double) -> Unit,
+    scheduleSpeedReset: (Long) -> Unit = {},
+) {
+    when (kind) {
+        SyncCorrectionKind.NONE -> setTempSpeed(baseSpeed)
+        SyncCorrectionKind.HARD_SEEK -> { setTempSpeed(baseSpeed); seekToMs(targetPositionMs) }
+        SyncCorrectionKind.TEMPO_CATCHUP -> if (isPaused) {
+            setTempSpeed(baseSpeed); seekToMs(targetPositionMs)
+        } else {
+            setTempSpeed(baseSpeed * tempoRatio.toDouble())
+            catchupDurationMs(localPositionMs, baseSpeed)?.let(scheduleSpeedReset)
+        }
+        SyncCorrectionKind.WAIT_FOR_PEERS -> Unit
+    }
 }
