@@ -282,7 +282,7 @@ def test_signed_runtime_config_and_health(tmp_path: Path) -> None:
     assert body["sha256"] == expected_sha
     assert body["pot_provider_configured"] is True
     client_ids = [c["id"] for c in body["config"]["clients"]]
-    assert client_ids == ["TVHTML5", "IOS", "ANDROID_VR", "WEB_REMIX", "WEB"]
+    assert client_ids == ["VISIONOS", "ANDROID_VR", "TVHTML5", "IOS", "WEB_REMIX", "WEB"]
 
     health = client.get("/api/v1/video/health")
     assert health.status_code == 200
