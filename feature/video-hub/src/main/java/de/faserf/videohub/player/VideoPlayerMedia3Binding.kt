@@ -122,6 +122,7 @@ internal object VideoPlayerMedia3Binding {
             is VideoSourcePlan.MergingAdaptive -> {
                 val subSources = subConfigs.map { sub ->
                     androidx.media3.exoplayer.source.SingleSampleMediaSource.Factory(dsFactory)
+                        .setLoadErrorHandlingPolicy(errPolicy)
                         .createMediaSource(sub, C.TIME_UNSET)
                 }
                 MergingMediaSource(

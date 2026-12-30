@@ -74,6 +74,8 @@ internal fun VideoPlayerEnhancementsSheet(
     whitelist: SponsorBlockChannelWhitelist,
     oledDimAlpha: Float = 0f,
     onOledDimAlphaChanged: (Float) -> Unit = {},
+    zoomMode: VideoZoomMode = VideoZoomMode.FIT,
+    onZoomModeChanged: (VideoZoomMode) -> Unit = {},
     onToggleLoop: (Boolean) -> Unit,
     onSetAbStart: (Long?) -> Unit,
     onSetAbEnd: (Long?) -> Unit,
@@ -165,6 +167,12 @@ internal fun VideoPlayerEnhancementsSheet(
             valueRange = 0f..0.75f,
             modifier = Modifier.fillMaxWidth(),
         )
+        Text("Zoom Mode", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            VideoZoomMode.entries.forEach { mode ->
+                FilterChip(selected = zoomMode == mode, onClick = { onZoomModeChanged(mode) }, label = { Text(mode.label, fontSize = 11.sp) })
+            }
+        }
 
         HorizontalDivider(color = VideoHubDesign.CardBorder)
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

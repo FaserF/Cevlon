@@ -126,7 +126,7 @@ fun NativeVideoPlayerScreen(
     var showControls by remember { mutableStateOf(true) }
     var showEnhancements by remember { mutableStateOf(false) }
     var scrubPreviewMs by remember { mutableStateOf<Long?>(null) }
-    var zoomToFill by remember { mutableStateOf(false) }
+    var zoomMode by remember { mutableStateOf(VideoZoomMode.FIT) }; val zoomToFill = zoomMode != VideoZoomMode.FIT
     var drcNormalization by remember { mutableStateOf(false) }
     var volumeBoostDb by remember { mutableIntStateOf(0) }
     var loopEnabled by remember { mutableStateOf(false) }
@@ -419,7 +419,7 @@ fun NativeVideoPlayerScreen(
                 AndroidView(
                     factory = { SurfaceView(it).also { sv -> media3SurfaceView = sv; exoPlayer.setVideoSurfaceView(sv) } },
                     modifier = Modifier.fillMaxSize().graphicsLayer {
-                        val tf = VideoZoomMath.computeScale(if (zoomToFill) VideoZoomMode.FILL_CROP else VideoZoomMode.FIT, videoWidth, videoHeight, size.width.toInt(), size.height.toInt())
+                        val tf = VideoZoomMath.computeScale(zoomMode, videoWidth, videoHeight, size.width.toInt(), size.height.toInt())
                         scaleX = tf.scaleX; scaleY = tf.scaleY
                     },
                 )
@@ -438,7 +438,7 @@ fun NativeVideoPlayerScreen(
             onBack = { if (showControls && isTv) showControls = false else if (isPlaying && onMinimize != null) onMinimize(positionMs) else onBack() },
             onTogglePlayPause = { lastInteractionSeq++; togglePlayPause() }, onSeekToMs = { lastInteractionSeq++; seekToMs(it) }, onSeekRelativeMs = { lastInteractionSeq++; seekToMs(positionMs + it) },
             onSkipNext = if (state.queue.isNotEmpty()) { { scope.launch { controller.playNextInQueue() } } } else null,
-            onToggleZoomFill = { zoomToFill = !zoomToFill }, onJumpToHighlight = ::seekToMs,
+            onToggleZoomFill = { zoomMode = if (zoomMode == VideoZoomMode.FIT) VideoZoomMode.FILL_CROP else VideoZoomMode.FIT }, onJumpToHighlight = ::seekToMs,
             onUndoSkip = { lastSkipOriginMs?.let(::seekToMs); lastSkipOriginMs = null; controller.setActiveSponsorNotice(null) },
             onOpenQuickDrawer = { controller.setShowQuickDrawer(true) }, onOpenSocialSheet = { controller.setActiveSocialSheet(VideoSocialTab.CHAPTERS) },
             onOpenEnhancements = { showEnhancements = true }, onOpenChannel = channelOpener,
@@ -456,7 +456,7 @@ fun NativeVideoPlayerScreen(
                 floatingLiveChat = floatingLiveChat, onToggleFloatingLiveChat = { floatingLiveChat = it },
                 onUpdateSettings = { controller.updateSettings(it) }, onSelectAudioTrack = { selectedAudioTrack = it },
                 onSelectCaption = { selectedCaption = it }, onSelectTranslateLang = { translateToLang = it },
-                onToggleZoomFill = { zoomToFill = it }, onToggleDrcNormalization = { drcNormalization = it }, onSelectVolumeBoostDb = { volumeBoostDb = it },
+                onToggleZoomFill = { zoomMode = if (it) VideoZoomMode.FILL_CROP else VideoZoomMode.FIT }, onToggleDrcNormalization = { drcNormalization = it }, onSelectVolumeBoostDb = { volumeBoostDb = it },
                 onAddBookmark = { controller.addBookmark(bundle.videoId, bundle.title, positionMs); controller.setActiveSponsorNotice(context.getString(R.string.video_bookmark_added)) },
                 onAudioOnlyHandoff = audioHandoff, onDismiss = { controller.setShowQuickDrawer(false) }, modifier = Modifier.align(Alignment.CenterEnd),
             )
@@ -465,7 +465,7 @@ fun NativeVideoPlayerScreen(
             VideoPlayerEnhancementsSheet(
                 videoId = bundle.videoId, channelId = bundle.channelId, channelName = bundle.channelName, positionMs = positionMs, durationMs = durationMs, segments = bundle.sponsorSegments,
                 loopEnabled = loopEnabled, abStartMs = abStartMs, abEndMs = abEndMs, sleepRemainingMin = sleepRemainingMin, sleepAtEndOfVideo = sleepAtEndOfVideo, whitelist = controller.sponsorWhitelist,
-                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
+                oledDimAlpha = oledDimAlpha, onOledDimAlphaChanged = { oledDimAlpha = it }, zoomMode = zoomMode, onZoomModeChanged = { zoomMode = it }, onToggleLoop = { loopEnabled = it }, onSetAbStart = { abStartMs = it }, onSetAbEnd = { abEndMs = it },
                 onStartSleepTimer = { sleepRemainingMin = it }, onToggleSleepAtEnd = { sleepAtEndOfVideo = it }, onWhitelistChanged = { whitelistVersion++ }, onDismiss = { showEnhancements = false }, modifier = Modifier.align(Alignment.CenterEnd),
             )
         }

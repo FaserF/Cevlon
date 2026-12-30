@@ -38,4 +38,18 @@ class VideoWave9ParityTest {
         assertEquals("m5", win.last().id)
         assertEquals("hi 5 dup", win.last().message)
     }
+
+    @Test
+    fun `video zoom math computes finite positive scales for all 6 modes`() {
+        val results = VideoZoomMode.entries.associateWith { mode ->
+            VideoZoomMath.computeScale(mode, videoWidth = 1920, videoHeight = 1080, viewWidth = 2520, viewHeight = 1080, customPercent = 130)
+        }
+        results.values.forEach { tf ->
+            assertTrue(tf.scaleX.isFinite() && tf.scaleX > 0f)
+            assertTrue(tf.scaleY.isFinite() && tf.scaleY > 0f)
+        }
+        assertTrue(results.getValue(VideoZoomMode.FILL_CROP).scaleX > 1.2f)
+        assertTrue(results.getValue(VideoZoomMode.STRETCH).scaleX != results.getValue(VideoZoomMode.STRETCH).scaleY)
+        assertEquals(1.3f, results.getValue(VideoZoomMode.CUSTOM_PCT).scaleX, 0.001f)
+    }
 }
