@@ -18,6 +18,7 @@ from .routes_video_sync import read_youtube_oauth_session
 
 _LOGGER = logging.getLogger("media_hub.ecosystem")
 _JF_CONTINUE_CACHE: dict[tuple[str, int], list[dict[str, Any]]] = {}
+_JF_IPTV_CACHE: dict[tuple[str, int], list[dict[str, Any]]] = {}
 
 
 def _jf_cfg(state: Any) -> tuple[str, str]:
@@ -229,7 +230,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
             return {"configured": False, "channels": [], "items": []}
         safe_limit = max(1, min(limit, 300))
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(20.0, connect=5.0)) as client:
                 resp = await client.get(
                     f"{jf_url}/LiveTv/Channels",
                     headers=jellyfin_auth_headers(jf_key),
@@ -237,6 +238,18 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                 )
                 resp.raise_for_status()
                 raw = (resp.json() or {}).get("Items") or []
+        except httpx.TimeoutException as exc:
+            detail = format_exception_detail(exc)
+            cached = _JF_IPTV_CACHE.get((jf_url, safe_limit))
+            _LOGGER.warning(
+                "Jellyfin IPTV channels timeout (%s): %s (serving %s)",
+                jf_url,
+                detail,
+                "stale cache" if cached is not None else "empty degraded",
+            )
+            if cached is not None:
+                return {"configured": True, "channels": cached, "items": cached, "stale": True}
+            return {"configured": True, "channels": [], "items": [], "degraded": True}
         except (httpx.HTTPError, ValueError) as exc:
             detail = format_exception_detail(exc)
             _LOGGER.warning("Jellyfin IPTV channels failed (%s): %s", jf_url, detail)
@@ -263,6 +276,7 @@ def build_ecosystem_router(state: Any, get_user: Any) -> APIRouter:
                     "is_favorite": bool((ch.get("UserData") or {}).get("IsFavorite", False)),
                 }
             )
+        _JF_IPTV_CACHE[(jf_url, safe_limit)] = channels
         return {"configured": True, "channels": channels, "items": channels}
 
     @router.get("/iptv/tune/{channel_id}", dependencies=user_auth)

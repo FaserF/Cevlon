@@ -243,6 +243,11 @@ async def _probe_url(url: str, check_path: str = "/") -> tuple[bool, float, str]
         return False, dur, str(exc)
 
 
+def _is_loopback_url(url: str) -> bool:
+    low = (url or "").strip().lower()
+    return low.startswith(("http://localhost", "https://localhost", "http://127.0.0.1", "https://127.0.0.1", "http://[::1]", "https://[::1]"))
+
+
 async def resolve_endpoint_url(name: str, force_probe: bool = False) -> str:
     """Universal resolver: prefer internal URL; if unreachable, fallback to external."""
     if not _ENDPOINTS:
@@ -274,6 +279,12 @@ async def resolve_endpoint_url(name: str, force_probe: bool = False) -> str:
             ep.latency_ms = round(dur, 1)
             ep.last_error = ""
             _RESOLVED_CACHE[name] = (ep.internal_url, now + CACHE_TTL_SEC)
+            return ep.internal_url
+
+        if _is_loopback_url(ep.external_url) and not _is_loopback_url(ep.internal_url):
+            ep.active_route = "unreachable"
+            ep.last_error = f"Internal failed: {err}"
+            log.debug("Endpoint '%s' internal URL %s failed (%s); skipping loopback external placeholder %s", name, ep.internal_url, err, ep.external_url)
             return ep.internal_url
 
         # Fallback to external

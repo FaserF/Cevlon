@@ -139,3 +139,68 @@ def test_media_gateway_next_episode_timeout_is_at_least_10s() -> None:
     src = inspect.getsource(media_gateway._find_next_media_item)
     assert "total=10.0" in src
 
+
+def test_jellyfin_iptv_channels_handles_timeout_gracefully(monkeypatch: pytest.MonkeyPatch) -> None:
+    routes_ecosystem._JF_IPTV_CACHE.clear()
+    monkeypatch.setenv("JELLYFIN_URL", "http://jellyfin:8096")
+    monkeypatch.setenv("JELLYFIN_API_KEY", "test-jf-key")
+
+    app = FastAPI()
+    state = SimpleNamespace(options={"jellyfin_iptv_enabled": True})
+    app.include_router(routes_ecosystem.build_ecosystem_router(state, lambda: {"user": "tester"}))
+    client = TestClient(app)
+
+    fake_channels = SimpleNamespace(
+        raise_for_status=lambda: None,
+        json=lambda: {"Items": [{"Id": "ch1", "Name": "ARD", "Number": "1"}]},
+    )
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(side_effect=httpx.ReadTimeout("slow"))):
+        resp = client.get("/api/v1/ecosystem/iptv/channels?limit=10")
+    assert resp.status_code == 200
+    assert resp.json() == {"configured": True, "channels": [], "items": [], "degraded": True}
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(return_value=fake_channels)):
+        resp_ok = client.get("/api/v1/ecosystem/iptv/channels?limit=10")
+    assert resp_ok.status_code == 200
+    assert len(resp_ok.json()["channels"]) == 1
+
+    with patch.object(httpx.AsyncClient, "get", new=AsyncMock(side_effect=httpx.ReadTimeout("slow-again"))):
+        resp_stale = client.get("/api/v1/ecosystem/iptv/channels?limit=10")
+    assert resp_stale.status_code == 200
+    body = resp_stale.json()
+    assert body["stale"] is True
+    assert body["channels"][0]["id"] == "ch1"
+
+
+def test_endpoints_skips_loopback_external_placeholder() -> None:
+    import asyncio
+
+    from server.hermes_hub import endpoints
+
+    ep = endpoints.ServiceEndpoint(
+        name="hermes_test",
+        label="Hermes Test",
+        internal_url="http://hermes:8642",
+        external_url="http://localhost:8642",
+        check_path="/health",
+    )
+    endpoints._ENDPOINTS["hermes_test"] = ep
+    endpoints._RESOLVED_CACHE.pop("hermes_test", None)
+    probed: list[str] = []
+
+    async def _fake_probe(base_url: str, path: str):
+        probed.append(base_url)
+        return False, 1.0, "conn refused"
+
+    try:
+        with patch.object(endpoints, "_probe_url", side_effect=_fake_probe):
+            res = asyncio.run(endpoints.resolve_endpoint_url("hermes_test", force_probe=True))
+    finally:
+        endpoints._ENDPOINTS.pop("hermes_test", None)
+        endpoints._RESOLVED_CACHE.pop("hermes_test", None)
+
+    assert res == "http://hermes:8642"
+    assert probed == ["http://hermes:8642"]
+    assert ep.active_route == "unreachable"
+
