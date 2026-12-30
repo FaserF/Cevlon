@@ -369,7 +369,7 @@ export class WebAudioDspGraph {
       return false;
     }
     const rms = this.readRmsDbfs();
-    if (rms === null || rms <= -119) {
+    if (rms === null || !Number.isFinite(rms) || rms <= -119) {
       this.silenceDetector.reset();
       return false;
     }

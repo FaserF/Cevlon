@@ -17,7 +17,7 @@ import tempfile
 from pathlib import Path
 
 FORBIDDEN_PATTERN: re.Pattern[str] = re.compile(
-    r"(plezy|tasker|tellyscope|revera)",
+    r"(plezy|tasker|tellyscope|revera|spotishit|obeliskbots|caruno-git)",
     re.IGNORECASE,
 )
 

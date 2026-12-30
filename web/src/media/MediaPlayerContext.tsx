@@ -138,7 +138,7 @@ export function MediaPlayerProvider({ children }: { children: React.ReactNode })
     if (!isPlaying || !audioLab.silenceTrimmerEnabled || currentTrack?.type === "radio") { dspRef.current.evaluateSilenceSkip(false, 0); return; }
     let lastTs = performance.now();
     const id = window.setInterval(() => {
-      const now = performance.now(), rate = dspRef.current.evaluateSilenceSkip(true, Math.max(0, now - lastTs)) ? Math.max(base, 1.75) : base;
+      const now = performance.now(), rate = dspRef.current.evaluateSilenceSkip(true, Math.min(500, Math.max(0, now - lastTs))) ? Math.max(base, 1.75) : base;
       lastTs = now;
       if (deckARef.current) deckARef.current.playbackRate = rate; if (deckBRef.current) deckBRef.current.playbackRate = rate;
     }, 150);
