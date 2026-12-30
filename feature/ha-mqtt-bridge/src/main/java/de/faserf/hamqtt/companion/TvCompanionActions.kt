@@ -224,8 +224,10 @@ class TvCompanionActions(
         val lower = filename.lowercase()
         val isSplit = lower.endsWith(".apks") || lower.endsWith(".xapk") || lower.endsWith(".apkm")
         if (!isSplit) {
-            val res = adb.installApk(file, replace = true, host = adbHost(), port = adbPort())
-            if (res.isSuccess) return@withContext JSONObject().put("ok", true).put("via", "adb-silent").put("output", res.getOrDefault("").trim())
+            val isSelf = runCatching { context.packageManager.getPackageArchiveInfo(file.absolutePath, 0)?.packageName == context.packageName }.getOrDefault(false)
+            val relaunch = if (isSelf) "${context.packageName}/app.flick.tv.MainActivity" else null
+            val res = adb.installApk(file, replace = true, host = adbHost(), port = adbPort(), detachedSelfUpdate = isSelf, relaunchComponent = relaunch)
+            if (res.isSuccess) return@withContext JSONObject().put("ok", true).put("via", if (isSelf) "adb-detached-self-update" else "adb-silent").put("output", res.getOrDefault("").trim())
             return@withContext JSONObject().put("ok", false).put("error", res.exceptionOrNull()?.message ?: "Install failed (enable local ADB on 127.0.0.1:5555)")
         }
         val tempDir = File(context.cacheDir, "split_${System.currentTimeMillis()}").apply { mkdirs() }
@@ -455,11 +457,7 @@ class TvCompanionActions(
             .filter { it.startsWith("[") || it.contains("EV_") }
             .take(200)
             .forEach { events.put(it) }
-        JSONObject()
-            .put("ok", true)
-            .put("duration_s", clamped)
-            .put("count", events.length())
-            .put("events", events)
+        JSONObject().put("ok", true).put("duration_s", clamped).put("count", events.length()).put("events", events)
     }
 
     suspend fun runShell(command: String): JSONObject {
