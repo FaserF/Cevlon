@@ -52,9 +52,10 @@ fun CinemaTvPosterCard(
     onClick: () -> Unit,
 ) {
     val ctx = LocalContext.current
+    val runTimeMs = item.runTimeMs
     val progress = item.playedPercentage?.let { (it / 100.0).toFloat().coerceIn(0f, 1f) }
-        ?: if (item.runTimeMs != null && item.runTimeMs!! > 0L && item.playbackPositionMs > 0L) {
-            (item.playbackPositionMs.toFloat() / item.runTimeMs!!.toFloat()).coerceIn(0f, 1f)
+        ?: if (runTimeMs != null && runTimeMs > 0L && item.playbackPositionMs > 0L) {
+            (item.playbackPositionMs.toFloat() / runTimeMs.toFloat()).coerceIn(0f, 1f)
         } else 0f
     val topBadge = badgeNote ?: when {
         item.badges.hasDolbyVision -> "DV"

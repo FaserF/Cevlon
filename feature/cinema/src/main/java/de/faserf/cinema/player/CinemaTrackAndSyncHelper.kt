@@ -178,7 +178,8 @@ class ScopedSyncOffsetStore(context: Context) {
         if (itemKey != null && prefs.contains(itemKey)) return prefs.getInt(itemKey, 0)
         val seriesKey = storageKey(isAudio, SyncOffsetScope.SERIES, seriesId)
         if (seriesKey != null && prefs.contains(seriesKey)) return prefs.getInt(seriesKey, 0)
-        return prefs.getInt(storageKey(isAudio, SyncOffsetScope.GLOBAL, null)!!, 0)
+        val globalKey = storageKey(isAudio, SyncOffsetScope.GLOBAL, null) ?: return 0
+        return prefs.getInt(globalKey, 0)
     }
 
     private fun storageKey(isAudio: Boolean, scope: SyncOffsetScope, keyId: String?): String? {

@@ -245,7 +245,7 @@ internal class CinemaPlayerController(
     private fun onEngineState(state: EngineState) {
         val posMs = (state.positionSeconds * 1000.0).toLong().coerceAtLeast(0L)
         val durMs = (state.durationSeconds * 1000.0).toLong().coerceAtLeast(0L)
-        if (state.error != null && maybeFallbackToMedia3(state.error!!)) return
+        val errMsg = state.error; if (errMsg != null && maybeFallbackToMedia3(errMsg)) return
         if (state.positionSeconds > 0.05 || (state.loaded && !state.buffering && state.error == null && !state.paused)) {
             hasRenderedFirstFrame = true
         }
