@@ -404,7 +404,7 @@ export function GlobalCommandPalette({
         <div className={`flex items-center gap-2 border-b border-[var(--faserf-glass-border)] px-4 py-3 ${rejectShake.className}`.trim()}>
           <Search className="h-4 w-4 shrink-0 text-[var(--faserf-accent)]" aria-hidden="true" />
           <input
-            ref={inputRef} type="search" role="combobox" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={navItems[activeIdx]?.id}
+            ref={inputRef} type="search" role="combobox" aria-label="Search commands and apps" aria-expanded="true" aria-controls="global-palette-list" aria-activedescendant={navItems[activeIdx]?.id}
             value={query} onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") onClose();

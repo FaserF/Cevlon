@@ -107,6 +107,7 @@ export function MediaCastModal() {
               value={tvCode}
               onChange={(e) => setTvCode(e.target.value.toUpperCase())}
               placeholder="Enter TV code (e.g. ABCD-1234)"
+              aria-label="TV sign-in pairing code"
               className="flex-1 rounded-lg border border-border bg-overlay/60 px-2.5 py-1.5 font-mono text-xs"
             />
             <button type="button" onClick={() => void handleApproveTv()} className="rounded-lg bg-ok px-3 py-1.5 font-semibold text-on-accent">
