@@ -81,11 +81,17 @@ internal fun QueueList(
     }
     val haptics = LocalHapticFeedback.current
     val rowStepPx = with(LocalDensity.current) { 58.dp.toPx() }
+    val occCounts = mutableMapOf<String, Int>()
+    val keyedQueue = queue.mapIndexed { i, t ->
+        val n = occCounts.getOrDefault(t.id, 0); occCounts[t.id] = n + 1
+        Triple("${t.id}#$n", i, t)
+    }
+    val latestQueue by androidx.compose.runtime.rememberUpdatedState(queue)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        itemsIndexed(queue, key = { idx, t -> "${idx}_${t.id}" }) { idx, track ->
+        itemsIndexed(keyedQueue, key = { _, (k, _, _) -> k }) { idx, (entryKey, _, track) ->
             val isActive = track.id == activeId
-            var currentIdx by remember(idx, queue.size) { mutableIntStateOf(idx) }
-            var dragAccPx by remember(idx, queue.size) { mutableFloatStateOf(0f) }
+            var dragAccPx by remember(entryKey) { mutableFloatStateOf(0f) }
+            val latestIdx by androidx.compose.runtime.rememberUpdatedState(idx)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .background(if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
@@ -101,10 +107,11 @@ internal fun QueueList(
                     modifier = Modifier
                         .size(28.dp)
                         .padding(2.dp)
-                        .pointerInput(queue.size, idx) {
+                        .pointerInput(entryKey) {
+                            var currentIdx = latestIdx
                             detectVerticalDragGestures(
                                 onDragStart = {
-                                    currentIdx = idx
+                                    currentIdx = latestIdx
                                     dragAccPx = 0f
                                 },
                                 onDragEnd = { dragAccPx = 0f },
@@ -112,7 +119,8 @@ internal fun QueueList(
                                 onVerticalDrag = { change, dragAmount ->
                                     change.consume()
                                     dragAccPx += dragAmount
-                                    if (dragAccPx >= rowStepPx && currentIdx < queue.lastIndex) {
+                                    val lastIdx = latestQueue.lastIndex
+                                    if (dragAccPx >= rowStepPx && currentIdx < lastIdx) {
                                         controller.reorderQueue(currentIdx, currentIdx + 1)
                                         currentIdx++
                                         dragAccPx -= rowStepPx

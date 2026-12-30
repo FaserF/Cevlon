@@ -281,13 +281,14 @@ internal fun ShelvesAndLibrarySection(
     onPlayRec: (MusicRecItem) -> Unit = {},
     heroContent: (@Composable () -> Unit)? = null,
 ) {
+    val filteredServerTracks = ui.serverMusic.tracks.filter { ui.activeProviderFilter.matchesTrack(it) }
     if (isLibrary) {
         val filteredLibrary = ui.libraryTracks.filter { ui.activeProviderFilter.matchesTrack(it) }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (ui.catalogError.isNotBlank()) PairMediaHubBanner(ui.catalogError, onOpenQrLogin, onRetry)
             Text("Library · ${ui.activeProviderFilter.label}", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             if (filteredLibrary.isEmpty()) {
-                val hasFallbackTracks = (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) || ui.localTracks.isNotEmpty()
+                val hasFallbackTracks = filteredServerTracks.isNotEmpty() || ui.localTracks.isNotEmpty()
                 if (ui.isLoadingCatalog) {
                     de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 0.dp, count = 5, cardWidth = 176.dp, aspectRatio = 1f)
                 } else if (!hasFallbackTracks) {
@@ -300,11 +301,11 @@ internal fun ShelvesAndLibrarySection(
                     }
                 }
             }
-            if (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) {
+            if (filteredServerTracks.isNotEmpty()) {
                 Text("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                    items(ui.serverMusic.tracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) ->
-                        TrackCard(t) { onPlay(t, ui.serverMusic.tracks) }
+                    items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_${i}_${t.id}" }) { (_, t) ->
+                        TrackCard(t) { onPlay(t, filteredServerTracks) }
                     }
                 }
             }
@@ -374,19 +375,19 @@ internal fun ShelvesAndLibrarySection(
                 }
             }
         }
-        if (ui.serverMusic.tracks.isNotEmpty() && ui.activeProviderFilter.matchesTrack(ui.serverMusic.tracks.first())) {
+        if (filteredServerTracks.isNotEmpty()) {
             item(key = "server_music_rail") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    RecShelfHeader("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", "Direct", ui.serverMusic.tracks.size)
+                    RecShelfHeader("${ui.serverMusic.serverName.ifBlank { "Jellyfin" }} Music", "Direct", filteredServerTracks.size)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        items(ui.serverMusic.tracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_home_${i}_${t.id}" }) { (_, t) ->
-                            TrackCard(t) { onPlay(t, ui.serverMusic.tracks) }
+                        items(filteredServerTracks.mapIndexed { i, t -> i to t }, key = { (i, t) -> "srv_home_${i}_${t.id}" }) { (_, t) ->
+                            TrackCard(t) { onPlay(t, filteredServerTracks) }
                         }
                     }
                 }
             }
         }
-        if (recShelves.isEmpty() && aiPlaylistShelf == null && filteredHomeShelves.isEmpty() && filteredProviderShelves.isEmpty() && ui.serverMusic.tracks.isEmpty()) {
+        if (recShelves.isEmpty() && aiPlaylistShelf == null && filteredHomeShelves.isEmpty() && filteredProviderShelves.isEmpty() && filteredServerTracks.isEmpty()) {
             item(key = "empty_state") {
                 if (ui.isLoadingCatalog) {
                     de.faserf.designsystem.glass.SkeletonMediaRow(titleWidth = 180.dp, count = 5, cardWidth = 190.dp, aspectRatio = 1f)

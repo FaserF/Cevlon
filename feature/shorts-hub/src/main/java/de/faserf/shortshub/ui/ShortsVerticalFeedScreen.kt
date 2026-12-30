@@ -109,6 +109,9 @@ fun ShortsVerticalFeedScreen(
     var lastHandledDeepLinkNonce by remember { mutableIntStateOf(state.deepLinkNonce) }
     var activeWebView by remember { mutableStateOf<WebView?>(null) }
 
+    val latestState by androidx.compose.runtime.rememberUpdatedState(state)
+    val latestSpeed2x by androidx.compose.runtime.rememberUpdatedState(speed2x)
+    val latestResumed by androidx.compose.runtime.rememberUpdatedState(isLifecycleResumed)
     val mediaSessionRef = remember { arrayOfNulls<ShortsMediaSessionBridge>(1) }
     val playerPool = remember(context) {
         ShortsPlayerPool(context) { isPlaying, isBuffering, posMs, durMs ->
@@ -116,11 +119,11 @@ fun ShortsVerticalFeedScreen(
                 isPlaying = isPlaying,
                 isBuffering = isBuffering,
                 positionMs = posMs,
-                speed = if (speed2x) 2.0f else 1.0f,
-                isStopped = !isLifecycleResumed && !isPlaying,
+                speed = if (latestSpeed2x) 2.0f else 1.0f,
+                isStopped = !latestResumed && !isPlaying,
             )
             if (durMs > 0L) {
-                state.feed.getOrNull(pagerState.currentPage)?.let { cur ->
+                latestState.feed.getOrNull(pagerState.currentPage)?.let { cur ->
                     mediaSessionRef[0]?.updateMetadata(cur.title, cur.creatorName, cur.thumbnailUrl, durMs)
                 }
             }
