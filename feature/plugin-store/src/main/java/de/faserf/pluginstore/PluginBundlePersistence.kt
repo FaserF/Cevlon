@@ -43,8 +43,9 @@ internal object PluginBundlePersistence {
             File(pluginDir, FILE_MANIFEST).writeText(manifestToJson(cleanManifest).toString(2), Charsets.UTF_8)
             File(pluginDir, FILE_PLUGIN_JS).writeText(pkg.pluginJs.orEmpty(), Charsets.UTF_8)
             val uiFile = File(pluginDir, FILE_UI_JSON)
-            if (pkg.uiDocument != null) {
-                uiFile.writeText(PluginUiDslCodec.toJson(pkg.uiDocument!!, indent = 2), Charsets.UTF_8)
+            val uiDoc = pkg.uiDocument
+            if (uiDoc != null) {
+                uiFile.writeText(PluginUiDslCodec.toJson(uiDoc, indent = 2), Charsets.UTF_8)
             } else if (uiFile.exists()) {
                 uiFile.delete()
             }
