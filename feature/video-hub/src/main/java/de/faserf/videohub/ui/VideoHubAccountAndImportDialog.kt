@@ -37,7 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,8 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.faserf.mediacore.auth.AccountTier
 import de.faserf.mediacore.auth.FreeTierContentPolicy
-import de.faserf.pwaengine.EmergencyMediaService
-import de.faserf.pwaengine.PasskeyAuthTabLauncher
+import de.faserf.mediacore.auth.MusicCredentialVault
 import de.faserf.videobridge.cast.LoungePairingCode
 import de.faserf.videobridge.cast.LoungeQueueCommand
 import de.faserf.videobridge.cast.YouTubeLoungeClient
@@ -87,8 +86,13 @@ internal fun VideoHubAccountAndImportDialog(
     separatePerDeviceAuth: Boolean = true,
     onToggleStrictFreeTier: (Boolean) -> Unit = {},
     onToggleSeparatePerDevice: (Boolean) -> Unit = {},
+    onOpenWebViewSignIn: (() -> Unit)? = null,
 ) {
-    val context = LocalContext.current
+    val german = LocalConfiguration.current.locales.get(0)?.language == "de"
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val vault = remember(context) { MusicCredentialVault.forContext(context) }
+    var showWebViewLogin by remember { mutableStateOf(false) }
+    var localYtConnected by remember { mutableStateOf(vault.readYouTube()?.cookieHeader?.isNotBlank() == true) }
     val pillShape = RoundedCornerShape(VideoHubDesign.PillRadius)
     val scope = rememberCoroutineScope()
     val loungeClient = remember { YouTubeLoungeClient() }
@@ -145,17 +149,33 @@ internal fun VideoHubAccountAndImportDialog(
                         }
                         if (!isTv) {
                             OutlinedButton(
-                                onClick = { PasskeyAuthTabLauncher.launch(context, EmergencyMediaService.YOUTUBE_MOBILE.loginUrl) },
+                                onClick = { showWebViewLogin = true },
                                 shape = pillShape,
                                 border = BorderStroke(1.dp, VideoHubDesign.AccentTeal.copy(alpha = 0.55f)),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text(stringResource(R.string.video_passkey_sign_in), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                                Text(
+                                    text = if (localYtConnected) {
+                                        if (german) "YouTube-Sitzung auf Gerät wechseln" else "Switch on-device YouTube session"
+                                    } else {
+                                        if (german) "Mit YouTube (WebView) anmelden" else "Sign in with YouTube (WebView)"
+                                    },
+                                    color = Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                )
                             }
                         }
                         if (authSession?.isValid == true) {
                             Text(
                                 text = stringResource(R.string.video_auth_signed_in_as, authSession.accountEmail.ifBlank { authSession.accountName.ifBlank { "Google" } }),
+                                color = VideoHubDesign.AccentGreen,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        } else if (localYtConnected) {
+                            Text(
+                                text = if (german) "Auf diesem Gerät angemeldet (YouTube-Cookies)" else "Signed in on this device (YouTube cookies)",
                                 color = VideoHubDesign.AccentGreen,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Medium,
@@ -198,16 +218,26 @@ internal fun VideoHubAccountAndImportDialog(
                         }
                         if (!statusMessage.isNullOrBlank()) Text(statusMessage, color = VideoHubDesign.AccentAmber, fontSize = 12.sp)
 
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                             val primaryColors = ButtonDefaults.buttonColors(containerColor = VideoHubDesign.AccentBrand, contentColor = Color.White)
-                            val btnPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            val btnPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                            if (!isTv && onOpenWebViewSignIn != null && challenge == null) {
+                                Button(onClick = onOpenWebViewSignIn, shape = pillShape, colors = primaryColors, contentPadding = btnPadding, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.video_webview_sign_in), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
                             if (challenge == null) {
-                                Button(onClick = onStartFlow, shape = pillShape, colors = primaryColors, contentPadding = btnPadding) {
-                                    Text(stringResource(R.string.video_auth_start_flow), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                val devBtn: @Composable () -> Unit = {
+                                    Text(stringResource(R.string.video_auth_start_flow), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (!isTv && onOpenWebViewSignIn != null) {
+                                    OutlinedButton(onClick = onStartFlow, shape = pillShape, border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White), contentPadding = btnPadding, modifier = Modifier.fillMaxWidth()) { devBtn() }
+                                } else {
+                                    Button(onClick = onStartFlow, shape = pillShape, colors = primaryColors, contentPadding = btnPadding, modifier = Modifier.fillMaxWidth()) { devBtn() }
                                 }
                             } else {
-                                Button(onClick = onPoll, shape = pillShape, colors = primaryColors, contentPadding = btnPadding) {
-                                    Text(stringResource(R.string.video_auth_check_status), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                                Button(onClick = onPoll, shape = pillShape, colors = primaryColors, contentPadding = btnPadding, modifier = Modifier.fillMaxWidth()) {
+                                    Text(stringResource(R.string.video_auth_check_status), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             OutlinedButton(
@@ -215,7 +245,8 @@ internal fun VideoHubAccountAndImportDialog(
                                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
                                 colors = ButtonDefaults.outlinedButtonColors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White),
                                 contentPadding = btnPadding,
-                            ) { Text(stringResource(R.string.video_auth_sync_hub), fontSize = 11.sp) }
+                                modifier = Modifier.fillMaxWidth(),
+                            ) { Text(stringResource(R.string.video_auth_sync_hub), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         }
                         if (authSession?.isValid == true) {
                             TextButton(onClick = onSignOutEverywhere) { Text(stringResource(R.string.video_sign_out_everywhere), color = VideoHubDesign.AccentRed) }
@@ -278,4 +309,15 @@ internal fun VideoHubAccountAndImportDialog(
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.video_close), color = Color.White, fontWeight = FontWeight.SemiBold) }
         },
     )
+
+    if (showWebViewLogin) {
+        VideoHubWebViewLoginDialog(
+            onCaptured = {
+                showWebViewLogin = false
+                localYtConnected = vault.readYouTube()?.cookieHeader?.isNotBlank() == true
+                onSyncHub()
+            },
+            onDismiss = { showWebViewLogin = false },
+        )
+    }
 }

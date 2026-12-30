@@ -20,8 +20,55 @@ class HubAccountsClientTest {
     fun detectsYouTubeAuthCookies() {
         assertTrue(HubAccountsClient.hasYouTubeAuthCookies("SAPISID=abc/123; PREF=tz=UTC"))
         assertTrue(HubAccountsClient.hasYouTubeAuthCookies("__Secure-3PAPISID=tok"))
+        assertTrue(HubAccountsClient.hasYouTubeAuthCookies("__Secure-1PSID=tok"))
         assertTrue(HubAccountsClient.hasYouTubeAuthCookies("LOGIN_INFO=something"))
         assertFalse(HubAccountsClient.hasYouTubeAuthCookies("PREF=tz=UTC; VISITOR_INFO1_LIVE=xyz"))
+        assertFalse(HubAccountsClient.hasYouTubeAuthCookies("MY_SAPISID=fake; SAPISID="))
+    }
+
+    @Test
+    fun extractsValidCredentialAcrossDomainsAndRejectsEmpty() {
+        val sp = HubAccountsClient.extractValidCredential(
+            "spotify",
+            listOf("sp_t=123", "sp_dc=short", "foo=bar"),
+        )
+        assertEquals(null, sp)
+        val spValid = HubAccountsClient.extractValidCredential(
+            "spotify",
+            listOf("sp_t=123", "sp_dc=abcdef1234567890xyz"),
+        )
+        assertEquals("abcdef1234567890xyz", spValid)
+
+        val ytInvalid = HubAccountsClient.extractValidCredential(
+            "youtube",
+            listOf("PREF=f6=80", "VISITOR_INFO1_LIVE=abc"),
+        )
+        assertEquals(null, ytInvalid)
+        val ytValid = HubAccountsClient.extractValidCredential(
+            "youtube_music",
+            listOf("PREF=f6=80", "SAPISID=tok123; __Secure-3PAPISID=tok456"),
+        )
+        assertTrue(ytValid != null && ytValid.contains("SAPISID=tok123"))
+    }
+
+    @Test
+    fun mergesLocalVaultAndHubConnectionLabels() {
+        assertEquals(
+            true to "Alice",
+            HubAccountsClient.resolveConnectionLabel(hubConnected = true, hubDisplay = "Alice", localConnected = false, german = false),
+        )
+        assertEquals(
+            true to "On-device",
+            HubAccountsClient.resolveConnectionLabel(hubConnected = false, hubDisplay = "", localConnected = true, german = false),
+        )
+        assertEquals(
+            true to "Auf diesem Gerät",
+            HubAccountsClient.resolveConnectionLabel(hubConnected = false, hubDisplay = "", localConnected = true, german = true),
+        )
+        assertEquals(
+            false to "Not linked",
+            HubAccountsClient.resolveConnectionLabel(hubConnected = false, hubDisplay = "", localConnected = false, german = false),
+        )
     }
 
     @Test

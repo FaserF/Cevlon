@@ -37,10 +37,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import de.faserf.common.EcosystemConfigStore
+import de.faserf.mediacore.auth.MusicCredentialVault
+import de.faserf.mediacore.auth.SessionIsolationMode
+import de.faserf.mediacore.auth.SpotifySessionData
+import de.faserf.mediacore.auth.YouTubeSessionData
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -49,6 +54,7 @@ fun PhoneZeroAccountsBanner(
     onOpenAccounts: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val german = LocalConfiguration.current.locales.get(0)?.language == "de"
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -61,13 +67,17 @@ fun PhoneZeroAccountsBanner(
         ) {
             Icon(Icons.Rounded.Key, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
             Text(
-                "No accounts linked yet — connect Spotify, YouTube Music, YouTube, or GitHub.",
+                if (german) {
+                    "Noch keine Konten verknüpft – verbinde Spotify, YouTube Music, YouTube oder GitHub."
+                } else {
+                    "No accounts linked yet — connect Spotify, YouTube Music, YouTube, or GitHub."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                 modifier = Modifier.weight(1f),
             )
             Button(onClick = onOpenAccounts, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)) {
-                Text("Connect", style = MaterialTheme.typography.labelMedium)
+                Text(if (german) "Verbinden" else "Connect", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -82,8 +92,12 @@ fun PhoneConnectedAccountsTab(
     val client = remember(configStore) { HubAccountsClient(configStore) }
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
+    val german = LocalConfiguration.current.locales.get(0)?.language == "de"
+    val vault = remember(ctx) { MusicCredentialVault.forContext(ctx) }
 
     var snapshot by remember { mutableStateOf<HubAccountsSnapshot?>(null) }
+    var localSpotifyConnected by remember { mutableStateOf(vault.readSpotify()?.spDc?.isNotBlank() == true) }
+    var localYouTubeConnected by remember { mutableStateOf(vault.readYouTube()?.cookieHeader?.isNotBlank() == true) }
     var loading by remember { mutableStateOf(false) }
     var notice by remember { mutableStateOf("") }
     var webViewProvider by remember { mutableStateOf<String?>(null) }
@@ -92,7 +106,13 @@ fun PhoneConnectedAccountsTab(
     var linkBothYt by remember { mutableStateOf(true) }
     var activeDevice by remember { mutableStateOf<Pair<String, DeviceFlowStart>?>(null) }
 
+    fun refreshLocalVault() {
+        localSpotifyConnected = vault.readSpotify()?.spDc?.isNotBlank() == true
+        localYouTubeConnected = vault.readYouTube()?.cookieHeader?.isNotBlank() == true
+    }
+
     fun refresh() {
+        refreshLocalVault()
         loading = true
         scope.launch {
             val next = client.fetchStatus()
@@ -109,11 +129,7 @@ fun PhoneConnectedAccountsTab(
         val deadline = System.currentTimeMillis() + (flow.expiresInSeconds * 1000L)
         while (System.currentTimeMillis() < deadline && activeDevice?.second?.deviceCode == flow.deviceCode) {
             delay(flow.intervalSeconds * 1000L)
-            val poll = if (prov == "github") {
-                client.pollGitHubDeviceFlow(flow.deviceCode, deviceId = "android_phone")
-            } else {
-                client.pollYouTubeDeviceFlow(flow.deviceCode, linkBothYouTube = linkBothYt, deviceId = "android_phone")
-            }
+            val poll = client.pollGitHubDeviceFlow(flow.deviceCode, deviceId = "android_phone")
             if (poll.ok && poll.status == "authorized") {
                 activeDevice = null
                 notice = "$prov linked (${poll.displayName.ifBlank { "connected" }}) and synced."
@@ -121,7 +137,7 @@ fun PhoneConnectedAccountsTab(
                 break
             } else if (poll.status != "authorization_pending" && poll.status != "slow_down") {
                 activeDevice = null
-                notice = poll.error.ifBlank { "Device login cancelled." }
+                notice = poll.error.ifBlank { if (german) "Geräte-Anmeldung abgebrochen." else "Device login cancelled." }
                 break
             }
         }
@@ -133,13 +149,17 @@ fun PhoneConnectedAccountsTab(
             onDismiss = { webViewProvider = null },
             onCaptured = { secret ->
                 webViewProvider = null
-                val vault = de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx)
+                refreshLocalVault()
                 if (!vault.readPrivacy().canMirrorCredentialsToHub) {
-                    notice = "$prov saved securely on this device (separate per-device isolation)."
+                    notice = if (german) {
+                        "$prov sicher auf diesem Gerät gespeichert (getrennte Gerätesitzung)."
+                    } else {
+                        "$prov saved securely on this device (separate per-device isolation)."
+                    }
                     refresh()
                     return@ProviderWebViewLoginDialog
                 }
-                notice = "Verifying & syncing $prov to Hub…"
+                notice = if (german) "Prüfe & synchronisiere $prov mit Hub…" else "Verifying & syncing $prov to Hub…"
                 scope.launch {
                     val res = client.connectSession(
                         provider = prov,
@@ -151,7 +171,11 @@ fun PhoneConnectedAccountsTab(
                         val linked = res.linkedProviders.joinToString(" & ").ifBlank { prov }
                         if (res.warning.isNotBlank()) "Saved $linked. ${res.warning}" else "$linked connected & synced."
                     } else {
-                        res.error.ifBlank { "Saved on device; Hub sync failed." }
+                        if (german) {
+                            "Lokal gespeichert (Hub-Sync fehlgeschlagen: ${res.error})"
+                        } else {
+                            "Saved on device (Hub sync failed: ${res.error})"
+                        }
                     }
                     refresh()
                 }
@@ -160,6 +184,16 @@ fun PhoneConnectedAccountsTab(
     }
 
     val snap = snapshot
+    val effectiveConnectedCount = HubAccountsClient.PROVIDER_ORDER.count { id ->
+        val hubOk = snap?.providers?.get(id)?.connected == true
+        val localOk = when (id) {
+            "spotify" -> localSpotifyConnected
+            "youtube", "youtube_music" -> localYouTubeConnected
+            else -> false
+        }
+        hubOk || localOk
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -174,24 +208,38 @@ fun PhoneConnectedAccountsTab(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            "Connected Accounts · ${snap?.connectedCount ?: 0}/${snap?.totalProviders ?: 4}",
+                            if (german) {
+                                "Verknüpfte Konten · $effectiveConnectedCount/${snap?.totalProviders ?: 4}"
+                            } else {
+                                "Connected Accounts · $effectiveConnectedCount/${snap?.totalProviders ?: 4}"
+                            },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
                             if (snap?.authenticated == true) {
-                                "Synced to ${snap.userDisplayName.ifBlank { snap.userId }}"
+                                if (german) {
+                                    "Synchronisiert mit ${snap.userDisplayName.ifBlank { snap.userId }}"
+                                } else {
+                                    "Synced to ${snap.userDisplayName.ifBlank { snap.userId }}"
+                                }
                             } else {
-                                "Sign in with Home Assistant (OIDC) in Settings to sync across devices."
+                                if (german) {
+                                    "Lokal gespeichert. Für Geräte-Sync in den Einstellungen mit HA anmelden."
+                                } else {
+                                    "Saved on-device. Sign in with HA in Settings to sync across devices."
+                                }
                             },
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     if (snap?.authenticated == false) {
-                        TextButton(onClick = onOpenSettings) { Text("Settings") }
+                        TextButton(onClick = onOpenSettings) {
+                            Text(if (german) "Einstellungen" else "Settings")
+                        }
                     }
                     IconButton(onClick = { refresh() }, enabled = !loading) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Refresh accounts")
+                        Icon(Icons.Rounded.Refresh, contentDescription = if (german) "Konten aktualisieren" else "Refresh accounts")
                     }
                 }
             }
@@ -200,19 +248,23 @@ fun PhoneConnectedAccountsTab(
         item {
             PrivacyAndTierControlsCard(
                 onRecheckTier = {
-                    notice = "Tier re-checked."
+                    notice = if (german) "Stufe geprüft." else "Tier re-checked."
                     refresh()
                 },
                 onReloginSeparately = {
-                    val vault = de.faserf.mediacore.auth.MusicCredentialVault.forContext(ctx)
                     vault.updatePrivacy {
                         it.copy(
-                            sessionIsolationMode = de.faserf.mediacore.auth.SessionIsolationMode.SEPARATE_PER_DEVICE,
+                            sessionIsolationMode = SessionIsolationMode.SEPARATE_PER_DEVICE,
                             allowHubSync = false,
                         )
                     }
                     vault.signOutAll()
-                    notice = "Local sessions cleared. Sign in separately on this device."
+                    refreshLocalVault()
+                    notice = if (german) {
+                        "Lokale Sitzungen gelöscht. Melde dich separat auf diesem Gerät an."
+                    } else {
+                        "Local sessions cleared. Sign in separately on this device."
+                    }
                 },
             )
         }
@@ -229,14 +281,14 @@ fun PhoneConnectedAccountsTab(
             item {
                 Card(shape = RoundedCornerShape(16.dp)) {
                     Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("Enter code on $prov:", style = MaterialTheme.typography.labelMedium)
+                        Text(if (german) "Code auf $prov eingeben:" else "Enter code on $prov:", style = MaterialTheme.typography.labelMedium)
                         Text(flow.userCode, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                         Text(flow.verificationUrl, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = {
                                 runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(flow.verificationUrl))) }
-                            }) { Text("Open Browser") }
-                            OutlinedButton(onClick = { activeDevice = null }) { Text("Cancel") }
+                            }) { Text(if (german) "Browser öffnen" else "Open Browser") }
+                            OutlinedButton(onClick = { activeDevice = null }) { Text(if (german) "Abbrechen" else "Cancel") }
                         }
                     }
                 }
@@ -245,6 +297,17 @@ fun PhoneConnectedAccountsTab(
 
         items(HubAccountsClient.PROVIDER_ORDER, key = { it }) { id ->
             val st = snap?.providers?.get(id)
+            val localConnected = when (id) {
+                "spotify" -> localSpotifyConnected
+                "youtube", "youtube_music" -> localYouTubeConnected
+                else -> false
+            }
+            val (isConnected, statusLabel) = HubAccountsClient.resolveConnectionLabel(
+                hubConnected = st?.connected == true,
+                hubDisplay = st?.displayName.orEmpty().ifBlank { st?.username.orEmpty() },
+                localConnected = localConnected,
+                german = german,
+            )
             val label = when (id) {
                 "spotify" -> "Spotify"
                 "youtube_music" -> "YouTube Music"
@@ -255,16 +318,17 @@ fun PhoneConnectedAccountsTab(
                 Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        if (st?.connected == true) {
+                        if (isConnected) {
                             Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Text(st.displayName.ifBlank { st.username.ifBlank { "Synced" } }, style = MaterialTheme.typography.labelSmall)
-                        } else {
-                            Text("Not linked", style = MaterialTheme.typography.labelSmall)
                         }
+                        Text(statusLabel, style = MaterialTheme.typography.labelSmall)
                     }
                     if (id == "youtube_music" || id == "youtube") {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                            Text("Link both YouTube & YouTube Music", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                if (german) "YouTube & YouTube Music gemeinsam verknüpfen" else "Link both YouTube & YouTube Music",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                             Switch(checked = linkBothYt, onCheckedChange = { linkBothYt = it })
                         }
                     }
@@ -280,58 +344,111 @@ fun PhoneConnectedAccountsTab(
                                         notice = started.error.ifBlank { "GitHub Device Login failed." }
                                     }
                                 }
-                            }) { Text("Device Login") }
+                            }) { Text(if (german) "Geräte-Login" else "Device Login") }
                         } else {
                             Button(onClick = { webViewProvider = id }) {
-                                Text(if (st?.connected == true) "Switch" else "Sign In")
-                            }
-                            OutlinedButton(onClick = {
-                                val url = if (id == "spotify") {
-                                    "https://accounts.spotify.com/en/login?continue=https%3A%2F%2Fopen.spotify.com%2F"
-                                } else {
-                                    "https://accounts.google.com/ServiceLogin?service=youtube&continue=https%3A%2F%2Fmusic.youtube.com%2F"
-                                }
-                                de.faserf.pwaengine.PasskeyAuthTabLauncher.launch(ctx, url)
-                            }) {
-                                Text("Passkey")
+                                Text(
+                                    if (isConnected) {
+                                        if (german) "Wechseln" else "Switch"
+                                    } else {
+                                        if (german) "Anmelden" else "Sign In"
+                                    },
+                                )
                             }
                             OutlinedButton(onClick = { manualProvider = if (manualProvider == id) null else id; manualInput = "" }) {
                                 Text("Cookie")
                             }
                         }
-                        if (st?.connected == true) {
+                        if (isConnected) {
                             TextButton(onClick = {
                                 scope.launch {
-                                    if (client.disconnect(id, "android_phone")) {
-                                        notice = "$label disconnected."
-                                        refresh()
+                                    if (id == "spotify") {
+                                        vault.clearSpotify()
+                                    } else if (id == "youtube" || id == "youtube_music") {
+                                        vault.clearYouTube()
                                     }
+                                    refreshLocalVault()
+                                    val hubOk = if (snap?.authenticated == true) client.disconnect(id, "android_phone") else true
+                                    notice = if (hubOk) {
+                                        if (german) "$label getrennt." else "$label disconnected."
+                                    } else {
+                                        if (german) "Lokal getrennt (Hub-Trennung fehlgeschlagen)." else "Cleared locally (Hub disconnect failed)."
+                                    }
+                                    refresh()
                                 }
-                            }) { Text("Disconnect") }
+                            }) { Text(if (german) "Trennen" else "Disconnect") }
                         }
                     }
                     if (manualProvider == id) {
                         OutlinedTextField(
                             value = manualInput,
                             onValueChange = { manualInput = it },
-                            label = { Text(if (id == "spotify") "sp_dc cookie" else "Cookie header / OAuth JSON") },
+                            label = {
+                                Text(
+                                    if (id == "spotify") {
+                                        if (german) "sp_dc-Cookie" else "sp_dc cookie"
+                                    } else {
+                                        if (german) "Cookie-Header / OAuth-JSON" else "Cookie header / OAuth JSON"
+                                    },
+                                )
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         )
                         Button(enabled = manualInput.isNotBlank(), onClick = {
+                            val raw = manualInput.trim()
+                            val isJson = raw.startsWith("{")
+                            val validatedLocal = if (isJson) {
+                                raw
+                            } else {
+                                HubAccountsClient.extractValidCredential(id, listOf(raw))
+                            }
+                            if (validatedLocal == null) {
+                                notice = if (id == "spotify") {
+                                    if (german) "Ungültiges sp_dc-Cookie (min. 16 Zeichen)." else "Invalid sp_dc cookie (min 16 chars)."
+                                } else {
+                                    if (german) "Keine gültigen YouTube-Auth-Cookies erkannt." else "No valid YouTube auth cookies detected."
+                                }
+                                return@Button
+                            }
+                            if (!isJson) {
+                                if (id == "spotify") {
+                                    val prev = vault.readSpotify()
+                                    vault.saveSpotify((prev ?: SpotifySessionData()).copy(spDc = validatedLocal, accessToken = "", expiresAtEpochMs = 0L))
+                                } else {
+                                    val prev = vault.readYouTube()
+                                    vault.saveYouTube((prev ?: YouTubeSessionData()).copy(cookieHeader = validatedLocal))
+                                }
+                                refreshLocalVault()
+                            }
+                            if (!isJson && !vault.readPrivacy().canMirrorCredentialsToHub) {
+                                notice = if (german) "$label lokal auf diesem Gerät gespeichert." else "$label saved locally on this device."
+                                manualProvider = null
+                                manualInput = ""
+                                refresh()
+                                return@Button
+                            }
                             scope.launch {
-                                val raw = manualInput.trim()
                                 val res = client.connectSession(
                                     provider = id,
-                                    cookie = if (raw.startsWith("{")) "" else raw,
-                                    tokenJson = if (raw.startsWith("{")) raw else "",
+                                    cookie = if (isJson) "" else validatedLocal,
+                                    tokenJson = if (isJson) raw else "",
                                     linkBothYouTube = linkBothYt,
                                     deviceId = "android_phone",
                                 )
-                                notice = if (res.ok) "$label connected & synced." else res.error.ifBlank { "Failed." }
-                                if (res.ok) { manualProvider = null; manualInput = "" }
+                                notice = if (res.ok) {
+                                    manualProvider = null
+                                    manualInput = ""
+                                    if (german) "$label verbunden & synchronisiert." else "$label connected & synced."
+                                } else {
+                                    if (german) {
+                                        "Lokal gespeichert (Hub-Sync fehlgeschlagen: ${res.error})"
+                                    } else {
+                                        "Saved locally (Hub sync failed: ${res.error})"
+                                    }
+                                }
                                 refresh()
                             }
-                        }) { Text("Verify & Save") }
+                        }) { Text(if (german) "Prüfen & Speichern" else "Verify & Save") }
                     }
                 }
             }

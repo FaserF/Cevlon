@@ -238,6 +238,27 @@ class HubAccountsClient(
         private val JSON_TYPE = "application/json; charset=utf-8".toMediaType()
         val PROVIDER_ORDER = listOf("spotify", "youtube_music", "youtube", "github")
 
+        val SPOTIFY_COOKIE_DOMAINS = listOf(
+            "https://open.spotify.com",
+            "https://accounts.spotify.com",
+            "https://www.spotify.com",
+            "https://spotify.com",
+        )
+        val YOUTUBE_COOKIE_DOMAINS = listOf(
+            "https://music.youtube.com",
+            "https://m.youtube.com",
+            "https://www.youtube.com",
+            "https://youtube.com",
+        )
+        private val YOUTUBE_AUTH_COOKIE_NAMES = setOf(
+            "SAPISID",
+            "__Secure-3PAPISID",
+            "__Secure-1PAPISID",
+            "__Secure-3PSID",
+            "__Secure-1PSID",
+            "LOGIN_INFO",
+        )
+
         fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(15, TimeUnit.SECONDS)
@@ -256,9 +277,52 @@ class HubAccountsClient(
         }
 
         fun hasYouTubeAuthCookies(cookieString: String): Boolean {
-            return cookieString.contains("SAPISID=") ||
-                cookieString.contains("__Secure-3PAPISID=") ||
-                cookieString.contains("LOGIN_INFO=")
+            return cookieString.split(';').any { pair ->
+                val eq = pair.indexOf('=')
+                if (eq <= 0) return@any false
+                val name = pair.substring(0, eq).trim()
+                val value = pair.substring(eq + 1).trim()
+                name in YOUTUBE_AUTH_COOKIE_NAMES && value.isNotEmpty()
+            }
+        }
+
+        /** Merge semicolon-separated cookie headers across domains, deduplicating by cookie name. */
+        fun mergeCookies(vararg headers: String): String {
+            val map = linkedMapOf<String, String>()
+            headers.forEach { raw ->
+                raw.split(';').forEach { pair ->
+                    val eq = pair.indexOf('=')
+                    if (eq <= 0) return@forEach
+                    val name = pair.substring(0, eq).trim()
+                    val value = pair.substring(eq + 1).trim()
+                    if (name.isNotEmpty() && value.isNotEmpty()) {
+                        map[name] = value
+                    }
+                }
+            }
+            return map.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        }
+
+        /** Validate and extract the credential payload for [provider] from one or more domain cookie strings. */
+        fun extractValidCredential(provider: String, domainCookies: List<String>): String? {
+            val merged = mergeCookies(*domainCookies.toTypedArray())
+            return if (provider == "spotify") {
+                extractSpotifySpDc(merged).takeIf { it.length >= 16 }
+            } else {
+                merged.takeIf { hasYouTubeAuthCookies(it) }
+            }
+        }
+
+        /** Merge remote Hub status with local on-device [MusicCredentialVault] presence. */
+        fun resolveConnectionLabel(
+            hubConnected: Boolean,
+            hubDisplay: String,
+            localConnected: Boolean,
+            german: Boolean,
+        ): Pair<Boolean, String> = when {
+            hubConnected -> true to hubDisplay.ifBlank { if (german) "Synchronisiert" else "Synced" }
+            localConnected -> true to (if (german) "Auf diesem Gerät" else "On-device")
+            else -> false to (if (german) "Nicht verknüpft" else "Not linked")
         }
 
         fun buildTvHandoffUrl(hubPublicUrl: String, provider: String): String {
