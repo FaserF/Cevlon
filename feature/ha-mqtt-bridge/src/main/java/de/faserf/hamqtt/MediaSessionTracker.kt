@@ -179,26 +179,46 @@ internal object MediaSessionTracker {
 
     private fun publishFromController(active: MediaController) {
         val (candidate, artBmp) = controllerToCandidate(active, System.currentTimeMillis())
+        if (MediaSessionExclusionPolicy.shouldExclude(
+                packageName = candidate.packageName,
+                title = candidate.title,
+                artist = candidate.artist,
+                album = candidate.album,
+            )
+        ) {
+            applyRetentionTransition(incoming = null, incomingBitmap = null)
+            return
+        }
         applyRetentionTransition(candidate, artBmp)
     }
 
     fun updateFromControllers(controllers: List<MediaController>): MediaController? {
-        if (controllers.isEmpty()) {
+        val nowMs = System.currentTimeMillis()
+        val eligible = controllers
+            .map { ctrl -> ctrl to controllerToCandidate(ctrl, nowMs) }
+            .filterNot { (_, pair) ->
+                val c = pair.first
+                MediaSessionExclusionPolicy.shouldExclude(
+                    packageName = c.packageName,
+                    title = c.title,
+                    artist = c.artist,
+                    album = c.album,
+                )
+            }
+        if (eligible.isEmpty()) {
             trackedController?.let { runCatching { it.unregisterCallback(sessionCallback) } }
             trackedController = null
             applyRetentionTransition(incoming = null, incomingBitmap = null)
             return null
         }
-        val nowMs = System.currentTimeMillis()
-        val mapped = controllers.map { controllerToCandidate(it, nowMs).first }
-        val preferredIdx = MediaSessionRetentionPolicy.selectPreferredIndex(mapped)
-        val active = controllers.getOrNull(preferredIdx) ?: controllers.first()
+        val preferredIdx = MediaSessionRetentionPolicy.selectPreferredIndex(eligible.map { it.second.first })
+        val (active, pair) = eligible.getOrNull(preferredIdx) ?: eligible.first()
         if (trackedController?.sessionToken != active.sessionToken) {
             trackedController?.let { runCatching { it.unregisterCallback(sessionCallback) } }
             trackedController = active
             runCatching { active.registerCallback(sessionCallback) }
         }
-        publishFromController(active)
+        applyRetentionTransition(pair.first, pair.second)
         return active
     }
 

@@ -21,6 +21,7 @@ import de.faserf.designsystem.media.classifyMediaControlKind
 import de.faserf.designsystem.media.friendlyAppLabel
 import de.faserf.hamqtt.CrossDeviceSynergyBus
 import de.faserf.hamqtt.LauncherNotificationListenerService
+import de.faserf.hamqtt.MediaSessionExclusionPolicy
 import de.faserf.hamqtt.PeerDeviceState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -109,6 +110,7 @@ object RemoteMediaSessionRepository {
             val peerPlaying = resolveEffectivePlaying(peer.deviceId, peer.mediaState.trim().equals("playing", ignoreCase = true), nowMs)
             if (!LiveActivityFreshnessPolicy.isFreshRemoteSession(peerPlaying, peer.mediaState, peer.updatedAtMs, nowMs)) continue
             if (peer.mediaTitle.isBlank()) continue
+            if (MediaSessionExclusionPolicy.shouldExclude(peer.mediaPackage, peer.mediaTitle, peer.mediaArtist)) continue
             seenRemoteIds.add(peer.deviceId)
             val isDesktop = peer.role.equals("desktop", ignoreCase = true) || peer.role.equals("pc", ignoreCase = true)
             val cleanDeviceName = LiveActivityFreshnessPolicy.sanitizeDeviceName(peer.deviceName, if (isDesktop) "PC" else "TV")
@@ -148,6 +150,8 @@ object RemoteMediaSessionRepository {
         }
         for (la in liveActivities) {
             if (!la.active || la.deviceId in seenRemoteIds || la.title.isBlank()) continue
+            val appPkg = la.appId.ifBlank { la.payload?.virtualAppId.orEmpty() }
+            if (MediaSessionExclusionPolicy.shouldExclude(appPkg, la.title, la.subtitle)) continue
             if (isSelfCandidate(la.deviceId, la.deviceName, localDeviceId, localDeviceName, localModel)) continue
             val isGenericOrPhone = la.deviceType == "phone" || la.deviceType.isBlank() ||
                 la.deviceName.isBlank() || la.deviceName.equals("Device", ignoreCase = true)
@@ -173,7 +177,6 @@ object RemoteMediaSessionRepository {
             val nameTok = normToken(cleanDeviceName)
             if (nameTok.isNotEmpty() && nameTok in seenRemoteNames) continue
             nameTok.takeIf { it.isNotEmpty() }?.let(seenRemoteNames::add)
-            val appPkg = la.appId.ifBlank { la.payload?.virtualAppId.orEmpty() }
             val appLabel = LiveActivityFreshnessPolicy.sanitizeAppLabel(
                 la.appLabel.ifBlank { friendlyAppLabel(appPkg, "") },
                 cleanDeviceName,

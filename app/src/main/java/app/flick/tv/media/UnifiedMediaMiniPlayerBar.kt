@@ -34,6 +34,7 @@ import de.faserf.designsystem.media.resolveNowPlayingEnvelope
 import de.faserf.hamqtt.ActiveMediaSnapshot
 import de.faserf.hamqtt.CrossDeviceSynergyBus
 import de.faserf.hamqtt.LauncherNotificationListenerService
+import de.faserf.hamqtt.MediaSessionExclusionPolicy
 import de.faserf.mediahub.controller.NativePlayerUiState
 import de.faserf.videohub.VideoHubUiState
 
@@ -141,7 +142,13 @@ internal fun buildUnifiedNowPlayingEnvelope(
         )
     }
     val cinemaEnv = cinema.toEnvelope()
-    val systemEnv = if (systemMedia.isActive) {
+    val systemExcluded = MediaSessionExclusionPolicy.shouldExclude(
+        packageName = systemMedia.packageName,
+        title = systemMedia.title,
+        artist = systemMedia.artist,
+        album = systemMedia.album,
+    )
+    val systemEnv = if (systemMedia.isActive && !systemExcluded) {
         val sysKind = classifyMediaControlKind(
             packageName = systemMedia.packageName,
             source = NowPlayingSource.SYSTEM_MEDIA,

@@ -248,4 +248,42 @@ class RemoteMediaSessionAndHandoffBridgerTest {
         assertEquals(1.25f, ev.speed!!, 0.001f)
         assertEquals(1, ev.volumeStep)
     }
+
+    @Test
+    fun excludesWhatsAppAndTelegramVoiceMessagesFromRemotePeersAndLiveActivities() {
+        val now = 10_000L
+        val waPeer = PeerDeviceState(
+            deviceId = "phone-2",
+            deviceName = "Tablet",
+            role = "phone",
+            inputFocused = false,
+            inputHint = "",
+            mediaState = "playing",
+            mediaTitle = "Voice message",
+            mediaArtist = "Max",
+            mediaPackage = "com.whatsapp",
+            isMusic = false,
+            updatedAtMs = now,
+        )
+        val tgLa = LiveActivityRecord(
+            deviceId = "tv-2",
+            deviceName = "Guest TV",
+            deviceType = "tv",
+            appId = "org.telegram.messenger",
+            title = "Max Mustermann",
+            subtitle = "Heute um 14:23",
+            isPlaying = true,
+            active = true,
+            updatedAtMs = now,
+        )
+        val targets = RemoteMediaSessionRepository.buildAllTargets(
+            localRaw = NowPlayingEnvelope.Empty,
+            remotePeers = mapOf("phone-2" to waPeer),
+            liveActivities = listOf(tgLa),
+            localDeviceId = "pixel-10",
+            localDeviceName = "Pixel",
+            nowMs = now,
+        )
+        assertTrue(targets.isEmpty())
+    }
 }

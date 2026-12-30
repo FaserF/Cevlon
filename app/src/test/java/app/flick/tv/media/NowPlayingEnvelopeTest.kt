@@ -106,4 +106,51 @@ class NowPlayingEnvelopeTest {
         assertTrue(env.canSkipNext)
         assertEquals("com.spotify.tv.android|midnight city|m83", env.sessionFingerprint)
     }
+
+    @Test
+    fun `excludes whatsapp and telegram voice messages from system media envelope`() {
+        val waEnv = buildUnifiedNowPlayingEnvelope(
+            musicUi = NativePlayerUiState(),
+            videoUi = VideoHubUiState(),
+            cinema = CinemaPlaybackSnapshot(),
+            systemMedia = ActiveMediaSnapshot(
+                state = "playing",
+                title = "Voice message",
+                artist = "Max Mustermann",
+                packageName = "com.whatsapp",
+            ),
+        )
+        assertFalse(waEnv.isActive)
+        assertEquals(NowPlayingSource.NONE, waEnv.source)
+
+        val tgVoiceEnv = buildUnifiedNowPlayingEnvelope(
+            musicUi = NativePlayerUiState(),
+            videoUi = VideoHubUiState(),
+            cinema = CinemaPlaybackSnapshot(),
+            systemMedia = ActiveMediaSnapshot(
+                state = "playing",
+                title = "Max Mustermann",
+                artist = "Heute um 14:23",
+                packageName = "org.telegram.messenger",
+            ),
+        )
+        assertFalse(tgVoiceEnv.isActive)
+        assertEquals(NowPlayingSource.NONE, tgVoiceEnv.source)
+
+        val tgMusicEnv = buildUnifiedNowPlayingEnvelope(
+            musicUi = NativePlayerUiState(),
+            videoUi = VideoHubUiState(),
+            cinema = CinemaPlaybackSnapshot(),
+            systemMedia = ActiveMediaSnapshot(
+                state = "playing",
+                title = "Midnight City",
+                artist = "M83",
+                album = "Hurry Up, We're Dreaming",
+                packageName = "org.telegram.messenger",
+            ),
+        )
+        assertTrue(tgMusicEnv.isActive)
+        assertEquals(NowPlayingSource.SYSTEM_MEDIA, tgMusicEnv.source)
+        assertEquals("Midnight City", tgMusicEnv.title)
+    }
 }
