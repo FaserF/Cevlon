@@ -399,13 +399,13 @@ internal fun buildLauncherDrawerSearchGroups(
                 ),
                 SettingsEntry.SingleChoice(
                     id = "phone_work_profile_mode", title = "Work Profile Mode",
-                    summary = "Separate Work tab (Business) or unified App Drawer with '2' badge (Duplicate Apps, e.g. Island)",
+                    summary = "Separate Work tab (Business) or unified App Drawer with stacked clone badge (Duplicate Apps, e.g. Island)",
                     iconKey = "apps", iconTint = SettingsTone.TEAL,
                     selectedId = cfg.workProfileMode.name, visibleOn = phoneOnly,
                     keywords = listOf("work", "business", "arbeit", "island", "duplicate", "duplikat", "clone", "profile", "drawer"),
                     options = listOf(
                         SettingsChoiceOption(PhoneWorkProfileMode.BUSINESS.name, "Business", "Separate Work tab, pause toggle & briefcase badge"),
-                        SettingsChoiceOption(PhoneWorkProfileMode.DUPLICATE.name, "Duplicate Apps", "Unified drawer & search with '2' badge on cloned apps"),
+                        SettingsChoiceOption(PhoneWorkProfileMode.DUPLICATE.name, "Duplicate Apps", "Unified drawer & search with stacked clone badge on cloned apps"),
                     ),
                     onSelect = { id -> store.setWorkProfileModeExplicit(if (id == PhoneWorkProfileMode.DUPLICATE.name) PhoneWorkProfileMode.DUPLICATE else PhoneWorkProfileMode.BUSINESS) },
                 ),
