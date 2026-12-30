@@ -215,13 +215,13 @@ internal fun AllAppsDrawer(
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
-                        "Long-press OK on any tile to pin, move, inspect, or uninstall.",
+                        stringResource(R.string.all_apps_hint_long_press),
                         style = MaterialTheme.typography.bodySmall,
                         color = FlickColors.Secondary,
                     )
                 }
                 Text(
-                    "${filteredApps.size} apps",
+                    stringResource(R.string.all_apps_count, filteredApps.size),
                     style = MaterialTheme.typography.labelMedium,
                     color = FaserfDarkColors.Info,
                 )
@@ -260,10 +260,11 @@ internal fun AllAppsDrawer(
                         ),
                         scale = ClickableSurfaceDefaults.scale(focusedScale = 1.0f),
                     ) {
-                        val chipLabel = if (f == AllAppsFilter.Virtual) {
-                            stringResource(R.string.all_apps_filter_integrated)
-                        } else {
-                            f.label
+                        val chipLabel = when (f) {
+                            AllAppsFilter.All -> stringResource(R.string.all_apps_filter_all)
+                            AllAppsFilter.Pinned -> stringResource(R.string.all_apps_filter_pinned)
+                            AllAppsFilter.Virtual -> stringResource(R.string.all_apps_filter_integrated)
+                            AllAppsFilter.Other -> stringResource(R.string.all_apps_filter_other)
                         }
                         Text(
                             "$chipLabel ($count)",
@@ -280,7 +281,7 @@ internal fun AllAppsDrawer(
                     de.faserf.designsystem.glass.SkeletonAppGrid(columns = 5, rows = 2, itemSize = 72.dp)
                 } else {
                     Text(
-                        "No apps match this filter",
+                        stringResource(R.string.all_apps_empty_filter),
                         style = MaterialTheme.typography.bodyMedium,
                         color = FlickColors.Secondary,
                     )
@@ -296,9 +297,17 @@ internal fun AllAppsDrawer(
                         key = { idx -> sections[idx].id },
                     ) { sIdx ->
                         val section = sections[sIdx]
+                        val secTitle = when (section.id) {
+                            "favorites" -> stringResource(R.string.all_apps_section_favorites)
+                            "media" -> stringResource(R.string.all_apps_section_media)
+                            "integrated" -> stringResource(R.string.all_apps_filter_integrated)
+                            "games" -> stringResource(R.string.all_apps_section_games)
+                            "system" -> stringResource(R.string.all_apps_section_system)
+                            else -> section.title
+                        }
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                "${section.title} (${section.apps.size})",
+                                "$secTitle (${section.apps.size})",
                                 style = MaterialTheme.typography.titleMedium,
                                 color = FlickColors.Foreground,
                                 fontWeight = FontWeight.SemiBold,
@@ -445,7 +454,7 @@ private fun TvAllAppsTile(
                         .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.87f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(Icons.Default.PushPin, "Pinned", tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
+                    Icon(Icons.Default.PushPin, stringResource(R.string.all_apps_pinned_cd), tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(11.dp))
                 }
             }
         }

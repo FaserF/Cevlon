@@ -106,7 +106,7 @@ fun PhoneShellOverlays(
             onLaunchShortcut = { sc ->
                 val ok = PhoneShortcuts.launch(context, sc, view, target.anchor)
                 if (ok) onShortcutLaunched?.invoke()
-                else android.widget.Toast.makeText(context, "Could not open ${sc.shortLabel}", android.widget.Toast.LENGTH_SHORT).show()
+                else android.widget.Toast.makeText(context, context.getString(R.string.phone_shortcut_open_failed, sc.shortLabel), android.widget.Toast.LENGTH_SHORT).show()
             },
             onPinShortcut = { sc ->
                 workspaceStore.update {
@@ -122,7 +122,7 @@ fun PhoneShellOverlays(
                         userSerial = targetUs,
                     )
                 }
-                android.widget.Toast.makeText(context, "${sc.shortLabel} pinned to Home", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, context.getString(R.string.phone_item_pinned_home, sc.shortLabel), android.widget.Toast.LENGTH_SHORT).show()
             },
             onToggleHome = {
                 val removing = isHome
@@ -133,19 +133,19 @@ fun PhoneShellOverlays(
                     if (existing != null) PhoneWorkspaceOps.removeItem(st, existing.id)
                     else PhoneWorkspaceOps.addAppToHome(st, target.app.packageName, phoneCfg.gridColumns, phoneCfg.gridRows, currentWorkspacePage, targetUs)
                 }
-                val msg = if (removing) "${target.app.name} removed from Home" else "${target.app.name} pinned to Home"
+                val msg = context.getString(if (removing) R.string.phone_item_removed_home else R.string.phone_item_pinned_home, target.app.name)
                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             },
             onToggleDock = {
                 val unpinning = isDock
                 workspaceStore.update { PhoneWorkspaceOps.toggleDockPin(it, target.app.packageName, targetUs) }
-                val msg = if (unpinning) "${target.app.name} unpinned from Dock" else "${target.app.name} pinned to Dock"
+                val msg = context.getString(if (unpinning) R.string.phone_item_unpinned_dock else R.string.phone_item_pinned_dock, target.app.name)
                 android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
             },
             onOpenWidgetsForApp = { onOpenWidgetsForApp(target.app.packageName) },
             onHideApp = {
                 prefsStore.update { it.copy(hiddenPackages = it.hiddenPackages + target.app.packageName) }
-                android.widget.Toast.makeText(context, "${target.app.name} hidden", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, context.getString(R.string.phone_app_hidden, target.app.name), android.widget.Toast.LENGTH_SHORT).show()
             },
             onLockApp = {
                 prefsStore.update { it.copy(lockedPackages = it.lockedPackages + target.app.packageName) }
@@ -158,7 +158,7 @@ fun PhoneShellOverlays(
                         if (slot is PhoneDockItem.App && slot.packageName == target.app.packageName && slot.userSerial == targetUs) PhoneDockItem.Empty else slot
                     })
                 }
-                android.widget.Toast.makeText(context, "${target.app.name} locked", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(context, context.getString(R.string.phone_app_locked, target.app.name), android.widget.Toast.LENGTH_SHORT).show()
             },
             onAppInfo = { PixelPhoneDefaults.openAppInfo(context, target.app.packageName) },
             onUninstall = {
@@ -223,7 +223,7 @@ fun PhoneShellOverlays(
             onSetSwipeShortcut = if (homeTile != null) {
                 { sc ->
                     workspaceStore.update { st -> PhoneWorkspaceWidgetOps.setAppSwipeShortcut(st, homeTile.id, sc?.id) }
-                    val msg = if (sc != null) "Swipe up → ${sc.shortLabel}" else "Swipe-up shortcut cleared"
+                    val msg = if (sc != null) context.getString(R.string.phone_swipe_up_set, sc.shortLabel) else context.getString(R.string.phone_swipe_up_cleared)
                     android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
                 }
             } else null,

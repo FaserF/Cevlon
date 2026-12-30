@@ -92,4 +92,24 @@
     <string name="transit_dbf_transit">DBF Transit</string>
     <string name="transit_bahn_vorhersage">Bahn-Vorhersage</string>
     <string name="transit_maps">Maps</string>
+    <string name="all_apps_hint_long_press">Long-press OK on any tile to pin, move, inspect, or uninstall.</string>
+    <string name="all_apps_count">%1$d apps</string>
+    <string name="all_apps_filter_all">All</string>
+    <string name="all_apps_filter_pinned">Pinned on Home</string>
+    <string name="all_apps_filter_other">Not on Home</string>
+    <string name="all_apps_empty_filter">No apps match this filter</string>
+    <string name="all_apps_section_favorites">Favorites</string>
+    <string name="all_apps_section_media">Media &amp; Streaming</string>
+    <string name="all_apps_section_games">Games</string>
+    <string name="all_apps_section_system">Tools &amp; System</string>
+    <string name="all_apps_pinned_cd">Pinned</string>
+    <string name="phone_shortcut_open_failed">Could not open %1$s</string>
+    <string name="phone_item_pinned_home">%1$s pinned to Home</string>
+    <string name="phone_item_removed_home">%1$s removed from Home</string>
+    <string name="phone_item_pinned_dock">%1$s pinned to Dock</string>
+    <string name="phone_item_unpinned_dock">%1$s unpinned from Dock</string>
+    <string name="phone_app_hidden">%1$s hidden</string>
+    <string name="phone_app_locked">%1$s locked</string>
+    <string name="phone_swipe_up_set">Swipe up → %1$s</string>
+    <string name="phone_swipe_up_cleared">Swipe-up shortcut cleared</string>
 </resources>

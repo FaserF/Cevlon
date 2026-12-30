@@ -92,4 +92,24 @@
     <string name="transit_dbf_transit">DBF Transit</string>
     <string name="transit_bahn_vorhersage">Bahn-Vorhersage</string>
     <string name="transit_maps">Karten</string>
+    <string name="all_apps_hint_long_press">OK gedrückt halten, um eine Kachel anzupinnen, zu verschieben, zu prüfen oder zu deinstallieren.</string>
+    <string name="all_apps_count">%1$d Apps</string>
+    <string name="all_apps_filter_all">Alle</string>
+    <string name="all_apps_filter_pinned">Auf Startseite</string>
+    <string name="all_apps_filter_other">Nicht auf Startseite</string>
+    <string name="all_apps_empty_filter">Keine Apps passen zu diesem Filter</string>
+    <string name="all_apps_section_favorites">Favoriten</string>
+    <string name="all_apps_section_media">Medien &amp; Streaming</string>
+    <string name="all_apps_section_games">Spiele</string>
+    <string name="all_apps_section_system">Werkzeuge &amp; System</string>
+    <string name="all_apps_pinned_cd">Angepinnt</string>
+    <string name="phone_shortcut_open_failed">%1$s konnte nicht geöffnet werden</string>
+    <string name="phone_item_pinned_home">%1$s an Startseite angepinnt</string>
+    <string name="phone_item_removed_home">%1$s von Startseite entfernt</string>
+    <string name="phone_item_pinned_dock">%1$s ans Dock angepinnt</string>
+    <string name="phone_item_unpinned_dock">%1$s vom Dock gelöst</string>
+    <string name="phone_app_hidden">%1$s ausgeblendet</string>
+    <string name="phone_app_locked">%1$s gesperrt</string>
+    <string name="phone_swipe_up_set">Nach oben wischen → %1$s</string>
+    <string name="phone_swipe_up_cleared">Wisch-Verknüpfung entfernt</string>
 </resources>
