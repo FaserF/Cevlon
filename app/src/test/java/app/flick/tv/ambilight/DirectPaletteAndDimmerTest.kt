@@ -8,6 +8,7 @@ import de.faserf.ambilight.SpatialLampSpec
 import de.faserf.common.DirectAmbilightPalette
 import de.faserf.common.DirectPaletteBus
 import de.faserf.common.DynamicWallpaperSettings
+import de.faserf.common.TuningConfig
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.ecosystem.ha.HaLiveServiceActions
 import org.junit.After
@@ -83,5 +84,38 @@ class DirectPaletteAndDimmerTest {
         assertTrue("Expected mid ramp between 0.45 and 0.60, got $mid", mid in 0.45f..0.60f)
         assertEquals(0.05f, LauncherIdleDimmer.computeFactor(20 * 60_000L, dw, deepIdleDelaySec = 120), 0.001f)
         assertEquals(0.95f, LauncherIdleDimmer.scrimAlphaFor(0.05f, 20), 0.001f)
+    }
+
+    @Test
+    fun `resolveConfiguredLamps falls back to wholeEntityList and filters excluded lights`() {
+        val cfg = TuningConfig(
+            ambilightRoomProfile = "living_room",
+            ambilightLampsJson = "",
+            ambilightWholeEntities = "light.lamp_a,light.lamp_b,light.stehlampe_oben",
+            ambilightAdaptiveLightingSwitch = "switch.al_test",
+        )
+        val resolved = AmbilightDirectPaletteHandler.resolveConfiguredLamps(cfg)
+        assertEquals(listOf("light.lamp_a", "light.lamp_b"), resolved.map { it.entityId })
+        assertTrue(resolved.all { it.adaptiveLightingSwitch == "switch.al_test" })
+        assertTrue(resolved.all { it.zone == LampZone.AMBIENT })
+
+        val twoLamps = AmbilightDirectPaletteHandler.resolveConfiguredLamps(
+            cfg.copy(ambilightWholeEntities = "light.lamp_left,light.lamp_right"),
+        )
+        assertEquals(listOf(LampZone.LEFT, LampZone.RIGHT), twoLamps.map { it.zone })
+    }
+
+    @Test
+    fun `resolveConfiguredLamps prefers ambilightLampsJson over wholeEntityList`() {
+        val json = """[{"entity_id":"light.custom_lamp","label":"Custom","zone":"top","distance":"mid","min_brightness_pct":15,"max_brightness_pct":65}]"""
+        val cfg = TuningConfig(
+            ambilightRoomProfile = "custom",
+            ambilightLampsJson = json,
+            ambilightWholeEntities = "light.ignored_a,light.ignored_b",
+        )
+        val resolved = AmbilightDirectPaletteHandler.resolveConfiguredLamps(cfg)
+        assertEquals(listOf("light.custom_lamp"), resolved.map { it.entityId })
+        assertEquals(LampZone.TOP, resolved.first().zone)
+        assertEquals(LampDistance.MID, resolved.first().distance)
     }
 }

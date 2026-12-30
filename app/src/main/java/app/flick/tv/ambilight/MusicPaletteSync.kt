@@ -33,8 +33,7 @@ internal class MusicPaletteSync(private val haClient: HaLightClient) {
         if (prev != null && ColorMath.deltaE76(prev, calibrated) < cfg.ambilightDeltaE.coerceAtLeast(MIN_DELTA_E)) {
             return null
         }
-        val lamps = de.faserf.ambilight.RoomPresets.resolveLamps(cfg.ambilightRoomProfile, cfg.ambilightLampsJson)
-            .filter { it.enabled }
+        val lamps = AmbilightDirectPaletteHandler.resolveConfiguredLamps(cfg)
         val candidates = lamps.map { it.entityId }
             .ifEmpty { (cfg.wholeEntityList() + cfg.ambilightParentEntity).map { it.trim() }.filter { it.isNotBlank() } }
             .distinct()
