@@ -61,12 +61,14 @@ export function DeviceMeshConnectPanel({
   const [roomInput, setRoomInput] = useState("");
 
   useEffect(() => {
-    void fetchMeshFleetState().then((res) => {
-      setFleet(res);
-      const firstActive = res.devices.find((d) => d.online && isActiveMeshPlayback(d));
-      if (firstActive) setSelectedId((prev) => prev ?? firstActive.deviceId);
-    });
-  }, []);
+    void fetchMeshFleetState()
+      .then((res) => {
+        setFleet(res);
+        const firstActive = res.devices.find((d) => d.online && isActiveMeshPlayback(d));
+        if (firstActive) setSelectedId((prev) => prev ?? firstActive.deviceId);
+      })
+      .catch(() => onStatus?.("Failed to load fleet devices"));
+  }, [onStatus]);
 
   const ordered = [...fleet.devices].sort((a, b) => {
     const local = Number(Boolean(b.isLocal)) - Number(Boolean(a.isLocal));
@@ -106,6 +108,8 @@ export function DeviceMeshConnectPanel({
       }));
       setClipText("");
       onStatus?.("Clipboard pushed to fleet");
+    } else {
+      onStatus?.("Failed to push clipboard");
     }
   };
 
@@ -217,6 +221,7 @@ export function DeviceMeshConnectPanel({
             <input
               type="range"
               aria-label="Volume"
+              key={selected?.deviceId ?? "vol"}
               min={0}
               max={1}
               step={0.05}
@@ -233,6 +238,7 @@ export function DeviceMeshConnectPanel({
           <Clipboard className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Push text to fleet clipboard"
             value={clipText}
             onChange={(e) => setClipText(e.target.value)}
             placeholder="Push text to fleet clipboard..."
@@ -246,6 +252,7 @@ export function DeviceMeshConnectPanel({
           <Users className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
           <input
             type="text"
+            aria-label="Together room code"
             value={roomInput}
             onChange={(e) => setRoomInput(e.target.value)}
             placeholder="Together room code (blank = new)"

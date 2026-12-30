@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowDownToLine,
@@ -25,6 +25,7 @@ import {
   type UniversalHandoffPayload,
 } from "../../lib/handoffTypes";
 import { evaluateClipboardPrivacy } from "../../lib/useClipboardSync";
+import { useDialogA11y } from "../../lib/useDialogA11y";
 
 export function HandoffPickerModal({
   open,
@@ -77,14 +78,7 @@ export function HandoffPickerModal({
     [localDeviceId, targets],
   );
 
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  const dialogRef = useDialogA11y({ open: Boolean(open && payload), onClose });
 
   if (!open || !payload) return null;
 
@@ -204,6 +198,8 @@ export function HandoffPickerModal({
       className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-overlay p-4 backdrop-blur-md"
     >
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden overscroll-contain rounded-2xl border border-border bg-bg/95 shadow-2xl backdrop-blur-xl"
       >
