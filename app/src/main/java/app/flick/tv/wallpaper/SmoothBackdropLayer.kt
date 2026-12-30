@@ -184,8 +184,12 @@ fun SmoothBackdropLayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        if (driftEnabled && next != null) {
-                            val outShift = computeBackdropDriftFraction(1f - progress.value, -incomingDir, true)
+                        if (driftEnabled) {
+                            val outShift = if (next != null) {
+                                computeBackdropDriftFraction(1f - progress.value, -incomingDir, true)
+                            } else {
+                                0f
+                            }
                             scaleX = BACKDROP_SCALE_BASE
                             scaleY = BACKDROP_SCALE_BASE
                             translationX = outShift * size.width

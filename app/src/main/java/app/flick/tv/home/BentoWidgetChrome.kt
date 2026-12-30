@@ -267,8 +267,8 @@ internal fun WidgetSkeletonBody(accent: Color = M3ExpressiveTokens.AccentPrimary
         de.faserf.designsystem.glass.FaserfSkeleton(
             modifier = Modifier.fillMaxWidth(0.85f).height(11.dp),
             shape = RoundedCornerShape(6.dp),
-            baseColor = Color.White.copy(alpha = 0.12f),
-            highlightColor = Color.White.copy(alpha = 0.24f),
+            baseColor = M3Theme.colorScheme.surfaceContainerHigh,
+            highlightColor = M3Theme.colorScheme.surfaceContainerHighest,
         )
     }
 }

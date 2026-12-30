@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.settings
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -56,8 +59,10 @@ fun SpatialLampSettingsDialog(
         }
     }
 
+    BackHandler(onBack = onClose)
+
     Box(
-        modifier = Modifier.fillMaxSize().background(Color(0xD0020617)),
+        modifier = Modifier.fillMaxSize().background(Color(0xD0020617)).focusGroup(),
         contentAlignment = Alignment.Center,
     ) {
         Column(
@@ -79,40 +84,44 @@ fun SpatialLampSettingsDialog(
             }
 
             // Room preset & global toggles
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                listOf(
-                    "living_room" to stringResource(R.string.spatial_room_living),
-                    "bedroom" to stringResource(R.string.spatial_room_bedroom),
-                    "custom" to stringResource(R.string.spatial_room_custom),
-                ).forEach { (id, label) ->
-                    val active = tuning.ambilightRoomProfile.equals(id, ignoreCase = true)
-                    SpatialChip(label, active) {
-                        val preset = if (id == "custom") lamps else RoomPresets.forProfile(id)
-                        tuningStore.update {
-                            it.copy(
-                                ambilightRoomProfile = id,
-                                ambilightLampsJson = if (id == "custom") RoomPresets.encodeLamps(preset) else "",
-                                ambilightAdaptiveLightingSwitch = RoomPresets.defaultAdaptiveLightingSwitch(id),
-                            )
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                item(key = "presets") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        listOf(
+                            "living_room" to stringResource(R.string.spatial_room_living),
+                            "bedroom" to stringResource(R.string.spatial_room_bedroom),
+                            "custom" to stringResource(R.string.spatial_room_custom),
+                        ).forEach { (id, label) ->
+                            val active = tuning.ambilightRoomProfile.equals(id, ignoreCase = true)
+                            SpatialChip(label, active) {
+                                val preset = if (id == "custom") lamps else RoomPresets.forProfile(id)
+                                tuningStore.update {
+                                    it.copy(
+                                        ambilightRoomProfile = id,
+                                        ambilightLampsJson = if (id == "custom") RoomPresets.encodeLamps(preset) else "",
+                                        ambilightAdaptiveLightingSwitch = RoomPresets.defaultAdaptiveLightingSwitch(id),
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        SpatialChip(
+                            stringResource(R.string.spatial_dynamic_state, stringResource(if (tuning.ambilightDynamicBrightness) R.string.spatial_on else R.string.spatial_off)),
+                            tuning.ambilightDynamicBrightness,
+                        ) {
+                            tuningStore.update { it.copy(ambilightDynamicBrightness = !it.ambilightDynamicBrightness) }
+                        }
+                        SpatialChip(
+                            stringResource(R.string.spatial_auto_dark_state, stringResource(if (tuning.ambilightAutoTurnOnDark) R.string.spatial_on else R.string.spatial_off)),
+                            tuning.ambilightAutoTurnOnDark,
+                        ) {
+                            tuningStore.update { it.copy(ambilightAutoTurnOnDark = !it.ambilightAutoTurnOnDark) }
+                        }
+                        SpatialChip(stringResource(R.string.spatial_night_max, tuning.ambilightNightMaxBrightness), false) {
+                            val next = if (tuning.ambilightNightMaxBrightness >= 80) 30 else tuning.ambilightNightMaxBrightness + 5
+                            tuningStore.update { it.copy(ambilightNightMaxBrightness = next.coerceIn(15, 100)) }
                         }
                     }
-                }
-                Spacer(Modifier.width(8.dp))
-                SpatialChip(
-                    stringResource(R.string.spatial_dynamic_state, stringResource(if (tuning.ambilightDynamicBrightness) R.string.spatial_on else R.string.spatial_off)),
-                    tuning.ambilightDynamicBrightness,
-                ) {
-                    tuningStore.update { it.copy(ambilightDynamicBrightness = !it.ambilightDynamicBrightness) }
-                }
-                SpatialChip(
-                    stringResource(R.string.spatial_auto_dark_state, stringResource(if (tuning.ambilightAutoTurnOnDark) R.string.spatial_on else R.string.spatial_off)),
-                    tuning.ambilightAutoTurnOnDark,
-                ) {
-                    tuningStore.update { it.copy(ambilightAutoTurnOnDark = !it.ambilightAutoTurnOnDark) }
-                }
-                SpatialChip(stringResource(R.string.spatial_night_max, tuning.ambilightNightMaxBrightness), false) {
-                    val next = if (tuning.ambilightNightMaxBrightness >= 80) 30 else tuning.ambilightNightMaxBrightness + 5
-                    tuningStore.update { it.copy(ambilightNightMaxBrightness = next.coerceIn(15, 100)) }
                 }
             }
 

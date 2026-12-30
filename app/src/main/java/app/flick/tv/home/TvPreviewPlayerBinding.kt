@@ -156,6 +156,7 @@ fun TvPreviewPlayerBinding(
             .apply {
                 volume = 0f
                 repeatMode = Player.REPEAT_MODE_ONE
+                videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
             }
     }
 
@@ -230,13 +231,18 @@ fun TvPreviewPlayerBinding(
     AndroidView(
         factory = { ctx ->
             TextureView(ctx).apply {
+                tag = exoPlayer
                 exoPlayer.setVideoTextureView(this)
             }
         },
         update = { view ->
-            exoPlayer.setVideoTextureView(view)
+            if (view.tag !== exoPlayer) {
+                view.tag = exoPlayer
+                exoPlayer.setVideoTextureView(view)
+            }
         },
         onRelease = { view ->
+            view.tag = null
             exoPlayer.clearVideoTextureView(view)
         },
         modifier = modifier,

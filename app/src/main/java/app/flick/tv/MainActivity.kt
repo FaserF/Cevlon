@@ -170,7 +170,9 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        val isTvHdr = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this)
+        if (!isTvHdr) Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) runCatching { window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT }
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             UnifiedWallpaperStore.init(applicationContext)
             de.faserf.common.SeerrWallpaperEngine.attachCacheContext(applicationContext)
@@ -224,7 +226,8 @@ class MainActivity : FragmentActivity() {
     private fun configureWindowMode(isPhoneMode: Boolean) {
         val isTvHardware = BuildConfig.TV_ONLY || DeviceModeHelper.isTvHardware(this)
         Android18PlatformCompat.applyAdaptiveOrientation(this, isTvHardware = isTvHardware)
-        Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        if (isPhoneMode && !isTvHardware) Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) runCatching { window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT }
         LauncherAppFunctionsBridge.setLocusContext(this, if (isPhoneMode) "locus:phone_home" else "locus:tv_home")
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (isPhoneMode) {
@@ -291,13 +294,19 @@ class MainActivity : FragmentActivity() {
             setIntent(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME))
             val isPhone = runCatching { DeviceModeHelper.isPhoneMode(this, ecosystem.configStore.current.formFactorOverride) }.getOrDefault(false)
             if (isPhone) Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
-            if (ecosystem.overlay.value != EcosystemOverlay.None) ecosystem.closeOverlay()
+            if (ecosystem.overlay.value != EcosystemOverlay.None) {
+                val keepForAutoGrant = de.faserf.hamqtt.AutoGrantSessionGuard.isProtected() &&
+                    ecosystem.overlay.value.let {
+                        it is EcosystemOverlay.AppUpdated || it is EcosystemOverlay.SetupWizard
+                    }
+                if (!keepForAutoGrant) ecosystem.closeOverlay()
+            }
             TvRemoteSessionCoordinator.closeFloatingRemote()
             ecosystem.universalHandoff.dismissPicker()
             runtime.notifications.closeLauncherCamera()
             if (isPhone) {
                 homeShortcutVersion.value += 1
-            } else if (shouldResetTvHomeOnNewIntent(isActivityStarted = isActivityStarted, isPhone = false)) {
+            } else if (!de.faserf.hamqtt.AutoGrantSessionGuard.isProtected()) {
                 homeShortcutVersion.value += 1
                 model.requestHome()
             }

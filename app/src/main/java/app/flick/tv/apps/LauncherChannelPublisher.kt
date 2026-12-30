@@ -63,7 +63,7 @@ object LauncherChannelPublisher {
     private val CHANNEL_URI = Uri.parse("content://android.media.tv/channel")
     private val PREVIEW_URI = Uri.parse("content://android.media.tv/preview_program")
 
-    suspend fun sync(context: Context, cards: List<SmartFeedCard>) = syncChannel(context, ID_SMART_FEED, "Smart Home Feed") { channelId ->
+    suspend fun sync(context: Context, cards: List<SmartFeedCard>) = syncChannel(context, ID_SMART_FEED, "Cevlon · Smart Feed") { channelId ->
         cards.take(12).mapIndexed { idx, card ->
             val launch = buildIntent(context, resolveSmartFeedDeepLink(card.actionType)) {
                 putExtra("smart_feed_id", card.id)
@@ -80,7 +80,7 @@ object LauncherChannelPublisher {
     }
 
     suspend fun syncContinueWatching(context: Context, items: List<ContinueItem>) =
-        syncChannel(context, ID_CONTINUE_WATCHING, "Continue Watching") { channelId ->
+        syncChannel(context, ID_CONTINUE_WATCHING, "Cevlon · Continue Watching") { channelId ->
             items.filter { it.intentUri.startsWith("faserf-app://") }.take(16).mapIndexed { idx, item ->
                 val providerId = "cw_${item.sourceKind}_${item.id}"
                 val launch = buildIntent(context, item.intentUri)
@@ -104,7 +104,7 @@ object LauncherChannelPublisher {
         context: Context,
         items: List<JellyfinRecItem>,
         clientPackage: String,
-    ) = syncChannel(context, ID_JELLYFIN_RECS, "For You · Jellyfin") { channelId ->
+    ) = syncChannel(context, ID_JELLYFIN_RECS, "Cevlon · Jellyfin") { channelId ->
         items.take(16).mapIndexed { idx, item ->
             val providerId = "jf_${item.id}"
             val launch = buildIntent(context, "faserf-app://cinema/play?id=${Uri.encode(item.id)}") {
@@ -130,7 +130,7 @@ object LauncherChannelPublisher {
     }
 
     suspend fun syncSeerrTrending(context: Context, items: List<SeerrDiscoverItem>) =
-        syncChannel(context, ID_SEERR_TRENDING, "Trending · Seerr") { channelId ->
+        syncChannel(context, ID_SEERR_TRENDING, "Cevlon · Seerr") { channelId ->
             items.take(16).mapIndexed { idx, item ->
                 val providerId = "seerr_${item.mediaType}_${item.id}"
                 val launch = buildIntent(context, "faserf-app://cinema") {
@@ -165,7 +165,7 @@ object LauncherChannelPublisher {
         }
 
     suspend fun syncMusic(context: Context, tracks: List<PlaybackTrack>) =
-        syncChannel(context, ID_MUSIC, "Music") { channelId ->
+        syncChannel(context, ID_MUSIC, "Cevlon · Music") { channelId ->
             tracks.take(16).mapIndexed { idx, track ->
                 val providerId = "mus_${track.source}_${track.id}"
                 val launch = buildIntent(context, "faserf-app://music?trackId=${Uri.encode(track.id)}")
@@ -226,7 +226,15 @@ object LauncherChannelPublisher {
 
     private fun ensureChannel(context: Context, internalId: String, displayName: String): Long? {
         val existing = findChannelIdByInternal(context, internalId)
-        if (existing != null && existing > 0L) return existing
+        if (existing != null && existing > 0L) {
+            runCatching {
+                val cv = ContentValues().apply { put("display_name", displayName) }
+                context.contentResolver.update(ContentUris.withAppendedId(CHANNEL_URI, existing), cv, null, null)
+            }.onFailure { err ->
+                FaserfLogger.d("TvChannel", "Channel rename skipped for id=$existing: ${err.message}")
+            }
+            return existing
+        }
         val cv = ContentValues().apply {
             put("package_name", context.packageName)
             put("type", "TYPE_PREVIEW")

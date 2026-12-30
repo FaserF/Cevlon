@@ -53,6 +53,7 @@ internal fun TvSubTabContent(
     onMusicAiMoodChange: (String) -> Unit,
     onBindWidgetsFocus: (() -> Unit) -> Unit,
     onMessage: (String) -> Unit,
+    onMoveToHeader: (() -> Unit)? = null,
 ) {
     Box(Modifier.fillMaxSize()) {
         val subTabTopInset = SUB_TAB_TOP_INSET_DP.dp
@@ -115,7 +116,7 @@ internal fun TvSubTabContent(
                 onBackHome = { onSelectTab(LauncherTab.ForYou) },
                 topContentInset = subTabTopInset,
                 haLiveRepo = ecosystem.haLiveRepo,
-                onMoveToHeader = { onSelectTab(LauncherTab.HomeAssistant) },
+                onMoveToHeader = onMoveToHeader ?: { onSelectTab(LauncherTab.HomeAssistant) },
             )
             LauncherTab.Hermes -> HermesAgentScreen(
                 configStore = ecosystem.configStore,

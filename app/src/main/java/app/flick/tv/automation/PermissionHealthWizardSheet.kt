@@ -31,8 +31,11 @@ fun PermissionHealthWizardContent(
         BuildConfig.TV_ONLY || !DeviceModeHelper.isPhoneMode(context, EcosystemConfigStore.get(context).current.formFactorOverride)
     }
     var busy by remember { mutableStateOf(false) }
+    var autoGrantError by remember { mutableStateOf(false) }
     var statusMsg by remember { mutableStateOf("") }
+    val isDe = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language.equals("de", ignoreCase = true)
     var snapshot by remember(isTv) { mutableStateOf(inspectLauncherPermissions(context, isTv)) }
+    val autoGrantAvailability = rememberAutoGrantAvailability(snapshot, isTv)
     val requestGrant = rememberLauncherPermissionRequester(
         onStatusMessage = { statusMsg = it },
     ) {
@@ -43,6 +46,8 @@ fun PermissionHealthWizardContent(
         onBusyChange = { busy = it },
         onStatusMessage = { statusMsg = it },
         onSnapshotUpdated = { snapshot = it },
+        snapshot = snapshot,
+        onErrorChange = { autoGrantError = it },
     )
 
     ShizukuBinderRefreshEffect {
@@ -66,9 +71,12 @@ fun PermissionHealthWizardContent(
         onGrant = requestGrant,
         onRefresh = { snapshot = inspectLauncherPermissions(context, isTv) },
         onAutoGrantAll = {
-            if (!busy) runAutoGrant()
+            if (!busy && autoGrantAvailability.enabled) runAutoGrant()
         },
         autoGrantBusy = busy,
+        autoGrantEnabled = autoGrantAvailability.enabled,
+        autoGrantDisabledReason = if (isDe) autoGrantAvailability.disabledReasonDe else autoGrantAvailability.disabledReasonEn,
+        autoGrantError = autoGrantError,
         statusMessage = statusMsg,
         accessibilityComponent = launcherAccessibilityComponent(context),
         notificationListenerComponent = launcherNotificationListenerComponent(context),

@@ -261,6 +261,14 @@ internal fun buildRemoteAndMediaSections(
                         checked = context.getSharedPreferences("faserf_tv_dream_prefs", android.content.Context.MODE_PRIVATE).getBoolean("screensaver_show_calendar", true),
                         onCheckedChange = { v -> context.getSharedPreferences("faserf_tv_dream_prefs", android.content.Context.MODE_PRIVATE).edit().putBoolean("screensaver_show_calendar", v).apply() },
                     ),
+                    SettingsEntry.TextInput(
+                        id = "allowed_calendars_csv",
+                        title = "Allowed Calendars (CSV)",
+                        summary = "Restrict events across devices to specific calendars or primary account email",
+                        value = de.faserf.common.EcosystemConfigStore.get(context).current.allowedCalendarsCsv,
+                        placeholder = "primary@example.com, calendar.home",
+                        onSave = { v -> de.faserf.common.EcosystemConfigStore.get(context).update { it.copy(allowedCalendarsCsv = v.trim()) } },
+                    ),
                     SettingsEntry.Toggle(
                         id = "screensaver_show_all_day",
                         title = "Screensaver: All-Day Events",

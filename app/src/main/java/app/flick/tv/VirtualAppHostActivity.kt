@@ -54,7 +54,11 @@ class VirtualAppHostActivity : FragmentActivity() {
             navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
-        Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        if (!BuildConfig.TV_ONLY && !DeviceModeHelper.isTvHardware(this)) {
+            Android18PlatformCompat.enableUltraHdrIfSupported(window)
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            runCatching { window.colorMode = android.content.pm.ActivityInfo.COLOR_MODE_DEFAULT }
+        }
         systemBackObserver = Android18PlatformCompat.registerSystemBackObserver(this) {
             FaserfLogger.d("VirtualAppHost", "System Back-to-Home observed for $currentSurfaceId")
         }
@@ -203,7 +207,9 @@ class VirtualAppHostActivity : FragmentActivity() {
         launchNonce += 1
         LauncherAppFunctionsBridge.setLocusContext(this, "locus:vapp_$canonicalId")
         VirtualAppNotificationRegistry.clearBadge(canonicalId)
-        Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+        if (!BuildConfig.TV_ONLY && !DeviceModeHelper.isTvHardware(this)) {
+            Android18PlatformCompat.requestHighRefreshSpringBurst(window?.decorView, targetFps = 120f)
+        }
         applyTaskDescription(surfaceId)
     }
 

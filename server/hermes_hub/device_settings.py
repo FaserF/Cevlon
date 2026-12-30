@@ -146,6 +146,11 @@ async def api_get_device_settings(request: web.Request) -> web.Response:
                                 "options": ["balanced", "powerSaver", "performance"],
                                 "default": "balanced",
                             },
+                            {
+                                "key": "allowed_calendars_csv",
+                                "type": "string",
+                                "default": "",
+                            },
                         ],
                     }
                 ]
@@ -237,3 +242,23 @@ async def api_ack_device_reported(request: web.Request) -> web.Response:
         origin_device_id=device_id,
     )
     return web.json_response({"ok": True, "shadow": cur})
+
+
+def resolve_global_calendar_allowlist() -> str:
+    """Return the first configured `allowed_calendars_csv` from device shadows (desired > reported)."""
+    shadows = _load_shadows()
+    for state in shadows.values():
+        if not isinstance(state, dict):
+            continue
+        desired = state.get("desired") if isinstance(state.get("desired"), dict) else {}
+        val = str(desired.get("allowed_calendars_csv") or "").strip()
+        if val:
+            return val
+    for state in shadows.values():
+        if not isinstance(state, dict):
+            continue
+        reported = state.get("reported") if isinstance(state.get("reported"), dict) else {}
+        val = str(reported.get("allowed_calendars_csv") or "").strip()
+        if val:
+            return val
+    return ""

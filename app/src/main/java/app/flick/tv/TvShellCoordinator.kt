@@ -418,6 +418,7 @@ internal fun TvShellCoordinator(
                 onMusicAiMoodChange = onMusicAiMoodChange,
                 onBindWidgetsFocus = { focusTabAction = it },
                 onMessage = onMessage,
+                onMoveToHeader = { markUserActivity(); headerFocusTrigger++ },
             )
         }
 

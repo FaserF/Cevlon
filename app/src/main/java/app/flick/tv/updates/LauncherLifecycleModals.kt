@@ -25,6 +25,7 @@ import app.flick.tv.automation.ShizukuBinderRefreshEffect
 import app.flick.tv.automation.inspectLauncherPermissions
 import app.flick.tv.automation.launcherAccessibilityComponent
 import app.flick.tv.automation.launcherNotificationListenerComponent
+import app.flick.tv.automation.rememberAutoGrantAvailability
 import app.flick.tv.automation.rememberAutoGrantLauncher
 import app.flick.tv.automation.rememberLauncherPermissionRequester
 import de.faserf.automation.PermissionDeltaAnalyzer
@@ -159,7 +160,10 @@ internal fun AppUpdatedOverlayContent(
     var changelogEntries by remember { mutableStateOf<List<ChangelogEntry>>(emptyList()) }
     var fallbackSummary by remember { mutableStateOf(UpdateSilentInstallHelper.readBundledFallbackSummary(context)) }
     var autoGrantBusy by remember { mutableStateOf(false) }
+    var autoGrantError by remember { mutableStateOf(false) }
     var autoGrantStatus by remember { mutableStateOf("") }
+    val isDe = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language.equals("de", ignoreCase = true)
+    val autoGrantAvailability = rememberAutoGrantAvailability(snapshot, isTv)
     val requestGrant = rememberLauncherPermissionRequester(
         onStatusMessage = { autoGrantStatus = it },
     ) {
@@ -170,6 +174,8 @@ internal fun AppUpdatedOverlayContent(
         onBusyChange = { autoGrantBusy = it },
         onStatusMessage = { autoGrantStatus = it },
         onSnapshotUpdated = { snapshot = it },
+        snapshot = snapshot,
+        onErrorChange = { autoGrantError = it },
     )
 
     ShizukuBinderRefreshEffect {
@@ -211,9 +217,12 @@ internal fun AppUpdatedOverlayContent(
         isTv = isTv,
         onGrantPermission = requestGrant,
         onAutoGrantAll = {
-            if (!autoGrantBusy) runAutoGrant()
+            if (!autoGrantBusy && autoGrantAvailability.enabled) runAutoGrant()
         },
         autoGrantBusy = autoGrantBusy,
+        autoGrantEnabled = autoGrantAvailability.enabled,
+        autoGrantDisabledReason = if (isDe) autoGrantAvailability.disabledReasonDe else autoGrantAvailability.disabledReasonEn,
+        autoGrantError = autoGrantError,
         autoGrantStatus = autoGrantStatus,
         onMoreDetails = onMoreDetails,
         onDismiss = onDismiss,

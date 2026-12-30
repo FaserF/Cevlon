@@ -178,17 +178,19 @@ class AppStorePlugin(
 
     override suspend fun homeShelves(): List<PluginShelf> {
         if (!isEnabled()) return emptyList()
-        val items = standard.featured(limit = 12).map { app ->
-            PluginShelfItem(
-                id = app.id,
-                title = app.title,
-                subtitle = app.summary.ifBlank { app.developer },
-                imageUrl = app.bannerUrl ?: app.iconUrl,
-                deepLink = "faserf-app://store/app?id=${app.id}",
-                badge = if (app.isInstalled) "Installed" else app.backend.displayName,
-                metadata = mapOf("backend" to app.backend.wireName),
-            )
-        }
+        val items = standard.featuredUninstalled(limit = 12)
+            .filterNot { it.isInstalled }
+            .map { app ->
+                PluginShelfItem(
+                    id = app.id,
+                    title = app.title,
+                    subtitle = app.summary.ifBlank { app.developer },
+                    imageUrl = app.bannerUrl ?: app.iconUrl,
+                    deepLink = "faserf-app://store/app?id=${app.id}",
+                    badge = app.backend.displayName,
+                    metadata = mapOf("backend" to app.backend.wireName),
+                )
+            }
         return if (items.isEmpty()) emptyList() else listOf(
             PluginShelf(id = "app_store_featured", title = "Featured Apps", items = items),
         )

@@ -75,6 +75,7 @@ class LauncherViewModel(
     private val catalogueActive = MutableStateFlow(false)
     private var loadedCatalogueRevision = -1L
     private var continueRead: Job? = null
+    private var continueInitialLoadDone = false
     private var active = true
 
     init {
@@ -237,7 +238,7 @@ class LauncherViewModel(
         }
         if (!active) return
         val profileId = settings.activeProfileId
-        if (allContinue.isEmpty()) mutable.update { it.copy(continueLoading = true) }
+        if (!continueInitialLoadDone && allContinue.isEmpty()) mutable.update { it.copy(continueLoading = true) }
         continueRead = delegates.task {
             try {
                 val items = catalogue.continueItems()
@@ -250,6 +251,7 @@ class LauncherViewModel(
                     }
                 }
             } finally {
+                continueInitialLoadDone = true
                 mutable.update { if (it.continueLoading) it.copy(continueLoading = false) else it }
             }
         }

@@ -72,6 +72,8 @@ fun TvFocusSurface(
     shape: Shape = RoundedCornerShape(TvLayout.CardRadius),
     interactionSource: MutableInteractionSource? = null,
     containerColor: Color = FlickColors.Surface,
+    focusedContainerColor: Color = FlickColors.FocusBackground,
+    focusedContentColor: Color = FlickColors.FocusForeground,
     focusedScale: Float = 1.06f,
     focusedBorderColor: Color = FlickColors.FocusBackground,
     focusedBorderWidth: Dp = 2.dp,
@@ -84,8 +86,8 @@ fun TvFocusSurface(
     val motionMode = rememberEffectiveMotionMode()
     var isFocused by remember { mutableStateOf(false) }
     val isPressed by interactions.collectIsPressedAsState()
-    val bgColor = if (isFocused) FlickColors.FocusBackground else containerColor
-    val contentColor = if (isFocused) FlickColors.FocusForeground else FlickColors.Foreground
+    val bgColor = if (isFocused) focusedContainerColor else containerColor
+    val contentColor = if (isFocused) focusedContentColor else FlickColors.Foreground
     val targetScale = when {
         !isFocused -> 1f
         isPressed && FaserfMotionMode.allowsFunctionalFeedback(motionMode) -> focusedScale * 0.96f
@@ -101,21 +103,16 @@ fun TvFocusSurface(
         label = "tv_focus_scale",
     )
 
+    // Keep one stable modifier chain so RenderNodes are never torn down/reallocated on focus flips.
     val focusMod = modifier
-        .let { m ->
-            if (isFocused) {
-                m.zIndex(10f)
-                    .graphicsLayer {
-                        scaleX = animScale
-                        scaleY = animScale
-                    }
-                    .clip(shape)
-                    .background(bgColor)
-                    .border(focusedBorderWidth, focusedBorderColor, shape)
-            } else {
-                m.clip(shape).background(bgColor)
-            }
+        .zIndex(if (isFocused) 10f else 0f)
+        .graphicsLayer {
+            scaleX = animScale
+            scaleY = animScale
         }
+        .clip(shape)
+        .background(bgColor)
+        .then(if (isFocused) Modifier.border(focusedBorderWidth, focusedBorderColor, shape) else Modifier)
         .onFocusChanged { fs ->
             val f = fs.isFocused
             if (isFocused != f) isFocused = f

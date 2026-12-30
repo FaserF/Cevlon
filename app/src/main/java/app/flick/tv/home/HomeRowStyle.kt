@@ -77,16 +77,16 @@ internal fun Modifier.fadeBehindHeader(
     headerBottomPx: Int,
     baseAlpha: Float,
     isActiveRow: Boolean,
-): Modifier = graphicsLayer {
-    compositingStrategy = CompositingStrategy.ModulateAlpha
-    val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey }
-    val behindAlpha = if (info != null) {
-        computeBehindHeaderAlpha(info.offset, info.size, headerBottomPx, isActiveRow)
-    } else {
-        1f
-    }
-    alpha = when {
-        behindAlpha < 0.99f -> (baseAlpha * behindAlpha).coerceIn(0f, 1f)
-        else -> 1f
+): Modifier {
+    if (headerBottomPx <= 0 && baseAlpha >= 0.99f) return this
+    return graphicsLayer {
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+        val info = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == itemKey }
+        val behindAlpha = if (info != null) {
+            computeBehindHeaderAlpha(info.offset, info.size, headerBottomPx, isActiveRow)
+        } else {
+            1f
+        }
+        alpha = if (behindAlpha < 0.99f) (baseAlpha * behindAlpha).coerceIn(0f, 1f) else 1f
     }
 }

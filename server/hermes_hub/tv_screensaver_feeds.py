@@ -28,6 +28,35 @@ _AI_BRIEFING_TTL = 120.0
 _S6_CACHE: dict[str, Any] = {"ts": 0.0, "data": {}}
 _DWD_TTL = 60.0
 _S6_TTL = 30.0
+_DEFAULT_CALENDAR_EXCLUSIONS = ("workday", "feiertag", "sensor")
+
+
+def _normalize_calendar_slug(raw: str) -> str:
+    s = raw.strip().lower()
+    if s.startswith("calendar."):
+        s = s[len("calendar.") :]
+    return s.replace("@", "_").replace(".", "_").replace("-", "_").replace(" ", "_")
+
+
+def _resolve_calendar_allowlist_csv() -> str:
+    from .device_settings import resolve_global_calendar_allowlist
+
+    return env_or_overlay("CALENDAR_ALLOWLIST", "").strip() or resolve_global_calendar_allowlist()
+
+
+def _calendar_event_allowed(allowlist_csv: str, entity_id: str, friendly_name: str = "") -> bool:
+    candidates = [c.strip().lower() for c in (entity_id, friendly_name) if c and c.strip()]
+    if not candidates:
+        return False
+    allow = [t.strip().lower() for t in re.split(r"[,;\n]+", allowlist_csv) if t.strip()]
+    if allow:
+        for tok in allow:
+            tok_slug = _normalize_calendar_slug(tok)
+            for cand in candidates:
+                if cand == tok or _normalize_calendar_slug(cand) == tok_slug:
+                    return True
+        return False
+    return not any(ex in cand for ex in _DEFAULT_CALENDAR_EXCLUSIONS for cand in candidates)
 
 
 async def _fetch_dwd_weather() -> dict[str, Any]:
@@ -53,9 +82,10 @@ async def _fetch_dwd_weather() -> dict[str, Any]:
         f"warn_region={{{{ state_attr('{warn_sensor}', 'region_name') or '' }}}}|||"
         "cal_events={% set out = namespace(items=[]) %}"
         "{% for c in states.calendar %}"
-        "{% set eid = c.entity_id | lower %}"
-        "{% if 'workday' not in eid and 'feiertag' not in eid and c.attributes.get('message') %}"
-        "{% set out.items = out.items + [{'message': c.attributes.get('message', ''), "
+        "{% if c.attributes.get('message') %}"
+        "{% set out.items = out.items + [{'entity_id': c.entity_id, "
+        "'friendly_name': (c.attributes.get('friendly_name', '') | string), "
+        "'message': c.attributes.get('message', ''), "
         "'start': (c.attributes.get('start_time', '') | string), "
         "'end': (c.attributes.get('end_time', '') | string), "
         "'location': (c.attributes.get('location', '') | string), "
@@ -179,10 +209,17 @@ async def _fetch_dwd_weather() -> dict[str, Any]:
         try:
             parsed_cal = json.loads(raw_cal)
             if isinstance(parsed_cal, list):
+                allow_csv = _resolve_calendar_allowlist_csv()
                 calendar_events = [
                     {k: str(ev.get(k) or "").strip() for k in ("message", "start", "end", "location", "description")}
                     for ev in parsed_cal
-                    if isinstance(ev, dict) and str(ev.get("message") or "").strip()
+                    if isinstance(ev, dict)
+                    and str(ev.get("message") or "").strip()
+                    and _calendar_event_allowed(
+                        allow_csv,
+                        str(ev.get("entity_id") or ""),
+                        str(ev.get("friendly_name") or ""),
+                    )
                 ]
                 calendar_events.sort(key=lambda ev: ev.get("start") or "9999")
         except json.JSONDecodeError as exc:

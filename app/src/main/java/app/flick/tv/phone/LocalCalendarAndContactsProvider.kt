@@ -49,6 +49,25 @@ object LocalCalendarAndContactsProvider {
         horizonDays: Int = 7,
     ): List<CalendarEventItem> = withContext(Dispatchers.IO) {
         if (!hasCalendarPermission(context)) return@withContext emptyList()
+        val allowCsv = de.faserf.common.EcosystemConfigStore.get(context).current.allowedCalendarsCsv
+        val primaryCalendarIds = runCatching {
+            val map = HashMap<Long, Triple<String, String, Boolean>>()
+            context.contentResolver.query(
+                CalendarContract.Calendars.CONTENT_URI,
+                arrayOf(
+                    CalendarContract.Calendars._ID,
+                    CalendarContract.Calendars.ACCOUNT_NAME,
+                    CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Calendars.IS_PRIMARY,
+                ),
+                null, null, null,
+            )?.use { cc ->
+                while (cc.moveToNext()) {
+                    map[cc.getLong(0)] = Triple(cc.getString(1).orEmpty(), cc.getString(2).orEmpty(), cc.getInt(3) == 1)
+                }
+            }
+            map
+        }.getOrDefault(emptyMap())
         val endMs = nowMs + horizonDays * 86_400_000L
         val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
         ContentUris.appendId(builder, nowMs - 3_600_000L)
@@ -60,6 +79,7 @@ object LocalCalendarAndContactsProvider {
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.END,
             CalendarContract.Instances.ALL_DAY,
+            CalendarContract.Instances.CALENDAR_ID,
         )
         runCatching {
             val out = mutableListOf<CalendarEventItem>()
@@ -71,6 +91,14 @@ object LocalCalendarAndContactsProvider {
                 "${CalendarContract.Instances.BEGIN} ASC",
             )?.use { c ->
                 while (c.moveToNext() && out.size < 40) {
+                    val calId = c.getLong(6)
+                    val meta = primaryCalendarIds[calId]
+                    val allowed = de.faserf.common.CalendarAllowlistMatcher.matches(
+                        allowlistCsv = allowCsv,
+                        candidates = listOf(meta?.first.orEmpty(), meta?.second.orEmpty(), calId.toString()),
+                        isPrimaryAccountCalendar = meta?.third,
+                    )
+                    if (!allowed) continue
                     val title = c.getString(0).orEmpty().trim()
                     if (title.isBlank()) continue
                     val start = c.getLong(3)

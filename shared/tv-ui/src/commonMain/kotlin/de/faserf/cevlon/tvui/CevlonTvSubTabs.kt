@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
@@ -102,27 +104,51 @@ fun CevlonTvSubTabContent(
             }
         }
         TvLauncherTab.HOME -> {
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 180.dp),
-                contentPadding = PaddingValues(
-                    start = TvLayout.SafeHorizontal,
-                    end = TvLayout.SafeHorizontal,
-                    top = TvLayout.SubTabTopInset + 16.dp,
-                    bottom = 48.dp,
-                ),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                items(state.haEntities, key = { it.entityId }) { entity ->
-                    TvAppCard(
-                        title = "${entity.name}\n${entity.stateLabel}",
-                        icon = Icons.Default.Hub,
-                        tileWidth = 180.dp,
-                        accentColor = if (entity.isActive) Color(0xFF1E3A5F) else Color(0xFF141C2A),
-                        onClick = { onHaToggle(entity) },
+            val selectedCatState = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("all") }
+            val selectedCat = selectedCatState.value
+            val activeCount = state.haEntities.count { it.isActive }
+            val visibleEntities = androidx.compose.runtime.remember(state.haEntities, selectedCat) {
+                when (selectedCat) {
+                    "active" -> state.haEntities.filter { it.isActive }
+                    else -> state.haEntities
+                }
+            }
+            val tiles = androidx.compose.runtime.remember(visibleEntities) {
+                visibleEntities.map { ent ->
+                    val dom = ent.entityId.substringBefore('.', "switch")
+                    de.faserf.tvui.control.TvControlTileModel(
+                        id = ent.entityId,
+                        name = ent.name,
+                        domain = dom,
+                        stateLabel = ent.stateLabel,
+                        isOn = ent.isActive,
+                        iconKey = dom,
                     )
                 }
             }
+            val controlState = de.faserf.tvui.control.TvControlUiState(
+                title = "Control",
+                sourceLabel = "Home Assistant",
+                activeCount = activeCount,
+                categories = listOf(
+                    de.faserf.tvui.control.TvControlCategory("all", "All", "apps", state.haEntities.size, isSpecial = true),
+                    de.faserf.tvui.control.TvControlCategory("active", "Active", "active", activeCount, isSpecial = true),
+                ),
+                selectedCategoryId = selectedCat,
+                tiles = tiles,
+            )
+            de.faserf.tvui.control.TvControlCenterScreen(
+                state = controlState,
+                topContentInset = TvLayout.SubTabTopInset,
+                onSelectCategory = { selectedCatState.value = it },
+                onToggleTile = { tile ->
+                    state.haEntities.firstOrNull { it.entityId == tile.id }?.let(onHaToggle)
+                },
+                onOpenTileDetail = { tile ->
+                    state.haEntities.firstOrNull { it.entityId == tile.id }?.let(onHaToggle)
+                },
+                onOpenTools = {},
+            )
         }
         TvLauncherTab.HERMES -> {
             if (hermesSlot != null) {

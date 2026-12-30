@@ -125,7 +125,7 @@ internal fun MainActivityLocusAndSyncEffects(
             else -> "locus:overlay"
         }
         LauncherAppFunctionsBridge.setLocusContext(activity, locus)
-        Android18PlatformCompat.requestHighRefreshSpringBurst(activity.window?.decorView)
+        if (isPhoneDevice) Android18PlatformCompat.requestHighRefreshSpringBurst(activity.window?.decorView)
     }
     LaunchedEffect(ecoCfg.launcherSoundscapesEnabled, ecoCfg.launcherSoundscapeProfile, ecoCfg.launcherSoundscapeVolumePct) {
         app.flick.tv.ui.components.LauncherSoundscapeHost.syncFromConfig(activity, ecoCfg)

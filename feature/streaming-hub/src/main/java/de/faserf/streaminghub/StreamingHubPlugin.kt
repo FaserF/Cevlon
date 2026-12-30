@@ -62,12 +62,14 @@ class StreamingHubPlugin(
 
     override suspend fun homeShelves(): List<PluginShelf> {
         val stored = configStore.load(manifest)
-        if (!stored.enabled) return emptyList()
+        if (!stored.enabled || isTvProvider()) return emptyList()
         val controller = controllerProvider()
         val cur = controller.state.value
         val snapshot = if (cur.allMerged.isEmpty()) controller.refresh() else cur
-        val platform = if (isTvProvider()) StreamingPlatform.ANDROID_TV else StreamingPlatform.ANDROID_PHONE
-        return snapshot.shelves.map { shelf ->
+        val platform = StreamingPlatform.ANDROID_PHONE
+        return snapshot.shelves
+            .filterNot { it.id == "trending_all" || it.id == "continue_watching" }
+            .map { shelf ->
             PluginShelf(
                 id = "${manifest.slug}:${shelf.id}",
                 title = shelf.title,

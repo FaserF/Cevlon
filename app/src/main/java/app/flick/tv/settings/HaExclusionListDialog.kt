@@ -120,6 +120,8 @@ fun HaExclusionListDialog(
         pushToHub(nextList)
     }
 
+    androidx.activity.compose.BackHandler(onBack = onClose)
+
     Box(
         Modifier.fillMaxSize().background(Color(0xC2020617)).clickable(onClick = onClose),
         contentAlignment = Alignment.Center,

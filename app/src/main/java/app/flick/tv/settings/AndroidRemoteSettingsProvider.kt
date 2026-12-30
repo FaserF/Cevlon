@@ -188,6 +188,7 @@ class AndroidRemoteSettingsProvider(
             "app_store_enabled" -> { configStore.update { it.copy(appStoreEnabled = req.boolValue ?: it.appStoreEnabled) }; null }
             "google_home_enabled" -> { configStore.update { it.copy(googleHomeEnabled = req.boolValue ?: it.googleHomeEnabled) }; null }
             "hermes_hub_enabled" -> { configStore.update { it.copy(hermesHubEnabled = req.boolValue ?: it.hermesHubEnabled) }; null }
+            "allowed_calendars_csv" -> { configStore.update { it.copy(allowedCalendarsCsv = req.stringValue?.trim().orEmpty()) }; null }
             "plugin_auto_sync_enabled" -> { configStore.update { it.copy(pluginAutoSyncEnabled = req.boolValue ?: it.pluginAutoSyncEnabled) }; null }
             "tv_inline_preview_enabled" -> { configStore.update { it.copy(tvInlinePreviewEnabled = req.boolValue ?: it.tvInlinePreviewEnabled) }; null }
             "tv_inline_preview_dwell_mode" -> {

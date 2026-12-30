@@ -295,6 +295,7 @@ internal class PluginRuntimeBinder(
                         deepLink = "faserf-app://nexscore?game=${save.gameId}",
                         badge = "ACTIVE",
                         aspectRatio = 16.0 / 9.0,
+                        metadata = mapOf("banner_variant" to "resume"),
                     )
                 }
                 val primaryPlayer = st.players.firstOrNull { !it.isDeleted }
@@ -313,6 +314,7 @@ internal class PluginRuntimeBinder(
                         deepLink = "faserf-app://nexscore",
                         badge = "PLAY",
                         aspectRatio = 16.0 / 9.0,
+                        metadata = mapOf("banner_variant" to "quick_play"),
                     ),
                     de.faserf.plugin.PluginShelfItem(
                         id = "nexscore_career",
@@ -321,6 +323,7 @@ internal class PluginRuntimeBinder(
                         deepLink = "faserf-app://nexscore?game=career",
                         badge = if (profile != null && st.pluginOptions.gamificationEnabled) "LVL ${profile.level}" else "RANK",
                         aspectRatio = 16.0 / 9.0,
+                        metadata = mapOf("banner_variant" to "career"),
                     ),
                 )
                 return listOf(PluginShelf(id = "nexscore:home", title = "NexScore", items = items))

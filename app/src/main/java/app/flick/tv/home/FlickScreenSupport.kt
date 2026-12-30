@@ -293,7 +293,8 @@ internal fun FlickHomeEffects(
                 ?: smartFeed.firstOrNull()?.let { "feed:${it.id}" }
                 ?: state.continueItems.firstOrNull()?.let { "show:${it.id}" } ?: "all-apps"
             if (target.startsWith("app:")) appsScroll.scrollToItem(0)
-            if (runCatching { requesters[target]?.requestFocus() }.isSuccess) {
+            val req = requesters[target]
+            if (req != null && runCatching { req.requestFocus() }.isSuccess) {
                 onInitialHomeFocusConsumed()
             }
         }
@@ -341,12 +342,12 @@ internal fun FlickHomeEffects(
             onClosePanel(); onClearMoving(); onUserActivity()
             runCatching { homeListState.scrollToItem(0) }
             runCatching { appsScroll.scrollToItem(0) }
+            val firstAppKey = displayedApps.firstOrNull()?.let { "app:${it.packageName}" } ?: "all-apps"
+            onFirstAppFocused(firstAppKey)
             withFrameNanos { }
             if (target == HomeButtonTarget.HERO_CAROUSEL && onMoveToHeader != null) {
                 onMoveToHeader()
             } else {
-                val firstAppKey = displayedApps.firstOrNull()?.let { "app:${it.packageName}" } ?: "all-apps"
-                onFirstAppFocused(firstAppKey)
                 runCatching { requesters[firstAppKey]?.requestFocus() }
             }
         }

@@ -10,20 +10,28 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import app.flick.tv.BuildConfig
 import app.flick.tv.R
+import de.faserf.automation.AutoGrantAvailability
 import de.faserf.automation.AutomationPermissionId
+import de.faserf.automation.PermissionCapabilityDetector
 import de.faserf.automation.PermissionsHealthInspector
 import de.faserf.automation.PermissionsHealthSnapshot
 import de.faserf.automation.PrivilegeAutoDetector
+import de.faserf.hamqtt.AutoGrantRunner
 import de.faserf.hamqtt.AutomationDeviceAdminReceiver
 import de.faserf.hamqtt.AutomationRuntimeBridge
 import de.faserf.hamqtt.LauncherAccessibilityService
 import de.faserf.hamqtt.LauncherNotificationListenerService
+import de.faserf.hamqtt.LoopbackAdbClient
 import de.faserf.hamqtt.PrivilegeCommandExecutor
 import de.faserf.hamqtt.ShizukuBridgeStatus
 import kotlinx.coroutines.launch
@@ -62,11 +70,39 @@ internal fun ShizukuBinderRefreshEffect(onChanged: () -> Unit) {
 }
 
 @Composable
+internal fun rememberAutoGrantAvailability(
+    snapshot: PermissionsHealthSnapshot,
+    isTv: Boolean,
+): AutoGrantAvailability {
+    val context = LocalContext.current
+    var loopbackReachable by remember { mutableStateOf(false) }
+    LaunchedEffect(context, snapshot.grantedCount, snapshot.totalCount) {
+        val cfg = de.faserf.common.EcosystemConfigStore.get(context).current
+        loopbackReachable = AutoGrantRunner.probeLoopbackAdb(
+            host = cfg.localAdbHost.ifBlank { "127.0.0.1" },
+            port = cfg.localAdbPort.takeIf { it > 0 } ?: 5555,
+        )
+    }
+    val priv = remember(context, snapshot.grantedCount, snapshot.totalCount) {
+        PrivilegeAutoDetector.detect(context)
+    }
+    return remember(snapshot, priv, loopbackReachable) {
+        PermissionCapabilityDetector.computeAutoGrantAvailability(
+            snapshot = snapshot,
+            priv = priv,
+            loopbackAdbAvailable = loopbackReachable,
+        )
+    }
+}
+
+@Composable
 internal fun rememberAutoGrantLauncher(
     isTv: Boolean,
     onBusyChange: (Boolean) -> Unit,
     onStatusMessage: (String) -> Unit,
     onSnapshotUpdated: (PermissionsHealthSnapshot) -> Unit,
+    snapshot: PermissionsHealthSnapshot? = null,
+    onErrorChange: (Boolean) -> Unit = {},
 ): () -> Unit {
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
@@ -75,33 +111,42 @@ internal fun rememberAutoGrantLauncher(
     val isDe = remember(configuration) { (configuration.locales[0]?.language ?: "").equals("de", ignoreCase = true) }
 
     suspend fun runGrant() {
-        val res = AutomationRuntimeBridge.autoGrantAllPermissions(
-            isFullFleet = BuildConfig.FULL_FLEET,
+        val currentSnap = snapshot ?: inspectLauncherPermissions(context, isTv)
+        val missingIds = currentSnap.items.filterNot { it.granted }.mapTo(linkedSetOf()) { it.id }
+        val cfg = de.faserf.common.EcosystemConfigStore.get(context).current
+        val report = AutoGrantRunner.runMissing(
             context = context,
+            missingIds = missingIds,
+            isTv = isTv,
+            adbClient = LoopbackAdbClient(java.io.File(context.filesDir, "adb")),
+            adbHost = cfg.localAdbHost.ifBlank { "127.0.0.1" },
+            adbPort = cfg.localAdbPort.takeIf { it > 0 } ?: 5555,
         )
-        val ok = res.values.count { it }
-        val priv = PrivilegeAutoDetector.detect(context).summaryLabel()
         val msg = when {
-            res.isEmpty() -> if (isDe) {
-                "Auto-Grant: Keine Befehle verfügbar ($priv)."
+            report.total == 0 -> if (isDe) {
+                "Auto-Fix: Keine automatisch erteilbaren Rechte fehlen (${report.backendUsed})."
             } else {
-                "Auto-Grant: No commands available ($priv)."
+                "Auto-Grant: No auto-grantable permissions missing (${report.backendUsed})."
             }
-            ok == 0 -> if (isDe) {
-                "Auto-Grant 0/${res.size} ($priv): Shizuku starten/freigeben, Loopback-ADB oder Root aktivieren."
-            } else {
-                "Auto-Grant 0/${res.size} ($priv): Start/authorize Shizuku, enable Loopback ADB, or grant Root."
+            report.succeeded == 0 -> {
+                val reason = report.failureSummary.ifBlank {
+                    if (isDe) "Shizuku starten/freigeben, Loopback-ADB oder Root aktivieren."
+                    else "Start/authorize Shizuku, enable Loopback ADB, or grant Root."
+                }
+                "Auto-Grant 0/${report.total} (${report.backendUsed}): $reason"
             }
-            else -> "${resources.getString(R.string.perm_wizard_grant_result_fmt, ok, res.size)} ($priv)"
+            else -> "${resources.getString(R.string.perm_wizard_grant_result_fmt, report.succeeded, report.total)} (${report.backendUsed})"
         }
+        onErrorChange(report.succeeded == 0)
         onStatusMessage(msg)
         onSnapshotUpdated(inspectLauncherPermissions(context, isTv))
         onBusyChange(false)
     }
 
-    return remember(context, resources, scope, isTv, isDe, onBusyChange, onStatusMessage, onSnapshotUpdated) {
+    return remember(context, resources, scope, isTv, isDe, snapshot, onBusyChange, onStatusMessage, onSnapshotUpdated, onErrorChange) {
         {
             onBusyChange(true)
+            onErrorChange(false)
             when (PrivilegeCommandExecutor.inspectShizukuStatus(context)) {
                 ShizukuBridgeStatus.NEEDS_PERMISSION -> {
                     val triggered = PrivilegeCommandExecutor.requestShizukuPermission { granted ->
@@ -109,6 +154,7 @@ internal fun rememberAutoGrantLauncher(
                             if (granted) {
                                 runGrant()
                             } else {
+                                onErrorChange(true)
                                 onStatusMessage(
                                     if (isDe) "Shizuku-Berechtigung abgelehnt." else "Shizuku permission denied.",
                                 )

@@ -213,12 +213,14 @@ fun FlickScreen(
     }
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) { if (!hasActiveHomeFocus) resumeToken++; onUserActivity() } }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) { if (!hasActiveHomeFocus) resumeToken++; onUserActivity() } else if (event == Lifecycle.Event.ON_STOP) hasActiveHomeFocus = false
+        }
         lifecycleOwner.lifecycle.addObserver(observer); onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     var prevWindowFocused by remember { mutableStateOf(windowFocused) }
     LaunchedEffect(windowFocused) {
-        if (!windowFocused && prevWindowFocused) focusLostAtMs = System.currentTimeMillis()
+        if (!windowFocused && prevWindowFocused) { focusLostAtMs = System.currentTimeMillis(); hasActiveHomeFocus = false }
         else if (windowFocused && !prevWindowFocused) { if (!hasActiveHomeFocus && (System.currentTimeMillis() - focusLostAtMs) >= 500L) resumeToken++; onUserActivity() }
         prevWindowFocused = windowFocused
     }
@@ -347,7 +349,7 @@ fun FlickScreen(
         onClosePanel = ::closePanel, onOpenPanel = ::openPanel, onClearMoving = { moving = null },
         onClearPanelState = { hadPanel = false; retainedPanel = null },
         onInitialAppsAligned = { initialAppsAligned = true },
-        onFirstAppFocused = { firstKey -> focusState.commitActiveRow("your_apps", visibleRowKeys); focusState.focusedIndexInRow = 0; focusState.returnFocus = firstKey },
+        onFirstAppFocused = { firstKey -> focusState.commitActiveRow("your_apps", visibleRowKeys); focusState.focusedIndexInRow = 0; focusState.returnFocus = firstKey; focusState.lastFocusedKeyByRow["your_apps"] = firstKey },
         onLastHomeShortcutAtMs = { lastHomeShortcutAtMs = it },
         hasActiveHomeFocus = hasActiveHomeFocus,
         userHasNavigated = focusState.userHasNavigated,

@@ -47,6 +47,7 @@ import app.flick.tv.automation.ShizukuBinderRefreshEffect
 import app.flick.tv.automation.inspectLauncherPermissions
 import app.flick.tv.automation.launcherAccessibilityComponent
 import app.flick.tv.automation.launcherNotificationListenerComponent
+import app.flick.tv.automation.rememberAutoGrantAvailability
 import app.flick.tv.automation.rememberAutoGrantLauncher
 import app.flick.tv.automation.rememberLauncherPermissionRequester
 import de.faserf.common.DeviceModeHelper
@@ -114,7 +115,9 @@ fun SetupWizardDialog(
     var hadLocalRemoteInteraction by remember { mutableStateOf(false) }
     val isMinimalStandalone = selectedPreset == LauncherPreset.MINIMAL_STANDALONE
     var snapshot by remember(isTv) { mutableStateOf(inspectLauncherPermissions(context, isTv)) }
+    val autoGrantAvailability = rememberAutoGrantAvailability(snapshot, isTv)
     var autoGrantBusy by remember { mutableStateOf(false) }
+    var autoGrantError by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf("") }
     val requestGrant = rememberLauncherPermissionRequester(
         onStatusMessage = { statusMessage = it },
@@ -126,6 +129,8 @@ fun SetupWizardDialog(
         onBusyChange = { autoGrantBusy = it },
         onStatusMessage = { statusMessage = it },
         onSnapshotUpdated = { snapshot = it },
+        snapshot = snapshot,
+        onErrorChange = { autoGrantError = it },
     )
 
     ShizukuBinderRefreshEffect {
@@ -317,9 +322,12 @@ fun SetupWizardDialog(
                 onGrant = requestGrant,
                 onRefresh = { snapshot = inspectLauncherPermissions(context, isTv) },
                 onAutoGrantAll = {
-                    if (!autoGrantBusy) runAutoGrant()
+                    if (!autoGrantBusy && autoGrantAvailability.enabled) runAutoGrant()
                 },
                 autoGrantBusy = autoGrantBusy,
+                autoGrantEnabled = autoGrantAvailability.enabled,
+                autoGrantDisabledReason = if (isDe) autoGrantAvailability.disabledReasonDe else autoGrantAvailability.disabledReasonEn,
+                autoGrantError = autoGrantError,
                 statusMessage = statusMessage,
                 accessibilityComponent = launcherAccessibilityComponent(context),
                 notificationListenerComponent = launcherNotificationListenerComponent(context),

@@ -92,6 +92,13 @@ internal fun AppCard(
                 modifier = if (isBanner) Modifier.fillMaxSize() else Modifier.size(44.dp).align(Alignment.Center),
             )
         } else if (artwork != null) {
+            de.faserf.designsystem.glass.InstantArtworkPlaceholder(
+                title = app.name,
+                accentSeed = app.packageName,
+                isBanner = true,
+                isLoading = false,
+                modifier = Modifier.fillMaxSize(),
+            )
             val iconReq = remember(app.packageName, artwork, isBanner, ctx) {
                 coil.request.ImageRequest.Builder(ctx)
                     .data(artwork)
@@ -140,6 +147,8 @@ internal fun AppCard(
             onLongClick = onLongClick,
             onFocusChanged = { focused = it },
             enabled = enabled,
+            focusedContainerColor = M3Theme.colorScheme.surfaceContainerHighest,
+            focusedContentColor = Color.White,
             focusedScale = focusedScale,
             focusedBorderColor = Color.White,
             focusedBorderWidth = 2.5.dp,

@@ -22,9 +22,9 @@ internal object AndroidCataloguePreviewReader {
             context.contentResolver.query(
                 Uri.parse("content://android.media.tv/channel"),
                 arrayOf("_id", "package_name", "display_name", "internal_provider_id"),
-                null, null, null,
+                "type = ?", arrayOf("TYPE_PREVIEW"), null,
             )?.use { cursor ->
-                while (cursor.moveToNext() && channels.size < 60) {
+                while (cursor.moveToNext() && channels.size < 200) {
                     val id = cursor.getLong(0)
                     val pkg = cursor.getString(1).orEmpty()
                     if (pkg.isBlank()) continue
@@ -121,9 +121,33 @@ internal object AndroidCataloguePreviewReader {
             if (items.isEmpty()) return@mapNotNull null
             val meta = channels[chId]
             val pkg = meta?.first ?: items.first().packageName
-            val name = meta?.second ?: AndroidCatalogueLabels.resolveAppLabel(context, pkg)
-            val internalId = meta?.third.orEmpty()
+            val rawName = meta?.second.orEmpty().trim()
+            val rawInternalId = meta?.third.orEmpty().trim()
+            val isOwnPkg = pkg.equals(context.packageName, ignoreCase = true)
+            val inferred = if (isOwnPkg) inferOwnChannelMeta(items.firstOrNull()?.intentUri.orEmpty()) else null
+            val name = when {
+                rawName.isNotBlank() && (!isOwnPkg || !rawName.equals("cevlon", ignoreCase = true) && !rawName.equals("smart home launcher", ignoreCase = true)) -> rawName
+                inferred != null -> inferred.second
+                else -> AndroidCatalogueLabels.resolveAppLabel(context, pkg)
+            }
+            val internalId = rawInternalId.ifBlank { inferred?.first.orEmpty() }
             PreviewChannel(chId, pkg, name, items, internalProviderId = internalId)
+        }
+    }
+
+    private fun inferOwnChannelMeta(intentUri: String): Pair<String, String>? {
+        val uri = runCatching { Uri.parse(intentUri) }.getOrNull() ?: return null
+        if (!uri.scheme.equals("faserf-app", ignoreCase = true)) return null
+        return when (uri.host?.lowercase()) {
+            "cinema" -> if (intentUri.contains("/play", ignoreCase = true)) {
+                LauncherChannelPublisher.ID_JELLYFIN_RECS to "Cevlon · Jellyfin"
+            } else {
+                LauncherChannelPublisher.ID_SEERR_TRENDING to "Cevlon · Seerr"
+            }
+            "video" -> LauncherChannelPublisher.ID_VIDEO_RECS to "Cevlon · Video Picks"
+            "music" -> LauncherChannelPublisher.ID_MUSIC to "Cevlon · Music"
+            "hermes" -> LauncherChannelPublisher.ID_SMART_FEED to "Cevlon · Smart Feed"
+            else -> null
         }
     }
 }

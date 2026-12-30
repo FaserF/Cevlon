@@ -204,7 +204,7 @@ fun HeroCarouselRow(
         modifier = modifier
             .fillMaxWidth()
             .height(cardHeight)
-            .let { m -> if (focusScale > 1.001f) m.graphicsLayer { scaleX = focusScale; scaleY = focusScale } else m }
+            .graphicsLayer { scaleX = focusScale; scaleY = focusScale }
             .clip(shape)
             .border(BorderStroke(if (isFocused) 2.dp else 1.dp, borderColor), shape)
             .onFocusChanged { fs ->

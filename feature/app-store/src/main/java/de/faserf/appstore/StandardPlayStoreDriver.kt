@@ -101,6 +101,15 @@ class StandardPlayStoreDriver(
             .map { mergeInstalled(it, installedByPkg[it.id]) }
     }
 
+    suspend fun featuredUninstalled(category: StoreCategory? = null, limit: Int): List<StoreAppListing> {
+        val installedByPkg = auditInstalledPackages().associateBy { it.packageName }
+        return CuratedStoreCatalog.forPlatform(platform, category, featuredOnly = false)
+            .sortedByDescending { it.featured }
+            .map { mergeInstalled(it, installedByPkg[it.id]) }
+            .filterNot { it.isInstalled }
+            .take(limit.coerceAtLeast(1))
+    }
+
     override suspend fun details(appId: String): StoreAppListing? {
         val cfg = configProvider()
         val installed = auditInstalledPackages().firstOrNull { it.packageName == appId }

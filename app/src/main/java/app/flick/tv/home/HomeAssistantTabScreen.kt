@@ -1,53 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
 package app.flick.tv.home
 
-import app.flick.tv.R
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.material3.MaterialTheme as M3Theme
-import androidx.tv.material3.*
 import app.flick.tv.ambilight.HaLightClient
 import app.flick.tv.homeassistant.HaControl
 import de.faserf.common.EcosystemConfigStore
 import de.faserf.common.TuningConfig
 import de.faserf.common.TuningConfigStore
-import de.faserf.designsystem.glass.SkeletonEntityGrid
-import de.faserf.designsystem.glass.SkeletonSyncBadge
 import de.faserf.ecosystem.ha.HaLiveEntity
 import de.faserf.ecosystem.ha.HaLiveStateRepository
+import de.faserf.tvui.control.TvControlCategory
+import de.faserf.tvui.control.TvControlCenterScreen
+import de.faserf.tvui.control.TvControlDetailOverlay
+import de.faserf.tvui.control.TvControlStatusBadge
+import de.faserf.tvui.control.TvControlTileModel
+import de.faserf.tvui.control.TvControlToolItem
+import de.faserf.tvui.control.TvControlToolsSheet
+import de.faserf.tvui.control.TvControlUiState
 import kotlinx.coroutines.launch
-import de.faserf.common.M3ExpressiveTokens
-import de.faserf.designsystem.tokens.FaserfDarkColors
 
 /**
- * TV- & touch-friendly Home Assistant control center backed by shared [HaLiveStateRepository]:
- * - Zero HTTP storms: light visuals hydrate directly from live WebSocket/cached entities
- * - Dynamic room/group filter chips inferred from entity friendly names
- * - D-Pad Left/Right & touch brightness quick adjustment on light tiles
+ * Thin Android TV adapter hosting the centralized KMP [TvControlCenterScreen] for both
+ * Home Assistant live entities and Google Home devices.
+ *
+ * Keeps all secondary actions inside a single D-pad-navigable Tools sheet, disables grid
+ * Left/Right hijacking, and traps focus + Back inside every modal overlay.
  */
 @Composable
 fun HomeAssistantTabScreen(
@@ -71,50 +66,45 @@ fun HomeAssistantTabScreen(
     val pinnedSet = remember(tuning.haPinnedEntities) { HaEntityFilter.parseCsv(tuning.haPinnedEntities) }
     val hiddenSet = remember(tuning.haHiddenEntities) { HaEntityFilter.parseCsv(tuning.haHiddenEntities) }
     val scope = rememberCoroutineScope()
-    val entryFocus = remember { FocusRequester() }
     val context = LocalContext.current
     val repo = haLiveRepo ?: remember(context) {
         (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem?.haLiveRepo ?: HaLiveStateRepository()
     }
     val snap by repo.state.collectAsStateWithLifecycle()
     val liveEntities = snap.entities
-    val loading = snap.isSyncing
     val lightClient = remember(configStore) { HaLightClient(configStore) }
     val lightVisualCache = remember(lightClient) { HaLightVisualCache(lightClient) }
     val lightVisuals by lightVisualCache.visuals.collectAsStateWithLifecycle()
     DisposableEffect(lightClient) { onDispose { lightClient.close() } }
 
-    var filter by remember { mutableStateOf<HaTabFilter>(HaTabFilter.Pinned) }
+    var selectedCategoryId by remember { mutableStateOf("pinned") }
     var refreshKey by remember { mutableIntStateOf(0) }
     var optionsTarget by remember { mutableStateOf<HaLiveEntity?>(null) }
-
-    val configuredLamps = remember(tuning.ambilightRoomProfile, tuning.ambilightLampsJson) {
-        de.faserf.ambilight.RoomPresets.resolveLamps(tuning.ambilightRoomProfile, tuning.ambilightLampsJson)
-    }
+    var showTools by remember { mutableStateOf(false) }
     var showSpatialConfig by remember { mutableStateOf(false) }
     var showExclusionConfig by remember { mutableStateOf(false) }
-    var showPcOmniDesk by remember { mutableStateOf(false) }
     var showGoogleHomeSource by remember { mutableStateOf(false) }
-    val pcPeers = remember { mutableStateOf<List<ConnectedPcEndpoint>>(emptyList()) }
     val ecosystemHost = remember(context) {
         (context.applicationContext as? app.flick.tv.FlickApplication)?.ecosystem
+    }
+    val configuredLamps = remember(tuning.ambilightRoomProfile, tuning.ambilightLampsJson) {
+        de.faserf.ambilight.RoomPresets.resolveLamps(tuning.ambilightRoomProfile, tuning.ambilightLampsJson)
     }
 
     LaunchedEffect(cfg.haUrl, cfg.haToken) { repo.configure(cfg.haUrl, cfg.haToken); repo.setForeground(true) }
     LaunchedEffect(refreshKey) { if (refreshKey > 0) repo.refreshNow() }
     LaunchedEffect(liveEntities) {
         lightVisualCache.syncFromEntities(liveEntities)
-        val visibleOnLights = liveEntities.filter { it.domain == "light" && it.state == "on" }.map { it.entityId }
-        if (visibleOnLights.isNotEmpty() && cfg.haConfigured) {
-            lightVisualCache.hydrateVisibleColors(visibleOnLights)
-        }
+        val onLights = liveEntities.filter { it.domain == "light" && it.state == "on" }.map { it.entityId }
+        if (onLights.isNotEmpty() && cfg.haConfigured) lightVisualCache.hydrateVisibleColors(onLights)
     }
     LaunchedEffect(liveEntities.isNotEmpty()) {
-        if (liveEntities.isNotEmpty() && filter == HaTabFilter.Pinned && liveEntities.none { it.entityId.lowercase() in pinnedSet }) {
-            filter = HaTabFilter.Active
+        if (liveEntities.isNotEmpty() && selectedCategoryId == "pinned" &&
+            liveEntities.none { it.entityId.lowercase() in pinnedSet }
+        ) {
+            selectedCategoryId = "active"
         }
     }
-    LaunchedEffect(onBindFocusAction) { onBindFocusAction?.invoke { runCatching { entryFocus.requestFocus() } } }
     LaunchedEffect(optionsTarget?.entityId) {
         val target = optionsTarget ?: return@LaunchedEffect
         if (target.domain == "light" && cfg.haConfigured) lightVisualCache.refreshSingle(target.entityId)
@@ -124,22 +114,33 @@ fun HomeAssistantTabScreen(
         liveEntities.filter { it.domain == "switch" && it.entityId.startsWith("switch.adaptive_lighting_", true) }.map { it.entityId }
     }
     val roomFilters = remember(liveEntities) { deriveHaRoomGroupFilters(liveEntities) }
-    val visibleFilters = remember(roomFilters, tuning.haShowHidden) {
+    val categories = remember(liveEntities, roomFilters, pinnedSet, hiddenSet, tuning.haShowHidden) {
         buildList {
-            add(HaTabFilter.Pinned); add(HaTabFilter.Active); addAll(roomFilters)
-            add(HaTabFilter.Lights); add(HaTabFilter.Switches); add(HaTabFilter.Scenes); add(HaTabFilter.All)
-            if (tuning.haShowHidden) add(HaTabFilter.Hidden)
+            add(TvControlCategory("pinned", "Pinned", "pinned", liveEntities.count { it.entityId.lowercase() in pinnedSet }, isSpecial = true))
+            add(TvControlCategory("active", "Active", "active", liveEntities.count { it.state == "on" || it.state == "playing" || it.state == "open" }, isSpecial = true))
+            roomFilters.forEach { rf ->
+                add(TvControlCategory("room:${rf.token}", rf.label, "room", liveEntities.count { it.name.contains(rf.token, true) || it.entityId.contains(rf.token, true) }))
+            }
+            add(TvControlCategory("lights", "Lights", "light", liveEntities.count { it.domain == "light" }))
+            add(TvControlCategory("switches", "Switches", "switch", liveEntities.count { it.domain == "switch" || it.domain == "cover" }))
+            add(TvControlCategory("scenes", "Scenes", "scene", liveEntities.count { it.domain == "scene" || it.domain == "script" }))
+            add(TvControlCategory("all", "All", "apps", liveEntities.size))
+            if (tuning.haShowHidden) add(TvControlCategory("hidden", "Hidden", "hidden", hiddenSet.size))
         }
     }
-    val filtered = remember(liveEntities, filter, tuning.haSyncedEntities, tuning.haPinnedEntities, tuning.haHiddenEntities, tuning.haExcludedPatterns, tuning.haShowHidden) {
-        val domainFiltered = when (val f = filter) {
-            HaTabFilter.Pinned -> liveEntities.filter { it.entityId.lowercase() in pinnedSet || tuning.haSyncedEntities.isNotBlank() }
-            HaTabFilter.Active -> liveEntities.filter { it.state == "on" || it.state == "playing" || it.state == "open" }
-            is HaTabFilter.RoomGroup -> liveEntities.filter { it.name.contains(f.token, true) || it.entityId.contains(f.token, true) }
-            HaTabFilter.Lights -> liveEntities.filter { it.domain == "light" }
-            HaTabFilter.Switches -> liveEntities.filter { it.domain == "switch" || it.domain == "cover" }
-            HaTabFilter.Scenes -> liveEntities.filter { it.domain == "scene" || it.domain == "script" }
-            HaTabFilter.All, HaTabFilter.Hidden -> liveEntities
+
+    val filteredEntities = remember(liveEntities, selectedCategoryId, tuning.haSyncedEntities, tuning.haPinnedEntities, tuning.haHiddenEntities, tuning.haExcludedPatterns, tuning.haShowHidden) {
+        val domainFiltered = when {
+            selectedCategoryId == "pinned" -> liveEntities.filter { it.entityId.lowercase() in pinnedSet || tuning.haSyncedEntities.isNotBlank() }
+            selectedCategoryId == "active" -> liveEntities.filter { it.state == "on" || it.state == "playing" || it.state == "open" }
+            selectedCategoryId.startsWith("room:") -> {
+                val tok = selectedCategoryId.removePrefix("room:")
+                liveEntities.filter { it.name.contains(tok, true) || it.entityId.contains(tok, true) }
+            }
+            selectedCategoryId == "lights" -> liveEntities.filter { it.domain == "light" }
+            selectedCategoryId == "switches" -> liveEntities.filter { it.domain == "switch" || it.domain == "cover" }
+            selectedCategoryId == "scenes" -> liveEntities.filter { it.domain == "scene" || it.domain == "script" }
+            else -> liveEntities
         }
         HaEntityFilter.curateLive(
             items = domainFiltered,
@@ -147,18 +148,78 @@ fun HomeAssistantTabScreen(
             pinnedCsv = tuning.haPinnedEntities,
             hiddenCsv = tuning.haHiddenEntities,
             showHidden = tuning.haShowHidden,
-            ignoreSyncedAllowlist = filter == HaTabFilter.All || filter == HaTabFilter.Hidden,
-            onlyHidden = filter == HaTabFilter.Hidden,
+            ignoreSyncedAllowlist = selectedCategoryId == "all" || selectedCategoryId == "hidden",
+            onlyHidden = selectedCategoryId == "hidden",
             excludedPatternsCsv = tuning.haExcludedPatterns,
         ).take(60)
     }
 
-    fun adjustLightBrightness(entity: HaLiveEntity, deltaPct: Int) {
+    val tiles = remember(filteredEntities, controls, lightVisuals, pinnedSet, hiddenSet, liveEntities.isEmpty()) {
+        if (filteredEntities.isNotEmpty()) {
+            filteredEntities.map { ent ->
+                val vis = lightVisuals[ent.entityId]
+                TvControlTileModel(
+                    id = ent.entityId,
+                    name = ent.name,
+                    domain = ent.domain,
+                    stateLabel = ent.state.uppercase(),
+                    isOn = ent.state == "on" || ent.state == "playing" || ent.state == "open",
+                    isUnavailable = ent.state == "unavailable" || ent.state == "unknown",
+                    isPinned = ent.entityId.lowercase() in pinnedSet,
+                    isHidden = ent.entityId.lowercase() in hiddenSet,
+                    brightnessPct = vis?.brightnessPct,
+                    colorTempK = vis?.colorTempKelvin,
+                    supportsBrightness = ent.domain == "light" && !ent.isOnOffOnly,
+                    iconKey = ent.domain,
+                )
+            }
+        } else if (liveEntities.isEmpty()) {
+            controls.map { ctrl ->
+                TvControlTileModel(
+                    id = ctrl.entityId,
+                    name = ctrl.name,
+                    domain = ctrl.entityId.substringBefore('.', "switch"),
+                    stateLabel = ctrl.state.uppercase(),
+                    isOn = ctrl.state == "on",
+                    iconKey = ctrl.entityId.substringBefore('.', "switch"),
+                )
+            }
+        } else {
+            emptyList()
+        }
+    }
+
+    val tools = remember(ambilightEnabled, showGoogleHomeSource, cfg.googleHomeEnabled, tuningStore != null, cfg.haConfigured) {
+        listOf(
+            TvControlToolItem("ambilight", "Ambilight", if (ambilightEnabled) "Active" else "Off", "ambilight", badge = if (ambilightEnabled) "ON" else "OFF", active = ambilightEnabled),
+            TvControlToolItem("spatial", "Spatial Lamps", "Zones, presets & night cap", "light", visible = tuningStore != null),
+            TvControlToolItem("exclusions", "Manage Exclusions", "Hide entities or glob patterns", "hidden", visible = tuningStore != null),
+            TvControlToolItem("source", if (showGoogleHomeSource) "Switch to Home Assistant" else "Switch to Google Home", "Change smart home source", "source", active = showGoogleHomeSource, visible = cfg.googleHomeEnabled),
+            TvControlToolItem("refresh", "Refresh Entities", "Sync latest states now", "refresh"),
+            TvControlToolItem("kiosk", "Kiosk Dashboard", "Open ambient screensaver view", "dashboard"),
+            TvControlToolItem("qr", "QR Sign-In", "Pair Home Assistant / Hub", "qr", visible = !cfg.haConfigured),
+            TvControlToolItem("settings", "Settings", "Open launcher settings", "settings"),
+        )
+    }
+
+    val anyOverlay = showTools || optionsTarget != null || showSpatialConfig || showExclusionConfig || showGoogleHomeSource
+    val closeActiveOverlay: () -> Unit = {
+        when {
+            showExclusionConfig -> showExclusionConfig = false
+            showSpatialConfig -> showSpatialConfig = false
+            optionsTarget != null -> optionsTarget = null
+            showTools -> showTools = false
+            showGoogleHomeSource -> showGoogleHomeSource = false
+        }
+    }
+    BackHandler(enabled = anyOverlay) { closeActiveOverlay() }
+
+    fun adjustLight(entity: HaLiveEntity, deltaPct: Int) {
         val spec = configuredLamps.firstOrNull { it.entityId.equals(entity.entityId, ignoreCase = true) }
-        val minBri = spec?.minBrightnessPct ?: 10
-        val maxBri = spec?.maxBrightnessPct ?: 100
-        val current = lightVisuals[entity.entityId]?.brightnessPct ?: if (entity.state == "on") 50 else minBri
-        val nextPct = (current + deltaPct).coerceIn(minBri, maxBri)
+        val minB = spec?.minBrightnessPct ?: 10
+        val maxB = spec?.maxBrightnessPct ?: 100
+        val cur = lightVisuals[entity.entityId]?.brightnessPct ?: if (entity.state == "on") 50 else minB
+        val nextPct = (cur + deltaPct).coerceIn(minB, maxB)
         lightVisualCache.applyOptimistic(entity.entityId, isOn = true, brightnessPct = nextPct)
         scope.launch {
             if (lightClient.setLightState(entity.entityId, brightnessPct = nextPct, transitionSeconds = 0.4)) {
@@ -169,315 +230,129 @@ fun HomeAssistantTabScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(start = 44.dp, end = 44.dp, top = topContentInset + 8.dp, bottom = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        // Row 1: Compact title + live entity count + status dots (never squishes action pills!)
-        Row(
-            Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-                Text(
-                    if (showGoogleHomeSource && cfg.googleHomeEnabled) "Google Home & Gemini" else "Home Assistant",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    when {
-                        showGoogleHomeSource && cfg.googleHomeEnabled -> "Rooms, Matter commissioning, and Gemini for Home."
-                        liveEntities.isNotEmpty() -> "${liveEntities.count { it.state == "on" }} active · ${liveEntities.size} live entities"
-                        loading -> "Syncing live entities…"
-                        else -> "Control rooms, lights & scenes directly from your TV."
-                    },
-                    color = M3Theme.colorScheme.onSurfaceVariant,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                SkeletonSyncBadge(syncing = loading && liveEntities.isNotEmpty(), label = if (snap.isConnected) "Live" else "Syncing")
-                HaStatusDot("HA", cfg.haConfigured)
-                HaStatusDot("MQTT", cfg.mqttConfigured)
-                HaStatusDot("Hub", cfg.mediaHubConfigured)
-            }
-        }
-
-        // Row 2: Horizontally scrollable single-line action pills (zero vertical wrapping!)
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (cfg.googleHomeEnabled && ecosystemHost != null) {
-                item(key = "ha_act_source") {
-                    HaActionPill(
-                        Icons.Default.Home,
-                        if (showGoogleHomeSource) "Home Assistant" else "Google Home",
-                    ) { showGoogleHomeSource = !showGoogleHomeSource }
-                }
-            }
-            item(key = "ha_act_ambi") { HaActionPill(Icons.Default.Lightbulb, if (ambilightEnabled) "Ambilight ON" else "Ambilight OFF", onClick = onToggleAmbilight) }
-            if (tuningStore != null) {
-                item(key = "ha_act_lamps") { HaActionPill(Icons.Default.Tune, "Lampen") { showSpatialConfig = true } }
-                item(key = "ha_act_excl") { HaActionPill(Icons.Default.VisibilityOff, "Exclusions") { showExclusionConfig = true } }
-            }
-            item(key = "ha_act_pc") { HaActionPill(Icons.Default.Computer, "PC & OmniDesk") { showPcOmniDesk = true } }
-            item(key = "ha_act_refresh") { HaActionPill(Icons.Default.Refresh, "Refresh") { refreshKey++ } }
-            item(key = "ha_act_qr") { HaActionPill(Icons.Default.QrCode2, "QR Sign-In", onClick = onOpenQrLogin) }
-            item(key = "ha_act_dash") {
-                Surface(
-                    onClick = onOpenDashboard,
-                    shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(999.dp)),
-                    colors = ClickableSurfaceDefaults.colors(M3Theme.colorScheme.primary.copy(alpha = 0.87f), M3Theme.colorScheme.onPrimary, M3Theme.colorScheme.inverseSurface, M3Theme.colorScheme.inverseOnSurface),
-                    scale = ClickableSurfaceDefaults.scale(focusedScale = 1.04f),
-                ) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Default.Dashboard, null, modifier = Modifier.size(16.dp))
-                        Text(stringResource(R.string.ui_kiosk_dashboard), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false)
-                    }
-                }
-            }
-        }
-
-        if (!cfg.haConfigured) {
-            app.flick.tv.ui.components.FeatureAvailabilityNoticeBanner(
-                availability = de.faserf.common.FeatureAvailabilityResolver.forFeature(cfg, "tab_home"),
-                isGerman = androidx.compose.ui.platform.LocalConfiguration.current.locales.get(0)?.language.equals("de", ignoreCase = true),
+    Box(Modifier.fillMaxSize()) {
+        if (showGoogleHomeSource && cfg.googleHomeEnabled && ecosystemHost != null) {
+            de.faserf.googlehome.GoogleHomeScreen(
+                driver = ecosystemHost.googleHomeDriver,
+                onBack = { showGoogleHomeSource = false },
                 isTv = true,
-                onConfigure = { onOpenSettings() },
-                onHideUnavailable = {
-                    configStore.update { it.copy(hideUnavailableFeatures = true) }
-                    configStore.markLocalOverride("hide_unavailable_features")
+            )
+        } else {
+            TvControlCenterScreen(
+                state = TvControlUiState(
+                    title = "Control",
+                    sourceLabel = "Home Assistant",
+                    activeCount = liveEntities.count { it.state == "on" },
+                    isLoading = snap.isSyncing && liveEntities.isEmpty(),
+                    statusBadges = listOf(
+                        TvControlStatusBadge("HA", cfg.haConfigured),
+                        TvControlStatusBadge("MQTT", cfg.mqttConfigured),
+                        TvControlStatusBadge("Hub", cfg.mediaHubConfigured),
+                    ),
+                    categories = categories,
+                    selectedCategoryId = selectedCategoryId,
+                    tiles = tiles,
+                    tools = tools,
+                    emptyTitle = if (snap.isSyncing) "Syncing live entities…" else "No entities here",
+                    emptySubtitle = if (cfg.haConfigured) "Pick another room or category on the left." else "Open Tools → QR Sign-In to connect Home Assistant.",
+                ),
+                topContentInset = topContentInset,
+                controlsEnabled = !anyOverlay,
+                onMoveToHeader = onMoveToHeader,
+                onBindFocusAction = onBindFocusAction,
+                onSelectCategory = { selectedCategoryId = it },
+                onToggleTile = { tile ->
+                    val ent = liveEntities.firstOrNull { it.entityId == tile.id }
+                    if (ent != null) {
+                        scope.launch { repo.toggle(ent.entityId); if (ent.domain == "scene" || ent.domain == "script") refreshKey++ }
+                    } else {
+                        controls.firstOrNull { it.entityId == tile.id }?.let(onToggleControl)
+                    }
                 },
+                onOpenTileDetail = { tile ->
+                    optionsTarget = liveEntities.firstOrNull { it.entityId == tile.id }
+                },
+                onOpenTools = { showTools = true },
+                modifier = Modifier.focusProperties { canFocus = !anyOverlay },
             )
         }
-        if (showGoogleHomeSource && cfg.googleHomeEnabled && ecosystemHost != null) {
-            val locale = cfg.appLanguage.takeIf { it != "system" } ?: "en"
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                de.faserf.googlehome.GoogleHomeScreen(
-                    driver = ecosystemHost.pluginRuntime.googleHomeRelayDriver,
-                    controller = ecosystemHost.pluginRuntime.geminiForHomeController,
-                    isTv = true,
-                    locale = locale,
-                )
-            }
-        } else {
-        // Row 3: Full-width filter chips
-        LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            itemsIndexed(visibleFilters, key = { _, f -> f.key }) { idx, f ->
-                val active = f.key == filter.key
-                app.flick.tv.ui.components.TvFilterChip(
-                    label = f.label,
-                    selected = active,
-                    onClick = { filter = f },
-                    modifier = if (idx == 0) Modifier.focusRequester(entryFocus) else Modifier,
-                    fontSize = 13.sp,
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp),
-                )
-            }
-        }
 
-        when {
-            filtered.isNotEmpty() -> LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                contentPadding = PaddingValues(vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(filtered, key = { it.entityId }) { entity ->
-                    HaEntityTile(
-                        entity = entity,
-                        lightVisual = if (entity.domain == "light") lightVisuals[entity.entityId] else null,
-                        isPinned = entity.entityId.lowercase() in pinnedSet,
-                        onToggle = {
-                            val isOn = entity.state == "on" || entity.state == "playing" || entity.state == "open"
-                            scope.launch {
-                                val ok = repo.toggle(entity.entityId)
-                                if (ok && entity.domain == "light") lightVisualCache.applyOptimistic(entity.entityId, isOn = !isOn)
-                                else if (ok && (entity.domain == "scene" || entity.domain == "script")) refreshKey++
-                            }
-                        },
-                        onAdjustBrightness = { delta -> adjustLightBrightness(entity, delta) },
-                        onLongClick = { optionsTarget = entity },
-                    )
-                }
-            }
-            controls.isNotEmpty() -> LazyVerticalGrid(
-                columns = GridCells.Fixed(4),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.weight(1f),
-            ) {
-                items(controls, key = { it.id }) { ctrl ->
-                    val isOn = ctrl.state == "on"
-                    Surface(
-                        onClick = { onToggleControl(ctrl) },
-                        shape = ClickableSurfaceDefaults.shape(RoundedCornerShape(18.dp)),
-                        colors = ClickableSurfaceDefaults.colors(containerColor = if (isOn) M3Theme.colorScheme.primary.copy(alpha = 0.27f) else M3ExpressiveTokens.GlassFill),
-                        border = ClickableSurfaceDefaults.border(focusedBorder = Border(BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(18.dp))),
-                        modifier = Modifier.height(114.dp),
-                    ) {
-                        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Icon(if (ctrl.kind == "light") Icons.Default.Lightbulb else Icons.Default.PowerSettingsNew, null, tint = if (isOn) M3ExpressiveTokens.AccentPrimary else M3ExpressiveTokens.OnSurfaceSubtle)
-                            Text(ctrl.name, color = Color.White, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+        if (showTools) {
+            TvControlToolsSheet(
+                title = "Control Tools",
+                tools = tools,
+                onInvokeTool = { tool ->
+                    showTools = false
+                    when (tool.id) {
+                        "ambilight" -> onToggleAmbilight()
+                        "spatial" -> showSpatialConfig = true
+                        "exclusions" -> showExclusionConfig = true
+                        "source" -> showGoogleHomeSource = !showGoogleHomeSource
+                        "refresh" -> refreshKey++
+                        "kiosk" -> onOpenDashboard()
+                        "qr" -> onOpenQrLogin()
+                        "settings" -> onOpenSettings()
                     }
-                }
-            }
-            loading && liveEntities.isEmpty() -> SkeletonEntityGrid(columns = 4, count = 8, tileHeight = 114.dp, modifier = Modifier.weight(1f))
-            else -> Box(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(M3ExpressiveTokens.GlassFill).border(1.dp, M3ExpressiveTokens.GlassHairline, RoundedCornerShape(18.dp)).padding(28.dp),
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("No matching Home Assistant entities in '${filter.label}'", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Medium)
-                    Text(stringResource(R.string.ui_tile_long_press_hint), color = M3ExpressiveTokens.OnSurfaceMuted, fontSize = 13.sp)
-                }
-            }
+                },
+                onDismiss = { showTools = false },
+            )
         }
-        }
-    }
 
-    optionsTarget?.let { target ->
-        val isPinned = target.entityId.lowercase() in pinnedSet
-        val isHidden = target.entityId.lowercase() in hiddenSet
-        if (target.domain == "light") {
-            val groupToken = target.name.trim().split(Regex("""[\s_\-]+""")).firstOrNull()?.lowercase().orEmpty()
-            val relatedLights = liveEntities.filter {
-                it.domain == "light" && (it.entityId == target.entityId || (groupToken.length >= 3 && groupToken !in IGNORED_HA_GROUP_TOKENS && it.name.contains(groupToken, true)))
-            }.map { it.entityId }.ifEmpty { listOf(target.entityId) }
-            val targetSpec = configuredLamps.firstOrNull { it.entityId.equals(target.entityId, ignoreCase = true) }
-            HaLightControlDialog(
-                target = target,
-                visual = lightVisuals[target.entityId],
-                isPinned = isPinned,
-                isHidden = isHidden,
-                canPinOrHide = tuningStore != null,
-                minBrightnessPct = targetSpec?.minBrightnessPct ?: 10,
-                maxBrightnessPct = targetSpec?.maxBrightnessPct ?: 100,
+        optionsTarget?.let { target ->
+            val vis = lightVisuals[target.entityId]
+            val model = TvControlTileModel(
+                id = target.entityId,
+                name = target.name,
+                domain = target.domain,
+                stateLabel = target.state.uppercase(),
+                isOn = target.state == "on" || target.state == "playing" || target.state == "open",
+                isPinned = target.entityId.lowercase() in pinnedSet,
+                isHidden = target.entityId.lowercase() in hiddenSet,
+                brightnessPct = vis?.brightnessPct,
+                colorTempK = vis?.colorTempKelvin,
+                supportsBrightness = target.domain == "light" && !target.isOnOffOnly,
+                iconKey = target.domain,
+            )
+            TvControlDetailOverlay(
+                tile = model,
                 onToggle = {
-                    scope.launch {
-                        val currentlyOn = lightVisuals[target.entityId]?.isOn ?: (target.state == "on")
-                        if (repo.toggle(target.entityId)) lightVisualCache.applyOptimistic(target.entityId, isOn = !currentlyOn)
-                    }
-                },
-                onSetBrightness = { pct ->
-                    val clamped = pct.coerceIn(targetSpec?.minBrightnessPct ?: 10, targetSpec?.maxBrightnessPct ?: 100)
-                    scope.launch {
-                        if (lightClient.setLightState(target.entityId, brightnessPct = clamped, transitionSeconds = 1.0)) {
-                            lightVisualCache.applyOptimistic(target.entityId, isOn = true, brightnessPct = clamped)
-                            HaLightVisual.adaptiveLightingSwitchFor(target.entityId, adaptiveSwitches)?.let { sw ->
-                                lightClient.setAdaptiveLightingManualControl(sw, listOf(target.entityId), true)
-                            }
-                        }
-                    }
-                },
-                onSetPreset = { rgb, kelvin ->
-                    scope.launch {
-                        if (lightClient.setLightState(target.entityId, rgb = rgb, colorTempKelvin = kelvin, transitionSeconds = 1.5)) {
-                            lightVisualCache.applyOptimistic(target.entityId, isOn = true, rgb = rgb, colorTempKelvin = kelvin)
-                            HaLightVisual.adaptiveLightingSwitchFor(target.entityId, adaptiveSwitches)?.let { sw ->
-                                lightClient.setAdaptiveLightingManualControl(sw, listOf(target.entityId), true)
-                            }
-                        }
-                    }
-                },
-                onApplyScene = { mode ->
-                    scope.launch {
-                        val room = tuning.ambilightRoomProfile.takeIf {
-                            it == "bedroom" || it == "living_room" || it == "schlafzimmer" || it == "wohnzimmer"
-                        } ?: "living_room"
-                        val usedScript = mode != "off" && lightClient.callLightingContext(room, mode, transitionSeconds = 2, forceOverride = true)
-                        if (!usedScript) {
-                            relatedLights.forEach { id ->
-                                val spec = configuredLamps.firstOrNull { it.entityId.equals(id, ignoreCase = true) }
-                                val minB = spec?.minBrightnessPct ?: 10
-                                val maxB = spec?.maxBrightnessPct ?: 100
-                                when (mode) {
-                                    "off" -> { lightClient.turnOffLight(id, 1.5); lightVisualCache.applyOptimistic(id, isOn = false) }
-                                    "cinema" -> {
-                                        val b = 22.coerceIn(minB, maxB)
-                                        lightClient.setLightState(id, brightnessPct = b, colorTempKelvin = 2200, transitionSeconds = 1.5)
-                                        lightVisualCache.applyOptimistic(id, true, b, colorTempKelvin = 2200)
-                                    }
-                                    "tv_idle" -> {
-                                        val b = 45.coerceIn(minB, maxB)
-                                        lightClient.setLightState(id, brightnessPct = b, colorTempKelvin = 2700, transitionSeconds = 1.5)
-                                        lightVisualCache.applyOptimistic(id, true, b, colorTempKelvin = 2700)
-                                    }
-                                    else -> {
-                                        val b = 80.coerceIn(minB, maxB)
-                                        lightClient.setLightState(id, brightnessPct = b, colorTempKelvin = 3500, transitionSeconds = 1.5)
-                                        lightVisualCache.applyOptimistic(id, true, b, colorTempKelvin = 3500)
-                                    }
-                                }
-                            }
-                        }
-                        refreshKey++
-                    }
+                    scope.launch { repo.toggle(target.entityId); refreshKey++ }
                     optionsTarget = null
                 },
-                onTogglePin = { tuningStore?.update { it.copy(haPinnedEntities = HaEntityFilter.toggleCsvEntry(it.haPinnedEntities, target.entityId)) }; optionsTarget = null },
-                onToggleHide = { tuningStore?.update { it.copy(haHiddenEntities = HaEntityFilter.toggleCsvEntry(it.haHiddenEntities, target.entityId)) }; optionsTarget = null },
-                onClose = { optionsTarget = null },
+                onAdjustBrightness = { delta -> adjustLight(target, delta) },
+                onApplyPreset = { preset ->
+                    lightVisualCache.applyOptimistic(target.entityId, isOn = true, brightnessPct = preset.brightnessPct, colorTempKelvin = preset.colorTempK)
+                    scope.launch {
+                        lightClient.setLightState(target.entityId, brightnessPct = preset.brightnessPct, colorTempKelvin = preset.colorTempK, transitionSeconds = 0.5)
+                        refreshKey++
+                    }
+                },
+                onAdjustTemperature = { _ -> },
+                onTogglePin = {
+                    tuningStore?.update { it.copy(haPinnedEntities = HaEntityFilter.toggleCsvEntry(it.haPinnedEntities, target.entityId)) }
+                    optionsTarget = null
+                },
+                onToggleHidden = {
+                    tuningStore?.update { it.copy(haHiddenEntities = HaEntityFilter.toggleCsvEntry(it.haHiddenEntities, target.entityId)) }
+                    optionsTarget = null
+                },
+                onDismiss = { optionsTarget = null },
             )
-        } else {
-            Box(Modifier.fillMaxSize().background(M3Theme.colorScheme.scrim.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
-                Column(
-                    Modifier.fillMaxWidth(0.46f).clip(RoundedCornerShape(22.dp)).background(M3Theme.colorScheme.surfaceContainerHigh.copy(alpha = 0.93f))
-                        .border(1.dp, M3Theme.colorScheme.primary.copy(alpha = 0.27f), RoundedCornerShape(22.dp)).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    Text(target.name, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text("${target.entityId} · ${target.state.uppercase()}", color = M3ExpressiveTokens.OnSurfaceSubtle, fontSize = 11.sp)
-                    HaActionPill(Icons.Default.PowerSettingsNew, if (target.domain == "scene" || target.domain == "script") "Activate" else "Toggle") {
-                        scope.launch { repo.toggle(target.entityId); if (target.domain == "scene" || target.domain == "script") refreshKey++ }
-                        optionsTarget = null
-                    }
-                    if (tuningStore != null) {
-                        HaActionPill(Icons.Default.PushPin, if (isPinned) "Unpin from top" else "Pin to top") {
-                            tuningStore.update { it.copy(haPinnedEntities = HaEntityFilter.toggleCsvEntry(it.haPinnedEntities, target.entityId)) }; optionsTarget = null
-                        }
-                        HaActionPill(Icons.Default.VisibilityOff, if (isHidden) "Show on TV" else "Hide from TV") {
-                            tuningStore.update { it.copy(haHiddenEntities = HaEntityFilter.toggleCsvEntry(it.haHiddenEntities, target.entityId)) }; optionsTarget = null
-                        }
-                    }
-                    HaActionPill(Icons.Default.Close, "Close") { optionsTarget = null }
-                }
-            }
         }
-    }
 
-    if (showSpatialConfig && tuningStore != null) {
-        app.flick.tv.settings.SpatialLampSettingsDialog(
-            tuningStore = tuningStore,
-            availableLights = liveEntities.filter { it.domain == "light" && !it.isOnOffOnly }.map { it.entityId to it.name },
-            onClose = { showSpatialConfig = false },
-        )
-    }
+        if (showSpatialConfig && tuningStore != null) {
+            app.flick.tv.settings.SpatialLampSettingsDialog(
+                tuningStore = tuningStore,
+                availableLights = liveEntities.filter { it.domain == "light" && !it.isOnOffOnly }.map { it.entityId to it.name },
+                onClose = { showSpatialConfig = false },
+            )
+        }
 
-    if (showExclusionConfig && tuningStore != null) {
-        app.flick.tv.settings.HaExclusionListDialog(
-            tuningStore = tuningStore,
-            configStore = configStore,
-            onClose = { showExclusionConfig = false },
-        )
-    }
-
-    if (showPcOmniDesk) {
-        ConnectedPcOmniDeskSheet(
-            configStore = configStore,
-            discoveredEndpoints = pcPeers.value,
-            onClose = { showPcOmniDesk = false },
-        )
+        if (showExclusionConfig && tuningStore != null) {
+            app.flick.tv.settings.HaExclusionListDialog(
+                tuningStore = tuningStore,
+                onClose = { showExclusionConfig = false },
+            )
+        }
     }
 }
